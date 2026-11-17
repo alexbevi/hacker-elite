@@ -144,8 +144,18 @@ and financial preparation explicitly empty to isolate ordinary computer access.
 Build ordinary-target-contract and run its same-named CTest. Changes to the
 shared RemoteComputerPage/Desktop navigation also select internal-services-contract,
 remote-logs-contract and log-deleter-ui-contract; text additions select
-base-catalog-contract. None establishes the separate Uplink, InterNIC or bank
-administration challenge, which remains unsupported.
+base-catalog-contract. InterNIC/bank administration challenges remain unsupported.
+
+uplink-administration-contract reuses Internal Services for admin/member entry,
+420-cell native gating, live installed Decypher, custom cypher authorization,
+cypher/menu/Logs preflight failure, grant-epoch retirement and authenticated
+Close/Escape/Main Menu returns without implicit saves. Build internal-services-contract
+and run the named CTest. Pair high-security-authority-contract for scoped full
+versus child proofs, initialized-computers-contract/initialized-authority-contract
+for missing-only metadata and opening, world-authentication-contract for thresholds,
+and ordinary-target-contract for shared company submenu navigation. Pack/catalog
+changes also select gameplay-pack-contract and base-catalog-contract. These are
+synthetic macOS checks, not native execution or physical-input parity.
 
 log-trace-contract compares selected Lua lookup with an independent physical-slot
 oracle across strict date boundaries, skill gates, marker/modified restoration,

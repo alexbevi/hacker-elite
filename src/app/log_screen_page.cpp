@@ -76,6 +76,8 @@ struct LogScreenPage::State {
             address = std::move(snapshot->address); title = std::move(snapshot->title);
             if (remoteComputerKind(*game.state(), address) == RemoteComputerKind::CompanyInternal)
                 title = game.state()->findComputer(address)->company;
+            else if (remoteComputerKind(*game.state(), address) == RemoteComputerKind::Uplink)
+                title = s.content->catalogs().lookup(s.locale, "org.hackerelite.base:remote.internal.title").message.text;
             initialLogs = std::move(snapshot->logs);
         }
         const auto *active = game.remotePrincipal();

@@ -99,6 +99,7 @@ label_test_domain(security
     password-breaker-contract
     world-authentication-contract
     internal-services-contract
+    uplink-administration-contract
     test-machine-contract)
 
 label_test_domain(files

@@ -6514,6 +6514,22 @@ error. TaskManager consumes an allowed selected tool even when that tool ignores
 the log target. The live deletion contract follows below.
 [Native evidence and presentation adaptations](evidence/access-log-tracing.md#computer-logs-presentation).
 
+Uplink's Admin row opens a standalone cypher page under selected host.admin
+permission. C++ owns page 13, its 420-cell grid, Proceed and menu 2. The same
+world.authentication cypher export supplies the principal from the unlocked count;
+base grants Admin/1 only at zero. Unlike a configured high-security child, this
+proof prepares full access. C++ binds it to the live grid, unchanged count,
+canonical role/metadata, connection and access epoch. Proceed preflights the
+administration menu before committing once. It adds no Login log/trace request,
+parent review or high-security score. The native rows lead to files 14, security
+9, Logs 10 and Main Menu 1 in that order. Default files.list/logs.read thresholds
+are 1. Files/security destinations remain explicitly unavailable. Logs Close and
+Escape return to menu 2; Main Menu returns to 1 and a later Admin visit creates a
+fresh grid. Disconnect/restore retire grid and access. All new captions live under
+remote.internal.admin, remote.internal.cypher and remote.internal.proceed.
+[Native mapping](evidence/access-log-tracing.md#uplink-administration) and
+[Desktop checks](../tests/uplink_administration.py).
+
 ### Log Deleter rule
 
 Runtime org.hackerelite.lua-5.5.1.v174 and base 0.180.0 provide log-deleter-v1 and
@@ -7205,13 +7221,21 @@ Persistence alone does not enable initialized Proxy targets. [Native mapping and
 
 ### Selected initialized-computer candidates
 
-`org.hackerelite.base:world.initialized-computers` uses initialized-computers-v1,
-behaviors-v1, API 1/Lua 5.5, null state_schema and the sole export
-`initialize(new_world: boolean) -> nil`. Base 0.158.0/runtime v152 add this provider
-and its host contract. The selection now has 34 behaviors/modules, 69 exports and
-36 runtime files. All state schemas remain null; body 20 and the 1289 English
-messages are unchanged. Numeric/RNG semantics are unchanged. The new selection
-has SHA-256 `d54d12413f913a306c1f940ba3398876e33fcfbf6617d838b4fdd6f896fcc963`.
+`org.hackerelite.base:world.initialized-computers` uses initialized-computers-v2,
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Its exports are
+`initialize(new_world: boolean) -> nil` and `administration_cypher() -> integer`.
+The latter runs in a fresh VM without domain hosts and returns the nonnegative
+signed-32 difficulty for a missing canonical Uplink Internal cypher. Default Lua
+returns native 300. Opening prepares this metadata independently of initialized
+world preparation, including when that phase is already known. Unknown/absent
+roles and known difficulty skip activation. This preserves saved/custom values
+without regenerating accounts, reading resources or consuming RNG. Cancellation,
+invalid signatures/results and provider failures reject the candidate without
+fallback or publication. No saved schema changes.
+
+The [runtime inventory](runtime-inventory.md) owns current selection counts and
+identity. Runtime v184 binds standalone cypher proofs to current full access and
+extends the initialized-computer contract; numeric/RNG semantics are unchanged.
 
 [prepareInitializedComputers](../src/game/initialized_computers.cpp) validates and
 copies captured session state, activates the selected provider through ContentSet,

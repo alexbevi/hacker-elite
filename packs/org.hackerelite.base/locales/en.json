@@ -2416,6 +2416,18 @@
     },
     "missions.trace.money_reason": "The hacker will certainly have covered his tracks",
     "missions.trace.target": "That is for you to determine.",
-    "missions.trace.security": "You may have to hack several targets."
+    "missions.trace.security": "You may have to hack several targets.",
+    "remote.internal.admin.subtitle": "Administrator services",
+    "remote.internal.admin.files.label": "Access fileserver",
+    "remote.internal.admin.files.tooltip": "Upload or Download files",
+    "remote.internal.admin.security.label": "Access security",
+    "remote.internal.admin.security.tooltip": "View settings for security systems",
+    "remote.internal.admin.logs.label": "Access logs",
+    "remote.internal.admin.logs.tooltip": "View all activity logs for this computer",
+    "remote.internal.admin.exit.label": "Main Menu",
+    "remote.internal.admin.exit.tooltip": "Return to the Main Menu",
+    "remote.internal.cypher.subtitle": "Enter Elliptic-Curve encryption cypher",
+    "remote.internal.proceed": "Proceed",
+    "remote.internal.proceed.tooltip": "Click here when done"
   }
 }

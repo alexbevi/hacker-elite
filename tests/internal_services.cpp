@@ -54,7 +54,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     std::cout << "Renderer: " << SDL_GetCurrentVideoDriver() << "/" << SDL_GetRendererName(renderer.get()) << '\n';
     bool matched = false;
-    for (const auto scenario : {"default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption",
+    for (const auto scenario : {"administration", "administration-denied", "administration-custom", "administration-cypher-failure", "administration-menu-failure", "administration-logs-failure", "administration-stale", "default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption",
                                 "connection-offline",
                                 "connection-private",
                                 "connection-bounced",
@@ -114,6 +114,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "tracker-caught-fallback"}) {
         currentScenario = scenario;
         if (!only.empty() && only != scenario) continue;
+        const bool administration = std::string_view(scenario).starts_with("administration");
+        if (administration && (testMachine || only.empty())) continue;
         const bool logs = std::string_view(scenario).starts_with("logs");
         const bool logTask=std::string_view(scenario).starts_with("logs-deleter");
         if (logs && !testMachine) continue;
@@ -157,6 +159,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::vector<std::string> args{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
                                       utf8(data),   utf8(base), "--profiles", utf8(home),
                                       "--fallback", utf8(font), "--locale",   fallback ? "fr" : "en"};
+        if (administration && std::string_view(scenario) != "administration" && std::string_view(scenario) != "administration-denied" && std::string_view(scenario) != "administration-stale")
+            args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (custom && !specialPassword)
             args.insert(args.end(), {"--pack", utf8(examples / "org.example.authentication")});
         if (specialPassword || std::string_view(scenario) == "password-translated")
@@ -198,6 +202,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             state.initializedWorld.emplace();
             state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkTest,address);
             std::ranges::find(state.hosts,address,&SessionHost::address)->targetable=false;
+        }
+        if (administration) {
+            state.companyWorld = SessionCompanyWorld{{{"Uplink", "", "", 1, 0, 0, 0, false}}, {
+                {address, "Uplink Internal Services System", "Uplink", {0,0,0,{}}, 300, true, true,
+                    Test::accountRecords({{"admin","native-admin",1},{"Agent",std::string(secret),5}})}}};
+            state.initializedWorld.emplace();
+            state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkInternal,address);
+            std::ranges::find(state.hosts,address,&SessionHost::address)->targetable=false;
+            state.companyWorld->computers.front().logs.emplace();
+            require(bool(state.gateway.files.insert({"Decypher",2,1,0,0,1.f,4})), "Cannot prepare installed Decypher");
         }
         if (logTask) {
             require(bool(state.gateway.files.insert({"Log_Deleter",2,1,0,0,std::string_view(scenario)=="logs-deleter-v4" ? 4.f : 1.f,3})),
@@ -441,6 +455,91 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     desktop.buttons().get("useridscreen_code")->caption.empty(),
                 "UserID fields were not initially empty");
         if (logs) require(!session.remoteComputerLogs(),"Unauthenticated connection exposed computer logs");
+        if (administration) {
+            const auto capture = [&](const char *name) {
+                desktop.draw();
+                auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+                    SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+                check(bool(pixels)); check(SDL_SaveBMP(pixels.get(), utf8(root / name).c_str()));
+            };
+            const auto get = [&](std::string_view id) { return desktop.buttons().get(id); };
+            click("useridscreen_name"); type(std::string_view(scenario)=="administration-denied" ? "Agent" : "admin");
+            key(SDLK_TAB); type(std::string_view(scenario)=="administration-denied" ? secret : "native-admin");
+            click("useridscreen_proceed"); desktop.update(now+=2200);
+            const std::string entry = "menuscreentext 7 13 " + address;
+            require(session.remotePrincipal() && get(entry), "Uplink login did not publish its main menu");
+            const auto loginWorld = encodeSessionRecord(*session.state(), *shared->content);
+            click(entry);
+            if (std::string_view(scenario)=="administration-denied") {
+                require(get(entry) && !desktop.currentCypher() && !desktop.messages().visible(), "Member entered administration cypher");
+                continue;
+            }
+            if (std::string_view(scenario)=="administration-cypher-failure") {
+                require(get(entry) && !desktop.currentCypher() && desktop.messages().visible() &&
+                    encodeSessionRecord(*session.state(), *shared->content)==loginWorld,
+                    "Failed cypher preflight retired the main menu or changed state");
+                continue;
+            }
+            auto *grid = desktop.currentCypher();
+            require(grid && grid->unlocked()==420 && get("cypherscreen_proceed") && !get(entry) &&
+                get("cypherscreen_maintitle")->caption=="Uplink" &&
+                get("cypherscreen_subtitle")->caption=="Enter Elliptic-Curve encryption cypher",
+                "Administration cypher geometry/captions/initial cells differ");
+            if (std::string_view(scenario)=="administration") capture("uplink-cypher.bmp");
+            click("cypherscreen_proceed");
+            require(desktop.currentCypher()==grid && session.remotePrincipal()->name=="admin", "Early Proceed bypassed unlocked cells");
+            if (std::string_view(scenario)=="administration-stale") {
+                auto same=session.prepareAuthentication("admin","native-admin"); session.commitAuthentication(*same);
+                desktop.buttons().activate("cypherscreen_proceed");
+                require(session.remotePrincipal()->name=="admin", "Equal-principal reauthentication revived a stale cypher");
+                continue;
+            }
+            if (std::string_view(scenario)=="administration") {
+                click("hud_software"); desktop.update(now+=500); click("hud_swmenu 4"); desktop.update(now+=250);
+                std::string launcher;
+                for (const auto &row : desktop.buttons().drawing())
+                    if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with("Decypher")) launcher=row.button->id();
+                require(!launcher.empty(), "Installed Decypher missing from launcher"); click(launcher);
+                const auto task=session.tasks()->first("Decypher"); require(bool(task), "Decypher did not launch");
+                click("decypher_border " + std::to_string(task.instance)); click("cypherscreen_cypher");
+                require(session.decypher(task) && session.decypher(task)->phase==DecypherPhase::Work, "Administration grid rejected Decypher");
+                for (unsigned i=0; i<3000 && grid->unlocked(); ++i) desktop.update(now+=1000);
+                require(grid->unlocked()==0, "Live Decypher did not lock the administration grid");
+            } else grid->lockCypher(std::string_view(scenario)=="administration-custom" ? 403 : 420);
+            const auto beforeProceed=encodeSessionRecord(*session.state(),*shared->content);
+            click("cypherscreen_proceed");
+            if (std::string_view(scenario)=="administration-menu-failure") {
+                require(desktop.currentCypher()==grid && desktop.messages().visible() && session.remotePrincipal()->name=="admin" &&
+                    encodeSessionRecord(*session.state(),*shared->content)==beforeProceed,
+                    "Failed administration menu preflight published grant or replaced cypher");
+                continue;
+            }
+            desktop.update(now+=1200);
+            const std::string logsId="menuscreentext 2 10 " + address, exitId="menuscreentext 3 1 " + address;
+            require(!desktop.currentCypher() && session.remotePrincipal()->name==(std::string_view(scenario)=="administration-custom" ? "Lua Admin" : "Admin") &&
+                get("menuscreentext 0 14 "+address)->caption=="Access fileserver" &&
+                get("menuscreentext 1 9 "+address)->caption=="Access security" && get(logsId)->caption=="Access logs" &&
+                get(exitId)->caption=="Main Menu" && encodeSessionRecord(*session.state(),*shared->content)==beforeProceed,
+                "Administration menu lost native row/page/caption order, full grant or no-write Proceed");
+            if (std::string_view(scenario)=="administration") capture("uplink-administration.bmp");
+            click(logsId);
+            if (std::string_view(scenario)=="administration-logs-failure") {
+                require(get(logsId) && !get("logscreen_close") && desktop.messages().visible(), "Failed Logs preflight replaced administration");
+                continue;
+            }
+            require(get("logscreen_close") && !get(logsId) && session.remoteComputerLogs(), "Administration did not open scoped computer Logs");
+            if (std::string_view(scenario)=="administration") capture("uplink-logs.bmp");
+            key(SDLK_ESCAPE); require(get(logsId) && !get("logscreen_close"), "Logs Escape did not return to administration");
+            desktop.update(now+=1200); click(logsId); click("logscreen_close");
+            require(get(logsId) && session.remotePrincipal(), "Logs Close lost administration access");
+            desktop.update(now+=1200); click(exitId); desktop.update(now+=2200); click(entry);
+            require(desktop.currentCypher() && desktop.currentCypher()->unlocked()==420, "Main Menu retained a completed cypher view");
+            click("worldmap_connect");
+            require(!desktop.currentCypher() && !session.remotePrincipal() && !session.state()->connected && files(home)==saved,
+                "Disconnect retained cypher/access or navigation saved implicitly");
+            require(!desktop.takeError(), "Administration journey retained a controller error");
+            continue;
+        }
         if (tracker) {
             const auto seed = session.state()->randomSeed;
             const auto beforeLaunch = encodeSessionRecord(*session.state(), *shared->content);

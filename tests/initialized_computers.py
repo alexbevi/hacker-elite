@@ -55,14 +55,23 @@ return {initialize=f}"""
         "return-type": "return {initialize=function(n) return 1 end}",
         "feature": custom, "signature": custom, "schema": custom,
     }
+    for name, expression in {"cypher-custom":"17", "cypher-negative":"-1", "cypher-overflow":"2147483648",
+                             "cypher-float":"1.5", "cypher-string":'"private"',
+                             "cypher-host":"host.random31()"}.items():
+        sources[name] = default.replace("function() return 300 end", "function() return " + expression + " end")
+    sources["cypher-budget"] = default.replace("function() return 300 end", "function() while true do end end")
+    sources["cypher-signature"] = default
     for name, source in sources.items():
+        if "administration_cypher" not in source:
+            source = source.replace("return {initialize=", "return {administration_cypher=function()return 300 end,initialize=", 1)
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
-        if name != "feature": manifest["requires"].append("initialized-computers-v1")
+        if name != "feature": manifest["requires"].append("initialized-computers-v2")
         declaration = copy.deepcopy(model["behaviors"]["world.initialized-computers"])
         declaration["script"] = "scripts/flow.lua"
         if name == "signature": declaration["exports"]["initialize"]["arguments"] = []
+        if name == "cypher-signature": declaration["exports"]["administration_cypher"]["arguments"] = ["boolean"]
         if name == "schema": declaration["state_schema"] = 1
         manifest["behaviors"] = {"initialized": declaration}
         manifest["replacements"] = {"org.hackerelite.base:world.initialized-computers": "initialized"}

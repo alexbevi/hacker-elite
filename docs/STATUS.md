@@ -56,8 +56,10 @@ Proxy permission, admits Monitor tracing and publishes version-specific work,
 bank/RNG edits and refreshed rows after checked preflight. It preserves retained
 originals, pauses hidden work and reports actual committed outcomes. Company
 administration now opens Logs and supports Close/Escape back to its submenu and
-Exit to the authenticated main menu. Uplink cypher/InterNIC/bank administration
-entry and live passive investigations remain in the plan. Selected passive
+Exit to the authenticated main menu. Uplink administration now uses its native
+cypher gate and submenu leading to Logs, with scoped Decypher targeting, selected
+authorization and checked navigation. InterNIC/bank administration entry and live
+passive investigations remain in the plan. Selected passive
 log-bank lookup and target attempts now prepare recovery, paired suspicion clearing,
 continuation and person-attribution candidates with ordered observations and
 explicit missing/unavailable/cycle/depth outcomes. They do not schedule an attempt

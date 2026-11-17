@@ -62,7 +62,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     Test::addCompanyWorld(state); state.generation = 1; state.randomSeed = 12345;
     state.date = GameDate::fromFields({2011, 2, 30, 1, 2, 3})->seconds();
     state.companyWorld->companies.push_back({"Government", "", "", 1, 5, 10, -20, false});
-    state.population.emplace(); state.socialSecurity.emplace(); state.criminal.emplace();
+    state.population.emplace(); state.socialSecurity.emplace(); state.criminal.emplace(); state.financial.emplace();
     std::vector<std::string> reads;
     const auto pool = bytes(root / "words.bin");
     const InitializedComputerSource source = [&](std::string_view key) {
@@ -113,6 +113,34 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             retained.hosts[i].targetable = state.hosts[i].targetable;
         }
         require(encodeSessionRecord(retained, content) == original, "Initializer changed existing canonical/physical/financial/scheduled data");
+    }
+    phase = "administration cypher metadata";
+    {
+        const auto known = prepareInitializedComputers(content, state, source, false);
+        const auto before = encodeSessionRecord(known, content);
+        auto prepared = prepareAdministrationCypher(content, known);
+        require(prepared.findComputer("128.185.0.8")->cypherDifficulty == 300 && prepared.randomSeed == known.randomSeed,
+                "Default administration cypher did not preserve native difficulty/no-draw semantics");
+        auto retained = prepared;
+        std::ranges::find(retained.companyWorld->computers, "128.185.0.8", &SessionComputer::address)->cypherDifficulty.reset();
+        require(encodeSessionRecord(retained, content) == before && encodeSessionRecord(known, content) == before,
+                "Administration metadata preparation changed another fact or its source");
+        require(prepareAdministrationCypher(selected("module-error"), prepared).sameWorld(prepared),
+                "Known cypher metadata reran a changed provider");
+        require(prepareAdministrationCypher(selected("module-error"), state).sameWorld(state),
+                "Unknown initialized world inferred an administration role");
+        auto noRole = known; noRole.initializedWorld->roles.erase(InitializedComputerRole::UplinkInternal);
+        require(prepareAdministrationCypher(selected("module-error"), noRole).sameWorld(noRole),
+                "Known absent role activated a cypher initializer");
+        const auto custom = prepareAdministrationCypher(selected("cypher-custom"), known);
+        require(custom.findComputer("128.185.0.8")->cypherDifficulty == 17 && custom.randomSeed == known.randomSeed,
+                "Selected administration metadata was bypassed");
+        for (const auto name : {"cypher-negative","cypher-overflow","cypher-float","cypher-string","cypher-host",
+                                "cypher-budget","cypher-signature","module-error"})
+            rejects([&] { prepareAdministrationCypher(selected(name), known); });
+        auto cancelled = std::make_shared<std::atomic_bool>(true);
+        rejects([&] { prepareAdministrationCypher(content, known, cancelled); });
+        require(encodeSessionRecord(known, content) == before, "Rejected cypher metadata mutated its source");
     }
     phase = "maximum resource budget";
     const auto largePool = bytes(root / "large-words.bin");
@@ -211,8 +239,16 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     const CompanyWorldSource openingSource{
         []() -> Image { throw std::runtime_error("Known phases read a map"); }, source};
     auto opening = prepareSession(storage, content, profile, {}, {}, &openingSource);
+    auto openedWorld = *opening.state()->companyWorld;
+    require(opening.state()->findComputer("128.185.0.8")->cypherDifficulty == 300,
+            "Opening omitted missing native Uplink cypher difficulty");
+    for (auto &computer : openedWorld.computers) {
+        require(computer.logs.has_value(), "Opening omitted missing access-log banks");
+        computer.logs.reset();
+        if (computer.address == "128.185.0.8") computer.cypherDifficulty.reset();
+    }
     require(opening.state()->initializedWorld == restored.initializedWorld &&
-                opening.state()->companyWorld == restored.companyWorld &&
+                openedWorld == restored.companyWorld &&
                 storage.load(profile, content)->record == prior,
             "Restored opening omitted selected initialized facts, fabricated Created or saved implicitly");
     GameSession game; game.publish(opening, content);
@@ -228,8 +264,10 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     rejects([&] { prepareSession(failed, selected("late-error"), profile, {}, {}, &openingSource); });
     require(failed.load(profile, content)->record == beforeFailure, "Failed initialized opening published partial state");
     auto absentOpening = prepareSession(failed, selected("empty"), profile, {}, {}, &noReads);
+    auto absentWorld = *absentOpening.state()->companyWorld;
+    for (auto &computer : absentWorld.computers) computer.logs.reset();
     require(absentOpening.state()->initializedWorld && absentOpening.state()->initializedWorld->roles.empty() &&
-                absentOpening.state()->companyWorld == state.companyWorld,
+                absentWorld == state.companyWorld,
             "Selected empty opening fell back to default initialized facts");
     checkpoint(root / "opening-new", profile); const SessionStorage fresh(root / "opening-new");
     auto createdOpening = prepareSession(fresh, content, profile, [&](ScriptCancellation) {

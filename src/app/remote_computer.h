@@ -19,10 +19,11 @@ enum class RemoteComputerKind {
 };
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address);
 std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind);
-std::span<const RemoteOperation> companyAdministrationOperations();
+std::span<const RemoteOperation> remoteAdministrationOperations(RemoteComputerKind kind);
 struct RemoteMenuAccess {
     RemotePrincipal principal;
     std::vector<bool> permitted;
+    std::optional<std::uint64_t> grantEpoch{};
 };
 class RemoteComputerPage {
   public:

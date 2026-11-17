@@ -97,6 +97,7 @@ private:
         RemoteUserId,
         HighParent,
         Cypher,
+        AdministrationCypher,
         HighDenied,
         Market,
         Board,

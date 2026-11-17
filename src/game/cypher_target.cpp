@@ -12,6 +12,7 @@ struct CypherTargetState {
     std::vector<std::string> route;
     AgentRegistration registration;
     std::uint64_t revision, epoch;
+    bool standalone;
     bool live = true;
 };
 CypherTarget::~CypherTarget() { close(); }
@@ -39,7 +40,13 @@ bool GameSession::currentCypherTarget(const std::shared_ptr<CypherTargetState> &
         !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal))
         return false;
     const auto *computer = _state->findComputer(_state->route.back());
-    if (!computer || !computer->cypherDifficulty || !computer->highSecurity ||
+    if (!computer || !computer->cypherDifficulty) return false;
+    if (target->standalone) {
+        if (computer->highSecurity || !_state->initializedWorld ||
+            _state->initializedWorld->role(computer->address) != InitializedComputerRole::UplinkInternal ||
+            !_remoteAccess || _remoteAccess->_access != SessionAuthentication::Access::Full ||
+            !currentAuthentication(*_remoteAccess)) return false;
+    } else if (!computer->highSecurity ||
         std::ranges::none_of(*computer->highSecurity, [](const auto &value) { return value.kind == SecurityChallengeKind::Cypher; }))
         return false;
     const auto view = target->view.lock();
@@ -54,9 +61,11 @@ bool GameSession::currentCypherAuthentication(const SessionAuthentication &authe
 CypherTarget GameSession::openCypherTarget(std::shared_ptr<CypherTargetPresentation> view) {
     auto state = std::make_shared<CypherTargetState>(CypherTargetState{
         this, _tasks, std::move(view), _state ? _state->route : std::vector<std::string>{},
-        _state ? _state->profile.registration : AgentRegistration{}, _revision, _accessEpoch});
+        _state ? _state->profile.registration : AgentRegistration{}, _revision, _accessEpoch, !highSecurityRequired()});
     if (!currentCypherTarget(state) || _accessEpoch == std::numeric_limits<std::uint64_t>::max())
         throw std::logic_error("Cypher target requires a current configured page");
+    if (state->standalone && !permitsRemote(RemoteOperation::AdministerHost))
+        throw std::logic_error("Administration cypher requires current admission");
     return CypherTarget(std::move(state));
 }
 std::optional<SessionAuthentication> GameSession::prepareCypherAuthentication(const CypherTarget &target) {
@@ -73,7 +82,7 @@ std::optional<SessionAuthentication> GameSession::prepareCypherAuthentication(co
     }
     if (!principal) return {};
     SessionAuthentication result(this, _revision, _accessEpoch, _state->profile.registration, _state->route, std::move(*principal));
-    result._access = SessionAuthentication::Access::CypherChild;
+    result._access = target._state->standalone ? SessionAuthentication::Access::Full : SessionAuthentication::Access::CypherChild;
     result._cypherTarget = target._state;
     result._unlocked = unlocked;
     if (!currentAuthentication(result)) throw std::runtime_error("Cypher authentication became stale");

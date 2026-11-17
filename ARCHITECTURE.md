@@ -90,7 +90,12 @@ rows format the existing immutable catalog recipes without another raw log bank;
 rows never become a second evidence owner. RemoteComputerPage owns the company
 administration submenu under existing selected permissions, with a captured grant
 epoch. Logs returns to that submenu; failed preflight retains the preceding page.
-Other administration entry and investigations remain separate work. [The view contract](docs/CONTENT_PACKS.md#remote-computer-logs)
+Uplink administration uses a standalone cypher proof under the existing host.admin
+permission. Its full grant is bound to the live grid and access epoch; Proceed
+preflights the submenu before publication and adds no Login effects or score.
+Missing canonical Uplink cypher difficulty is prepared by the selected initializer,
+independently of known initialized-world facts. InterNIC/bank administration and
+investigations remain separate work. [The view contract](docs/CONTENT_PACKS.md#remote-computer-logs)
 defines presentation and physical-slot targeting.
 
 Selected bank.transfer policy owns NPC amount/funds/refusal decisions.

@@ -15,7 +15,7 @@ struct HighSecurityStatus {
 };
 class HighSecurityPage {
   public:
-    enum class Kind { Parent, Cypher };
+    enum class Kind { Parent, Cypher, AdministrationCypher };
     enum class Request { Password, Cypher, Proceed, Target };
     HighSecurityPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                      MessageBox &messages, GameSession &session, const SessionState &snapshot, Kind kind,

@@ -237,12 +237,45 @@ ordinary-target-contract covers default/custom denial, failed menu/Logs prefligh
 retired grant actions, Close/Escape/Exit, title/row timing and live deletion without
 implicit storage writes. These are synthetic macOS checks, not native execution.
 
-Other native entry routes are separate: GenerateUplinkInternalServicesSystem
-0x0815f5e0 routes Admin through cypher screen 13 before admin menu 2 and logs 10;
-GenerateInterNIC 0x0815cb20 uses PasswordScreen 3 before admin menu 4/logs 5.
-The bank's distinct PasswordScreen is recovered in
+## Uplink administration
+
+WorldGenerator::GenerateUplinkInternalServicesSystem at 0x0815f5e0 creates the
+UserID page 0 with difficulty 300 and next page 1. Main menu 1's Admin row requires
+security 1 and opens cypher 13. That page has difficulty 300 and next page 2.
+Administrator menu 2 uses title Uplink and subtitle Administrator services. Its
+ordered rows are Access fileserver/14, Access security/9, Access logs/10 at
+security 1, followed by Main Menu/1 at security 10. Logs 10 returns to menu 2.
+The lowercase admin record has security 1; the registered member has security 5.
+The [English inventory](login-strings.json) records the native literal addresses,
+including Main Menu as the suffix at 0x081a4b84 of Internal Services Main Menu.
+
+CypherScreenInterface::Create at 0x08096b40 creates title 80,60,350,25, subtitle
+80,80,350,20, grid 50,130,380,250 and Proceed 350,380,80,15. It uses the existing
+proceed bitmaps and creates no Back/Close control. ProceedClick at 0x08096ed0
+requires NumUnlocked == 0, calls SetSecurity(Admin,1), then runs the next screen.
+It adds no UserID login event or high-security parent score. BypassClick at
+0x08097000 is a distinct unconditional cheat path, not a new supported action.
+Remove at 0x08096ae0 retires these controls. MenuScreenInterface::ClickMenuScreenOption
+at 0x080a5060 runs the encoded page/address without another grant; Create at
+0x080a4830 owns the existing 250 ms row timing and permission dimming.
+
+HighSecurityPage reuses the grid mechanism as AdministrationCypher; C++ owns UX
+and scoped proof publication. Lua world.authentication retains cypher outcomes
+and adds Uplink files.list/logs.read thresholds 1. The selected
+initialized-computers-v2 administration_cypher export supplies missing canonical
+difficulty, default 300, without domain hosts, RNG, account regeneration or saved
+schema changes. This is explicit standalone legacy preparation. Known facts skip
+it. Failed navigation retains the preceding page/grant; equal-principal
+reauthentication, route changes, changed cells or retired controls invalidate
+pending proofs. Synthetic macOS checks exercise default live Decypher, custom
+outcomes, permission denial, preflight failures and Logs returns. They do not
+establish native execution or visual/input parity.
+
+InterNIC's distinct GenerateInterNIC at 0x0815cb20 uses PasswordScreen 3 before
+admin menu 4/Logs 5. The bank's PasswordScreen remains separately recovered in
 [initialized entry](initialized-computers.md#remaining-public-service-entry).
-The company UserID grant does not substitute for any of these challenges.
+Neither uses the Uplink cypher grant; their playable administration routes remain
+unsupported.
 
 ## Log Deleter work
 
