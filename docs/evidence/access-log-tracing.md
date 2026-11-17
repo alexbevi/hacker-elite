@@ -573,6 +573,10 @@ running offer expiry. Normal opening does not seed those events yet.
 
 ## Investigation attempts and attribution
 
+[Publication and canonical-cohort recovery](npc-trace-publication.md) establishes
+the direct consequence call path, mailbox/Player insertion-order gap and bank
+action-9 dependency that the live state adapter must preserve.
+
 AttemptMission_TraceUser takes the first queued mission and resolves its named
 hacker and first-link computer. It scans that target bank in increasing physical
 slot order. Before testing suspicion or owner, it restores markers at skill >6

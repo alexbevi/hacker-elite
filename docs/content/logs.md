@@ -336,8 +336,11 @@ captured (256 population facts plus the independently owned player). Raw name/ho
 bounds and UTF-8 validation match stored log owners/sources. The suspect name
 and any attributed name must fit the native 63-byte mission field. These are
 borrowed synchronous facts, not another player/person owner or persisted schema.
-A later live caller must capture the player in its native insertion position and
-retain the complete facts for checked publication.
+A later live caller must capture the complete native attribution cohort and
+retain its facts for checked publication. Player's relative position alone is
+insufficient because fixed mailbox people also occupy the tree; current storage
+does not capture that combined order or every mailbox's Person facts.
+[Recovery and required boundary](../evidence/npc-trace-publication.md#complete-attribution-cohort).
 
 A missing target computer or unknown target bank returns a distinct unavailable
 candidate without running a VM. A known bank activates the selected attempt

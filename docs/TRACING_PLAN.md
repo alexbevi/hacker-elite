@@ -68,6 +68,16 @@ names alone do not prove the rule.
    rerunning selection. Preparation does not seed events or enable live execution.
    Report committed matched log, recovered evidence, next hop and the actual
    stopping/failure reason. Never derive passive progress from the active route.
+   [Publication recovery](evidence/npc-trace-publication.md) identifies the next
+   prerequisite: capture the complete canonical attribution cohort, including
+   fixed mailbox people and Player in creation order. An index for Player among
+   ordinary population entries alone is insufficient. Define owned mailbox
+   Person facts, identity references and explicit unknown-state preparation
+   before wiring the adapter. NPC attempts call the consequence dispatcher
+   directly and receive no player claim reward; exhaustion still removes the
+   queue head after evidence changes. Bank action 9 also requires its delayed,
+   gateway-ID-bound caught consequences. Preserve these gates when splitting
+   actor storage, attempt publication, legal mechanisms and live dispatch.
 4. Verify the combined default/custom journey. Bounce through real hosts, leave
    logs, disconnect before an active trace completes, and let a due investigation
    follow them. Compare recoverable deletion with a broken chain. Save/reload
