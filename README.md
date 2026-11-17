@@ -105,6 +105,17 @@ the registry, logging policy and shared Lua support.
 
 ## Develop and verify
 
+Use a separate worktree for each coding task:
+
+```sh
+git worktree add -b codex/TASK ../hacker-elite-TASK HEAD
+cd ../hacker-elite-TASK
+```
+
+Configure/build there with the same presets. Each task owns its build directory;
+one integration owner brings verified commits into the main checkout. Keep
+retail data and personal profiles outside task commits.
+
 Read [AGENTS.md](AGENTS.md) and use the
 [development-slice workflow](.agents/skills/development-slice/SKILL.md): one
 observable result, relevant docs and useful checks, then a local Conventional

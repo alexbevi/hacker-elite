@@ -25,6 +25,17 @@ and [runtime inventory](docs/runtime-inventory.md) describe the implemented boun
 
 ## Work in slices
 
+Use one branch/worktree and its own build directory per active coding task. Reuse
+an assigned task worktree; create one before editing when starting in the shared
+integration checkout. Keep generated CMake/Ninja files exclusive to that worktree.
+Compiler caches and downloaded archives may be shared; configured build trees
+and writable dependency sources may not.
+
+One owner integrates verified commits into the main checkout and refreshes its
+development build. Check that checkout's status before integrating and preserve
+unrelated work. Parallel Ghidra readers can share the native reference; coordinate
+database mutations and instance switches through one owner.
+
 Each slice has one observable result and includes its code, relevant docs and
 useful tests. Split a milestone when it contains independently reviewable
 behaviors. Fix defects exposed by the slice; keep unrelated cleanup separate.
