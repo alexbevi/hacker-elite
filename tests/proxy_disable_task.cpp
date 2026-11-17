@@ -58,7 +58,7 @@ struct Fixture {
         if(name=="late-error"||name=="bad-caption")args.insert(args.end(),{"--pack",path(root/name)});
         if(name=="initialized-local-trace")args.insert(args.end(),{"--pack",path(root/name)});
         std::vector<char *> argv;for(auto &arg:args)argv.push_back(arg.data());
-        shared=loadCatalogLogin(argv.size(),argv.data(),1,true);
+        shared=loadCatalogLogin(argv.size(),argv.data(),1);
         if(restart)require(shared->onboarding->load("Agent",profile).succeeded(),"Proxy saved profile missing");
         else {
             profile={{"Agent","proxy-task-private-key"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(*shared->content)};

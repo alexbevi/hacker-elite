@@ -53,7 +53,7 @@ class LoginHelp(unittest.TestCase):
             timeout=40,
         )
 
-    def test_live_requires_state_images_but_preview_needs_only_normal(self):
+    def test_live_requires_state_images(self):
         login_dataset(
             self.root,
             (FIXTURES / "pseudo-primary.ttf").read_bytes(),
@@ -62,22 +62,6 @@ class LoginHelp(unittest.TestCase):
         result = self.invoke()
         self.assertEqual(result.returncode, 1)
         self.assertIn("graphics/mainmenu/newgame_h.tif", result.stderr)
-        result = subprocess.run(
-            [
-                APP,
-                "--smoke-test",
-                "--login-preview",
-                "macos",
-                str(self.root),
-                DATA,
-                str(self.base),
-            ],
-            cwd=self.root,
-            capture_output=True,
-            encoding="utf-8",
-            timeout=20,
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_default_translation_and_fallback_present_complete_and_close(self):
         for custom, options in [

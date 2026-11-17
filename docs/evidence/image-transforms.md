@@ -79,9 +79,9 @@ the combined lifetime of source, destination, decoded TIFF and copied texture.
 Scaling is synchronous CPU work, not a per-frame resizer.
 
 Prepare an image before constructing `ImageTexture`; texture copies remain
-unchanged by later CPU mutations. The shared developer flags apply scale then
-alpha regardless of their command-line order. Preview `--blend` selects the
-existing source-alpha RGB path; opaque draws intentionally ignore alpha.
+unchanged by later CPU mutations. The asset probe applies scale then
+alpha regardless of command-line order. ImageTexture selects opaque or blended
+RGB drawing through its C++ API; opaque draws intentionally ignore alpha.
 Future layout code supplies sizes/opacity from recovered screen policy. This
 slice adds no gameplay policy, text, script API, pack provider or saved state.
 

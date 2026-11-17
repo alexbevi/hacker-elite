@@ -42,13 +42,9 @@ surface implementation. Native invalid raster-position behavior and complete
 OpenGL state emulation are outside this adapter's contract. Nearest sampling
 avoids filtering the unscaled logical image.
 
-[main.cpp](../../src/app/main.cpp) accepts
-`[--smoke-test] [--blend] [--scale WIDTH HEIGHT] [--alpha OPACITY] --preview windows-linux|macos DIRECTORY MEMBER`.
-It loads and decodes the selected resource before opening SDL, uploads once, releases CPU
-pixels and redraws the retained texture after events. The normal no-argument
-shell still requires no assets. Preview draws at logical `(0,0)` on a fixed
-1024x768 canvas; window resizes are letterboxed. This is a developer preview,
-not the final login layout/scaling policy.
+The application uses this texture owner in its live frontend. Asset inspection
+uses the separate image probe; its CLI syntax is in
+[asset_probe.cpp](../../tools/asset_probe.cpp).
 
 SDL's main bootstrap supplies UTF-8 command-line arguments on Windows, verified
 in the pinned `SDL_main_impl.h` and `WIN_CheckDefaultArgcArgv` implementation.
@@ -70,8 +66,6 @@ before drawing. Blended RGB permits one byte of rounding difference. Default
 CTest uses an in-memory software renderer; `--native` repeats the same checks
 through a window and the selected platform renderer.
 
-[preview.py](../../tests/preview.py) creates its own TIFF/dataset and exercises
-the application's upload/present/close path plus malformed-image failure. It
-needs no retail assets. Installed CI repeats this path using the installed app.
-Actual software/native backends, build configurations, installation checks and
-remaining platform coverage are recorded in [historical slice log](../STATUS.md#historical-checks).
+Window presentation and queued-close lifetime are checked through the live
+application and asset-free smoke window. Backend and installation results from
+older preview checks remain in Git; they do not establish current native parity.

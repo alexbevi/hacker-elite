@@ -18,7 +18,6 @@ struct CatalogLoginData {
     std::unique_ptr<LoginAssets> assets;
     std::string locale;
     bool localized;
-    std::unique_ptr<CatalogLogin> scene;
     std::optional<ProfileDirectory> profiles;
     std::optional<ProfileRetirement> retirement;
     std::optional<OnboardingProfiles> onboarding;
@@ -31,6 +30,6 @@ struct CatalogLoginData {
     bool runTutorial = false;
 };
 
-std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first, bool live);
+std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first);
 
 } // namespace HackerElite

@@ -91,8 +91,11 @@ Running programs appear beneath CPU usage; their arrows adjust CPU shares.
 
 Use `--play` before optional login settings such as `--locale`, `--pack`,
 `--profiles`, `--retired-profiles`, `--preferences` or `--startup login`.
-For explicit data/ICU/pack locations, `--help` documents `--login` and preview
-modes. Use disposable profile/preferences directories for acceptance work.
+For explicit data/ICU/pack locations, use the development `--login` mode shown
+by `--help`. `--smoke-test` presents and closes the app for automated checks;
+used alone, it checks the asset-free window lifecycle. Use disposable
+profile/preferences directories for acceptance work. Asset and text inspection
+use the separate developer probes in `tools/`.
 
 Logging is off by default. `-v` through `-vvvvv` select cumulative levels 1–5;
 `--debug` alone enables all components at level 1, while a comma-separated list

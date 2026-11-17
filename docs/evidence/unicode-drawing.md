@@ -1,10 +1,9 @@
 # Positioned Unicode drawing
 
-M4c3b5 adds TextRenderer::drawShaped and the application's asset-free
-`--unicode-preview` mode. This uses existing ICU/HarfBuzz/FreeType/SDL pins and
-adds no pack schema, Lua API, native rule or saved-state change. No retail input
-or Ghidra session was needed for this new localization mechanism. Legacy byte
-drawing and the static login preview remain unchanged.
+TextRenderer::drawShaped uses the existing ICU/HarfBuzz/FreeType/SDL pins.
+This is C++ text rendering, with no pack schema, Lua API, native game rule or
+saved-state change. The standalone Unicode application preview is retired;
+text probes and renderer contracts retain the mechanism checks.
 
 ## Position and ownership contract
 
@@ -41,24 +40,6 @@ untouched holes and writes the requested RGB. Caller draw, clip, viewport and
 scale state remain intact. CPU caches keep their per-face limits; there is no
 texture atlas, eviction policy or aggregate GPU allocation guarantee.
 
-## Application boundary
-
-UnicodePreview reads explicit font/data/text paths and wraps before SDL starts.
-It retains fonts and numeric lines through texture teardown; the ICU runtime can
-be released once layout completes. The existing window/present/close loop draws
-white text on a 1024x768 letterboxed canvas. A region starting at (20,20) clips to
-the requested width and 728 pixels of height. Baseline steps use the greater of
-all face heights or greatest ascent plus greatest descent, rounded upward. This
-accounts for fallback metrics, not arbitrary ink outside declared metrics. The
-preview is left-aligned and shows the first visible lines without scrolling.
-
-Inputs/coverage/work bounds match the wrap probe; no host font/locale or retail
-resource is selected. No-argument startup still needs no files. Image-only flags
-are rejected. The app now links static ICU; its notices install inside the macOS
-bundle as well as the shared license directory. Trusted ICU data remains an
-explicit shared installation file, not pack-owned data. The new mode does not
-look up catalogs or ship test fonts as game assets.
-
 ## Checks and remaining work
 
 [unicode_rendering.cpp](../../tests/unicode_rendering.cpp) compares every RGB
@@ -71,11 +52,7 @@ colors, empty draws/clips, extreme baselines, invalid-slot/index/count rejection
 before painting, reuse and both font-owner constructors. The renderer/texture
 and face lifetimes are exercised through repeated construction and teardown.
 
-[unicode_preview.py](../../tests/unicode_preview.py) exercises actual upload,
-present and queued-close events without retail assets, including marks, Arabic,
-wrapping, blank input and malformed text/font/layout errors. [historical slice log](../STATUS.md#historical-checks)
-records software/Metal, installed and sanitizer results and platform limits.
-These are RGB/geometry checks, not destination-alpha or native-frame comparisons.
-Readable typography, full language/variation/emoji support, visual carets/IME,
-alignment, hard blocks and hyphens remain separate work. Next are pseudo-locale
-checks, then M4d's native string inventory and catalog preview integration.
+The shape/wrap probes validate explicit font, ICU, direction, language and text
+inputs without opening the application. Renderer RGB/geometry checks do not
+establish destination-alpha or native-frame parity. Readable typography, full
+language/variation/emoji support and physical IME remain separate acceptance.

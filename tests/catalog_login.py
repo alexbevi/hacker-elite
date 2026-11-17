@@ -42,11 +42,12 @@ class CatalogLogin(unittest.TestCase):
         self.command = [
             APP,
             "--smoke-test",
-            "--login-preview",
+            "--login",
             "macos",
             str(self.root),
             DATA,
             str(self.pack),
+            "--startup", "login",
         ]
 
     def invoke(self, *options):
@@ -71,7 +72,7 @@ class CatalogLogin(unittest.TestCase):
         self.accepted("--pack", custom)
         self.accepted("--pack", custom, "--locale", "fr")
 
-    def test_missing_coverage_and_unfittable_translation_fail_before_video(self):
+    def test_missing_coverage_and_unfittable_text_reject(self):
         custom = self.root / "custom"
         catalog = custom_pack(custom)
         catalog["messages"]["login.new-user.label"]["text"] = "A" * 1000
@@ -91,7 +92,7 @@ class CatalogLogin(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("login.help.body", result.stderr)
 
-    def test_invalid_options_assets_and_old_text_file(self):
+    def test_invalid_options_and_assets(self):
         for options in [
             ("--locale",),
             ("--locale", "en", "--locale", "fr"),
@@ -100,10 +101,6 @@ class CatalogLogin(unittest.TestCase):
             ("--fallback", self.root / "absent.ttf"),
         ]:
             self.assertEqual(self.invoke(*options).returncode, 1)
-        result = subprocess.run(
-            self.command[:-2] + ["old text file.txt"], capture_output=True, timeout=20
-        )
-        self.assertEqual(result.returncode, 2)
         graphics = self.root / "graphics"
         graphics.mkdir()
         theme = graphics / "theme.txt"

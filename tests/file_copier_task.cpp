@@ -66,7 +66,7 @@ struct Fixture {
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
-        shared = loadCatalogLogin(int(argv.size()), argv.data(), 1, true);
+        shared = loadCatalogLogin(int(argv.size()), argv.data(), 1);
         OnboardingProfile profile{{"Agent", "copier-private-key"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,

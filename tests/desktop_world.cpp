@@ -43,7 +43,7 @@ struct Fixture {
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
-        shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         std::vector<fs::path> packs{base};
         if (custom) packs.push_back(example);
         if (name == "bad-status" || name == "bad-finance" || name == "send-glyph" || name == "send-french" ||

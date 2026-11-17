@@ -176,7 +176,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
-        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         std::vector<fs::path> packs{base};
         if (!variant.empty())
             packs.push_back(root / (std::string(context) + "-sound-" + std::string(variant)));
@@ -343,7 +343,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     std::vector<char *> argv;
     for (auto &arg : args)
         argv.push_back(arg.data());
-    auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+    auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
     sequences(*shared);
     shared.reset();
     frontend(*window, *renderer, root, data, base);

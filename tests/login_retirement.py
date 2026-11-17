@@ -58,12 +58,12 @@ class RetirementWindow(unittest.TestCase):
         (self.active / "Agent.usr").write_bytes(b"opaque\x00\xff")
         quiet_help(self.root / "quiet")
 
-    def invoke(self, extra=(), profiles=True, mode="--login"):
+    def invoke(self, extra=(), profiles=True):
         return subprocess.run(
             [
                 APP,
                 "--smoke-test",
-                mode,
+                "--login",
                 "macos",
                 str(self.root),
                 DATA,
@@ -72,7 +72,7 @@ class RetirementWindow(unittest.TestCase):
                 str(self.root / "quiet"),
                 "--fallback",
                 str(FIXTURES / "pseudo-fallback.ttf"),
-                *(["--startup", "login"] if mode == "--login" else []),
+                "--startup", "login",
                 *(["--profiles", str(self.active)] if profiles else []),
                 *extra,
             ],
@@ -122,14 +122,6 @@ class RetirementWindow(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("one --retired-profiles", result.stderr)
 
-    def test_static_preview_rejects_retirement_selection(self):
-        result = self.invoke(
-            ["--retired-profiles", str(self.retired)],
-            profiles=False,
-            mode="--login-preview",
-        )
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("one --retired-profiles", result.stderr)
 
 
 if __name__ == "__main__":

@@ -75,7 +75,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
-        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         OnboardingProfile profile{{"Agent", "file-page-private-key"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,

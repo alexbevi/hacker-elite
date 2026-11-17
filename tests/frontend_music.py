@@ -93,11 +93,8 @@ if __name__ == "__main__":
             timeout=20,
         )
         assert result.returncode != 0
-        # Asset-free shell and static previews must never initialize audio.
-        for args in [
-            [app, "--smoke-test"],
-            [app, "--smoke-test", "--login-preview", "macos", str(root), data, base],
-        ]:
+        # The asset-free smoke shell never initializes audio.
+        for args in [[app, "--smoke-test"]]:
             result = subprocess.run(
                 args,
                 env=env | {"SDL_AUDIO_DRIVER": "hacker-elite-invalid"},
@@ -109,5 +106,5 @@ if __name__ == "__main__":
             )
             assert result.returncode == 0, result.stderr
         print(
-            "Live app music/resources, retired API rejection and asset-free/static audio independence passed"
+            "Live app music/resources, retired API rejection and asset-free audio independence passed"
         )

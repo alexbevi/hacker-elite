@@ -55,7 +55,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
-        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         shared->assets->theme.load(
             "NAME: Mail buttons\nAUTHOR: Tests\nCOMMENT: Distinct state colors\n"
             "ButtonNormalA 0 0 1\nButtonNormalB 0 0 1\n"

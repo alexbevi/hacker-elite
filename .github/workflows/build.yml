@@ -90,8 +90,6 @@ jobs:
           font_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / font_name
           fonts = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "font_probe.py"
           subprocess.run([sys.executable, str(fonts), str(font_probe)], check=True, timeout=30)
-          preview = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "preview.py"
-          subprocess.run([sys.executable, str(preview), str(executable)], check=True, timeout=30)
           catalog_name = "hacker-elite-catalog-probe.exe" if os.name == "nt" else "hacker-elite-catalog-probe"
           catalog_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / catalog_name
           catalogs = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "catalog_probe.py"
@@ -129,14 +127,12 @@ jobs:
           subprocess.run([sys.executable, str(wrapping), str(shape_probe), str(icu_data)], check=True, timeout=45)
           fallbacks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fallback_probe.py"
           subprocess.run([sys.executable, str(fallbacks), str(shape_probe), str(icu_data)], check=True, timeout=45)
-          unicode_preview = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "unicode_preview.py"
-          subprocess.run([sys.executable, str(unicode_preview), str(executable), str(icu_data)], check=True, timeout=60)
           base_catalog = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "base_catalog.py"
           base_pack = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "packs" / "org.hackerelite.base"
           native_inventory = base_pack / "provenance" / "login-strings.json"
           subprocess.run([sys.executable, str(base_catalog), str(catalog_probe), str(icu_data), str(base_pack), str(native_inventory)], check=True, timeout=90)
-          login_preview = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "catalog_login.py"
-          subprocess.run([sys.executable, str(login_preview), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
+          login_window = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "catalog_login.py"
+          subprocess.run([sys.executable, str(login_window), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
           script_name = "hacker-elite-script-probe.exe" if os.name == "nt" else "hacker-elite-script-probe"
           script_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / script_name
           script_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "script_probe.py"

@@ -319,7 +319,7 @@ std::unique_ptr<CatalogLoginData> services(const fs::path &root, const fs::path 
     std::vector<char *> argv;
     for (auto &value : args)
         argv.push_back(value.data());
-    return loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+    return loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
 }
 void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font,
          const fs::path &example) {

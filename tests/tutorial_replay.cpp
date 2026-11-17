@@ -69,7 +69,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::vector<char *> argv;
         for (auto &s : args)
             argv.push_back(s.data());
-        return std::pair{loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true), home};
+        return std::pair{loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1), home};
     };
     const auto put = [&](const CatalogLoginData &shared, bool booted = true) {
         OnboardingProfile profile{{"Replay", "replay-private-key"},
@@ -813,22 +813,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     SDL_PumpEvents();
     dragWindow(desktop, session, 3001);
 
-    std::vector<std::string> invalid{"test",     "--login-preview", "macos",         utf8(root),
-                                     utf8(data), utf8(base),        "--run-tutorial"};
+    std::vector<std::string> invalid{"test", "--login", "macos", utf8(root),
+                                     utf8(data), utf8(base), "--run-tutorial"};
     std::vector<char *> argv;
-    for (auto &s : invalid)
-        argv.push_back(s.data());
-    rejects([&] { loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, false); });
-    invalid[1] = "--login";
-    argv.clear();
-    for (auto &s : invalid)
-        argv.push_back(s.data());
-    rejects([&] { loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true); });
+    for (auto &s : invalid) argv.push_back(s.data());
+    rejects([&] { loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1); });
     invalid.push_back("--run-tutorial");
     argv.clear();
     for (auto &s : invalid)
         argv.push_back(s.data());
-    rejects([&] { loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true); });
+    rejects([&] { loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1); });
     std::cout << "Tutorial replay flag, fresh/restored ownership, actual Lua "
                  "objectives, menu/Next/Close/movement, custom rules and "
                  "localization passed\n";

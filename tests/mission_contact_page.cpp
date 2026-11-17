@@ -42,7 +42,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             scenario=="insufficient-rating" || scenario=="denied" || scenario=="unsupported")
             args.insert(args.end(),{"--pack",path(root/scenario)});
         std::vector<char *> argv;for (auto &arg:args) argv.push_back(arg.data());
-        auto shared=loadCatalogLogin(argv.size(),argv.data(),1,true);
+        auto shared=loadCatalogLogin(argv.size(),argv.data(),1);
         shared->assets->theme.load("NAME: Contact test\nAUTHOR: Tests\nCOMMENT: Visible label borders\nTextBorder 1 1 1\n");
         OnboardingProfile profile;
         if (resume.empty()) {

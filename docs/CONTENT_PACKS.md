@@ -5400,13 +5400,10 @@ used as display widths or draw order. Positive shaping Y is converted to SDL's
 downward axis; fractional pens accumulate before bitmap positions are floored.
 The legacy byte renderer keeps its original baseline convention.
 
-An asset-free application preview exercises this path with explicit fonts, ICU
-data, language, direction and a UTF-8 file. It does not look up catalogs or accept
-pack font fields. M4d must feed selected/formatted catalog text into this same
-layout/drawing path, preserving the selected entry's locale. Font/coverage errors
-must not switch catalog/provider. [Drawing evidence](evidence/unicode-drawing.md)
-records pixel/lifetime checks and limits. No catalog/manifest/Lua/save schema
-changed; native inventory integration remains required.
+Selected/formatted catalog text uses this layout/drawing path while retaining
+the selected entry's locale. Font/coverage errors never switch catalog/provider.
+[Drawing evidence](evidence/unicode-drawing.md) records pixel/lifetime checks and
+limits. Explicit text inspection uses the developer shape/wrap probes.
 
 ## Selection and replacement
 
@@ -5453,8 +5450,8 @@ runtime org.hackerelite.lua-5.5.1.v47 and resolved gameplay identity stay fixed.
 The hardware pane must introduce its own selected behavior/text mapping in a
 later slice; this parser does not install a C++ game rule.
 
-M4d2's static login preview resolves the selected catalog directly. M3d2's
-temporary nine-line developer input is removed; it was never a pack format.
+The live login resolves the selected catalog directly. Static application
+previews and their temporary developer text input are retired.
 
 ## Host API and mission lifecycle
 

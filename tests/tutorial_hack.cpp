@@ -375,7 +375,7 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
     std::vector<char *> argv;
     for (auto &arg : args)
         argv.push_back(arg.data());
-    auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+    auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
     std::optional<ContentSet> baseline;
     if (reward) baseline.emplace(ContentSet::load({base}, &shared->data));
     const auto &creation = baseline ? *baseline : *shared->content;

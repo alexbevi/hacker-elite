@@ -1,4 +1,4 @@
-# Catalog-driven login preview
+# Catalog login rendering
 
 M4d2 replaces the temporary nine-line input with explicit CatalogSet selection.
 Base release `0.1.1` adds three raster-derived authorization labels to the 23
@@ -18,10 +18,10 @@ basename mismatch; the responding MCP project/program identity was checked.
 This slice adds presentation mechanisms, with no new inferred game policy.
 
 [The app owner](../../src/app/catalog_login_options.h) retains ICU data, catalog
-snapshot, assets/font cascades and prepared scene. Resources may die after asset
-loading. [CatalogLogin](../../src/ui/catalog_login.h) resolves ten visible IDs
-before SDL starts; its renderer borrows the prepared scene/fonts and dies before
-the SDL renderer. It owns texture caches separately from CPU font/glyph data.
+snapshot, assets/font cascades and resources. The live C++ login controller owns
+the [CatalogLogin](../../src/ui/catalog_login.h) scene and resolves ten visible
+IDs while preparing the screen. Its renderer borrows the scene/fonts and dies
+before the SDL renderer. It owns texture caches separately from CPU font/glyph data.
 There is no live pack/font reload. All fonts are supplied explicitly.
 
 ## Deliberate presentation choices
@@ -65,9 +65,9 @@ retain their existing bounds; this is not an aggregate CPU/GPU memory guarantee.
 These are presentation choices, not recovered native layout for arbitrary
 translations. Bidi text is supported inside regions; full RTL panel mirroring,
 input/IME, whole-language coverage and production translations remain unverified.
-The preview shows fully revealed help, no profile data/actions, timing or audio.
-M5 must implement `org.hackerelite.base:login.help` through the same versioned
-provider API as custom Lua. No temporary C++ help rule or Lua stub was added.
+The independent rendering fixture shows fully revealed help without profile
+actions, timing or audio. The live login controller owns those mechanisms in
+C++; the static application preview is retired.
 
 ## Checks
 
@@ -78,10 +78,10 @@ ctest --preset dev -R 'catalog-login|base-catalog|login-rendering'
 
 `catalog-login-rendering` compares reference English RGB, checks preserved logo/
 icons, verifies removal of English panel imagery, and checks source ranges,
-coverage, fit and painted text for authored `en-xa`, custom English and explicit
+coverage, fit and painted text for custom English and explicit
 localized English. The custom pack changes labels and uses CRLF, blank/trailing
 lines and Unicode separators. Owner-default fallback keeps actual English locale.
-`catalog-login-preview` runs the app through present/close and rejects missing
+`catalog-login-window` runs the live login through present/close and rejects missing
 coverage, unfittable captions, too many hard lines, unsupported tabs, invalid
 options and broken inputs. Normal tests use original synthetic fonts/images.
 `base-catalog-contract` also compares the three raster labels with their recorded
@@ -90,7 +90,7 @@ wording, independently of the 23 executable literals and native `%s` formatting.
 Dev, Release and ASan/UBSan builds and the full suite were run on Intel macOS
 26.7.1 with AppleClang 21/SDK 26.5, CMake 3.28.4, Ninja 1.13.2 and Python 3.15.
 The two new checks were rerun after the base-release dependency fixture and
-retained-art assertions changed. See PROGRESS for final results.
+retained-art assertions changed. Git retains the historical results.
 
 Optional retail checks used the local Windows/Linux and macOS resource roots
 recorded in the earlier evidence. Both passed the real window's English/pseudo

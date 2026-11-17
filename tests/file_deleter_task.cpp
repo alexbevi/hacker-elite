@@ -57,7 +57,7 @@ struct Fixture {
             "--profiles",path(home),"--fallback",path(font)};
         if (name=="custom" || name=="provider-error" || name=="bad-caption") args.insert(args.end(),{"--pack",path(root/name)});
         std::vector<char *> argv; for(auto &arg:args) argv.push_back(arg.data());
-        shared=loadCatalogLogin(argv.size(),argv.data(),1,true);
+        shared=loadCatalogLogin(argv.size(),argv.data(),1);
         if (resume) require(shared->onboarding->load("Agent",profile).succeeded(),"Cannot reopen deletion checkpoint");
         else {
             profile={{"Agent","deletion-private-marker"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(*shared->content)};

@@ -41,7 +41,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         std::vector<char *> argv;
         for (auto &arg : args) argv.push_back(arg.data());
-        auto shared = loadCatalogLogin(int(argv.size()), argv.data(), 1, true);
+        auto shared = loadCatalogLogin(int(argv.size()), argv.data(), 1);
         OnboardingProfile profile{{"Agent", "ordinary-ui-agent-code"}, {3, true},
             OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(*shared->content)};
         require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),

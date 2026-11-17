@@ -43,7 +43,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     std::vector<char *> argv;
     for (auto &arg : args)
         argv.push_back(arg.data());
-    auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+    auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
     const auto content = [&](std::string_view variant) {
         return ContentSet::load({base, root / ("dialler-" + std::string(variant))}, &shared->data);
     };

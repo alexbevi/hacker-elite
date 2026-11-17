@@ -143,6 +143,12 @@ SDL owns device/window/event lifetime. MikMod decodes tracker music; the audio
 owner mixes decoded data and applies preferences. Playback and cues remain C++
 presentation mechanisms. Decoder tests do not establish audible quality.
 
+The application opens the real Frontend or an asset-free smoke window. Asset,
+legacy-text, Unicode and static-login command-line previews are retired.
+Developer probes own resource/text inspection; renderer contracts retain their
+independent pixel checks. Explicit `--login` locations and bounded smoke runs
+remain available for acceptance fixtures alongside normal data discovery.
+
 ## Build and dependencies
 
 [CMake](CMakeLists.txt) defines targets around resource, UI, content, script,

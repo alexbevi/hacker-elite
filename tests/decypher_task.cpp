@@ -58,7 +58,7 @@ struct Fixture {
         std::vector<char *> argv;
         for (auto &a : args)
             argv.push_back(a.data());
-        shared = loadCatalogLogin(int(argv.size()), argv.data(), 1, true);
+        shared = loadCatalogLogin(int(argv.size()), argv.data(), 1);
         if (restart)
             require(shared->onboarding->load("Agent", profile).succeeded(), "Missing saved Decypher profile");
         else {

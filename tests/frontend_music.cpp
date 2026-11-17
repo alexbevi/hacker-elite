@@ -44,7 +44,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         std::vector<char *> argv;
         for (auto &s : args)
             argv.push_back(s.data());
-        auto result = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        auto result = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         std::vector<fs::path> packs{base, root / "quiet-help"};
         result->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &result->data));
         return result;

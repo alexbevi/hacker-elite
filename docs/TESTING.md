@@ -159,6 +159,14 @@ and further recurring assignments.
 
 ## Controller assertion ownership
 
+Application startup checks use the real Frontend or the asset-free smoke window.
+`default-launch-contract` checks normal discovery, both retail resource layouts,
+help without video, and rejection of retired preview/image flags. Catalog login
+window checks run the live login path; `catalog-login-rendering`, `image-rendering`,
+`text-rendering` and `unicode-rendering` retain independent pixel assertions.
+Preview-only application checks are removed. Asset/font/shaping probes retain
+their own inspection options and validation.
+
 criminal-entry-contract exercises canonical-role welcome/parent/UserID/cypher/menu
 controls, selected status and permissions, preparation rollback, retired scopes,
 fresh same-ID grids, task reveal and separate-process disconnected restore.

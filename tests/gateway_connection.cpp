@@ -16,7 +16,7 @@ struct SdlLifetime{~SdlLifetime(){SDL_Quit();}};
 std::string utf8(const fs::path &p){const auto s=p.u8string();return {s.begin(),s.end()};}
 void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &fallback){
     std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(root/"active"),"--fallback",utf8(fallback)};
-    std::vector<char*> argv;for(auto &arg:args)argv.push_back(arg.data());auto shared=loadCatalogLogin(static_cast<int>(argv.size()),argv.data(),1,true);
+    std::vector<char*> argv;for(auto &arg:args)argv.push_back(arg.data());auto shared=loadCatalogLogin(static_cast<int>(argv.size()),argv.data(),1);
     const auto original=Detail::readFile(root/"active/Agent.usr",1024);
     const SdlLifetime sdl;check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite gateway connection",1024,768,0),SDL_DestroyWindow);check(bool(window));

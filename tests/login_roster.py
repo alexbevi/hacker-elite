@@ -43,7 +43,7 @@ class RosterWindow(unittest.TestCase):
         (self.root / "retired").mkdir()
         (self.root / "preferences").mkdir()
 
-    def invoke(self, directory=None, extra=(), mode="--login", locale="en"):
+    def invoke(self, directory=None, extra=(), locale="en"):
         env = os.environ.copy()
         if NATIVE:
             env.pop("SDL_VIDEO_DRIVER", None)
@@ -52,7 +52,7 @@ class RosterWindow(unittest.TestCase):
             [
                 APP,
                 "--smoke-test",
-                mode,
+                "--login",
                 "macos",
                 str(self.root),
                 DATA,
@@ -61,10 +61,10 @@ class RosterWindow(unittest.TestCase):
                 str(FIXTURES / "pseudo-fallback.ttf"),
                 "--pack",
                 str(self.root / "quiet"),
-                *(["--startup", "login"] if mode == "--login" else []),
+                "--startup", "login",
                 "--profiles",
                 str(directory if directory is not None else self.active),
-                *(["--retired-profiles", str(self.root / "retired"), "--preferences", str(self.root / "preferences")] if mode == "--login" else []),
+                "--retired-profiles", str(self.root / "retired"), "--preferences", str(self.root / "preferences"),
                 "--locale",
                 locale,
                 *extra,
@@ -107,11 +107,6 @@ class RosterWindow(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("Roster unavailable", result.stderr)
         self.assertFalse((self.root / "absent").exists())
-
-    def test_static_preview_rejects_profiles_option(self):
-        result = self.invoke(mode="--login-preview")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("Live login accepts one --profiles", result.stderr)
 
     def test_duplicate_profiles_option_is_rejected(self):
         result = self.invoke(extra=("--profiles", str(self.active)))

@@ -42,7 +42,7 @@ endif()
 add_library(hacker-elite-frontend STATIC src/app/high_security_page.cpp src/app/public_service_page.cpp src/app/mission_contact_page.cpp src/app/gateway_catalogue_page.cpp src/app/help_page.cpp src/app/mission_board_page.cpp src/app/file_server_page.cpp src/app/software_market_page.cpp src/app/person_record_page.cpp src/app/criminal_record_page.cpp src/app/remote_computer.cpp src/app/startup_policy.cpp src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
 target_include_directories(hacker-elite-frontend PUBLIC src)
 target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences hacker-elite-debug PUBLIC hacker-elite-audio-content)
-add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
+add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp)
 add_library(hacker-elite-debug STATIC src/debug/log.cpp)
 target_include_directories(hacker-elite-debug PUBLIC src)
 add_library(hacker-elite-launch STATIC src/app/default_launch.cpp)
@@ -1466,11 +1466,6 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_rendering.py"
             "$<TARGET_FILE:login-rendering>")
     set_tests_properties(login-rendering PROPERTIES TIMEOUT 20)
-    add_test(NAME preview-lifecycle
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/preview.py"
-            "$<TARGET_FILE:hacker-elite>")
-    set_tests_properties(preview-lifecycle PROPERTIES TIMEOUT 30
-        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME catalog-probe
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_probe.py"
             "$<TARGET_FILE:hacker-elite-catalog-probe>" "$<TARGET_FILE:catalog-lifecycle>")
@@ -1572,18 +1567,14 @@ if(BUILD_TESTING)
     add_test(NAME unicode-rendering COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unicode_rendering.py"
         "$<TARGET_FILE:unicode-rendering>" "${icu_data_file}")
     set_tests_properties(unicode-rendering PROPERTIES TIMEOUT 30)
-    add_test(NAME unicode-preview COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unicode_preview.py"
-        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}")
-    set_tests_properties(unicode-preview PROPERTIES TIMEOUT 60
-        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME catalog-login-rendering COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_login.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
         --render "$<TARGET_FILE:catalog-login-rendering>")
     set_tests_properties(catalog-login-rendering PROPERTIES TIMEOUT 45
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
-    add_test(NAME catalog-login-preview COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_login.py"
+    add_test(NAME catalog-login-window COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_login.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
-    set_tests_properties(catalog-login-preview PROPERTIES TIMEOUT 180
+    set_tests_properties(catalog-login-window PROPERTIES TIMEOUT 180
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME login-help-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_help.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"

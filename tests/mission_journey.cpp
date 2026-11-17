@@ -1588,7 +1588,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     if(financial && restart)args.insert(args.end(),{"--pack",utf8(root/"financial-catalog-after-save")});
     if(financial && reselected)args.insert(args.end(),{"--pack",utf8(root/(custom?"changed-financial-custom":"changed-financial"))});
     std::vector<char *> argv; for (auto &arg : args) argv.push_back(arg.data());
-    auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+    auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
     Resources gameplayResources;
     if (financial && !retail.empty()) gameplayResources.load(root, ResourceVariant::MacOS);
     const auto runtimeResources = financial && !retail.empty() ? gameplayResources.reader() : shared->resources->reader();

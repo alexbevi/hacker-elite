@@ -4,7 +4,7 @@ M4d1 adds the first text-only `org.hackerelite.base` catalog. The [machine-reada
 inventory](login-strings.json) records 23 message IDs, original literals, addresses,
 references and exclusions. Adapted wording is attributed in [NOTICE](../../NOTICE) and was checked
 against the native executable. M4d2 adds three raster-derived panel labels and connects the catalog
-to the [static preview](catalog-login-preview.md). No login action, timer, profile
+to [catalog login rendering](catalog-login-preview.md). No login action, timer, profile
 operation or Lua provider migrated.
 
 ## Verified reference

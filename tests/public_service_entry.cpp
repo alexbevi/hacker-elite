@@ -32,7 +32,7 @@ struct Fixture {
         if(name=="named-bank"||name=="catalog"||name=="bad-body"||name=="private-bank")args.insert(args.end(),{"--pack",path(root/name)});
         if(restore && name=="empty")args.insert(args.end(),{"--pack",path(root/"changed-initializer")});
         std::vector<char *> argv;for(auto &arg:args)argv.push_back(arg.data());
-        shared=loadCatalogLogin(argv.size(),argv.data(),1,true);
+        shared=loadCatalogLogin(argv.size(),argv.data(),1);
         OnboardingProfile profile{{"Agent","public-service-private-key"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(*shared->content)};
         if(restore)require(shared->onboarding->load("Agent",profile).succeeded(),"Cannot restore public service profile");
         else {

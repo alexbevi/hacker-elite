@@ -103,7 +103,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
-        return loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        return loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
     };
     const auto config = [&] {
         auto path = root / ("preferences-" + std::to_string(++serial));

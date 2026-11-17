@@ -72,14 +72,9 @@ string or saved state is added.
 
 ## Application path and packaging
 
-The application accepts
-`[--smoke-test] --text-preview windows-linux|macos DIRECTORY POINTS HEX_BYTES`.
-It loads `fonts/dungeon.ttf` before video initialization and draws the supplied
-legacy bytes in white at baseline `(20,40)` on the 1024x768 letterboxed canvas.
-The input is developer-provided text, not a second game-string table. A small
-shared parser keeps the app and font probe's hexadecimal-byte syntax identical.
-Image preparation flags are rejected in text mode. No-argument startup needs no
-retail data or font.
+The live frontend uses the legacy renderer for reference English geometry.
+The separate font probe accepts explicit font sizes and hexadecimal legacy bytes;
+there is no standalone text-preview application mode.
 
 Glyph textures are destroyed before the SDL renderer/window and SDL shutdown;
 the CPU Font outlives its TextRenderer. The GUI now links FreeType and ships the
@@ -102,11 +97,8 @@ through a window renderer and reports its name; the additional 1024x768 canvas
 still uses software. Readback temporarily restores the full viewport and then
 restores the caller's viewport, because SDL limits ReadPixels to that viewport.
 
-[preview.py](../../tests/preview.py) creates a font dataset and exercises the
-real app's upload/present/close path, empty/NUL text, invalid options and corrupt
-fonts. Installed CI repeats this script; configured jobs are not evidence of
-execution. The inspected source checksum, local backends, installed bundle and
-Cocoa lifecycle checks are recorded in [historical slice log](../STATUS.md#historical-checks).
+Window/present/close lifetime is checked through application startup. The font
+probe retains malformed-font and byte-input checks independently of the renderer.
 
 Original FreeType hinting/rasterization, original OpenGL frames, locale shaping,
 font-set reload, theme and login composition remain unverified or unimplemented.

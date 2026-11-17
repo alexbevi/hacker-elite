@@ -144,7 +144,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         if (custom || name=="readonly" || name=="bad-entry" || name=="bad-record" || name=="bad-result" || name=="permission-error")
             args.insert(args.end(),{"--pack",utf8(root/name)});
         std::vector<char*> argv;for (auto &a:args) argv.push_back(a.data());
-        auto shared=loadCatalogLogin(int(argv.size()),argv.data(),1,true);
+        auto shared=loadCatalogLogin(int(argv.size()),argv.data(),1);
         OnboardingProfile profile;
         if (restart) require(shared->onboarding->load("Agent",profile).succeeded(), "Cannot restore social UI profile");
         else {

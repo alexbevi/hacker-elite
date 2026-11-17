@@ -69,7 +69,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         std::vector<char *> args;
         for (auto &value : values)
             args.push_back(value.data());
-        auto shared = loadCatalogLogin(static_cast<int>(args.size()), args.data(), 1, true);
+        auto shared = loadCatalogLogin(static_cast<int>(args.size()), args.data(), 1);
         if (!variant.empty())
             shared->content = std::make_unique<const ContentSet>(
                 ContentSet::load({base, root / ("expanded-" + std::string(variant))}, &shared->data));

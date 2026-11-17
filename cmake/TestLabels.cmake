@@ -243,7 +243,6 @@ label_test_domain(ui
     world-map-layout-contract
     theme-contract
     login-rendering
-    preview-lifecycle
     field-captions-contract
     tooltip-contract
     configured-input-contract
@@ -256,7 +255,7 @@ label_test_domain(catalog
     catalog-selection
     catalog-format
     catalog-login-rendering
-    catalog-login-preview
+    catalog-login-window
     base-catalog-contract
     base-catalog-probe)
 
@@ -276,8 +275,7 @@ label_test_domain(text
     wrap-probe
     font-fallback-contract
     fallback-probe
-    unicode-rendering
-    unicode-preview)
+    unicode-rendering)
 
 set_property(TEST
     session-record-probe

@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "resources/image.h"
-#include "resources/resources.h"
-#include "ui/image_texture.h"
-#include "app/image_options.h"
-#include "app/font_options.h"
-#include "app/unicode_preview.h"
 #include "app/catalog_login_options.h"
-#include "ui/text_renderer.h"
 #include "app/frontend.h"
 #include "app/default_launch.h"
 #include "debug/log.h"
@@ -37,60 +30,36 @@ int fail(const char *operation) {
 
 int runApp(int argc, char *argv[]) {
     const bool smokeTest = argc > 1 && std::string_view(argv[1]) == "--smoke-test";
-    int first = smokeTest ? 2 : 1;
-    const bool blend = first < argc && std::string_view(argv[first]) == "--blend";
-    if (blend)
-        ++first;
-    const auto options = HackerElite::ImageOptions::parse(argc, first, [&](int i) { return std::string(argv[i]); });
+    const int first = smokeTest ? 2 : 1;
     const int remaining = argc - first;
-    const bool previewMode = remaining == 4 && std::string_view(argv[first]) == "--preview"
+    const bool loginMode = remaining >= 5 && std::string_view(argv[first]) == "--login"
         && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
-    const bool textMode = remaining == 5 && std::string_view(argv[first]) == "--text-preview"
-        && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
-    const bool liveLogin = remaining >= 5 && std::string_view(argv[first]) == "--login";
-    const bool loginMode = remaining >= 5 && (std::string_view(argv[first]) == "--login-preview" || liveLogin)
-        && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
-    const bool unicodeMode = remaining >= 8 && std::string_view(argv[first]) == "--unicode-preview";
-    if ((!previewMode && !textMode && !loginMode && !unicodeMode && (remaining != 0 || blend || options.size || options.opacity))
-        || ((textMode || loginMode || unicodeMode) && (blend || options.size || options.opacity))) {
-        std::fputs("Usage: hacker-elite [--run-tutorial | --play [login options]]\n"
-                   "       hacker-elite [--smoke-test] [--blend] [--scale WIDTH HEIGHT] [--alpha OPACITY]\n"
-                   "                    [--preview windows-linux|macos DIRECTORY MEMBER]\n"
-                   "       hacker-elite [--smoke-test] --text-preview windows-linux|macos DIRECTORY POINTS HEX_BYTES\n"
-                   "       hacker-elite [--smoke-test] --login-preview windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized]\n"
-                   "       hacker-elite [--smoke-test] --login windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized] [--world-map defcon|original] [--profiles ACTIVE_DIRECTORY] [--retired-profiles RETIRED_DIRECTORY] [--preferences DIRECTORY] [--startup login] [--run-tutorial]\n"
-                   "       hacker-elite [--smoke-test] --unicode-preview ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE WIDTH_PIXELS UTF8_FILE [--fallback FONT_FILE]...\n", stderr);
-        std::fputs("Debug: -v through -vvvvv; --debug [NAME,NAME] selects components.\nComponents:\n", stderr);
+    if (!loginMode && remaining != 0) {
+        std::fputs("Usage: hacker-elite [--run-tutorial | --play [OPTIONS]]\n"
+                   "\nOptions:\n"
+                   "  --pack DIRECTORY              Add a content pack, repeatable\n"
+                   "  --profiles DIRECTORY          Use a separate save directory\n"
+                   "  --retired-profiles DIRECTORY  Use a separate retired-agent directory\n"
+                   "  --preferences DIRECTORY       Use a separate settings directory\n"
+                   "  --startup login               Skip the intro\n"
+                   "  --world-map defcon|original    Select world-map artwork\n"
+                   "  --locale LOCALE               Select catalog locale, default en\n"
+                   "  --fallback FONT_FILE          Add a fallback font, repeatable\n"
+                   "  --localized                   Force measured text layout\n"
+                   "  --run-tutorial                Start a fresh Tutorial task\n"
+                   "\nDevelopment:\n"
+                   "  --login windows-linux|macos DATA_DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [OPTIONS]\n"
+                   "  --smoke-test                  Present and close, without assets when used alone\n"
+                   "\nDebug: -v through -vvvvv; --debug [NAME,NAME] selects components.\nComponents:\n", stderr);
         for (const auto &entry : HackerElite::Debug::registry())
             std::fprintf(stderr, "  %-12s %s\n", entry.name.data(), entry.description.data());
         return remaining == 1 && std::string_view(argv[first]) == "--help" ? 0 : 2;
     }
 
-    std::optional<HackerElite::Image> preview;
-    std::optional<HackerElite::Font> previewFont;
-    std::string previewText;
     std::unique_ptr<HackerElite::CatalogLoginData> login;
-    if (loginMode) login = HackerElite::loadCatalogLogin(argc, argv, first, liveLogin);
-    std::unique_ptr<HackerElite::UnicodePreview> unicode;
-    if (unicodeMode) unicode = std::make_unique<HackerElite::UnicodePreview>(argc, argv, first);
-    if (previewMode || textMode) {
-        HackerElite::Resources resources;
-        const auto variant = std::string_view(argv[first + 1]) == "macos"
-            ? HackerElite::ResourceVariant::MacOS : HackerElite::ResourceVariant::WindowsLinux;
-        const std::string_view directory(argv[first + 2]);
-        resources.load(std::filesystem::path(std::u8string(directory.begin(), directory.end())), variant);
-        if (previewMode) {
-            preview = HackerElite::decodeTiff(resources.read(argv[first + 3]), argv[first + 3]);
-            options.apply(*preview);
-        } else if (textMode) {
-            const auto points = HackerElite::parseFontNumber(argv[first + 3], 10);
-            previewText = HackerElite::decodeLegacyHex(argv[first + 4]);
-            previewFont.emplace(resources.read("fonts/dungeon.ttf"), points);
-        }
-    }
-
+    if (loginMode) login = HackerElite::loadCatalogLogin(argc, argv, first);
     const SdlLifetime sdl;
-    if (liveLogin && !SDL_SetHintWithPriority(SDL_HINT_IME_IMPLEMENTED_UI, "composition", SDL_HINT_OVERRIDE))
+    if (loginMode && !SDL_SetHintWithPriority(SDL_HINT_IME_IMPLEMENTED_UI, "composition", SDL_HINT_OVERRIDE))
         return fail("Set IME composition rendering");
     if (!SDL_Init(SDL_INIT_VIDEO))
         return fail("Initialize video");
@@ -106,33 +75,19 @@ int runApp(int argc, char *argv[]) {
         return fail("Create renderer");
     HE_DEBUG(1, HackerElite::Debug::Component::Graphics, "Runtime video=%s renderer=%s",
              SDL_GetCurrentVideoDriver(), SDL_GetRendererName(renderer.get()));
-    std::optional<HackerElite::ImageTexture> texture;
-    std::optional<HackerElite::TextRenderer> textRenderer;
-    std::optional<HackerElite::CatalogLoginPreview> loginPreview;
     std::unique_ptr<HackerElite::Frontend> frontend;
-    if (preview || previewFont || login || unicode) {
+    if (login) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
-            return fail("Set preview canvas");
+            return fail("Set game canvas");
         HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Logical canvas=1024x768 presentation=letterbox");
-        if (preview) {
-            texture.emplace(*renderer, *preview);
-            preview.reset();
-        } else if (previewFont) {
-            textRenderer.emplace(*renderer, *previewFont);
-        } else if (login) {
-            if (liveLogin) {
-                if (login->profiles && !login->preferences && !login->startupLogin) {
-                    std::unique_ptr<char, decltype(&SDL_free)> directory(SDL_GetPrefPath("HackerElite", "HackerElite"), SDL_free);
-                    if (!directory) return fail("Select preferences directory");
-                    const std::string_view encoded(directory.get());
-                    login->preferences.emplace(std::filesystem::path(std::u8string(encoded.begin(), encoded.end())));
-                }
-                frontend = std::make_unique<HackerElite::Frontend>(*window, *renderer, *login,
-                    static_cast<std::uint32_t>(SDL_GetTicks()));
-            } else loginPreview.emplace(*renderer, *login->assets, *login->scene);
-        } else {
-            textRenderer.emplace(*renderer, unicode->fonts);
+        if (login->profiles && !login->preferences && !login->startupLogin) {
+            std::unique_ptr<char, decltype(&SDL_free)> directory(SDL_GetPrefPath("HackerElite", "HackerElite"), SDL_free);
+            if (!directory) return fail("Select preferences directory");
+            const std::string_view encoded(directory.get());
+            login->preferences.emplace(std::filesystem::path(std::u8string(encoded.begin(), encoded.end())));
         }
+        frontend = std::make_unique<HackerElite::Frontend>(*window, *renderer, *login,
+            static_cast<std::uint32_t>(SDL_GetTicks()));
     }
 
     bool closeRequested = false;
@@ -142,26 +97,8 @@ int runApp(int argc, char *argv[]) {
     while (running) {
         const auto loginScreen = frontend ? frontend->login() : nullptr;
         if (frontend) frontend->draw(static_cast<std::int64_t>(std::time(nullptr)));
-        else if (loginPreview) loginPreview->draw();
-        else {
-            if (!SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255)
-                || !SDL_RenderClear(renderer.get()))
-                return fail("Clear frame");
-            if (texture)
-                texture->draw(0, 0, blend ? HackerElite::ImageDrawMode::Blend : HackerElite::ImageDrawMode::Opaque);
-            if (unicode) {
-                const SDL_Rect clip{20, 20, unicode->width, 728};
-                if (!SDL_SetRenderClipRect(renderer.get(), &clip)) return fail("Set Unicode preview clip");
-                int baseline = 20 + unicode->ascent;
-                for (const auto &line : unicode->lines) {
-                    if (baseline - unicode->ascent >= 748) break;
-                    textRenderer->drawShaped(line.runs, 20, baseline, {255, 255, 255});
-                    baseline += unicode->lineHeight;
-                }
-                if (!SDL_SetRenderClipRect(renderer.get(), nullptr)) return fail("Reset Unicode preview clip");
-            } else if (textRenderer)
-                textRenderer->drawLegacy(previewText, 20, 40, {255, 255, 255});
-        }
+        else if (!SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255) || !SDL_RenderClear(renderer.get()))
+            return fail("Clear frame");
         if (!SDL_RenderPresent(renderer.get()))
             return fail("Present frame");
 

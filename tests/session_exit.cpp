@@ -79,7 +79,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::vector<char *> argv;
         for (auto &s : args)
             argv.push_back(s.data());
-        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         shared->content = std::make_unique<const ContentSet>(
             ContentSet::load({base}, &shared->data));
         return std::pair{std::move(shared), directory};

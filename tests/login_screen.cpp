@@ -19,7 +19,7 @@ std::unique_ptr<CatalogLoginData> shared(const fs::path &root, const fs::path &d
     std::vector<std::string> args{"test", "--login", "macos", utf8(root), utf8(data), utf8(base),
         "--profiles", utf8(root / "active"), "--retired-profiles", utf8(root / "retired"), "--fallback", utf8(fallback)};
     std::vector<char *> argv; for (auto &arg : args) argv.push_back(arg.data());
-    return loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+    return loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
 }
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &fallback) {
     auto startup = shared(root, data, base, fallback);

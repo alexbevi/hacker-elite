@@ -80,15 +80,9 @@ viewport and [logical presentation](https://wiki.libsdl.org/SDL3/SDL_SetRenderLo
 state are independent of the window. That avoids treating a desktop-constrained
 window size as a 1024x768 pixel oracle.
 
-The app accepts `--login-preview VARIANT DIRECTORY TEXT_FILE`, optionally after
-`--smoke-test`. The temporary developer file has exactly nine legacy-byte lines:
-four sidebar labels, roster heading, three separate help lines and version.
-LF/CRLF and an optional final newline are accepted; NUL, embedded CR, extra or
-missing lines and lines beyond 65,536 bytes fail. Empty lines are allowed.
-This input is not a catalog, pack format or Unicode layout API. It supplies no
-hardcoded English fallback. M4 must replace it with pack-owned catalog lookup
-and wrapping; M5 owns the `org.hackerelite.base:login.help` flow. The preview's
-fixed C++ scene is a rendering checkpoint, not a second active login rule.
+The temporary nine-line developer input and static application preview are
+retired. The live login resolves selected catalog text; the independent reference
+renderer retains the native geometry and ownership checks below.
 
 Retail panel/proceed images contain English raster text. They remain retail
 artwork, outside the new text input. M4's string inventory must identify those
@@ -104,7 +98,7 @@ rounding and a non-default number locale. The login check compares every RGB
 pixel in a 1024x768 frame against fixture geometry. It covers native anchors,
 title/small font selection, image clipping, field borders, help clipping, copied
 image lifetime, font bytes after resource teardown and alpha preparation.
-Application tests cover upload/present/close and malformed text/theme/font/image
+Live application checks cover present/close and malformed catalog/theme/font/image
 errors. No retail assets are required by CTest or CI.
 
 Local software captures with both retail datasets were visually inspected. They
@@ -114,6 +108,5 @@ both resource variants; this does not establish macOS executable behavior.
 checks. Original framebuffer/rasterizer parity, interactive login, animation,
 profiles, audio, Unicode shaping and unexecuted platforms remain outside M3.
 
-M4d2 supersedes the temporary nine-line CLI with catalog selection. See
-[catalog preview evidence](catalog-login-preview.md) for current inputs and
-localized presentation; the reference renderer and geometry above remain tested.
+See [catalog rendering evidence](catalog-login-preview.md) for catalog selection
+and presentation; the reference geometry above remains tested.

@@ -161,7 +161,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::vector<char *> argv;
         for (auto &a : args)
             argv.push_back(a.data());
-        auto shared = loadCatalogLogin(int(argv.size()), argv.data(), 1, true);
+        auto shared = loadCatalogLogin(int(argv.size()), argv.data(), 1);
         OnboardingProfile profile;
         if (restart)
             require(shared->onboarding->load("Agent", profile).succeeded(), "Cannot restore entry profile");

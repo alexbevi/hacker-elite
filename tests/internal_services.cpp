@@ -171,7 +171,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
-        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         OnboardingProfile profile{{"Agent", std::string(secret)},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
