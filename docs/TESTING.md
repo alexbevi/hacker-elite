@@ -430,6 +430,19 @@ and safe failure categories. Build its target and run the same-named CTest;
 pair with gameplay-pack-contract for its feature/signature registration. This
 does not check saved type-7 objectives, mail rewards, transfers or paid UI.
 
+session-record-contract covers type-7 objectives across assignments, offers and
+NPC queues, signed/zero/alias values, body-28 preservation, strict malformed
+wire and world guards. session-storage-contract carries the same objectives
+through failed/stale writes, slot alternation and fresh-process inspection.
+For independent CLI input and changed-query inspection, select
+SessionRecord.test_account_change_objectives_and_body_28_boundary and
+SessionStorage.test_account_change_objectives_survive_reselected_inspection_and_saves
+through their Python drivers with the registered executable/data/base arguments.
+The storage case verifies full wire state and profile bytes/mtimes, including
+invalid higher-generation records that must not fall back. Pair with
+mission-board-contract and mission-contact-contract for the supported-operation
+gates; a stored objective cannot enable negotiation, upfront payment or grants.
+
 ## Financial account values
 
 financial-access-contract owns the authenticated customer read boundary. It checks

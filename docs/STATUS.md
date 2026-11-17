@@ -114,10 +114,11 @@ record/projection comparisons, recurring rule/catalog continuation and local
 retail-asset statement/receiver views pass without inspection writes.
 Type-7 account-change generation/completion is recovered separately, including
 either-side original evidence, captured-balance fallback and required bank-target
-investigations. A selected read-only query now implements the default predicate
-and custom replacements over captured account/log snapshots. Saved objectives,
-scoped Player-actor transfers and complete deferred consequences remain MS8f9
-implementation work; live type-7 jobs are unavailable.
+investigations. A selected read-only query implements the default predicate
+and custom replacements over captured account/log snapshots. Typed objectives
+now persist on player assignments, offers and NPC queues without rule activation.
+Automatic/Contact admission stays unsupported. Scoped Player-actor transfers and
+complete deferred consequences remain MS8f9 work; live type-7 jobs are unavailable.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 

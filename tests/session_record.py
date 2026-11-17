@@ -103,6 +103,22 @@ def version7(body):
     return body
 
 
+def account_change_body(body):
+    body = version7(body)
+    body["version"] = 29
+    state = body["state"]
+    state.update(population=None, company_world=None, mission_board=None, world_schedule=None,
+                 loan_interest_next=state["date"]+1, player_convictions=None, social_security=None,
+                 initialized_world=None, criminal=None, high_security_hacks=None, financial=None)
+    state.pop("npc_world", None)
+    for mission in state["missions"]:
+        mission.update(type=7, data="", display_file="", contact_terms=None, account_change={
+            "source": {"bank": mission["target"], "number": -(2**31)},
+            "destination": {"bank": state["account"]["bank"], "number": 2**31-1},
+            "amount": -(2**31), "source_balance": -(2**31), "destination_balance": 2**31-1})
+    return body
+
+
 def custom(root, state_schema=None):
     manifest = fixture.pack(root, custom_values=True)
     manifest["requires"].append("messageformat-v1")
@@ -177,6 +193,24 @@ class SessionRecord(unittest.TestCase):
         if (self.body if body is None else body)["version"] < 21 and raw is None:
             self.assertIsNone(restored["criminal"])
         return restored
+
+    def test_account_change_objectives_and_body_28_boundary(self):
+        body = account_change_body(self.body)
+        expected = body["state"]["missions"][0]["account_change"]
+        restored = self.restore(body=body)
+        self.assertEqual(restored["missions"][0]["account_change"], expected)
+        self.assertEqual(restored["date"], body["state"]["date"])
+        self.assertEqual(restored["random_state"], body["state"]["random_state"])
+        body["version"] = 28
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 29
+        body["state"]["missions"][0]["account_change"]["amount"] = 1.0
+        self.restore(body=body, error="invalid-fields")
+        body["state"]["missions"][0]["account_change"]["amount"] = 0
+        mission = body["state"]["missions"][0]
+        mission["account_change"]["source"]["bank"] = next(
+            host["address"] for host in body["state"]["hosts"] if host["address"] != mission["target"])
+        self.restore(body=body, error="invalid-fields")
 
     def test_record_change_objectives_and_body_16_boundary(self):
         body = version7(self.body)
@@ -434,7 +468,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 29, "version"),
+            ("version", 30, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -536,7 +570,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 28
+            assert log_body["version"] == 29
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -552,7 +586,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 28
+            assert body["version"] == 29
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

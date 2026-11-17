@@ -9,8 +9,9 @@ claims, including generated TraceTransfer objectives and atomic transfer effects
 Default/custom paid trace-job and recurring save/reload/UI acceptance use the
 [financial journey](#default-paid-financial-journey).
 Type-7 account-change generation, completion and required investigations are
-[recovered separately](account-change-missions.md); their standalone operations
-remain unavailable. Bank robbery investigations, account creation/closure UI,
+[recovered separately](account-change-missions.md); their read-only query and typed
+objective persistence are implemented, while live settlement/completion remain
+unavailable. Bank robbery investigations, account creation/closure UI,
 loan mutations and bank administration remain separate implementation work.
 
 Read-only MCP project, metadata, Program Information, analysis and function calls

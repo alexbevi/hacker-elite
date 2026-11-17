@@ -5,11 +5,6 @@
 
 namespace HackerElite {
 inline constexpr std::string_view accountChangeMissionTarget = "org.hackerelite.base:missions.account-change";
-struct AccountChangeObjective {
-    FinancialAccountReference source, destination;
-    std::int32_t amount = 0, sourceBalance = 0, destinationBalance = 0;
-    bool operator==(const AccountChangeObjective &) const = default;
-};
 struct AccountChangeMissionValues {
     std::int32_t balance = 0;
     AccessLogBank logs;

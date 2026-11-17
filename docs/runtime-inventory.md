@@ -6,9 +6,9 @@ The base manifest is 0.189.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v183`, 48 Lua providers/scripts and 102 exports.
 The English catalogue has 1478 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
-logging configuration is absent from content identity and saves. Record body 28
+logging configuration is absent from content identity and saves. Record body 29
 stores canonical company/computer facts, ordered world-event deadlines and
-optional Contact terms/player-conviction/financial data and type-1/2/3/4/6 missions.
+optional Contact terms/player-conviction/financial data and type-1/2/3/4/6/7 missions.
 Type 6 retains its captured hacker. Mission-owned codes and NPC priority default
 to empty/false when omitted. Breach sweeps publish selected investigation admission
 with banks, credentials, counters and RNG. Selected NPC investigator/offer choices
@@ -16,8 +16,9 @@ now prepare private candidates. Optional NPC status/queues/grants and named even
 are saved. Opening initializes missing status through the selected rule only with
 known population; known facts skip that rule. Live dispatch remains unsupported.
 The selected type-7 account-change query prepares read-only original-evidence
-and captured-balance outcomes; type-7 saved objectives, authoring and live mail
-remain unavailable.
+and captured-balance outcomes. Typed references, amount and both balances now
+persist on player assignments, offers and NPC queues; authoring and live mail
+remain unavailable, and C++ automatic/Contact admission rejects stored type 7.
 Type 3 retains bank/account/mode and an optional captured trace receiver. Numeric
 values are observed at delivery; TraceTransfer matches the captured name. Type 4 has
 typed saved record/field/two-fragment objectives and a selected read-only predicate;
@@ -81,7 +82,7 @@ none owns a screen, input focus, animation or UI audio.
 | missions.file-delete | evaluate | Named deletion claim predicate over copied target-bank existence. |
 | missions.record-change | evaluate | Fresh read-only record predicate over a captured computer bank and exact objective field. Selected world.mail turns its result into completion/reply candidates. |
 | missions.financial-query | evaluate | Fresh read-only Balance/Loan/TraceTransfer predicate over delivery-time source facts and the captured claim/receiver. world.mail owns reward/reply candidates. |
-| missions.account-change | evaluate | Read-only type-7 original-evidence/balance predicate over a captured objective and current account snapshots. No saved objective, admission, settlement or reward publication. |
+| missions.account-change | evaluate | Read-only type-7 original-evidence/balance predicate over a captured objective and current account snapshots. Typed objectives are saved separately; no admission, settlement or reward publication. |
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
 | missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
 | missions.generate | initialize, generate, computer_hacked, next_deadline | Initial/live theft/deletion/academic/social/criminal/Balance/Loan/TraceTransfer offers and breach-driven type-6 investigations, temporary accounts/codes, counters, terms, placement and cadence. Known boards/schedules restore without reseeding. |
@@ -201,7 +202,7 @@ world preparation atomically. See the
 | --- | --- |
 | Selection | [ContentSet](../src/content/content_set.cpp) resolves explicit replacements and activates every game provider through the same path. Conflicts, incompatible exports and replacement chains reject. No consumer loads a default Lua file directly after a provider error. Catalog-only contributions do not change gameplay identity. |
 | Mounted data reader | [Resources::Reader](../src/resources/resources.h) retains one mount's archive owners, absolute root and loose index across owner reload/destruction. Loose bytes are still read on demand. SessionSecurity binds it by value for selected reset reads; opening callbacks remain synchronous and unretained. No mount, callback or resource byte payload is saved. |
-| Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, ordered world events, optional company/computer/person/social/initialized/criminal/financial facts, Contact/conviction facts and high-security requirements/levels/score. Current [record body 25](../src/game/session_record.cpp) retains these canonical facts and typed type-3/4 objectives. Bodies 1..24 decode structurally without Lua or writes. Selected preparation fills implemented missing domains before live use; financial preparation runs after criminal facts and before initial offers with an explicit new/legacy history policy. World preparation needs the application's explicit dataset/mask source. |
+| Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, ordered world events, optional company/computer/person/social/initialized/criminal/financial facts, Contact/conviction facts and high-security requirements/levels/score. Current [record body 29](../src/game/session_record.cpp) retains these canonical facts and typed type-3/4/6/7 objectives. Bodies 1..28 decode structurally without Lua or writes. Selected preparation fills implemented missing domains before live use; financial preparation runs after criminal facts and before initial offers with an explicit new/legacy history policy. World preparation needs the application's explicit dataset/mask source. |
 | Rule instances | All 43 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
 | Confirmed assignment failure | [MissionPane](../src/ui/mission_pane.cpp) retains the captured index/ID and confirmation. [Desktop](../src/app/desktop.cpp) preflights notification/control/sound changes before the retained mail owner publishes failure and retires the pane. Confirmation is transient; world effects persist under body 17. |
 | Contact conversation | [GameSession](../src/game/mission_contact.cpp) captures available ID, opening terms, eligibility, attempt flags, session/access identity and conversation epoch. Checked publication persists live terms/RNG/assignment in body 17. Explicit refusal selects the opening terms; interruption/reset/disconnect retires transient state without restoration. Save/reload starts no active conversation. |

@@ -63,6 +63,13 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
                 {"mode", financialQueryModeName(query.mode)},
                 {"receiver", query.receiver ? Json(*query.receiver) : Json(nullptr)}};
         }
+        if (mission.accountChange) {
+            const auto &change = *mission.accountChange;
+            value["account_change"] = {{"source", {{"bank", change.source.bank}, {"number", change.source.number}}},
+                {"destination", {{"bank", change.destination.bank}, {"number", change.destination.number}}},
+                {"amount", change.amount}, {"source_balance", change.sourceBalance},
+                {"destination_balance", change.destinationBalance}};
+        }
         missions.push_back(std::move(value));
     }
     Json initialized = nullptr;

@@ -214,6 +214,22 @@ void run(const IcuData &data,const fs::path &base,const fs::path &root,bool resu
         const auto generation=session.state()->generation;
         *session.state()=initial; session.state()->generation=generation; authenticate(session,content);
     };
+    reset();
+    {
+        auto &mission = session.state()->missionBoard->offers.front().mission;
+        mission.type = 7; mission.data.clear(); mission.displayFile.clear();
+        mission.accountChange = AccountChangeObjective{{mission.target, INT32_MIN},
+            {session.state()->account.bank, INT32_MAX}, 0, -1, 0};
+        mission.paymentStatus = 2;
+        const auto saved = encodeSessionRecord(*session.state(), content);
+        auto admission = session.prepareMissionAdmission(2, content);
+        require(admission.outcome() == MissionAdmissionOutcome::Unsupported,
+                "Stored account-change objective enabled automatic admission");
+        session.commitMissionAdmission(admission);
+        require(begin(session, content) == O::Unsupported && !session.missionContactId() &&
+                    encodeSessionRecord(*session.state(), content) == saved,
+                "Stored account-change objective enabled Contact, payment or code grants");
+    }
     reset(); const auto original=encodeSessionRecord(*session.state(),content);
     { auto dropped=session.prepareMissionContact(2,content); require(dropped.outcome()==O::Eligible,"Native Contact start failed"); }
     require(!session.missionContactId() && encodeSessionRecord(*session.state(),content)==original,"Dropped start changed live state");

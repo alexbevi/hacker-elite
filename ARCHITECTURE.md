@@ -100,6 +100,12 @@ prepares paired raw logs in one owned world candidate. Its caller supplies the
 publication guard. Current-account recipes retain their existing owner; raw
 current-account writes and registered-Player/legal transfers remain separate.
 
+SessionMission owns typed account-change references and captured signed values.
+The [save contract](docs/CONTENT_PACKS.md#account-change-objective-storage) checks
+source/target identity and canonical hosts without replacing missing historical
+accounts. Decoding runs no rule. Automatic and Contact admission remain unsupported
+until settlement and the required investigation can publish with completion.
+
 LogDeleterRule evaluates selected admission, work and evidence changes in Lua.
 C++ validates one copied log bank, work values and session RNG candidate; ordered
 edit descriptors carry physical indices without raw evidence. Preparing this
