@@ -5,8 +5,8 @@
 This recovery establishes the dependencies for ordinary type-3 balance, loan and
 transfer-tracing jobs. Selected missing-world preparation implements the supported
 bank/account/history subset below, ordinary Balance/Loan generation and deferred
-claims, including Lua-authored TraceTransfer objectives. Default TraceTransfer
-generation remains unavailable.
+claims, including generated TraceTransfer objectives and atomic transfer effects.
+Paid generated-trace gameplay acceptance remains separate.
 Type 7 account-change jobs, bank robbery investigations, account
 creation/closure UI, loan mutations and bank administration need separate recovery.
 
@@ -555,8 +555,8 @@ Person; its settlement does not require enabling this player-theft path.
 
 Shared log storage, scoped statement reads, read-only presentation and NPC
 settlement candidates are integrated.
-Lua-authored TraceTransfer objectives and deferred claims are integrated; default
-generation remains planned:
+TraceTransfer generation, typed objectives and deferred claims are integrated;
+paid generated-trace gameplay acceptance remains planned:
 
 | Owner | Contract |
 | --- | --- |
@@ -565,7 +565,7 @@ generation remains planned:
 | C++ log controller and catalogs | LogScreenPage shares physical-slot rows, action/date formatting and scoped callbacks across computer logs, owned account logs and current catalog recipes. remote.logs.statement.subtitle owns Account Statement. Same-bank close and scoped Proxy-gated typed task targeting are implemented; current recipes remain read-only. No Lua presentation behavior is added. |
 | Selected bank.transfer rule | bank-transfer-v1 selects amount/funds/refusal decisions for NPC requests. C++ resolves canonical actor/account facts and prepares atomic wrapping balances and paired raw logs without a second funds policy. Current-account raw writes and registered-Player transfer/theft paths remain unsupported. Candidate publication belongs to the caller; no offer subtype or player UI is enabled here. |
 | missions.financial-query and missions.board | Body 26 retains captured receiver names with the proven 63-byte bound. Board v5 authors them; query v2 uses ASCII-insensitive matching and requires source facts before matching. Mail v8 owns retry/common rewards. |
-| Pending missions.generate | Lua must retain selection, numeric/RNG order, pre-credit and unchecked-refusal semantics. Publish the existing NPC settlement candidate with typed offer and RNG together before enabling default TraceTransfer draws. |
+| missions.generate | Generation v9 retains selection, extended amount truncation, pre-credit and unchecked ordinary refusal. The selected NPC settlement candidate, captured name, offer and RNG publish together. Player transfers/legal outcomes remain gated. |
 
 Default and replacement rules must use ContentSet::activate. Preparation should
 publish source credit, settlement/refusal, log pairs, offer and RNG as one checked
@@ -579,43 +579,47 @@ Finance's account or reinterpret historical log payloads as live authority.
 Fresh reads of Generate_FindData, Generate_FindData_FinancialRecord, GetRandomAccount
 and GetRandomComputer on the pinned program/revision confirm the selection, branches,
 strings and draw order above. The selected missions.generate provider under
-mission-generation-v8 now implements Balance/Loan through its existing initial/live
+mission-generation-v9 implements all three modes through the existing initial/live
 attempts. Export signatures and provider-state schemas stay unchanged. C++ exposes
-financial_bank/count/number/owner observations and financial_offer; it validates
-canonical account/objective references and publishes offers/terms/IDs/RNG together.
-Lua owns filters, all draws, terms, mode and catalog selection.
+scoped bank/person/reference observations, silent wrapping credit, selected NPC
+transfer composition and numeric/trace offer construction. Lua owns filters,
+draws, amounts, terms, ordinary-refusal handling and catalog selection. The
+[pack contract](../CONTENT_PACKS.md#financial-generation-policy) defines these APIs.
 
-The default uses the native TYPE-8 mask, running/targetable/Government filters and
-an account draw in decimal-key preorder. Exact registered-owner rejection precedes
-R(3). The third subtype stops without rerolling or writing financial state; it does
-not execute the unsupported native transfer branch. Empty declared accounts reject
-the candidate as the native assertion adaptation. An undeclared financial domain
-stops after target selection, and an empty eligible pool does not fabricate a bank.
-These missing-world choices and saved-computer candidate order are explicit
-standalone adaptations, not full native startup or RNG parity.
+The default retains TYPE-8, running/targetable/Government filters and account
+preorder. Exact registered-owner rejection precedes R(3). TraceTransfer draws the
+receiver bank/account before rejecting same or Player references, without rerolling.
+It uses extended normal/truncation and 100000 rounding, direct source credit and
+the canonical source person. The selected transfer's ordinary refusal leaves the
+credit and still creates the job. Missing/unsupported facts and provider failures
+reject; no C++ funds policy duplicates bank.transfer. The world supports only the
+current Player account, so broader native Player account-list behavior remains
+unsupported. Undeclared financial domains and empty candidate pools retain the
+explicit standalone adaptations above; empty declared account banks reject.
 
-The [pack contract](../CONTENT_PACKS.md#financial-generation-policy) maps seven
-missions.financial.* catalog IDs to the two native descriptions, public terms,
-Balance/Loan briefs and money/target answers. Security information is known absent.
-Names and signed account numbers come from canonical bank/person facts. No answer,
-code grant, due date, transfer, credit or log is generated by these branches.
-Known saved offers/schedules retain their facts; current selection owns later attempts.
-Body 24 remains the saved-objective format.
+Nine missions.financial.* IDs now own the three descriptions/briefs and shared
+public/Contact text. Trace wording preserves the native spelling and adjacent
+sentences. Briefs identify only the source. The captured receiver stays in the
+63-byte objective field. No grant or due date is generated. Body 26 remains the
+saved-objective format; known offers/accounts/logs restore without initialization.
 
 [The generation check](../../tests/financial_mission_generation.py) independently
-models initial/live selection, normal arithmetic, truncation/stores, filters,
-preorder, player rejection, subtype/date draws, text and stable offer order using
-rational arithmetic and explicit binary32 stores. Standalone seed 2854037 at rank
-0 reaches a payment below 5500: direct truncation gives 5499, then 5400 credits;
-an extra binary32 store would give 5500. This is a standalone draw-stream vector,
-not a native libc-seed comparison. Custom terms/objective/cadence and invalid/late
-publication cases check selected behavior and rollback. Generator/cadence failures
-hide raw Lua error payloads while preserving typed limit/cancellation reasons;
-an instruction-limit case checks that distinction. Encoded generated offers
-round-trip exactly; only board/ID/RNG facts may differ from the source world.
-Other generator owners and normal financial opening/Frontend startup retain their
-focused checks. Paid financial UI and saved recurring journeys remain separate
-acceptance work. No retail executable was run for these comparisons.
+models initial/live selection, normal arithmetic, direct truncation, filters,
+preorder, endpoint/owner rejection, subtype/date draws, text and stable insertion
+using rational arithmetic and explicit binary32 stores. It compares complete
+financial wire values, including wrapped pre-credit, ordinary refusal, successful
+same-bank/cross-bank settlement, current-time paired logs and retained originals.
+Standalone seed 2854037 at rank 0 reaches a payment below 5500: direct truncation
+gives 5499, then 5400 credits; an extra binary32 store would give 5500. This is a
+standalone draw-stream vector, not a native libc-seed comparison.
+
+Custom cases cover terms/cadence, independent credit/trace publication, selected
+transfer refusal/zero-value override, malformed captured names, first/second log
+capacity, late errors and nested safe failure categories. Complete accepted records
+remain unchanged on failure. Opening checks distinguish seeded historical logs
+from current-time generated transfers and verify custom initial balances plus
+receipts. These are local macOS synthetic checks. Paid generated-trace UI,
+recurring rule/catalog continuation and native gameplay comparison remain separate.
 
 ## Deferred completion and consequences
 
@@ -689,8 +693,8 @@ The English catalog uses mail.incomplete.inaccurate for numeric failures and
 mail.incomplete.not-responsible for trace failures, preserving the native reason
 and existing automated-response suffix. Other common response/reward
 catalog IDs are reused. No new UI provider/controller or provider-state schema is
-introduced. Ordinary Balance/Loan generation uses this contract; default
-TraceTransfer generation and paid generated-job acceptance remain gated separately.
+introduced. All three ordinary financial modes use this contract; paid generated-trace
+gameplay acceptance remains a separate check.
 
 [The financial claim check](../../tests/financial_mission.py) covers independent
 signed/zero/extreme/substring vectors, Lua authoring, custom predicates/rewards,
@@ -728,8 +732,9 @@ lists before accepting these values.
 independent visible and original copies before publication. Its value representation
 retains holes, original-only slots, different visible/original values and each data pointer's
 null versus allocated-empty distinction. A visible log requires an original.
-There is no editor/delete/transfer operation or claim that native log-tool
-behavior is implemented. Those consumers need their own recovery.
+This value owner does not choose editing or settlement policy; those live in
+[Log Deleter](../CONTENT_PACKS.md#live-log-deleter) and
+[NPC bank transfer](../CONTENT_PACKS.md#npc-bank-transfer-candidates).
 
 The standalone limits are 256 accounts per bank, 4096 log slots per account,
 23-byte source, 127-byte actor and 32768-byte optional data values. Text must be
@@ -824,7 +829,8 @@ keys belong under `org.hackerelite.base:missions.financial.*`. Raw modes, number
 person identities and resource paths are never translated captions.
 
 Balance/Loan use real ordinary-account generation, login, account views and
-deferred claims. Retain an unsupported TraceTransfer draw without rerolling it.
+deferred claims. TraceTransfer generation and captured-name claims are implemented;
+its paid statement-to-receiver gameplay journey remains separate.
 Enable that subtype only after its logs, money effects and statement
 reader are implemented. General transfers, type-7 jobs, robbery/legal outcomes,
 admin voice authentication, full NPC accounts and native full-world warm-up remain

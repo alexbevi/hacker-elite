@@ -2,9 +2,9 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.183.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v177`, 46 Lua providers/scripts and 93 exports.
-The English catalogue has 1469 messages. All state schemas are null. Every VM
+The base manifest is 0.184.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v178`, 46 Lua providers/scripts and 93 exports.
+The English catalogue has 1471 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 26
 stores canonical company/computer facts, ordered world-event deadlines and
@@ -74,7 +74,7 @@ none owns a screen, input focus, animation or UI audio.
 | missions.financial-query | evaluate | Fresh read-only Balance/Loan/TraceTransfer predicate over delivery-time source facts and the captured claim/receiver. world.mail owns reward/reply candidates. |
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
 | missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
-| missions.generate | initialize, generate, next_deadline | Initial/live theft/deletion/academic/social/criminal/Balance/Loan offers, encryption, terms, selection, placement and cadence. Known boards/schedules restore without reseeding. |
+| missions.generate | initialize, generate, next_deadline | Initial/live theft/deletion/academic/social/criminal/Balance/Loan/TraceTransfer offers, encryption, terms, selection, placement and cadence. Known boards/schedules restore without reseeding. |
 | missions.expire | expire, next_deadline | Available-offer age/removal decisions and cadence. Saved expiry phase restores without reseeding. |
 | missions.contact-facts | mission, convictions | Missing ceiling/information and raw registered-player record declarations. Known values are retained. |
 | missions.contact | eligible, question | Eligibility, information fallbacks, conditional RNG, negotiation terms/attempt outcomes and Contact agreement/refusal policy. |
@@ -135,7 +135,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [Academic access](../src/game/academic_access.cpp) | No domain hosts. Semantic edit/commit permission outcomes. |
 | [Social-security access](../src/game/social_security_access.cpp) | No domain hosts. Semantic Commit eligibility/Proxy outcomes through the same fresh query mechanism as academic access. |
 | [Person record candidates](../src/game/person_record.cpp) | field, random. Academic/criminal records also expose random31 and the eleven math bindings; social records expose neither. Criminal generate additionally takes captured Uplink rating. One name-bound candidate per fresh export, with no live bank/session mutation. |
-| [Mission generation](../src/game/mission_generation.cpp) | company_count, company_name, company_type, computer_count, computer_text, computer_integer, computer_flag, academic_computer, social_security_computer, criminal_computer, financial_bank, financial_count, financial_number, financial_owner, player_name, person_known, record_count, record_has, record_value, contains, system_enabled, bank_capacity, bank_count, bank_live_count, bank_fits, bank_resize, file_offer, record_offer, financial_offer, offer_contact, bank_swap, bank_pack, offer_count, offer_date, offer_move, offer_text, offer_integer, offer_reference, random, random31. Candidate-only; initial and scheduled typed theft/deletion/academic/social/criminal/financial attempts. Financial values remain read-only; TraceTransfer generation is unavailable. next_deadline has no domain hosts. |
+| [Mission generation](../src/game/mission_generation.cpp) | company_count, company_name, company_type, computer_count, computer_text, computer_integer, computer_flag, academic_computer, social_security_computer, criminal_computer, financial_bank, financial_count, financial_number, financial_owner, financial_player_account, financial_person, financial_credit, financial_transfer, player_name, person_known, record_count, record_has, record_value, contains, system_enabled, bank_capacity, bank_count, bank_live_count, bank_fits, bank_resize, file_offer, record_offer, financial_offer, financial_trace_offer, offer_contact, bank_swap, bank_pack, offer_count, offer_date, offer_move, offer_text, offer_integer, offer_reference, random, random31. Candidate-only; initial and scheduled typed theft/deletion/academic/social/criminal/financial attempts. TraceTransfer composes silent owned-account credit and selected NPC settlement with typed offers and RNG; current Player writes remain unavailable. next_deadline has no domain hosts. |
 | [MissionExpiry](../src/game/mission_expiry.cpp) | offer_count, offer_id, offer_date, remove. Captured offers and candidate-only removals; next_deadline has no domain hosts. |
 | [Contact fact preparation](../src/game/mission_contact_facts.cpp) | mission_integer, mission_text, terms, answer_text, answer_integer, answer_reference. Mission-only captured reads/declarations; convictions has no domain hosts. |
 | [MissionContactRule](../src/game/mission_contact.cpp) | mission_integer, mission_flag, random, terms, pay, answer, reply, reply_integer, reply_text, reply_reference. Question-only copied observations/candidates; eligibility has no domain hosts. |

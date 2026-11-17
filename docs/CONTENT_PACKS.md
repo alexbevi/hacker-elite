@@ -924,7 +924,7 @@ or writes. Body 13's shape is unchanged by this provider. See
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v8,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v9,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil` and
@@ -1151,9 +1151,9 @@ copy, and an encrypted mail submission still gets a retry without payment or
 assignment removal. No generation, task or claim rule is duplicated in C++.
 See [native numeric and content mapping](evidence/decrypter.md#ms8b3-generated-encrypted-theft).
 
-mission-generation-v8 retains criminal_computer and the existing hosts/three
-exports, adding financial observations and financial_offer. Replacements must
-declare v8 explicitly. Retired features reject at load; invalid host calls discard the candidate without
+mission-generation-v9 retains criminal_computer and the existing three exports,
+adding financial trace construction and NPC settlement composition. Replacements
+must declare v9 explicitly. Retired features reject at load; invalid host calls discard the candidate without
 fallback. Known saved offers, Data, IDs, RNG and schedules restore without
 replaying initialization; selected live attempts use the current rules. The
 runtime inventory owns current version/count/schema information.
@@ -1227,13 +1227,13 @@ and profile files remain unchanged during inspections. Retail-asset saved views
 are checked locally on macOS; this does not establish native execution, physical
 input or audio parity.
 
-Financial type-3 Balance/Loan offers use the existing
+Financial type-3 Balance/Loan/TraceTransfer offers use the existing
 [financial world](#financial-world-storage), [customer views](#customer-bank-pages)
 and [deferred claim contract](#financial-mission-objectives-and-claims).
 The financial generation observations/publication and default policy are defined below.
-TraceTransfer remains unavailable without rerolling its subtype draw; its money/log
-mutations need separate mechanisms and acceptance. The current-account alternative
-still binds the existing player account without copying money or logs.
+TraceTransfer stages its silent credit and selected NPC settlement with the offer
+and RNG. The current-account alternative still binds the existing player account
+without copying money or logs; general Player transfers remain unavailable.
 
 Custom providers use the same activation and hosts to choose names, templates,
 terms, placement and initial population. A provider may emit no offers; that is
@@ -1359,67 +1359,104 @@ cleanup, NPC competition and assigned-job failure are separate contracts. See
 
 ### Financial generation policy
 
-mission-generation-v8 adds read-only observations of canonical financial banks.
-financial_bank(target) reports whether that computer has a financial declaration.
-financial_count requires that declaration and returns its account count.
-financial_number takes a one-based account position in decimal-key tree preorder;
-this differs from sorted credential records. financial_owner takes a signed-32
-account key and returns the raw owner from that bank, including the registered
-handle for a current-account tag. Unknown targets/accounts and invalid indices
-reject. These hosts do not create accounts, select Finance, or expose money,
-passwords, credit, transaction logs or mutable financial state.
+mission-generation-v9 observes canonical financial banks and stages NPC financial
+changes in the same private generation candidate as offers and RNG. The existing
+reads and new active-attempt hosts are:
 
-financial_offer creates one type-3 offer with a typed account/mode objective,
-empty file identities and the target link. Employer/computer indices must be
-canonical; the target must declare the actual account. Mode is Balance or Loan.
-Other modes, including TraceTransfer, reject. Identity, date, difficulty/rating,
-payment, producer and final text validation retain the common offer bounds.
-Assigned details begin with contact only. C++ validates references and publication;
-Lua owns eligibility, terms, account/subtype selection and narrative IDs.
+```text
+financial_bank(target: integer) -> boolean
+financial_count(target: integer) -> integer
+financial_number(target, position: integer) -> integer
+financial_owner(target, account: integer) -> string
+financial_player_account(target, account: integer) -> boolean
+financial_person(target, account: integer) -> integer
+financial_credit(target, account, amount: integer) -> nil
+financial_transfer(source_target, source_account, receiver_target, receiver_account,
+                   amount, actor: integer) -> string
+```
 
-The default includes financial attempts under the existing rank-weighted type
-draw. It collects computers whose TYPE mask includes 8, which are running,
-targetable and not owned by Government. Externally open is not a filter. Candidate
-order is the saved computer order, an existing standalone adaptation of native
-computer-index traversal. With no candidate, the branch emits no offer and does
-not fabricate the native fallback computer. A selected computer without financial
-facts is explicitly unsupported and stops that branch after the target draw.
+financial_bank reports whether the canonical computer has a financial declaration.
+financial_count requires that declaration and counts all entries. financial_number
+uses one-based decimal-key tree preorder, independently of sorted credentials.
+financial_owner returns the canonical NPC name or registered handle for a current
+tag. Unknown banks/accounts and invalid indices reject the other reads. They do
+not select Finance or reveal passwords, credit or raw logs.
+
+financial_player_account compares the complete bank/account reference with the
+canonical current Player account, independently of owner text. Additional Player
+accounts remain unsupported by the world model. financial_person returns an owned
+NPC account's canonical PersonId; current-account tags reject. financial_credit
+silently adds a signed-32 amount with signed wrapping to an owned balance. It
+preserves loans, account order/cursors and both log copies. It creates no log,
+account or player money. Zero/negative credits are valid mechanism inputs; Lua
+owns when and how much to credit.
+
+financial_transfer resolves canonical computer/account references and a positive
+uint32 actor ID, then invokes the selected [bank.transfer](#npc-bank-transfer-candidates)
+rule over the credited candidate. The actor must be an existing NPC. A transferred
+result composes only its owned financial changes; refused returns without undoing
+an earlier credit. Unsupported facts, invalid results, capacity failures, provider
+errors and cancellation reject the whole generation candidate. Nested ScriptError
+categories survive the Lua callback boundary, even if Lua catches the callback
+error. No default fallback occurs. The transfer observes a structurally valid
+candidate, so call it before constructing an incomplete offer.
+
+financial_offer retains its numeric account/mode contract. financial_trace_offer
+replaces the mode argument with a captured receiver name:
+
+```text
+financial_offer(employer, target, account: integer, mode: string,
+                difficulty, payment, minimum_rating, accept_rating, created: integer,
+                employer_id, description_id, public_id, details_id: string) -> integer
+financial_trace_offer(employer, target, account: integer, receiver: string,
+                      difficulty, payment, minimum_rating, accept_rating, created: integer,
+                      employer_id, description_id, public_id, details_id: string) -> integer
+```
+
+Both require a canonical source account and retain common ID,
+date/rating/payment/producer/text bounds, empty file identities and the target
+link. Trace names use the [objective bound](#financial-mission-objectives-and-claims).
+The trace constructor does not require a prior transfer; custom generation owns
+that policy through the same public API. Module-load calls reject. Exports and
+null provider-state schemas remain unchanged; older generation features reject.
+
+Default attempts use the existing rank-weighted type draw and the TYPE-8 mask,
+running/targetable/Government filters. Externally open is not a filter. Saved
+computer order is the standalone
+adaptation of native computer-index traversal. An empty pool does not fabricate a
+bank; a selected undeclared financial bank stops that branch after its target draw.
+An empty declared account bank rejects the candidate.
 
 With a declared bank, difficulty truncates normal(5,2). Below 5, payment truncates
 normal(6000,1800) and difficulty becomes 5. Otherwise payment truncates a normal
 with mean 1200*difficulty and binary32 variation from mean times binary64 0.3.
-The payment result has no intervening binary32 store. Acceptance draws R(2), adds
-difficulty and caps at 10; minimum viewing rank is min(difficulty,10). Payment is
-rounded to signed hundreds, and maximum Contact payment truncates its extended
-product with binary64 1.1. The existing numeric bindings preserve these operations.
+Payment has no intervening binary32 store. Acceptance draws R(2), adds difficulty
+and caps at 10; minimum viewing rank is min(difficulty,10). Payment rounds to
+signed hundreds; maximum Contact payment truncates its extended product with
+binary64 1.1. A singleton still consumes its account draw. Exact registered-owner
+rejection precedes R(3), which chooses Balance, Loan or
+TraceTransfer. Numeric modes add no money/log effects. TraceTransfer draws another
+eligible bank and one account, then rejects the same reference or either Player
+reference without rerolling. It truncates extended normal(1000000,700000), rounds
+to signed multiples of 100000, credits the source, and requests a transfer as its
+canonical person. Ordinary refusal is deliberately unchecked. The offer captures
+the receiver's owner with no later identity lookup. Receiver names equal to the
+player handle do not imply Player-account membership.
 
-The account draw uses all entries in decimal-key preorder, including a draw for
-a singleton. An empty declared bank fails the candidate as the standalone
-adaptation of native missing-account assertion. Exact owner equality with the
-registered handle returns no job before the subtype draw. R(3) selects Balance,
-Loan or TraceTransfer. The third branch stops without a reroll, financial mutation
-or further branch draws. It is an unsupported subset, not full native RNG parity.
-Balance/Loan consume R(96) hours and R(60) minutes for backdating; live attempts
-still consume both draws but retain the current date. Initial offers retain the
-backdated value and use existing newest-first/stable-equal offer insertion.
+Every surviving subtype consumes R(96)/R(60) for backdating, including live attempts
+that replace the result with current time. Initial offers retain it; insertion
+remains newest-first/stable-equal. The two trace catalog IDs join the seven existing
+missions.financial.* IDs. Briefs expose the source owner/account, without revealing
+the captured receiver or creating a credential/code grant. No due date is added.
 
-Seven missions.financial.* English IDs own the two descriptions, public terms,
-two briefs and Contact money/target answers. Public text takes payment/difficulty/
-rank; briefs take location/address/person/account/contact, with signed decimal
-account formatting. The default supplies native money/target answers and known
-absent security information. No account data, balance, loan or password becomes
-an immutable answer in the mission.
-
-Default and custom providers use the same activation and financial_offer API.
-Accounts, people, credentials, logs, money and files remain unchanged by financial
-generation; checked publication adds only offers/terms/IDs and RNG. Any later
-failure, invalid text/reference or cancellation discards the entire candidate.
-Known saved offers/schedules remain authoritative; current selection owns later
-attempts. This generation boundary adds no saved fields, export signatures or
-provider-state schemas.
-[Evidence and numeric/order checks](evidence/financial-missions.md#selected-financial-mission-generation)
-cover this subset. Paid UI and recurring saved financial journeys are separate
-acceptance work.
+C++ validates the complete financial/offer/RNG candidate before publication. Any
+later host/text/reference failure discards every effect, including a pre-credit
+and successful earlier settlement. Known saved offers/schedules and account/log
+values restore without generation; current providers own later attempts. Body 26
+and query/board/mail contracts are unchanged. [Independent checks](evidence/financial-missions.md#selected-financial-mission-generation)
+cover default initial/live outcomes, wrapping balances, paired logs/originals,
+custom credit/settlement/offer composition, replacement refusal and failures.
+Paid generated-trace UI and recurring saved acceptance remain a separate slice.
 
 ## Mission board data and visibility
 
@@ -6679,9 +6716,10 @@ their safe category without private payloads. Replacements may allow zero/negati
 amounts or an overdraft; C++ does not repeat the default amount/funds policy.
 Canonical writable targets and value bounds remain mandatory.
 
-The operation uses existing body-25 account/log values and adds no persistent field
+The operation uses existing account/log values and adds no persistent field
 or VM state. Saved fingerprints remain diagnostic; current selection owns later
-transfers. TraceTransfer generation and the player transfer UI remain unavailable.
+transfers. TraceTransfer generation composes this operation; the player transfer UI
+remains unavailable.
 [Native arithmetic and paired evidence](evidence/financial-missions.md#settlement-arithmetic-and-original-evidence)
 and the [focused check](../tests/bank_transfer.py) cover this boundary.
 
@@ -7485,8 +7523,9 @@ offer supplies the bank through target. Both validate signed-32 account,
 ownership/type, duplicate calls and objective integrity. Module-load calls and
 missing objectives reject the entire candidate. mission-board-v5 has no additional
 export or provider state. Default admission uses existing rank/Contact/payment
-rules for all three modes. Ordinary default generation still emits only
-Balance/Loan; TraceTransfer generation's money/log effects are a separate slice.
+rules for all three modes. Default generation emits all three through the
+[financial generation contract](#financial-generation-policy), including checked
+money/log effects for TraceTransfer.
 
 `org.hackerelite.base:missions.financial-query` requires financial-mission-v2,
 behaviors-v1 and null state_schema. It exports exactly:

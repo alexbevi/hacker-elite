@@ -2367,6 +2367,18 @@
     "remote.company.admin.console.label": "Console",
     "remote.company.admin.console.tooltip": "Run a console",
     "remote.company.admin.exit.label": "Exit",
-    "remote.company.admin.exit.tooltip": "Return to the main menu"
+    "remote.company.admin.exit.tooltip": "Return to the main menu",
+    "missions.financial.description.trace": "Trace a recent balance transfer",
+    "missions.financial.details.trace": {
+      "format": "icu-mf1",
+      "text": "Break into the following well known financial institute:\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n\n\nThis individual is the subject of an internal investigation into corruption:\nNAME : {person}\nACCNO: {account,number,::precision-integer group-off}\nHe recently transfered a sizable amount of money to another account.Trace this account and find the name of the receiver of this money.\nSend a notice of completion to\n{contact}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "person": "string",
+        "account": "integer",
+        "contact": "string"
+      }
+    }
   }
 }

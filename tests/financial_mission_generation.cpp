@@ -62,6 +62,28 @@ SessionState configure(SessionState state, const Json &test) {
         std::ranges::find(state.hosts, state.account.bank, &SessionHost::address)->targetable = true;
     if (test.value("lower_owner", false))
         state.population->people[0].name = "agent";
+    if (test.value("alias_player", false)) state.population->people[0].name = "Agent";
+    if (test.value("solvent", false)) {
+        auto &bank = state.financial->banks[0].accounts;
+        auto entries = bank.entries();
+        for (auto &entry : entries) std::get<OwnedFinancialAccount>(entry.value).balance = 1000;
+        bank = FinancialBank::restore(std::move(entries), bank.previousNumber());
+    }
+    if (test.value("extra_bank", false)) {
+        auto &extra = state.companyWorld->computers[0];
+        extra.security.type = 8;
+        extra.name = "Second financial bank";
+        extra.records = {};
+        for (const auto number : {"11", "88"})
+            extra.records.append({{"Name", number}, {"Password", "private-extra"},
+                                  {"Security", "3"}, {"Account Number", number}});
+        FinancialBank bank(99);
+        bank.insert({11, OwnedFinancialAccount{9, 1000, 7, {}}});
+        bank.insert({88, OwnedFinancialAccount{7, 1000, -9, {}}});
+        state.financial->banks.push_back({extra.address, std::move(bank)});
+        state.financial->people[0].accounts.push_back({extra.address, 88});
+        state.financial->people[1].accounts.push_back({extra.address, 11});
+    }
     if (test.value("no_accounts", false)) {
         state.financial->banks[0].accounts = FinancialBank(999);
         npc.records = {};
@@ -90,7 +112,8 @@ Json summary(const SessionState &state, const ContentSet &content) {
             {{"id", m.id},
              {"account", query.account},
              {"owner", account->owner},
-             {"mode", query.mode == FinancialQueryMode::Balance ? "Balance" : "Loan"},
+             {"mode", financialQueryModeName(query.mode)},
+             {"receiver", query.receiver ? Json(*query.receiver) : Json(nullptr)},
              {"difficulty", m.difficulty},
              {"payment", m.payment},
              {"minimum", offer.minimumRating},
@@ -106,7 +129,10 @@ Json summary(const SessionState &state, const ContentSet &content) {
              {"money", formatSessionText(content, "en", *m.contactTerms->moneyReason)},
              {"target_info", formatSessionText(content, "en", *m.contactTerms->targetInformation)}});
     }
-    return {{"seed", state.randomSeed}, {"next", state.missionBoard->nextMissionId}, {"offers", offers}};
+    const auto bytes = encodeSessionRecord(state, content);
+    const auto wire = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+    return {{"seed", state.randomSeed}, {"next", state.missionBoard->nextMissionId}, {"offers", offers},
+            {"financial", wire["state"]["financial"]}};
 }
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     IcuData data(dataPath);
@@ -134,12 +160,15 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         auto normalized = *generated;
         normalized.randomSeed = state.randomSeed;
         normalized.missionBoard = state.missionBoard;
+        normalized.financial = state.financial;
         require(normalized.sameWorld(state),
-                "Financial generation modified accounts, records, people, money, files or other world facts");
+                "Financial generation changed world facts outside offers, raw bank values and RNG");
         const auto encoded = encodeSessionRecord(*generated, content);
         require(encodeSessionRecord(decodeSessionRecord(encoded, state.profile, content), content) == encoded,
                 "Generated financial offers changed during save/load");
-        std::cout << Json{{"date", state.date}, {"result", summary(*generated, content)}} << '\n';
+        const auto originalBody = Json::parse(before.begin() + 8, before.end() - 4);
+        std::cout << Json{{"date", state.date}, {"initial_financial", originalBody["state"]["financial"]},
+                         {"result", summary(*generated, content)}} << '\n';
     }
     stage = "custom";
     const auto custom = ContentSet::load({base, root / "custom"}, &data);
@@ -170,6 +199,80 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
             rejects([&] { owner.generate(input, true); });
         require(!owner.checkActive() && encodeSessionRecord(input, selected) == before,
                 "Invalid financial host retained a VM or leaked RNG/offer/account state");
+    }
+    const auto checkTrace = [&](std::string_view rule, std::optional<std::string_view> transfer,
+                                std::int32_t sourceBalance, std::int32_t destinationBalance, bool logs) {
+        stage = std::string(rule);
+        std::vector<fs::path> packs{base, root / rule};
+        if (transfer) packs.push_back(root / ("trace-bank-"+std::string(*transfer)));
+        const auto rules = ContentSet::load(packs, &data);
+        const auto before = encodeSessionRecord(input, rules);
+        auto result = prepareInitialMissionOffers(rules, input);
+        require(encodeSessionRecord(input, rules) == before && result.missionBoard->offers.size() == 1 &&
+                    result.missionBoard->offers.front().mission.financialQuery ==
+                        SessionFinancialQuery{50, FinancialQueryMode::TraceTransfer, "Other owner"} &&
+                    result.financialAccount({Test::companyInternal, 50})->balance == sourceBalance &&
+                    result.financialAccount({Test::companyInternal, 3})->balance == destinationBalance,
+                "Custom trace composition lost the objective, pre-credit or selected settlement outcome");
+        auto expected = input;
+        expected.randomSeed = result.randomSeed;
+        expected.missionBoard = result.missionBoard;
+        auto &bank = expected.financial->banks[0].accounts;
+        auto entries = bank.entries();
+        for (auto &entry : entries) {
+            auto &owned = std::get<OwnedFinancialAccount>(entry.value);
+            if (entry.number == 50) owned.balance = sourceBalance;
+            if (entry.number == 3) owned.balance = destinationBalance;
+            if (logs && (entry.number == 50 || entry.number == 3)) {
+                const bool from = entry.number == 50;
+                const auto amount = rule == "trace-zero" ? "0" : "300";
+                owned.logs.append({input.date, Test::companyInternal, "Saved owner é", from ? 6 : 7, 0,
+                                   {std::string(Test::companyInternal)+(from ? " 3" : " 50"), amount,
+                                    from ? "Other owner" : "Saved owner é"}});
+            }
+        }
+        bank = FinancialBank::restore(std::move(entries), bank.previousNumber());
+        require(encodeSessionRecord(result, rules) == encodeSessionRecord(expected, rules),
+                "Custom trace changed unrelated money, loans, logs, originals, people or world state");
+    };
+    checkTrace("trace-custom", {}, 500, INT32_MIN + 299, true);
+    checkTrace("trace-custom", "deny", 800, INT32_MAX, false);
+    checkTrace("trace-zero", "allow", INT32_MAX - 199, INT32_MAX, true);
+    for (const auto name : {"trace-long", "trace-utf8", "trace-late", "trace-current", "trace-number",
+                            "trace-actor", "trace-module"}) {
+        stage = name;
+        const auto rules = ContentSet::load({base, root / name}, &data);
+        const auto before = encodeSessionRecord(input, rules);
+        rejects([&] { prepareInitialMissionOffers(rules, input); });
+        require(encodeSessionRecord(input, rules) == before, "Trace error leaked credit, logs, RNG or an offer");
+    }
+    for (const auto name : {"unsupported", "invalid", "failure", "budget"}) {
+        stage = std::string("trace-bank-")+name;
+        const auto rules = ContentSet::load({base, root / "trace-custom", root / stage}, &data);
+        const auto before = encodeSessionRecord(input, rules);
+        bool caught = false;
+        try { prepareInitialMissionOffers(rules, input); }
+        catch (const ScriptError &error) {
+            caught = error.reason == (std::string_view(name) == "budget" ? ScriptFailure::Instructions : ScriptFailure::Runtime) &&
+                     std::string_view(error.what()).find("financial-generation-private-marker") == std::string_view::npos;
+        } catch (const std::exception &error) {
+            caught = (std::string_view(name) == "unsupported" || std::string_view(name) == "invalid") &&
+                     std::string_view(error.what()).find("financial-generation-private-marker") == std::string_view::npos;
+        }
+        require(caught && encodeSessionRecord(input, rules) == before,
+                "Nested settlement error fell back, lost its safe category or leaked financial state");
+    }
+    for (const auto number : {50, 3}) {
+        stage = "trace append capacity";
+        auto full = input;
+        auto &bank = full.financial->banks[0].accounts;
+        const auto log = *bank.ownedLogs(50)->entries()[0].original;
+        *bank.ownedLogs(number) = AccessLogBank::restore(
+            std::vector<AccessLogPair>(AccessLogBank::maxSlots, {log, log}));
+        const auto rules = ContentSet::load({base, root / "trace-custom"}, &data);
+        const auto before = encodeSessionRecord(full, rules);
+        rejects([&] { prepareInitialMissionOffers(rules, full); });
+        require(encodeSessionRecord(full, rules) == before, "Failed first/second log append retained pre-credit");
     }
     stage = "typed limit";
     const auto bounded = ContentSet::load({base, root / "budget"}, &data);

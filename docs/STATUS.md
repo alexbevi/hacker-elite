@@ -88,7 +88,9 @@ transfer candidates retain wrapping money and paired logs through atomic validat
 Current-account raw writes and registered-Player transfer/legal paths remain unavailable.
 Typed trace objectives retain captured names through saves and selected deferred
 claims, including native ASCII matching and retry responses. Default TraceTransfer
-generation and its atomic pre-credit/transfer/offer effects are next.
+generation now publishes pre-credit, selected settlement, paired logs, captured
+objectives, offers and RNG atomically. Paid generated-trace gameplay and recurring
+save/reload/UI acceptance are next.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 

@@ -7,6 +7,7 @@
 #include "game/world_population.h"
 #include "profiles/onboarding_identity.h"
 #include <algorithm>
+#include <charconv>
 #include <fstream>
 #include <iostream>
 
@@ -26,12 +27,13 @@ void checkpoint(const fs::path &home, OnboardingProfile profile) {
     require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
             "Cannot create profile");
 }
-std::size_t logCount(const SessionState &state) {
+std::size_t historyCount(const SessionState &state) {
     std::size_t count = 0;
     for (const auto &bank : state.financial->banks)
         for (const auto &account : bank.accounts.entries())
             if (const auto *owned = std::get_if<OwnedFinancialAccount>(&account.value))
-                count += owned->logs.entries().size();
+                for (const auto &pair : owned->logs.entries())
+                    if (pair.original && pair.original->date < state.date) ++count;
     return count;
 }
 void verify(const SessionState &state, bool custom, bool initial) {
@@ -50,14 +52,30 @@ void verify(const SessionState &state, bool custom, bool initial) {
     for (const auto &person : state.financial->people) {
         require(person.accounts.size() == 1 && person.currentAccount == 0,
                 "Default/custom person list differs");
-        if (custom)
-            require(person.creditRating == (initial ? 13 : 17) &&
-                        person.accounts[0].bank == "lua-opening-bank" &&
-                        state.financialAccount(person.accounts[0])->balance == 700,
-                    "Custom financial provider or opening-origin flag was overridden");
+        if (custom) {
+            const auto &reference = person.accounts[0];
+            const auto &owned = std::get<OwnedFinancialAccount>(state.findFinancialBank(reference.bank)->find(reference.number)->value);
+            std::int64_t expectedBalance = 700;
+            for (const auto &pair : owned.logs.entries()) {
+                require(pair.original && pair.visible == pair.original && pair.original->date == state.date &&
+                            (pair.original->type == 6 || pair.original->type == 7) && pair.original->data[1],
+                        "Custom opening produced unexpected or historical account logs");
+                if (pair.original->type == 7) {
+                    const auto &text = *pair.original->data[1];
+                    std::int32_t amount = 0;
+                    const auto parsed = std::from_chars(text.data(), text.data() + text.size(), amount);
+                    require(parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size() && amount > 0,
+                            "Generated receipt amount is not a positive signed integer");
+                    expectedBalance += amount;
+                }
+            }
+            require(person.creditRating == (initial ? 13 : 17) && reference.bank == "lua-opening-bank" &&
+                        owned.balance == expectedBalance && owned.loan == 100,
+                    "Custom financial preparation or generated receiver credits differ");
+        }
     }
     if (!custom)
-        require(initial ? logCount(state) > 0 : logCount(state) == 0,
+        require(initial ? historyCount(state) > 0 : historyCount(state) == 0,
                 "Fresh history or non-backdated legacy policy differs");
 }
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool restart) {

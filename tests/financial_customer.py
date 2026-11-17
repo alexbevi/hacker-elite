@@ -29,7 +29,7 @@ def fixtures(root, base):
     folder=root/'no-offers'
     pack=gameplay_pack(folder);pack['dependencies']={'org.hackerelite.base':model['version']}
     pack['id']='org.example.customer-offers'
-    pack['requires'].append('mission-generation-v8')
+    pack['requires'].append('mission-generation-v9')
     d=copy.deepcopy(model['behaviors']['missions.generate']);d['script']='scripts/flow.lua'
     pack['behaviors']={'generation':d}
     pack['replacements']={'org.hackerelite.base:missions.generate':'generation'}

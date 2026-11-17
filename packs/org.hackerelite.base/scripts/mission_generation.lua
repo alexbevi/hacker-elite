@@ -271,7 +271,7 @@ local function criminal(date, employer, initial)
     end
 end
 
-local function financial(date, employer, target, initial)
+local function financial(date, employer, target, initial, banks)
     if not host.financial_bank(target) then return end
     local difficulty = truncate(normal(5.0, 2.0))
     local payment
@@ -290,13 +290,30 @@ local function financial(date, employer, target, initial)
     local person = host.financial_owner(target, account)
     if person == host.player_name() then return end
     local subtype = host.random(0, 2)
-    if subtype == 2 then return end
+    local receiver
+    if subtype == 2 then
+        local destination = banks[host.random(1, #banks)]
+        if not host.financial_bank(destination) then return end
+        local destination_count = host.financial_count(destination)
+        if destination_count == 0 then error("Financial receiver bank has no accounts") end
+        local destination_account = host.financial_number(destination, host.random(1, destination_count))
+        if destination == target and destination_account == account then return end
+        if host.financial_player_account(destination, destination_account) or
+            host.financial_player_account(target, account) then return end
+        local amount = truncate(normal(1000000.0, 700000.0))
+        amount = amount < 0 and -((-amount) // 100000) * 100000 or (amount // 100000) * 100000
+        host.financial_credit(target, account, amount)
+        local actor = host.financial_person(target, account)
+        host.financial_transfer(target, account, destination, destination_account, amount, actor)
+        receiver = host.financial_owner(destination, destination_account)
+    end
     local mode = subtype == 0 and "Balance" or "Loan"
-    local variant = subtype == 0 and "balance" or "loan"
+    local variant = subtype == 0 and "balance" or subtype == 1 and "loan" or "trace"
     local prefix = "org.hackerelite.base:missions.financial."
     local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
     if not initial then created = date end
-    local id = host.financial_offer(employer, target, account, mode, difficulty, payment,
+    local create = subtype == 2 and host.financial_trace_offer or host.financial_offer
+    local id = create(employer, target, account, receiver or mode, difficulty, payment,
         math.min(10, difficulty), acceptance, created, "org.hackerelite.base:world.company.name",
         prefix .. "description." .. variant, prefix .. "public", prefix .. "details." .. variant)
     host.offer_contact(id, truncate(mul(integer(payment), number(1.1))),
@@ -346,7 +363,7 @@ local function attempts(date, rank, count, initial, connected)
             repeat target = targets[host.random(1, #targets)] until eligible[target]
             single_file(kind, date, employer, target, initial, connected)
         elseif kind == 3 and #banks > 0 then
-            financial(date, employer, banks[host.random(1, #banks)], initial)
+            financial(date, employer, banks[host.random(1, #banks)], initial, banks)
         elseif kind == 4 then
             local family = host.random(0, 2)
             if family == 0 then academic(date, employer, initial)

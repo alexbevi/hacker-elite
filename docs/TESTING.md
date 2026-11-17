@@ -339,14 +339,18 @@ financial-mission-generation-contract compares default initial/live attempts wit
 an independent rational arithmetic/RNG oracle. It covers direct payment truncation,
 preorder, player rejection, subtype/date draws, filters, native text, custom terms/
 cadence and malformed/late rollback. A boundary vector distinguishes 5400 credits
-from an incorrect 5500 after an extra binary32 store. Generated records round-trip
-without changes to financial accounts or other world facts. Build its target and
-run the same-named CTest. Pair with other generation owners for shared host/contract
+from an incorrect 5500 after an extra binary32 store. TraceTransfer compares
+complete financial values, wrapping pre-credit, selected settlement/refusal and
+paired logs/originals with the independent oracle. Source/receiver-name versus
+Player-reference rejection, same-account/cross-bank choices, custom credit and
+zero-value settlement, late errors, first/second log capacity and nested VM failure
+categories are checked. Generated records round-trip; unrelated world facts stay
+unchanged. Build its target and run the same-named CTest. Pair with other generation owners for shared host/contract
 changes and financial-opening-contract/session-startup-contract when the initial
 offer stream changes. These checks do not close paid financial UI acceptance.
 
-financial-mission-contract owns the selected Balance/Loan query and its connection
-to deferred mail. Independent signed substring vectors cover zero, extremes,
+financial-mission-contract owns the selected Balance/Loan/TraceTransfer query and
+its connection to deferred mail. Independent signed substring vectors cover zero, extremes,
 negative signs and non-token matches. The same driver checks Lua-authored objectives,
 custom predicates/rewards, delivery-time value changes, retry, full/half/paid terms,
 stale/late rollback and separate-process continuation under current/reselected rules.

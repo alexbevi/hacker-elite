@@ -153,7 +153,8 @@ return {initialize=function() return nil end, generate=generate,
             'no-feature': source,
             'bad-move': source.replace('return nil', 'host.offer_move(1, 1); return nil'),
         }
-        source_exports = json.loads((base / 'manifest.json').read_text())['behaviors']['missions.generate']['exports']
+        model = json.loads((base / 'manifest.json').read_text())
+        source_exports = model['behaviors']['missions.generate']['exports']
         for name, script in variants.items():
             if 'generate=generate' not in script:
                 script = script.replace('end}', 'end, generate=function() return nil end, next_deadline=function(date,initial) return initial and date or date+43200 end}')
@@ -163,8 +164,8 @@ return {initialize=function() return nil end, generate=generate,
             (folder / 'scripts/generation.lua').write_text(script)
             manifest = {'format_version': 1, 'id': 'org.example.generation', 'version': '1.0.0',
                         'title': 'Changed initial file offers', 'requires': ['catalogs-v1', 'messageformat-v1',
-                        'behaviors-v1', 'mission-generation-v8'], 'default_locale': 'en',
-                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': '0.182.0'},
+                        'behaviors-v1', 'mission-generation-v9'], 'default_locale': 'en',
+                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': model['version']},
                         'script_api': 1, 'lua': '5.5', 'behaviors': {'generate': {'script': 'scripts/generation.lua',
                         'state_schema': None, 'exports': {'initialize': {'function': 'initialize',
                         'arguments': ['integer', 'integer'], 'result': 'nil'}},
@@ -190,9 +191,9 @@ end}''')
             if name == 'bad-signature':
                 manifest['behaviors']['generate']['exports']['initialize']['arguments'] = []
             if name == 'no-feature':
-                manifest['requires'].remove('mission-generation-v8')
+                manifest['requires'].remove('mission-generation-v9')
             if name == 'old-feature':
-                manifest['requires'] = ['mission-generation-v6' if value == 'mission-generation-v8' else value
+                manifest['requires'] = ['mission-generation-v6' if value == 'mission-generation-v9' else value
                                         for value in manifest['requires']]
             (folder / 'manifest.json').write_text(json.dumps(manifest))
             (folder / 'locales/en.json').write_text(json.dumps({'format_version': 1, 'locale': 'en', 'messages': {
