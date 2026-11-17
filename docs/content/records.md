@@ -863,8 +863,65 @@ This is resource-derived game data, not serialized provider state. Persisting
 consumption is a standalone adaptation for deterministic continuation after
 reload. Native naming lists are global and absent from World::Save/Load.
 Selected initial population captures these pools through the API below.
-A reusable person/agent factory remains unfinished.
+The selected factory below consumes these pools in an owned candidate.
 [Native recovery](../evidence/academic-records.md#person-naming-pool-lifetime).
+
+### Selected person and agent creation
+
+`org.hackerelite.base:world.person-factory` requires person-factory-v1 and
+behaviors-v1, API 1/Lua 5.5, null state_schema and exactly
+`create(kind: string) -> integer`. Kind is the protocol value person or agent.
+Base 0.201.0/runtime v195 declares this provider separately from world.population;
+both use world_population.lua. Custom initializers retain their existing exports.
+
+[preparePersonCreation](../../src/game/world_population.h) requires captured company,
+population, initialized, social, criminal, financial, NPC and actor domains. It
+returns one new stable PersonId with its complete private SessionState candidate.
+It publishes nothing, advances no clock and does not assign an administrator or
+mission. The caller owns publication and live eligibility. A captured obituary
+is retained unchanged; this pure mechanism does not decide terminal eligibility.
+
+The provider must call world once, declare exactly one person of the requested
+kind, capture that person's signed NPC status once, capture all naming pools once
+and return that person's ID. C++ appends the canonical actor reference in creation
+order and starts its links, codes and mission queue empty. Existing people,
+player facts, actor order and NPC state remain intact. A custom factory can reuse
+existing hosts and omit record domains; the default creates home and phone hosts
+and populates all four domains.
+
+The factory retains the population resource/mask/RNG/numeric and creation hosts,
+including person, agent, company, computer, account, system, bank and naming hosts.
+Object controls can write only newly created computers. New computer LogBanks
+are known empty. Company declarations cannot create mailbox actors. Additional
+hosts are available only during the invocation after world:
+
+| Host | Contract |
+| --- | --- |
+| `company_administrator(company, name: string) -> nil` | Capture the raw administrator once on a company created in this invocation. Existing companies reject. |
+| `person_status(person, status: integer) -> nil` | Capture status once for the new person only. Storage retains full signed 32-bit status. |
+| `social_record(person: integer, sort: string) -> nil` | Run selected records.social-security for the new person and insert into the captured social role. |
+| `criminal_record(person: integer, sort: string) -> nil` | Run selected records.criminal with the new person's age and agent rating and insert into the captured criminal role. |
+| `academic_record(person: integer) -> nil` | Run selected records.academic and insert by Name into the captured academic role. |
+| `financial_record(person: integer) -> nil` | Run selected records.financial against existing banks, with initial false and the current game date. |
+
+Role setters and registered-player record hosts are absent. Missing roles reject
+when requested; they do not create replacement databases. Record rules share
+staged RNG in invocation order. Nested financial generation uses the same bounded
+resource cache, preserving one source read per key. Errors, cancellation, budget
+exhaustion, collisions, malformed references and wrong returned identity/kind
+reject the entire candidate without fallback or input mutation.
+
+The default follows native name/device/age/photo/voice/rank draw order, including
+two consumed names and aliases for agents. It sets status zero, preserves native
+person targetability, captures Unlisted as the new personal company's administrator,
+then generates Social, Criminal, Academic and Financial records in that order.
+Naming pool persistence, unique person names, declaration-order bank choice,
+finite world capacities and refusal to create a fallback bank remain explicit
+standalone adaptations. No name collision reroll is added. Raw computer names
+retain the existing standalone 63-byte bound. This does not establish full native
+world generation, cold-load naming behavior or live investigator/admin integration.
+[Native evidence](../evidence/academic-records.md#dynamic-person-and-agent-creation),
+[default/custom and restart checks](../../tests/person_factory.py).
 
 ### Selected academic population
 
@@ -909,8 +966,8 @@ Unknown or exhausted pools load the Lua-selected naming resources with the
 native final-token removal. It retains the existing draws, surname/alias
 removals and initial cohort, then captures remaining tokens joined by newlines.
 Known populations skip the entire provider even when their naming pools are
-unknown; older saves do not silently refill them. Live person/agent creation
-remains unfinished.
+unknown; older saves do not silently refill them. Dynamic creation uses the separate
+factory above.
 
 All providers use ContentSet::activate with one copied session candidate. The
 provider calls world once and returns explicit nil. The company-generation hosts

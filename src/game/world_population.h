@@ -3,6 +3,12 @@
 #include "game/company_world.h"
 
 namespace HackerElite {
+enum class PersonKind { Ordinary, Agent };
+struct PersonCreation {
+    SessionState state;
+    PersonId person;
+};
+inline constexpr std::string_view personFactoryTarget = "org.hackerelite.base:world.person-factory";
 inline constexpr std::string_view criminalWorldTarget = "org.hackerelite.base:world.criminal";
 inline constexpr std::string_view financialRecordTarget = "org.hackerelite.base:records.financial";
 inline constexpr std::string_view financialWorldTarget = "org.hackerelite.base:world.financial";
@@ -26,4 +32,9 @@ SessionState prepareFinancialWorld(const ContentSet &content, const SessionState
 SessionState prepareFinancialRecord(const ContentSet &content, const SessionState &state,
                                     const CompanyWorldSource &source, PersonId person, bool initial,
                                     ScriptCancellation cancellation = {});
+// Creates one canonical person/agent and returns its ID with the private candidate.
+// Existing facts are retained; selected rules own names, attributes and records.
+PersonCreation preparePersonCreation(const ContentSet &content, const SessionState &state,
+                                     const CompanyWorldSource &source, PersonKind kind,
+                                     ScriptCancellation cancellation = {});
 } // namespace HackerElite

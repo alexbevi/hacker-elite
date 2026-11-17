@@ -92,9 +92,14 @@ SessionState separately owns optional person naming pools. Storage preserves
 their consumed order and exhausted state without resource access or Lua. Saving
 these native global lists is an explicit adaptation for deterministic standalone
 continuation. Selected initial population reads captured pools or chosen resources
-and publishes consumed pools with the same candidate and RNG. Reusable person
-creation remains separate.
+and publishes consumed pools with the same candidate and RNG.
 [Contract](docs/content/records.md#person-naming-pool-storage).
+The separate [person factory](docs/content/records.md#selected-person-and-agent-creation)
+returns one stable person ID and a complete owned candidate. Lua owns naming,
+attributes, status and record order; C++ restricts writes to the new identity and
+scoped records, captures empty grants/queues and appends its canonical actor.
+Existing status, player facts and actor order remain intact. The caller still
+owns live eligibility, assignment and atomic publication.
 
 Profiles and session records use bounded formats, checksums, identity/reference
 validation and generation-checked storage. Pure decode performs no Lua calls,

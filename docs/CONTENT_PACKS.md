@@ -492,6 +492,9 @@ page directly.
 <a id="academic-screens-and-text-areas"></a>
 [Academic screens and text areas](content/records.md#academic-screens-and-text-areas)
 
+<a id="selected-person-and-agent-creation"></a>
+[Selected person and agent creation](content/records.md#selected-person-and-agent-creation)
+
 <a id="selected-academic-population"></a>
 [Selected academic population](content/records.md#selected-academic-population)
 

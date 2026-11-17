@@ -274,6 +274,12 @@ if(BUILD_TESTING)
     add_test(NAME record-mission-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/record_mission.py"
         "$<TARGET_FILE:record-mission-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(record-mission-contract PROPERTIES TIMEOUT 300)
+    add_executable(person-factory-contract tests/person_factory.cpp)
+    target_link_libraries(person-factory-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets person-factory-contract)
+    add_test(NAME person-factory-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/person_factory.py"
+        "$<TARGET_FILE:person-factory-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(person-factory-contract PROPERTIES TIMEOUT 180)
     add_executable(world-population-contract tests/world_population.cpp)
     target_link_libraries(world-population-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets world-population-contract)

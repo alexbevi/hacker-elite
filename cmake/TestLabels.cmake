@@ -21,6 +21,7 @@ label_test_domain(missions
     criminal-mission-generation-contract
     record-mission-contract
     record-change-mission-contract
+    person-factory-contract
     world-population-contract
     social-security-world-contract
     criminal-world-contract

@@ -52,8 +52,7 @@ local function location()
     return string.format("%d.%d.%d.%d", a, b, c, d), x, y
 end
 
-local function initialize(registered_name)
-    host.world()
+local function creation_context(dynamic)
     local known = host.naming_known()
     local function naming_pool(kind, path)
         local result = known and tokens(host.naming_pool(kind), false) or {}
@@ -63,8 +62,6 @@ local function initialize(registered_name)
     local forenames = naming_pool("forenames", "data/fornames.txt")
     local surnames = naming_pool("surnames", "data/surnames.txt")
     local aliases = naming_pool("aliases", "data/agentaliases.txt")
-    local passwords = resource_tokens("data/wordlist.txt", false)
-    local function password() return passwords[host.random(1, #passwords)] end
     local function name()
         if #surnames == 0 then surnames = resource_tokens("data/surnames.txt", true) end
         local first, last = host.random(1, #forenames), host.random(1, #surnames)
@@ -83,6 +80,41 @@ local function initialize(registered_name)
             kind, speed, action, difficulty, true, true)
     end
 
+    local function devices(person_name)
+        local home, hx, hy = location()
+        host.company(person_name, "", "", 0, 0, 0, 0, false)
+        if dynamic then host.company_administrator(person_name, "Unlisted") end
+        computer(home, person_name .. "'s Personal Computer", person_name, hx, hy, false, false, 16, 0, 1, 0)
+        local fx, fy = position()
+        local digits = {}
+        for i = 1, 10 do digits[11 - i] = host.random(0, 9) end
+        local phone = "(0" .. table.concat(digits, "", 1, 4) .. ")" .. table.concat(digits, "", 5, 10)
+        computer(phone, person_name .. "'s Voice Phone System", person_name, fx, fy, false, false, 32, 0, 1, 0)
+        return home, phone
+    end
+    local function capture()
+        host.capture_naming_pools(table.concat(forenames, "\n"), table.concat(surnames, "\n"), table.concat(aliases, "\n"))
+    end
+    return name, alias, devices, computer, capture
+end
+local function spawn(name, alias, devices, agent)
+    if agent then name() end
+    local person_name = name()
+    local handle
+    if agent then alias(); handle = alias() end
+    local home, phone = devices(person_name)
+    local age = truncate(normal(30.0, agent and 10.0 or 20.0))
+    local photo, voice = host.random(0, 20), host.random(1, 4)
+    local rank = agent and truncate(normal(7.0, 7.0)) or nil
+    local id = host.person(person_name, age, home, home, phone, photo, voice, true)
+    if agent then host.agent(id, handle, rank) end
+    return id
+end
+local function initialize(registered_name)
+    host.world()
+    local name, alias, devices, computer, capture = creation_context(false)
+    local passwords = resource_tokens("data/wordlist.txt", false)
+    local function password() return passwords[host.random(1, #passwords)] end
     -- The supported Government service pair follows the ordinary service rules.
     local government = "Government"
     local public, px, py = location()
@@ -107,41 +139,24 @@ local function initialize(registered_name)
     host.account(academic, "readonly", password(), 4)
     host.academic(academic)
 
-    local function devices(person_name)
-        local home, hx, hy = location()
-        host.company(person_name, "", "", 0, 0, 0, 0, false)
-        computer(home, person_name .. "'s Personal Computer", person_name, hx, hy, false, false, 16, 0, 1, 0)
-        local fx, fy = position()
-        local digits = {}
-        for i = 1, 10 do digits[11 - i] = host.random(0, 9) end
-        local phone = "(0" .. table.concat(digits, "", 1, 4) .. ")" .. table.concat(digits, "", 5, 10)
-        computer(phone, person_name .. "'s Voice Phone System", person_name, fx, fy, false, false, 32, 0, 1, 0)
-        return home, phone
-    end
-    for _ = 1, 50 do
-        local person_name = name()
-        local home, phone = devices(person_name)
-        local age = truncate(normal(30.0, 20.0))
-        local photo, voice = host.random(0, 20), host.random(1, 4)
-        local id = host.person(person_name, age, home, home, phone, photo, voice, true)
-        host.academic_record(id)
-    end
-    for _ = 1, 30 do
-        name()
-        local person_name = name()
-        alias()
-        local handle = alias()
-        local home, phone = devices(person_name)
-        local age = truncate(normal(30.0, 10.0))
-        local photo, voice = host.random(0, 20), host.random(1, 4)
-        local rank = truncate(normal(7.0, 7.0))
-        local id = host.person(person_name, age, home, home, phone, photo, voice, true)
-        host.agent(id, handle, rank)
-        host.academic_record(id)
-    end
+    for _ = 1, 50 do host.academic_record(spawn(name, alias, devices, false)) end
+    for _ = 1, 30 do host.academic_record(spawn(name, alias, devices, true)) end
     host.registered_record()
-    host.capture_naming_pools(table.concat(forenames, "\n"), table.concat(surnames, "\n"), table.concat(aliases, "\n"))
+    capture()
     return nil
+end
+local function create(kind)
+    host.world()
+    if kind ~= "person" and kind ~= "agent" then error("Unknown person kind") end
+    local name, alias, devices, _, capture = creation_context(true)
+    local id = spawn(name, alias, devices, kind == "agent")
+    host.person_status(id, 0)
+    host.social_record(id, "Name")
+    host.criminal_record(id, "Name")
+    host.academic_record(id)
+    host.financial_record(id)
+    capture()
+    return id
 end
 local function social_security(registered_name)
     host.world()
@@ -161,4 +176,4 @@ local function social_security(registered_name)
     host.social_registered_record("Name")
     return nil
 end
-return {initialize=initialize, social_security=social_security}
+return {initialize=initialize, social_security=social_security, create=create}

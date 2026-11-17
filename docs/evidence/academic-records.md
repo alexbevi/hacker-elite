@@ -318,7 +318,7 @@ native executable was run. No new visual or audible parity is claimed.
 ## Person naming pool lifetime
 
 The reference and revision above apply. Read-only recovery establishes these
-boundaries for the later reusable person/agent factory.
+boundaries for reusable person/agent creation.
 
 | Qualified function | Address | Recovered contract |
 | --- | --- | --- |
@@ -330,7 +330,7 @@ boundaries for the later reusable person/agent factory.
 
 SessionPersonNames and body 35 retain three bounded ordered token-text pools
 without changing the native draw/removal policy. Persisting their consumed state
-is a deliberate standalone adaptation so a future factory can continue the same
+is a deliberate standalone adaptation so the selected factory can continue the same
 name stream after reload. It does not establish native cold-load parity. The
 codec preserves raw UTF-8/whitespace and known-empty pools, rejects malformed or
 older-body fields, and performs no resource access, RNG or rules.
@@ -347,8 +347,51 @@ initialization, including when old records have unknown pools.
 Independent initial-population vectors also compare the remaining pools. Focused
 checks cover known/exhausted input, custom capture, v2 preservation, phase and
 feature restrictions, rollback, limits, cancellation and changed-provider restart.
-This preserves the supported initial draw sequence; it does not implement the
-dynamic factory, administrator replacement or native cold-load naming behavior.
+These initializer checks preserve the supported initial draw sequence. The
+dynamic factory has its own owner below; administrator replacement and native
+cold-load naming behavior remain outside these checks.
+
+## Dynamic person and agent creation
+
+Read-only recovery uses the pinned /Linux/uplink.bin.x86 identity above and
+revision 1792877132011:770c9b27:4. GeneratePerson 0x08156cc0 and GenerateAgent
+0x08156780 retain the recovered name/device/numeric order below. The constructor
+and insertion boundaries add these facts:
+
+| Qualified function | Address | Recovered contract |
+| --- | --- | --- |
+| Person::Person | 0x081650b0 | Sets targetable at +0x220 to one and status at +0x224 to zero. Connection and Rating constructors run before generated fields are assigned. |
+| Person::SetStatus | 0x08164a20 | Writes status. Zero returns without administrator replacement; nonzero calls ReplaceAdminCompanies. |
+| Agent::Agent | 0x08102110 | Runs Person construction, then initializes empty links, codes and mission lists at +0x228, +0x23c and +0x24c. |
+| Connection::Reset | 0x08120a40 | Clears connection locations, adds the owner's local host and resets active/state. This is distinct from the Agent's empty grants. |
+| WorldGenerator::GeneratePersonalComputer | 0x081565f0 | Generates an unlisted location, personal company and type-16 computer with trace zero/action one, targetable false and no external login menu. |
+| WorldGenerator::GenerateVoicePhoneSystem | 0x08156190 | Generates a position, ten digits in reverse evaluation order, unlisted type-32 phone with trace zero/action one and targetable false. |
+| Computer::Computer | 0x0810b920 | Constructs LogBank, RecordBank, DataBank and Security values. New device logs are empty, independently of displayed menus. |
+| World::CreatePerson | 0x081709e0 | Inserts the name/person into the canonical tree without a collision guard or retry. |
+| RecordGenerator::GenerateRecords | 0x081549f0 | Looks up the canonical person and runs Social, Criminal, Academic, Financial in that order. |
+
+The [selected factory contract](../content/records.md#selected-person-and-agent-creation)
+maps this mixed native path to world.person-factory create, selected record rules
+and C++ identity/storage mechanisms. Default status zero and device/record policy
+live in Lua. The candidate captures known empty device logs and personal-company
+administrator Unlisted, appends the actor after existing actors, and preserves
+player and prior NPC grants/queues. It does not implement nonzero-status replacement.
+
+Consumed name persistence remains a deliberate standalone reload adaptation.
+Unique-name validation and the existing 256-person/company/host limits reject
+collisions or exhaustion without native-style ambiguous tree insertion or an
+invented retry. Existing 63-byte computer-name validation can reject a generated
+name earlier than the native person-name bound. Financial declaration-order bank
+selection and missing-bank refusal retain the adaptations documented in the
+financial evidence. No terminal guard is inferred for this private factory.
+
+The focused owner compares ten ordinary/agent creation vectors, all four record
+outputs and final RNG against independent integer/extended arithmetic references.
+It separately checks custom outcomes, scoped host failures, late nested failure,
+source reload/cache, cancellation, rollback and fresh-process continuation.
+The shared population owner retains initial-generation vectors. These checks do
+not prove live assignment, native complete-cohort order, native cold-load parity,
+physical input or other-platform behavior.
 
 ## MS8c2b selected population
 
