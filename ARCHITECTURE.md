@@ -201,6 +201,12 @@ known domains skip the provider. C++ validates all writes before checked opening
 publication. Agent creation, grants/payment and live event publication/execution
 remain separate; due NPC events reject world preparation until their executor is
 implemented.
+Selected [actor preparation](docs/content/npc.md#selected-actor-preparation) follows
+NPC status preparation. Lua chooses missing combined attribution order and mailbox
+host/status facts. C++ exposes immutable canonical references, protects known facts
+and validates complete coverage before opening publication. Unknown owner domains
+remain unknown; pure decoding activates no rules. A live passive-attempt adapter
+and delayed caught effects remain separate.
 The [dispatch contract](docs/content/npc.md#npc-mission-dispatch-candidates)
 defines the inputs without assigning a live mission.
 

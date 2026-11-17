@@ -342,7 +342,9 @@ A later live caller must capture the complete native attribution cohort and
 retain its facts for checked publication. Player's relative position alone is
 insufficient because fixed mailbox people also occupy the tree. Body 32 can
 retain the combined canonical reference order and nullable mailbox facts, but
-selected preparation and the live adapter remain unfinished.
+[selected preparation](npc.md#selected-actor-preparation) now supplies missing
+facts during opening. The larger-cohort attempt API and live adapter remain
+unfinished; the current primitive still rejects more than 257 captured people.
 [Recovery and required boundary](../evidence/npc-trace-publication.md#complete-attribution-cohort).
 
 A missing target computer or unknown target bank returns a distinct unavailable

@@ -10,6 +10,7 @@ label_test_domain(debug
     debug-cli-contract)
 
 label_test_domain(missions
+    actor-world-contract
     money-transfer-investigation-contract
     financial-mission-generation-contract
     financial-mission-contract

@@ -44,13 +44,16 @@ in the current standalone population vector.
 | Qualified function | Address | Observed creation |
 | --- | --- | --- |
 | WorldGenerator::GenerateAll | `0x08162650` | GenerateSpecifics, GeneratePlayer, GenerateRandomWorld, then LoadDynamics. |
-| WorldGenerator::GenerateSpecifics | `0x081625e0` | Creates fixed companies/services, including Introversion, SJGames, OCP and Uplink, before GeneratePlayer. |
+| WorldGenerator::GenerateSpecifics | `0x081625e0` | Creates fixed companies/services, with OCP, SJGames, Introversion and Uplink in that order, before GeneratePlayer. |
 | World::CreatePerson(char*, char*) | `0x08170be0` | Construct a Person, insert it into the people tree under the supplied name, and set both local and remote host to the supplied address. |
 | World::CreatePerson(Person*) | `0x081709e0` | Person-pointer insertion used by GeneratePlayer, GeneratePerson and GenerateAgent. |
 | WorldGenerator::GenerateIntroversion | `0x0815ae30` | Creates `internal@Introversion Software.net` as a Person and marks it untargetable. |
+| WorldGenerator::GenerateOCP | `0x0815b950` | Creates untargetable `internal@OCP.net` at the computer named OCP remote monitoring system. |
 | WorldGenerator::GenerateSJGames | `0x0815b650` | Creates `internal@Steve Jackson Games.net` as a Person and marks it untargetable. |
 | WorldGenerator::GenerateCompanyUplink | `0x081622c0` | Creates untargetable Person `internal@Uplink.net` at local/remote host `128.185.0.8`. |
 | WorldGenerator::GeneratePlayer | `0x08155e70` | Creates Person name PLAYER, keeps the registered handle separate, sets local host `127.0.0.1`, marks it untargetable and inserts it before random-world generation. |
+| WorldGenerator::GenerateCompany | `0x0815a770` | After creating the company's computers, resolves GeneratePublicAccessServerName, asserts the computer exists, then creates untargetable internal@company.net at that public server's address. |
+| WorldGenerator::GenerateRandomWorld | `0x0815abb0` | Creates 30 ordinary companies, seven banks, 50 people and 30 agents before further warm-up work. |
 
 Untargetability excludes these records from investigator selection; it does not
 remove their nodes from attribution's converted people-tree array. The fallback
@@ -67,11 +70,33 @@ Player or ordinary person identities/status. Type-6 validation can resolve a
 captured mailbox through a known cohort. This does not infer the order, a mailbox
 host from its public server, or a constructor status during pure decoding.
 
-Lua still owns declarative cohort preparation and explicit policy for missing
-historical facts; that selected preparation is unfinished. C++ owns reference,
-order, coverage and save validation. The canonical live adapter remains pending,
-as do mailbox connection/rating facts required by caught effects. Existing private
-primitive vectors remain valid; they do not prove a live cohort is prepared.
+The generic mailbox address is the public server, despite its internal@ name.
+GenerateSJGames resolves Steve Jackson Games Server; GenerateIntroversion resolves
+Introversion Software. Uplink's literal address corresponds to its internal
+services computer, distinct from its public server. The fixed creators assert
+their named computer lookup succeeds. These are raw identities, not translated
+captions. Person construction supplies status zero; it does not establish the
+past status of an older standalone record.
+
+Selected [world.actors preparation](../content/npc.md#selected-actor-preparation)
+now owns the covered insertion order, host mapping and explicit missing-status
+policy in actor_world.lua. C++ owns immutable identity capture, checked reference
+and field writes, coverage and save validation. Opening invokes it after NPC
+status preparation. Generic company/public-host choices and the four fixed
+mailboxes preserve the recovered creation relation for the supported cohort.
+Missing fixed servers/roles retain unknown hosts. Plot-specific companies,
+complete retail world generation and warm-up remain outside this bounded mapping.
+For legacy worlds, the provider's reconstructed order and zero status are declared
+migration policy, not recovered historical facts. Custom replacement may change
+that policy through the same public API.
+
+The actor-world check independently compares default order/host outcomes, including
+a relocated Uplink role and a named developer host. It also covers a custom order,
+host and negative status, 513-entry cohorts, failures/cancellation, immutable input,
+save round trips and normal opening without preparation writes. No native game
+execution was performed. The canonical live adapter remains pending, as do mailbox
+connection/rating facts required by caught effects. Existing private primitive
+vectors do not prove live passive publication.
 
 The existing primitive accepts at most 257 captured people, derived from the
 current 256-person population plus Player. Body 32 can retain up to 513 actors,

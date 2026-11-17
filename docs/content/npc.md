@@ -57,10 +57,85 @@ resolves it. The existing 63-byte captured-name bound still applies. No authorin
 assignment, completion, warning or legal behavior is enabled by that validation.
 Bodies 1..31 reject the new key. Decoding their existing families leaves the
 cohort unknown without Lua, resource reads, RNG, current-owner guessing or writes.
-Selected missing-state preparation and the canonical live attempt adapter remain
-unfinished. There is no new Lua host/export/runtime contract in this storage slice.
+Selected missing-state preparation is defined below. The canonical live attempt
+adapter remains unfinished. Pure storage adds no Lua host/export/runtime contract.
 Connection/rating facts and delayed gateway identities required by caught effects
 remain separate work. [Native boundary](../evidence/npc-trace-publication.md).
+
+### Selected actor preparation
+
+`org.hackerelite.base:world.actors` requires actor-world-v1 and behaviors-v1,
+API 1/Lua 5.5 and null state_schema. It exports `prepare() -> nil`.
+[prepareActorWorld](../../src/game/actor_world.cpp) captures a private candidate
+only when company and population domains are known and actor order or mailbox
+facts are missing. Known-empty owners still prepare the Player-only cohort.
+Unknown owners remain unknown without activating a provider. Fully known order
+and mailbox facts skip activation, including under a changed/erroring provider.
+
+The immutable inventory uses zero-based indices: Player at zero, population people
+in their saved vector order, then nonempty company mailboxes in company vector
+order. It contains at most 513 entries. These indices identify references and do
+not prescribe the resulting attribution order. The invocation-only hosts are:
+
+```text
+actor_count() -> integer
+order_known() -> boolean
+actor_kind(index: integer) -> string
+actor_name(index: integer) -> string
+company_name(index: integer) -> string
+public_host(index: integer) -> string
+host_known(index: integer) -> boolean
+local_host(index: integer) -> string
+status_known(index: integer) -> boolean
+status(index: integer) -> integer
+roles_known() -> boolean
+role_address(role: string) -> string
+computer_address(raw_name: string) -> string
+append_actor(index: integer) -> nil
+set_host(index: integer, address: string) -> nil
+set_status(index, status: integer) -> nil
+```
+
+Kinds are protocol tokens player/person/mailbox. Name/host/status observations
+resolve canonical owners. Reading an unknown host/status rejects; presence is
+separate from its value. company_name/public_host and both setters accept mailbox
+indices only. Computer lookup returns an empty string for an absent raw name.
+role_address requires a known initialized domain and a valid semantic role;
+an absent role returns an empty string. No lookup creates a host or owner.
+
+append_actor is available only for an originally unknown order, accepts each
+index once and must produce complete canonical coverage with population order
+preserved. Known order cannot be edited. Setters fill only unknown mailbox facts;
+hosts must exist and statuses must fit signed int32. Duplicate writes and writes
+to Player/population facts reject. A provider may leave unavailable mailbox facts
+unknown, so partial preparation can be retried on opening. Previously known
+facts remain protected. There are no RNG, clock, resource, queue or event hosts.
+
+The default Lua provider places available OCP, Steve Jackson Games, Introversion
+Software and Uplink mailboxes in that order before Player. Remaining mailboxes
+follow company order, then the saved population. Generic mailbox hosts use each
+company's public_host. The three developer mailboxes resolve their native raw
+computer names; Uplink uses the uplink-internal role. Missing fixed computers or
+roles leave the host unknown instead of substituting the public server. Missing
+mailbox status becomes zero. Applying these declarations to legacy worlds is
+an explicit selected migration policy, not proof of their historical facts.
+This covers the supported generated cohort; omitted plot companies and the full
+retail startup sequence remain outside its native-parity claim.
+
+C++ opens a fresh ContentSet activation and validates the complete candidate.
+Module-load hosts, wrong kinds/indices, missing or duplicate references, invalid
+writes/returns, provider errors, budgets and cancellation discard it without
+fallback or borrowed-input changes. The default budget is 8 MiB, one million
+instructions and 65536 host calls. Normal opening runs this after NPC status
+preparation and before mission admission. Preparing an opening writes no profile
+files; the existing checked session publisher owns persistence. The rule adds no
+saved provider state or schema change. Current versions are in the
+[runtime inventory](../runtime-inventory.md).
+
+[Actor-world checks](../../tests/actor_world.py) cover default/native host choices,
+fixed ordering, known/partial/unknown/empty worlds, maximum cohorts, independent
+custom policy, rollback, repeated preparation, save round trips and default/custom
+normal opening. No passive investigation or terminal consequence is enabled here.
 
 ### NPC status, queues and attempt storage
 

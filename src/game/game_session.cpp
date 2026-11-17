@@ -5,6 +5,7 @@
 #include "game/high_security.h"
 #include "game/world_population.h"
 #include "game/npc_mission_dispatch.h"
+#include "game/actor_world.h"
 #include "game/initialized_computers.h"
 #include "game/mission_generation.h"
 #include "game/mission_contact_facts.h"
@@ -107,6 +108,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     }
     *state = prepareAdministrationCypher(content, *state, cancellation);
     *state = prepareNpcWorld(content, *state, cancellation);
+    *state = prepareActorWorld(content, *state, cancellation);
     *state = prepareHighSecurityFacts(content, *state, cancellation);
     *state = prepareComputerLogs(content, *state, cancellation);
     *state = prepareMailState(content, *state, cancellation);
