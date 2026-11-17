@@ -1,0 +1,106 @@
+# Access-log deletion and passive tracing
+
+## Reference and scope
+
+Read-only Ghidra inspection on 2026-11-16 used /Users/alex/Uplink.gpr,
+exact program /Linux/uplink.bin.x86, x86:LE:32:default/gcc, base 0x08048000,
+6,710 functions, analyzed true, unsaved false, revision
+1792877132011:770c9b27:4. Imported SHA-256 is
+ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d.
+These are control-flow findings, not native execution or parity results.
+
+Remote access-log banks, Logs controls, Log Deleter and passive investigations
+are not implemented yet. The [active plan](../TRACING_PLAN.md) includes them.
+[Connection tracing](connection-tracing.md) owns the separate active cursor,
+deadline and caught contract.
+
+| Qualified native function | Address | Recovered responsibility |
+| --- | --- | --- |
+| Connection::Connect | 0x08120520 | Append local/relay routing entries and the target connection entry. |
+| UserIDScreenInterface::ProceedClick | 0x080b75b0 | Append a successful-login entry before the admin trace trigger. |
+| Connection::Disconnect | 0x0811fff0 | Append target disconnect evidence and mark matching recent evidence suspicious. |
+| LogBank::AddLog / LogModified | 0x0811b7b0 / 0x0811bad0 | Paired visible/original ownership and modified comparison. |
+| LogBank::TraceLog | 0x0811bd70 | Restore eligible evidence and recursively follow matching routing logs. |
+| LogDeleter::SetTarget / Tick | 0x080cf4b0 / 0x080ce350 | Admission, monitor trace trigger, removal and version-specific completion. |
+| Agent::AttemptMission_TraceUser / AttemptMission | 0x08100200 / 0x08100b10 | Attempt the queued trace-user mission and consume the attempt. |
+| AttemptMissionEvent::Run | 0x08168240 | Resolve the scheduled agent and dispatch its mission attempt. |
+| MissionGenerator::Generate_TraceHacker | 0x081343b0 / 0x08134cc0 | Create a trace-user mission from a compromised computer or completed mission. |
+| ConsequenceGenerator::ComputerHacked | 0x081228b0 | A reachable trace-mission generation caller. Its complete admission contract remains to recover. |
+
+## Stored evidence and route lookup
+
+AddLog with index -1 appends at the sparse array extent. It owns an independent
+original copy at the same index. LogModified compares type, suspicious flag,
+source, owner and date; it does not compare the three data strings.
+
+Connect writes type 4 at route index zero with source LOCAL, type 5 at relay
+indices with the preceding host as source, and type 2 at the final target.
+Types 4/5 record the following host in data1. Successful UserID login writes
+type 1, using the ghost/source address and PLAYER owner; its data1 describes
+the account name and security level. Those record values are gameplay evidence,
+not permitted developer-log payloads.
+
+TraceLog takes the next known destination, current log-bank address, incident
+date and investigator skill. It scans visible slots in increasing index order.
+A type -1 marker can be restored from its original at skill greater than 6.
+A modified non-marker can be restored at skill greater than 8. Restoration
+replaces the visible entry; this lookup is not a read-only query.
+
+Candidate dates must be strictly after incident minus ten seconds and strictly
+before incident plus ten seconds. A type-4 entry whose data1 matches the known
+destination returns the current bank address. A matching type-5 entry can follow
+its source computer recursively, passing the current bank as the next known
+destination. That branch requires a valid source computer. Current computer
+TYPE 8 requires skill greater than 5; owning company TYPE 6 requires skill
+greater than 7. Other entries do not supply a route continuation.
+
+After exhausting slots, TraceLog returns the current bank address only for
+computer TYPE 16, otherwise null. Disassembly at 0x0811c137..0x0811c149 confirms
+this fallback; 0x0811c03f..0x0811c086 confirms the two skill gates and recursion.
+Do not collapse these branches into a generic claim that a missing log was
+deleted or that every marker stops an investigation.
+
+## Deletion and attempts
+
+SetTarget rejects a busy task or a non-LogBank object. Versions other than 4
+require a populated slot. Version 4 can accept a hole only when populated slots
+exist before and after it. Accepted targeting sets work to 60, moves the tool
+over 1000 ms and requests BeginTrace if the current computer has a running
+monitor. Rejection occurs before that trace trigger.
+
+Tick is gated by visible interface and admitted work. Disconnection during
+removal or shifting removes the task. Version 1 replaces the visible entry
+with a type -1 marker sourced from Unknown; version 2 uses a blank source.
+Version 3 replaces the entry using another log or a generated file-access entry.
+These paths retain the original. Version 4 removes and shifts visible/original
+slots together, then shrinks both arrays. A successful visible deletion and
+elimination of recoverable evidence are therefore different outcomes.
+
+AttemptMission_TraceUser scans suspicious target evidence for its mission's
+hacker, can restore originals under the same skill thresholds, clears the
+suspicious flag in visible/original entries and calls TraceLog for a connection
+entry's source. It resolves the returned address against the expected person
+or another person before mission completion. AttemptMission dispatches type 6
+to this operation and removes the queued mission afterward. The recursive
+lookup itself does not schedule a timed hop for each visited host.
+
+## Ownership, diagnostics and unresolved recovery
+
+The standalone mapping must keep log values/storage and checked publication in
+C++, matching/recovery, game work and scheduling in selected Lua rules, and
+Logs/tool controls and catalog formatting in C++. No rule IDs, host signatures
+or save fields are defined by this recovery alone. The existing paired
+financial-log contract is a representation lead, not proof of remote ownership.
+
+Diagnostics observe the actual selected candidate and accepted publication.
+They never call TraceLog again, emit raw log contents or infer successful
+chain-breaking from a completed tool caption. Report the actual matched slot,
+recovery operation, next host and stopping branch using safe IDs and counts.
+
+Before implementation, finish recovery of disconnect suspicion/time bounds,
+all access-log write callers, Logs permissions/rendering, deletion arithmetic,
+movement/work ordering, task cancellation, investigator selection/skill,
+appointment deadlines, generation admission and terminal consequences.
+Native save/load and missing-state standalone conversion need explicit checks.
+Replacement behavior, cycle/depth bounds and unsupported operations require
+documented standalone contracts rather than invented native guarantees.
