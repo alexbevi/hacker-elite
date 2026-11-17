@@ -72,6 +72,9 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
                     return rule.target(secret, record.at("difficulty").get<std::int32_t>(),
                                        record.at("security").get<std::int32_t>(),
                                        record.at("locked").get<std::int32_t>(), rng);
+                if (record.at("kind") == "password")
+                    return rule.password(secret, record.at("difficulty").get<std::int32_t>(),
+                                         record.at("locked").get<std::int32_t>(), rng);
                 return rule.advance(secret, progress(record.at("progress")),
                                     {.units = record.at("work").get<std::int32_t>(),
                                      .visible = record.at("visible").get<bool>(),
@@ -117,6 +120,11 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
                          initial.random)
                     .status == PasswordBreakerStatus::Idle,
             "Hidden task did not accept the CPU policy signed-32 work range");
+    rejects([&] { rule.password(std::string("a\0b",3),70,0,initial.random); });
+    rejects([&] { rule.password(std::string(64,'a'),70,0,initial.random); });
+    rejects([&] { rule.password(std::string(1,char(255)),70,0,initial.random); });
+    rejects([&] { rule.password("a",70,-1,initial.random); });
+    rejects([&] { rule.password("a",70,64,initial.random); });
     require(rule.checkActive(), "Invalid caller input retired the rule");
     PasswordBreakerRule unsupported(content);
     rejects([&] { unsupported.target("rosebud", 30, 11, 0, initial.random); },

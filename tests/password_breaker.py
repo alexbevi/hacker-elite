@@ -55,7 +55,7 @@ def advance(secret, current, work, visible, alive, rng):
     guess = bytearray.fromhex(result["guess"])
     secret = secret.encode()
     events, status = 0, "active"
-    if not visible or work == 0:
+    if not visible or not secret or work == 0:
         return result, "idle", events
     for _ in range(work):
         if not alive:
@@ -88,9 +88,24 @@ def references():
             records.append(dict(kind="target", secret="rosebud", difficulty=difficulty, security=security,
                                 locked=locked, random=seed,
                                 expected=dict(result, random=rng.state, status="active", events=0)))
+    for secret in ["", "abc", "é", "x" * 63]:
+        for difficulty in [-900000000, -30, -2, -1, 0, 1, 70, 300, 900000000]:
+            seed, locked = source.randrange(1, 2**32), source.randrange(64)
+            rng = Random31(seed)
+            result = dict(nominal=difficulty, threshold=-1 if difficulty == -1 else variance(difficulty,rng),
+                          counter=0, locked=locked, guess=(b"x"*len(secret.encode())).hex())
+            records.append(dict(kind="password", secret=secret, difficulty=difficulty, locked=locked, random=seed,
+                                expected=dict(result,random=rng.state,status="active",events=0)))
+    for difficulty in [-2147483648,2147483647]:
+        seed = next(seed for seed in range(1,100) if -2147483648 <= variance(difficulty,Random31(seed)) <= 2147483647)
+        rng=Random31(seed)
+        result=dict(nominal=difficulty,threshold=variance(difficulty,rng),counter=0,locked=0,guess="78")
+        records.append(dict(kind="password",secret="a",difficulty=difficulty,locked=0,random=seed,
+                            expected=dict(result,random=rng.state,status="active",events=0)))
     # Includes last-byte variance before completion, partial UTF-8, counter wrap,
     # impossible targets, retained retarget cursors, pause/hidden and zero work.
     for secret, nominal, threshold, counter, locked, work, visible, alive in [
+        ("", 70, 70, 0, 0, 128, True, True), ("", 70, 70, 0, 63, 10, True, False),
         ("a", 0, 0, 0, 0, 1, True, True), ("a", 0, 0, 0, 0, 2, True, True),
         ("é", 0, 0, 0, 0, 1, True, True), ("é", 0, 0, 0, 0, 3, True, True),
         ("a", 30, 30, 0, 63, 1, True, True),
@@ -146,9 +161,9 @@ def fixtures(root, base):
     for name, body in bodies.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.193.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.194.0"}
         if name != "feature":
-            manifest["requires"].append("password-breaker-v1")
+            manifest["requires"].append("password-breaker-v2")
         declaration = copy.deepcopy(behaviors["tasks.password-breaker"])
         declaration["script"] = "scripts/flow.lua"
         if name == "signature":
@@ -163,7 +178,7 @@ def fixtures(root, base):
             prefix, start = "local saved; ", "saved=host.ext_integer(1); " + start
         if name == "module-host":
             prefix = "host.random31(); "
-        source = prefix + "return {target=function(s,d,k,l) " + start + "; end, advance=function(s,n,t,c,l,g,w,v,a) " + body + "; end}"
+        source = prefix + "return {password=function(s,d,l) " + start + "; end,target=function(s,d,k,l) " + start + "; end, advance=function(s,n,t,c,l,g,w,v,a) " + body + "; end}"
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(source)
     credentials = {
@@ -181,7 +196,7 @@ def fixtures(root, base):
     for name, body in credentials.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.193.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.194.0"}
         manifest["requires"].append("world-authentication-v1" if name == "credential-v1" else "world-authentication-v10")
         declaration = copy.deepcopy(behaviors["world.authentication"])
         declaration["script"] = "scripts/flow.lua"

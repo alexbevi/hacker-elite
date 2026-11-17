@@ -15,4 +15,5 @@ std::optional<AccessCodeFields> parseAccessCode(std::string_view value);
 // Native protocol bytes, without escaping. Oversized/invalid UTF-8 fails rather
 // than reproducing native assertion/truncation or a partial UTF-8 string.
 std::string userIdAccessCode(std::string_view name, std::string_view code);
+std::string passwordAccessCode(std::string_view code);
 } // namespace HackerElite

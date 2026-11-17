@@ -41,7 +41,7 @@ def fixtures(root):
     for name in ["feature", "target"]:
         directory = root / ("retired-" + name)
         pack = gameplay_pack(directory)
-        pack["dependencies"] = {"org.hackerelite.base": "0.193.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.194.0"}
         if name == "feature":
             pack["requires"].append("menu-music-v1")
         else:

@@ -39,15 +39,17 @@ def fixtures(root, base, examples):
         folder = root / name
         manifest = gameplay_pack(folder)
         cpu = name == "remove-error"
+        if not cpu and "password=" not in source and "password =" not in source:
+            source=source.replace("return {",'return {password=function()error("Unexpected password-only target")end,',1)
         behavior = "tasks.cpu-policy" if cpu else "tasks.password-breaker"
-        feature = "task-cpu-policy-v1" if cpu else "password-breaker-v1"
+        feature = "task-cpu-policy-v1" if cpu else "password-breaker-v2"
         if cpu:
             source = source.replace('elseif event == "remove" then',
                                     'elseif event == "remove" then\n        error("cpu removal failed")')
         declaration = copy.deepcopy(declarations[behavior])
         declaration["script"] = "scripts/flow.lua"
         manifest["requires"].append(feature)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.193.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.194.0"}
         manifest["behaviors"] = {"rule": declaration}
         manifest["replacements"] = {"org.hackerelite.base:" + behavior: "rule"}
         if name == "work-cleanup-errors":

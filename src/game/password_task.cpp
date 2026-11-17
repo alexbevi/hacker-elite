@@ -13,17 +13,18 @@ struct PasswordTargetState {
     std::vector<std::string> route;
     AgentRegistration registration;
     std::uint64_t epoch;
+    PasswordTargetKind kind;
     bool live = true;
 };
-UserIdPasswordTarget::~UserIdPasswordTarget() { close(); }
-UserIdPasswordTarget &UserIdPasswordTarget::operator=(UserIdPasswordTarget &&other) noexcept {
+PasswordTarget::~PasswordTarget() { close(); }
+PasswordTarget &PasswordTarget::operator=(PasswordTarget &&other) noexcept {
     if (this != &other) {
         close();
         _state = std::move(other._state);
     }
     return *this;
 }
-void UserIdPasswordTarget::close() noexcept {
+void PasswordTarget::close() noexcept {
     if (_state) _state->live = false;
     _state.reset();
 }
@@ -63,7 +64,7 @@ class GameSession::PasswordTask final : public Task {
         return !_token->load() && registry && registry == _session._tasks && registry->active() && _session._state &&
                _session._state->bootComplete && registry->record(_handle).has_value();
     }
-    bool target(const std::shared_ptr<PasswordTargetState> &scope, std::string_view entered) {
+    bool target(const std::shared_ptr<PasswordTargetState> &scope, std::optional<std::string_view> entered) {
         require(!_busy, "Password task cannot be reentered");
         require(current() && _session.currentPasswordTarget(scope), "Password target is stale or foreign");
         auto window = _view.lock();
@@ -76,14 +77,15 @@ class GameSession::PasswordTask final : public Task {
         } leave{_busy};
         const auto revision = _revision;
         const auto random = _session._state->randomSeed;
-        const std::string name(entered.empty() ? "admin" : entered);
+        const std::string name(!entered ? "" : entered->empty() ? "admin" : *entered);
         const auto field = scope->view.lock();
         require(bool(field), "Password target field is missing");
-        auto credential =
+        std::optional<RemoteCredential> credential;
+        if (entered) credential =
             _session._authentication->credential(scope->route.back(), name, _session._state->profile.registration.name,
                                                  _session._state->profile.registration.password);
-        const auto fallbackName = entered.empty() ? std::optional<std::string_view>(name) : std::nullopt;
-        if (!credential) {
+        const auto fallbackName = entered && entered->empty() ? std::optional<std::string_view>(name) : std::nullopt;
+        if (entered && !credential) {
             auto fieldCommit = field->prepare(fallbackName, {});
             prepared(fieldCommit);
             auto windowCommit =
@@ -95,13 +97,16 @@ class GameSession::PasswordTask final : public Task {
             windowCommit->publish();
             return false;
         }
-        auto protocol = userIdAccessCode(credential->name, credential->code);
+        const auto *challenge = entered ? nullptr : &*_session._state->findComputer(scope->route.back())->passwordChallenge;
+        std::string secret = entered ? credential->code : challenge->password;
+        const auto difficulty = entered ? credential->difficulty : challenge->difficulty;
+        auto protocol = entered ? userIdAccessCode(credential->name, secret) : passwordAccessCode(secret);
         // A retarget is an explicit fresh value-driven evaluation. Its context
         // stays private until all presentation and lifetime checks succeed.
         auto rule = std::make_unique<PasswordBreakerRule>(_content, _token);
-        auto result = rule->target(credential->code, credential->difficulty, credential->security,
-                                   _snapshot.progress.locked, SessionRandom(random));
-        PasswordTaskSnapshot next{true, std::move(result.progress), credential->code};
+        auto result = entered ? rule->target(secret, difficulty, credential->security, _snapshot.progress.locked, SessionRandom(random))
+                              : rule->password(secret, difficulty, _snapshot.progress.locked, SessionRandom(random));
+        PasswordTaskSnapshot next{true, std::move(result.progress), secret};
         std::optional<std::vector<SessionCode>> before, codes;
         const bool complete = result.status == PasswordBreakerStatus::Complete;
         if (complete) {
@@ -116,7 +121,7 @@ class GameSession::PasswordTask final : public Task {
             security.emplace(_session.prepareSecurity(SecurityEvent::PasswordTarget, candidate));
         }
         auto fieldCommit =
-            field->prepare(fallbackName, complete ? std::optional<std::string_view>(credential->code) : std::nullopt);
+            field->prepare(fallbackName, complete ? std::optional<std::string_view>(secret) : std::nullopt);
         prepared(fieldCommit);
         auto windowCommit =
             window->prepare({next, result.status, result.lockedEvents, PasswordPresentationPhase::Target});
@@ -129,7 +134,7 @@ class GameSession::PasswordTask final : public Task {
         if (security) _session.commitSecurity(*security);
         else _session._state->randomSeed = result.random.state();
         _snapshot = std::move(next);
-        _credential = std::move(*credential);
+        _secret = std::move(secret);
         _protocol = std::move(protocol);
         _target = scope;
         _rule = std::move(rule);
@@ -157,8 +162,8 @@ class GameSession::PasswordTask final : public Task {
         } leave{_busy};
         const auto revision = _revision;
         const auto random = _session._state->randomSeed;
-        auto result = _rule->advance(_credential.code, _snapshot.progress, {units, true, true}, SessionRandom(random));
-        PasswordTaskSnapshot next{true, std::move(result.progress), _credential.code};
+        auto result = _rule->advance(_secret, _snapshot.progress, {units, true, true}, SessionRandom(random));
+        PasswordTaskSnapshot next{true, std::move(result.progress), _secret};
         std::optional<std::vector<SessionCode>> before, codes;
         std::unique_ptr<PasswordPresentationCommit> fieldCommit;
         if (result.status == PasswordBreakerStatus::Complete) {
@@ -166,7 +171,7 @@ class GameSession::PasswordTask final : public Task {
             codes = discoveredCodes(scope, _protocol);
             auto field = scope->view.lock();
             require(bool(field), "Password target field is missing");
-            fieldCommit = field->prepare({}, _credential.code);
+            fieldCommit = field->prepare({}, _secret);
             prepared(fieldCommit);
         }
         auto windowCommit = window->prepare({next, result.status, result.lockedEvents});
@@ -219,7 +224,7 @@ class GameSession::PasswordTask final : public Task {
     std::unique_ptr<PasswordBreakerRule> _rule;
     std::weak_ptr<PasswordTaskPresentation> _view;
     std::weak_ptr<PasswordTargetState> _target;
-    RemoteCredential _credential{};
+    std::string _secret;
     std::string _protocol;
     PasswordTaskSnapshot _snapshot;
     TaskHandle _handle;
@@ -227,13 +232,18 @@ class GameSession::PasswordTask final : public Task {
     bool _busy = false;
 };
 static_assert(std::is_nothrow_move_assignable_v<PasswordTaskSnapshot>);
-static_assert(std::is_nothrow_move_assignable_v<RemoteCredential>);
+static_assert(std::is_nothrow_move_assignable_v<std::string>);
 bool GameSession::currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const {
     if (!target || !target->live || target->owner != this || target->registry.lock() != _tasks || !_state ||
         !_state->bootComplete || !_state->connected || _state->route.size() < 2 || _state->route != target->route ||
         _accessEpoch != target->epoch || _state->profile.registration != target->registration || !_authentication ||
         !_authentication->checkActive() || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal))
         return false;
+    if (target->kind == PasswordTargetKind::PasswordScreen) {
+        const auto *computer = _state->findComputer(target->route.back());
+        if (!computer || !computer->passwordChallenge || !_state->initializedWorld || highSecurityRequired() ||
+            _state->initializedWorld->role(computer->address) != InitializedComputerRole::InterNic) return false;
+    }
     const auto view = target->view.lock();
     return view && view->active();
 }
@@ -257,21 +267,38 @@ void GameSession::attachPasswordBreaker(TaskHandle handle, std::shared_ptr<Passw
     require(task, "Password task handle is stale or foreign");
     task->attach(std::move(view));
 }
-UserIdPasswordTarget GameSession::openUserIdPasswordTarget(std::shared_ptr<PasswordTargetPresentation> view) {
+PasswordTarget GameSession::openUserIdPasswordTarget(std::shared_ptr<PasswordTargetPresentation> view) {
+    return openPasswordTarget(std::move(view), PasswordTargetKind::UserId);
+}
+PasswordTarget GameSession::openPasswordScreenTarget(std::shared_ptr<PasswordTargetPresentation> view) {
+    return openPasswordTarget(std::move(view), PasswordTargetKind::PasswordScreen);
+}
+PasswordTarget GameSession::openPasswordTarget(std::shared_ptr<PasswordTargetPresentation> view, PasswordTargetKind kind) {
     require(_state && _state->bootComplete && _state->connected && _state->route.size() >= 2 && _tasks &&
                 _tasks->active() && view && view->active() && _authentication && _authentication->checkActive(),
-            "UserID target requires a current form");
-    return UserIdPasswordTarget(std::make_shared<PasswordTargetState>(PasswordTargetState{
-        this, _tasks, std::move(view), _state->route, _state->profile.registration, _accessEpoch, true}));
+            "Password target requires a current form");
+    auto state = std::make_shared<PasswordTargetState>(PasswordTargetState{
+        this, _tasks, std::move(view), _state->route, _state->profile.registration, _accessEpoch, kind, true});
+    if (kind == PasswordTargetKind::PasswordScreen)
+        require(currentPasswordTarget(state), "Password-only target requires a supported standalone screen");
+    return PasswordTarget(std::move(state));
 }
-bool GameSession::targetPasswordBreaker(TaskHandle handle, const UserIdPasswordTarget &target, std::string_view name) {
+bool GameSession::targetPasswordBreaker(TaskHandle handle, const PasswordTarget &target, std::string_view name) {
     nameInput(name);
+    return targetPasswordTask(handle, target._state, name);
+}
+bool GameSession::targetPasswordBreaker(TaskHandle handle, const PasswordTarget &target) {
+    return targetPasswordTask(handle, target._state, {});
+}
+bool GameSession::targetPasswordTask(TaskHandle handle, const std::shared_ptr<PasswordTargetState> &target,
+                                    std::optional<std::string_view> name) {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     auto *task = entry ? dynamic_cast<PasswordTask *>(entry->task.get()) : nullptr;
-    require(task && _tasks->active() && _tasks->selected() == handle && currentPasswordTarget(target._state),
+    require(task && _tasks->active() && _tasks->selected() == handle && currentPasswordTarget(target) &&
+                name.has_value() == (target->kind == PasswordTargetKind::UserId),
             "Password targeting requires a selected current task and form");
     try {
-        return task->target(target._state, name);
+        return task->target(target, name);
     } catch (...) {
         task->retireAfterError();
         throw;

@@ -57,27 +57,38 @@ durable recurring-gameplay/restart requirement.
 
 ## Password Breaker rule
 
-T8a2 adds `org.hackerelite.base:tasks.password-breaker`, requiring behaviors-v1,
-password-breaker-v1 and null state_schema under base 0.105.0/runtime v105.
+`org.hackerelite.base:tasks.password-breaker` requires behaviors-v1,
+password-breaker-v2 and null state_schema. Runtime v188 adds the password-only
+entry; the [runtime inventory](../runtime-inventory.md) owns current selection counts.
 [PasswordBreakerRule](../../src/game/password_breaker.h) activates the selected
-provider through ContentSet::activate. T8a3b consumes candidates through the live
-C++ task owner described below; T8a4 connects its C++ window/target click route.
+provider through ContentSet::activate. The live C++ task owner below consumes
+candidates and prepares its C++ window and original target field.
 
 ```text
 target(secret: string, difficulty: integer, security: integer, locked: integer) -> nil
+password(secret: string, difficulty: integer, locked: integer) -> nil
 advance(secret: string, nominal: integer, threshold: integer, counter: integer,
         locked: integer, guess: string, work: integer, visible: boolean,
         target_alive: boolean) -> nil
 ```
 
-C++ supplies captured account data and accepted progress. secret is nonempty,
-NUL-free UTF-8 up to 63 bytes. difficulty, nominal, threshold and counter are
-signed-32 values; security is nonnegative signed-32; locked is 0..63. The cursor
+C++ supplies captured account or password-challenge facts and accepted progress.
+secret is NUL-free UTF-8 up to 63 bytes; target requires nonempty account secrets,
+while password and advance also accept a known empty challenge. difficulty,
+nominal, threshold and counter are signed-32 values; security is nonnegative signed-32; locked is 0..63. The cursor
 can exceed a new shorter secret after retargeting. guess is a NUL-free byte buffer
 of exactly the secret's byte length. It can contain partial UTF-8 while native
-byte work runs; it is not a caption or a saved text value. The future C++ view
-must project complete graphemes. A complete outcome reveals the captured secret,
+byte work runs; it is not a caption or a saved text value. The C++ view projects
+complete graphemes. A complete outcome reveals the captured secret,
 even when retargeting left the working guess with an unrevealed prefix.
+
+Default target applies the native account-security multiplier before variance.
+Default password copies the signed difficulty directly, without an account lookup,
+name fallback or multiplier. Both retain the accepted locked cursor, reset the
+counter/guess and share variance, including the -1 threshold. Default advance
+returns idle without work, RNG or completion for an empty secret, preserving
+Tick's outer length guard. v1 is rejected; replacements declare all three exports.
+Numeric hosts and their execution semantics are unchanged.
 
 The exports return explicit nil after exactly one outcome:
 
@@ -118,18 +129,19 @@ explicitly. These bounds do not define additional native account support.
 
 The [native evidence](../evidence/password-breaker.md) records exact numeric stores,
 retarget cursor retention, signed counter wrap, randomization order, final-byte
-variance and next-unit completion. The [custom test fixture](../../tests/fixtures/rule-packs/org.example.password-breaker/manifest.json)
+variance and next-unit completion. [PasswordScreen evidence](../evidence/password-administration.md)
+records direct difficulty, zero-length work and CODE-only completion. The [custom test fixture](../../tests/fixtures/rule-packs/org.example.password-breaker/manifest.json)
 uses two units per byte without RNG draws through the same API. Independent
 rational vectors check the default; replacement and failure checks are separate.
 Neither direct evaluation nor transient task cancellation proves L3 persistence.
 
 ### Live task publication
 
-T8a3b activates the same selected tasks.password-breaker provider for each real
-installed Password_Breaker task. It also queries the active world.authentication
-provider for the named account; remembered strings never supply a secret or grant.
-The C++ host consumer keeps progress, captured account data and accepted RNG per
-instance, while the session shares CPU dispatch and the saved RNG sequence.
+Each installed Password_Breaker task activates the selected provider. UserID
+targeting queries active world.authentication for the named account; password-only
+targeting captures the separate canonical challenge. Remembered strings supply
+neither a secret nor a grant. The C++ host consumer keeps progress, captured
+secret and accepted RNG per instance, while the session shares CPU dispatch and the saved RNG sequence.
 Retargeting uses a fresh rule context and the accepted locked cursor.
 
 C++ presentations prepare owned publication commands before any candidate becomes
@@ -138,31 +150,48 @@ epoch, full route, registration and original controls. Reconnecting to the same
 host, closing/replacing the form or replacing session ownership makes it stale.
 Weak task views implement hiding; hidden work does not call the cracking rule.
 An expired target retires the task when visible work resumes.
+PasswordTarget carries a form kind: openUserIdPasswordTarget uses the name-taking
+consumer; openPasswordScreenTarget uses the name-free consumer. Mismatched modes
+reject before consuming the selected task. Raw scopes currently require known
+challenge facts on the canonical standalone InterNIC role; absent facts, unrelated
+hosts and bank/high-security parent screens reject. Secret/difficulty changes
+invalidate the captured authority and retire stale work. This engine lifetime
+rule also retires abandoned empty targets, whose native Tick never reaches its
+missing-button removal. No address or fake admin record substitutes for these facts.
 
-Both target and advance accept active, idle, complete and retired outcomes.
+Admitted targeting stages the selected PasswordTarget security event with candidate
+RNG/codes, after which original field and window preflight must succeed. Monitor
+trace admission, task progress, RNG and remembered codes publish together; failure
+or closed/stale controls publish none. Raw targeting does not run an account
+credential query or UserID Login event.
+
+All three exports accept active, idle, complete and retired outcomes.
 On complete, the consumer prepares the full captured field value and remembers
-that account/code through the existing bounded storage operation. It removes the
-task through selected CPU policy before publishing progress, RNG, codes and
+the appropriate native protocol through the existing bounded storage operation:
+UserID uses NAME/CODE and PasswordScreen uses CODE alone. Protocol bytes are not
+escaped; the 128-byte native output buffer permits at most 127 encoded bytes.
+The consumer removes the task through selected CPU policy before publishing progress, RNG, codes and
 prepared views without failure. A failed/stale presentation discards candidates
 and retires that rule; no default provider runs as fallback. CPU cleanup failure
 cancels the affected registry rather than leaving live payloads with dead policy.
 
 Completion does not change the name field, authenticate, click Proceed or start
-a tutorial-specific trace. Only empty-name targeting requests the native admin
-fallback. Saves keep active work running; restore/logoff/reset drop it, preserving
-durable codes/RNG under the save contract. T8a4 supplies tool presentation and
-target clicks; security tracing remains T8b. This slice adds no Lua host/export,
-behavior ID, VM contract, base version or save format. It is transient gameplay,
-not L3's recurring persisted-world acceptance.
+a tutorial-specific trace. Only empty-name UserID targeting requests the native
+admin fallback. Saves keep active work running; restore/logoff/reset drop it,
+preserving durable codes/RNG under the save contract. The current selection owns
+subsequent work after reload. No task/target/view state is serialized. The visible
+InterNIC PasswordScreen/controller route and bank parent integration remain
+separate; [raw task checks](../../tests/password_screen_task.py) exercise the
+installed mechanism with owned synthetic presentations.
 
-T8a4 keeps targeting, caption timing and sounds entirely in C++. The window
+C++ owns targeting, caption timing and sounds. The window
 retains its caption on target and updates it on work. Semantic lock counts map
 to done.wav at quarter gain. UserID completion prepares a Code reveal lasting
 50 ms per secret byte; its prefixes use whole graphemes. Name, its active
 composition and unrelated pending animation are unchanged.
 The C++ phase marker distinguishing target/work/reattachment is not a Lua export
-or argument. No script host, behavior declaration, runtime/base version or save
-format changes. The five password-breaker.ui catalog IDs own title, waiting,
+or argument. Scripts cannot control this presentation phase. The five
+password-breaker.ui catalog IDs own title, waiting,
 body tooltip, Close tooltip and compact CPU caption. Canonical Password_Breaker
 remains unchanged.
 

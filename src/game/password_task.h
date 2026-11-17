@@ -13,6 +13,7 @@ struct PasswordTaskSnapshot {
     std::string secret;
 };
 enum class PasswordPresentationPhase { Work, Target, Attach };
+enum class PasswordTargetKind { UserId, PasswordScreen };
 struct PasswordTaskChange {
     PasswordTaskSnapshot snapshot;
     PasswordBreakerStatus status;
@@ -37,25 +38,26 @@ class PasswordTargetPresentation {
     virtual ~PasswordTargetPresentation() = default;
     // Validate the original form/control registrations, not a reused widget ID.
     virtual bool active() const noexcept = 0;
-    // Values borrow only this call. Name is supplied for native empty-name
-    // fallback; code is supplied only on completion. Completion does not log in.
+    // Values borrow only this call. UserID may supply its empty-name fallback;
+    // password-only targets supply no name. Code is supplied only on completion.
+    // Completion does not log in.
     virtual std::unique_ptr<PasswordPresentationCommit> prepare(std::optional<std::string_view> name,
                                                                 std::optional<std::string_view> code) = 0;
 };
-// A C++ UserID form owns one token. Closing or replacing it invalidates targets
+// A C++ password form owns one token. Closing or replacing it invalidates targets
 // even while a work callback retains its internal state during preflight.
-class UserIdPasswordTarget {
+class PasswordTarget {
   public:
-    UserIdPasswordTarget(const UserIdPasswordTarget &) = delete;
-    UserIdPasswordTarget &operator=(const UserIdPasswordTarget &) = delete;
-    UserIdPasswordTarget(UserIdPasswordTarget &&) noexcept = default;
-    UserIdPasswordTarget &operator=(UserIdPasswordTarget &&other) noexcept;
-    ~UserIdPasswordTarget();
+    PasswordTarget(const PasswordTarget &) = delete;
+    PasswordTarget &operator=(const PasswordTarget &) = delete;
+    PasswordTarget(PasswordTarget &&) noexcept = default;
+    PasswordTarget &operator=(PasswordTarget &&other) noexcept;
+    ~PasswordTarget();
     void close() noexcept;
 
   private:
     friend class GameSession;
-    explicit UserIdPasswordTarget(std::shared_ptr<PasswordTargetState> state) : _state(std::move(state)) {}
+    explicit PasswordTarget(std::shared_ptr<PasswordTargetState> state) : _state(std::move(state)) {}
     std::shared_ptr<PasswordTargetState> _state;
 };
 } // namespace HackerElite

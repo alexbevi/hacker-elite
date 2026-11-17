@@ -75,7 +75,9 @@ Selected opening prepares missing canonical public-service challenges after
 financial facts, using a scoped initializer and staged RNG. Known values skip the
 provider and resources. The selected password query prepares InterNIC authority
 with a separate access-log event in one checked transaction, without a UserID
-security event. Tool/UI routes and the bank parent gate remain separate. [The contract](docs/content/records.md#password-only-challenge-storage)
+security event. The shared scoped Password Breaker task targets raw challenge
+facts through a distinct selected entry, without an account multiplier or
+authentication grant. Visible UI routes and the bank parent gate remain separate. [The contract](docs/content/records.md#password-only-challenge-storage)
 keeps persistence separate from missing preparation and live authorization.
 
 Profiles and session records use bounded formats, checksums, identity/reference

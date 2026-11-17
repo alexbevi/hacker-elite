@@ -5,8 +5,12 @@ return {
         host.publish(2, 2, 0, locked, string.rep("x", #secret), "active", 0)
         return nil
     end,
+    password = function(secret, difficulty, locked)
+        host.publish(2, 2, 0, locked, string.rep("x", #secret), "active", 0)
+        return nil
+    end,
     advance = function(secret, nominal, threshold, counter, locked, guess, work, visible, target_alive)
-        if not visible or work == 0 then
+        if not visible or #secret == 0 or work == 0 then
             host.publish(nominal, threshold, counter, locked, guess, "idle", 0)
             return nil
         end

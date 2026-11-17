@@ -567,6 +567,12 @@ if(BUILD_TESTING)
     add_test(NAME password-task-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/password_task.py"
         "$<TARGET_FILE:password-task-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(password-task-contract PROPERTIES TIMEOUT 180)
+    add_executable(password-screen-task-contract tests/password_screen_task.cpp)
+    target_link_libraries(password-screen-task-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets password-screen-task-contract)
+    add_test(NAME password-screen-task-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/password_screen_task.py"
+        "$<TARGET_FILE:password-screen-task-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(password-screen-task-contract PROPERTIES TIMEOUT 480)
     add_executable(trace-tracker-contract tests/trace_tracker.cpp)
     target_link_libraries(trace-tracker-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets trace-tracker-contract)

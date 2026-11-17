@@ -6,12 +6,12 @@
   "requires": [
     "catalogs-v1",
     "behaviors-v1",
-    "password-breaker-v1"
+    "password-breaker-v2"
   ],
   "default_locale": null,
   "catalogs": {},
   "dependencies": {
-    "org.hackerelite.base": "0.193.0"
+    "org.hackerelite.base": "0.194.0"
   },
   "script_api": 1,
   "lua": "5.5",
@@ -41,6 +41,15 @@
             "integer",
             "boolean",
             "boolean"
+          ],
+          "result": "nil"
+        },
+        "password": {
+          "function": "password",
+          "arguments": [
+            "string",
+            "integer",
+            "integer"
           ],
           "result": "nil"
         }

@@ -17,8 +17,8 @@ std::int32_t integer(const ScriptValue &value) {
     return static_cast<std::int32_t>(n);
 }
 void secretInput(std::string_view secret) {
-    if (secret.empty() || secret.size() > PasswordBreakerRule::maxSecretBytes || secret.find('\0') != secret.npos)
-        throw std::invalid_argument("Password breaker requires a bounded nonempty secret");
+    if (secret.size() > PasswordBreakerRule::maxSecretBytes || secret.find('\0') != secret.npos)
+        throw std::invalid_argument("Password breaker requires a bounded secret");
     try {
         (void)nlohmann::json(secret).dump();
     } catch (const nlohmann::json::exception &) {
@@ -35,9 +35,9 @@ PasswordBreakerRule::PasswordBreakerRule(const ContentSet &content, ScriptCancel
     : _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(behavior);
     const auto target = selected.declaration.exports.find("target"),
-               advance = selected.declaration.exports.find("advance");
-    require(selected.requirements.contains("password-breaker-v1") && !selected.declaration.stateSchema &&
-            selected.declaration.exports.size() == 2 && target != selected.declaration.exports.end() &&
+               advance = selected.declaration.exports.find("advance"), password = selected.declaration.exports.find("password");
+    require(selected.requirements.contains("password-breaker-v2") && !selected.declaration.stateSchema &&
+            selected.declaration.exports.size() == 3 && target != selected.declaration.exports.end() &&
             advance != selected.declaration.exports.end() &&
             target->second.arguments ==
                 std::vector{ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer} &&
@@ -45,7 +45,9 @@ PasswordBreakerRule::PasswordBreakerRule(const ContentSet &content, ScriptCancel
             advance->second.arguments == std::vector{ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
                                                      ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String,
                                                      ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Boolean} &&
-            advance->second.result == ScriptKind::Nil);
+            advance->second.result == ScriptKind::Nil && password != selected.declaration.exports.end() &&
+            password->second.arguments == std::vector{ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer} &&
+            password->second.result == ScriptKind::Nil);
     auto hosts = _math.bindings();
     hosts.push_back(_math.binary32StoreBinding());
     hosts.push_back({"random31", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
@@ -115,11 +117,19 @@ PasswordBreakerEvaluation PasswordBreakerRule::target(std::string_view secret, s
                                                       std::int32_t security, std::int32_t locked,
                                                       SessionRandom random) {
     secretInput(secret);
-    if (security < 0 || locked < 0 || locked > int(maxSecretBytes))
+    if (secret.empty() || security < 0 || locked < 0 || locked > int(maxSecretBytes))
         throw std::invalid_argument("Invalid password breaker target input");
     const std::array<ScriptValue, 4> arguments{std::string(secret), std::int64_t(difficulty), std::int64_t(security),
                                                std::int64_t(locked)};
     return invoke("target", arguments, secret.size(), random);
+}
+PasswordBreakerEvaluation PasswordBreakerRule::password(std::string_view secret, std::int32_t difficulty,
+                                                        std::int32_t locked, SessionRandom random) {
+    secretInput(secret);
+    if (locked < 0 || locked > int(maxSecretBytes))
+        throw std::invalid_argument("Invalid password-only breaker target input");
+    const std::array<ScriptValue, 3> arguments{std::string(secret), std::int64_t(difficulty), std::int64_t(locked)};
+    return invoke("password", arguments, secret.size(), random);
 }
 PasswordBreakerEvaluation PasswordBreakerRule::advance(std::string_view secret, const PasswordBreakerProgress &current,
                                                        PasswordBreakerWork work, SessionRandom random) {

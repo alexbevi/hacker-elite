@@ -97,6 +97,23 @@ selects the NAME/CODE overload at 0x08109bd0. Neither overload escapes quotes.
 Tick requests the original field's caption change, gives the code to the player
 and removes the task. These paths do not call PasswordScreen::NextPage.
 
+The standalone tasks.password-breaker v2 provider exposes separate account and
+raw-password target entries. Lua owns direct difficulty/variance and zero-length
+idle outcomes. GameSession's shared PasswordTarget token distinguishes UserID and
+PasswordScreen modes and scopes the latter to current standalone InterNIC facts.
+The shared task prepares the selected Monitor event and presentation before
+publishing progress/RNG/codes. passwordAccessCode preserves the raw native CODE
+protocol. Completed work updates the captured field and code bank, without
+calling authentication. Known empty challenges remain idle under the default;
+C++ retires work when its field scope ends, including empty targets. Native Tick's
+zero-length guard cannot reach missing-button removal. This is the shared engine
+lifetime rule, so a retired field cannot leave a live task scope. Other native
+teardown paths for empty targeted tasks have not been recovered. Bank parent targeting
+and visible InterNIC controller integration remain unsupported. [Rule vectors](../../tests/password_breaker.py)
+and [installed default/custom task checks](../../tests/password_screen_task.py)
+cover the distinction, publication failures and changed-provider restart. These
+checks do not execute the native binary or establish native UI/audio parity.
+
 Computer::ChangeSecurityCodes at 0x0810ac40 rotates the relevant record-backed
 accounts for ordinary/record systems and re-enables systems. It does not change
 PasswordScreen's independent secret. Adding this secret must not add a second
@@ -162,8 +179,8 @@ account separation, relocated role, custom identity/logging, forbidden host phas
 partial failure, stale/competing/cancelled publication, logging-off/on state/RNG
 identity and changed-provider save/restart. They do not exercise the native binary
 or a live PasswordScreen controller. The [tracing plan](../TRACING_PLAN.md) retains
-tool targeting, administration navigation, bank parent authority and combined
-investigation acceptance.
+visible tool routing, administration navigation, bank parent authority and
+combined investigation acceptance.
 
 [Record checks](../../tests/session_record.cpp) cover unknown/empty/UTF-8 values,
 signed difficulty boundaries, strict malformed fields, legacy conversion and

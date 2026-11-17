@@ -112,7 +112,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::optional<RemoteOperation> request;
     std::optional<std::string> error;
     bool userIdRequest = false, mainMenuRequest = false;
-    std::optional<UserIdPasswordTarget> passwordTarget;
+    std::optional<PasswordTarget> passwordTarget;
     CatalogSelection welcomeBody;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
           const SessionState &snapshot, std::uint32_t time, std::optional<RemoteMenuAccess> menu, Entry entry)

@@ -18,17 +18,24 @@ local function variance(base)
     return truncate(mul(integer(base), div(add(normal, integer(100)), integer(100))))
 end
 
-local function target(secret, difficulty, security, locked)
-    local modifier = modifiers[security]
-    if modifier == nil then error("Unsupported native security level") end
-    local nominal = truncate(mul(integer(difficulty), number(modifier)))
+local function start(secret, nominal, locked)
     local threshold = nominal == -1 and -1 or variance(nominal)
     host.publish(nominal, threshold, 0, locked, string.rep("x", #secret), "active", 0)
     return nil
 end
 
+local function target(secret, difficulty, security, locked)
+    local modifier = modifiers[security]
+    if modifier == nil then error("Unsupported native security level") end
+    return start(secret, truncate(mul(integer(difficulty), number(modifier))), locked)
+end
+
+local function password(secret, difficulty, locked)
+    return start(secret, difficulty, locked)
+end
+
 local function advance(secret, nominal, threshold, counter, locked, guess, work, visible, target_alive)
-    if not visible or work == 0 then
+    if not visible or #secret == 0 or work == 0 then
         host.publish(nominal, threshold, counter, locked, guess, "idle", 0)
         return nil
     end
@@ -58,4 +65,4 @@ local function advance(secret, nominal, threshold, counter, locked, guess, work,
     host.publish(nominal, threshold, counter, locked, guess, "active", events)
     return nil
 end
-return {target=target, advance=advance}
+return {target=target, password=password, advance=advance}

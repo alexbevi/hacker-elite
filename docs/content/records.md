@@ -113,7 +113,8 @@ decoding and storage inspection execute no Lua, consume no RNG and grant no acce
 The field participates in complete-world comparison and checked slot publication.
 Probes expose no raw password/challenge payload. Selected opening prepares missing
 secrets through the initializer below. [Checked InterNIC authorization](authentication.md#password-only-authority)
-publishes the password-specific access log. Scoped Password Breaker targeting and
+publishes the password-specific access log. The [shared task](tasks.md#live-task-publication)
+now targets raw challenges with scoped lifetime checks. Visible field routing and
 InterNIC administration navigation remain unimplemented. Bank administration also
 requires native voice/cypher child review. The value is independent of provider
 state and the VM surface; the save version owns its wire schema.

@@ -63,8 +63,10 @@ passive investigations remain in the plan. Body 30 now preserves optional
 password-only challenge facts separately from account records. Selected opening
 now prepares missing secrets and preserves known values. Checked InterNIC password
 authorization publishes its distinct accepted-password log with the grant, without
-a UserID Login/Monitor event. Password Breaker targeting and UI entry remain
-unimplemented. Bank administration also requires native voice/cypher parent review. Selected passive
+a UserID Login/Monitor event. The shared Password Breaker task now accepts scoped
+raw InterNIC targets with direct difficulty, Monitor admission and CODE-only
+completion, without logging in. Visible UI entry remains unimplemented. Bank
+administration also requires native voice/cypher parent review. Selected passive
 log-bank lookup and target attempts now prepare recovery, paired suspicion clearing,
 continuation and person-attribution candidates with ordered observations and
 explicit missing/unavailable/cycle/depth outcomes. They do not schedule an attempt

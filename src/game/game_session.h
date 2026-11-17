@@ -401,10 +401,12 @@ public:
     const PasswordTaskSnapshot *passwordBreaker(TaskHandle handle) const;
     // Views are weakly retained. No live view means native hidden-task behavior.
     void attachPasswordBreaker(TaskHandle handle, std::shared_ptr<PasswordTaskPresentation> view);
-    UserIdPasswordTarget openUserIdPasswordTarget(std::shared_ptr<PasswordTargetPresentation> view);
+    PasswordTarget openUserIdPasswordTarget(std::shared_ptr<PasswordTargetPresentation> view);
+    PasswordTarget openPasswordScreenTarget(std::shared_ptr<PasswordTargetPresentation> view);
     // Requires the selected installed task. False means a missing account removed
     // it; errors never publish progress/RNG/code or fall back to a default rule.
-    bool targetPasswordBreaker(TaskHandle handle, const UserIdPasswordTarget &target, std::string_view name);
+    bool targetPasswordBreaker(TaskHandle handle, const PasswordTarget &target, std::string_view name);
+    bool targetPasswordBreaker(TaskHandle handle, const PasswordTarget &target);
     SessionFileTarget prepareRemoteFileTarget(std::optional<FileSelection> selection);
     SessionFileTarget prepareGatewayFileTarget(FileSelection selection);
     void commitFileTarget(SessionFileTarget &target);
@@ -531,6 +533,9 @@ private:
                                                                     std::int32_t memory,
                                                                     std::optional<FileTargetPosition> position);
     bool currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const;
+    PasswordTarget openPasswordTarget(std::shared_ptr<PasswordTargetPresentation> view, PasswordTargetKind kind);
+    bool targetPasswordTask(TaskHandle handle, const std::shared_ptr<PasswordTargetState> &target,
+                            std::optional<std::string_view> name);
     bool currentAuthentication(const SessionAuthentication &authentication) const;
     void publishAuthentication(SessionAuthentication &authentication) noexcept;
     SessionHighSecurityChange prepareHighSecurityChange(std::shared_ptr<HighSecurityPresentation> view,

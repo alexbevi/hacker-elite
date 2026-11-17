@@ -34,6 +34,8 @@ class PasswordBreakerRule {
     PasswordBreakerRule &operator=(const PasswordBreakerRule &) = delete;
     PasswordBreakerEvaluation target(std::string_view secret, std::int32_t difficulty, std::int32_t security,
                                      std::int32_t locked, SessionRandom random);
+    PasswordBreakerEvaluation password(std::string_view secret, std::int32_t difficulty,
+                                       std::int32_t locked, SessionRandom random);
     PasswordBreakerEvaluation advance(std::string_view secret, const PasswordBreakerProgress &current,
                                       PasswordBreakerWork work, SessionRandom random);
     bool checkActive();

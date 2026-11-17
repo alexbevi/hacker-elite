@@ -43,6 +43,8 @@ Json version4(Json value) {
     state.erase("loan_interest_next");
     state.erase("company_world");
     state.erase("world_schedule");
+    for (const auto *key : {"population", "social_security", "initialized_world", "criminal",
+                            "high_security_hacks", "financial", "npc_world"}) state.erase(key);
     state["draft"].erase("claims");
     for (auto &host : state["hosts"]) {
         host.erase("recent_hacks");
@@ -93,6 +95,12 @@ void run(const std::filesystem::path &icu, const std::filesystem::path &base) {
     require(!parseAccessCode(std::string(256, 'x')) && !parseAccessCode(std::string("'a'\0'b'", 7)),
             "Parser accepted native-buffer overflow or embedded NUL");
     require(userIdAccessCode("Agént", "clé") == "NAME:'Agént', CODE:'clé'", "Generated protocol bytes changed");
+    require(passwordAccessCode("clé")=="CODE:'clé'" && passwordAccessCode("")=="CODE:''" &&
+                passwordAccessCode("a'b")=="CODE:'a'b'", "Raw access code invented a name, normalization or escaping");
+    require(passwordAccessCode(std::string(120,'x')).size()==127,"Raw code rejected the native output-buffer boundary");
+    rejects([&]{passwordAccessCode(std::string(121,'x'));});
+    rejects([&]{passwordAccessCode(std::string("a\0b",3));});
+    rejects([&]{passwordAccessCode(std::string(1,char(255)));});
     require(!parseAccessCode(userIdAccessCode("O'Brien", "code")), "Generator invented a native escaping convention");
     require(userIdAccessCode(std::string(111, 'x'), "").size() == 127, "Native store boundary rejected");
     rejects([&] { userIdAccessCode(std::string(112, 'x'), ""); });

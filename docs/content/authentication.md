@@ -210,7 +210,7 @@ restores evidence and secrets, never a live grant. The current selection owns
 subsequent authentication.
 
 The caller must preflight its destination before committing. Live caption
-sampling, password tool targeting, UI audio and navigation remain C++ controller
+sampling, visible field-to-tool routing, UI audio and navigation remain C++ controller
 work. [Native mapping](../evidence/password-administration.md),
 [default/custom/publication/restart check](../../tests/password_authority.py).
 

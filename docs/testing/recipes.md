@@ -566,3 +566,12 @@ for shared authority, high-security-authority-contract for existing child grants
 session-access-logs-contract for shared log writing, gameplay-pack-contract for
 feature/VM validation and bank-transfer-access-contract for retained bank authority.
 It does not prove live PasswordScreen navigation, tools or native execution.
+
+password-screen-task-contract owns installed raw PasswordScreen targeting, direct
+difficulty, no account/name fallback, scoped Monitor admission, CODE-only completion,
+no automatic login, pause/empty/stale/failing presentation and changed-provider
+restart. Select password-breaker-contract for independent raw/account arithmetic
+and empty-work vectors, password-task-contract for retained UserID behavior,
+access-code-contract for native protocol boundaries and gameplay-pack-contract
+for feature/VM validation. It does not establish a visible InterNIC route or
+native execution, visual or audible parity.

@@ -40,6 +40,12 @@ std::string userIdAccessCode(std::string_view name, std::string_view code) {
     checkValue(value);
     return value;
 }
+std::string passwordAccessCode(std::string_view code) {
+    checkValue(code);
+    auto value = "CODE:'" + std::string(code) + "'";
+    checkValue(value);
+    return value;
+}
 bool SessionState::rememberCode(SessionCode incoming) {
     if (!findHost(incoming.address) || codes.size() > 256)
         throw std::invalid_argument("Access code requires a known host and bounded code bank");
