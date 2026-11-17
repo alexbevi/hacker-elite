@@ -324,6 +324,11 @@ struct SessionMailState {
     std::vector<SessionQueuedMail> pending;
     bool operator==(const SessionMailState &) const = default;
 };
+struct SessionPersonNames {
+    // Ordered whitespace-token pools. Empty means exhausted, not uncaptured.
+    std::string forenames, surnames, aliases;
+    bool operator==(const SessionPersonNames &) const = default;
+};
 struct SessionState {
     OnboardingProfile profile;
     std::uint32_t generation = 0, randomSeed = 0, date = 0;
@@ -369,6 +374,8 @@ struct SessionState {
     std::optional<SessionNpcWorld> npcWorld{};
     // Unknown until the complete Player/population/mailbox order is captured.
     std::optional<SessionActorWorld> actorWorld{};
+    // Captured resource-derived naming state, independent of population presence.
+    std::optional<SessionPersonNames> personNames{};
     // Compare canonical facts without treating a storage-only save as a world change.
     bool sameWorld(const SessionState &other) const;
     // Views borrow canonical owners until this state or those values change.

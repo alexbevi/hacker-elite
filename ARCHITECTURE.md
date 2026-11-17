@@ -88,6 +88,12 @@ and unknown facts without resolving people, choosing defaults or running native
 replacement policy. Selected assignment and bank voice/parent review remain
 separate. [Contract](docs/content/records.md#company-administrator-storage).
 
+SessionState separately owns optional person naming pools. Storage preserves
+their consumed order and exhausted state without resource access or Lua. Saving
+these native global lists is an explicit adaptation for deterministic standalone
+continuation. Selected capture and reusable person creation remain separate.
+[Contract](docs/content/records.md#person-naming-pool-storage).
+
 Profiles and session records use bounded formats, checksums, identity/reference
 validation and generation-checked storage. Pure decode performs no Lua calls,
 RNG draws or writes. Selected opening preparation fills only missing facts;

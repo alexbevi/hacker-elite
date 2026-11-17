@@ -20,7 +20,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.hosts, s.links, s.route, s.savedRoute, s.codes, s.messages, s.missions,
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
-                        s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld);
+                        s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames);
     };
     return facts(*this) == facts(other);
 }
@@ -191,6 +191,8 @@ void SessionState::validate(const ContentSet &content) const {
         (void)formatSessionText(content, "en", value);
     };
     require(!playerConvictions || text(*playerConvictions, 32768));
+    require(!personNames || (text(personNames->forenames, 65536) && text(personNames->surnames, 65536) &&
+                             text(personNames->aliases, 65536)));
     const auto addresses = [&](const auto &values) {
         require(values.size() <= 256);
         std::set<std::string_view> seen;

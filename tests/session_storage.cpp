@@ -68,6 +68,8 @@ void run(const ContentSet &content, const fs::path &root) {
     state.companyWorld->computers[1].passwordChallenge = SessionPasswordChallenge{"",-1};
     state.companyWorld->companies.front().administrator = "First administrator";
     state.gateway.instanceId = INT32_MIN;
+    state.personNames = SessionPersonNames{"Ada\nZoë", "Smith\tJones", "Alias Alias"};
+    const auto names = state.personNames;
     const auto computers = state.companyWorld;
     const auto financial = state.financial;
     const auto npc = state.npcWorld;
@@ -84,7 +86,8 @@ void run(const ContentSet &content, const fs::path &root) {
         state.socialSecurity && !state.socialSecurity->host && state.initializedWorld &&
         state.initializedWorld->roles.at(InitializedComputerRole::PlayerBank) == state.account.bank
         && state.financial == financial && state.npcWorld == npc && state.missions == missions &&
-        state.missionBoard == board && state.companyWorld == computers && state.actorWorld == actors && !storage.load(profile, content),
+        state.missionBoard == board && state.companyWorld == computers && state.actorWorld == actors &&
+        state.personNames == names && !storage.load(profile, content),
         "Failed first save changed or published the candidate");
 #endif
     auto first = storage.save(state, content);
@@ -99,6 +102,7 @@ void run(const ContentSet &content, const fs::path &root) {
     state.companyWorld->computers[0].passwordChallenge->password = "saved-gate-private-marker";
     state.companyWorld->companies.front().administrator = "Saved administrator é";
     state.gateway.instanceId = INT32_MAX;
+    state.personNames->surnames.clear();
     state.npcWorld->people[0].status = -3;
     std::ranges::reverse(state.npcWorld->people[0].missions);
     state.companyWorld->computers[0].logs->append(
@@ -155,6 +159,8 @@ void inspectLogs(const ContentSet &content, const fs::path &root) {
     require(stored.has_value(), "Saved log slot is absent");
     const auto &state = stored->state;
     require(state.gateway.instanceId == INT32_MAX, "Fresh-process inspection lost gateway instance identity");
+    require(state.personNames == SessionPersonNames{"Ada\nZoë", "", "Alias Alias"},
+            "Fresh-process inspection lost naming pool order or exhausted state");
     require(state.companyWorld->companies.front().administrator == "Saved administrator é",
             "Fresh-process inspection lost the company administrator identity");
     auto expected = Test::accessLogBank(state.date);

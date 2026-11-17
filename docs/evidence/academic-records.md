@@ -315,6 +315,30 @@ population, live person creation, academic insertion/search/edit, paid type-4
 missions or NPC simulation. No other OS, container, remote host, hosted CI or
 native executable was run. No new visual or audible parity is claimed.
 
+## Person naming pool lifetime
+
+The reference and revision above apply. Read-only recovery establishes these
+boundaries for the later reusable person/agent factory.
+
+| Qualified function | Address | Recovered contract |
+| --- | --- | --- |
+| NameGenerator::LoadNames | 0x0813ff40 | Independently fills empty forename, surname and alias lists from data/fornames.txt, data/surnames.txt and data/agentaliases.txt. Reads whitespace tokens and removes the final token. Loading consumes no RNG. Company-name lists are also filled when empty. |
+| NameGenerator::GeneratePersonName | 0x081406a0 | Loads missing lists, draws a forename and surname, joins with one space and removes the selected surname. Forenames remain available. Native output is bounded to 127 bytes. |
+| NameGenerator::GenerateAgentAlias | 0x081405d0 | Loads missing lists, draws and removes one alias. |
+| NameGenerator::Initialise / Shutdown | 0x0813f440 / 0x081409c0 | Initialise is empty. Shutdown clears the lists; World destructors call it. |
+| World::Save / Load | 0x08170470 / 0x08170530 | Serializes date, events, plot generators and four world trees. Neither operation serializes the global naming lists. |
+
+SessionPersonNames and body 35 retain three bounded ordered token-text pools
+without changing the native draw/removal policy. Persisting their consumed state
+is a deliberate standalone adaptation so a future factory can continue the same
+name stream after reload. It does not establish native cold-load parity. The
+codec preserves raw UTF-8/whitespace and known-empty pools, rejects malformed or
+older-body fields, and performs no resource access, RNG or rules.
+[The storage contract](../content/records.md#person-naming-pool-storage) owns the
+wire layout. Selected capture and dynamic creation are not implemented by storage.
+The codec and fresh-process storage owners cover bounds, exhausted pools,
+complete-world comparison, failed saves and changed-provider preservation.
+
 ## MS8c2b selected population
 
 Read-only recovery retains the reference identity and revision above. This adds

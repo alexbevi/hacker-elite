@@ -73,6 +73,8 @@ administration also requires native voice/cypher parent review. Body 33 now
 preserves company administrator names independently of login accounts, including
 unknown, known-empty and unresolved names. Codec/storage run no assignment or
 replacement rule; selected preparation and live voice use remain unfinished.
+Body 35 separately preserves optional consumed person naming pools for later
+factory continuation. Capture and dynamic person/agent creation remain unfinished.
 Selected passive log-bank lookup and target attempts now prepare recovery, paired suspicion clearing,
 continuation and person-attribution candidates with ordered observations and
 explicit missing/unavailable/cycle/depth outcomes. They do not schedule an attempt

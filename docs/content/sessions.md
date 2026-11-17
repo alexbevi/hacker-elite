@@ -293,7 +293,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..33 and normal saves emit body 34. Bodies 9/10 require
+conversion accepts bodies 1..34 and normal saves emit body 35. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](missions.md#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -354,6 +354,9 @@ Earlier bodies leave them unknown. Decoding preserves raw names without resolvin
 people, generating defaults or running replacement policy.
 Body 34 adds optional [gateway instance identity](#gateway-instance-identity),
 independent of definition/hardware. Earlier bodies retain unknown identity.
+Body 35 adds optional [person naming pools](records.md#person-naming-pool-storage),
+preserving consumed pool order and known exhaustion independently of population.
+Earlier bodies leave the pools unknown. Decoding does not load names or run a factory.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](banking.md#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any

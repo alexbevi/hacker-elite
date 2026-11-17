@@ -843,6 +843,29 @@ resumed connection. Type-4 claims and mission generation remain separate work.
 [Native evidence](../evidence/academic-records.md#ms8c3b-academic-screens) records the
 UI contract, scoped differences and verification.
 
+### Person naming pool storage
+
+SessionState optionally owns SessionPersonNames independently of population
+presence. It contains ordered whitespace-token text for forenames, surnames and
+agent aliases. Each pool is UTF-8, NUL-free and at most 65,536 bytes. Empty text
+means an exhausted pool; an absent value means the pools have not been captured.
+Storage preserves whitespace, duplicate tokens and order without parsing,
+normalizing or choosing resource paths.
+
+Body 35 permits optional state.person_names, omitted or null when unknown.
+A known object contains exactly the three string keys forenames, surnames and
+aliases. Bodies 1..34 reject the new key and retain unknown pools. Encoding,
+decoding and slot inspection run no Lua, consume no RNG and neither load names
+nor create a person. All three pools participate in complete-world comparison.
+There is no dependency on a known population or a resolved person name.
+
+This is resource-derived game data, not serialized provider state. Persisting
+consumption is a standalone adaptation for deterministic continuation after
+reload. Native naming lists are global and absent from World::Save/Load.
+Selected capture, exhausted-pool reload policy and a reusable person/agent
+factory remain separate work. The current population provider does not capture
+these pools. [Native recovery](../evidence/academic-records.md#person-naming-pool-lifetime).
+
 ### Selected academic population
 
 `org.hackerelite.base:world.population` uses world-population-v2, behaviors-v1,

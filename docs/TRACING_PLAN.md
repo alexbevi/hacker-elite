@@ -37,6 +37,8 @@ names alone do not prove the rule.
    routes with selected permissions and checked view publication.
    Body 33 now preserves the owning company's raw administrator name independently
    of login records. Selected assignment/replacement and live voice use remain.
+   Body 35 now stores optional consumed naming pools; selected population capture
+   and a reusable person/agent factory must precede assignment fallback.
    Bank entry also requires voice identification and cypher parent review, without
    a password-only shortcut. Uplink's
    cypher-gated administration, company administration and direct

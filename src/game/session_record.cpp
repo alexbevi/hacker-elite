@@ -22,10 +22,10 @@ void require(bool condition) { if (!condition) fail(); }
 void fields(const Json &value, std::initializer_list<const char *> keys, const char *extra = nullptr,
             const char *secondExtra = nullptr, const char *thirdExtra = nullptr, const char *fourthExtra = nullptr,
             const char *fifthExtra = nullptr, const char *sixthExtra = nullptr, const char *seventhExtra = nullptr,
-            const char *eighthExtra = nullptr) {
+            const char *eighthExtra = nullptr, const char *ninthExtra = nullptr) {
     require(value.is_object() && value.size() == keys.size() + (extra ? 1 : 0) + (secondExtra ? 1 : 0) +
             (thirdExtra ? 1 : 0) + (fourthExtra ? 1 : 0) + (fifthExtra ? 1 : 0) + (sixthExtra ? 1 : 0) +
-            (seventhExtra ? 1 : 0) + (eighthExtra ? 1 : 0));
+            (seventhExtra ? 1 : 0) + (eighthExtra ? 1 : 0) + (ninthExtra ? 1 : 0));
     for (auto key : keys) require(value.contains(key));
     if (extra) require(value.contains(extra));
     if (secondExtra) require(value.contains(secondExtra));
@@ -35,6 +35,7 @@ void fields(const Json &value, std::initializer_list<const char *> keys, const c
     if (sixthExtra) require(value.contains(sixthExtra));
     if (seventhExtra) require(value.contains(seventhExtra));
     if (eighthExtra) require(value.contains(eighthExtra));
+    if (ninthExtra) require(value.contains(ninthExtra));
 }
 void rejectNuls(const Json &value) {
     if (value.is_string()) require(value.get_ref<const std::string &>().find('\0') == std::string::npos);
@@ -57,12 +58,13 @@ std::int32_t signed32(const Json &value) {
     return static_cast<std::int32_t>(number);
 }
 bool boolean(const Json &value) { require(value.is_boolean()); return value.get<bool>(); }
-std::string string(const Json &value) {
+std::string boundedString(const Json &value, std::size_t maximum) {
     require(value.is_string());
     const auto &text = value.get_ref<const std::string &>();
-    require(text.size() <= 32768 && text.find('\0') == text.npos);
+    require(text.size() <= maximum && text.find('\0') == text.npos);
     return text;
 }
+std::string string(const Json &value) { return boundedString(value, 32768); }
 float binary32(const Json &value) {
     require(value.is_number());
     const auto number = value.get<double>();
@@ -791,6 +793,8 @@ Json stateJson(const SessionState &state) {
         {"draft", draftJson(state.draft)}};
     if (state.npcWorld) result["npc_world"] = npcWorldJson(*state.npcWorld);
     if (state.actorWorld) result["actor_world"] = actorWorldJson(*state.actorWorld);
+    if (state.personNames) result["person_names"] = {{"forenames", state.personNames->forenames},
+        {"surnames", state.personNames->surnames}, {"aliases", state.personNames->aliases}};
     if (state.gateway.instanceId) result["gateway"]["instance_id"] = *state.gateway.instanceId;
     return result;
 }
@@ -805,7 +809,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             version >= 21 ? "criminal" : nullptr, version >= 22 ? "high_security_hacks" : nullptr,
             version >= 23 ? "financial" : nullptr,
             version >= 28 && value.contains("npc_world") ? "npc_world" : nullptr,
-            version >= 32 && value.contains("actor_world") ? "actor_world" : nullptr);
+            version >= 32 && value.contains("actor_world") ? "actor_world" : nullptr,
+            version >= 35 && value.contains("person_names") ? "person_names" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
@@ -825,6 +830,12 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         version >= 3 ? "remote_files_initialized" : nullptr);
     SessionState result;
     result.profile = std::move(profile);
+    if (version >= 35 && value.contains("person_names") && !value.at("person_names").is_null()) {
+        const auto &names = value.at("person_names");
+        fields(names, {"forenames", "surnames", "aliases"});
+        result.personNames = SessionPersonNames{boundedString(names.at("forenames"), 65536),
+            boundedString(names.at("surnames"), 65536), boundedString(names.at("aliases"), 65536)};
+    }
     if (version >= 32 && value.contains("actor_world") && !value.at("actor_world").is_null())
         result.actorWorld = actorWorldValue(value.at("actor_world"));
     if (version >= 28 && value.contains("npc_world") && !value.at("npc_world").is_null())
@@ -939,7 +950,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 34}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 35}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -960,7 +971,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 34))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 35))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());
