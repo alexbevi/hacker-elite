@@ -43,6 +43,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             args.insert(args.end(),{"--pack",path(root/scenario)});
         std::vector<char *> argv;for (auto &arg:args) argv.push_back(arg.data());
         auto shared=loadCatalogLogin(argv.size(),argv.data(),1,true);
+        shared->assets->theme.load("NAME: Contact test\nAUTHOR: Tests\nCOMMENT: Visible label borders\nTextBorder 1 1 1\n");
         OnboardingProfile profile;
         if (resume.empty()) {
             profile={{"Agent","contact-ui-private-key"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(*shared->content)};
@@ -129,6 +130,35 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                 click("contact_question 7");require(!session.missionContactId() && desktop.buttons().get("bbs_date") && record()==before,"Criminal refusal changed terms or failed to return");continue;
             }
             require(button("contact_question 5")->bounds.x==245 && button("contact_question 5")->bounds.y==300,"Native choice columns differ");
+            if (scenario=="default" && !retail) {
+                const auto pixels=[&](int activeIcon=-1,Rgb activeColor={},int activeLabel=-1) {
+                    desktop.draw();
+                    auto surface=std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);
+                    check(bool(surface));
+                    const auto pixel=[&](int x,int y,Rgb color) {
+                        Uint8 r,g,b,a;check(SDL_ReadSurfacePixel(surface.get(),x,y,&r,&g,&b,&a));
+                        require(r==color.r && g==color.g && b==color.b,"Contact icon or label border was clipped or used the wrong draw state");
+                    };
+                    for (int i=0;i<8;++i) {
+                        const auto icon=button("contact_questionb "+std::to_string(i))->bounds;
+                        pixel(icon.x+1,icon.y+1,i==activeIcon ? activeColor : Rgb{40,60,80});
+                        const auto label=button("contact_question "+std::to_string(i))->bounds;
+                        const auto color=shared->assets->theme.color(i==activeLabel ? "TextBorder" : "Background").rgb();
+                        pixel(label.x+4,label.y,color);pixel(label.x+4,label.y+label.h-1,color);
+                    }
+                };
+                desktop.buttons().resetInteraction();pixels();
+                for (const auto i:{0,7}) {
+                    const auto icon=button("contact_questionb "+std::to_string(i));
+                    desktop.buttons().highlight(icon);pixels(i,{80,120,160});
+                    desktop.buttons().press(icon);pixels(i,{160,60,40});
+                    desktop.buttons().resetInteraction();
+                    const auto label=button("contact_question "+std::to_string(i));
+                    desktop.buttons().highlight(label);pixels(-1,{},i);
+                    desktop.buttons().press(label);pixels(-1,{},i);
+                    desktop.buttons().resetInteraction();
+                }
+            }
             click("contact_question 3");
             if (scenario=="provider-error") {
                 require(desktop.messages().visible() && !session.missionContactId() && desktop.buttons().get("bbs_date") && record()==before,"Provider failure published terms or retained failed UI");continue;

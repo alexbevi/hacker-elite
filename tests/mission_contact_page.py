@@ -49,6 +49,9 @@ if __name__=='__main__':
         root=Path(directory);fixtures(root,base);packs(root,base)
         for name,width,height in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15)]:
             (root/f'graphics/{name}.tif').write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
+        for name,color in [('menuscreenoption',(40,60,80)),('menuscreenoption_h',(80,120,160)),
+                           ('menuscreenoption_c',(160,60,40))]:
+            (root/f'graphics/{name}.tif').write_bytes(tiff(16,16,4,bytes([*color,0])*16*16))
         for resume in [[],['default'],['custom']]:
             result=subprocess.run([str(binary),directory,str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf'),*resume],
                 cwd=root,capture_output=True,text=True,timeout=180)

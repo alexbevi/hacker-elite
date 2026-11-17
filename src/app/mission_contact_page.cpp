@@ -177,6 +177,15 @@ void MissionContactPage::update(std::uint32_t now) {
 }
 void MissionContactPage::draw() {
     auto &s=*_state;
+    const bool clipped=SDL_RenderClipEnabled(s.renderer);
+    SDL_Rect previous{};check(SDL_GetRenderClipRect(s.renderer,&previous));
+    struct Clip {
+        SDL_Renderer *renderer;
+        bool enabled;
+        SDL_Rect bounds;
+        ~Clip() {SDL_SetRenderClipRect(renderer,enabled ? &bounds : nullptr);}
+    } restore{s.renderer,clipped,previous};
+    check(SDL_SetRenderClipRect(s.renderer,nullptr));
     s.backgrounds.button({20,30,405,15},ButtonState::Normal);
     const auto background=s.shared->assets->theme.color("Background").rgb();
     check(SDL_SetRenderDrawColor(s.renderer,background.r,background.g,background.b,255));
@@ -184,16 +193,24 @@ void MissionContactPage::draw() {
     check(SDL_SetRenderDrawColor(s.renderer,255,255,255,255));
     const SDL_FRect rect{float(transcript.x),float(transcript.y),float(transcript.w),float(transcript.h)};check(SDL_RenderRect(s.renderer,&rect));
     for (const auto &line:s.rows) s.painter.draw(line);
-    for (const auto &label:s.labels) s.painter.draw(label);
-    for (const auto &[button,index]:s.choices) {
+    s.painter.draw(s.labels.front());
+    for (std::size_t i=0;i<s.choices.size();++i) {
+        const auto &button=s.choices[i].first;
         const auto state=s.buttons->state(button);
-        s.icons[state==ButtonState::Pressed ? 2 : state==ButtonState::Highlighted ? 1 : 0]->draw(button->bounds.x,button->bounds.y,ImageDrawMode::Blend);
-    }
-    for (const auto &label:s.choiceLabels) if (s.buttons->state(label)!=ButtonState::Normal) {
-        const auto color=s.shared->assets->theme.color("TextBorder").rgb();
-        check(SDL_SetRenderDrawColor(s.renderer,color.r,color.g,color.b,255));
+        check(SDL_SetRenderClipRect(s.renderer,&button->bounds));
+        s.icons[state==ButtonState::Pressed ? 2 : state==ButtonState::Highlighted ? 1 : 0]->draw(button->bounds.x,button->bounds.y,ImageDrawMode::Opaque);
+        const auto &label=s.choiceLabels[i];
         const auto &b=label->bounds;const SDL_FRect outline{float(b.x),float(b.y),float(b.w),float(b.h)};
-        check(SDL_RenderRect(s.renderer,&outline));
+        check(SDL_SetRenderClipRect(s.renderer,&b));
+        check(SDL_SetRenderDrawColor(s.renderer,background.r,background.g,background.b,255));
+        check(SDL_RenderFillRect(s.renderer,&outline));
+        s.painter.draw(s.labels[i+1]);
+        if (s.buttons->state(label)!=ButtonState::Normal) {
+            check(SDL_SetRenderClipRect(s.renderer,&b));
+            const auto color=s.shared->assets->theme.color("TextBorder").rgb();
+            check(SDL_SetRenderDrawColor(s.renderer,color.r,color.g,color.b,255));
+            check(SDL_RenderRect(s.renderer,&outline));
+        }
     }
 }
 } // namespace HackerElite

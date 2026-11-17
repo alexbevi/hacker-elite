@@ -1216,6 +1216,15 @@ FIFO, grapheme-safe CaptionReveal and weak control callbacks. It uses the existi
 ClippedText remote painter, including x+10 text placement. It keeps one pending
 line active and starts another on a later update. Choice input during a reveal
 queues more lines. Enter and Escape neither submit text nor leave the page.
+Fresh exact-program reads on 2026-11-16 reverified AddQuestion, QuestionDraw,
+textbutton_draw and imagebutton_draw at the addresses above, retaining revision
+1792877132011:770c9b27:4, unsaved false. Each icon and label sets its own scissor;
+icons use opaque image drawing, and labels clear to Background with a TextBorder
+outline on hover/press. The C++ renderer now follows those boundaries and restores
+its caller's clip. Previously the last caption's clip hid icons and most borders.
+The Contact UI pixel regression covers all eight icons, both columns' hover/press
+states and full label borders with zero-alpha synthetic bitmaps, so blending or
+clipping cannot pass as the native opaque draw. No game-rule contract changes.
 The original-term snapshot, attempts, eligible ID and negotiation RNG remain in
 GameSession's existing Contact runtime; no duplicate game policy moves into UI.
 
