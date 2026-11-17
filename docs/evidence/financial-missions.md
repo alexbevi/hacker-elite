@@ -553,6 +553,9 @@ or annotations were performed.
 | DialogScreenInterface::ScriptButtonClick | `0x08098820` | Runs the encoded script ID, then a next-page value only when not -1. Transfer uses script 10 and -1, so the script owns result navigation. |
 | DialogScreen::DialogScreen | `0x0810e0b0` | Initializes Return/Escape target names to null. The bank's transfer construction sets neither. |
 | DialogScreenInterface::ReturnKeyPressed / EscapeKeyPressed | `0x080985d0` / `0x08098380` | Dispatches only a configured widget name. The transfer form has no configured keyboard default. |
+| keyboard | `0x08050e80` | Tab selects the next editable control. Escape edits a focused editable caption before remote-page handling. An unhandled Return falls back to that caption's key handler. |
+| textbutton_keypress | `0x08054280` | Appends ordinary bytes/newlines, removes the last byte on Backspace and clears the caption on Escape. It does not clear a placeholder on the first typed character. |
+| EclHighlightButton / EclHighlightNextEditableButton | `0x081780d0` / `0x08178270` | Focus changes no caption. Tab follows editable registration order, including the source widget without mouse callbacks. |
 | ScriptLibrary::Script10 | `0x080623c0` | Reads source/target/amount captions, truncates protocol bytes, parses a signed amount, applies the Player-account/Proxy gate and calls TransferMoney as the actual Player. |
 | BankAccount::GetAccount | `0x08108230` | Resolves the exact bank IP, requires a BankComputer and looks up the account's exact string tree key. Account strings are not parsed as integers. |
 | Player::IsPlayerAccount | `0x08165d70` | Compares the complete bank/account reference against the Player's saved account list. Human owner text is irrelevant. |
@@ -586,6 +589,22 @@ page 9 with Transfer failed and The transfer was not completed successfully. /
 Please contact the bank administrator. Both result pages have OK to page 3.
 Cancel returns directly to page 3. These UI flows and catalog lookups belong in
 C++; semantic access and Proxy permission belong in selected rules.
+
+The generic keyboard fallback matters because dialog 7 sets no Return/Escape
+widget. A focused field receives Escape as clear, and Return as an appended
+newline after the dialog declines to handle it. Typing appends to the current
+caption; focusing does not replace Fill this in. Tab begins with the source
+value and then visits target IP/account/amount in registration order. This also
+proves keyboard editing of the source, despite its absent mouse callbacks.
+Without an editable highlight, these keys do not submit/cancel this dialog.
+
+The standalone LoginInput already owns Escape clearing, Tab order and UTF-8
+grapheme editing. Its required submit target and non-TextArea Return activation
+need an explicit C++ input policy for this form. Do not fake a submit control or
+move that policy into Lua. Native Backspace removes one byte; standalone text
+editing retains valid UTF-8 rather than reproducing partial-byte captions.
+The transfer controller still needs focused checks for the default and explicit
+newline/submit paths, placeholder/source editing and page retirement.
 
 The implemented preparePlayerBankTransfer candidate now captures the registered
 Player actor without accepting an arbitrary caller-supplied name or PersonId.
