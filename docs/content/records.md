@@ -111,8 +111,8 @@ reject this new field and decode without inventing challenge facts. Encoding,
 decoding and storage inspection execute no Lua, consume no RNG and grant no access.
 
 The field participates in complete-world comparison and checked slot publication.
-Probes expose no raw password/challenge payload. Missing-secret preparation,
-password-only authentication/log publication, scoped Password Breaker targeting and
+Probes expose no raw password/challenge payload. Selected opening prepares missing
+secrets through the initializer below. Password-only authentication/log publication, scoped Password Breaker targeting and
 InterNIC administration navigation remain unimplemented. Bank administration also
 requires native voice/cypher child review. The value is independent of provider
 state and the VM surface; the save version owns its wire schema.
@@ -120,10 +120,11 @@ state and the VM surface; the save version owns its wire schema.
 
 ### Selected initialized-computer candidates
 
-`org.hackerelite.base:world.initialized-computers` uses initialized-computers-v2,
+`org.hackerelite.base:world.initialized-computers` uses initialized-computers-v3,
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Its exports are
-`initialize(new_world: boolean) -> nil` and `administration_cypher() -> integer`.
-The latter runs in a fresh VM without domain hosts and returns the nonnegative
+`initialize(new_world: boolean) -> nil`, `administration_cypher() -> integer` and
+`password_challenges(count: integer) -> nil`.
+The cypher query runs in a fresh VM without domain hosts and returns the nonnegative
 signed-32 difficulty for a missing canonical Uplink Internal cypher. Default Lua
 returns native 300. Opening prepares this metadata independently of initialized
 world preparation, including when that phase is already known. Unknown/absent
@@ -133,8 +134,8 @@ invalid signatures/results and provider failures reject the candidate without
 fallback or publication. No saved schema changes.
 
 The [runtime inventory](../runtime-inventory.md) owns current selection counts and
-identity. Runtime v184 binds standalone cypher proofs to current full access and
-extends the initialized-computer contract; numeric/RNG semantics are unchanged.
+identity. Runtime v186 defines the missing-password host scope and the v3 export
+contract. Numeric patches and body 30 remain unchanged.
 
 [prepareInitializedComputers](../../src/game/initialized_computers.cpp) validates and
 copies captured session state, activates the selected provider through ContentSet,
@@ -142,11 +143,11 @@ and returns a complete checked candidate plus staged RNG. It never publishes,
 saves or falls back after a provider failure. Known preparation, including an
 empty role map, skips activation and source access even under a changed provider.
 An observed cancellation rejects, including before a known-fact return. Module-time
-host calls reject; all domain hosts are scoped to the one initialize invocation.
+host calls reject; each invocation receives only its scoped domain hosts.
 Private script errors are suppressed at this owner. Limits are the selected
 manifest's existing bounded VM/instruction/host-call budgets.
 
-The base initializer allows 2,000,000 instructions, a 1 MiB heap and 1,024 host
+The base initializer allows 2,000,000 instructions, a 1 MiB heap and 4,096 host
 calls. Its byte-wise password-pool parser must admit resources up to the host's
 65,536-byte bound; the former 200,000-instruction limit rejected the valid retail
 24,919-byte pool. The larger bounded budget changes no rule, numeric/RNG order,
@@ -212,8 +213,8 @@ Created, while older unknown historical data remains absent. The bank customer
 uses decimal account number as Name and Account Number, registered Password and
 Security 3. No Guest/admin bank account is invented.
 
-InterNIC and bank admin PasswordScreen secrets are not generated during opening;
-they remain separate from these record-backed accounts. InterNIC has no customer
+InterNIC and bank admin PasswordScreen secrets use the separate missing-challenge
+preparation above; they remain independent of these record-backed accounts. InterNIC has no customer
 UserID and retains login_difficulty zero. The bank customer UserID uses native difficulty 100; it
 does not substitute for admin PasswordScreen difficulty 300. Neither canonical
 field supplies the separate PasswordScreen secrets or InterNIC difficulty 70.
@@ -229,6 +230,46 @@ security/reset authority and C++ role routing enabled. Known phases remain uncha
 under selected-provider replacement. [Candidate evidence and checks](../evidence/initialized-computers.md#ms8d3b2b2-selected-initialized-candidates)
 and [opening integration](authentication.md#initialized-opening-and-local-tool-routing) describe
 the separate preparation and live-use boundaries.
+
+#### Missing password challenge preparation
+
+[preparePasswordChallenges](../../src/game/initialized_computers.cpp) captures an
+ordered list of missing challenges on canonical public-service computers. A known
+financial bank or initialized player-bank role supplies kind `bank`; a known
+InterNIC role supplies kind `internic`. It never infers an InterNIC from its old
+address or a bank from TYPE alone. Known challenge values, including empty, are
+excluded. An empty cohort skips provider activation and resource access.
+
+The selected password_challenges export receives the cohort size in a fresh VM.
+Its only domain hosts are:
+
+```text
+password_kind(index: integer) -> string
+password(index: integer, password: string, difficulty: integer) -> nil
+resource(key: string) -> string
+random(minimum, maximum: integer), random31() -> integer
+```
+
+Indices are zero-based in captured computer-vector order. The writer accepts
+only this missing cohort and requires exactly one bounded challenge per index.
+It cannot overwrite known secrets or edit accounts, roles, physical hosts, logs,
+files, finance, schedules or navigation. Resource validation/caching and staged
+RNG use the same bounds described above. Module-time hosts, duplicate/missing/
+out-of-range writes, malformed values, wrong results and provider failure reject
+without publication or fallback. An observed cancellation rejects, including a
+known-fact return. Private payloads are suppressed; VM budget reasons survive.
+
+Default Lua processes cohort indices in order. InterNIC draws one pool word and
+uses difficulty 70. Banks use the existing complex-password draws and difficulty
+300. The pool retains its final token, parses ASCII whitespace and is read once
+per invocation. Empty/NUL pools and overlong native assertion cases reject.
+The larger host-call limit admits challenges on all 255 non-gateway hosts of
+the bounded 256-host world with a 65,536-byte resource. This is explicit standalone missing-fact preparation after financial
+world preparation, not full native startup order/RNG parity. Existing known facts
+and RNG are preserved when nothing is missing. Opening without the application's
+world source leaves missing challenges unknown. Pure codec/storage inspection
+never invokes this export. [Native mapping](../evidence/password-administration.md)
+and [default/custom/opening checks](../../tests/password_challenges.py).
 
 ### Computer record banks
 

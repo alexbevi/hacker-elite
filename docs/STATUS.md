@@ -60,8 +60,9 @@ Exit to the authenticated main menu. Uplink administration now uses its native
 cypher gate and submenu leading to Logs, with scoped Decypher targeting, selected
 authorization and checked navigation. InterNIC/bank administration entry and live
 passive investigations remain in the plan. Body 30 now preserves optional
-password-only challenge facts separately from account records; generation, live
-authority and Password Breaker targeting remain unimplemented. Bank administration
+password-only challenge facts separately from account records. Selected opening
+now prepares missing secrets and preserves known values; live authority, logging
+and Password Breaker targeting remain unimplemented. Bank administration
 also requires native voice/cypher parent review. Selected passive
 log-bank lookup and target attempts now prepare recovery, paired suspicion clearing,
 continuation and person-attribution candidates with ordered observations and

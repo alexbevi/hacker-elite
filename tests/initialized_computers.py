@@ -64,10 +64,12 @@ return {initialize=f}"""
     for name, source in sources.items():
         if "administration_cypher" not in source:
             source = source.replace("return {initialize=", "return {administration_cypher=function()return 300 end,initialize=", 1)
+        if "password_challenges" not in source:
+            source = source.replace("return {", "return {password_challenges=function(n)return nil end,", 1)
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
-        if name != "feature": manifest["requires"].append("initialized-computers-v2")
+        if name != "feature": manifest["requires"].append("initialized-computers-v3")
         declaration = copy.deepcopy(model["behaviors"]["world.initialized-computers"])
         declaration["script"] = "scripts/flow.lua"
         if name == "signature": declaration["exports"]["initialize"]["arguments"] = []

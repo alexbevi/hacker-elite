@@ -20,9 +20,18 @@ Access Logs/5 and Exit/1, both at security 10. Logs 5 returns to 4.
 
 NameGenerator::GeneratePassword at 0x0813fd80 chooses an index from the world's
 password DArray, retrying invalid slots, and returns that existing word. It does
-not use GenerateComplexPassword's additional selection/mutation draws. A future
-standalone initializer must preserve this distinction and document its missing-
-fact preparation order separately from native full-world generation.
+not use GenerateComplexPassword's additional selection/mutation draws. The selected
+standalone initializer preserves this distinction; its preparation order is
+defined separately from native full-world generation.
+
+World constructors at 0x08171c30 and 0x081715f0 load data/wordlist.txt with
+fscanf("%s\n") and World::CreatePassword at 0x08170990. CreatePassword copies the
+word and appends it to the password DArray. They do not remove the final token.
+The supported dense pool needs no invalid-index retry. GenerateComplexPassword
+at 0x0813fe10 consumes a checked discarded word, a copied word truncated to eight
+bytes, R(5), then R(8)/R(26) index/letter pairs. Writes beyond an earlier NUL remain
+invisible. Overlong discarded-word/native assertion paths are explicitly rejected
+by the supported standalone rule rather than reproducing the assertion.
 
 ## Password screen mechanism
 
@@ -97,9 +106,24 @@ key. Codec/storage operations neither generate it nor execute a provider.
 Complete-world equality includes both fields; no account or screen identity is
 inferred from their presence. See the [storage contract](../content/records.md#password-only-challenge-storage).
 
-The [tracing plan](../TRACING_PLAN.md) retains missing preparation, password-only
-authority/log publication, live targeting, administration navigation and combined
-save/reload acceptance. Storage alone enables none of these gameplay actions.
+Selected initialized-computers-v3 password_challenges prepares only missing
+canonical InterNIC/player-bank/financial-bank challenges, with scoped kind/write,
+resource and RNG hosts. Default Lua uses the recovered simple/complex password
+paths and 70/300 difficulties. C++ requires exactly one write per authorized
+missing target and validates the whole candidate before returning it. The phase
+runs after financial preparation when opening has its mounted source, in captured
+computer-vector order. That is a deliberate standalone new/legacy preparation
+order, not a native full-startup RNG claim. Known values skip the provider; missing
+source/roles do not infer a secret. The selected provider cannot change accounts,
+log evidence, worlds or UX from this scope.
+
+[Preparation checks](../../tests/password_challenges.py) compare default values
+and final RNG with an independent oracle, including maximum cohort/resource,
+known/relocated scopes, custom empty/UTF-8/signed values, host misuse, limits,
+cancellation, failed opening and fresh-process known-provider replacement.
+The [tracing plan](../TRACING_PLAN.md) retains password-only authority/log
+publication, live targeting, administration navigation and combined save/reload
+acceptance. Capturing secrets enables none of those actions by itself.
 
 [Record checks](../../tests/session_record.cpp) cover unknown/empty/UTF-8 values,
 signed difficulty boundaries, strict malformed fields, legacy conversion and

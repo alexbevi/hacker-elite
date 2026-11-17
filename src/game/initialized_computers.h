@@ -12,4 +12,6 @@ SessionState prepareInitializedComputers(const ContentSet &content, const Sessio
                                         ScriptCancellation cancellation = {});
 SessionState prepareAdministrationCypher(const ContentSet &content, const SessionState &state,
                                          ScriptCancellation cancellation = {});
+SessionState preparePasswordChallenges(const ContentSet &content, const SessionState &state,
+                                        const InitializedComputerSource &source, ScriptCancellation cancellation = {});
 } // namespace HackerElite

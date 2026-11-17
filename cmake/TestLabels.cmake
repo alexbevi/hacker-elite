@@ -27,6 +27,7 @@ label_test_domain(missions
     high-security-authority-contract
     company-world-contract
     initialized-computers-contract
+    password-challenges-contract
     mission-generation-contract
     npc-mission-dispatch-contract
     mission-expiry-contract

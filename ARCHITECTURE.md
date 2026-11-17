@@ -71,7 +71,9 @@ separately.
 Password-only challenge facts have their own optional computer value, separate
 from account records and cypher/parent levels. Storage preserves known secrets and
 signed difficulty; older unknown facts stay unknown without executing a rule.
-These facts do not yet grant access or enable a tool/UI route. [The contract](docs/content/records.md#password-only-challenge-storage)
+Selected opening prepares missing canonical public-service challenges after
+financial facts, using a scoped initializer and staged RNG. Known values skip the
+provider and resources. These facts do not yet grant access or enable a tool/UI route. [The contract](docs/content/records.md#password-only-challenge-storage)
 keeps persistence separate from missing preparation and live authorization.
 
 Profiles and session records use bounded formats, checksums, identity/reference

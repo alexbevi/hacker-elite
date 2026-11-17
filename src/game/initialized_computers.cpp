@@ -17,15 +17,36 @@ std::int32_t integer(const ScriptValue &value, std::int32_t low = INT32_MIN, std
     require(number >= low && number <= high, "Initialized-computer argument out of range");
     return static_cast<std::int32_t>(number);
 }
+const std::string &resource(const InitializedComputerSource &source, const ScriptValue &value,
+                            std::map<std::string, std::string> &resources) {
+    const auto key = Detail::normalizeResourceName(string(value), "Initialized-computer resource");
+    require(key.starts_with("data/") && key.size() <= 127 && key.find(':') == key.npos &&
+        key.find("//") == key.npos && key.back() != '/', "Invalid data resource key");
+    for (std::size_t start = 0; start < key.size();) {
+        const auto end = key.find('/', start);
+        const auto part = key.substr(start, end == key.npos ? key.size() - start : end - start);
+        require(!part.empty() && part != "." && part != "..", "Invalid data resource component");
+        if (end == key.npos) break;
+        start = end + 1;
+    }
+    const auto found = resources.find(key);
+    if (found != resources.end()) return found->second;
+    require(bool(source) && resources.size() < 8, "Resource reader or limit unavailable");
+    const auto bytes = source(key);
+    require(bytes.size() <= 65536, "Resource exceeds 65536 bytes");
+    return resources.emplace(key, std::string(bytes.begin(), bytes.end())).first->second;
+}
 auto selectedInitializer(const ContentSet &content) {
     auto selected = content.behavior(initializedComputersTarget);
     const auto &exports = selected.declaration.exports;
-    const auto initialize = exports.find("initialize"), cypher = exports.find("administration_cypher");
-    require(selected.requirements.contains("initialized-computers-v2") && !selected.declaration.stateSchema &&
-                exports.size() == 2 && initialize != exports.end() && cypher != exports.end() &&
+    const auto initialize = exports.find("initialize"), cypher = exports.find("administration_cypher"),
+               passwords = exports.find("password_challenges");
+    require(selected.requirements.contains("initialized-computers-v3") && !selected.declaration.stateSchema &&
+                exports.size() == 3 && initialize != exports.end() && cypher != exports.end() && passwords != exports.end() &&
                 initialize->second.arguments == std::vector{ScriptKind::Boolean} && initialize->second.result == ScriptKind::Nil &&
-                cypher->second.arguments.empty() && cypher->second.result == ScriptKind::Integer,
-            "Initialized computers require the stateless initialized-computers-v2 exports");
+                cypher->second.arguments.empty() && cypher->second.result == ScriptKind::Integer &&
+                passwords->second.arguments == std::vector{ScriptKind::Integer} && passwords->second.result == ScriptKind::Nil,
+            "Initialized computers require the stateless initialized-computers-v3 exports");
     return selected;
 }
 }
@@ -84,22 +105,7 @@ SessionState prepareInitializedComputers(const ContentSet &content, const Sessio
         {"random31", {}, ScriptKind::Integer, [&](auto) -> ScriptValue { active(); return std::int64_t(random.draw(0, INT32_MAX)); }},
         {"resource", {ScriptKind::String}, ScriptKind::String, [&](std::span<const ScriptValue> a) -> ScriptValue {
             active();
-            const auto key = Detail::normalizeResourceName(string(a[0]), "Initialized-computer resource");
-            require(key.starts_with("data/") && key.size() <= 127 && key.find(':') == key.npos &&
-                        key.find("//") == key.npos && key.back() != '/', "Invalid data resource key");
-            for (std::size_t start = 0; start < key.size();) {
-                const auto end = key.find('/', start);
-                const auto part = key.substr(start, end == key.npos ? key.size() - start : end - start);
-                require(!part.empty() && part != "." && part != "..", "Invalid data resource component");
-                if (end == key.npos) break;
-                start = end + 1;
-            }
-            const auto found = resources.find(key);
-            if (found != resources.end()) return found->second;
-            require(bool(source) && resources.size() < 8, "Resource reader or limit unavailable");
-            const auto bytes = source(key);
-            require(bytes.size() <= 65536, "Resource exceeds 65536 bytes");
-            return resources.emplace(key, std::string(bytes.begin(), bytes.end())).first->second;
+            return resource(source, a[0], resources);
         }},
         {"company", {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::Integer,
             ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Nil,
@@ -183,5 +189,69 @@ SessionState prepareAdministrationCypher(const ContentSet &content, const Sessio
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Administration cypher preparation failed: " + selected.provider);
     } catch (...) { throw std::runtime_error("Administration cypher preparation failed: " + selected.provider); }
+}
+SessionState preparePasswordChallenges(const ContentSet &content, const SessionState &state,
+                                        const InitializedComputerSource &source, ScriptCancellation cancellation) {
+    const auto stopped = [&] {
+        if (cancellation && cancellation->load()) throw std::runtime_error("Password-challenge preparation cancelled");
+    };
+    stopped(); state.validate(content);
+    struct Target { std::size_t computer; std::string_view kind; };
+    std::vector<Target> targets;
+    if (state.companyWorld) for (std::size_t i = 0; i < state.companyWorld->computers.size(); ++i) {
+        const auto &computer = state.companyWorld->computers[i];
+        if (computer.passwordChallenge) continue;
+        const auto role = state.initializedWorld ? state.initializedWorld->role(computer.address) : std::nullopt;
+        if (state.findFinancialBank(computer.address) || role == InitializedComputerRole::PlayerBank)
+            targets.push_back({i, "bank"});
+        else if (role == InitializedComputerRole::InterNic) targets.push_back({i, "internic"});
+    }
+    if (targets.empty()) return state;
+    const auto selected = selectedInitializer(content);
+    auto candidate = state;
+    SessionRandom random(state.randomSeed);
+    bool invoking = false;
+    std::set<std::size_t> written;
+    std::map<std::string, std::string> resources;
+    const auto active = [&] { stopped(); require(invoking, "Password-challenge hosts require password_challenges"); };
+    const auto target = [&](const ScriptValue &value) -> const Target & {
+        active(); const auto index = integer(value, 0);
+        require(std::size_t(index) < targets.size(), "Password-challenge index out of range");
+        return targets[index];
+    };
+    std::vector<ScriptHostFunction> hosts{
+        {"password_kind", {ScriptKind::Integer}, ScriptKind::String, [&](std::span<const ScriptValue> a) -> ScriptValue {
+            return std::string(target(a[0]).kind);
+        }},
+        {"password", {ScriptKind::Integer, ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &entry = target(a[0]);
+                require(written.emplace(entry.computer).second, "Password challenge was already written");
+                candidate.companyWorld->computers[entry.computer].passwordChallenge =
+                    SessionPasswordChallenge{string(a[1]), integer(a[2])};
+                return {};
+            }},
+        {"resource", {ScriptKind::String}, ScriptKind::String, [&](std::span<const ScriptValue> a) -> ScriptValue {
+            active(); return resource(source, a[0], resources);
+        }},
+        {"random", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                active(); return std::int64_t(random.draw(integer(a[0]), integer(a[1])));
+            }},
+        {"random31", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
+            active(); return std::int64_t(random.draw(0, INT32_MAX));
+        }}
+    };
+    try {
+        auto instance = content.activate(initializedComputersTarget, std::move(hosts), cancellation);
+        invoking = true;
+        const std::array<ScriptValue, 1> arguments{std::int64_t(targets.size())};
+        instance->invoke("password_challenges", arguments, cancellation);
+        invoking = false; stopped();
+        require(written.size() == targets.size(), "Password challenge preparation omitted a target");
+        candidate.randomSeed = random.state(); candidate.validate(content); stopped(); return candidate;
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Password-challenge preparation failed: " + selected.provider);
+    } catch (...) { throw std::runtime_error("Password-challenge preparation failed: " + selected.provider); }
 }
 } // namespace HackerElite

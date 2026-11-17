@@ -245,6 +245,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     for (auto &computer : openedWorld.computers) {
         require(computer.logs.has_value(), "Opening omitted missing access-log banks");
         computer.logs.reset();
+        computer.passwordChallenge.reset();
         if (computer.address == "128.185.0.8") computer.cypherDifficulty.reset();
     }
     require(opening.state()->initializedWorld == restored.initializedWorld &&

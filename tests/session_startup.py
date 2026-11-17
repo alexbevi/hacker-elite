@@ -30,14 +30,14 @@ def fixtures(root, base):
     budget_pack = root / "boot-fixtures/startup-budget"
     manifest = gameplay_pack(budget_pack)
     manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
-    manifest["requires"].append("initialized-computers-v2")
+    manifest["requires"].append("initialized-computers-v3")
     declaration = copy.deepcopy(model["behaviors"]["world.initialized-computers"])
     declaration["script"] = "scripts/flow.lua"
     declaration["limits"]["instructions"] = 10000
     manifest["behaviors"] = {"startup": declaration}
     manifest["replacements"] = {"org.hackerelite.base:world.initialized-computers": "startup"}
     write_json(budget_pack / "manifest.json", manifest)
-    (budget_pack / "scripts/flow.lua").write_text('return {administration_cypher=function() return 300 end,initialize=function(n) while true do end end}')
+    (budget_pack / "scripts/flow.lua").write_text('return {password_challenges=function(n)return nil end,administration_cypher=function() return 300 end,initialize=function(n) while true do end end}')
     pixels = bytes([255, 255, 255]) * (594 * 315)
     for name in ["worldmaplarge_mask_new", "worldmaplarge_mask_defcon"]:
         (root / f"graphics/{name}.tif").write_bytes(tiff(594, 315, 3, pixels))

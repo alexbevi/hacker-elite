@@ -535,3 +535,12 @@ world sources. Saved profile bytes and mtimes remain unchanged. Use --scenario
 criminal-default or criminal-custom for one case, HE_MISSION_CAPTURE for BMPs
 and optional --retail windows-linux DIR for saved views with retail assets on
 macOS. These checks do not prove native execution, physical input or audio parity.
+
+password-challenges-contract owns missing-only simple/complex password preparation,
+independent values/RNG, scoped host failures, maximum cohort/resource, cancellation,
+checked opening and fresh-process changed-provider preservation. Changes to its
+shared initializer/resource boundary also select initialized-computers-contract
+and initialized-authority-contract. Opening integration selects financial-opening-contract
+and session-opening-contract; feature/VM changes select gameplay-pack-contract.
+Use tools/check.py to resolve/build/run these named checks. They do not establish
+password-only authentication, live targeting or UI parity.

@@ -16,7 +16,7 @@ def providers(root, base):
     authentication = (base / 'scripts/world_authentication.lua').read_text()
     security = (base / 'scripts/world_security.lua').read_text()
     sources = {
-        'module-error': ('world.initialized-computers', 'initialized-computers-v2', 'error("Retired initializer must stay inactive")'),
+        'module-error': ('world.initialized-computers', 'initialized-computers-v3', 'error("Retired initializer must stay inactive")'),
         'connection-roles': ('world.authentication', 'world-authentication-v9', authentication.replace(
             'if not running then return "offline" end',
             'if host.initialized_known() and host.computer_role() == "uplink-internal" then return "private" end\n        if not running then return "offline" end', 1)),

@@ -550,7 +550,7 @@ class SessionStorage(unittest.TestCase):
         model = json.loads((BASE / "manifest.json").read_text())
         manifest = gameplay_pack(root)
         manifest["dependencies"] = {"org.hackerelite.base":model["version"]}
-        manifest["requires"].append("initialized-computers-v2")
+        manifest["requires"].append("initialized-computers-v3")
         rule = copy.deepcopy(model["behaviors"]["world.initialized-computers"])
         rule["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"initializer":rule}

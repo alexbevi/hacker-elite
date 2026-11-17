@@ -76,4 +76,15 @@ local function initialize(new_world)
     end
     return nil
 end
-return {initialize=initialize, administration_cypher=function() return 300 end}
+local function password_challenges(count)
+    for i = 0, count - 1 do
+        local kind = host.password_kind(i)
+        if kind == "internic" then
+            local pool = words()
+            host.password(i, pool[host.random(1, #pool)], 70)
+        elseif kind == "bank" then host.password(i, password(), 300)
+        else error("Unknown password challenge kind") end
+    end
+    return nil
+end
+return {initialize=initialize, administration_cypher=function() return 300 end, password_challenges=password_challenges}

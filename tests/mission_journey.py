@@ -288,7 +288,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
     if reset_schedule:
         custom['requires'].append('security-reset-v2')
     if initialized:
-        custom['requires'] = ['catalogs-v1', 'behaviors-v1', 'initialized-computers-v2', 'security-reset-v2']
+        custom['requires'] = ['catalogs-v1', 'behaviors-v1', 'initialized-computers-v3', 'security-reset-v2']
     (folder / 'manifest.json').write_text(json.dumps(custom))
     if financial:
         prepare_financial(root, base)
@@ -372,7 +372,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         from gameplay_pack_fixture import gameplay_pack
         folder = root / 'changed-initializer'
         changed = gameplay_pack(folder)
-        changed['requires'].append('initialized-computers-v2')
+        changed['requires'].append('initialized-computers-v3')
         changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
         declaration = copy.deepcopy(manifest['behaviors']['world.initialized-computers'])
         declaration['script'] = 'scripts/flow.lua'
