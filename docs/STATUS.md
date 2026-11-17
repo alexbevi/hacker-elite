@@ -54,8 +54,11 @@ binding. Default/custom password work, scoped navigation/polling, failed-view
 preservation and disconnected fresh-process inspection pass locally. Financial
 objectives/claims now support Lua-authored Balance/Loan jobs through deferred mail.
 Default/custom predicates/rewards, signed substring rules, retry, failed/stale
-publication and fresh-process state checks pass locally. Ordinary financial offer
-generation and paid UI acceptance are next; default financial offers remain unavailable.
+publication and fresh-process state checks pass locally. Ordinary Balance/Loan
+generation now uses selected Lua terms/selection and checked C++ offer publication.
+Independent numeric/RNG/order vectors, custom generation, rollback, opening and
+Frontend startup pass locally. Paid financial UI, recurrence and changed-rule
+saved journeys are next. TraceTransfer remains unavailable.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 

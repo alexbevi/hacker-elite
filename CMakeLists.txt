@@ -195,6 +195,13 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:hacker-elite>")
     set_tests_properties(debug-cli-contract PROPERTIES TIMEOUT 90
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_executable(financial-mission-generation-contract tests/financial_mission_generation.cpp)
+    target_link_libraries(financial-mission-generation-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets financial-mission-generation-contract)
+    add_test(NAME financial-mission-generation-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/financial_mission_generation.py"
+        "$<TARGET_FILE:financial-mission-generation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(financial-mission-generation-contract PROPERTIES TIMEOUT 180)
+
     add_executable(financial-mission-contract tests/financial_mission.cpp)
     target_link_libraries(financial-mission-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets financial-mission-contract)

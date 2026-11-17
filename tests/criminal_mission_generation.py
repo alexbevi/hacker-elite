@@ -122,7 +122,7 @@ return {initialize=generate,generate=generate,next_deadline=function(date,initia
         m = gameplay_pack(folder)
         m['id'] = 'org.example.criminal-generation'
         m['dependencies'] = {'org.hackerelite.base': model['version']}
-        m['requires'].append('mission-generation-v6' if name == 'old-feature' else 'mission-generation-v7')
+        m['requires'].append('mission-generation-v6' if name == 'old-feature' else 'mission-generation-v8')
         m['requires'].append('messageformat-v1')
         behavior = copy.deepcopy(model['behaviors']['missions.generate'])
         behavior['script'] = 'scripts/generate.lua'

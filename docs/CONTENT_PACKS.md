@@ -922,7 +922,7 @@ or writes. Body 13's shape is unchanged by this provider. See
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v7,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v8,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil` and
@@ -932,9 +932,10 @@ domain hosts. These are stateless command activations; VM locals are not a saved
 cursor.
 
 The default supports ordinary file theft/deletion and academic, social-security
-and criminal record offers. [Criminal generation evidence](evidence/criminal-records.md#ordinary-type-4-generation)
-defines the added family. Generation v6 and earlier reject at load; no compatibility
-fallback remains.
+and criminal record offers, plus financial Balance/Loan jobs.
+[Financial generation evidence](evidence/financial-missions.md#selected-financial-mission-generation)
+defines the supported financial branches. Generation v7 and earlier reject at load;
+no compatibility fallback remains.
 
 [prepareInitialMissionOffers](../src/game/mission_generation.cpp) activates the
 selected provider on a copied, validated world and RNG. `prepareSession` invokes
@@ -958,6 +959,10 @@ computer_count() -> integer
 academic_computer() -> integer
 social_security_computer() -> integer
 criminal_computer() -> integer
+financial_bank(target: integer) -> boolean
+financial_count(target: integer) -> integer
+financial_number(target, account_index: integer) -> integer
+financial_owner(target, account: integer) -> string
 player_name() -> string
 person_known(name: string) -> boolean
 record_count(target: integer) -> integer
@@ -980,6 +985,9 @@ file_offer(kind, employer, target: integer, title: string,
 record_offer(employer, target: integer, record, field, first, second: string,
              difficulty, payment, minimum_rating, accept_rating, created_date: integer,
              employer_id, description_id, public_details_id, assigned_details_id: string) -> integer
+financial_offer(employer, target, account: integer, mode: string,
+                difficulty, payment, minimum_rating, accept_rating, created_date: integer,
+                employer_id, description_id, public_details_id, assigned_details_id: string) -> integer
 offer_contact(offer_id, maximum_payment: integer,
               money_reason_id, target_information_id, security_information_id: string) -> nil
 bank_swap(target, left, right: integer) -> nil
@@ -1141,9 +1149,9 @@ copy, and an encrypted mail submission still gets a retry without payment or
 assignment removal. No generation, task or claim rule is duplicated in C++.
 See [native numeric and content mapping](evidence/decrypter.md#ms8b3-generated-encrypted-theft).
 
-mission-generation-v7 adds criminal_computer while retaining existing hosts and
-all three behavior exports. Replacements must declare v7 explicitly. Retired
-features reject at load; invalid host calls discard the candidate without
+mission-generation-v8 retains criminal_computer and the existing hosts/three
+exports, adding financial observations and financial_offer. Replacements must
+declare v8 explicitly. Retired features reject at load; invalid host calls discard the candidate without
 fallback. Known saved offers, Data, IDs, RNG and schedules restore without
 replaying initialization; selected live attempts use the current rules. The
 runtime inventory owns current version/count/schema information.
@@ -1217,24 +1225,21 @@ and profile files remain unchanged during inspections. Retail-asset saved views
 are checked locally on macOS; this does not establish native execution, physical
 input or audio parity.
 
-Financial type-3 objectives and generation remain unsupported. Ordinary account
-facts have a [world/save representation](#financial-world-storage) and
-[selected preparation API](#selected-financial-world-preparation) used during
-normal opening. Playable bank access remains separate work.
-The [native financial contract](evidence/financial-missions.md) separates live
-Balance/Loan predicates from TraceTransfer's money/log mutations. Its proposed
-mission provider and live transfer operations remain planning, not exposed hosts.
-Current generation must keep those outcomes unavailable
-without rerolling them into supported jobs.
-The internal [financial account/log values](evidence/financial-missions.md#financial-bank-value-mechanism)
-add no Lua host, provider, feature or provider-state schema. Their current-account
-alternative binds the existing player account without copying money or logs.
+Financial type-3 Balance/Loan offers use the existing
+[financial world](#financial-world-storage), [customer views](#customer-bank-pages)
+and [deferred claim contract](#financial-mission-objectives-and-claims).
+The financial generation observations/publication and default policy are defined below.
+TraceTransfer remains unavailable without rerolling its subtype draw; its money/log
+mutations need separate mechanisms and acceptance. The current-account alternative
+still binds the existing player account without copying money or logs.
 
 Custom providers use the same activation and hosts to choose names, templates,
 terms, placement and initial population. A provider may emit no offers; that is
 distinct from failure. Invalid references/data, module/export errors, budgets or
 cancellation discard all file, capacity, placement, offer, ID and RNG changes.
-No default is invoked after custom failure. Saved file/offer facts and text
+No default is invoked after custom failure. Generator and cadence failures expose
+bounded provider messages; typed Lua limit/cancellation reasons remain available
+to their callers without forwarding raw error payloads. Saved file/offer facts and text
 recipes use the existing codec; no generator closure or VM local is persisted.
 Catalog-only edits keep canonical terms and raw references intact.
 
@@ -1349,6 +1354,69 @@ details when the selected ID disappears; a stale Accept cannot transfer a new jo
 Only the available-offer portion of native type 8 is supported. Old log/news
 cleanup, NPC competition and assigned-job failure are separate contracts. See
 [native evidence and checks](evidence/ordinary-missions.md#ms5b-offer-ageing).
+
+### Financial generation policy
+
+mission-generation-v8 adds read-only observations of canonical financial banks.
+financial_bank(target) reports whether that computer has a financial declaration.
+financial_count requires that declaration and returns its account count.
+financial_number takes a one-based account position in decimal-key tree preorder;
+this differs from sorted credential records. financial_owner takes a signed-32
+account key and returns the raw owner from that bank, including the registered
+handle for a current-account tag. Unknown targets/accounts and invalid indices
+reject. These hosts do not create accounts, select Finance, or expose money,
+passwords, credit, transaction logs or mutable financial state.
+
+financial_offer creates one type-3 offer with a typed account/mode objective,
+empty file identities and the target link. Employer/computer indices must be
+canonical; the target must declare the actual account. Mode is Balance or Loan.
+Other modes, including TraceTransfer, reject. Identity, date, difficulty/rating,
+payment, producer and final text validation retain the common offer bounds.
+Assigned details begin with contact only. C++ validates references and publication;
+Lua owns eligibility, terms, account/subtype selection and narrative IDs.
+
+The default includes financial attempts under the existing rank-weighted type
+draw. It collects computers whose TYPE mask includes 8, which are running,
+targetable and not owned by Government. Externally open is not a filter. Candidate
+order is the saved computer order, an existing standalone adaptation of native
+computer-index traversal. With no candidate, the branch emits no offer and does
+not fabricate the native fallback computer. A selected computer without financial
+facts is explicitly unsupported and stops that branch after the target draw.
+
+With a declared bank, difficulty truncates normal(5,2). Below 5, payment truncates
+normal(6000,1800) and difficulty becomes 5. Otherwise payment truncates a normal
+with mean 1200*difficulty and binary32 variation from mean times binary64 0.3.
+The payment result has no intervening binary32 store. Acceptance draws R(2), adds
+difficulty and caps at 10; minimum viewing rank is min(difficulty,10). Payment is
+rounded to signed hundreds, and maximum Contact payment truncates its extended
+product with binary64 1.1. The existing numeric bindings preserve these operations.
+
+The account draw uses all entries in decimal-key preorder, including a draw for
+a singleton. An empty declared bank fails the candidate as the standalone
+adaptation of native missing-account assertion. Exact owner equality with the
+registered handle returns no job before the subtype draw. R(3) selects Balance,
+Loan or TraceTransfer. The third branch stops without a reroll, financial mutation
+or further branch draws. It is an unsupported subset, not full native RNG parity.
+Balance/Loan consume R(96) hours and R(60) minutes for backdating; live attempts
+still consume both draws but retain the current date. Initial offers retain the
+backdated value and use existing newest-first/stable-equal offer insertion.
+
+Seven missions.financial.* English IDs own the two descriptions, public terms,
+two briefs and Contact money/target answers. Public text takes payment/difficulty/
+rank; briefs take location/address/person/account/contact, with signed decimal
+account formatting. The default supplies native money/target answers and known
+absent security information. No account data, balance, loan or password becomes
+an immutable answer in the mission.
+
+Default and custom providers use the same activation and financial_offer API.
+Accounts, people, credentials, logs, money and files remain unchanged by financial
+generation; checked publication adds only offers/terms/IDs and RNG. Any later
+failure, invalid text/reference or cancellation discards the entire candidate.
+Known saved offers/schedules remain authoritative; current selection owns later
+attempts. Record body 24, export signatures and provider-state schemas are unchanged.
+[Evidence and numeric/order checks](evidence/financial-missions.md#selected-financial-mission-generation)
+cover this subset. Paid UI and recurring saved financial journeys are separate
+acceptance work.
 
 ## Mission board data and visibility
 
@@ -6213,8 +6281,8 @@ eight declared banks including the existing player bank, and financial facts for
 all 80 generated people. New bank-company internal servers participate in existing
 supported target selection. The extra phase changes subsequent initial offers and
 RNG; earlier saved offers remain authoritative rather than being regenerated.
-Customer account views use the authenticated read contract above. Type-3 offers,
-admin identity and transfers remain unavailable.
+Customer account views use the authenticated read contract above. Initial/live
+Balance/Loan offers use the selected generator. Admin identity and transfers remain unavailable.
 
 Preparation and restored publication perform no implicit storage write. First
 new-world publication saves the complete candidate once. A first-save failure
@@ -6991,7 +7059,7 @@ supported mode, ownership/type and duplicate calls. Module-load calls and a
 missing objective reject the entire candidate. This is mission-board-v4; no
 additional export or provider state is introduced. Default automatic admission
 accepts supported type-3 offers under its existing rank/Contact/payment rules.
-Ordinary financial generation remains a separate contract.
+[Ordinary financial generation](#financial-generation-policy) uses the same typed objectives.
 
 `org.hackerelite.base:missions.financial-query` requires financial-mission-v1,
 behaviors-v1 and null state_schema. It exports exactly:
@@ -7034,8 +7102,8 @@ only after complete candidate validation; late failure or stale world retains th
 accepted state. No financial account is modified by its query. Current provider
 selection owns queued claims after restore; saved gameplay identity is diagnostic.
 [Native evidence and checks](evidence/financial-missions.md#deferred-completion-and-consequences)
-define this supported Balance/Loan subset. TraceTransfer and default generation
-remain unavailable here.
+define this supported Balance/Loan subset. TraceTransfer remains unavailable. [Default generation](#financial-generation-policy)
+uses this existing objective/claim contract.
 
 ### Record-change objective storage
 

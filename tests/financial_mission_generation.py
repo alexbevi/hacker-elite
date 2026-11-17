@@ -1,0 +1,180 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Independent financial selection/order/numeric/RNG and custom generation checks."""
+from fractions import Fraction as F
+from pathlib import Path
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
+from mission_generation import binary32
+
+WEIGHTS = {
+    0: [0, 30, 30, 15, 25],
+    1: [0, 40, 40, 5, 15],
+    3: [0, 15, 15, 10, 60],
+    7: [0, 10, 5, 15, 15, 0, 0, 30, 25],
+    10: [0, 0, 0, 0, 0, 30, 0, 30, 10, 0, 30],
+}
+RANKS = ["Unregistered", "Registered", "Beginner", "Novice", "Confident", "Intermediate", "Skilled",
+         "Experienced", "Knowledgeable", "Uber-skilled", "Professional", "Elite", "Mage", "Expert",
+         "Veteran", "Techno-mage", "TERMINAL"]
+DESCRIPTIONS = ["Find financial details of one of our associates", "Client interested in financial data on an enemy"]
+REQUESTS = ["We are interested in this man's bank balance.\nOpen his account and send his balance to us.\n",
+            "We are interested in this man's financial situation.\nOpen his account and determine the size of his loan. Send this information to us.\n"]
+
+
+def expected(case, date):
+    seed, offers, next_id = case["seed"], [], 2
+
+    def draw(low, high):
+        nonlocal seed
+        seed ^= seed >> 13
+        seed ^= (seed << 21) & 0xffffffff
+        seed ^= seed >> 11
+        return low + ((seed * 0xDEADBF03) & 0xffffffff) % (high - low + 1)
+
+    def normal(mean, variation):
+        total = F(0)
+        for _ in range(12):
+            last = total + F(draw(0, 0x7fffffff), 1 << 31)
+            total = binary32(last)
+        return max(mean - variation, min(mean + variation, mean + F(variation, 3) * (last - 6)))
+
+    banks = []
+    if not any(case.get(flag) for flag in ["offline", "protected", "government", "player_only"]):
+        owner = "agent" if case.get("lower_owner") else "Saved owner é"
+        banks.append(("10.20.30.41", "Lua Financial Store é", [(50, owner), (3, "Other owner"), (6, owner)]))
+    if case.get("player_only") or case.get("two_banks"):
+        banks.append(("player", "Current customer bank", [(50, "Agent")]))
+    for _ in range(1 if case["live"] else 20):
+        value = int(F(draw(0, 0x7fffffff), 1 << 31) * 100)
+        total, kind = 0, 0
+        for candidate, weight in enumerate(WEIGHTS[case["rank"]]):
+            total += weight
+            if value < total:
+                kind = candidate
+                break
+        while draw(1, 2 if case.get("government") else 1) != 1:
+            pass
+        if kind in [1, 2]:
+            draw(0, 1)  # The file branch coin precedes its empty target-pool guard.
+        elif kind == 4:
+            draw(0, 2)  # This world has no academic, social or criminal role.
+        elif kind == 3 and banks:
+            address, location, accounts = banks[draw(1, len(banks)) - 1]
+            if case.get("phase") in ["unknown", "empty"]:
+                continue
+            difficulty = int(normal(5, 2))
+            payment = int(normal(6000, 1800)) if difficulty < 5 else int(normal(difficulty * 1200, binary32(F(difficulty * 1200) * F(0.3))))
+            difficulty = max(5, difficulty)
+            acceptance = min(10, difficulty + draw(0, 1))
+            payment = int(F(payment, 100)) * 100
+            if case.get("no_accounts") and address == "10.20.30.41":
+                return {"error": True}
+            account, owner = accounts[draw(1, len(accounts)) - 1]
+            if owner == "Agent":
+                continue
+            subtype = draw(0, 2)
+            if subtype == 2:
+                continue
+            created = date - draw(0, 95) * 3600 - draw(0, 59) * 60
+            if case["live"]:
+                created = date
+            public = (f"Payment for this job is {payment} credits.\nThis job has been assigned an Uplink difficulty of {difficulty}.\n"
+                      f"An UplinkRating of {RANKS[acceptance]} or above will be sufficient for automatic acceptance.\n\n")
+            details = (f"Break into the following well known financial institute:\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n\n\n" +
+                       REQUESTS[subtype] + f"NAME : {owner}\nACCNO: {account}\n\nSend a notice of completion to\ninternal@Fixture Company.net\n\nEND")
+            offers.append({"id": next_id, "account": account, "owner": owner,
+                "mode": "Balance" if subtype == 0 else "Loan", "difficulty": difficulty, "payment": payment,
+                "minimum": min(10, difficulty), "accept": acceptance, "date": created,
+                "maximum": int(F(payment) * F(1.1)), "description": DESCRIPTIONS[subtype],
+                "public": public, "details": details, "employer": "Fixture Company",
+                "target": address, "contact": "internal@Fixture Company.net",
+                "money": "The data is highly personal, and well protected", "target_info": "Nobody you would know."})
+            next_id += 1
+    offers.sort(key=lambda o: -o["date"])
+    return {"seed": seed, "next": next_id, "offers": offers}
+
+
+def fixtures(root, base):
+    model = json.loads((base / "manifest.json").read_text())
+    source = '''local function generate(date)
+      assert(host.financial_bank(2) and host.financial_count(2)==3)
+      assert(host.financial_number(2,1)==50 and host.financial_number(2,2)==3 and host.financial_number(2,3)==6)
+      assert(host.financial_owner(2,6)=="Saved owner é")
+      host.random(0,99)
+      local id=host.financial_offer(1,2,6,"Loan",7,777,0,0,date,
+        "org.hackerelite.base:world.company.name","org.example.financial-generation:description",
+        "org.example.financial-generation:public","org.example.financial-generation:details")
+      host.offer_text(id,"employer","company",host.company_name(1))
+      host.offer_integer(id,"details","account",6)
+      host.offer_contact(id,999,"org.example.financial-generation:money","org.hackerelite.base:missions.financial.target","")
+      return nil
+    end
+    return {initialize=generate,generate=generate,next_deadline=function(date,initial)return initial and date or date+300 end}
+    '''
+    changes = {
+        "custom": source, "module": "host.financial_bank(2)\n" + source,
+        "late": source.replace("return nil", 'error("financial-generation-private-marker")'),
+        "old-feature": source,
+        "mode": source.replace('1,2,6,"Loan"', '1,2,6,"TraceTransfer"'),
+        "number": source.replace('1,2,6,"Loan"', '1,2,2147483648,"Loan"'),
+        "absent": source.replace('1,2,6,"Loan"', '1,2,99,"Loan"'),
+        "other-bank": source.replace('1,2,6,"Loan"', '1,1,6,"Loan"'),
+        "index": source.replace('host.financial_number(2,1)', 'host.financial_number(2,0)'),
+        "read-only": source.replace('host.random(0,99)', 'host.transfer(1,2,3)'),
+        "budget": source.replace('host.random(0,99)', 'while true do end'),
+        "cadence-host": source.replace('return initial and date or date+300', 'host.financial_count(2);return date+300'),
+    }
+    for name, script in changes.items():
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = "org.example.financial-generation"
+        pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+        pack["requires"].extend(["messageformat-v1", "mission-generation-v7" if name == "old-feature" else "mission-generation-v8"])
+        declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
+        declaration["script"] = "scripts/generate.lua"
+        pack["behaviors"] = {"generate": declaration}
+        pack["replacements"] = {"org.hackerelite.base:missions.generate": "generate"}
+        write_json(folder / "manifest.json", pack)
+        (folder / "scripts/generate.lua").write_text(script)
+        write_json(folder / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
+            "description": "Lua financial job", "public": "Lua financial offer", "money": "Lua terms",
+            "details": {"format": "icu-mf1", "text": "Account {account,number,::precision-integer group-off}, contact {contact}.",
+                        "arguments": {"account": "integer", "contact": "string"}}}})
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])
+    with tempfile.TemporaryDirectory(prefix="hacker élite financial generation ") as directory:
+        root = Path(directory)
+        fixtures(root, base)
+        cases = [{"seed": seed, "rank": rank, "live": live} for seed in [1, 12345, 24680, 0xdeadbeef, 0xffffffff]
+                 for rank in [0, 1, 3, 7, 10] for live in [False, True]]
+        # This standalone draw stream distinguishes direct truncation from a binary32 payment store.
+        cases.extend({"seed": 2854037, "rank": 0, "live": live} for live in [False, True])
+        for flag in ["offline", "protected", "government", "closed", "player_only", "two_banks", "lower_owner", "no_accounts"]:
+            cases.extend({"seed": seed, "rank": 3, "live": False, flag: True} for seed in [1, 12345, 24680])
+        for phase in ["unknown", "empty"]:
+            cases.extend({"seed": seed, "rank": 3, "live": False, "phase": phase} for seed in [1, 12345, 24680])
+        write_json(root / "cases.json", cases)
+        result = subprocess.run([str(binary), str(data), str(base), str(root)], capture_output=True, text=True, timeout=150)
+        assert "financial-generation-private-marker" not in result.stdout + result.stderr
+        assert result.returncode == 0, result.stderr
+        vectors = [json.loads(line) for line in result.stdout.splitlines()]
+        assert len(vectors) == len(cases)
+        for case, vector in zip(cases, vectors):
+            wanted = expected(case, vector["date"])
+            assert vector["result"] == wanted, (case, vector["result"], wanted)
+        offers = [o for v in vectors for o in v["result"].get("offers", [])]
+        assert {o["mode"] for o in offers} == {"Balance", "Loan"}
+        assert {o["account"] for o in offers} == {50, 3, 6}
+        assert not any(o["owner"] == "Agent" for o in offers)
+        assert any(v["result"].get("error") for v in vectors)
+        precise = next(v for c, v in zip(cases, vectors) if c["seed"] == 2854037 and c["live"])
+        assert precise["result"]["offers"][0]["payment"] == 5400
+        print(f"{len(cases)} independent financial numeric/RNG/order vectors, default/custom terms, filters, no rerolls and rollback passed")

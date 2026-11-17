@@ -2215,6 +2215,41 @@
     "decypher.ui.progress.tooltip": "Shows the progress of the decypher",
     "decypher.ui.close.tooltip": "Close the Decypher (and stop)",
     "public-service.bank.userid.subtitle": "Log in",
-    "mail.incomplete.inaccurate": "Could you please verify your results.  We have reason to believe they are not accurate.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY."
+    "mail.incomplete.inaccurate": "Could you please verify your results.  We have reason to believe they are not accurate.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+    "missions.financial.description.balance": "Find financial details of one of our associates",
+    "missions.financial.description.loan": "Client interested in financial data on an enemy",
+    "missions.financial.public": {
+      "format": "icu-mf1",
+      "text": "Payment for this job is {payment,number,::precision-integer group-off} credits.\nThis job has been assigned an Uplink difficulty of {difficulty,number,::precision-integer group-off}.\nAn UplinkRating of {rank} or above will be sufficient for automatic acceptance.\n\n",
+      "arguments": {
+        "payment": "integer",
+        "difficulty": "integer",
+        "rank": "string"
+      }
+    },
+    "missions.financial.details.balance": {
+      "format": "icu-mf1",
+      "text": "Break into the following well known financial institute:\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n\n\nWe are interested in this man''s bank balance.\nOpen his account and send his balance to us.\nNAME : {person}\nACCNO: {account,number,::precision-integer group-off}\n\nSend a notice of completion to\n{contact}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "person": "string",
+        "account": "integer",
+        "contact": "string"
+      }
+    },
+    "missions.financial.details.loan": {
+      "format": "icu-mf1",
+      "text": "Break into the following well known financial institute:\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n\n\nWe are interested in this man''s financial situation.\nOpen his account and determine the size of his loan. Send this information to us.\nNAME : {person}\nACCNO: {account,number,::precision-integer group-off}\n\nSend a notice of completion to\n{contact}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "person": "string",
+        "account": "integer",
+        "contact": "string"
+      }
+    },
+    "missions.financial.money_reason": "The data is highly personal, and well protected",
+    "missions.financial.target": "Nobody you would know."
   }
 }

@@ -10,6 +10,7 @@ label_test_domain(debug
     debug-cli-contract)
 
 label_test_domain(missions
+    financial-mission-generation-contract
     financial-mission-contract
     academic-mission-generation-contract
     social-mission-generation-contract

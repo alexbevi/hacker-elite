@@ -38,7 +38,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 23 | File-copy missions | Partial | Preassigned claims/rewards work; general jobs and ALL targets absent. |
 | 24 | File-deletion missions | Open | Targets, completion and consequences. |
 | 25 | Database-change missions | Open | Academic, criminal and other record contracts. |
-| 26 | Financial missions | Partial | [Canonical banks, authenticated customer views, Lua-authored Balance/Loan objectives and deferred claims](docs/evidence/financial-missions.md) are implemented. Ordinary generation and paid UI acceptance remain open. TraceTransfer, type-7 changes and general transfers need their own mechanisms/recovery. |
+| 26 | Financial missions | Partial | [Canonical banks, authenticated customer views, Balance/Loan generation and deferred claims](docs/evidence/financial-missions.md) are implemented. Paid UI, recurring jobs and changed-rule saved journeys remain open. TraceTransfer, type-7 changes and general transfers need their own mechanisms/recovery. |
 | 27 | Trace/destruction missions | Open | Trace-user and remove-computer contracts. |
 | 28 | Story and news | Open | ARC/Arunmor, plot events and news progression. |
 | 29 | NPC/company simulation and mail | Partial | Bounded mail outcomes; agent/economy simulation and incoming attachments absent. |

@@ -3,6 +3,7 @@
 #include "game/mission_contact_facts.h"
 #include "game/session_random.h"
 #include "scripts/extended_math.h"
+#include "scripts/program.h"
 #include "debug/log.h"
 #include <algorithm>
 #include <array>
@@ -38,11 +39,11 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
     require(state.missionBoard.has_value(), "Mission generation requires a prepared board");
     const auto selected = content.behavior(missionGenerationTarget);
     const auto operation = selected.declaration.exports.find("initialize");
-    require(selected.requirements.contains("mission-generation-v7") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-generation-v8") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 3 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
                 operation->second.result == ScriptKind::Nil,
-            "Mission generation requires mission-generation-v7 and stateless commands");
+            "Mission generation requires mission-generation-v8 and stateless commands");
     auto candidate = state;
     auto &board = *candidate.missionBoard;
     const auto firstGeneratedId = board.nextMissionId;
@@ -70,6 +71,11 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
         const auto found = std::ranges::find(candidate.hosts, value.address, &SessionHost::address);
         require(found != candidate.hosts.end() && found->files.has_value(), "Target has no file bank");
         return *found->files;
+    };
+    const auto financialBank = [&](const ScriptValue &index) -> const FinancialBank & {
+        const auto *value = candidate.findFinancialBank(computer(index).address);
+        require(value, "Target has no canonical financial bank");
+        return *value;
     };
     const auto text = [](const ScriptValue &key) {
         return SessionText{std::string(missionGenerationTarget), string(key), {}};
@@ -171,6 +177,34 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
         {"player_name", {}, ScriptKind::String, [&](std::span<const ScriptValue>) -> ScriptValue {
             active(); return candidate.profile.registration.name;
         }},
+        {"financial_bank",
+         {ScriptKind::Integer},
+         ScriptKind::Boolean,
+         [&](std::span<const ScriptValue> a) -> ScriptValue {
+             return candidate.findFinancialBank(computer(a[0]).address) != nullptr;
+         }},
+        {"financial_count",
+         {ScriptKind::Integer},
+         ScriptKind::Integer,
+         [&](std::span<const ScriptValue> a) -> ScriptValue {
+             return std::int64_t(financialBank(a[0]).entries().size());
+         }},
+        {"financial_number",
+         {ScriptKind::Integer, ScriptKind::Integer},
+         ScriptKind::Integer,
+         [&](std::span<const ScriptValue> a) -> ScriptValue {
+             const auto &entries = financialBank(a[0]).entries();
+             const auto index = integer(a[1], 1, static_cast<std::int32_t>(entries.size()));
+             return std::int64_t(entries[index - 1].number);
+         }},
+        {"financial_owner",
+         {ScriptKind::Integer, ScriptKind::Integer},
+         ScriptKind::String,
+         [&](std::span<const ScriptValue> a) -> ScriptValue {
+             const auto value = candidate.financialAccount({computer(a[0]).address, integer(a[1])});
+             require(value.has_value(), "Unknown generation financial account");
+             return std::string(value->owner);
+         }},
         {"person_known", {ScriptKind::String}, ScriptKind::Boolean,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 active();
@@ -313,6 +347,46 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
                 ++board.nextMissionId;
                 return std::int64_t(id);
             }},
+        {"financial_offer",
+         {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String,
+          ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer,
+          ScriptKind::Integer, ScriptKind::String, ScriptKind::String, ScriptKind::String,
+          ScriptKind::String},
+         ScriptKind::Integer,
+         [&](std::span<const ScriptValue> a) -> ScriptValue {
+             const auto &employer = company(a[0]);
+             const auto &target = computer(a[1]);
+             const auto number = integer(a[2]);
+             const auto &mode = string(a[3]);
+             require(candidate.financialAccount({target.address, number}).has_value() &&
+                         (mode == "Balance" || mode == "Loan"),
+                     "Unknown account or unsupported financial mode");
+             require(board.offers.size() < 256 && board.nextMissionId <= UINT32_MAX,
+                     "Generated offer capacity or identity exhausted");
+             const auto date = std::get<std::int64_t>(a[8]);
+             require(date > 0 && date <= UINT32_MAX, "Generated offer date is out of range");
+             const auto id = static_cast<std::uint32_t>(board.nextMissionId);
+             auto details = text(a[12]);
+             details.arguments = {{"contact", employer.mailbox}};
+             SessionMission mission{id,
+                                    3,
+                                    static_cast<std::uint32_t>(integer(a[4], 0, 65535)),
+                                    integer(a[5]),
+                                    text(a[9]),
+                                    text(a[10]),
+                                    std::move(details),
+                                    employer.mailbox,
+                                    target.address,
+                                    {},
+                                    {},
+                                    {target.address}};
+             mission.financialQuery = SessionFinancialQuery{
+                 number, mode == "Balance" ? FinancialQueryMode::Balance : FinancialQueryMode::Loan};
+             board.offers.push_back({std::move(mission), static_cast<std::uint32_t>(date), text(a[11]),
+                                     integer(a[6], 0, 65535), integer(a[7], -1, 65535)});
+             ++board.nextMissionId;
+             return std::int64_t(id);
+         }},
         {"offer_contact", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String, ScriptKind::String},
             ScriptKind::Nil, [&](std::span<const ScriptValue> a) -> ScriptValue {
                 auto &mission = generatedOffer(a[0]).mission;
@@ -396,11 +470,11 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
         const auto found = exports.find(key);
         return found != exports.end() && found->second.arguments == args && found->second.result == result;
     };
-    require(selected.requirements.contains("mission-generation-v7") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-generation-v8") && !selected.declaration.stateSchema &&
             exports.size() == 3 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
             matches("generate", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil) &&
             matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer),
-            "Invalid mission-generation-v7 provider");
+            "Invalid mission-generation-v8 provider");
 }
 bool MissionGeneration::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();
@@ -409,7 +483,13 @@ bool MissionGeneration::checkActive() {
 SessionState MissionGeneration::generate(const SessionState &state, bool initial) {
     require(checkActive(), "Mission generation is inactive");
     try { return prepareOffers(*_content, state, initial, _cancellation); }
-    catch (...) { cancel(); throw; }
+    catch (const ScriptError &error) {
+        cancel();
+        throw ScriptError(error.reason, "Mission generation failed: " + _content->behavior(missionGenerationTarget).provider);
+    } catch (...) {
+        cancel();
+        throw std::runtime_error("Mission generation failed: " + _content->behavior(missionGenerationTarget).provider);
+    }
 }
 std::uint32_t MissionGeneration::nextDeadline(std::uint32_t date, bool initial) {
     require(checkActive(), "Mission generation is inactive");
@@ -420,7 +500,13 @@ std::uint32_t MissionGeneration::nextDeadline(std::uint32_t date, bool initial) 
         require(checkActive() && result > 0 && result <= UINT32_MAX && (initial ? result >= date : result > date),
                 "Invalid mission generation deadline");
         return static_cast<std::uint32_t>(result);
-    } catch (...) { cancel(); throw; }
+    } catch (const ScriptError &error) {
+        cancel();
+        throw ScriptError(error.reason, "Mission generation deadline failed: " + _content->behavior(missionGenerationTarget).provider);
+    } catch (...) {
+        cancel();
+        throw std::runtime_error("Mission generation deadline failed: " + _content->behavior(missionGenerationTarget).provider);
+    }
 }
 SessionState prepareInitialMissionOffers(const ContentSet &content, const SessionState &state,
                                         ScriptCancellation cancellation) {

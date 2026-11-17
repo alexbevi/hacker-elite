@@ -271,15 +271,63 @@ local function criminal(date, employer, initial)
     end
 end
 
+local function financial(date, employer, target, initial)
+    if not host.financial_bank(target) then return end
+    local difficulty = truncate(normal(5.0, 2.0))
+    local payment
+    if difficulty < 5 then
+        payment = truncate(normal(6000.0, 1800.0))
+        difficulty = 5
+    else
+        local mean = difficulty * 1200
+        payment = truncate(normal(mean, stored(mul(integer(mean), number(0.3)))))
+    end
+    local acceptance = math.min(10, difficulty + host.random(0, 1))
+    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
+    local count = host.financial_count(target)
+    if count == 0 then error("Financial mission bank has no accounts") end
+    local account = host.financial_number(target, host.random(1, count))
+    local person = host.financial_owner(target, account)
+    if person == host.player_name() then return end
+    local subtype = host.random(0, 2)
+    if subtype == 2 then return end
+    local mode = subtype == 0 and "Balance" or "Loan"
+    local variant = subtype == 0 and "balance" or "loan"
+    local prefix = "org.hackerelite.base:missions.financial."
+    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    if not initial then created = date end
+    local id = host.financial_offer(employer, target, account, mode, difficulty, payment,
+        math.min(10, difficulty), acceptance, created, "org.hackerelite.base:world.company.name",
+        prefix .. "description." .. variant, prefix .. "public", prefix .. "details." .. variant)
+    host.offer_contact(id, truncate(mul(integer(payment), number(1.1))),
+        prefix .. "money_reason", prefix .. "target", "")
+    host.offer_text(id, "employer", "company", host.company_name(employer))
+    host.offer_integer(id, "public-details", "payment", payment)
+    host.offer_integer(id, "public-details", "difficulty", difficulty)
+    host.offer_reference(id, "public-details", "rank",
+        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+    host.offer_text(id, "details", "location", host.computer_text(target, "name"))
+    host.offer_text(id, "details", "address", host.computer_text(target, "address"))
+    host.offer_text(id, "details", "person", person)
+    host.offer_integer(id, "details", "account", account)
+    for position = 1, host.offer_count() do
+        if host.offer_date(position) < created then host.offer_move(id, position); break end
+    end
+end
+
 local function attempts(date, rank, count, initial, connected)
     if rank < 0 or rank > 16 then error("Unsupported generation rank") end
-    local companies, targets, eligible = {}, {}, {}
+    local companies, targets, eligible, banks = {}, {}, {}, {}
     local any_company, any_target = false, false
     for i = 1, host.company_count() do
         companies[i] = not excluded[host.company_name(i)] and host.company_type(i) ~= 0
         any_company = any_company or companies[i]
     end
     for i = 1, host.computer_count() do
+        if (host.computer_integer(i, "type") & 8) ~= 0 and host.computer_flag(i, "targetable") and
+            host.computer_flag(i, "running") and host.computer_text(i, "company") ~= "Government" then
+            banks[#banks + 1] = i
+        end
         if host.computer_integer(i, "type") == 2 and host.computer_flag(i, "targetable") and
             host.computer_flag(i, "running") and host.computer_text(i, "company") ~= "Government" then
             targets[#targets + 1] = i
@@ -297,6 +345,8 @@ local function attempts(date, rank, count, initial, connected)
             local target
             repeat target = targets[host.random(1, #targets)] until eligible[target]
             single_file(kind, date, employer, target, initial, connected)
+        elseif kind == 3 and #banks > 0 then
+            financial(date, employer, banks[host.random(1, #banks)], initial)
         elseif kind == 4 then
             local family = host.random(0, 2)
             if family == 0 then academic(date, employer, initial)

@@ -231,6 +231,16 @@ arbitrary Unicode font coverage is a separate contract.
 
 ## Financial claims
 
+financial-mission-generation-contract compares default initial/live attempts with
+an independent rational arithmetic/RNG oracle. It covers direct payment truncation,
+preorder, player rejection, subtype/date draws, filters, native text, custom terms/
+cadence and malformed/late rollback. A boundary vector distinguishes 5400 credits
+from an incorrect 5500 after an extra binary32 store. Generated records round-trip
+without changes to financial accounts or other world facts. Build its target and
+run the same-named CTest. Pair with other generation owners for shared host/contract
+changes and financial-opening-contract/session-startup-contract when the initial
+offer stream changes. These checks do not close paid financial UI acceptance.
+
 financial-mission-contract owns the selected Balance/Loan query and its connection
 to deferred mail. Independent signed substring vectors cover zero, extremes,
 negative signs and non-token matches. The same driver checks Lua-authored objectives,

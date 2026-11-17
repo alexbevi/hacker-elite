@@ -4299,6 +4299,22 @@
       "catalogs": {
         "mail.incomplete.inaccurate": "Native failed Balance/Loan reason plus the existing MissionNotCompleted automated-response suffix."
       }
+    },
+    "financial-mission-generation": {
+      "evidence": "docs/evidence/financial-missions.md#selected-financial-mission-generation",
+      "native": {
+        "generation": "MissionGenerator::Generate_FindData_FinancialRecord 0x0813a8b0",
+        "bank_selection": "WorldGenerator::GetRandomComputer 0x0815a0d0",
+        "account_selection": "BankComputer::GetRandomAccount 0x08109090"
+      },
+      "mapping": "Selected missions.generate under mission-generation-v8 owns Balance/Loan selection, numeric terms and narrative. C++ exposes canonical read-only accounts and checked financial_offer publication. TraceTransfer is unsupported without rerolls; body 24 and three exports remain unchanged.",
+      "catalogs": {
+        "missions.financial.description.*": "Native Balance and Loan descriptions.",
+        "missions.financial.public": "Native payment/difficulty/automatic-acceptance brief.",
+        "missions.financial.details.*": "Native bank/owner/account request and completion-contact instructions.",
+        "missions.financial.money_reason": "Native financial mission Contact money answer.",
+        "missions.financial.target": "Native financial mission Contact target answer."
+      }
     }
   }
 }

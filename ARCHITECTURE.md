@@ -92,7 +92,9 @@ login authority. Pages retain the connection/principal scope; same-bank navigati
 preserves authentication and disconnect retires it. Type-3 objectives retain a
 bank/account/mode rather than an answer. SessionMail captures current account
 values at delivery for the selected read-only financial predicate, then stages
-the common reward/reply/removal candidate. Generation and transfer tracing follow separately.
+the common reward/reply/removal candidate. Selected mission generation reads the
+same canonical account preorder/owners and stages typed Balance/Loan offers without
+changing money or logs. Paid financial acceptance and transfer tracing follow separately.
 
 ## Scripts and content
 
