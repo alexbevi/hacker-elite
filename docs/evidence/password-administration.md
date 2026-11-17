@@ -1,0 +1,112 @@
+# Password administration
+
+Read-only recovery uses `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`,
+x86:LE:32:default/gcc, image base 0x08048000 and SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+The responding project contains that exact open program; metadata and the source
+executable hash match. Analysis is complete with 6710 functions and revision
+1792877132011:770c9b27:4, without unsaved changes. Manager doctor still reports
+its basename/path mismatch despite the exact-path MCP response. No analysis or
+native state was mutated. These are control-flow findings, not native execution.
+
+## InterNIC entry
+
+WorldGenerator::GenerateInterNIC at 0x0815cb20 creates welcome 0, public menu 1,
+search 2, PasswordScreen 3, administration menu 4 and computer Logs 5. Public
+Admin requires security 10 and leads to 3. PasswordScreen uses title InterNIC,
+subtitle Password authorisation required, GeneratePassword's secret, difficulty
+70 and next page 4. No admin RecordBank account is created. Menu 4 contains
+Access Logs/5 and Exit/1, both at security 10. Logs 5 returns to 4.
+
+NameGenerator::GeneratePassword at 0x0813fd80 chooses an index from the world's
+password DArray, retrying invalid slots, and returns that existing word. It does
+not use GenerateComplexPassword's additional selection/mutation draws. A future
+standalone initializer must preserve this distinction and document its missing-
+fact preparation order separately from native full-world generation.
+
+## Password screen mechanism
+
+PasswordScreen::PasswordScreen at 0x08111180 initializes next page -1, difficulty
+1 and an empty 64-byte password buffer. SetPassword at 0x08111050 accepts fewer
+than 64 bytes and terminates the copied buffer. SetDifficulty at 0x08110d20 copies
+a signed int without restricting its value. Save/Load at 0x08110e20/0x08110ec0
+persist next page, password and difficulty. This is independent of UserID's
+account records and login difficulty. Standalone persistence stores logical facts,
+not native object layout, menu cursors or UI callbacks.
+
+PasswordScreenInterface::Create at 0x080a9420 creates title 150,120,350,25,
+subtitle 150,140,350,20, passwordscreen.tif panel 168,185,220,110 and editable
+password field 206,251,145,14. Clicking the field targets a selected program;
+PasswordClick at 0x080a9bb0 passes the actual PasswordScreen and field identity.
+There is no UserID name field or Proceed/Back control. ReturnKeyPressed at
+0x080a92b0 returns zero. CodeButtonDraw at 0x080a9990 masks bytes with asterisks,
+uses PasswordBoxBackground/DefaultText and draws the border on press/highlight.
+
+Create shows a remembered access-code row when one exists. AccessCodeClick at
+0x080a9d30 extracts text between the first two apostrophes and schedules the
+existing caption change. Update at 0x080a98e0 checks connection and exact password
+caption equality on each update. A match plays login.wav and calls NextPage.
+NextPage at 0x080a9780 sets Admin/1, creates the password-accepted access log and
+runs the configured next page. It makes no UserID account lookup. Remove at
+0x080a93c0 retires the screen's title, panel, field and remembered-code controls.
+The raw password and entered caption must stay out of diagnostics.
+
+PasswordBreaker::SetTarget at 0x080d6810 distinguishes PasswordScreen object ID
+0x20 from UserID ID 0x25. PasswordScreen uses its raw difficulty and secret, with
+no account security modifier or fallback name. UserID retains its separate
+record lookup and security multiplier. Both share variance, character work and
+Monitor-triggered trace admission. Tick at 0x080d64e0 fills the original field
+on completion, remembers the password-only access-code protocol and retires the
+task. PasswordScreen Update subsequently authenticates; tool completion does
+not itself grant access. The existing UserID-only target contract cannot be
+reused by inventing an admin record or multiplying this difficulty by security 1.
+
+Computer::ChangeSecurityCodes at 0x0810ac40 rotates the relevant record-backed
+accounts for ordinary/record systems and re-enables systems. It does not change
+PasswordScreen's independent secret. Adding this secret must not add a second
+password-rotation rule.
+
+## Bank administration is a parent challenge
+
+WorldGenerator::GeneratePublicBankServer at 0x08157500 sends public
+Administration to HighSecurityScreen 6. Its three children are password 13,
+voice-print identification 14 and cypher 15; successful parent review leads to
+menu 16. Password 13 uses GenerateComplexPassword, difficulty 300 and returns to
+6. It is separate from the customer UserID 2 at difficulty 100. Menu 16 contains
+View All Accounts/17, View access logs/18 and Done/0 at security 10. Computer Logs
+18 returns to 16. A password-only shortcut to bank Logs would bypass the native
+voice/cypher requirements. Recover those child/parent outcomes before enabling
+bank administration; existing criminal two-child acceptance is insufficient.
+
+## Standalone ownership
+
+C++ owns validated challenge storage, scoped targeting/publication, input,
+caption timing, menu navigation and audio. Lua owns missing-secret generation,
+authentication outcomes, tool work and log-producing game decisions. English
+captions belong in catalogs. A captured password challenge is separate from
+RecordBank credentials, cypher setup and high-security completion levels. Unknown
+older state must remain unknown during decoding, without Lua, RNG or invented
+credentials. Known empty password and unknown challenge are distinct facts.
+
+Body 30 stores an optional password_challenge object on the canonical computer,
+with a UTF-8/NUL-free password of at most 63 bytes and full signed-32 difficulty.
+UTF-8 is the standalone save contract, not a recovered native encoding guarantee.
+Unknown values are omitted; explicit null also decodes as unknown. Known empty
+secrets remain captured. Bodies 1..29 leave this field unknown and reject the new
+key. Codec/storage operations neither generate it nor execute a provider.
+Complete-world equality includes both fields; no account or screen identity is
+inferred from their presence. See the [storage contract](../content/records.md#password-only-challenge-storage).
+
+The [tracing plan](../TRACING_PLAN.md) retains missing preparation, password-only
+authority/log publication, live targeting, administration navigation and combined
+save/reload acceptance. Storage alone enables none of these gameplay actions.
+
+[Record checks](../../tests/session_record.cpp) cover unknown/empty/UTF-8 values,
+signed difficulty boundaries, strict malformed fields, legacy conversion and
+complete-world comparison. [Slot checks](../../tests/session_storage.cpp) include
+failed publication/retry and fresh-process inspection with separate account,
+log, NPC and mission facts. Independent [record](../../tests/session_record.py)
+and [storage](../../tests/session_storage.py) CLI cases author body-29/30 input,
+check unchanged source bytes/timestamps, suppress secret output and preserve known
+values across saves under a changed erroring initializer. These checks establish
+storage behavior, not secret generation, native execution or gameplay/UI parity.

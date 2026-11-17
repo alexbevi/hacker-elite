@@ -45,7 +45,7 @@ struct ParentView final : HighSecurityPresentation {
     bool live = true;
     bool active() const noexcept override { return live; }
 };
-enum class TargetRole { Criminal, Academic, Ordinary };
+enum class TargetRole { Criminal, Academic, Ordinary, Uplink };
 struct Fixture {
     const ContentSet &content;
     fs::path home;
@@ -78,6 +78,11 @@ struct Fixture {
                 for (const auto &record : target.records.entries())
                     for (const auto key : {"College", "University", "Other"})
                         target.records.setField(record.id, key, record.field("Password") ? "-1" : "Registered");
+            }
+            if (role == TargetRole::Uplink) {
+                target.highSecurity.reset(); target.security = {0,0,0,{}};
+                state.initializedWorld.emplace();
+                state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkInternal, Test::companyInternal);
             }
             state.highSecurityHacks = 7;
             return state;
@@ -462,6 +467,44 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
         require(!auth.matchesWorld(state.companyWorld, {}, SessionCriminalDatabase{}), "Changed role retained authority");
         auto role = *state.criminal; role.host = "missing";
         rejects([&] { WorldAuthentication invalid(content, {}, &*state.companyWorld, nullptr, &role); });
+    }
+    {
+        Fixture uplink(content, root / "standalone", root, {}, {}, TargetRole::Uplink);
+        uplink.connect();
+        auto cells = std::make_shared<View>(); cells->remaining = 420;
+        rejects([&] { uplink.session.openCypherTarget(cells); });
+        auto member = uplink.session.prepareAuthentication("readonly", "read-private");
+        uplink.session.commitAuthentication(*member);
+        rejects([&] { uplink.session.openCypherTarget(cells); });
+        auto login = uplink.session.prepareAuthentication("admin", "admin-private");
+        uplink.session.commitAuthentication(*login);
+        auto target = uplink.session.openCypherTarget(cells);
+        require(!uplink.session.prepareCypherAuthentication(target), "An unlocked administration grid granted access");
+        cells->remaining = 1;
+        require(!uplink.session.prepareCypherAuthentication(target), "One unlocked administration cell granted access");
+        cells->remaining = 0;
+        auto stale = uplink.session.prepareCypherAuthentication(target);
+        cells->remaining = 1;
+        rejects([&] { uplink.session.commitAuthentication(*stale); }); cells->remaining = 0;
+        auto retired = uplink.session.prepareCypherAuthentication(target); target.close();
+        rejects([&] { uplink.session.commitAuthentication(*retired); });
+        target = uplink.session.openCypherTarget(cells);
+        auto reauthenticated = uplink.session.prepareCypherAuthentication(target);
+        auto same = uplink.session.prepareAuthentication("admin", "admin-private");
+        uplink.session.commitAuthentication(*same);
+        rejects([&] { uplink.session.commitAuthentication(*reauthenticated); });
+        const auto before = encodeSessionRecord(*uplink.session.state(), content);
+        const auto security = uplink.session.security()->progress;
+        target = uplink.session.openCypherTarget(cells);
+        auto accepted = uplink.session.prepareCypherAuthentication(target);
+        require(accepted && uplink.session.permitsRemote(*accepted, RemoteOperation::ReadLogs),
+                "Administration cypher did not prepare a full scoped Logs grant");
+        uplink.session.commitAuthentication(*accepted); target.close();
+        require(uplink.session.remotePrincipal() && *uplink.session.remotePrincipal() == RemotePrincipal{"Admin",1} &&
+                    uplink.session.permitsRemote(RemoteOperation::ReadLogs) &&
+                    encodeSessionRecord(*uplink.session.state(), content) == before &&
+                    uplink.session.security()->progress == security && uplink.session.state()->highSecurityHacks == 7,
+                "Standalone Proceed changed saved facts/trace/RNG/score or lost its full grant");
     }
     f.connect();
     {

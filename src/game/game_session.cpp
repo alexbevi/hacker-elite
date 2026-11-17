@@ -104,6 +104,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
         *state = prepareCriminalWorld(content, *state, *worldSource, cancellation);
         *state = prepareFinancialWorld(content, *state, *worldSource, origin == SessionOrigin::Created, cancellation);
     }
+    *state = prepareAdministrationCypher(content, *state, cancellation);
     *state = prepareNpcWorld(content, *state, cancellation);
     *state = prepareHighSecurityFacts(content, *state, cancellation);
     *state = prepareComputerLogs(content, *state, cancellation);

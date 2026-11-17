@@ -5,6 +5,10 @@
 
 namespace HackerElite {
 inline constexpr std::string_view bankTransferTarget = "org.hackerelite.base:bank.transfer";
+struct BankTransferRequest {
+    FinancialAccountReference source, destination;
+    std::int32_t amount = 0;
+};
 struct NpcBankTransfer {
     FinancialAccountReference source, destination;
     std::int32_t amount = 0;
@@ -19,4 +23,8 @@ struct BankTransferResult {
 // The returned candidate grants no live authority; its caller owns publication.
 BankTransferResult prepareNpcBankTransfer(const ContentSet &content, const SessionState &state,
                                          const NpcBankTransfer &request, ScriptCancellation cancellation = {});
+// The actor is the captured registered Player. Current-account endpoints and
+// their theft/legal consequences are unsupported. This grants no live authority.
+BankTransferResult preparePlayerBankTransfer(const ContentSet &content, const SessionState &state,
+                                            const BankTransferRequest &request, ScriptCancellation cancellation = {});
 } // namespace HackerElite

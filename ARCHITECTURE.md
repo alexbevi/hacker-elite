@@ -68,6 +68,12 @@ roles/history/levels remain unchanged. Purchased Decypher work and bounded
 controller acceptance are implemented; criminal search/edit operations follow
 separately.
 
+Password-only challenge facts have their own optional computer value, separate
+from account records and cypher/parent levels. Storage preserves known secrets and
+signed difficulty; older unknown facts stay unknown without executing a rule.
+These facts do not yet grant access or enable a tool/UI route. [The contract](docs/content/records.md#password-only-challenge-storage)
+keeps persistence separate from missing preparation and live authorization.
+
 Profiles and session records use bounded formats, checksums, identity/reference
 validation and generation-checked storage. Pure decode performs no Lua calls,
 RNG draws or writes. Selected opening preparation fills only missing facts;
@@ -90,15 +96,27 @@ rows format the existing immutable catalog recipes without another raw log bank;
 rows never become a second evidence owner. RemoteComputerPage owns the company
 administration submenu under existing selected permissions, with a captured grant
 epoch. Logs returns to that submenu; failed preflight retains the preceding page.
-Other administration entry and investigations remain separate work. [The view contract](docs/content/logs.md#remote-computer-logs)
+Uplink administration uses a standalone cypher proof under the existing host.admin
+permission. Its full grant is bound to the live grid and access epoch; Proceed
+preflights the submenu before publication and adds no Login effects or score.
+Missing canonical Uplink cypher difficulty is prepared by the selected initializer,
+independently of known initialized-world facts. InterNIC/bank administration and
+investigations remain separate work. [The view contract](docs/content/logs.md#remote-computer-logs)
 defines presentation and physical-slot targeting.
 
-Selected bank.transfer policy owns NPC amount/funds/refusal decisions.
+Selected bank.transfer policy owns amount/funds/refusal decisions.
 [The candidate mechanism](docs/content/financial-world.md#npc-bank-transfer-candidates)
-resolves canonical population actors and account references, wraps balances and
+resolves canonical NPC or captured Player actors and account references, wraps balances and
 prepares paired raw logs in one owned world candidate. Its caller supplies the
-publication guard. Current-account recipes retain their existing owner; raw
-current-account writes and registered-Player/legal transfers remain separate.
+publication guard. Player candidates support only NPC-owned endpoints and grant
+no live access authority. Current-account recipes retain their existing owner;
+raw current-account writes, theft/legal events and transfer controls remain separate.
+
+SessionMission owns typed account-change references and captured signed values.
+The [save contract](docs/content/record-missions.md#account-change-objective-storage) checks
+source/target identity and canonical hosts without replacing missing historical
+accounts. Decoding runs no rule. Automatic and Contact admission remain unsupported
+until settlement and the required investigation can publish with completion.
 
 LogDeleterRule evaluates selected admission, work and evidence changes in Lua.
 C++ validates one copied log bank, work values and session RNG candidate; ordered

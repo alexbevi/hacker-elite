@@ -70,8 +70,25 @@ and financial preparation explicitly empty to isolate ordinary computer access.
 Build ordinary-target-contract and run its same-named CTest. Changes to the
 shared RemoteComputerPage/Desktop navigation also select internal-services-contract,
 remote-logs-contract and log-deleter-ui-contract; text additions select
-base-catalog-contract. None establishes the separate Uplink, InterNIC or bank
-administration challenge, which remains unsupported.
+base-catalog-contract. InterNIC/bank administration challenges remain unsupported.
+
+uplink-administration-contract reuses Internal Services for admin/member entry,
+420-cell native gating, live installed Decypher, custom cypher authorization,
+cypher/menu/Logs preflight failure, grant-epoch retirement and authenticated
+Close/Escape/Main Menu returns without implicit saves. Build internal-services-contract
+and run the named CTest. Pair high-security-authority-contract for scoped full
+versus child proofs, initialized-computers-contract/initialized-authority-contract
+for missing-only metadata and opening, world-authentication-contract for thresholds,
+and ordinary-target-contract for shared company submenu navigation. Pack/catalog
+changes also select gameplay-pack-contract and base-catalog-contract. These are
+synthetic macOS checks, not native execution or physical-input parity.
+
+Password-only challenge storage selects session-record-contract and
+session-storage-contract, plus the named independent record/storage CLI cases.
+They cover unknown/empty/UTF-8 byte bounds, signed difficulty, strict fields,
+body-29 conversion, complete-world comparison, failed publication and fresh-process
+slot inspection/saves without secret output or implicit writes. These checks do
+not initialize secrets, authenticate a password page or enable a tool/UI route.
 
 log-trace-contract compares selected Lua lookup with an independent physical-slot
 oracle across strict date boundaries, skill gates, marker/modified restoration,
@@ -314,6 +331,16 @@ arbitrary Unicode font coverage is a separate contract.
 
 ## Financial claims
 
+bank-transfer-contract compares NPC and actual-Player candidates with independent
+signed arithmetic and explicit visible/original log values in complete records.
+It checks default/custom outcomes, wrapping, cross-bank/self transfers, canonical
+actor identity, name collisions, unknown/missing facts, errors, cancellation and
+both append failures. Player current-account endpoints reject before selected
+activation, including refused-looking requests. The candidate supplies no live
+authority. Build bank-transfer-contract and run its same-named CTest; pair with
+financial-mission-generation-contract when changing their shared NPC mechanism.
+These checks do not exercise transfer controls, Proxy authority or theft events.
+
 financial-mission-generation-contract compares default initial/live attempts with
 an independent rational arithmetic/RNG oracle. It covers direct payment truncation,
 preorder, player rejection, subtype/date draws, filters, native text, custom terms/
@@ -355,6 +382,19 @@ module/host/result errors, instruction limits and cancellation preserve inputs
 and safe failure categories. Build its target and run the same-named CTest;
 pair with gameplay-pack-contract for its feature/signature registration. This
 does not check saved type-7 objectives, mail rewards, transfers or paid UI.
+
+session-record-contract covers type-7 objectives across assignments, offers and
+NPC queues, signed/zero/alias values, body-28 preservation, strict malformed
+wire and world guards. session-storage-contract carries the same objectives
+through failed/stale writes, slot alternation and fresh-process inspection.
+For independent CLI input and changed-query inspection, select
+SessionRecord.test_account_change_objectives_and_body_28_boundary and
+SessionStorage.test_account_change_objectives_survive_reselected_inspection_and_saves
+through their Python drivers with the registered executable/data/base arguments.
+The storage case verifies full wire state and profile bytes/mtimes, including
+invalid higher-generation records that must not fall back. Pair with
+mission-board-contract and mission-contact-contract for the supported-operation
+gates; a stored objective cannot enable negotiation, upfront payment or grants.
 
 ## Financial account values
 

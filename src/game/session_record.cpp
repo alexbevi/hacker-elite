@@ -284,6 +284,13 @@ SessionMissionContact contactValue(const Json &value, unsigned version) {
     return {signed32(value.at("maximum_payment")), answer("money_reason"), answer("target_information"),
             answer("security_information")};
 }
+Json accountReferenceJson(const FinancialAccountReference &reference) {
+    return {{"bank", reference.bank}, {"number", reference.number}};
+}
+FinancialAccountReference accountReferenceValue(const Json &value) {
+    fields(value, {"bank", "number"});
+    return {string(value.at("bank")), signed32(value.at("number"))};
+}
 Json missionJson(const SessionMission &mission) {
     Json result{{"id", mission.id}, {"type", mission.type}, {"difficulty", mission.difficulty},
             {"payment", mission.payment}, {"payment_status", mission.paymentStatus}, {"employer", textJson(mission.employer)},
@@ -303,6 +310,12 @@ Json missionJson(const SessionMission &mission) {
             {"receiver", query.receiver ? Json(*query.receiver) : Json(nullptr)}};
     }
     if (mission.traceHacker) result["trace_hacker"] = *mission.traceHacker;
+    if (mission.accountChange) {
+        const auto &change = *mission.accountChange;
+        result["account_change"] = {{"source", accountReferenceJson(change.source)},
+            {"destination", accountReferenceJson(change.destination)}, {"amount", change.amount},
+            {"source_balance", change.sourceBalance}, {"destination_balance", change.destinationBalance}};
+    }
     if (!mission.codes.empty()) result["codes"] = codesJson(mission.codes);
     if (mission.npcPriority) result["npc_priority"] = true;
     return result;
@@ -310,7 +323,7 @@ Json missionJson(const SessionMission &mission) {
 SessionMission missionValue(const Json &item, unsigned version) {
     const auto kind = unsigned32(item.at("type"));
     require(kind == 1 || (kind == 2 && version >= 14) || (kind == 3 && version >= 24) ||
-            (kind == 4 && version >= 17) || (kind == 6 && version >= 27));
+            (kind == 4 && version >= 17) || (kind == 6 && version >= 27) || (kind == 7 && version >= 29));
     if (version >= 13)
         fields(item,
                {"id", "type", "difficulty", "payment", "employer", "contact", "description", "details",
@@ -318,6 +331,7 @@ SessionMission missionValue(const Json &item, unsigned version) {
                kind == 4   ? "record_change"
                : kind == 3 ? "financial_query"
                : kind == 6 ? "trace_hacker"
+               : kind == 7 ? "account_change"
                            : nullptr,
                version >= 27 && item.contains("codes") ? "codes" : nullptr,
                version >= 27 && item.contains("npc_priority") ? "npc_priority" : nullptr);
@@ -348,6 +362,14 @@ SessionMission missionValue(const Json &item, unsigned version) {
         result.financialQuery->validate();
     }
     if (kind == 6) result.traceHacker = string(item.at("trace_hacker"));
+    if (kind == 7) {
+        const auto &change = item.at("account_change");
+        fields(change, {"source", "destination", "amount", "source_balance", "destination_balance"});
+        result.accountChange = AccountChangeObjective{accountReferenceValue(change.at("source")),
+            accountReferenceValue(change.at("destination")), signed32(change.at("amount")),
+            signed32(change.at("source_balance")), signed32(change.at("destination_balance"))};
+        result.accountChange->validate();
+    }
     if (version >= 27 && item.contains("codes")) result.codes = codes(item.at("codes"), version);
     if (version >= 27 && item.contains("npc_priority")) result.npcPriority = boolean(item.at("npc_priority"));
     return result;
@@ -443,14 +465,18 @@ Json companyWorldJson(const SessionCompanyWorld &world) {
         auto systems = Json::array();
         for (const auto &system : computer.security.systems)
             systems.push_back({{"type", system.type}, {"level", system.level}, {"enabled", system.enabled}});
-        computers.push_back({{"address", computer.address}, {"name", computer.name}, {"company", computer.company},
+        Json value{{"address", computer.address}, {"name", computer.name}, {"company", computer.company},
             {"running", computer.running}, {"externally_open", computer.externallyOpen},
             {"login_difficulty", computer.loginDifficulty}, {"records", recordsJson(computer.records)},
             {"cypher_difficulty", computer.cypherDifficulty ? Json(*computer.cypherDifficulty) : Json(nullptr)},
             {"high_security", std::move(challenges)},
             {"logs", computer.logs ? accessLogBankJson(*computer.logs) : Json(nullptr)},
             {"security", {{"type", computer.security.type}, {"speed", computer.security.speed},
-                {"action", computer.security.action}, {"systems", std::move(systems)}}}});
+                {"action", computer.security.action}, {"systems", std::move(systems)}}}};
+        if (computer.passwordChallenge)
+            value["password_challenge"] = {{"password", computer.passwordChallenge->password},
+                                            {"difficulty", computer.passwordChallenge->difficulty}};
+        computers.push_back(std::move(value));
     }
     return {{"companies", std::move(companies)}, {"computers", std::move(computers)}};
 }
@@ -467,7 +493,8 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
         array(value.at("computers"), [version](const Json &item) {
             fields(item, {"address", "name", "company", "running", "externally_open", "login_difficulty", "security"},
                    version >= 15 ? "records" : "accounts", version >= 21 ? "cypher_difficulty" : nullptr,
-                   version >= 22 ? "high_security" : nullptr, version >= 25 ? "logs" : nullptr);
+                   version >= 22 ? "high_security" : nullptr, version >= 25 ? "logs" : nullptr,
+                   version >= 30 && item.contains("password_challenge") ? "password_challenge" : nullptr);
             const auto &security = item.at("security");
             fields(security, {"type", "speed", "action", "systems"});
             SessionComputer result{string(item.at("address")), string(item.at("name")), string(item.at("company")),
@@ -486,6 +513,11 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
                         signed32(account.at("security"))};
                 });
                 for (const auto &account : accounts) result.addAccount(account);
+            }
+            if (version >= 30 && item.contains("password_challenge") && !item.at("password_challenge").is_null()) {
+                const auto &challenge = item.at("password_challenge");
+                fields(challenge, {"password", "difficulty"});
+                result.passwordChallenge = SessionPasswordChallenge{string(challenge.at("password")), signed32(challenge.at("difficulty"))};
             }
             if (version >= 25 && !item.at("logs").is_null()) result.logs = accessLogBankValue(item.at("logs"));
             if (version >= 21 && !item.at("cypher_difficulty").is_null())
@@ -557,7 +589,7 @@ Json financialJson(const SessionFinancialWorld &world) {
     for (const auto &person : world.people) {
         auto accounts = Json::array();
         for (const auto &reference : person.accounts)
-            accounts.push_back({{"bank", reference.bank}, {"number", reference.number}});
+            accounts.push_back(accountReferenceJson(reference));
         people.push_back({{"person", person.person}, {"credit_rating", person.creditRating},
                           {"current_account", person.currentAccount ? Json(*person.currentAccount) : Json(nullptr)},
                           {"accounts", std::move(accounts)}});
@@ -587,8 +619,7 @@ SessionFinancialWorld financialValue(const Json &value) {
         return SessionPersonFinancial{unsigned32(person.at("person")), signed32(person.at("credit_rating")),
             person.at("current_account").is_null() ? std::nullopt : std::optional(unsigned32(person.at("current_account"))),
             array(person.at("accounts"), [](const Json &reference) {
-                fields(reference, {"bank", "number"});
-                return FinancialAccountReference{string(reference.at("bank")), signed32(reference.at("number"))};
+                return accountReferenceValue(reference);
             })};
     })};
 }
@@ -858,7 +889,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 28}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 30}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -879,7 +910,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 28))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 30))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

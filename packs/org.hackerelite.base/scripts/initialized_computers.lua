@@ -76,4 +76,4 @@ local function initialize(new_world)
     end
     return nil
 end
-return {initialize=initialize}
+return {initialize=initialize, administration_cypher=function() return 300 end}

@@ -32,7 +32,7 @@ def prepare(root, base):
     folder = root / 'named-bank'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].append('initialized-computers-v1')
+    manifest['requires'].append('initialized-computers-v2')
     declaration = copy.deepcopy(model['behaviors']['world.initialized-computers'])
     declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'rule': declaration}
@@ -56,7 +56,7 @@ def prepare(root, base):
     folder = root / 'changed-initializer'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].append('initialized-computers-v1')
+    manifest['requires'].append('initialized-computers-v2')
     declaration = copy.deepcopy(model['behaviors']['world.initialized-computers'])
     declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'rule': declaration}

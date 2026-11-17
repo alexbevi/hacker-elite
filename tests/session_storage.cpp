@@ -5,6 +5,7 @@
 #include "financial_world_fixture.h"
 #include "access_log_fixture.h"
 #include "npc_world_fixture.h"
+#include "account_change_fixture.h"
 #include <fstream>
 #include <iostream>
 #if defined(__unix__) || defined(__APPLE__)
@@ -57,11 +58,16 @@ void run(const ContentSet &content, const fs::path &root) {
     state.initializedWorld.emplace();
     Test::addFinancialWorld(state);
     Test::addNpcWorld(state);
+    Test::addAccountChangeObjectives(state);
     state.companyWorld->computers[0].logs = Test::accessLogBank(state.date);
     state.companyWorld->computers[1].logs.emplace();
+    state.companyWorld->computers[0].passwordChallenge = SessionPasswordChallenge{"first-gate-private-marker",70};
+    state.companyWorld->computers[1].passwordChallenge = SessionPasswordChallenge{"",-1};
     const auto computers = state.companyWorld;
     const auto financial = state.financial;
     const auto npc = state.npcWorld;
+    const auto missions = state.missions;
+    const auto board = state.missionBoard;
     const auto random = state.randomSeed, date = state.date;
 #if defined(__unix__) || defined(__APPLE__)
     {
@@ -71,7 +77,8 @@ void run(const ContentSet &content, const fs::path &root) {
     require(state.generation == 0 && state.randomSeed == random && state.date == date &&
         state.socialSecurity && !state.socialSecurity->host && state.initializedWorld &&
         state.initializedWorld->roles.at(InitializedComputerRole::PlayerBank) == state.account.bank
-        && state.financial == financial && state.npcWorld == npc && state.companyWorld == computers && !storage.load(profile, content),
+        && state.financial == financial && state.npcWorld == npc && state.missions == missions &&
+        state.missionBoard == board && state.companyWorld == computers && !storage.load(profile, content),
         "Failed first save changed or published the candidate");
 #endif
     auto first = storage.save(state, content);
@@ -80,6 +87,8 @@ void run(const ContentSet &content, const fs::path &root) {
     auto stale = state;
     state.account.balance = 4567; state.bootComplete = true; state.draft.body = "Pending Unicode draft 👩🏽‍💻";
     state.financial->people[0].creditRating = -13;
+    state.missions.front().accountChange->destinationBalance = INT32_MIN;
+    state.companyWorld->computers[0].passwordChallenge->password = "saved-gate-private-marker";
     state.npcWorld->people[0].status = -3;
     std::ranges::reverse(state.npcWorld->people[0].missions);
     state.companyWorld->computers[0].logs->append(
@@ -94,6 +103,7 @@ void run(const ContentSet &content, const fs::path &root) {
         && restored->state.bootComplete && restored->state.draft.body == state.draft.body &&
         restored->state.socialSecurity == state.socialSecurity && restored->state.initializedWorld == state.initializedWorld &&
         restored->state.financial == state.financial && restored->state.npcWorld == state.npcWorld &&
+        restored->state.missions == state.missions && restored->state.missionBoard == state.missionBoard &&
         restored->state.worldSchedule == state.worldSchedule && restored->state.companyWorld == state.companyWorld &&
         restored->state.financialAccount({state.account.bank, std::int32_t(state.account.number)})->balance == 4567,
         "Restart lost saved changes");
@@ -141,11 +151,18 @@ void inspectLogs(const ContentSet &content, const fs::path &root) {
                 state.findComputer(Test::companyInternal)->logs->entries().empty() &&
                 !state.findComputer(state.account.bank)->logs && encodeSessionRecord(state, content) == stored->record,
             "Fresh-process slot inspection lost computer logs or changed the saved world");
+    require(state.findComputer(Test::companyPublic)->passwordChallenge == SessionPasswordChallenge{"saved-gate-private-marker",70} &&
+                state.findComputer(Test::companyInternal)->passwordChallenge == SessionPasswordChallenge{"",-1} &&
+                !state.findComputer(state.account.bank)->passwordChallenge,
+            "Fresh-process inspection lost distinct password-only challenge facts");
     require(state.npcWorld && state.npcWorld->playerStatus == INT32_MIN && state.npcWorld->people.size() == 2 &&
                 state.npcWorld->people[0].status == -3 && state.npcWorld->people[1].status == INT32_MAX &&
                 state.npcWorld->people[0].missions.size() == 2 &&
                 state.npcWorld->people[0].missions[0].type == 6 &&
-                state.npcWorld->people[0].missions[1].type == 1 && state.worldSchedule &&
+                state.npcWorld->people[0].missions[1].type == 7 &&
+                state.npcWorld->people[0].missions[1].accountChange &&
+                state.missions.front().accountChange &&
+                state.missions.front().accountChange->destinationBalance == INT32_MIN && state.worldSchedule &&
                 std::ranges::count_if(state.worldSchedule->events, [&](const auto &event) {
                     return event.kind == WorldEventKind::NpcMissionAttempt &&
                            event.agent == state.population->people[0].name;

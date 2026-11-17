@@ -183,8 +183,19 @@ is available to replacement policies and does not affect the native default.
 references, a signed-32 amount and a canonical nonzero population PersonId as the
 actor. The registered Player has no identity in this NPC request. A matching human
 caption does not turn a population person into the Player. Invalid actors or worlds
-fail integrity validation. Registered-Player transfers and their theft/legal events
-remain separate mechanisms.
+fail integrity validation.
+
+preparePlayerBankTransfer accepts BankTransferRequest with the same references
+and signed amount, without a caller-supplied actor name or population ID. C++
+captures the registered Player identity from the validated input state and uses
+the same selected rule and paired-log mechanism. It rejects either registered
+current-account endpoint as unsupported before activating the rule, even for a
+nonpositive amount or missing counterparty. Native theft attempts may schedule
+an event before settlement refusal, so this boundary cannot classify such an
+attempt as an ordinary refused transfer. Replacements cannot bypass that gate.
+NPC-owned endpoints whose owner caption equals the Player remain NPC accounts.
+The candidate supplies no connected-bank, login or Proxy permission; those
+authorities and transfer controls remain separate integration work.
 
 C++ returns a BankTransferResult with an owned SessionState candidate only for
 transferred. Refused/unsupported outcomes have no candidate. The caller owns
@@ -209,7 +220,7 @@ Canonical writable targets and value bounds remain mandatory.
 
 The operation uses existing account/log values and adds no persistent field
 or VM state. Saved fingerprints remain diagnostic; current selection owns later
-transfers. TraceTransfer generation composes this operation; the player transfer UI
+transfers. TraceTransfer generation composes the NPC operation; the player transfer UI
 remains unavailable.
 [Native arithmetic and paired evidence](../evidence/financial-missions.md#settlement-arithmetic-and-original-evidence)
 and the [focused check](../../tests/bank_transfer.py) cover this boundary.

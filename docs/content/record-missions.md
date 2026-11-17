@@ -160,12 +160,53 @@ results, forbidden/load-phase hosts, invalid indices, exceptions, budgets and
 cancellation reject without fallback, preserving safe ScriptError categories.
 No query changes its input snapshots or publishes an effect.
 
-Base 0.188.0/runtime v182 registers this independent candidate contract. Body 28,
-SessionMission, board authoring/admission, deferred mail and generation remain
-unchanged: type 7 is still unsupported there. No catalog text is added before a
-controller consumes the result. Typed objective persistence, scoped settlement,
-the -10 moral delta and required money-transfer investigation must be integrated
-before live type-7 completion. This candidate is not paid gameplay acceptance.
+This candidate remains independent of the typed persistence contract below.
+Board authoring, admission, deferred mail and generation do not enable type 7.
+No catalog text is added before a controller consumes the result. Scoped
+settlement, the -10 moral delta and required money-transfer investigation must
+publish together before live completion. This query is not paid gameplay acceptance.
+
+### Account-change objective storage
+
+Record body 29 adds optional SessionMission.accountChange, using the same
+AccountChangeObjective as the selected query. It is required exactly for type 7
+on assignments, board offers and NPC queues. A mission retains empty data and
+display_file; target must equal its source bank. Both bank identities must be
+nonempty, NUL-free UTF-8, at most 23 bytes, and resolve known canonical hosts.
+No caption, credential or second money/log owner binds the objective.
+
+The required account_change object has exactly these fields:
+
+```text
+source: { bank: string, number: signed int32 }
+destination: { bank: string, number: signed int32 }
+amount: signed int32
+source_balance: signed int32
+destination_balance: signed int32
+```
+
+Nested references reuse the financial world's bank/number encoding. Booleans,
+floating-point numbers, out-of-range integers, missing/extra fields and foreign
+objective variants reject. Same-bank/same-account references, zero and negative
+values are preserved. Captured balances are not compared with today's balances
+or rewritten on decode. A missing financial domain/account remains unavailable
+to the query; persistence never fabricates one to satisfy a historical reference.
+
+Normal encoding adds account_change only for type 7. Bodies 1..28 preserve their
+existing families without Lua, RNG, initialization or writes, and reject the
+new tag/type. Explicit later saves emit the current body through normal generation-checked
+two-slot publication. All captured fields participate in complete-world guards;
+player/NPC/offer IDs retain their existing shared counter and uniqueness rules.
+
+This changes no Lua feature, export, host, provider state or runtime contract.
+No Lua authoring host is added here. C++ rejects automatic/Contact admission of
+stored type-7 offers as an unsupported operation, including upfront payments
+and grants; generic Contact negotiation cannot bypass the missing mechanisms.
+Deferred completion, settlement and investigations remain separate work.
+The record/storage checks cover signed objectives, aliasing, three owners,
+old-body preservation, malformed fields, failed/stale saves and fresh-process
+inspection under a replacement query that errors if activated. Inspection keeps
+profile bytes and modification times unchanged; later saves retain exact facts.
 
 ### Record-change objective storage
 

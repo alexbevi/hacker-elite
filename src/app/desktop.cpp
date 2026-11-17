@@ -540,6 +540,9 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                      destination() == "company-internal" && !_computer->isAdministration()) {
                 _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
                 _effect = Effect::Administration;
+            } else if (permitted && *_remoteOperation == RemoteOperation::AdministerHost &&
+                       destination() == "internal-services" && !_computer->isAdministration()) {
+                _effect = Effect::AdministrationCypher;
             } else if (permitted && *_remoteOperation == RemoteOperation::ReadLogs && _session->remoteComputerLogs())
                 _effect = Effect::Logs;
             else if (permitted && *_remoteOperation == RemoteOperation::ReadRecords && (destination() == "academic" || destination() == "social-security" || destination() == "criminal"))
@@ -547,10 +550,21 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             else stageMessage(std::string(prefix) + (permitted?"unavailable":"denied"));
         } else throw std::runtime_error("Invalid remote page request");
     } else if (source=="high-security") {
-        if (!_highSecurity || destination()!="criminal") throw std::logic_error("High-security navigation requires its current page");
+        if (!_highSecurity || (destination()!="criminal" && destination()!="internal-services"))
+            throw std::logic_error("Cypher navigation requires its current page");
         if (action=="password" && _highSecurity->kind()==HighSecurityPage::Kind::Parent) _effect=Effect::RemoteUserId;
         else if (action=="cypher" && _highSecurity->kind()==HighSecurityPage::Kind::Parent) _effect=Effect::Cypher;
-        else if (action=="proceed" && _highSecurity->kind()==HighSecurityPage::Kind::Cypher) {
+        else if (action=="proceed" && _highSecurity->kind()==HighSecurityPage::Kind::AdministrationCypher) {
+            auto authentication = _highSecurity->authenticateCypher();
+            if (authentication) {
+                RemoteMenuAccess access{authentication->principal(), {}, _session->remoteAccessEpoch() + 1};
+                for (const auto operation : remoteAdministrationOperations(RemoteComputerKind::Uplink))
+                    access.permitted.push_back(_session->permitsRemote(*authentication, operation));
+                _nextRemoteAccess = std::move(access);
+                _nextAuthentication.emplace(std::move(*authentication));
+                _effect = Effect::Administration;
+            }
+        } else if (action=="proceed" && _highSecurity->kind()==HighSecurityPage::Kind::Cypher) {
             auto authentication=_highSecurity->authenticateCypher();
             if (authentication) {
                 _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_highSecurity->presentation(),std::move(*authentication)));
@@ -566,7 +580,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                     access.permitted.push_back(_session->permitsRemote(*authentication,operation));
                 _nextRemoteAccess=std::move(access);_effect=Effect::Remote;
             }
-        } else if (action == "target" && _highSecurity->kind() == HighSecurityPage::Kind::Cypher) {
+        } else if (action == "target" && _highSecurity->kind() != HighSecurityPage::Kind::Parent) {
             const auto selected = _session->tasks()->selected();
             if (selected) {
                 if (_session->decypher(selected)) _session->targetDecypher(selected);
@@ -586,7 +600,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
              : source == "software-market" ? (!_market || destination() != "internal-services")
                                            : (!_files || (destination() != "test-machine" && destination() != "company-internal"))))
             throw std::runtime_error("Remote menu return requires its current connection");
-        if (source == "logs" && destination() == "company-internal") {
+        if (source == "logs" && (destination() == "company-internal" || destination() == "internal-services")) {
             _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
             _effect = Effect::Administration;
             return;
@@ -1152,11 +1166,11 @@ RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry) {
     const auto *principal = _session->remotePrincipal();
     const auto kind = remoteComputerKind(*_session->state(), _session->state()->route.back());
     if (!principal || !kind || (entry == RemoteComputerPage::Entry::Administration &&
-                               *kind != RemoteComputerKind::CompanyInternal))
+                               *kind != RemoteComputerKind::CompanyInternal && *kind != RemoteComputerKind::Uplink))
         throw std::logic_error("Remote menu requires its current authenticated computer");
     RemoteMenuAccess access{*principal, {}};
     const auto operations = entry == RemoteComputerPage::Entry::Administration
-        ? companyAdministrationOperations() : remoteComputerOperations(*kind);
+        ? remoteAdministrationOperations(*kind) : remoteComputerOperations(*kind);
     for (const auto operation : operations) access.permitted.push_back(_session->permitsRemote(operation));
     return access;
 }
@@ -1206,7 +1220,7 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
     _attachTaskViews=true; replacement.commit();
 }
 HighSecurityPage *Desktop::currentCypher() {
-    return live() && _highSecurity && _highSecurity->kind()==HighSecurityPage::Kind::Cypher &&
+    return live() && _highSecurity && _highSecurity->kind()!=HighSecurityPage::Kind::Parent &&
         _highSecurity->presentation()->active()?_highSecurity.get():nullptr;
 }
 void Desktop::installMarket(std::uint32_t now) {
@@ -1866,6 +1880,7 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::RemoteUserId) { installComputer(now); return; }
     if (_effect==Effect::HighParent) {installHighSecurity(now,HighSecurityPage::Kind::Parent);return;}
     if (_effect==Effect::Cypher) {installHighSecurity(now,HighSecurityPage::Kind::Cypher);return;}
+    if (_effect==Effect::AdministrationCypher) {installHighSecurity(now,HighSecurityPage::Kind::AdministrationCypher);return;}
     if (_effect==Effect::HighDenied) {
         auto status=_highSecurity->prepareStatus(_nextHighSecurity->state());
         _session->commitHighSecurity(*_nextHighSecurity);_highSecurity->publishStatus(std::move(status));return;

@@ -18,7 +18,9 @@
     "create_msgbox": "0x08052570",
     "create_yesnomsgbox": "0x08052280",
     "EclRegisterCaptionChange": "0x08178780",
-    "LoginInterface::UserNameClick": "0x080ea9a0"
+    "LoginInterface::UserNameClick": "0x080ea9a0",
+    "WorldGenerator::GenerateUplinkInternalServicesSystem": "0x0815f5e0",
+    "CypherScreenInterface::Create": "0x08096b40"
   },
   "messages": [
     {
@@ -400,6 +402,102 @@
           "instruction": "0x08052506",
           "function": "create_yesnomsgbox"
         }
+      ]
+    },
+    {
+      "id": "remote.internal.admin.subtitle",
+      "native_text": "Administrator services",
+      "address": "0x081caefb",
+      "uses": [
+        "WorldGenerator::GenerateUplinkInternalServicesSystem"
+      ]
+    },
+    {
+      "id": "remote.internal.admin.files.label",
+      "native_text": "Access fileserver",
+      "address": "0x081cae4b",
+      "uses": [
+        "WorldGenerator::GenerateUplinkInternalServicesSystem"
+      ]
+    },
+    {
+      "id": "remote.internal.admin.files.tooltip",
+      "native_text": "Upload or Download files",
+      "address": "0x081caf12",
+      "uses": [
+        "WorldGenerator::GenerateUplinkInternalServicesSystem"
+      ]
+    },
+    {
+      "id": "remote.internal.admin.security.label",
+      "native_text": "Access security",
+      "address": "0x081caf2b",
+      "uses": [
+        "WorldGenerator::GenerateUplinkInternalServicesSystem"
+      ]
+    },
+    {
+      "id": "remote.internal.admin.security.tooltip",
+      "native_text": "View settings for security systems",
+      "address": "0x081cda7c",
+      "uses": [
+        "WorldGenerator::GenerateUplinkInternalServicesSystem"
+      ]
+    },
+    {
+      "id": "remote.internal.admin.logs.label",
+      "native_text": "Access logs",
+      "address": "0x081ca8d6",
+      "uses": [
+        "WorldGenerator::GenerateUplinkInternalServicesSystem"
+      ]
+    },
+    {
+      "id": "remote.internal.admin.logs.tooltip",
+      "native_text": "View all activity logs for this computer",
+      "address": "0x081cdaa0",
+      "uses": [
+        "WorldGenerator::GenerateUplinkInternalServicesSystem"
+      ]
+    },
+    {
+      "id": "remote.internal.admin.exit.label",
+      "native_text": "Main Menu",
+      "address": "0x081a4b84",
+      "uses": [
+        "WorldGenerator::GenerateUplinkInternalServicesSystem"
+      ]
+    },
+    {
+      "id": "remote.internal.admin.exit.tooltip",
+      "native_text": "Return to the Main Menu",
+      "address": "0x081caf3b",
+      "uses": [
+        "WorldGenerator::GenerateUplinkInternalServicesSystem"
+      ]
+    },
+    {
+      "id": "remote.internal.cypher.subtitle",
+      "native_text": "Enter Elliptic-Curve encryption cypher",
+      "address": "0x081cbb84",
+      "uses": [
+        "WorldGenerator::GenerateUplinkInternalServicesSystem"
+      ]
+    },
+    {
+      "id": "remote.internal.proceed",
+      "native_text": "Proceed",
+      "address": "0x0819b2e6",
+      "uses": [
+        "CypherScreenInterface::Create"
+      ]
+    },
+    {
+      "id": "remote.internal.proceed.tooltip",
+      "native_text": "Click here when done",
+      "address": "0x0819b679",
+      "uses": [
+        "CypherScreenInterface::Create"
       ]
     }
   ],

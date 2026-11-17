@@ -26,8 +26,13 @@ names alone do not prove the rule.
 
 ## Remaining slices
 
-1. Complete Uplink's cypher-gated administration and the InterNIC/bank password
-   screens leading to computer Logs. Company administration and direct
+1. Complete InterNIC's password screen and the bank's three-child administration
+   gate leading to computer Logs. [Password recovery](evidence/password-administration.md)
+   establishes separate secrets and automatic acceptance. Body 30 stores optional
+   challenge facts; missing preparation and live authority/tool/UI routes remain.
+   Bank entry also requires voice identification and cypher parent review, without
+   a password-only shortcut. Uplink's
+   cypher-gated administration, company administration and direct
    test/academic/social/criminal Logs menus preserve physical rows and
    authenticated return. The live Log Deleter uses selected Proxy permission,
    Monitor admission and checked bank/work/RNG publication on computer and raw

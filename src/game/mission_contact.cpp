@@ -224,14 +224,16 @@ SessionContactChange GameSession::prepareMissionContact(std::uint32_t id, const 
     const auto found = std::ranges::find(offers,id,[](const auto &offer) { return offer.mission.id; });
     require(found != offers.end(), "Contact offer is no longer available");
     auto rule = std::make_unique<MissionContactRule>(content,std::move(cancellation));
-    auto eligibility = found->mission.data == "ALL" ? MissionContactOutcome::Unsupported :
+    const char *unsupported = found->mission.data == "ALL" ? "all-files" :
+                              found->mission.type == 7 ? "account-change" : nullptr;
+    auto eligibility = unsupported ? MissionContactOutcome::Unsupported :
                        rule->eligible(_state->uplinkRating,found->minimumRating,_state->playerCriminalHistory(),
                            found->mission.type,found->mission.traceHacker.value_or(""));
     const auto missingTerms = eligibility == MissionContactOutcome::Eligible && !found->mission.contactTerms;
     if (missingTerms)
         eligibility = MissionContactOutcome::Unsupported;
     HE_DEBUG(2, Debug::Component::Mission, "Contact opening evaluated candidate id=%u outcome=%s reason=%s",
-             id, name(eligibility), found->mission.data == "ALL" ? "all-files" :
+             id, name(eligibility), unsupported ? unsupported :
              missingTerms ? "missing-terms" : "selected-policy");
     auto opening = std::make_unique<MissionContactState>(MissionContactState{&content,_revision,_accessEpoch,id,
         found->mission.payment,found->mission.paymentStatus,eligibility,{},std::move(rule)});

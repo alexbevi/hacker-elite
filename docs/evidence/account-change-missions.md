@@ -30,6 +30,7 @@ separately. No annotations, binary changes or native execution occurred.
 | MissionGenerator::Generate_TraceUser_MoneyTransfer | `0x081363e0` | Creates a type-6 investigation with source-account access, the culprit and receiver identity; Player culprit gives NPC priority. |
 | Computer::GenerateAccessCode(int, char*, char*, unsigned int) | `0x08109b30` | Formats an existing numeric account/password as an access code; it creates no account or credential. |
 | Agent::AttemptMission_ChangeAccount | `0x081008b0` | Connects to the source, requests settlement as the Agent and calls the completion consequence without checking the transfer result. |
+| Agent::AttemptMission_TraceUser | `0x08100200` | Reads the culprit and first link, then scans that Computer's inherited log bank. There is no account-bank or receiver-field branch for MoneyTransfer jobs. |
 
 ## Generation and arithmetic
 
@@ -148,9 +149,14 @@ NPC priority when the completing person is the actual Player object.
 
 Do not route this through the computer-breach factory: its source is a bank
 account and its continuation includes the receiver identity. The selected
-investigation admission, account grant, saved type-6 objective and later attempt
-must preserve those facts. Detailed money-transfer attempt/terminal behavior
-still needs its own tracing slice before live type-7 completion is enabled.
+investigation admission, account grant and saved type-6 objective must preserve
+those facts. The NPC attempt remains the shared TraceUser path: `0x08100200`
+reads the culprit at mission+0x184 and first attached link, scans Computer's
+visible array at +0x11c and originals at +0x12c, and follows Computer log-bank
+sources. It does not read the factory's receiver field or a BankAccount log bank.
+Do not infer a new account-bank walk or subtype timer from the factory name.
+Shared computer-log attempt publication and terminal consequences still need
+their tracing integration before live type-7 completion is enabled.
 
 The separate [BankRobberyEvent gate](financial-missions.md#deferred-player-theft-gate)
 applies to actual Player transfers from an external account into a registered
@@ -181,10 +187,36 @@ results, runtime/instruction failures and cancellation reject safely. Complete
 input snapshots remain unchanged. These local macOS checks do not exercise saved
 type-7 objectives, live settlement, investigation publication or paid gameplay.
 
+## Typed objective persistence
+
+[SessionMission](../../src/game/session_state.h) owns the query's same typed
+AccountChangeObjective. Body 29 stores it on player assignments, board offers
+and NPC queues. The [codec](../../src/game/session_record.cpp) maps the native
+five completion values to signed fields and shared bank/number references;
+[the storage contract](../content/record-missions.md#account-change-objective-storage)
+defines the standalone format and integrity bounds. It is not a retail save import.
+
+References resolve canonical hosts and the mission's target agrees with its
+source bank. Current account existence/balances are not reconstructed during
+decode, and same-reference/zero/signed values are retained. Earlier bodies reject
+type 7 and preserve their existing facts without Lua, RNG or writes. All owners
+share typed mission validation, the global mission counter and world guards.
+
+The record contract covers exact round trips, original-query continuation,
+missing financial facts, malformed fields and body-28 preservation. Storage
+checks cover failed/stale writes, slot alternation, player/NPC/offer payloads and
+fresh processes. Independent CLI input preserves exact state under a replacement
+query that errors if activated, and inspection retains bytes/mtimes. Invalid
+higher-generation fields or future versions do not fall back to an older slot.
+C++ automatic and Contact admission explicitly remain unsupported for stored
+type-7 offers, without payment/grants or a live conversation. Generic negotiation
+cannot supply the absent settlement/investigation mechanisms. No new Lua
+authoring host, feature, VM contract, provider or catalog is added by storage.
+
 ## Standalone ownership and implementation order
 
-The completion-query mapping is implemented; the other operations below remain
-planned and do not enable live type-7 gameplay:
+The completion query, typed persistence and Player settlement candidates are
+implemented. Remaining integration does not yet enable live type-7 gameplay:
 
 - Lua owns type-7 generation, terms, account choices, captured balance policy,
   original-evidence matching, balance fallback, retry result, -10 moral delta,
@@ -200,9 +232,10 @@ planned and do not enable live type-7 gameplay:
   semantic mail retry IDs for no transfer and wrong amount. Narrative source,
   destination, owner and amount use named arguments; bank/account identities
   remain protocol values.
-- First implement the independently replaceable read-only evaluator and typed
-  objective candidates, then storage and scoped Player-actor NPC-to-NPC transfer
-  authority/mechanisms/UI. Integrate selected money-transfer investigations and
+- The read-only evaluator, typed persistence and scoped Player settlement
+  candidates are implemented. [Transfer-form recovery and candidate checks](financial-missions.md#player-settlement-and-transfer-controls)
+  retain the native editable source and actual Player identity. Next add live
+  transfer authority/UI. Integrate selected money-transfer investigations and
   live completion atomically before exposing ordinary type-7 admission/generation.
   Coordinate saved NPC queue/schema ownership with the tracing task.
 - Default arithmetic/order/evidence vectors must be independent of the shipped
@@ -214,7 +247,7 @@ planned and do not enable live type-7 gameplay:
   save/reload/UI continuation without inspection writes.
 
 This is native decompilation, disassembly, constant-data and current-source
-mapping evidence with the separately checked read-only query above. Saved
-objectives, mail, transfer controls and default generation still exclude type 7.
+mapping evidence with separately checked query, persistence and settlement candidates.
+Mail, admission, transfer controls and default generation still exclude type 7.
 It does not establish native execution,
 standalone gameplay, visual/audio parity or another platform's behavior.

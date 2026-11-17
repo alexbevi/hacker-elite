@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Selected NPC settlement and atomic canonical money/log publication."""
+"""Selected NPC/Player settlement and atomic canonical money/log candidates."""
 import copy
 import json
 from pathlib import Path

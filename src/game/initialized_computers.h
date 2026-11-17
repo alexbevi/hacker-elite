@@ -10,4 +10,6 @@ using InitializedComputerSource = std::function<std::vector<std::uint8_t>(std::s
 SessionState prepareInitializedComputers(const ContentSet &content, const SessionState &state,
                                         const InitializedComputerSource &source, bool newWorld,
                                         ScriptCancellation cancellation = {});
+SessionState prepareAdministrationCypher(const ContentSet &content, const SessionState &state,
+                                         ScriptCancellation cancellation = {});
 } // namespace HackerElite

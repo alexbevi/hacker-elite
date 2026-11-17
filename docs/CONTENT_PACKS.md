@@ -423,6 +423,9 @@ page directly.
 <a id="initialized-computer-role-storage"></a>
 [Initialized-computer role storage](content/records.md#initialized-computer-role-storage)
 
+<a id="password-only-challenge-storage"></a>
+[Password-only challenge storage](content/records.md#password-only-challenge-storage)
+
 <a id="selected-initialized-computer-candidates"></a>
 [Selected initialized-computer candidates](content/records.md#selected-initialized-computer-candidates)
 
@@ -464,6 +467,9 @@ page directly.
 
 <a id="account-change-mission-completion-candidates"></a>
 [Account-change mission completion candidates](content/record-missions.md#account-change-mission-completion-candidates)
+
+<a id="account-change-objective-storage"></a>
+[Account-change objective storage](content/record-missions.md#account-change-objective-storage)
 
 <a id="record-change-objective-storage"></a>
 [Record-change objective storage](content/record-missions.md#record-change-objective-storage)

@@ -56,8 +56,13 @@ Proxy permission, admits Monitor tracing and publishes version-specific work,
 bank/RNG edits and refreshed rows after checked preflight. It preserves retained
 originals, pauses hidden work and reports actual committed outcomes. Company
 administration now opens Logs and supports Close/Escape back to its submenu and
-Exit to the authenticated main menu. Uplink cypher/InterNIC/bank administration
-entry and live passive investigations remain in the plan. Selected passive
+Exit to the authenticated main menu. Uplink administration now uses its native
+cypher gate and submenu leading to Logs, with scoped Decypher targeting, selected
+authorization and checked navigation. InterNIC/bank administration entry and live
+passive investigations remain in the plan. Body 30 now preserves optional
+password-only challenge facts separately from account records; generation, live
+authority and Password Breaker targeting remain unimplemented. Bank administration
+also requires native voice/cypher parent review. Selected passive
 log-bank lookup and target attempts now prepare recovery, paired suspicion clearing,
 continuation and person-attribution candidates with ordered observations and
 explicit missing/unavailable/cycle/depth outcomes. They do not schedule an attempt
@@ -114,10 +119,13 @@ record/projection comparisons, recurring rule/catalog continuation and local
 retail-asset statement/receiver views pass without inspection writes.
 Type-7 account-change generation/completion is recovered separately, including
 either-side original evidence, captured-balance fallback and required bank-target
-investigations. A selected read-only query now implements the default predicate
-and custom replacements over captured account/log snapshots. Saved objectives,
-scoped Player-actor transfers and complete deferred consequences remain MS8f9
-implementation work; live type-7 jobs are unavailable.
+investigations. A selected read-only query implements the default predicate
+and custom replacements over captured account/log snapshots. Typed objectives
+now persist on player assignments, offers and NPC queues without rule activation.
+Automatic/Contact admission stays unsupported. Scoped Player settlement candidates
+now reuse selected bank.transfer for NPC-owned endpoints with exact Player log
+identity. Live transfer authority/controls and complete deferred consequences
+remain MS8f9 work; live type-7 jobs are unavailable.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 

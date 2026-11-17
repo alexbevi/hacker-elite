@@ -33,7 +33,7 @@ remain excluded.
 Role/cypher storage adds no rule or authentication grant. The legacy
 player_convictions carrier still round-trips independently; a present role's
 [canonical bank owns live history](records.md#canonical-player-criminal-history).
-[Selected world preparation](world.md#selected-criminal-world-preparation) supplies
+[Selected world preparation](#selected-criminal-world-preparation) supplies
 missing candidates. Normal opening activation, purchased cypher work,
 editing and criminal offers remain separate gates.
 [Native mapping and checks](../evidence/criminal-records.md#ms8e3a-role-and-cypher-storage).

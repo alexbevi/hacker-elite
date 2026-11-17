@@ -388,11 +388,14 @@ SessionMissionAdmission GameSession::prepareMissionAdmission(std::uint32_t id, c
         throw std::invalid_argument("Mission offer is no longer available");
     }
     auto after = *_state;
-    auto result = found->mission.data == "ALL"
+    // Persisted type-7 objectives do not supply settlement/investigation mechanisms.
+    const char *unsupported = found->mission.data == "ALL" ? "all-files" :
+                              found->mission.type == 7 ? "account-change" : nullptr;
+    auto result = unsupported
                       ? MissionAdmission{MissionAdmissionOutcome::Unsupported, {}, {}}
                       : _board->admit(_state->uplinkRating, *found);
-    if (found->mission.data == "ALL")
-        HE_DEBUG(2, Debug::Component::Mission, "Mission admission evaluated candidate id=%u outcome=unsupported reason=all-files", id);
+    if (unsupported)
+        HE_DEBUG(2, Debug::Component::Mission, "Mission admission evaluated candidate id=%u outcome=unsupported reason=%s", id, unsupported);
     if (result.outcome == MissionAdmissionOutcome::Accepted)
         assignMissionOffer(after,id,result.payment,std::move(result.paymentDescription));
     after.validate(content);

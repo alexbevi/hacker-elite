@@ -9,8 +9,9 @@ claims, including generated TraceTransfer objectives and atomic transfer effects
 Default/custom paid trace-job and recurring save/reload/UI acceptance use the
 [financial journey](#default-paid-financial-journey).
 Type-7 account-change generation, completion and required investigations are
-[recovered separately](account-change-missions.md); their standalone operations
-remain unavailable. Bank robbery investigations, account creation/closure UI,
+[recovered separately](account-change-missions.md); their read-only query and typed
+objective persistence are implemented, while live settlement/completion remain
+unavailable. Bank robbery investigations, account creation/closure UI,
 loan mutations and bank administration remain separate implementation work.
 
 Read-only MCP project, metadata, Program Information, analysis and function calls
@@ -538,6 +539,70 @@ failures. Capacity errors retain the input money, logs and RNG, including a self
 transfer with room for only one pair. These are synthetic macOS candidates;
 live generation, transfer UI, player-theft events and paid TraceTransfer acceptance
 remain separate. [Public contract](../content/financial-world.md#npc-bank-transfer-candidates).
+
+### Player settlement and transfer controls
+
+Fresh read-only calls to the same Linux program, hash and revision above recover
+the customer transfer form and actual-Player settlement call. No native execution
+or annotations were performed.
+
+| Qualified function | Address | Observed contract |
+| --- | --- | --- |
+| WorldGenerator::GeneratePublicBankServer | `0x08157500` | Management's Transfer option opens dialog 7 at threshold 10. Creates source/target/amount fields, Transfer script 10, Cancel to page 3 and result pages 8/9. |
+| DialogScreenInterface::Create | `0x08097a80` | Widget 9 reads the current remote Name's record field, registers a text-only source control and also makes it editable. Widget 3 registers editable target/amount fields. Widget 8 dispatches ScriptButtonClick. |
+| DialogScreenInterface::ScriptButtonClick | `0x08098820` | Runs the encoded script ID, then a next-page value only when not -1. Transfer uses script 10 and -1, so the script owns result navigation. |
+| DialogScreen::DialogScreen | `0x0810e0b0` | Initializes Return/Escape target names to null. The bank's transfer construction sets neither. |
+| DialogScreenInterface::ReturnKeyPressed / EscapeKeyPressed | `0x080985d0` / `0x08098380` | Dispatches only a configured widget name. The transfer form has no configured keyboard default. |
+| ScriptLibrary::Script10 | `0x080623c0` | Reads source/target/amount captions, truncates protocol bytes, parses a signed amount, applies the Player-account/Proxy gate and calls TransferMoney as the actual Player. |
+| BankAccount::GetAccount | `0x08108230` | Resolves the exact bank IP, requires a BankComputer and looks up the account's exact string tree key. Account strings are not parsed as integers. |
+| Player::IsPlayerAccount | `0x08165d70` | Compares the complete bank/account reference against the Player's saved account list. Human owner text is irrelevant. |
+| BankAccount::TransferMoney | `0x08108360` | Schedules the separate theft gate before ordinary refusal, then performs signed wrapping debit/credit and paired actor logs. |
+
+The form has four label/value rows. Labels start at x=100 and values at x=250,
+with y=150/200/230/280 and heights 15. Values are 200 pixels wide. The source
+value initializes from Account Number in the connected bank's current login
+record; it remains registered as editable. The script reads that control's
+current caption and performs no equality check against the login Name. Therefore
+a controller must not silently replace the submitted source with the login's
+account. Source bank identity always comes from the connected Computer.
+The three other fields start with Fill this in. Transfer and Cancel are at
+x=250/350, y=330, width 80, height 15.
+
+Script10 truncates target IP to 23 bytes and both account strings and amount to
+15 bytes. It uses sscanf with %d for the amount, so an in-range signed decimal
+prefix may have leading whitespace/sign/zeros and trailing text. Disassembly at
+`0x08062494..0x080624b0` shows no conversion-result check and no initialization
+of the destination local. Failed or overflowing conversion does not establish a
+stable native amount. Standalone input handling must reject those cases rather
+than invent a value. The exact target-account or amount placeholder returns
+without settlement. Target IP is not included in that placeholder guard. Exact
+account tree lookup means 03, +3 or whitespace must not silently become account 3.
+
+For a source outside the Player account list, a running Proxy shows Error /
+Denied access by Proxy server and retains the form without calling settlement.
+A listed source bypasses this check. Successful settlement opens page 8 with
+Transfer completed and The transfer was completed successfully. Refusal opens
+page 9 with Transfer failed and The transfer was not completed successfully. /
+Please contact the bank administrator. Both result pages have OK to page 3.
+Cancel returns directly to page 3. These UI flows and catalog lookups belong in
+C++; semantic access and Proxy permission belong in selected rules.
+
+The implemented preparePlayerBankTransfer candidate now captures the registered
+Player actor without accepting an arbitrary caller-supplied name or PersonId.
+NPC-owned endpoints reuse the existing selected bank.transfer policy and shared
+C++ wrapping/log mechanism. Current-account endpoints reject as Unsupported
+before activating a rule, including invalid-amount or missing-counterparty
+attempts. This is a supported-mechanism boundary, not a native refusal policy;
+the theft event below must exist before that broader path can run.
+
+Independent default/custom candidate checks compare full records with the
+signed arithmetic and explicit log oracle for Player and NPC actors. They cover
+cross-bank/self transfers, signed limits, owner-name collisions, unknown/missing
+facts, custom amounts/overdrafts, cancellation, provider errors and first/second
+append failures. Queued events, clock and RNG remain unchanged. The NPC generation
+caller has a separate regression. No new Lua signature/host/runtime or save field
+is needed for this actor extension. Live permissions, form parsing, controls,
+publication and paid type-7 gameplay remain implementation work.
 
 ### Deferred player-theft gate
 

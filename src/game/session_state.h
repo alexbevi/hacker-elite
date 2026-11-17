@@ -57,6 +57,11 @@ struct SessionSecurityChallenge {
     std::int32_t security;
     bool operator==(const SessionSecurityChallenge &) const = default;
 };
+struct SessionPasswordChallenge {
+    std::string password;
+    std::int32_t difficulty = 0;
+    bool operator==(const SessionPasswordChallenge &) const = default;
+};
 struct SessionComputer {
     std::string address, name, company;
     SecurityComputer security{0, 0, 0, {}};
@@ -69,6 +74,8 @@ struct SessionComputer {
     std::optional<std::vector<SessionSecurityChallenge>> highSecurity{};
     // Unknown in older saves; an engaged empty bank is captured empty evidence.
     std::optional<AccessLogBank> logs{};
+    // Separate PasswordScreen secret; missing is uncaptured, including older saves.
+    std::optional<SessionPasswordChallenge> passwordChallenge{};
     void validateHighSecurity() const;
     // A typed observation of Password-bearing records, never a second owner.
     std::vector<SessionComputerAccount> accounts() const;
@@ -209,6 +216,12 @@ struct SessionFinancialQuery {
     void validate() const;
     bool operator==(const SessionFinancialQuery &) const = default;
 };
+struct AccountChangeObjective {
+    FinancialAccountReference source, destination;
+    std::int32_t amount = 0, sourceBalance = 0, destinationBalance = 0;
+    void validate() const;
+    bool operator==(const AccountChangeObjective &) const = default;
+};
 struct SessionMission {
     std::uint32_t id = 0, type = 0, difficulty = 0;
     std::int32_t payment = 0;
@@ -223,6 +236,7 @@ struct SessionMission {
     std::optional<std::string> traceHacker{};
     std::vector<SessionCode> codes{};
     bool npcPriority = false;
+    std::optional<AccountChangeObjective> accountChange{};
     bool operator==(const SessionMission &) const = default;
 };
 struct SessionMissionOffer {

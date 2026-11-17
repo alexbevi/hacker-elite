@@ -68,6 +68,15 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     auto facts = Test::companyFacts();
     require(policy.connection("128.185.0.4", "127.0.0.1") == ConnectionOutcome::Allowed,
             "Initialized host adapter lost connection access");
+    {
+        SessionInitializedWorld roles;
+        roles.roles.emplace(InitializedComputerRole::UplinkInternal, Test::companyInternal);
+        WorldAuthentication uplink(content, {}, &facts, &roles);
+        for (const auto operation : {RemoteOperation::ListFiles, RemoteOperation::ReadLogs, RemoteOperation::AdministerHost})
+            require(uplink.permits(Test::companyInternal, {"Admin",1}, operation) &&
+                        !uplink.permits(Test::companyInternal, {"Member",5}, operation),
+                    "Uplink administration thresholds differ from native security 1");
+    }
     auto privateFacts = facts;
     privateFacts.computers[1].externallyOpen = false;
     WorldAuthentication privatePolicy(content, {}, &privateFacts);
@@ -235,7 +244,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         require(policy.permits("128.185.0.4", *administrator, operation) &&
                     policy.permits("128.185.0.4", {"admin",10}, operation) &&
                     !policy.permits("128.185.0.4", {"admin",11}, operation) &&
-                    !policy.permits("128.185.0.8", *administrator, operation),
+                    policy.permits("128.185.0.8", *administrator, operation) == (operation != RemoteOperation::OpenConsole),
                 "Test-machine operations lost native thresholds or leaked across hosts");
     }
     require(!policy.permits("128.185.0.4", *administrator, RemoteOperation::ReadNews),

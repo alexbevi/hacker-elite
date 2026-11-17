@@ -136,6 +136,22 @@ error. TaskManager consumes an allowed selected tool even when that tool ignores
 the log target. The live deletion contract follows below.
 [Native evidence and presentation adaptations](../evidence/access-log-tracing.md#computer-logs-presentation).
 
+Uplink's Admin row opens a standalone cypher page under selected host.admin
+permission. C++ owns page 13, its 420-cell grid, Proceed and menu 2. The same
+world.authentication cypher export supplies the principal from the unlocked count;
+base grants Admin/1 only at zero. Unlike a configured high-security child, this
+proof prepares full access. C++ binds it to the live grid, unchanged count,
+canonical role/metadata, connection and access epoch. Proceed preflights the
+administration menu before committing once. It adds no Login log/trace request,
+parent review or high-security score. The native rows lead to files 14, security
+9, Logs 10 and Main Menu 1 in that order. Default files.list/logs.read thresholds
+are 1. Files/security destinations remain explicitly unavailable. Logs Close and
+Escape return to menu 2; Main Menu returns to 1 and a later Admin visit creates a
+fresh grid. Disconnect/restore retire grid and access. All new captions live under
+remote.internal.admin, remote.internal.cypher and remote.internal.proceed.
+[Native mapping](../evidence/access-log-tracing.md#uplink-administration) and
+[Desktop checks](../../tests/uplink_administration.py).
+
 ### Log Deleter rule
 
 Runtime org.hackerelite.lua-5.5.1.v174 and base 0.180.0 provide log-deleter-v1 and

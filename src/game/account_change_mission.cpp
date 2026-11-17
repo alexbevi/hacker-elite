@@ -18,9 +18,7 @@ AccountChangeMissionOutcome evaluateAccountChangeMission(
     const ContentSet &content, const AccountChangeObjective &objective,
     const std::optional<AccountChangeMissionValues> &source,
     const std::optional<AccountChangeMissionValues> &destination, ScriptCancellation cancellation) {
-    for (const auto *bank : {&objective.source.bank, &objective.destination.bank}) {
-        require(!bank->empty()); text(*bank, 23);
-    }
+    objective.validate();
     for (const auto *facts : {&source, &destination}) if (*facts) (*facts)->logs.validate();
     if (objective.source == objective.destination) require(source == destination);
     const auto selected = content.behavior(accountChangeMissionTarget);

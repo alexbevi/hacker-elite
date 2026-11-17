@@ -272,7 +272,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..27 and normal saves emit body 28. Bodies 9/10 require
+conversion accepts bodies 1..29 and normal saves emit body 30. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](missions.md#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -317,6 +317,11 @@ Recent-hack values retain signed int32 wrapping, including negative results.
 Body 28 adds optional [NPC status, queues, grants and named attempt events](npc.md#npc-status-queues-and-attempt-storage).
 Older records leave these facts unknown. Decoding never initializes status or
 assigns a pending mission.
+Body 29 adds [typed account-change objectives](record-missions.md#account-change-objective-storage)
+for type-7 player assignments, offers and NPC queues. Earlier bodies reject type 7;
+their existing mission families decode without inventing an objective.
+Body 30 adds [captured password-only challenges](records.md#password-only-challenge-storage).
+Earlier bodies retain unknown challenge facts without generating a secret.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](banking.md#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any

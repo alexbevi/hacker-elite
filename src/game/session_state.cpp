@@ -47,6 +47,10 @@ void SessionFinancialQuery::validate() const {
     else
         require(!receiver);
 }
+void AccountChangeObjective::validate() const {
+    for (const auto *reference : {&source, &destination})
+        require(!reference->bank.empty() && text(reference->bank, 23));
+}
 std::string_view initializedComputerRoleName(InitializedComputerRole role) {
     switch (role) {
     case InitializedComputerRole::Gateway: return "gateway";
@@ -249,6 +253,7 @@ void SessionState::validate(const ContentSet &content) const {
                     names.emplace(computer.name).second && companies.contains(computer.company) &&
                     computer.security.type >= 0 && computer.security.action >= 0 && computer.security.action <= 31 &&
                     computer.security.systems.size() <= WorldSecurity::maxSystems && computer.loginDifficulty >= 0);
+            require(!computer.passwordChallenge || text(computer.passwordChallenge->password, 63));
             computer.validateHighSecurity();
             if (computer.logs) computer.logs->validate();
             for (const auto &system : computer.security.systems)
@@ -314,7 +319,7 @@ void SessionState::validate(const ContentSet &content) const {
     ids.clear();
     const auto missionFields = [&](const SessionMission &mission) {
         require(mission.id &&
-                (mission.type == 1 || mission.type == 2 || mission.type == 3 || mission.type == 4 || mission.type == 6) &&
+                (mission.type == 1 || mission.type == 2 || mission.type == 3 || mission.type == 4 || mission.type == 6 || mission.type == 7) &&
                 mission.difficulty <= 65535 && ids.emplace(mission.id).second && findHost(mission.target) &&
                 text(mission.data, 63) && text(mission.displayFile, 127) && text(mission.contact, 127));
         const auto argumentMatches = [&](std::string_view key, std::string_view expected) {
@@ -326,6 +331,7 @@ void SessionState::validate(const ContentSet &content) const {
         require(mission.type == 4 || !mission.recordChange);
         require(mission.type == 3 || !mission.financialQuery);
         require(mission.type == 6 || !mission.traceHacker);
+        require(mission.type == 7 || !mission.accountChange);
         if (mission.type == 4) {
             require(mission.recordChange && mission.data.empty() && mission.displayFile.empty() && text(mission.target, 63));
             const auto &change = *mission.recordChange;
@@ -341,6 +347,11 @@ void SessionState::validate(const ContentSet &content) const {
                         [&](const auto &person) { return person.name == *mission.traceHacker; }))) &&
                     findComputer(mission.target) && mission.data.empty() && mission.displayFile.empty() &&
                     !mission.links.empty() && mission.links.front() == mission.target);
+        } else if (mission.type == 7) {
+            require(mission.accountChange && mission.data.empty() && mission.displayFile.empty());
+            mission.accountChange->validate();
+            require(mission.target == mission.accountChange->source.bank &&
+                    findHost(mission.accountChange->destination.bank));
         } else {
             require(!mission.recordChange && argumentMatches("target_file", mission.displayFile));
         }

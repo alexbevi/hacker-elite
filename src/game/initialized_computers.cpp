@@ -17,6 +17,17 @@ std::int32_t integer(const ScriptValue &value, std::int32_t low = INT32_MIN, std
     require(number >= low && number <= high, "Initialized-computer argument out of range");
     return static_cast<std::int32_t>(number);
 }
+auto selectedInitializer(const ContentSet &content) {
+    auto selected = content.behavior(initializedComputersTarget);
+    const auto &exports = selected.declaration.exports;
+    const auto initialize = exports.find("initialize"), cypher = exports.find("administration_cypher");
+    require(selected.requirements.contains("initialized-computers-v2") && !selected.declaration.stateSchema &&
+                exports.size() == 2 && initialize != exports.end() && cypher != exports.end() &&
+                initialize->second.arguments == std::vector{ScriptKind::Boolean} && initialize->second.result == ScriptKind::Nil &&
+                cypher->second.arguments.empty() && cypher->second.result == ScriptKind::Integer,
+            "Initialized computers require the stateless initialized-computers-v2 exports");
+    return selected;
+}
 }
 SessionState prepareInitializedComputers(const ContentSet &content, const SessionState &state,
                                         const InitializedComputerSource &source, bool newWorld,
@@ -26,12 +37,7 @@ SessionState prepareInitializedComputers(const ContentSet &content, const Sessio
     };
     stopped(); state.validate(content);
     if (state.initializedWorld) return state;
-    const auto selected = content.behavior(initializedComputersTarget);
-    const auto operation = selected.declaration.exports.find("initialize");
-    require(selected.requirements.contains("initialized-computers-v1") && !selected.declaration.stateSchema &&
-                selected.declaration.exports.size() == 1 && operation != selected.declaration.exports.end() &&
-                operation->second.arguments == std::vector{ScriptKind::Boolean} && operation->second.result == ScriptKind::Nil,
-            "Initialized computers require initialized-computers-v1 and stateless initialize(boolean) -> nil");
+    const auto selected = selectedInitializer(content);
     auto candidate = state;
     candidate.initializedWorld.emplace();
     SessionRandom random(state.randomSeed);
@@ -155,5 +161,27 @@ SessionState prepareInitializedComputers(const ContentSet &content, const Sessio
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Initialized-computer preparation failed: " + selected.provider);
     } catch (...) { throw std::runtime_error("Initialized-computer preparation failed: " + selected.provider); }
+}
+SessionState prepareAdministrationCypher(const ContentSet &content, const SessionState &state,
+                                         ScriptCancellation cancellation) {
+    if (cancellation && cancellation->load()) throw std::runtime_error("Administration cypher preparation cancelled");
+    if (!state.initializedWorld) return state;
+    const auto role = state.initializedWorld->roles.find(InitializedComputerRole::UplinkInternal);
+    if (role == state.initializedWorld->roles.end()) return state;
+    const auto *computer = state.findComputer(role->second);
+    require(computer, "Administration cypher requires its canonical computer");
+    if (computer->cypherDifficulty) return state;
+    const auto selected = selectedInitializer(content);
+    try {
+        auto instance = content.activate(initializedComputersTarget, {}, cancellation);
+        const auto difficulty = integer(instance->invoke("administration_cypher", {}, cancellation), 0);
+        if (cancellation && cancellation->load()) throw std::runtime_error("Administration cypher preparation cancelled");
+        auto result = state;
+        std::ranges::find(result.companyWorld->computers, role->second, &SessionComputer::address)->cypherDifficulty = difficulty;
+        result.validate(content);
+        return result;
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Administration cypher preparation failed: " + selected.provider);
+    } catch (...) { throw std::runtime_error("Administration cypher preparation failed: " + selected.provider); }
 }
 } // namespace HackerElite

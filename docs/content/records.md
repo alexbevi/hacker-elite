@@ -97,15 +97,44 @@ Selected initialization prepares these candidates through the API below.
 Opening activation and authority/reset/UI-role publication are subsequent work.
 Persistence alone does not enable initialized Proxy targets. [Native mapping and checks](../evidence/initialized-computers.md#ms8d3b2b1-role-storage).
 
+### Password-only challenge storage
+
+SessionComputer.passwordChallenge optionally owns a SessionPasswordChallenge,
+independent of RecordBank account passwords, loginDifficulty, cypherDifficulty
+and high-security completion levels. Body 30 accepts an optional computer field
+`password_challenge`, either null or an object with exactly `password` and
+`difficulty`. The password is UTF-8 without NUL, at most 63 bytes; empty is a
+known empty secret. Difficulty preserves the full signed-32 value copied by the
+native setter, including -1. This storage range does not admit a live tool action.
+Omission/null is unknown; normal encoding omits unknown challenges. Bodies 1..29
+reject this new field and decode without inventing challenge facts. Encoding,
+decoding and storage inspection execute no Lua, consume no RNG and grant no access.
+
+The field participates in complete-world comparison and checked slot publication.
+Probes expose no raw password/challenge payload. Missing-secret preparation,
+password-only authentication/log publication, scoped Password Breaker targeting and
+InterNIC administration navigation remain unimplemented. Bank administration also
+requires native voice/cypher child review. The value is independent of provider
+state and the VM surface; the save version owns its wire schema.
+[Native evidence and ownership](../evidence/password-administration.md).
+
 ### Selected initialized-computer candidates
 
-`org.hackerelite.base:world.initialized-computers` uses initialized-computers-v1,
-behaviors-v1, API 1/Lua 5.5, null state_schema and the sole export
-`initialize(new_world: boolean) -> nil`. Base 0.158.0/runtime v152 add this provider
-and its host contract. The selection now has 34 behaviors/modules, 69 exports and
-36 runtime files. All state schemas remain null; body 20 and the 1289 English
-messages are unchanged. Numeric/RNG semantics are unchanged. The new selection
-has SHA-256 `d54d12413f913a306c1f940ba3398876e33fcfbf6617d838b4fdd6f896fcc963`.
+`org.hackerelite.base:world.initialized-computers` uses initialized-computers-v2,
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Its exports are
+`initialize(new_world: boolean) -> nil` and `administration_cypher() -> integer`.
+The latter runs in a fresh VM without domain hosts and returns the nonnegative
+signed-32 difficulty for a missing canonical Uplink Internal cypher. Default Lua
+returns native 300. Opening prepares this metadata independently of initialized
+world preparation, including when that phase is already known. Unknown/absent
+roles and known difficulty skip activation. This preserves saved/custom values
+without regenerating accounts, reading resources or consuming RNG. Cancellation,
+invalid signatures/results and provider failures reject the candidate without
+fallback or publication. No saved schema changes.
+
+The [runtime inventory](../runtime-inventory.md) owns current selection counts and
+identity. Runtime v184 binds standalone cypher proofs to current full access and
+extends the initialized-computer contract; numeric/RNG semantics are unchanged.
 
 [prepareInitializedComputers](../../src/game/initialized_computers.cpp) validates and
 copies captured session state, activates the selected provider through ContentSet,
@@ -183,9 +212,9 @@ Created, while older unknown historical data remains absent. The bank customer
 uses decimal account number as Name and Account Number, registered Password and
 Security 3. No Guest/admin bank account is invented.
 
-InterNIC and bank admin PasswordScreen secrets remain unmodeled, distinct from
-these record-backed accounts. InterNIC has no customer UserID and retains
-login_difficulty zero. The bank customer UserID uses native difficulty 100; it
+InterNIC and bank admin PasswordScreen secrets are not generated during opening;
+they remain separate from these record-backed accounts. InterNIC has no customer
+UserID and retains login_difficulty zero. The bank customer UserID uses native difficulty 100; it
 does not substitute for admin PasswordScreen difficulty 300. Neither canonical
 field supplies the separate PasswordScreen secrets or InterNIC difficulty 70.
 Raw names/owners, password resources, initial metadata, role declarations and

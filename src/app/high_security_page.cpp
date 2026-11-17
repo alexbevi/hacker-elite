@@ -8,7 +8,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view prefix = "org.hackerelite.base:remote.criminal.";
 constexpr SDL_Rect gridBounds{50, 130, 380, 250};
 void check(bool ok) {
     if (!ok)
@@ -77,6 +76,7 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     std::shared_ptr<DecypherGrid> taskGrid;
     std::vector<std::string> route;
     std::uint64_t revision;
+    std::optional<std::uint64_t> accessEpoch;
     Kind kind;
     std::uint32_t now;
     bool started = false, reference;
@@ -98,15 +98,22 @@ struct HighSecurityPage::State : CypherTargetPresentation {
           backgrounds(r, s.assets->theme), route(snapshot.route), revision(g.revision()), kind(mode),
           now(time), reference(!s.localized && s.locale == "en"), clock(std::move(timer)) {
         const auto *facts = route.empty() ? nullptr : snapshot.findComputer(route.back());
-        if (!snapshot.connected || route.size() < 2 || !facts || !facts->highSecurity || !snapshot.criminal ||
-            snapshot.criminal->host != route.back())
+        const bool administration = kind == Kind::AdministrationCypher;
+        if (!snapshot.connected || route.size() < 2 || !facts)
+            throw std::logic_error("Cypher page requires its configured connection");
+        if (administration) {
+            if (!snapshot.initializedWorld || snapshot.initializedWorld->role(route.back()) != InitializedComputerRole::UplinkInternal ||
+                !facts->cypherDifficulty || facts->highSecurity || !g.remotePrincipal())
+                throw std::logic_error("Administration cypher requires its authenticated Uplink computer");
+            accessEpoch = g.remoteAccessEpoch();
+        } else if (!facts->highSecurity || !snapshot.criminal || snapshot.criminal->host != route.back())
             throw std::logic_error("High-security page requires its configured criminal connection");
         computer = facts->name;
-        status.requirements = *facts->highSecurity;
-        if (kind == Kind::Cypher) {
-            if (!facts->cypherDifficulty || std::ranges::none_of(status.requirements, [](const auto &v) {
+        if (facts->highSecurity) status.requirements = *facts->highSecurity;
+        if (kind != Kind::Parent) {
+            if (!facts->cypherDifficulty || (!administration && std::ranges::none_of(status.requirements, [](const auto &v) {
                     return v.kind == SecurityChallengeKind::Cypher;
-                }))
+                })))
                 throw std::logic_error("Cypher page requires a configured cypher child");
             grid = std::make_unique<CypherGrid>(seed);
         }
@@ -119,11 +126,14 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     }
     bool current() const {
         const auto *s = session.state();
-        return s && s->bootComplete && s->connected && s->route == route && session.revision() == revision;
+        return s && s->bootComplete && s->connected && s->route == route && session.revision() == revision &&
+            (!accessEpoch || session.remoteAccessEpoch() == *accessEpoch);
     }
     bool active() const noexcept override { return started && registered() && current(); }
     unsigned unlocked() const noexcept override { return grid ? grid->unlocked() : CypherGrid::cellCount; }
     CatalogSelection lookup(std::string_view key) const {
+        const auto prefix = kind == Kind::AdministrationCypher ? "org.hackerelite.base:remote.internal." :
+            "org.hackerelite.base:remote.criminal.";
         return shared.content->catalogs().lookup(shared.locale, std::string(prefix) + std::string(key));
     }
     RemoteText prepare(std::string_view key, RemoteTextStyle style, SDL_Rect bounds) const {
@@ -177,8 +187,8 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     }
     void build(const SessionState &snapshot) {
         const std::string stem = kind == Kind::Parent ? "highsecurity" : "cypherscreen";
-        const auto title = shared.content->catalogs().format(shared.locale, std::string(prefix) + "title",
-                                                             {{"computer", computer}});
+        const auto title = kind == Kind::AdministrationCypher ? lookup("title") :
+            shared.content->catalogs().format(shared.locale, "org.hackerelite.base:remote.criminal.title", {{"computer", computer}});
         label(stem + "_maintitle", prepareRemoteText(shared.data, shared.assets->fonts, title,
                                                      RemoteTextStyle::Title, {80, 60, 350, 25}, reference));
         label(stem + "_subtitle", prepare(kind == Kind::Parent ? "high-security.subtitle" : "cypher.subtitle",
@@ -237,7 +247,7 @@ HighSecurityPage::HighSecurityPage(SDL_Renderer &renderer, const CatalogLoginDat
                                      uiSeed, std::move(clock))) {
     _state->self = _state;
     _state->source = std::make_shared<State::Source>(_state);
-    if (kind == Kind::Cypher) _state->taskGrid = std::make_shared<State::Grid>(_state);
+    if (kind != Kind::Parent) _state->taskGrid = std::make_shared<State::Grid>(_state);
     ButtonManager::Replacement replacement(buttons, {});
     _state->build(snapshot);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
