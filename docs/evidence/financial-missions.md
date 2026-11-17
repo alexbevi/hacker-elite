@@ -339,6 +339,40 @@ briefs, Contact target/reason text and the source bank link. It sets no due date
 or account/password code grant. Publication and offer-date insertion use the
 existing common mission path.
 
+## TraceTransfer receiver storage
+
+Generate_FindData_FinancialRecord `0x0813a8b0` copies the selected receiver's
+BankAccount owner name into a 128-byte temporary and passes it as the third
+argument of Mission::SetCompletion `0x08104e80`. The temporary is not the durable
+field's limit. SetCompletion requires strlen(newC) <64, copies 64 bytes to
+Mission+0x204 and writes a terminator at +0x243. The valid payload is therefore
+at most 63 bytes. Disassembly at `0x08104f05..0x08104f36` confirms the comparison,
+assertion branch, copy size and terminator independently of the decompiler.
+An overlong name asserts before copying; truncation is not a successful native
+objective-construction path.
+
+Mission::Save `0x081044b0` and Load `0x08104780` serialize this same field through
+SaveDynamicString `0x08056bd0` and LoadDynamicStringInt `0x08056950` with capacity
+64. The stored length includes the terminator. Save writes up to that capacity;
+Load rejects lengths above it. Native malformed-length handling is not a model
+for standalone persistence. Retail mission-save import remains unsupported.
+
+IsMissionComplete_FindFinancial `0x08131400` observes the source account first,
+then reads this captured third field for TraceTransfer. It does not look up the
+receiver's later name or compare the message with transfer-log data3. LowerCaseString
+`0x0804fee0` allocates a copy and changes only ASCII A..Z before the substring
+check. SetCompletion itself accepts an empty string, which would produce an
+always-matching empty needle. Standalone canonical person names are nonempty;
+that malformed objective must not become an invented success path.
+
+The planned typed objective must retain the captured name, independently of a
+live person reference. Its explicit standalone integrity boundary is nonempty
+UTF-8, no embedded NUL and at most 63 bytes, preserving the complete name rather
+than splitting or silently truncating it. Existing people may have names up to
+127 bytes; this finding does not narrow that world contract. Constructing an
+unsupported trace objective must fail the checked candidate, preserving money,
+logs, offers and RNG. No schema version, mode or rule is enabled by this recovery.
+
 ## Statement and transfer dependencies
 
 These findings were re-read from the pinned program and saved revision above.
