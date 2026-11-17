@@ -48,7 +48,11 @@ names alone do not prove the rule.
    and records. Administrator preparation uses its exact returned ID/candidate
    without rerunning selection; investigator fallback integration remains.
    Bank entry also requires voice identification and cypher parent review, without
-   a password-only shortcut. Uplink's
+   a password-only shortcut. Bind the actual child entry to live C++ authority
+   before capturing bank parent requirements, preserving the separate customer
+   UserID path on that same host. [The parent scope](evidence/password-administration.md#bank-parent-scope-and-state)
+   records the native order and the current computer-wide classification that
+   must be separated. Uplink's
    cypher-gated administration, company administration and direct
    test/academic/social/criminal Logs menus preserve physical rows and
    authenticated return. The live Log Deleter uses selected Proxy permission,

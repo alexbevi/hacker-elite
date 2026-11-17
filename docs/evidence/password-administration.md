@@ -196,6 +196,50 @@ View All Accounts/17, View access logs/18 and Done/0 at security 10. Computer Lo
 voice/cypher requirements. Recover those child/parent outcomes before enabling
 bank administration; existing criminal two-child acceptance is insufficient.
 
+### Bank parent scope and state
+
+The same GeneratePublicBankServer recovery at 0x08157500 places customer UserID
+on page 2, returning directly to management page 3. Its difficulty is 100.
+Administration instead enters parent 6. Its ordered children are password 13,
+voice 14 and cypher 15; both password and cypher have difficulty 300. Customer
+account authentication does not pass through the administrator password screen.
+The two paths share a computer, not a challenge entry.
+
+HighSecurityScreen::AddSystem at 0x0810ed50 appends each option with security 10.
+HighSecurityScreenInterface::Create at 0x0809b8c0 walks options in list order. It
+copies current remote security below 10 only into the option whose child-page
+number equals the previous remote page. Each option with a retained level other
+than 10 independently requests BeginTrace when the Monitor is running. Row status
+also tests inequality with 10; it does not test the final aggregate threshold.
+
+ProceedClick at 0x0809bf40 computes max(1, all option levels). Only an aggregate
+below 10 and a configured next page supply Valid/aggregate and run the destination.
+It then calls ResetSecurity at 0x0810eb30 and increments the player's high-security
+count. ResetSecurity writes 10 to every option. No success/reset/count operation
+runs on incomplete or unavailable-destination paths. HighSecurityScreen::Load at
+0x0810ecb0 restores the option list and destination without a completion decision.
+These generic functions impose no two-option limit.
+
+The standalone bank integration must preserve this entry distinction before
+opening starts capturing three-child bank requirements. Currently
+[GameSession::highSecurityRequired](../../src/game/cypher_target.cpp) observes any
+captured parent on the connected computer, and
+[prepareAuthentication](../../src/game/game_session.cpp) uses that observation
+to classify account UserID results as partial password children. Capturing a bank
+parent without first separating customer entry would change the existing customer
+login path. The current PasswordScreen operation also deliberately rejects bank
+entry while its parent is unsupported.
+
+Required implementation order is to bind the actual child entry to C++ live page,
+route and access authority, then add saved voice requirements and selected bank
+setup/review, then publish child returns and final navigation through the checked
+session mechanism. Keep numeric customer UserID authority independent of that
+parent. A raw matching name or retained identity alone cannot identify the child
+that returned. Verify customer account access with a captured bank parent, all
+three default child requirements, custom replacements, saved continuation and
+stale/retired-page rejection before exposing bank Logs. None of these bank-parent
+operations is implemented by the private voice-identity query.
+
 ### Company administrator identity
 
 VoiceAnalysisScreenInterface::FinishVoicePlayback at 0x080b8410 resolves the

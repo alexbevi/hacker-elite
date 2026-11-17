@@ -105,6 +105,14 @@ or UI operations. Playback/page lifetime and checked bank-parent publication
 remain separate work.
 [Contract](docs/content/authentication.md#voice-identification-candidates).
 
+Bank customer UserID and administrator verification are distinct entry scopes on
+one computer. Captured parent requirements describe administrator verification;
+they must not turn numeric customer account authentication into a partial password
+child. C++ must bind child origin to the live page, route and access authority
+before checked parent publication. Separate that entry scope before normal opening
+starts capturing bank parent requirements.
+[Native boundary](docs/evidence/password-administration.md#bank-parent-scope-and-state).
+
 SessionState separately owns optional person naming pools. Storage preserves
 their consumed order and exhausted state without resource access or Lua. Saving
 these native global lists is an explicit adaptation for deterministic standalone
