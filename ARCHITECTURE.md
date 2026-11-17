@@ -127,6 +127,11 @@ and session use; catalog validation/rendering remain with the session/content ow
 Pure decoding initializes nothing. Known terminal opening and due legal execution
 reject explicitly until the C++ executor/presenter is implemented.
 [Storage contract](docs/content/sessions.md#saved-seizures-and-terminal-results).
+Selected prepareObituary calculates a private terminal result from explicit captured
+facts. Lua owns the money cap, raw-mask interpretation and wrapping score formula;
+C++ preserves handle/date/reason/flags and validates typed results. It does not
+collect unknown live statistics or publish game-over state.
+[Calculation contract](docs/content/security.md#obituary-calculation-candidates).
 
 [AccessLogBank](src/game/access_log.h) owns sparse visible/original evidence for
 canonical computers and financial accounts. SessionComputer's optional bank

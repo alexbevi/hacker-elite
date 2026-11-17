@@ -160,6 +160,8 @@ class GameplayPack(unittest.TestCase):
              "financial-world-v1 requires behaviors-v1"),
             (lambda m: (m["requires"].append("financial-world-v2"), m["requires"].remove("behaviors-v1")),
              "financial-world-v2 requires behaviors-v1"),
+            (lambda m: (m["requires"].append("obituary-v1"), m["requires"].remove("behaviors-v1")),
+             "obituary-v1 requires behaviors-v1"),
             (lambda m: (m["requires"].append("financial-record-v1"), m["requires"].remove("behaviors-v1")),
              "financial-record-v1 requires behaviors-v1"),
             (lambda m: (m["requires"].append("bank-transfer-access-v1"), m["requires"].remove("behaviors-v1")),

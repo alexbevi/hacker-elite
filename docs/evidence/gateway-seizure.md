@@ -74,8 +74,8 @@ rating/progress values into the obituary when GameOver runs. Its Print method
 (`0x0805be00`) labels the captured values as money, Uplink, Neuromancer, special
 missions, people's lives ruined, systems destroyed and high-security hacks, plus
 the derived score and reason. Evaluate caps captured money above 10000000 and
-computes a score using additional Player, gateway and plot facts. The exact live
-input/arithmetic mapping and terminal presentation remain pending.
+computes a score using additional Player, gateway and plot facts. The calculation mapping below is recovered; live input capture and terminal
+presentation remain pending.
 These are snapshot facts, not a reason to recompute the obituary from later world
 state when displaying it after another due event or reload.
 
@@ -86,6 +86,47 @@ required reads fail loading. SetGameOverReason (`0x0805c750`) replaces its owned
 string with a copy. Evaluate's three recovered callers are the normal, demo and
 warez GameOver methods. These establish a retained result, not an instruction to
 recompute values whenever an obituary is viewed.
+
+## Terminal calculation
+
+Read-only follow-up at the same imported identity/revision checked Evaluate's
+assembly as well as its decompilation. Captured money comes from Person::GetBalance
+(`0x081642c0`), which resolves each linked bank account, asserts if one is missing
+and adds its raw balance with 32-bit arithmetic. It is not just the primary
+account balance. Evaluate copies Uplink rating at Player+0x20c, Neuromancer at
++0x214, lives ruined at +0x350, systems destroyed at +0x354 and high-security hacks
+at +0x358. The score instead reads raw Uplink score at +0x210. A missing gateway
+definition asserts before reading its value at +0x384.
+
+PlotGenerator::GetSpecialMissionsCompleted (`0x08143f40`) returns the raw signed
+mask at +0x270. PlayerCompletedSpecialMission (`0x08143f20`) extracts one bit from
+that same mask. Evaluate stores the raw mask in the obituary, but loops only
+indices 0..15 for the score bonus. A high bit or negative mask is not a separate
+job counter.
+
+Evaluate's signed comparison caps money only above 10000000. The multiply/shift
+sequences at 0x0805c671..0x0805c692 implement signed division by 100 and 1000 with
+truncation toward zero. ADD/LEA/IMUL use low 32-bit results. The score is the
+wrapping signed-int32 result of:
+
+```text
+(raw Uplink score + lives ruined + systems destroyed + high-security hacks
+ + capped money / 100 + gateway-definition value / 1000
+ + popcount(special-mission mask & 0xffff) * 200) * 100
+```
+
+Warez at obituary+0xa9 overrides the result to zero; demo is not read by Evaluate.
+The selected [obituary policy](../content/security.md#obituary-calculation-candidates)
+preserves that default arithmetic over required captured facts. Its C++ owner
+validates the private result and retains identity/date/reason/flags. It does not
+collect unknown world statistics or publish a game-over transition.
+
+EventScheduler::Update (`0x08169ce0`) runs UpdateProcessEvents at most twice and
+returns early when that method reports no net new pending entries. Neither method
+checks GameOver state between detached due events. A future executor must capture
+the terminal result at the GameOver call, preserve later permitted same-pass
+world work and avoid reevaluating the frozen result merely because the queue
+continues. Terminal presentation and publication still need their own mapping.
 
 ## Standalone mapping and checks
 

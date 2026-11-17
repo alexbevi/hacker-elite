@@ -70,6 +70,59 @@ request order and fresh queries. It also covers selected-provider
 errors and incompatible declarations. These are candidate checks; no recurring
 save/reload/UI acceptance or live seizure execution is established here.
 
+## Obituary calculation candidates
+
+The stateless org.hackerelite.base:world.obituary behavior requires obituary-v1
+and exports evaluate() -> nil. [prepareObituary](../../src/game/obituary.h)
+activates the selected provider through ContentSet::activate for each query.
+It accepts captured handle/date/reason, normal/demo/warez flags and nine explicit
+signed-int32 observations. It does not resolve a current session or fill missing
+historical facts. Balance must already represent the resolved person's complete
+linked-account total. Gateway value is the current definition's value.
+
+Invocation-only hosts are:
+
+```text
+fact(name: string) -> integer
+warez() -> boolean
+capture(money, uplink, neuromancer, special_missions, lives_ruined,
+        systems_destroyed, high_security_hacks, score: integer) -> nil
+```
+
+Fact names are balance, uplink, neuromancer, special_missions, lives_ruined,
+systems_destroyed, high_security_hacks, uplink_score and gateway_value. The raw
+Uplink score is distinct from the displayed rating. Special missions is a raw
+bit mask, not a completed-job count. Unknown names fail. Capture must run exactly
+once, with all eight results fitting signed int32, followed by a nil return.
+C++ retains the input handle, processing date, typed catalog reason and flags.
+Handle/date/text authority use the same bounds as the stored terminal result.
+
+The default caps captured money above 10000000, preserves the other six observed
+statistics and counts only the mask's lowest 16 bits for scoring. It uses signed
+division toward zero and signed-int32 wrapping for the native score:
+
+```text
+(uplink_score + lives_ruined + systems_destroyed + high_security_hacks
+ + money / 100 + gateway_value / 1000 + completed_low_16_bits * 200) * 100
+```
+
+Warez forces the score to zero. Demo does not alter this calculation. A custom
+provider may choose different captured statistics or score; C++ does not reapply
+the default cap, mask interpretation or formula. Identity/reason/flags remain
+capture facts rather than provider-selected display flow.
+
+Module-load host calls, missing/duplicate/invalid captures, wrong returns, late
+errors, budgets and cancellation discard the private result without fallback.
+Script failure categories survive diagnostic redaction. There is no RNG,
+resource, world-write or UI host. The base budget is 1 MiB, 10000 instructions
+and 64 host calls. This changes runtime contract v196 and no persistent schema.
+
+[Native evidence](../evidence/gateway-seizure.md#terminal-calculation) and the
+[independent check](../../tests/obituary.py) cover cap/division/overflow boundaries,
+raw masks, flags, custom replacement, fresh queries and failed publication.
+These are private candidates. Capturing missing live statistics, running legal
+events and terminal save/reload/UI acceptance remain unfinished.
+
 ## Security rule
 
 [T8b1](../evidence/connection-tracing.md) recovers connection tracing, monitor scans,

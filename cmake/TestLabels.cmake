@@ -12,6 +12,7 @@ label_test_domain(debug
 label_test_domain(missions
     actor-world-contract
     gateway-seizure-contract
+    obituary-contract
     money-transfer-investigation-contract
     financial-mission-generation-contract
     financial-mission-contract
