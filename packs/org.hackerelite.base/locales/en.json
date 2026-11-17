@@ -2357,6 +2357,15 @@
         "percent": "string"
       }
     },
-    "log-deleter.ui.status.finished": "Finished"
+    "log-deleter.ui.status.finished": "Finished",
+    "remote.company.admin.subtitle": "Admin menu",
+    "remote.company.admin.logs.label": "View logs",
+    "remote.company.admin.logs.tooltip": "View the access logs on this system",
+    "remote.company.admin.security.label": "Security",
+    "remote.company.admin.security.tooltip": "Enable and disable security systems",
+    "remote.company.admin.console.label": "Console",
+    "remote.company.admin.console.tooltip": "Run a console",
+    "remote.company.admin.exit.label": "Exit",
+    "remote.company.admin.exit.tooltip": "Return to the main menu"
   }
 }

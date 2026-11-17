@@ -3150,7 +3150,8 @@ takes a named computer argument. Reference English uses retail status/Proceed
 bitmaps; changed captions use the existing text renderer. Lua gains no UI hosts,
 providers, exports or saved fields. Catalog-only changes retain gameplay identity.
 Search Records uses the [criminal controller](#criminal-record-presentation).
-View Logs and Security remain explicitly unavailable. Normal opening prepares
+View Logs uses the [shared computer view](#remote-computer-logs); Security remains
+explicitly unavailable. Normal opening prepares
 the canonical criminal role; the purchased
 Decypher uses the task contract above.
 [Native mapping and checks](evidence/criminal-authentication.md#entry-navigation).
@@ -3624,8 +3625,28 @@ owner remains authoritative. Password Breaker uses the same C++ field targeting,
 work and discovery flow. Successful login preflights a four-entry menu before
 publishing the grant. File Server, View records, View links and Admin retain native
 page identities 2/4/6/7 and 250/500/750/1000ms row arrivals. Selected denial dims
-an entry and removes its callbacks. Record/link/admin page mechanics remain
-unsupported and show explicit unavailable feedback when an allowed entry is used.
+an entry and removes its callbacks. Record/link pages remain unsupported and
+show explicit unavailable feedback when an allowed entry is used.
+
+Admin opens the company administration menu under the existing host.admin
+permission. It retains the company title, Admin menu subtitle and native ordered
+View logs/page 3, Security/page 5, Console/page 8 and Exit/page 1 identities.
+The first three rows use selected logs.read, host.admin and console.open
+permissions, respectively. Exit is C++ navigation to the authenticated main menu;
+it grants no operation. Security and Console retain explicit unavailable feedback.
+RemoteComputerPage captures the grant epoch for this submenu, so replacement
+authentication with the same principal still retires its actions.
+
+View logs opens the shared LogScreenPage over the canonical computer bank.
+Its title is the company name, rather than the computer's longer raw name.
+Close/Escape preflights the administration menu and its current child permissions;
+Exit then preflights the main menu. Navigation changes no grant, evidence, RNG or
+storage. Failed text, image or renderer preparation preserves the preceding page.
+The existing live Log Deleter runs through these rows without a separate tool
+implementation. remote.company.admin.* owns the submenu text. This C++ UI
+mapping adds no Lua export, feature, provider state or saved field.
+Uplink's cypher-gated administration and InterNIC/bank PasswordScreens remain
+separate native contracts. [Evidence](evidence/access-log-tracing.md#company-administration).
 
 File Server reuses the actual SessionHost FileBank, row generation, firewall/tool
 permissions, File Copier and Memory placement. Its company title, File server
@@ -6264,8 +6285,9 @@ Desktop's existing test/academic/social/criminal Logs entries open LogScreenPage
 after permission and presentation preflight. Close/Escape returns to the same
 authenticated menu. The view captures session revision, registration, route,
 access epoch and principal; retired connections/grants cannot act through its
-controls. Failed entry preserves the previous page and world. Missing native
-administration routes remain separate. [Customer statements](#customer-bank-pages)
+controls. Failed entry preserves the previous page and world. Native company
+administration reaches the same controller and returns to its submenu.
+Other administration routes remain separate. [Customer statements](#customer-bank-pages)
 reuse this controller with their own account binding and selected permission.
 
 The page owns fifteen stable rows in reverse physical order. Visible first/last
@@ -7331,7 +7353,8 @@ search/scan and checked result owner with a SocialSecurity kind. Desktop resolve
 the saved social_security.host role, including custom Lua addresses and raw
 names, through RemoteComputerPage welcome, UserID and the two-option menu.
 The social screen title is catalog text, independently of raw computer identity.
-View Logs and the separate generic Records screen remain unavailable.
+View Logs uses the [shared computer view](#remote-computer-logs). The separate
+generic Records screen remains unavailable.
 
 The bank-order scan, strict over-100-ms presentation gate, ASCII-only comparison,
 127-byte whole-grapheme query capture and unknown-person photo0 fallback follow
@@ -7642,8 +7665,8 @@ scan, editable qualification fields, photos, focus and result presentation.
 and two-option menu. Desktop identifies the saved population.academic_host role,
 including a custom address, then uses the existing dial, login and checked
 screen-replacement owners. Lua does not choose pages, focus or presentation time.
-Search admission still uses selected world.authentication. View Logs remains an
-explicit unavailable operation until the log mechanism is implemented.
+Search admission still uses selected world.authentication. View Logs uses the
+[shared computer view](#remote-computer-logs) under its independent permission.
 
 The search dialog captures at most 127 bytes at a whole grapheme boundary for
 UTF-8 safety. It folds ASCII A..Z only and walks the existing bank order. Exact

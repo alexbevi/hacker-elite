@@ -515,6 +515,9 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _sounds.stage(PlaySound{"sounds/login.wav",.25f});
                 _effect=Effect::Remote;
             }
+        } else if (action == "main-menu" && _computer->isAdministration()) {
+            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
+            _effect = Effect::RemoteMenu;
         } else if (action == "page" && !_computer->isUserId() && _remoteOperation) {
             const auto prefix = destination()=="criminal" ? "remote.criminal." : destination() == "academic" ? "remote.academic." :
                                 destination() == "social-security" ? "remote.social-security." :
@@ -533,7 +536,11 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             else if (permitted && *_remoteOperation == RemoteOperation::ListFiles &&
                      (destination() == "test-machine" || destination() == "company-internal"))
                 _effect = Effect::Files;
-            else if (permitted && *_remoteOperation == RemoteOperation::ReadLogs && _session->remoteComputerLogs())
+            else if (permitted && *_remoteOperation == RemoteOperation::AdministerHost &&
+                     destination() == "company-internal" && !_computer->isAdministration()) {
+                _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
+                _effect = Effect::Administration;
+            } else if (permitted && *_remoteOperation == RemoteOperation::ReadLogs && _session->remoteComputerLogs())
                 _effect = Effect::Logs;
             else if (permitted && *_remoteOperation == RemoteOperation::ReadRecords && (destination() == "academic" || destination() == "social-security" || destination() == "criminal"))
                 _effect = Effect::Records;
@@ -579,6 +586,11 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
              : source == "software-market" ? (!_market || destination() != "internal-services")
                                            : (!_files || (destination() != "test-machine" && destination() != "company-internal"))))
             throw std::runtime_error("Remote menu return requires its current connection");
+        if (source == "logs" && destination() == "company-internal") {
+            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
+            _effect = Effect::Administration;
+            return;
+        }
         if (const auto *principal=_session->remotePrincipal()) {
             RemoteMenuAccess access{*principal,{}};
             for (const auto operation:remoteComputerOperations(
@@ -1136,11 +1148,24 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection) {
     if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
     _expandedActive=false;clearRemote();_service=std::move(next);_service->start();replacement.commit();
 }
+RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry) {
+    const auto *principal = _session->remotePrincipal();
+    const auto kind = remoteComputerKind(*_session->state(), _session->state()->route.back());
+    if (!principal || !kind || (entry == RemoteComputerPage::Entry::Administration &&
+                               *kind != RemoteComputerKind::CompanyInternal))
+        throw std::logic_error("Remote menu requires its current authenticated computer");
+    RemoteMenuAccess access{*principal, {}};
+    const auto operations = entry == RemoteComputerPage::Entry::Administration
+        ? companyAdministrationOperations() : remoteComputerOperations(*kind);
+    for (const auto operation : operations) access.permitted.push_back(_session->permitsRemote(operation));
+    return access;
+}
 void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry entry) {
     const bool fromWelcome = _computer && _computer->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
     const bool fromBank =
         _service && _service->kind() == PublicServiceKind::Bank && entry == RemoteComputerPage::Entry::UserId;
-    if (!live() || (!connection && !_highSecurity && !fromWelcome && !fromBank && !_market && !_files && !_logs &&
+    const bool fromMenu = _computer && !_computer->isUserId() && !_computer->isWelcome() && _nextRemoteAccess;
+    if (!live() || (!connection && !_highSecurity && !fromWelcome && !fromBank && !fromMenu && !_market && !_files && !_logs &&
                     !_records && !_criminalRecords && !_board && !_contact && !_help && !_gateways &&
                     (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
@@ -1862,6 +1887,10 @@ void Desktop::installEffect(std::uint32_t now) {
         installComputer(now);
         return;
     }
+    if (_effect == Effect::Administration) {
+        installComputer(now, nullptr, RemoteComputerPage::Entry::Administration);
+        return;
+    }
     if (_effect == Effect::Disconnect) {
         installDisconnection();
         return;
@@ -2148,6 +2177,7 @@ void Desktop::consume(std::uint32_t now) {
     if (_computer) {
         if (auto error=_computer->takeError()) record("desktop.remote-computer",*error);
         if (_computer->takeUserIdRequest()) request("remote-computer","userid",now);
+        if (_computer && _computer->takeMainMenuRequest()) request("remote-computer","main-menu",now);
         if (_computer) if (auto credentials=_computer->takeCredentials()) {
             _remoteCredentials=std::move(credentials);
             request("remote-computer","login",now);

@@ -19,13 +19,14 @@ enum class RemoteComputerKind {
 };
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address);
 std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind);
+std::span<const RemoteOperation> companyAdministrationOperations();
 struct RemoteMenuAccess {
     RemotePrincipal principal;
     std::vector<bool> permitted;
 };
 class RemoteComputerPage {
   public:
-    enum class Entry { UserId, Welcome };
+    enum class Entry { UserId, Welcome, Administration };
     // Shared services, renderer and stable session outlive this embedded page.
     // Menu access is presentation preflight data, never an active grant.
     RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
@@ -37,6 +38,7 @@ class RemoteComputerPage {
     void start() noexcept;
     bool isUserId() const;
     bool isWelcome() const;
+    bool isAdministration() const;
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
     void draw();
@@ -45,6 +47,7 @@ class RemoteComputerPage {
     std::optional<AgentRegistration> takeCredentials();
     std::optional<RemoteOperation> takeRequest();
     bool takeUserIdRequest();
+    bool takeMainMenuRequest();
     std::shared_ptr<HighSecurityPresentation> presentation() const;
     std::optional<std::string> takeError();
     const std::vector<std::shared_ptr<Button>> &registrations() const;

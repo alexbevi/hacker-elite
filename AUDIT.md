@@ -32,7 +32,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 16 | Current bank account | Done | Overview, loan rates and recurring saved interest/notices. |
 | 17 | Mission-board browsing | Done | Generated/saved offers, rank visibility, selection and details. |
 | 18 | World generation | Partial | Ordinary companies, people, initialized services, record databases and financial accounts; other computer families, background simulation and native warm-up absent. |
-| 19 | General remote computers | Partial | Canonical ordinary type-2 targets and initialized services have account authority and routing; generic public, record/link/admin destinations remain incomplete. |
+| 19 | General remote computers | Partial | Canonical ordinary type-2 targets and initialized services have account authority and routing; company administration reaches Logs. Generic public, record/link and remaining admin destinations are incomplete. |
 | 20 | Active security and tracing | Partial | Canonical monitors/traces, high-security entry, caught disconnects and saved credential/system resets; broader caught/legal effects absent. |
 | 21 | Mission generation | Partial | Initial/recurring offers and expiry for enabled file, record and Balance/Loan families; full family mix, fine deadlines and native warm-up absent. |
 | 22 | Mission acceptance/contact | Done | Accept, Contact negotiation, upfront terms, abandonment and stable saved assignment/payment publication for enabled families. [Checks](docs/evidence/ordinary-missions.md#ms7b-contact-controller). |
@@ -44,11 +44,11 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 28 | Story and news | Open | ARC/Arunmor, plot events and news progression. |
 | 29 | NPC/company simulation and mail | Partial | Generated people/companies and canonical employer delivery; agent competition, economy/plot simulation and incoming attachments absent. |
 | 30 | Other file tools | Partial | Playable File Deleter and Decrypter; Defragmenter and remaining file operations absent. |
-| 31 | Logs and passive tracing | Partial | Paired storage/writes, authenticated computer/NPC-account Logs and playable selected Log Deleter with Proxy/Monitor admission and committed-edit diagnostics; administration entry, current-account editing and passive investigations remain. |
+| 31 | Logs and passive tracing | Partial | Paired storage/writes, authenticated computer/NPC-account Logs, company administration and playable selected Log Deleter with Proxy/Monitor admission and committed-edit diagnostics; other administration entry, current-account editing and passive investigations remain. |
 | 32 | Other password/network/security tools | Partial | Playable Proxy Disable and Decypher; Dictionary Hacker, IP tools, bypassers and remaining analysis absent. |
 | 33 | LAN systems and tools | Open | Topology, navigation, protection and LAN tools. |
 | 34 | Voice systems | Open | Phone, recording/analysis and voice authentication. |
-| 35 | Record databases | Partial | Academic/social/criminal banks, authentication and specialized search/edit UIs; generic Records, Logs, Security/admin and Arrest remain unavailable. |
+| 35 | Record databases | Partial | Academic/social/criminal banks, authentication, specialized search/edit UIs and direct Logs; generic Records, Security/admin and Arrest remain unavailable. |
 | 36 | Full banking | Partial | Canonical multiple/person-owned accounts, scoped customer account/statement pages and NPC-account log deletion. Selected NPC settlement candidates preserve wrapping balances and paired logs atomically; current-account editing, player transfers, account creation, borrowing and repayment remain unavailable. |
 | 37 | Stock market | Open | Prices, holdings and trading. |
 | 38 | Gateway/hardware purchasing | Open | Exchange, installation, capacity and delivery effects. |

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/log_screen_page.h"
+#include "app/remote_computer.h"
 #include "debug/log.h"
 #include "game/game_date_text.h"
 #include "ui/access_log_rows.h"
@@ -73,6 +74,8 @@ struct LogScreenPage::State {
             auto snapshot = game.remoteComputerLogs();
             if (!snapshot) throw std::logic_error("Logs require an authenticated computer bank");
             address = std::move(snapshot->address); title = std::move(snapshot->title);
+            if (remoteComputerKind(*game.state(), address) == RemoteComputerKind::CompanyInternal)
+                title = game.state()->findComputer(address)->company;
             initialLogs = std::move(snapshot->logs);
         }
         const auto *active = game.remotePrincipal();

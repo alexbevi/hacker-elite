@@ -48,7 +48,17 @@ def variants(root, base):
         '        if operation == "files.list" then return false end\n        local threshold\n')
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text(source)
-    for name, key in (("bad-menu", "remote.company.menu.subtitle"), ("bad-files", "remote.company.files.subtitle")):
+    for name, operation in (("admin-denied", "host.admin"), ("admin-logs-denied", "logs.read")):
+        folder = root / name
+        selected = copy.deepcopy(manifest)
+        selected["dependencies"]["org.hackerelite.base"] = json.loads((base / "manifest.json").read_text())["version"]
+        gameplay_pack(folder)
+        write_json(folder / "manifest.json", selected)
+        source = (base / "scripts/world_authentication.lua").read_text().replace("        local threshold\n",
+            f'        if operation == "{operation}" then return false end\n        local threshold\n')
+        (folder / "scripts/flow.lua").write_text(source)
+    for name, key in (("bad-menu", "remote.company.menu.subtitle"), ("bad-files", "remote.company.files.subtitle"),
+                      ("admin-bad-menu", "remote.company.admin.subtitle"), ("admin-bad-logs", "remote.logs.header.action")):
         manifest, _ = translation_fixture(root / name, namespace="org.hackerelite.base", locale="en",
             messages={key: message("\U0010ffff")}, replaces=[key])
         manifest["dependencies"]["org.hackerelite.base"] = "0.181.0"
@@ -65,8 +75,11 @@ if __name__ == "__main__":
         root = Path(directory)
         fixtures(root, base)
         variants(root, base)
+        (root / "data").mkdir(exist_ok=True)
+        (root / "data/wordlist.txt").write_text("alpha\nbeta\ngamma\n")
         for name, width, height in (("userid", 220, 120), ("proceed", 80, 15), ("proceed_h", 80, 15), ("proceed_c", 80, 15)):
             (root / f"graphics/{name}.tif").write_bytes(tiff(width, height, 3, bytes([30, 60, 90]) * width * height))
+        (root / "graphics/software/log.tif").write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
         environment = os.environ.copy()
         if "--capture" in sys.argv:
             capture = Path(sys.argv[sys.argv.index("--capture") + 1]).resolve()
@@ -76,5 +89,6 @@ if __name__ == "__main__":
             str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
             cwd=root, env=environment, capture_output=True, text=True, timeout=240, check=False)
         print(result.stdout, end="")
+        assert all(secret not in result.stderr for secret in ("fixture-password", "ordinary-ui-agent-code", "read-code", "limited-code"))
         if result.returncode:
             raise RuntimeError(result.stderr)

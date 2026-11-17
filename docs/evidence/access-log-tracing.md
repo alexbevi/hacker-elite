@@ -165,12 +165,13 @@ The scrollbar and fifteen row registrations survive updates and scrolling.
 
 Standalone GameSession::remoteComputerLogs returns a copied canonical bank under
 selected logs.read permission. LogScreenPage owns C++ navigation, row shaping,
-scrolling, source lifetime and preflight. Its title binds SessionComputer.name;
-native LogScreen stores its own title, so this canonical-name binding is a
-standalone presentation choice. Calendar.short and remote.logs.* own the text.
+scrolling, source lifetime and preflight. Its title binds SessionComputer.name
+for direct initialized/record-computer entries; company administration uses the
+company title recovered below. Native LogScreen stores its own title rather than
+deriving it from the bank. Calendar.short and remote.logs.* own the text.
 The existing direct Logs entries on test/academic/social/criminal menus open it.
 Customer statements share the controller under their captured financial reference;
-missing administration routes remain separate.
+company administration also reaches it. Other administration routes remain separate.
 
 The view preserves visible slots and raw data1/data2 formatting, including signed
 and non-normalized amount text. It never displays originals, actor, suspicion or
@@ -186,6 +187,37 @@ tool ignores/refuses that target. Standalone SessionLogTarget checks the capture
 read authority and selected Proxy permission in this order. NPC statement targets
 retain their exact bank/account reference; current-account catalog recipes cannot
 become editable paired evidence. That unsupported edit is a standalone boundary.
+
+## Company administration
+
+WorldGenerator::GenerateInternalServicesMachine at 0x08159230 was re-read in the
+pinned program on 2026-11-17. Main MenuScreen 1 enters Admin/page 7 at security 1.
+Page 7 uses the company title and Admin menu subtitle. Its ordered rows are
+View logs/page 3, Security/page 5 and Console/page 8 at security 1, then Exit/page
+1 at security 10. The logs screen has TARGET 0, the company title, Access Logs
+subtitle and next page 7. No extra password challenge or grant is created by
+these transitions. MenuScreenInterface::Create 0x080a4830 and
+ClickMenuScreenOption 0x080a5060 supply the existing shared geometry, permission
+dimming and icon/text dispatch; four rows arrive at 250 ms intervals.
+
+Standalone RemoteComputerPage::Entry::Administration reuses that C++ mechanism.
+Existing selected host.admin/logs.read/console.open outcomes control entry and
+child operations; no Lua surface or game-state field is added. Exit is UI return,
+not an additional capability grant. The submenu captures the current grant epoch,
+including replacement by an equal principal. Desktop preflights menu/Logs return
+before replacing callbacks. Failed entry leaves the preceding page and world;
+Security and Console remain explicit unsupported destinations. The live log tool
+uses the same physical-row dispatch and publication as direct Logs entries.
+ordinary-target-contract covers default/custom denial, failed menu/Logs preflight,
+retired grant actions, Close/Escape/Exit, title/row timing and live deletion without
+implicit storage writes. These are synthetic macOS checks, not native execution.
+
+Other native entry routes are separate: GenerateUplinkInternalServicesSystem
+0x0815f5e0 routes Admin through cypher screen 13 before admin menu 2 and logs 10;
+GenerateInterNIC 0x0815cb20 uses PasswordScreen 3 before admin menu 4/logs 5.
+The bank's distinct PasswordScreen is recovered in
+[initialized entry](initialized-computers.md#remaining-public-service-entry).
+The company UserID grant does not substitute for any of these challenges.
 
 ## Log Deleter work
 

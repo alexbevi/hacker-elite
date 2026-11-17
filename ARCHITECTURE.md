@@ -87,8 +87,10 @@ connection/authentication/teardown and publishes only bank values after a comple
 world check. C++ formats login metadata through catalogs. LogScreenPage owns the
 shared computer/statement view and captured read scope. Current-account
 rows format the existing immutable catalog recipes without another raw log bank;
-rows never become a second evidence owner. Missing administration entry and
-investigations remain separate work. [The view contract](docs/CONTENT_PACKS.md#remote-computer-logs)
+rows never become a second evidence owner. RemoteComputerPage owns the company
+administration submenu under existing selected permissions, with a captured grant
+epoch. Logs returns to that submenu; failed preflight retains the preceding page.
+Other administration entry and investigations remain separate work. [The view contract](docs/CONTENT_PACKS.md#remote-computer-logs)
 defines presentation and physical-slot targeting.
 
 Selected bank.transfer policy owns NPC amount/funds/refusal decisions.

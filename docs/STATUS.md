@@ -21,7 +21,8 @@ They do not establish full native visual, audible or gameplay parity.
 Normal opening prepares canonical criminal records and two-part login authority.
 Criminal search/Add/Clear controls use checked canonical edits and selected
 permissions. Default/custom ordinary criminal jobs pass paid, recurring and
-changed-rule save/reload/UI checks. Arrest, Logs and Security remain unavailable.
+changed-rule save/reload/UI checks. Logs uses the shared captured computer view;
+Arrest and Security remain unavailable.
 Session startup admits the bounded password resource size. Rule-limit failures
 retain explicit Retry and identify the limit through the scripts log and dialog;
 failed preparation publishes no partial session.
@@ -53,8 +54,10 @@ publish with their session actions. Existing direct computer Logs entries now
 open the native row view. Live Log Deleter now binds physical slots under selected
 Proxy permission, admits Monitor tracing and publishes version-specific work,
 bank/RNG edits and refreshed rows after checked preflight. It preserves retained
-originals, pauses hidden work and reports actual committed outcomes. Missing
-administration entry and passive investigations remain in the plan.
+originals, pauses hidden work and reports actual committed outcomes. Company
+administration now opens Logs and supports Close/Escape back to its submenu and
+Exit to the authenticated main menu. Uplink cypher/InterNIC/bank administration
+entry and passive investigations remain in the plan.
 Recover each new native contract before implementing it;
 unsupported operations must remain explicit. Financial account/type-3 dependencies
 are [recovered](evidence/financial-missions.md); C++ account/log values and canonical

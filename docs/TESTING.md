@@ -135,6 +135,18 @@ file-deleter-task-contract guards the shared window mechanism. Retain rule,
 gameplay-pack and base-catalog checks when their inputs are unchanged. Captures
 and synthetic events do not prove physical input, audio or native visual parity.
 
+ordinary-target-contract also owns company administration entry and its existing
+selected permissions. Its named admin scenarios cover row identities/timing,
+company titles, denied entry/Logs, failed menu/Logs preflight, grant-epoch
+retirement, live log deletion and Close/Escape/Exit without implicit writes.
+The fixture supplies a synthetic initialization wordlist and keeps population
+and financial preparation explicitly empty to isolate ordinary computer access.
+Build ordinary-target-contract and run its same-named CTest. Changes to the
+shared RemoteComputerPage/Desktop navigation also select internal-services-contract,
+remote-logs-contract and log-deleter-ui-contract; text additions select
+base-catalog-contract. None establishes the separate Uplink, InterNIC or bank
+administration challenge, which remains unsupported.
+
 The session-interest driver accepts `--benchmark` for an opt-in comparison of
 encoded/value guards, snapshot/scoped ordinary updates and dispatch using one
 synthetic world.
