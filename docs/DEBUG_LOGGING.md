@@ -57,6 +57,24 @@ confirm session effects. Custom rules report their selected outcomes without
 assuming they use the default policy. Criminal-history diagnostics record only
 availability and the presence of a newline, never the record text.
 
+Use `-vv --debug tracing` for accepted active-trace hops, or add connections to
+include route/authentication changes. Start, stop, caught and rejected-publication
+records use v1; hop/deadline changes use v2; monitor changes use v3. Progress
+includes the target, reached host, completed/total steps, game date and actual
+deadline. Nominal remaining time is labeled separately and is not a countdown.
+The session emits these records after checked publication, including the terminal
+hop before caught teardown. Repeated unchanged requests and ticks stay quiet.
+Closing or hiding Trace Tracker does not stop diagnostics. Session replacement,
+restore and reset report retirement of a live trace once.
+
+Trace triggers name the actual security input, not an inferred Lua reason.
+Failed Desktop world/security updates identify the evaluation, presentation or
+publication stage once until an update succeeds. Provider diagnostics under
+scripts retain their separate safe error categories. A stale security command
+reports rejected publication, without a successful trace outcome. Remote log
+banks, Log Deleter and passive investigations remain unimplemented under the
+[tracing plan](TRACING_PLAN.md); active hops do not claim log-led discovery.
+
 ## Useful output
 
 Level 1 records lifecycle, failures and significant outcomes. Level 2 records

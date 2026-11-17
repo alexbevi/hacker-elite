@@ -26,29 +26,24 @@ names alone do not prove the rule.
 
 ## Remaining slices
 
-1. Publish active-trace start, hop, stop and caught diagnostics from GameSession.
-   Preserve terminal progress through disconnect/reset; retain real trigger,
-   target, reached host, game date and deadline. Keep the nominal estimate
-   separate. Log no success for abandoned, stale or failed-view candidates.
-   Closing or hiding Trace Tracker must not affect coverage.
-2. Implement canonical remote access-log banks and save compatibility. Recover
+1. Implement canonical remote access-log banks and save compatibility. Recover
    the native visible/original pairs, sparse slots, append ordering and
    connect/login/disconnect writes. Reuse the existing financial-log value
    contract where its recovered representation agrees. Preserve unknown versus
    prepared-empty banks on opening and restore. Test default/custom writes,
    atomic rollback and fresh-process round trips before adding the UI.
-3. Implement authenticated remote Logs access and Log Deleter. Recover target
+2. Implement authenticated remote Logs access and Log Deleter. Recover target
    admission, monitor-triggered tracing, work/cancellation and version-specific
    marker/replacement/removal/compaction. C++ owns the Logs page and tool window;
    English catalogs own display text. Diagnostics distinguish rejected targeting,
    interrupted work, committed modification and retained recoverable originals.
-4. Implement passive investigations from their native trigger through scheduled
+3. Implement passive investigations from their native trigger through scheduled
    attempt, log-chain matching/recovery and terminal outcome. Save deadlines and
    investigation state needed for deterministic continuation. Report matched log,
    recovered evidence, next hop and the actual stopping/failure reason. Never
    rerun a mutating lookup for logging or derive passive progress from the active
    route. Keep unsupported legal outcomes explicit until implemented.
-5. Verify the combined default/custom journey. Bounce through real hosts, leave
+4. Verify the combined default/custom journey. Bounce through real hosts, leave
    logs, disconnect before an active trace completes, and let a due investigation
    follow them. Compare recoverable deletion with a broken chain. Save/reload
    across due boundaries and compare world, RNG, schedule, event order and

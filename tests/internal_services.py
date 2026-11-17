@@ -126,6 +126,7 @@ if __name__ == "__main__":
         result = subprocess.run([str(contract), directory, str(data), str(base),
                                  str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"), str(examples), *retail,
                                  *(["--scenario",sys.argv[sys.argv.index("--scenario")+1]] if "--scenario" in sys.argv else []),
+                                 *(["--trace-logging"] if "--trace-logging" in sys.argv else []),
                                  *(["--test-machine"] if test_machine else [])],
                                 cwd=directory, capture_output=True, encoding="utf-8", timeout=150, check=False)
         assert "userid-private-key" not in result.stdout + result.stderr
@@ -137,3 +138,19 @@ if __name__ == "__main__":
                     shutil.copy2(root / name, sys.argv[sys.argv.index("--capture")+1])
         if result.returncode:
             raise RuntimeError(f"Internal Services exited {result.returncode}: {result.stderr}")
+        if "--trace-logging" in sys.argv:
+            scenario = sys.argv[sys.argv.index("--scenario") + 1]
+            records = [line for line in result.stderr.splitlines() if line.startswith("[tracing]")]
+            assert any("Active trace started" in line for line in records), records
+            if scenario == "password-trace-view-failure":
+                failed = [line for line in records if "World security update rejected" in line]
+                assert len(failed) == 1 and "stage=disconnect-presentation" in failed[0], records
+                assert not any("Active trace caught" in line or "Active trace advanced" in line for line in records), records
+            elif scenario in ("tracker-caught-hidden", "tracker-caught-closed"):
+                caught = [line for line in records if "Active trace caught" in line]
+                assert len(caught) == 1 and "progress=4/4" in caught[0], records
+                hops = [line for line in records if "Active trace advanced" in line]
+                assert len(hops) == 4 and "reached=127.0.0.1" in hops[-1], records
+            else:
+                raise AssertionError("No trace-log assertions selected for " + scenario)
+            print("Desktop trace publication diagnostics passed")

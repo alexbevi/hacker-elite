@@ -12,6 +12,28 @@
 #include <type_traits>
 
 namespace HackerElite {
+namespace {
+const char *securityEventName(SecurityEvent event) noexcept {
+    switch (event) {
+    case SecurityEvent::Connect: return "connect";
+    case SecurityEvent::PasswordTarget: return "password-target";
+    case SecurityEvent::Login: return "login";
+    case SecurityEvent::Update: return "update";
+    case SecurityEvent::EndTrace: return "end-trace";
+    case SecurityEvent::Disconnect: return "disconnect";
+    case SecurityEvent::TraceRequest: return "trace-request";
+    case SecurityEvent::SystemsChanged: return "systems-changed";
+    }
+    return "unknown";
+}
+void logStoppedTrace(const SessionSecuritySnapshot &snapshot, std::span<const std::string> route,
+                     std::uint32_t date, std::string_view reason) noexcept {
+    HE_DEBUG(1, Debug::Component::Tracing,
+             "Active trace stopped target=%s progress=%d/%zu game-date=%u reason=%.*s",
+             route.empty() ? "none" : route.back().c_str(), snapshot.progress.cursor,
+             route.empty() ? 0 : route.size() - 1, date, static_cast<int>(reason.size()), reason.data());
+}
+}
 SessionState prepareWorldSchedule(const ContentSet &content, const SessionState &state, bool newWorld,
                                  ScriptCancellation cancellation) {
     if (cancellation && cancellation->load()) throw std::runtime_error("World schedule preparation cancelled");
@@ -95,7 +117,57 @@ struct SessionSecurityChange::Data {
     SecurityCaughtOutcome outcome = SecurityCaughtOutcome::None;
     std::optional<std::size_t> target;
     std::optional<Computers> computers;
+    // Caught disconnect preparation replaces the terminal result with teardown.
+    std::optional<SessionSecuritySnapshot> terminalTrace;
+    std::optional<SecurityEvent> traceTrigger;
+    void logTrace(std::optional<SessionSecuritySnapshot> previous,
+                  const SessionSecurity::Connection *accepted) const noexcept;
 };
+void SessionSecurityChange::Data::logTrace(std::optional<SessionSecuritySnapshot> previous,
+                                         const SessionSecurity::Connection *accepted) const noexcept {
+    // A rejected destination publishes disconnection, not its prepared trace.
+    if (event == SecurityEvent::Connect && after && !after->connected) accepted = nullptr;
+    const bool replaced = event == SecurityEvent::Connect;
+    if (previous && previous->progress.tracing &&
+        (replaced || (!caught && (!accepted || !accepted->snapshot.progress.tracing))))
+        logStoppedTrace(*previous, inputs.route, inputs.date,
+                        replaced ? "connection-replaced" : securityEventName(event));
+    const auto *result = terminalTrace ? &*terminalTrace : accepted ? &accepted->snapshot : nullptr;
+    if (!result) return;
+    const auto &route = terminalTrace ? inputs.route : accepted->route;
+    const auto &progress = result->progress;
+    const auto *target = route.empty() ? "none" : route.back().c_str();
+    const auto steps = route.empty() ? 0 : route.size() - 1;
+    const bool wasTracing = previous && previous->progress.tracing && !replaced;
+    const auto trigger = securityEventName(traceTrigger.value_or(event));
+    if (progress.tracing && !wasTracing)
+        HE_DEBUG(1, Debug::Component::Tracing,
+                 "Active trace started target=%s trigger=%s progress=%d/%zu game-date=%u deadline=%u nominal-remaining=%d",
+                 target, trigger, progress.cursor, steps, inputs.date, progress.deadline, result->remaining);
+    if (progress.tracing && wasTracing && progress.cursor != previous->progress.cursor) {
+        const auto reached = static_cast<std::size_t>(progress.cursor) < route.size()
+                                 ? route[route.size() - static_cast<std::size_t>(progress.cursor) - 1].c_str() : "none";
+        HE_DEBUG(2, Debug::Component::Tracing,
+                 "Active trace advanced target=%s reached=%s previous=%d progress=%d/%zu game-date=%u deadline=%u nominal-remaining=%d",
+                 target, reached, previous->progress.cursor, progress.cursor, steps, inputs.date,
+                 progress.deadline, result->remaining);
+    } else if (progress.tracing && wasTracing && progress.deadline != previous->progress.deadline)
+        HE_DEBUG(2, Debug::Component::Tracing,
+                 "Active trace rescheduled target=%s progress=%d/%zu game-date=%u deadline=%u nominal-remaining=%d",
+                 target, progress.cursor, steps, inputs.date, progress.deadline, result->remaining);
+    if (caught)
+        HE_DEBUG(1, Debug::Component::Tracing,
+                 "Active trace caught target=%s progress=%d/%zu game-date=%u outcome=%s",
+                 target, progress.cursor, steps, inputs.date,
+                 outcome == SecurityCaughtOutcome::Disconnect ? "disconnect" : "none");
+    const auto before = previous && !replaced ? previous->progress : SecurityState{};
+    if (progress.monitor != before.monitor || progress.index != before.index || progress.flagged != before.flagged ||
+        progress.monitorDeadline != before.monitorDeadline)
+        HE_DEBUG(3, Debug::Component::Tracing,
+                 "Security monitor changed target=%s trigger=%s phase=%d->%d index=%d flagged=%d game-date=%u deadline=%u",
+                 target, trigger, before.monitor, progress.monitor, progress.index, progress.flagged,
+                 inputs.date, progress.monitorDeadline);
+}
 SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation,
                                  Resources::Reader resources)
     : _cancellation(std::move(cancellation)), _rule(content, _cancellation), _content(&content),
@@ -108,6 +180,10 @@ SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &
     }
 }
 SessionSecurity::~SessionSecurity() = default;
+void SessionSecurity::logTraceRetirement(std::string_view reason, std::uint32_t date) const noexcept {
+    if (_connection && _connection->snapshot.progress.tracing)
+        logStoppedTrace(_connection->snapshot, _connection->route, date, reason);
+}
 InitializedSecurityFacts SessionSecurity::initializedFacts(std::string_view address) const {
     std::string_view role;
     if (_initializedWorld) if (const auto value = _initializedWorld->role(address)) role = initializedComputerRoleName(*value);
@@ -473,6 +549,8 @@ void GameSession::prepareHighSecurityCapture(SessionHighSecurityChange &result,
             const auto trace = _security->_rule.evaluate(SecurityEvent::TraceRequest, context,
                 d.connection->snapshot.progress, SessionRandom(d.after->randomSeed));
             if (trace.caught) throw std::runtime_error("High-security trace cannot publish caught consequences");
+            if (!d.connection->snapshot.progress.tracing && trace.state.tracing)
+                d.traceTrigger = SecurityEvent::TraceRequest;
             d.connection->snapshot = {trace.state, trace.remaining};
             d.after->randomSeed = trace.random.state();
             d.after->worldNextUpdate = trace.state.nextUpdate;
@@ -757,6 +835,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     if (result.caught && event != SecurityEvent::Update)
         throw std::runtime_error("Caught security consequences require a world update");
     if (result.caught) {
+        data->terminalTrace = SessionSecuritySnapshot{result.state, result.remaining};
         snapshot();
         const auto caught = owner->_rule.caught(context.computer.action, target->recentHacks);
         if (caught.outcome == SecurityCaughtOutcome::Unsupported)
@@ -785,9 +864,12 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
         !_security->_rule.checkActive() ||
         (change._data->computers && change._data->computers->reset && !_security->_reset.checkActive()) ||
         (change._data->dispatchAllowed && (!_security->_mail.active() || !_security->_interest.checkActive() ||
-                                !_security->_generation.checkActive() || !_security->_expiry.checkActive())))
+                                !_security->_generation.checkActive() || !_security->_expiry.checkActive()))) {
+        HE_DEBUG(1, Debug::Component::Tracing, "Security publication rejected reason=stale-consumed-or-inactive");
         throw std::logic_error("Security preparation is stale, consumed or inactive");
+    }
     auto &d = *change._data;
+    const auto previous = _security->_connection ? std::optional(_security->_connection->snapshot) : std::nullopt;
     if (d.computers) {
         static_assert(std::is_nothrow_swappable_v<std::optional<SecurityComputer>> &&
                       std::is_nothrow_swappable_v<std::optional<SessionCompanyWorld>>);
@@ -847,9 +929,7 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
         _state->connected = false;
         revokeAuthentication();
     }
-    if (d.event != SecurityEvent::Update || d.caught)
-        HE_DEBUG(2, Debug::Component::Connections, "Security event committed event=%u caught=%u outcome=%u",
-                 static_cast<unsigned>(d.event), static_cast<unsigned>(d.caught), static_cast<unsigned>(d.outcome));
+    d.logTrace(previous, _security->_connection.get());
     if (d.completed) {
         for (const auto &mission : d.before->missions)
             if (std::ranges::find(_state->missions, mission.id, &SessionMission::id) == _state->missions.end())

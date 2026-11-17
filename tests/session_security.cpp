@@ -2,8 +2,11 @@
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "game/access_codes.h"
+#include "content/sha256.h"
+#include "debug/log.h"
 #include "profiles/onboarding_identity.h"
 #include <algorithm>
+#include <cstdio>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -299,17 +302,103 @@ void failures(const ContentSet &base, const fs::path &pack, const IcuData &data,
     f.session.reset();
     rejects([&] { f.session.commitSecurity(discarded); });
 }
+void traceLogging(const ContentSet &content, const fs::path &root, const char *provider) {
+    Fixture f(content, root / provider);
+    auto &s = f.session;
+    const auto mark = [&](const char *phase) { std::fprintf(stderr, "TRACE_CHECK %s %s\n", provider, phase); };
+    const auto observe = [&](const char *phase) {
+        const auto bytes = encodeSessionRecord(*s.state(), content);
+        std::string value(bytes.begin(), bytes.end());
+        if (const auto *security = s.security()) {
+            const auto &p = security->progress;
+            for (const auto field : {std::int64_t(p.tracing), std::int64_t(p.cursor), std::int64_t(p.deadline),
+                                    std::int64_t(p.monitor), std::int64_t(p.index), std::int64_t(p.monitorDeadline),
+                                    std::int64_t(p.flagged), std::int64_t(p.nextUpdate), std::int64_t(security->remaining)})
+                value += ":" + std::to_string(field);
+        }
+        std::cout << provider << ' ' << phase << ' ' << ContentDetail::sha256(value) << '\n';
+    };
+    const auto due = [&] {
+        const auto &progress = s.security()->progress;
+        s.state()->date = std::max(progress.deadline, progress.nextUpdate) + 1;
+    };
+    mark("connect");
+    f.connect({"127.0.0.1", "128.185.0.8", "458.615.48.651", "128.185.0.4"});
+    observe("connect");
+    mark("start"); f.event(SecurityEvent::PasswordTarget); observe("start");
+    mark("repeat"); f.event(SecurityEvent::PasswordTarget); observe("repeat");
+    mark("prepared");
+    due();
+    auto discarded = s.prepareSecurity(SecurityEvent::Update);
+    auto stale = s.prepareSecurity(SecurityEvent::Update);
+    auto first = s.prepareSecurity(SecurityEvent::Update);
+    observe("prepared");
+    mark("hop"); s.commitSecurity(first); observe("hop");
+    require(s.security()->progress.cursor == 1, "Diagnostic scenario skipped its first hop");
+    mark("stale"); rejects([&] { s.commitSecurity(stale); }); observe("stale");
+    mark("boundary");
+    s.state()->date = std::max(s.security()->progress.deadline, s.security()->progress.nextUpdate);
+    f.event(SecurityEvent::Update); observe("boundary");
+    require(s.security()->progress.cursor == 1, "Diagnostic scenario advanced at an equal deadline");
+    mark("second-hop"); due(); f.event(SecurityEvent::Update); observe("second-hop");
+    require(s.security()->progress.cursor == 2, "Diagnostic scenario lost its second hop");
+    mark("terminal-prepared");
+    due();
+    auto terminalDiscarded = s.prepareSecurity(SecurityEvent::Update);
+    auto terminal = s.prepareSecurity(SecurityEvent::Update);
+    require(terminal.caught() && s.security()->progress.cursor == 2 && s.state()->connected,
+            "Diagnostic preparation published terminal effects");
+    observe("terminal-prepared");
+    mark("caught"); s.commitSecurity(terminal); observe("caught");
+    mark("arm"); f.arm(); observe("arm");
+    mark("stop"); f.event(SecurityEvent::EndTrace); observe("stop");
+    mark("stop-repeat"); f.event(SecurityEvent::EndTrace); observe("stop-repeat");
+    mark("restart"); f.event(SecurityEvent::PasswordTarget); observe("restart");
+    mark("replace"); f.connect(); observe("replace");
+    mark("manual-start"); f.event(SecurityEvent::PasswordTarget); observe("manual-start");
+    mark("disconnect");
+    auto disconnected = s.prepareConnection({"127.0.0.1"}, false, content);
+    s.commitConnection(disconnected); observe("disconnect");
+    mark("restore-start"); f.arm(); s.save(SessionStorage(f.home), content); observe("restore-start");
+    mark("restore"); f.restore(); observe("restore");
+    mark("reset-start"); f.arm(); observe("reset-start");
+    mark("reset"); s.reset();
+    require(!s.state(), "Diagnostic reset retained the session");
+}
+void refusedTrace(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "refused");
+    std::fprintf(stderr, "TRACE_CHECK refused connect\n");
+    auto connection = f.session.prepareConnection({"127.0.0.1", "128.185.0.4"}, true, content);
+    require(connection.outcome() == ConnectionOutcome::Offline, "Custom refusal was not selected");
+    f.session.commitConnection(connection);
+    require(!f.session.state()->connected && !f.session.security(), "Refusal retained prepared trace authority");
+    const auto bytes = encodeSessionRecord(*f.session.state(), content);
+    std::cout << "refused " << ContentDetail::sha256(std::string(bytes.begin(), bytes.end())) << '\n';
+}
 } // namespace
 int main(int argc, char *argv[]) {
-    if (argc != 5) return 2;
     try {
+        auto arguments = Debug::parseArguments(std::vector<std::string>(argv, argv + argc));
+        Debug::configure(arguments.configuration);
+        const bool logging = arguments.remaining.size() == 6 && arguments.remaining.back() == "--trace-logging";
+        if (logging) arguments.remaining.pop_back();
+        if (arguments.remaining.size() != 5) return 2;
         const auto path = [](const char *s) {
             const std::string_view v(s);
             return fs::path(std::u8string(v.begin(), v.end()));
         };
-        const IcuData data(path(argv[1]));
-        const auto pack = path(argv[2]), root = path(argv[3]), example = path(argv[4]);
+        const IcuData data(path(arguments.remaining[1].c_str()));
+        const auto pack = path(arguments.remaining[2].c_str()), root = path(arguments.remaining[3].c_str()),
+                   example = path(arguments.remaining[4].c_str());
         const auto base = ContentSet::load({pack}, &data);
+        if (logging) {
+            traceLogging(base, root, "default");
+            const auto selected = ContentSet::load({pack, root / "logged-security", root / "accounts"}, &data);
+            traceLogging(selected, root, "custom");
+            const auto refused = ContentSet::load({pack, root / "refused-connection", root / "trace-on-connect"}, &data);
+            refusedTrace(refused, root);
+            return 0;
+        }
         defaults(base, root);
         savedWorldGate(base, root);
         lifecycle(base, root);

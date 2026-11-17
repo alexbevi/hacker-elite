@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/access_codes.h"
+#include "debug/log.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -445,24 +446,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 require(files(home) == saved, "Failed tracker launch saved implicitly");
                 continue;
             }
-            TaskHandle task;
-            std::unique_ptr<TraceTrackerWindow> hidden;
-            std::vector<SoundCommand> hiddenSounds;
-            if (std::string_view(scenario) == "tracker-recreate" ||
-                std::string_view(scenario) == "tracker-caught-hidden") {
-                task = *session.runInstalledSoftware("Trace_Tracker", trackerVersion, *shared->content, shared->locale);
-                hidden = std::make_unique<TraceTrackerWindow>(
-                    *renderer, shared->data, *shared->content, shared->locale, shared->assets->fonts,
-                    *shared->resources, desktop.buttons(), session, task, hiddenSounds, now, shared->localized);
-            } else {
-                launch();
-                task = session.tasks()->first("Trace_Tracker");
-            }
+            launch();
+            const auto task = session.tasks()->first("Trace_Tracker");
             require(task && session.traceTracker(task) && !desktop.messages().visible(),
                     "Purchased tracker did not launch");
             const auto suffix = std::to_string(task.instance), body = "tracetracker_display " + suffix;
             desktop.update(now += 501);
-            if (hidden) hidden->update(now, false);
             const auto caption = [&](std::string_view key, const MessageArguments &args = {}) {
                 return shared->content->catalogs()
                     .format(shared->locale, "org.hackerelite.base:trace-tracker.ui." + std::string(key), args)
@@ -503,12 +492,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         "Real test-machine login did not start shared tracing");
             }
             (void)desktop.takeSoundCommands();
-            hiddenSounds.clear();
             desktop.update(now += 101);
             require(session.traceTracker(task)->caption == TraceTrackerCaption::Begun &&
                         desktop.buttons().get(body)->caption == caption("status.begun"),
                     "Tracker did not observe the shared trace trigger");
-            auto cues = hidden ? std::move(hiddenSounds) : desktop.takeSoundCommands();
+            auto cues = desktop.takeSoundCommands();
             require(std::ranges::any_of(cues,
                                         [](const auto &command) {
                                             const auto *play = std::get_if<PlaySound>(&command);
@@ -517,7 +505,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                         }),
                     "Tracker did not stage its native quarter-gain beep");
             click("tracetracker_audio " + suffix);
-            if (hidden) hidden->update(now, false);
             require(!session.traceTracker(task)->audio, "Audio control did not mute the observer");
             const auto progress = session.security()->progress;
             if (std::string_view(scenario) == "tracker-pause") {
@@ -534,7 +521,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     session.tasks()->changePriority(task, TaskPriorityChange::Decrease);
                 require(session.tasks()->record(task)->cpu.priority == 0, "Priority arrows policy did not reach zero");
             }
-            if (hidden) hidden.reset();
+            if (std::string_view(scenario) == "tracker-recreate" ||
+                std::string_view(scenario) == "tracker-caught-hidden") {
+                // Retire Desktop's view after navigation has revealed the task.
+                for (const auto &id : {body, "tracetracker_close " + suffix, "tracetracker_audio " + suffix})
+                    desktop.buttons().remove(desktop.buttons().get(id));
+                desktop.update(++now);
+                require(session.traceTracker(task) && !desktop.buttons().get(body) &&
+                            session.traceTracker(task)->caption == TraceTrackerCaption::Begun,
+                        "Retiring the tracker view removed or advanced its task");
+            }
             if (caughtTracker) {
                 if (std::string_view(scenario) == "tracker-caught-closed") click("tracetracker_close " + suffix);
                 if (std::string_view(scenario) == "tracker-caught-zero-cpu") {
@@ -871,6 +867,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 desktop.messages().visible() && desktop.buttons().get("useridscreen_name"),
                             "Failed disconnect presentation published RNG/counters/route or removed the source");
                     require(bool(desktop.buttons().get("worldmap_close")), "Failed caught preparation collapsed the map");
+                    for (unsigned retry = 0; retry < 2; ++retry) {
+                        desktop.update(++now);
+                        require(encodeSessionRecord(model, *shared->content) == before &&
+                                    session.security()->progress.cursor == 0,
+                                "Repeated failed presentation published a trace outcome");
+                    }
                 } else {
                     const int increment = customTrace ? 2 : 1;
                     require(!model.connected && model.route == std::vector<std::string>{"127.0.0.1"} &&
@@ -1170,6 +1172,10 @@ int main(int argc, char *argv[]) {
     try {
         const bool testMachine = argc > 1 && std::string_view(argv[argc - 1]) == "--test-machine";
         if (testMachine) --argc;
+        if (argc > 1 && std::string_view(argv[argc - 1]) == "--trace-logging") {
+            --argc;
+            Debug::configure({2, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Tracing)});
+        }
         std::string_view only;
         if (argc > 2 && std::string_view(argv[argc - 2]) == "--scenario") {
             only = argv[argc - 1];

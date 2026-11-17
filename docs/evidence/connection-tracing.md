@@ -5,6 +5,29 @@ attempt. This is evidence and an implementation boundary, not a working trace.
 T8b2 onward must implement and check the default and replacement rules through
 the real session. [The tutorial plan](../STATUS.md) retains those gates.
 
+## Active-trace diagnostics
+
+GameSession publishes tracing-component lifecycle, hop and caught records from
+the accepted security command. It retains the pre-teardown terminal snapshot so
+the final reached host/cursor survives disconnection. Rejected destinations do
+not publish their prepared trace, and stale/discarded commands cannot report
+successful progress. Connection/session replacement retires an accepted trace
+once. This is C++ observation of world.security results; it adds no game rule,
+host, scheduling change, RNG draw or save field. Trigger names are actual inputs,
+not a reconstruction of Lua eligibility or delay decisions.
+
+[The logging contract](../DEBUG_LOGGING.md) owns levels and safe fields.
+Session security checks compare encoded accepted worlds and transient progress
+with output off, tracing v1/v2/v3 and connections-only filtering, separately for
+the default and a fixed-delay/no-variance custom provider. They cover prepared,
+stale and terminal candidates, same-route reconnect, manual disconnect, restore,
+reset and a custom refused destination with an otherwise prepared trace.
+Focused Desktop checks cover a closed/retired observer and repeated failed
+disconnect presentation without publishing caught progress. The hidden/recreated
+fixture retires Desktop-owned controls after navigation reveals the task; it
+does not create a competing external window. These checks are synthetic and do
+not establish native raster, audible or physical-input parity.
+
 ## Reference and anchors
 
 Read-only inspection on 2026-11-11 uses `/Users/alex/Uplink.gpr`, exact program

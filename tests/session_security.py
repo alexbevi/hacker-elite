@@ -3,6 +3,7 @@
 
 import copy
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -12,8 +13,9 @@ from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 
 
-def rule(root, base, target, feature, source):
+def rule(root, base, target, feature, source, identifier="org.example.flow"):
     manifest = gameplay_pack(root)
+    manifest["id"] = identifier
     manifest["requires"].append(feature)
     manifest["dependencies"] = {"org.hackerelite.base": "0.176.0"}
     declaration = copy.deepcopy(
@@ -63,6 +65,20 @@ def fixtures(root, base):
         accounts,
     )
     security = (base / "scripts/world_security.lua").read_text()
+    start = security.index("local function variance(base)")
+    end = security.index("local function running_system", start)
+    practice = security[:start] + "local function variance(base) return 90 end\n\n" + security[end:]
+    practice = practice.replace("false, 0, now\n", "false, 0, now + 90\n")
+    practice = practice.replace("recent + 1, current + 1", "recent + 2, current + 2")
+    rule(root / "logged-security", base, "world.security", "world-security-v8", practice,
+         "org.example.loggedsecurity")
+    rule(root / "refused-connection", base, "world.authentication", "world-authentication-v8",
+         auth.replace('if not running then return "offline" end', 'if true then return "offline" end'),
+         "org.example.refused")
+    rule(root / "trace-on-connect", base, "world.security", "world-security-v8",
+         security.replace("monitor, index, flagged, scan_due = 0, 0, -1, 0",
+                          "monitor, index, flagged, scan_due = 0, 0, -1, 0\n        begin_trace()"),
+         "org.example.connecttrace")
     for name, source in {
         "description-error": security.replace(
             'if address == "128.185.0.4" then',
@@ -105,3 +121,64 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+
+        baseline = None
+        for name, flags in [("off", []), ("v1", ["-v", "--debug=tracing"]),
+                            ("v2", ["-vv", "--debug=tracing"]),
+                            ("v3", ["-vvv", "--debug=tracing"]),
+                            ("connections", ["-vvv", "--debug=connections"])]:
+            folder = root / name
+            folder.mkdir()
+            fixtures(folder, base)
+            traced = subprocess.run(
+                [str(binary), *flags, str(data), str(base), str(folder), str(example), "--trace-logging"],
+                cwd=folder, capture_output=True, text=True, timeout=30, check=False)
+            assert traced.returncode == 0, traced.stderr
+            assert "security-owner-private-key" not in traced.stdout + traced.stderr
+            if baseline is None:
+                baseline = traced.stdout
+            assert traced.stdout == baseline, f"Logging changed accepted world/RNG/security under {name}"
+            segments, key = {}, None
+            for line in traced.stderr.splitlines():
+                marker = re.fullmatch(r"TRACE_CHECK (default|custom|refused) (\S+)", line)
+                if marker:
+                    key = marker.groups()
+                    segments[key] = []
+                elif line.startswith("[tracing]"):
+                    assert key, line
+                    segments[key].append(line)
+            assert not segments["refused", "connect"], traced.stderr
+            if name in ("off", "connections"):
+                assert not any(segments.values()), traced.stderr
+                continue
+            for provider in ("default", "custom"):
+                def records(phase):
+                    return segments[provider, phase]
+                assert len(records("start")) == 1 and "started" in records("start")[0]
+                assert "trigger=password-target" in records("start")[0]
+                for phase in ("repeat", "prepared", "boundary", "terminal-prepared", "stop-repeat"):
+                    assert not any("Active trace" in line for line in records(phase)), (phase, records(phase))
+                assert len(records("stale")) == 1 and "publication rejected" in records("stale")[0]
+                assert "reason=stale-consumed-or-inactive" in records("stale")[0]
+                caught = [line for line in records("caught") if "caught" in line]
+                assert len(caught) == 1 and "progress=3/3" in caught[0] and "outcome=disconnect" in caught[0]
+                assert "target=128.185.0.4" in caught[0]
+                assert not any("stopped" in line for line in records("caught")), records("caught")
+                for phase, reason in [("stop", "end-trace"), ("replace", "connection-replaced"),
+                                      ("disconnect", "disconnect"), ("restore", "restore"),
+                                      ("reset", "session-reset")]:
+                    stopped = [line for line in records(phase) if "stopped" in line]
+                    assert len(stopped) == 1 and f"reason={reason}" in stopped[0], (phase, records(phase))
+                hops = [line for phase in ("hop", "second-hop", "caught") for line in records(phase)
+                        if "advanced" in line]
+                if name == "v1":
+                    assert not hops
+                else:
+                    assert len(hops) == 3, hops
+                    for line, reached, progress in zip(hops, ("458.615.48.651", "128.185.0.8", "127.0.0.1"),
+                                                       ("1/3", "2/3", "3/3")):
+                        assert f"reached={reached}" in line and f"progress={progress}" in line, line
+                        assert "game-date=" in line and "deadline=" in line and "nominal-remaining=" in line
+                assert all(int(re.search(r"\[v(\d)\]", line)[1]) <= int(name[1:])
+                           for lines in segments.values() for line in lines)
+        print("Tracing levels, publication/retirement and logging-off/on default/custom state/RNG checks passed")

@@ -35,6 +35,7 @@ class SessionSecurity {
   private:
     friend class GameSession;
     friend class SessionSecurityChange;
+    void logTraceRetirement(std::string_view reason, std::uint32_t date) const noexcept;
     void connectionChanged() noexcept;
     void prepareInterest(SessionState &after);
     bool prepareEvents(SessionState &after);

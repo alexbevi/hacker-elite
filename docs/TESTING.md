@@ -78,6 +78,14 @@ input, audible output and native gameplay parity need their own evidence.
 
 ## Add or remove coverage
 
+session-security-contract owns the tracing logger's accepted state/RNG matrix,
+levels, filtering, terminal cursor and retirement checks for default/custom rules.
+For Desktop publication, build internal-services-contract and select
+password-trace-view-failure, tracker-caught-hidden or tracker-caught-closed with
+tests/internal_services.py --scenario NAME --trace-logging --test-machine.
+The shared hidden-view fixture also has a tracker-recreate scenario. These use
+synthetic resources and the local macOS host, not native input/audio acceptance.
+
 The session-interest driver accepts `--benchmark` for an opt-in comparison of
 encoded/value guards, snapshot/scoped ordinary updates and dispatch using one
 synthetic world.

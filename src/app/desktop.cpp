@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "debug/log.h"
 #include "ui/caption_reveal.h"
 #include <utility>
 
@@ -2470,19 +2471,24 @@ void Desktop::sendMail(SessionDraft draft) {
 }
 void Desktop::serviceSecurity() {
     if (!_session->state()->speed) return;
+    const char *stage = "evaluation";
     try {
         auto pending = _session->updateWorld();
         if (pending) {
             auto &change = *pending;
             const auto &after = change.state();
+            stage = "world-presentation";
             auto notifications = change.dispatchesWorld() ? prepareWorldPresentation(after) : std::nullopt;
             for (std::uint32_t i = 0; i < change.completedMissions(); ++i)
                 _sounds.stage(PlaySound{"sounds/success.wav", .25f});
             _sounds.preparePublication();
             if (change.outcome() == SecurityCaughtOutcome::Disconnect) {
+                stage = "disconnect-presentation";
                 prepareDisconnect(&after);
+                stage = "disconnect-publication";
                 installDisconnection(&change);
             } else {
+                stage = "world-publication";
                 const auto publish = [&] { _session->commitSecurity(change); };
                 if (change.dispatchesWorld() && _board) _board->publishWorld(after, publish);
                 else if (change.dispatchesWorld() && _files) _files->publishWorld(after, publish);
@@ -2495,6 +2501,10 @@ void Desktop::serviceSecurity() {
     } catch (const std::exception &error) {
         _sounds.discardStaged();
         if (!_securityFailureReported) {
+            const auto &state = *_session->state();
+            HE_DEBUG(1, Debug::Component::Tracing,
+                     "World security update rejected stage=%s target=%s game-date=%u",
+                     stage, state.route.empty() ? "none" : state.route.back().c_str(), state.date);
             record("world", error.what());
             _taskFailure = true;
             _securityFailureReported = true;

@@ -49,7 +49,10 @@ private:
 GameSession::~GameSession() { reset(); }
 void GameSession::reset() {
     interruptMissionContact();
-    if (_security) _security->cancel();
+    if (_security) {
+        _security->logTraceRetirement("session-reset", _state ? _state->date : 0);
+        _security->cancel();
+    }
     _security.reset();
     if (_tasks) _tasks->cancel();
     _tasks.reset();
@@ -146,7 +149,11 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     // transfer cannot fail after a successful first save.
     interruptMissionContact();
     if (_tasks) _tasks->cancel();
-    if (_security) _security->cancel();
+    if (_security) {
+        _security->logTraceRetirement(opening._origin == SessionOrigin::Restored ? "restore" : "session-replaced",
+                                      _state ? _state->date : 0);
+        _security->cancel();
+    }
     _security = std::move(opening._security);
     _state = std::move(opening._state);
     _gameplayFingerprint = std::move(opening._gameplayFingerprint);
@@ -179,7 +186,10 @@ void GameSession::commitConnection(SessionConnectionChange &change) {
     for (const auto &address : change._after)
         if (!_state->findHost(address)) throw std::logic_error("Connection host changed before publication");
     if (change._security) commitSecurity(*change._security);
-    else if (_security) _security->connectionChanged();
+    else if (_security) {
+        _security->logTraceRetirement("connection-replaced", _state->date);
+        _security->connectionChanged();
+    }
     if (change._security && !change._connectedAfter) _security->connectionChanged();
     _state->route.swap(change._after);
     _state->connected = change._connectedAfter;
