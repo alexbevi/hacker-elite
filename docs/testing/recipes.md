@@ -190,8 +190,11 @@ commitConnection so security authority matches the route, including before logof
 
 public-service-entry-contract owns public bank/InterNIC map/link entry, selected
 names/text/admission, motion/hover pixels, scope retirement and preparation
-rollback. It also saves unknown/known-empty roles and opens them in a fresh
-process, checking retained adapters, suppressed fallback, selected missing-state
+rollback. It also owns InterNIC's literal/empty/custom password, first remembered
+code, raw task targeting, masked Return/Escape, selected Logs permissions and
+administration/Logs return paths. Selected panel captions replace the reference
+English bitmap. It saves accepted password/log facts and unknown/known-empty
+roles and opens them in a fresh process, checking retained adapters, suppressed fallback, selected missing-state
 preparation and unchanged storage. Its driver accepts --capture DIR and optional
 --retail DIR. Retail resources use the windows-linux dataset layout; the test binary
 still runs on macOS. This checks assets and the standalone renderer, not execution

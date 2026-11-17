@@ -52,8 +52,6 @@ LoginInput::LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData
     std::set<std::string> ids;
     for (const auto &binding : configuration.fields) {
         if (binding.id.empty() || !ids.insert(binding.id).second) throw std::invalid_argument("Input field IDs must be nonempty and unique");
-        if (_returnAction == InputReturnAction::Newline && masked(binding.style))
-            throw std::invalid_argument("Newline input cannot mask a field");
         const auto button = buttons.get(binding.id);
         if (!button) throw std::invalid_argument("Input requires registered field controls");
         _fields.push_back(prepare(button, binding.style, button->caption));
@@ -73,11 +71,12 @@ std::unique_ptr<LoginInput::Field> LoginInput::prepare(const std::shared_ptr<But
     if (text.size() > 65536) throw std::runtime_error("Input exceeds the 65536-byte rendering limit");
     TextBuffer value(_data, std::move(text));
     const bool multiline = this->multiline(style);
-    if (std::any_of(value.text().begin(), value.text().end(), [multiline](unsigned char c) {
-            return (c < 32 && !(multiline && (c == '\n' || c == '\r'))) || c == 127 || c == '`';
-        }) || (!multiline && splitTextLines(value.text()).size() != 1))
-        throw std::runtime_error("Input contains a reserved or control character");
     const bool hidden = masked(style);
+    const bool lineBreaks = multiline || (_returnAction == InputReturnAction::Newline && hidden);
+    if (std::any_of(value.text().begin(), value.text().end(), [lineBreaks](unsigned char c) {
+            return (c < 32 && !(lineBreaks && (c == '\n' || c == '\r'))) || c == 127 || c == '`';
+        }) || (!lineBreaks && splitTextLines(value.text()).size() != 1))
+        throw std::runtime_error("Input contains a reserved or control character");
     const std::string display = hidden ? std::string(value.graphemes(), '*') : value.text();
     const bool legacy = !composition && _reference && !(multiline && display.find('\r') != std::string::npos) && std::all_of(display.begin(), display.end(), [](unsigned char c) { return c < 128; });
     auto result = std::make_unique<Field>(Field{button, style, std::move(value), legacy, {}, {}, {}});
@@ -106,7 +105,7 @@ std::unique_ptr<LoginInput::Field> LoginInput::prepare(const std::shared_ptr<But
 }
 
 bool LoginInput::multiline(InputFieldStyle style) const {
-    return style == InputFieldStyle::TextArea || _returnAction == InputReturnAction::Newline;
+    return style == InputFieldStyle::TextArea || (_returnAction == InputReturnAction::Newline && !masked(style));
 }
 
 LoginInput::Field *LoginInput::focused() const {
@@ -233,8 +232,8 @@ std::unique_ptr<InputFieldPublication> LoginInput::prepareReplacements(std::span
         result->edits.push_back({index, std::move(field), std::move(caption)});
     }
     if (reveal) {
-        if (_fields.size() != 2 || reveal->value.empty() || reveal->value.size() > 127 || reveal->duration > INT32_MAX)
-            throw std::invalid_argument("Prepared reveal requires two fields and a bounded nonempty value/duration");
+        if (_fields.size() > 2 || reveal->value.size() > 127 || reveal->duration > INT32_MAX)
+            throw std::invalid_argument("Prepared reveal requires one or two fields and a bounded value/duration");
         result->animation = std::make_shared<FieldCaptions::State>();
         result->animation->start = reveal->now;
         bool found = false;
@@ -538,7 +537,7 @@ bool LoginInput::event(const SDL_Event &event) {
         }
         if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER) {
             if (const auto field = focused(); field &&
-                multiline(field->style)) {
+                (multiline(field->style) || _returnAction == InputReturnAction::Newline)) {
                 auto value = field->value;
                 value.setCaret(value.graphemes()); value.insert("\n");
                 edit(field->button->id(), std::move(value)); synchronize();

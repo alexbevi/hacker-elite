@@ -2477,6 +2477,24 @@
     },
     "missions.trace.transfer.money_reason": "Bank records are notoriously hard to crack",
     "missions.trace.transfer.security": "Banks are always well defended.",
-    "missions.trace.transfer.target": "That's for you to find out."
+    "missions.trace.transfer.target": "That's for you to find out.",
+    "remote.password.subtitle": "Password authorisation required",
+    "remote.password.field.tooltip": "Target this password box",
+    "remote.password.known.label": "Known Access Codes",
+    "remote.password.known.value": {
+      "format": "icu-mf1",
+      "text": "{code}",
+      "arguments": {
+        "code": "string"
+      }
+    },
+    "remote.password.known.tooltip": "Use this code",
+    "public-service.internic.admin.subtitle": "Admin menu",
+    "public-service.internic.admin.logs.label": "Access Logs",
+    "public-service.internic.admin.logs.tooltip": "Click here to view access logs",
+    "public-service.internic.admin.exit.label": "Exit",
+    "public-service.internic.admin.exit.tooltip": "Return to the main menu",
+    "public-service.internic.logs.subtitle": "Log Screen",
+    "remote.password.panel.heading": "Enter Password to continue"
   }
 }

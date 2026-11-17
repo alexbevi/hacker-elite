@@ -53,7 +53,10 @@ uses PasswordBoxBackground/DefaultText and draws the border on press/highlight.
 
 Create shows a remembered access-code row when one exists. AccessCodeClick at
 0x080a9d30 extracts text between the first two apostrophes and schedules the
-existing caption change. Update at 0x080a98e0 checks connection and exact password
+existing caption change. A zero-length target has a zero caption rate in
+EclRegisterAnimation at 0x08178450; EclUpdateAllAnimations at 0x08178a20 skips
+caption replacement at that rate. Clicking an empty quoted code therefore
+retains the existing caption. Update at 0x080a98e0 checks connection and exact password
 caption equality on each update. A match plays login.wav and calls NextPage.
 NextPage at 0x080a9780 sets Admin/1, creates the password-accepted access log and
 runs the configured next page. It makes no UserID account lookup. Remove at
@@ -108,8 +111,7 @@ calling authentication. Known empty challenges remain idle under the default;
 C++ retires work when its field scope ends, including empty targets. Native Tick's
 zero-length guard cannot reach missing-button removal. This is the shared engine
 lifetime rule, so a retired field cannot leave a live task scope. Other native
-teardown paths for empty targeted tasks have not been recovered. Bank parent targeting
-and visible InterNIC controller integration remain unsupported. [Rule vectors](../../tests/password_breaker.py)
+teardown paths for empty targeted tasks have not been recovered. Bank parent targeting remains unsupported. [Rule vectors](../../tests/password_breaker.py)
 and [installed default/custom task checks](../../tests/password_screen_task.py)
 cover the distinction, publication failures and changed-provider restart. These
 checks do not execute the native binary or establish native UI/audio parity.
@@ -118,6 +120,69 @@ Computer::ChangeSecurityCodes at 0x0810ac40 rotates the relevant record-backed
 accounts for ordinary/record systems and re-enables systems. It does not change
 PasswordScreen's independent secret. Adding this secret must not add a second
 password-rotation rule.
+
+## InterNIC controller
+
+PasswordScreenPage owns the one masked field, panel, remembered-code row and
+caption reveal. PublicServicePage owns its administration menu; Desktop checks
+selected password authentication and Logs permission and prepares the complete
+destination before committing the grant and password log. Failed text, image or
+rendering preparation retains the field and publishes neither grant, log nor
+accepted-login cue. The original field registrations stay live through that
+preflight and are checked again immediately before authentication commit.
+No VM API, provider, saved UI cursor or Lua UX behavior is added.
+
+The native keyboard dispatcher at 0x08050e80 passes unhandled Return to
+textbutton_keypress at 0x08054280. PasswordScreen's zero return therefore appends
+LF to the highlighted password caption. Escape clears the highlighted caption;
+unfocused Escape reaches RemoteInterfaceScreen::EscapeKeyPressed at 0x080af290,
+which returns zero. Neither PasswordScreen nor MenuScreen overrides that method.
+The standalone masked LoginCode field uses the existing Newline return policy
+while retaining one masked display line. Shared Unicode input deliberately edits
+whole graphemes instead of native bytes. These are independent of automatic
+password checking, which runs on each enabled update, including a known empty
+secret matching an empty field. A mismatch gives no invalid-password dialog.
+
+Create uses one BTree::LookupTree result for the target IP, not every remembered
+code. The standalone ordered code bank selects its first matching host datum.
+No NAME/CODE validation filters that datum. AccessCodeClick copies between the
+first pair of apostrophes even in NAME/CODE or otherwise opaque protocol text.
+EclRegisterCaptionChange at 0x08178780 uses strlen(value) times 50 ms. Both clicked
+codes and completed tool work reveal into the same original field. Completion
+itself grants no login; the next field update applies selected authentication.
+
+The public Admin row leads to PasswordScreen without a UserID or Proceed button.
+Administration retains physical next-page IDs 5 and 1 for Access Logs and Exit.
+The selected logs.read outcome dims and disables the Logs row; Exit is C++
+navigation. Native Admin/1 satisfies both menu thresholds of 10. A custom provider
+can deny Logs while retaining Exit, an explicit extension of the native fixed
+grant. LogScreenInterface::Create at 0x080a3a90 reads the screen subtitle;
+GenerateInterNIC supplies Log Screen, so this route uses its own catalog ID.
+Close/Escape returns to administration, then Exit returns to the public menu
+without another authentication log. Bank administration remains unavailable.
+
+Catalog IDs remote.password.* own password captions and tooltips;
+public-service.internic.admin.* and public-service.internic.logs.subtitle own
+administration and Logs text. The title reuses public-service.internic.title;
+known.value formats opaque code data through a named argument. Reference English
+retains passwordscreen.tif; a selected panel.heading caption uses a C++ panel and
+shaped text instead. The raster inventory records its observed wording and hash. The native string
+inventory records executable literals and their Ghidra use sites. Raw secrets,
+entered captions and private provider failures stay out of diagnostics.
+
+[Desktop and restoration scenarios](../../tests/public_service_entry.py) cover
+literal, known-empty and custom authentication, first remembered-code selection,
+raw Password Breaker targeting, Return/Escape, selected Logs denial, Close/Exit,
+and failed view/provider publication. The shared
+[input check](../../tests/configured_input.cpp) covers masked LF retention and
+single-field teardown. The six focused checks are public-service-entry-contract, configured-input-contract,
+base-catalog-contract, base-catalog-probe, remote-logs-contract and
+bank-transfer-page-contract. The optional ELF check verifies identity and 68 literal
+mappings. The earlier public-entry record comparison now permits only connection
+log changes at the gateway and two public destinations; all other saved facts
+remain exact. Synthetic captures check rendering separately from native
+control-flow recovery. These do not establish physical-input, audible or native
+pixel parity.
 
 ## Bank administration is a parent challenge
 

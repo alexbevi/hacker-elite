@@ -170,6 +170,7 @@ Desktop::~Desktop() {
     _computer.reset();
     _highSecurity.reset();
     _service.reset();
+    _passwordScreen.reset();
     _public.reset();
     removeGateway();
 }
@@ -237,6 +238,8 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
             owner._nextAuthentication.reset();
             owner._nextHighSecurity.reset();
             owner._nextRemoteAccess.reset();
+            owner._nextServiceAccess.reset();
+            owner._passwordAttempt.reset();
         }
     } call(*this);
     try {
@@ -258,9 +261,9 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
         if (_candidate)
             throw;
         if (source == "remote-computer" || source == "high-security" || source == "software-market" ||
-            source == "public-service" || (source == "bank" && _bankCustomer)) {
+            source == "public-service" || source == "password-screen" || (source == "bank" && _bankCustomer)) {
             // Failed view preparation keeps the current page and connection.
-            record(owner, why.what());
+            record(owner, source == "password-screen" ? "Password destination preparation failed" : why.what());
             const auto title=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title");
             const auto body=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body");
             if(source=="public-service" && _service)_service->showMessage(title,body,now);
@@ -468,7 +471,14 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
     } else if (source == "public-service") {
         if (!_service || !_session->state()->connected || !publicServiceKind(*_session->state(),_session->state()->route.back()))
             throw std::logic_error("Public service requires its current connection");
-        if (action=="menu" && _service->isWelcome()) _effect=Effect::PublicService;
+        if (action=="menu" && (_service->isWelcome() || _service->isAdministration())) _effect=Effect::PublicService;
+        else if (action=="password" && !_service->isWelcome() && !_service->isAdministration() &&
+                 _service->kind()==PublicServiceKind::InterNic) _effect=Effect::PasswordScreen;
+        else if (action=="logs" && _service->isAdministration()) {
+            if (!_session->permitsRemote(RemoteOperation::ReadLogs))
+                throw std::runtime_error("InterNIC log permission changed");
+            _effect=Effect::Logs;
+        }
         else if (action == "manage" && _service->kind() == PublicServiceKind::Bank &&
                  remoteComputerKind(*_session->state(), _session->state()->route.back()) ==
                      RemoteComputerKind::Bank)
@@ -477,6 +487,15 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             stageMessage(_service->kind() == PublicServiceKind::Bank ? "desktop.bank.unavailable"
                                                                      : "desktop.destination.unavailable");
         else throw std::logic_error("Unsupported public service navigation");
+    } else if (source == "password-screen") {
+        if (!_passwordScreen || !_passwordScreen->current() || action!="authenticate" || !_passwordAttempt)
+            throw std::logic_error("Password publication requires its current field");
+        if (auto authentication=_session->preparePasswordAuthentication(*_passwordAttempt)) {
+            _nextServiceAccess=serviceAdministrationAccess(&*authentication);
+            _nextAuthentication.emplace(std::move(*authentication));
+            _sounds.stage(PlaySound{"sounds/login.wav",.25f});
+            _effect=Effect::PublicAdministration;
+        }
     } else if (source == "remote-computer") {
         if (!_computer || !_session->state()->connected ||
             (destination() != "internal-services" && destination() != "company-internal" &&
@@ -601,6 +620,11 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
              : source == "software-market" ? (!_market || destination() != "internal-services")
                                            : (!_files || (destination() != "test-machine" && destination() != "company-internal"))))
             throw std::runtime_error("Remote menu return requires its current connection");
+        if (source=="logs" && destination()=="internic") {
+            _nextServiceAccess=serviceAdministrationAccess();
+            _effect=Effect::PublicAdministration;
+            return;
+        }
         if (source == "logs" && (destination() == "company-internal" || destination() == "internal-services")) {
             _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
             _effect = Effect::Administration;
@@ -1105,6 +1129,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_computer)
         return _computer->registrations();
     if (_highSecurity) return _highSecurity->registrations();
+    if (_passwordScreen) return _passwordScreen->registrations();
     if (_service)
         return _service->registrations();
     if (_market)
@@ -1126,6 +1151,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
 }
 void Desktop::clearRemote() {
     _service.reset();
+    _passwordScreen.reset();
     _contact.reset();
     _gateways.reset();
     _records.reset();
@@ -1149,11 +1175,38 @@ void Desktop::clearRemote() {
     _links.reset();
     _public.reset();
 }
-void Desktop::installPublicService(std::uint32_t now, Connection *connection) {
-    if (!live() ||
-        (!connection && (!_service || !_service->isWelcome()) && !(_bankCustomer && bankAvailable())))
-        throw std::logic_error("Public service publication requires a connection or welcome page");
+PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(const SessionAuthentication *pending) {
+    const auto *principal=pending?&pending->principal():_session->remotePrincipal();
+    if (!principal || destination()!="internic")
+        throw std::logic_error("InterNIC administration requires an authenticated principal");
+    return {*principal,pending?_session->permitsRemote(*pending,RemoteOperation::ReadLogs):
+                                _session->permitsRemote(RemoteOperation::ReadLogs)};
+}
+void Desktop::installPasswordScreen(std::uint32_t now) {
+    if (!live() || !_service || _service->kind()!=PublicServiceKind::InterNic ||
+        _service->isWelcome() || _service->isAdministration())
+        throw std::logic_error("Password entry requires the InterNIC public menu");
     auto removed=remoteRegistrations();
+    const auto animation=_expandedActive?_expanded->animation():_map->animation();
+    if (_expandedActive) {
+        const auto map=_expanded->registrations();removed.insert(removed.end(),map.begin(),map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons,removed);
+    if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
+    auto next=std::make_unique<PasswordScreenPage>(*_renderer,*_shared,_buttons,_messages,*_session,*_session->state(),now);
+    next->draw();
+    if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
+    _expandedActive=false;
+    clearRemote();_passwordScreen=std::move(next);_passwordScreen->start();
+    _attachTaskViews=true;replacement.commit();
+}
+void Desktop::installPublicService(std::uint32_t now, Connection *connection, PublicServicePage::Entry entry) {
+    if (!live() ||
+        (!connection && !_passwordScreen && !_logs &&
+         (!_service || (!_service->isWelcome() && !_service->isAdministration())) && !(_bankCustomer && bankAvailable())))
+        throw std::logic_error("Public service publication requires its current source page");
+    auto removed=remoteRegistrations();
+    if (_passwordScreen && _nextAuthentication) removed.clear();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
     if (_expandedActive) {
         const auto map=_expanded->registrations();removed.insert(removed.end(),map.begin(),map.end());
@@ -1162,12 +1215,17 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection) {
     if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
     auto next=std::make_unique<PublicServicePage>(*_renderer,*_shared,_buttons,_messages,*_session,
         connection?connection->candidate:*_session->state(),now,
-        connection?PublicServicePage::Entry::Initial:PublicServicePage::Entry::Menu);
+        connection?PublicServicePage::Entry::Initial:entry,_nextServiceAccess);
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
+    }
+    if (_nextAuthentication) {
+        if (!_passwordScreen || !_passwordScreen->current())
+            throw std::runtime_error("Password source retired during destination preparation");
+        _session->commitAuthentication(*_nextAuthentication);
     }
     if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
     _expandedActive=false;clearRemote();_service=std::move(next);_service->start();replacement.commit();
@@ -1886,6 +1944,10 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect == Effect::Remote) { installComputer(now); return; }
     if (_effect == Effect::PublicService) {installPublicService(now);return;}
+    if (_effect == Effect::PasswordScreen) {installPasswordScreen(now);return;}
+    if (_effect == Effect::PublicAdministration) {
+        installPublicService(now,nullptr,PublicServicePage::Entry::Administration);return;
+    }
     if (_effect == Effect::RemoteDenied) { _computer->invalidCredentials(now); return; }
     if (_effect == Effect::RemoteUserId) { installComputer(now); return; }
     if (_effect==Effect::HighParent) {installHighSecurity(now,HighSecurityPage::Kind::Parent);return;}
@@ -2123,13 +2185,22 @@ void Desktop::drawGateway(const Gateway &page) {
     }
 }
 void Desktop::consume(std::uint32_t now) {
+    if (_passwordScreen) {
+        if (auto error=_passwordScreen->takeError()) record("desktop.password-screen",*error);
+        if (auto attempt=_passwordScreen->takeAttempt()) {
+            _passwordAttempt=std::move(*attempt);
+            request("password-screen","authenticate",now);
+            _passwordAttempt.reset();
+        }
+    }
     if (_service) {
         if (auto error=_service->takeError()) record("desktop.public-service",*error);
         if (auto request = _service->takeRequest())
             this->request("public-service",
                           *request == PublicServiceRequest::Menu     ? "menu"
                           : *request == PublicServiceRequest::Manage ? "manage"
-                                                                     : "unavailable",
+                          : *request == PublicServiceRequest::Password ? "password"
+                          : *request == PublicServiceRequest::Logs ? "logs" : "unavailable",
                           now);
     }
     if (_gateways) {
@@ -2441,6 +2512,9 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         if (_session->state()->speed) {_service->event(event,now);consume(now);serviceErrors(now);}
         return;
     }
+    if (_passwordScreen && _passwordScreen->event(event,now)) {
+        consume(now);serviceErrors(now);serviceTasks(now);return;
+    }
     if (_composer && enter && _composer->event(event)) { consume(now); serviceErrors(now); return; }
     if (_links)
         _links->event(event, now);
@@ -2491,6 +2565,7 @@ void Desktop::update(std::uint32_t now) {
     if (_computer)
         _computer->update(now);
     if (_highSecurity) _highSecurity->update(now);
+    if (_passwordScreen) _passwordScreen->update(now);
     if (_service)
         _service->update(now);
     if (_market)
@@ -2709,7 +2784,7 @@ bool Desktop::animating() const {
             (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
             (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || (_market && _market->animating()) ||
-            (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
+            (_passwordScreen && _passwordScreen->animating()) || (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
             (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_transfer && _transfer->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && _gateway->reveal && _gateway->reveal->active()) || (_links && _links->animating()) ||
             _messages.animating() || _buttons.tooltipAnimating());
@@ -2758,6 +2833,7 @@ void Desktop::draw() {
     else if (_computer)
         _computer->draw();
     else if (_highSecurity) _highSecurity->draw();
+    else if (_passwordScreen) _passwordScreen->draw();
     else if (_service)
         _service->draw();
     else if (_help)
@@ -2839,7 +2915,7 @@ TutorialObservation Desktop::tutorialObservation() const {
                       : _board                         ? TutorialRemotePage::MissionBoard
                       : _help                          ? helpPage
                       : _gateways                      ? TutorialRemotePage::GatewayCatalogue
-                      : (_public || _bank || _account || _logs || _transfer) ? TutorialRemotePage::Other
+                      : (_public || _bank || _account || _logs || _transfer || _passwordScreen) ? TutorialRemotePage::Other
                                                        : TutorialRemotePage::None;
     const auto attachment = _composer ? _composer->draft().attachment : std::nullopt;
     return {pane,

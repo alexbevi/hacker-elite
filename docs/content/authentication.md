@@ -401,7 +401,8 @@ Created values. No VM/export/schema/catalog or save-body changes accompany these
 acceptance extensions. [Earlier supported-target checks](../evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence)
 and [bank/InterNIC continuation](../evidence/initialized-computers.md#ms8d3b2c3c-bank-and-internic-continuation)
 close the supported initialized-target gate. Unimplemented bank destinations,
-InterNIC search/admin, PasswordScreen secrets and social UI remain separate.
+InterNIC search and bank administration remain separate from the supported
+password-only InterNIC route.
 
 ### Bank customer UserID difficulty
 
@@ -443,9 +444,28 @@ row motion, icon hover art, Return/OK navigation and callback/dialog lifetime.
 Connection and page publication preflight text/images/rendering before retiring
 the old view. Manage opens customer UserID for a declared financial bank. Without
 that declaration, Manage remains unavailable. Bank About/Create/Admin and InterNIC
-Browse/Admin give explicit unavailable feedback and retain the public page. Finance
+Browse give explicit unavailable feedback and retain the public page. InterNIC
+Admin opens PasswordScreenPage for a known canonical challenge. Finance
 retains its separate current-account route. Full bank/InterNIC task/reset/reopen acceptance
 now passes through the preceding initialized-service checks.
+
+PasswordScreenPage presents one masked password field and automatically queries
+selected password authentication after each enabled update. A mismatch is quiet;
+a known empty secret can accept the initial empty caption. Return inserts LF in
+the highlighted field and Escape clears it. Unfocused Escape does not navigate.
+The first saved code for that host is displayed; clicking reveals its first quoted
+value over 50 ms per UTF-8 byte, without interpreting NAME/CODE fields. C++ reveals
+whole graphemes and owns this presentation clock.
+
+Desktop preflights the administration page and accepted-login cue before publishing
+the checked grant and distinct password log. Original password controls remain
+registered through that preflight; stale/failed sources publish nothing. Selected
+logs.read permission controls the dimmed/active Access Logs row. Close/Escape
+returns from computer Logs to administration; Exit returns to the public menu.
+Exit is C++ navigation and remains usable for custom providers that deny Logs.
+Bank entry retains its separate three-child parent requirement. The
+[native controller record](../evidence/password-administration.md#internic-controller)
+owns geometry, keyboard, remembered-code and timing evidence.
 
 These C++ controllers add no UI Lua behavior, host or saved fact. Customer
 permissions use the selected authentication contract above. The
@@ -529,8 +549,7 @@ storage. Failed text, image or renderer preparation preserves the preceding page
 The existing live Log Deleter runs through these rows without a separate tool
 implementation. remote.company.admin.* owns the submenu text. This C++ UI
 mapping adds no Lua export, feature, provider state or saved field.
-Uplink's cypher-gated administration and InterNIC/bank PasswordScreens remain
-separate native contracts. [Evidence](../evidence/access-log-tracing.md#company-administration).
+Bank PasswordScreen parent integration remains a separate native contract. [Evidence](../evidence/access-log-tracing.md#company-administration).
 
 File Server reuses the actual SessionHost FileBank, row generation, firewall/tool
 permissions, File Copier and Memory placement. Its company title, File server

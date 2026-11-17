@@ -149,6 +149,21 @@ void run(const std::filesystem::path &root,const IcuData &data,const CatalogSet 
     draw(); key(SDLK_ESCAPE); text("A\u0301"); key(SDLK_BACKSPACE);
     require(line->caption.empty(), "Form newline policy broke UTF-8 editing or Escape clearing");
     input.reset(); require(!SDL_TextInputActive(window.get()), "Form editor retained platform input");
+    buttons.remove(line);
+    auto raw = buttons.add("passwordscreen_password", {206, 251, 145, 14});
+    buttons.makeEditable(raw->id());
+    input = std::make_unique<LoginInput>(*window, *renderer, data, assets.fonts, buttons, messages, catalogs,
+        assets.theme, "en", true, InputConfiguration{{{raw->id(), InputFieldStyle::LoginCode}}, {}, InputReturnAction::Newline});
+    key(SDLK_RETURN); require(raw->caption.empty(), "Unfocused password Return edited the field");
+    key(SDLK_TAB); text("Raw"); key(SDLK_RETURN); key(SDLK_KP_ENTER);
+    require(raw->caption == "Raw\n\n" && submissions == 3, "Masked password Return submitted or discarded LF");
+    auto reveal=input->prepareReplacements({},InputFieldReveal{raw->id(),"Aé",200,100});
+    require(reveal->current(),"Prepared single-field reveal lost its original registration");reveal->publish();
+    input->updateCaptions(300);require(raw->caption=="Aé", "Single password field lost its completed UTF-8 reveal");
+    auto empty=input->prepareReplacements({},InputFieldReveal{raw->id(),"",0,300});empty->publish();input->updateCaptions(301);
+    require(raw->caption=="Aé", "Native zero-rate empty reveal replaced the original caption");
+    draw(); key(SDLK_ESCAPE); require(raw->caption.empty(), "Password Escape did not clear the highlighted field");
+    input.reset(); require(!SDL_TextInputActive(window.get()), "Password editor retained platform input");
     std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n';
     std::cout<<"Configured Unicode/IME, field rendering, submission, editor replacement and teardown passed\n";
 }

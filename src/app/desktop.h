@@ -37,6 +37,7 @@
 #include "app/remote_computer.h"
 #include "app/high_security_page.h"
 #include "app/public_service_page.h"
+#include "app/password_screen_page.h"
 #include "app/software_market_page.h"
 #include "app/file_server_page.h"
 #include "app/log_screen_page.h"
@@ -111,6 +112,8 @@ private:
         Records,
         Public,
         PublicService,
+        PasswordScreen,
+        PublicAdministration,
         Local,
         Bank,
         CustomerBank,
@@ -162,7 +165,10 @@ private:
     std::vector<std::shared_ptr<Button>> remoteRegistrations() const;
     void clearRemote();
     void installPublic(std::string_view page, std::uint32_t now, Connection *connection = nullptr);
-    void installPublicService(std::uint32_t now, Connection *connection = nullptr);
+    void installPublicService(std::uint32_t now, Connection *connection = nullptr,
+                              PublicServicePage::Entry entry = PublicServicePage::Entry::Menu);
+    void installPasswordScreen(std::uint32_t now);
+    PublicServicePage::AdministrationAccess serviceAdministrationAccess(const SessionAuthentication *pending = nullptr);
     void installComputer(std::uint32_t now, Connection *connection = nullptr,
                          RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId);
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind);
@@ -229,6 +235,7 @@ private:
     std::unique_ptr<RemoteComputerPage> _computer;
     std::unique_ptr<HighSecurityPage> _highSecurity;
     std::unique_ptr<PublicServicePage> _service;
+    std::unique_ptr<PasswordScreenPage> _passwordScreen;
     std::unique_ptr<SoftwareMarketPage> _market;
     std::unique_ptr<FileServerPage> _files;
     std::unique_ptr<LogScreenPage> _logs;
@@ -245,6 +252,8 @@ private:
     std::optional<SessionAuthentication> _nextAuthentication;
     std::optional<SessionHighSecurityChange> _nextHighSecurity;
     std::optional<RemoteMenuAccess> _nextRemoteAccess;
+    std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
+    std::optional<std::string> _passwordAttempt;
     std::unique_ptr<BankMenu> _bank;
     std::unique_ptr<BankMenuView> _bankView;
     std::unique_ptr<BankAccountPage> _account;

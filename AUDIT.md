@@ -24,7 +24,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 8 | Tutorial | Done | All three chapters and their supported gameplay sequence. |
 | 9 | Mail UI and outgoing delivery | Done | Read, compose, reply, delete, attach, Send and saved queues. |
 | 10 | Software market | Done | 27 products / 73 versions; purchases and prerequisites, not every tool runnable. |
-| 11 | Password Breaker | Done | Selected account/raw-challenge rules and shared live task/window; standalone InterNIC raw targeting is available in the kernel. |
+| 11 | Password Breaker | Done | Selected account/raw-challenge rules and shared live task/window; standalone InterNIC raw targeting is available through its password field. |
 | 12 | File Copier | Done | Supported remote/local transfers and attachment workflow. |
 | 13 | Trace Tracker | Done | Versions 1–4 and live trace presentation. |
 | 14 | Internal Services Help | Done | Five menus, 24 documents and mail receipts. |
@@ -32,7 +32,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 16 | Current bank account | Done | Overview, loan rates and recurring saved interest/notices. |
 | 17 | Mission-board browsing | Done | Generated/saved offers, rank visibility, selection and details. |
 | 18 | World generation | Partial | Ordinary companies, people, initialized services, record databases and financial accounts; other computer families, background simulation and native warm-up absent. |
-| 19 | General remote computers | Partial | Canonical ordinary type-2 targets and initialized services have account authority and routing; company and Uplink cypher administration reach Logs. Password-only challenges persist separately and selected opening fills missing secrets; checked InterNIC authority publishes its native accepted-password log. Scoped raw Password Breaker work now remembers CODE-only values without logging in. Visible UI routes, bank parent authority and remaining admin destinations are incomplete. Generic public and record/link routes remain incomplete. |
+| 19 | General remote computers | Partial | Canonical ordinary type-2 targets and initialized services have account authority and routing; company and Uplink cypher administration reach Logs. Password-only challenges persist separately and selected opening fills missing secrets; checked InterNIC authority publishes its native accepted-password log. Scoped raw Password Breaker work now remembers CODE-only values without logging in. InterNIC password input, automatic acceptance and administration/Logs navigation are usable. Bank parent authority and remaining admin destinations are incomplete. Generic public and record/link routes remain incomplete. |
 | 20 | Active security and tracing | Partial | Canonical monitors/traces, high-security entry, caught disconnects and saved credential/system resets; broader caught/legal effects absent. |
 | 21 | Mission generation | Partial | Initial/recurring offers and expiry for enabled file, record and Balance/Loan/TraceTransfer families; full family mix, fine deadlines and native warm-up absent. |
 | 22 | Mission acceptance/contact | Done | Accept, Contact negotiation, upfront terms, abandonment and stable saved assignment/payment publication for enabled families. [Checks](docs/evidence/ordinary-missions.md#ms7b-contact-controller). |

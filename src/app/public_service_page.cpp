@@ -52,16 +52,18 @@ struct PublicServicePage::State {
     std::uint32_t now,startedAt;
     PublicServiceKind kind=PublicServiceKind::InterNic;
     bool started = false, failed = false, welcome = false, reference, customer = false;
+    bool administration = false, passwordAvailable = false;
+    std::optional<AdministrationAccess> administrationAccess;
     std::string company;
     std::vector<RemoteText> text;
     std::vector<std::shared_ptr<Button>> rows,icons;
-    std::array<std::unique_ptr<ImageTexture>,3> images;
+    std::array<std::unique_ptr<ImageTexture>,4> images;
     CatalogSelection body;
     std::unique_ptr<CaptionReveal> reveal;
     std::optional<PublicServiceRequest> request;
     std::optional<std::string> error;
     State(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,GameSession &game,
-          const SessionState &snapshot,std::uint32_t time,Entry entry)
+          const SessionState &snapshot,std::uint32_t time,Entry entry,std::optional<AdministrationAccess> a)
         : shared(s),session(game),renderer(r),buttons(b),
           controls(s.data,s.content->catalogs(),s.assets->fonts,s.locale,s.localized,{&b,&m}),
           painter(r,s.assets->fonts,s.assets->theme),backgrounds(r,s.assets->theme),route(snapshot.route),
@@ -71,6 +73,12 @@ struct PublicServicePage::State {
         if (!snapshot.connected || route.size() < 2 || !target)
             throw std::logic_error("Public service page requires its prepared destination");
         kind=*target;welcome=kind==PublicServiceKind::InterNic && entry==Entry::Initial;
+        administration=entry==Entry::Administration;administrationAccess=std::move(a);
+        if(administration && (kind!=PublicServiceKind::InterNic || !administrationAccess))
+            throw std::logic_error("InterNIC administration requires prepared access");
+        const auto *computer=snapshot.findComputer(route.back());
+        passwordAvailable=kind==PublicServiceKind::InterNic && roles && computer && computer->passwordChallenge &&
+            !computer->highSecurity && roles->role(computer->address)==InitializedComputerRole::InterNic;
         if (kind == PublicServiceKind::Bank) {
             customer = snapshot.findFinancialBank(route.back()) != nullptr;
             const auto *computer=snapshot.findComputer(route.back());
@@ -82,9 +90,12 @@ struct PublicServicePage::State {
     }
     bool current() const {
         const auto *state=session.state();
-        return state && state->bootComplete && session.revision() == revision && state->connected &&
+        if (!(state && state->bootComplete && session.revision() == revision && state->connected &&
                session.remoteAccessEpoch() == access && state->route == route &&
-               state->initializedWorld == roles && publicServiceKind(*state, route.back()) == kind;
+               state->initializedWorld == roles && publicServiceKind(*state, route.back()) == kind)) return false;
+        if (!administration) return true;
+        const auto *principal=session.remotePrincipal();
+        return principal && *principal==administrationAccess->principal;
     }
     bool live() const { return started && !failed && registered() && current(); }
     CatalogSelection lookup(std::string_view key) const {
@@ -115,7 +126,7 @@ struct PublicServicePage::State {
     void present() {
         label(welcome?"messagescreen_maintitle":"menuscreen_maintitle",prepare("title",RemoteTextStyle::Title,{80,60,350,25}));
         label(welcome?"messagescreen_subtitle":"menuscreen_subtitle",
-            prepare(welcome?"welcome.subtitle":"menu.subtitle",RemoteTextStyle::Subtitle,{80,80,350,20}));
+            prepare(welcome?"welcome.subtitle":administration?"admin.subtitle":"menu.subtitle",RemoteTextStyle::Subtitle,{80,80,350,20}));
         if (welcome) {
             body=lookup("welcome.body");
             (void)prepareRemoteText(shared.data,shared.assets->fonts,body,RemoteTextStyle::Body,{50,120,400,245},reference);
@@ -131,28 +142,34 @@ struct PublicServicePage::State {
             auto image=decodeTiff(shared.resources->read("graphics/"+std::string(paths[i])),paths[i]);image.setAlpha(.85f);
             images[i]=std::make_unique<ImageTexture>(renderer,image);
         }
+        if(administration) {
+            auto dimmed=decodeTiff(shared.resources->read("graphics/menuscreenoption.tif"),"menuscreenoption.tif");
+            dimmed.setAlpha(.5f);images[3]=std::make_unique<ImageTexture>(renderer,dimmed);
+        }
         controls.add("menuscreeninterface",{0,0,0,0});
         const unsigned count=kind==PublicServiceKind::InterNic?2:4;
         for (unsigned i=0;i<count;++i) {
-            const auto next=kind==PublicServiceKind::InterNic?std::array{2,3}[i]:std::array{1,4,2,6}[i];
-            const auto key=std::string("menu.")+(kind==PublicServiceKind::InterNic?std::array{"browse","admin"}[i]:
+            const auto next=administration?std::array{5,1}[i]:kind==PublicServiceKind::InterNic?std::array{2,3}[i]:std::array{1,4,2,6}[i];
+            const auto key=administration?std::string("admin.")+std::array{"logs","exit"}[i]:std::string("menu.")+(kind==PublicServiceKind::InterNic?std::array{"browse","admin"}[i]:
                 std::array{"about","create","manage","admin"}[i]);
+            const bool permitted=!administration || i!=0 || administrationAccess->logsPermitted;
             const auto suffix=std::to_string(i)+" "+std::to_string(next)+" "+route.back();
             auto icon=controls.add("menuscreenimage "+suffix,{-350,120+30*int(i),16,16});
-            auto row=label("menuscreentext "+suffix,prepare(key+".label",RemoteTextStyle::MenuOption,{-300,115+30*int(i),300,32}));
+            auto row=label("menuscreentext "+suffix,prepare(key+".label",permitted?RemoteTextStyle::MenuOption:RemoteTextStyle::DimmedMenuOption,{-300,115+30*int(i),300,32}));
             const auto tooltip=lookup(key+".tooltip").message.text;buttons.validateTooltip(tooltip);icon->tooltip=row->tooltip=tooltip;
-            const auto intent = kind == PublicServiceKind::Bank && i == 2 && customer
+            const auto intent = administration ? (i==0?PublicServiceRequest::Logs:PublicServiceRequest::Menu)
+                                  : passwordAvailable && i==1 ? PublicServiceRequest::Password
+                                  : kind == PublicServiceKind::Bank && i == 2 && customer
                                     ? PublicServiceRequest::Manage
                                     : PublicServiceRequest::Unavailable;
-            action(icon, intent);
-            action(row, intent);
+            if(permitted){action(icon, intent);action(row, intent);}
             icons.push_back(std::move(icon));rows.push_back(std::move(row));
         }
     }
 };
 PublicServicePage::PublicServicePage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
-    GameSession &game,const SessionState &snapshot,std::uint32_t now,Entry entry)
-    : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry)) {
+    GameSession &game,const SessionState &snapshot,std::uint32_t now,Entry entry,std::optional<AdministrationAccess> access)
+    : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry,std::move(access))) {
     _state->self=_state;
     ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
     _state->present();replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -164,6 +181,7 @@ void PublicServicePage::start() noexcept {
 }
 PublicServiceKind PublicServicePage::kind() const { return _state->kind; }
 bool PublicServicePage::isWelcome() const { return _state->welcome; }
+bool PublicServicePage::isAdministration() const { return _state->administration; }
 bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     auto &s=*_state;s.now=now;
     if (s.live() && s.welcome && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
@@ -219,7 +237,8 @@ void PublicServicePage::draw() {
     } else for(unsigned i=0;i<s.rows.size();++i) {
         const auto &icon=s.icons[i];
         if(icon->bounds.x>=0) {check(SDL_SetRenderClipRect(&s.renderer,&icon->bounds));
-            s.images[static_cast<unsigned>(s.buttons.state(icon))]->draw(icon->bounds.x,icon->bounds.y,ImageDrawMode::Opaque);}
+            const auto image=s.administration && i==0 && !s.administrationAccess->logsPermitted?3U:static_cast<unsigned>(s.buttons.state(icon));
+            s.images[image]->draw(icon->bounds.x,icon->bounds.y,ImageDrawMode::Opaque);}
         if(s.rows[i]->bounds.x>=0)s.painter.draw(positioned(s.text[2+i],s.rows[i]->bounds));
     }
 }

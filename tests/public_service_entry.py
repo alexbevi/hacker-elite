@@ -22,7 +22,37 @@ def prepare(root, base):
         theme = archive.read('graphics/theme.txt').decode()
     (root / 'graphics/theme.txt').write_text(theme + '\nMenuText 1 1 1\n')
     (root / 'graphics/software/go.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
+    (root / 'graphics/passwordscreen.tif').write_bytes(tiff(220, 110, 3, bytes([40, 20, 60]) * 220 * 110))
+    (root / 'sounds/login.wav').write_bytes((root / 'sounds/close.wav').read_bytes())
     model = json.loads((base / 'manifest.json').read_text())
+    for name, key in [('password-entry-failure', 'remote.password.subtitle'),
+                      ('password-menu-failure', 'public-service.internic.admin.logs.label'),
+                      ('password-logs-failure', 'remote.logs.header.action'),
+                      ('password-panel', 'remote.password.panel.heading')]:
+        catalog, _ = translation_fixture(root / name, identity='org.example.password-text',
+            namespace='org.hackerelite.base', locale='en', messages={key: message('Selected panel é' if name == 'password-panel' else 'invalid\ncaption')}, replaces=[key])
+        catalog['dependencies']['org.hackerelite.base'] = model['version']
+        write_json(root / name / 'manifest.json', catalog)
+    original = (base / 'scripts/world_authentication.lua').read_text()
+    for name in ['password-custom', 'password-denied', 'password-error']:
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['requires'].append('world-authentication-v10')
+        declaration = copy.deepcopy(model['behaviors']['world.authentication'])
+        declaration['script'] = 'scripts/flow.lua'
+        manifest['behaviors'] = {'rule': declaration}
+        manifest['replacements'] = {'org.hackerelite.base:world.authentication': 'rule'}
+        write_json(folder / 'manifest.json', manifest)
+        source = original
+        if name == 'password-custom':
+            source = source.replace('code == host.password_code()', 'code == "Lua-password"').replace(
+                'then host.grant("Admin", 1)', 'then host.grant("Lua Admin", 2)')
+        elif name == 'password-denied':
+            source = source.replace('        local threshold', '        if operation=="logs.read" then return false end\n        local threshold', 1)
+        else:
+            source = source.replace('password = function(code)', 'password = function(code) error("password-private-error")')
+        (folder / 'scripts/flow.lua').write_text(source)
     for name, text in [('catalog', 'Centre e\u0301 public'), ('bad-body', '\U0010ffff')]:
         catalog, _ = translation_fixture(root / name, identity='org.example.service-text',
             namespace='org.hackerelite.base', locale='en', messages={'public-service.internic.welcome.body': message(text)},
@@ -76,13 +106,17 @@ if __name__ == '__main__':
             cwd=root, capture_output=True, text=True, timeout=180)
         print(result.stdout, end='', flush=True)
         assert 'public-service-private-key' not in result.stdout + result.stderr
+        assert 'raw-private-password' not in result.stdout + result.stderr
+        assert 'password-private-error' not in result.stdout + result.stderr
         assert result.returncode == 0, result.stderr
         saved = {p: (p.read_bytes(), p.stat().st_mtime_ns)
-                 for name in ['empty', 'unknown'] for p in (root / (name + '-profiles')).iterdir() if p.is_file()}
+                 for name in ['empty', 'unknown', 'password-default', 'password-custom'] for p in (root / (name + '-profiles')).iterdir() if p.is_file()}
         restored = subprocess.run([str(binary), str(root), str(data), str(base), str(font), 'restore'],
             cwd=root, capture_output=True, text=True, timeout=90)
         print(restored.stdout, end='', flush=True)
         assert 'public-service-private-key' not in restored.stdout + restored.stderr
+        assert 'raw-private-password' not in restored.stdout + restored.stderr
+        assert 'password-private-error' not in restored.stdout + restored.stderr
         assert restored.returncode == 0, restored.stderr
         assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Service restore wrote storage'
         if '--capture' in sys.argv:

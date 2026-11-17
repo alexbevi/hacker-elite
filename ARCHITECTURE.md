@@ -77,7 +77,10 @@ provider and resources. The selected password query prepares InterNIC authority
 with a separate access-log event in one checked transaction, without a UserID
 security event. The shared scoped Password Breaker task targets raw challenge
 facts through a distinct selected entry, without an account multiplier or
-authentication grant. Visible UI routes and the bank parent gate remain separate. [The contract](docs/content/records.md#password-only-challenge-storage)
+authentication grant. PasswordScreenPage now owns InterNIC's single-field input,
+remembered-code reveal and scoped raw targeting. Desktop preflights administration
+before publishing the password grant/log; PublicServicePage and LogScreenPage own
+administration/Logs return navigation. Bank parent integration remains separate. [The contract](docs/content/records.md#password-only-challenge-storage)
 keeps persistence separate from missing preparation and live authorization.
 
 Profiles and session records use bounded formats, checksums, identity/reference

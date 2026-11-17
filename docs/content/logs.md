@@ -117,7 +117,9 @@ authenticated menu. The view captures session revision, registration, route,
 access epoch and principal; retired connections/grants cannot act through its
 controls. Failed entry preserves the previous page and world. Native company
 administration reaches the same controller and returns to its submenu.
-Other administration routes remain separate. [Customer statements](authentication.md#customer-bank-pages)
+InterNIC's [password-only administration](authentication.md#public-bank-and-internic-entry)
+also opens this controller with its native Log Screen subtitle and returns to
+administration. Bank administration remains separate. [Customer statements](authentication.md#customer-bank-pages)
 reuse this controller with their own account binding and selected permission.
 
 The page owns fifteen stable rows in reverse physical order. Visible first/last

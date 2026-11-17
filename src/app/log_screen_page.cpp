@@ -292,11 +292,16 @@ LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &sha
     : _state(std::make_shared<State>(renderer,shared,buttons,messages,session,now,source)) {
     auto &s=*_state; s.self=_state;
     ButtonManager::Replacement replacement(buttons,std::span<const std::shared_ptr<Button>>{});
+    const auto &snapshot=*session.state();
+    const bool interNic=!s.account && snapshot.initializedWorld &&
+        snapshot.initializedWorld->role(s.address)==InitializedComputerRole::InterNic;
     constexpr std::array ids{"logscreen_maintitle","logscreen_subtitle"};
     constexpr std::array boxes{SDL_Rect{80,60,350,25},SDL_Rect{80,80,350,20}};
     for (unsigned i=0; i<2; ++i) {
         auto control=s.controls.add(ids[i],boxes[i]);
-        const auto label=i?s.catalog(s.account?"statement.subtitle":"subtitle"):s.catalog("title",{{"name",s.title}});
+        const auto label=i?(interNic?shared.content->catalogs().lookup(shared.locale,
+            "org.hackerelite.base:public-service.internic.logs.subtitle"):s.catalog(s.account?"statement.subtitle":"subtitle")):
+            s.catalog("title",{{"name",s.title}});
         control->caption=label.message.text;
         s.titles[i]=s.text(label,i?RemoteTextStyle::Subtitle:RemoteTextStyle::Title,boxes[i]);
     }

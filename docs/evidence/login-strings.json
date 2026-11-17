@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "scope": "Linux retail single-player login, retirement text and shared message-box responses; bank transfer form and results",
+  "scope": "Linux retail single-player login, retirement text and shared message-box responses; bank transfer form and results; InterNIC password and administration screens",
   "checked": "2026-11-17",
   "program": {
     "project": "/Users/alex/Uplink.gpr",
@@ -23,7 +23,10 @@
     "CypherScreenInterface::Create": "0x08096b40",
     "WorldGenerator::GeneratePublicBankServer": "0x08157500",
     "ScriptLibrary::Script10": "0x080623c0",
-    "MessageScreenInterface::Create": "0x080a5400"
+    "MessageScreenInterface::Create": "0x080a5400",
+    "WorldGenerator::GenerateInterNIC": "0x0815cb20",
+    "PasswordScreenInterface::Create": "0x080a9420",
+    "LogScreenInterface::Create": "0x080a3a90"
   },
   "messages": [
     {
@@ -670,6 +673,146 @@
       "uses": [
         "ScriptLibrary::Script10"
       ]
+    },
+    {
+      "id": "remote.password.subtitle",
+      "native_text": "Password authorisation required",
+      "address": "0x081cd178",
+      "uses": [
+        "WorldGenerator::GenerateInterNIC"
+      ],
+      "references": [
+        {
+          "instruction": "0x0815cdbc",
+          "function": "GenerateInterNIC"
+        }
+      ]
+    },
+    {
+      "id": "remote.password.field.tooltip",
+      "native_text": "Target this password box",
+      "address": "0x0819f72f",
+      "uses": [
+        "PasswordScreenInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080a9586",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "remote.password.known.label",
+      "native_text": "Known Access Codes",
+      "address": "0x0819f75b",
+      "uses": [
+        "PasswordScreenInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080a9658",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "remote.password.known.tooltip",
+      "native_text": "Use this code",
+      "address": "0x0819f76e",
+      "uses": [
+        "PasswordScreenInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080a96b8",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "public-service.internic.admin.subtitle",
+      "native_text": "Admin menu",
+      "address": "0x081ca9a4",
+      "uses": [
+        "WorldGenerator::GenerateInterNIC"
+      ],
+      "references": [
+        {
+          "instruction": "0x0815ce37",
+          "function": "GenerateInterNIC"
+        }
+      ]
+    },
+    {
+      "id": "public-service.internic.admin.logs.label",
+      "native_text": "Access Logs",
+      "address": "0x081b2b50",
+      "uses": [
+        "WorldGenerator::GenerateInterNIC"
+      ],
+      "references": [
+        {
+          "instruction": "0x0815ce67",
+          "function": "GenerateInterNIC"
+        }
+      ]
+    },
+    {
+      "id": "public-service.internic.admin.logs.tooltip",
+      "native_text": "Click here to view access logs",
+      "address": "0x081cd198",
+      "uses": [
+        "WorldGenerator::GenerateInterNIC"
+      ],
+      "references": [
+        {
+          "instruction": "0x0815ce5f",
+          "function": "GenerateInterNIC"
+        }
+      ]
+    },
+    {
+      "id": "public-service.internic.admin.exit.label",
+      "native_text": "Exit",
+      "address": "0x0819e047",
+      "uses": [
+        "WorldGenerator::GenerateInterNIC"
+      ],
+      "references": [
+        {
+          "instruction": "0x0815ce97",
+          "function": "GenerateInterNIC"
+        }
+      ]
+    },
+    {
+      "id": "public-service.internic.admin.exit.tooltip",
+      "native_text": "Return to the main menu",
+      "address": "0x0819b380",
+      "uses": [
+        "WorldGenerator::GenerateInterNIC"
+      ],
+      "references": [
+        {
+          "instruction": "0x0815ce8f",
+          "function": "GenerateInterNIC"
+        }
+      ]
+    },
+    {
+      "id": "public-service.internic.logs.subtitle",
+      "native_text": "Log Screen",
+      "address": "0x0819e9fa",
+      "uses": [
+        "WorldGenerator::GenerateInterNIC"
+      ],
+      "references": [
+        {
+          "instruction": "0x0815cee1",
+          "function": "GenerateInterNIC"
+        }
+      ]
     }
   ],
   "excluded": [
@@ -776,6 +919,13 @@
       "resource": "graphics/userid.tif",
       "resource_sha256": "c685d2ea8dab1e69ba0c49a29a16051650e380342eb4869b7edfadc5f0595015",
       "evidence": "Read-only visual inspection of the decoded retail image. No executable string address is claimed."
+    },
+    {
+      "id": "remote.password.panel.heading",
+      "native_text": "Enter Password to continue",
+      "resource": "graphics/passwordscreen.tif",
+      "resource_sha256": "f97fb76adc2865b1dbeb858a51bd97bf95b3f0561a9fef1d280b5b774771d5af",
+      "evidence": "Read-only visual inspection of the retail panel in the captured PasswordScreen. Reference English retains the bitmap; selected panel text uses a C++ panel and catalog caption. No executable string address is claimed."
     }
   ]
 }
