@@ -51,10 +51,11 @@
     "access-logs-v1",
     "log-deleter-v1",
     "log-trace-v2",
-    "npc-mission-dispatch-v1"
+    "npc-mission-dispatch-v1",
+    "account-change-mission-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.187.0",
+  "version": "0.188.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1374,6 +1375,30 @@
       "limits": {
         "heap_bytes": 4194304,
         "instructions": 4000000,
+        "host_calls": 65536
+      }
+    },
+    "missions.account-change": {
+      "script": "scripts/account_change_mission.lua",
+      "state_schema": null,
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "string",
+            "integer",
+            "string",
+            "integer",
+            "integer",
+            "integer",
+            "integer"
+          ],
+          "result": "string"
+        }
+      },
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
         "host_calls": 65536
       }
     }

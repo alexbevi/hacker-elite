@@ -413,6 +413,17 @@ session-mail-contract for dispatcher changes, mission-board-contract for authori
 admission changes, and the record/storage owners for persisted-objective changes.
 Default generated financial jobs and their paid UI journeys have separate acceptance.
 
+account-change-mission-contract owns the selected read-only type-7 candidate.
+Its independent byte/decimal and modular-integer oracle covers either-side
+originals, visible/original differences, holes and malformed data, short-circuit
+order, captured-balance fallback, retry precedence, signed limits and aliased
+references. Full-bank and maximum-field cases check the host-call/heap bounds.
+Custom rules prove replacement and fresh-VM behavior, while invalid facts,
+module/host/result errors, instruction limits and cancellation preserve inputs
+and safe failure categories. Build its target and run the same-named CTest;
+pair with gameplay-pack-contract for its feature/signature registration. This
+does not check saved type-7 objectives, mail rewards, transfers or paid UI.
+
 ## Financial account values
 
 financial-access-contract owns the authenticated customer read boundary. It checks

@@ -7903,6 +7903,69 @@ catalog changes reach the existing C++ views. Local retail-asset inspection fixe
 the gameplay resource inputs while changing presentation assets. Both restored
 continuations preserve profile bytes and modification times.
 
+### Account-change mission completion candidates
+
+`org.hackerelite.base:missions.account-change` requires
+account-change-mission-v1, behaviors-v1 and null state_schema. It exports exactly:
+
+```text
+evaluate(source_bank: string, source_account: integer,
+         destination_bank: string, destination_account: integer,
+         amount: integer, source_balance: integer, destination_balance: integer) -> string
+```
+
+The two balances are captured objective values, not current observations.
+[evaluateAccountChangeMission](../src/game/account_change_mission.h) accepts an
+AccountChangeObjective with both FinancialAccountReference values, signed-32
+amount/balances and optional current AccountChangeMissionValues snapshots. A
+snapshot contains its signed balance and raw AccessLogBank. The caller owns
+canonical lookup and the snapshots for the synchronous call. Equal references
+require equal known/unknown facts, balances and complete banks. Bank identities
+are nonempty UTF-8 without NUL, at most 23 bytes. Raw banks retain their existing
+integrity limits. Invalid caller facts reject before provider activation.
+
+Every query activates a fresh selected VM. Only during evaluate it exposes:
+
+| Host | Result and scope |
+| --- | --- |
+| known(side: string) | Boolean snapshot availability. Side is exactly source or destination. |
+| balance(side) | Signed current balance; unknown facts reject. |
+| log_count(side) | Original-array slot extent, including holes. |
+| log_exists(side, index: integer) | Whether that physical slot has an original; visible-only reads are never substituted. |
+| log_type(side, index) | Signed original type; a hole rejects. |
+| log_data_mask(side, index) | Integer bits 0..2 report non-null data1..3. An allocated empty string has its bit set; a hole rejects. |
+| log_data(side, index, field: integer) | Original data string. Field is 0..2, and a null value rejects. |
+| contains(value, needle: string) | Literal UTF-8 byte substring. Both inputs exclude NUL and are bounded to 32768 bytes. |
+
+Indices must be in range; hosts do not retain mutable banks or grant later
+account access. There is no mail body, attachment, clock, RNG, settlement,
+payment, credential, UI or storage host. The provider budget is 8 MiB heap,
+1,000,000 instructions and 65,536 host calls. The original-data mask keeps
+worst-case reads of two full 4096-slot banks within the existing host-call cap.
+
+Default Lua requires both accounts, reads source type-6 originals followed by
+destination type-7 originals and preserves physical order. A matching counterpart
+bank/account substring with exact signed decimal amount returns completed on
+either side. Missing required transfer data returns unsupported when visited;
+earlier matching evidence stops the search. With no matching log it applies
+the captured-balance inequalities with signed-32 wrapping. A failed condition
+returns not-transferred when either balance is unchanged, otherwise
+incorrect-amount. The [native evidence](evidence/account-change-missions.md)
+defines these rules and their required completion consequence.
+
+Results are exactly completed, not-transferred, incorrect-amount or unsupported.
+Custom rules may replace the evidence/balance and missing-fact policy. Unknown
+results, forbidden/load-phase hosts, invalid indices, exceptions, budgets and
+cancellation reject without fallback, preserving safe ScriptError categories.
+No query changes its input snapshots or publishes an effect.
+
+Base 0.188.0/runtime v182 registers this independent candidate contract. Body 28,
+SessionMission, board authoring/admission, deferred mail and generation remain
+unchanged: type 7 is still unsupported there. No catalog text is added before a
+controller consumes the result. Typed objective persistence, scoped settlement,
+the -10 moral delta and required money-transfer investigation must be integrated
+before live type-7 completion. This candidate is not paid gameplay acceptance.
+
 ### Record-change objective storage
 
 MS8c4a adds C++ SessionRecordChange, owned by an assignment or available offer.

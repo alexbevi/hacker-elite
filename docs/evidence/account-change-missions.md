@@ -159,14 +159,37 @@ endpoint condition. Type-7 default generation rejects player-named owners, so
 its scoped transfer path and immediate investigation can be implemented before
 general player-account transfers and the delayed robbery/terminal path.
 
+## Selected completion candidates
+
+[evaluateAccountChangeMission](../../src/game/account_change_mission.cpp) and
+[the default Lua query](../../packs/org.hackerelite.base/scripts/account_change_mission.lua)
+implement the recovered completion predicate independently of mail publication.
+C++ validates captured references, signed facts and complete bank values. It
+exposes originals with physical slots and nullable-field masks; Lua chooses
+matching, malformed-fact outcome, wrapping fallback and retry precedence. Each
+call activates the selected provider afresh through ContentSet::activate.
+[The pack contract](../CONTENT_PACKS.md#account-change-mission-completion-candidates)
+defines the registered query and host operations.
+
+The [focused check](../../tests/account_change_mission.py) compares 675 cases
+against a separate byte/decimal and modular-integer oracle. It covers either-side
+originals, visible/original differences, null/empty fields, holes, early matches,
+balance-only completion, signed extremes/overflow, aliasing, full banks and a
+maximum-size field. Custom replacements separately change missing-fact/success
+policy and prove fresh VMs. Invalid inputs, forbidden/load-phase hosts, unknown
+results, runtime/instruction failures and cancellation reject safely. Complete
+input snapshots remain unchanged. These local macOS checks do not exercise saved
+type-7 objectives, live settlement, investigation publication or paid gameplay.
+
 ## Standalone ownership and implementation order
 
-These are planned mappings, not registered APIs or enabled gameplay:
+The completion-query mapping is implemented; the other operations below remain
+planned and do not enable live type-7 gameplay:
 
 - Lua owns type-7 generation, terms, account choices, captured balance policy,
   original-evidence matching, balance fallback, retry result, -10 moral delta,
   investigation admission and gameplay timing. A separate
-  `org.hackerelite.base:missions.account-change` query should keep type-3
+  `org.hackerelite.base:missions.account-change` query keeps type-3
   `missions.financial-query` semantics intact. Default/custom rules must activate
   through the same ContentSet API.
 - C++ owns canonical endpoint lookup, raw original-log snapshots, signed-value
@@ -191,6 +214,7 @@ These are planned mappings, not registered APIs or enabled gameplay:
   save/reload/UI continuation without inspection writes.
 
 This is native decompilation, disassembly, constant-data and current-source
-mapping evidence. No runtime API, save body, provider, catalog or supported
-mission type changes in this recovery. It does not establish native execution,
+mapping evidence with the separately checked read-only query above. Saved
+objectives, mail, transfer controls and default generation still exclude type 7.
+It does not establish native execution,
 standalone gameplay, visual/audio parity or another platform's behavior.

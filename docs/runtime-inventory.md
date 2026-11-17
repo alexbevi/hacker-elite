@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.187.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v181`, 47 Lua providers/scripts and 100 exports.
+The base manifest is 0.188.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v182`, 48 Lua providers/scripts and 101 exports.
 The English catalogue has 1478 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 28
@@ -14,6 +14,9 @@ to empty/false when omitted. Breach sweeps publish selected investigation admiss
 with banks, credentials, counters and RNG. Selected NPC investigator/offer choices
 now prepare private candidates. Optional NPC status/queues/grants and named events
 are saved without initialization; live dispatch remains unsupported.
+The selected type-7 account-change query prepares read-only original-evidence
+and captured-balance outcomes; type-7 saved objectives, authoring and live mail
+remain unavailable.
 Type 3 retains bank/account/mode and an optional captured trace receiver. Numeric
 values are observed at delivery; TraceTransfer matches the captured name. Type 4 has
 typed saved record/field/two-fragment objectives and a selected read-only predicate;
@@ -77,6 +80,7 @@ none owns a screen, input focus, animation or UI audio.
 | missions.file-delete | evaluate | Named deletion claim predicate over copied target-bank existence. |
 | missions.record-change | evaluate | Fresh read-only record predicate over a captured computer bank and exact objective field. Selected world.mail turns its result into completion/reply candidates. |
 | missions.financial-query | evaluate | Fresh read-only Balance/Loan/TraceTransfer predicate over delivery-time source facts and the captured claim/receiver. world.mail owns reward/reply candidates. |
+| missions.account-change | evaluate | Read-only type-7 original-evidence/balance predicate over a captured objective and current account snapshots. No saved objective, admission, settlement or reward publication. |
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
 | missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
 | missions.generate | initialize, generate, computer_hacked, next_deadline | Initial/live theft/deletion/academic/social/criminal/Balance/Loan/TraceTransfer offers and breach-driven type-6 investigations, temporary accounts/codes, counters, terms, placement and cadence. Known boards/schedules restore without reseeding. |
@@ -133,6 +137,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [FileDeleteMissionRule](../src/game/file_delete_mission.cpp) | contains |
 | [Record-change evaluation](../src/game/record_change_mission.cpp) | computer_known, record_exists, field_present, field_value, contains. Read-only captured bank and objective-field scope; fresh VM per query. |
 | [Financial mission evaluation](../src/game/financial_mission.cpp) | account_known, balance, loan, contains, ascii_contains. Only the delivery-time objective account is visible; each query activates a fresh selected provider. |
+| [Account-change evaluation](../src/game/account_change_mission.cpp) | known, balance, log_count, log_exists, log_type, log_data_mask, log_data, contains. Original-only captured bank reads with physical slots and nullable fields; fresh selected VM and no live mutation. |
 | [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, record_result, financial_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete, failure, employer_name, mission_description |
 | [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference, offer_record, offer_financial, offer_financial_trace, offer_contact |
 | [Initialized-computer preparation](../src/game/initialized_computers.cpp) | has_world, agent_name, agent_code, bank_address, account_number, date_part, host_exists, has_computer, has_company, resource, random, random31, company, computer, system, account, account_field, role. Captured facts and scoped candidate declarations only; known phases skip activation/resources. |
