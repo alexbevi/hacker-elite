@@ -200,7 +200,8 @@ normal hover/click variants; denied rows use alpha .5, dimmed text and no callba
 The default permits all five management destinations through security 10. Read is
 separately required for View Account, so a custom denial need not disable Done.
 This separation is the authoring API's deliberate adaptation of the native uniform
-threshold. Unsupported statement/transfer/loans destinations retain explicit dialogs.
+threshold. Statement rows additionally require selected statement-read permission.
+Unsupported transfer/loans destinations retain explicit dialogs.
 
 The menu and account page capture session revision, endpoint, access epoch and full
 principal. Account reads/polls resolve that principal's canonical account and selected
@@ -222,6 +223,33 @@ rule because it does not populate all banks for ordinary mission generation.
 Pixel review covers the account
 view and enabled/disabled menu rows. These checks do not execute the retail binary
 or establish physical-input, audio or full native gameplay parity.
+
+### Read-only statement presentation
+
+LogScreenPage shares its fifteen-row native layout, span/scroll logic and action
+formatter between computer logs and customer statements. A BankStatement source
+captures the exact FinancialAccountReference. Live reads must retain that reference,
+connection, epoch and full principal. Close/Escape returns to the authenticated
+customer menu on the same bank. Menu and row preparation precede source retirement;
+a failed statement entry keeps the prior menu, authority and world.
+
+Owned accounts supply sparse AccessLogBank values. Current accounts retain their
+existing SessionAccountLog vectors; only visible rows resolve the producer's
+catalog recipe as data1 before applying the shared From wrapper. No raw bank or
+original is invented for current recipes. Transfer rows preserve raw amounts,
+use the bounded counterpart tokens and omit data3 receiver names. The subtitle
+is org.hackerelite.base:remote.logs.statement.subtitle; company titles come from
+the canonical bank, independently of the connected computer's name.
+
+The customer check covers raw transfer/malformed rows, original-only tail slots,
+scrolling, current recipe changes, independent read permissions, failed-entry
+rollback and same-bank return. Default/custom fresh processes preserve complete
+facts apart from their checked computer access-log appends and do not rewrite
+profile files. Local macOS retail-asset runs use fixed synthetic rule resources
+and inspect both raw and current statement captures. They verify asset integration,
+not native executable, physical-input or full gameplay parity. Shared log-tool
+targeting and Proxy admission remain a separate integration; row clicks cannot
+claim an edit, and current-account recipes remain immutable.
 
 ## Ordinary financial generation
 
@@ -483,14 +511,14 @@ Person; its settlement does not require enabling this player-theft path.
 
 ### Implementation boundary
 
-Shared log storage and scoped statement reads are integrated. The controller,
-transfer rule and TraceTransfer objective rows remain planned extensions:
+Shared log storage, scoped statement reads and read-only presentation are integrated.
+Log-task targeting, the transfer rule and TraceTransfer objective remain planned:
 
 | Owner | Contract |
 | --- | --- |
 | Shared log storage | Financial accounts and optional computer logs share AccessLog/AccessLogPair/AccessLogBank values. Body 25 adds optional computer logs; bodies 1..24 retain unknown computer logs without preparation. Financial nested JSON and the current SessionAccount log owner are unchanged. Sparse visible/original values remain independent through record/storage round trips. No automatic writes or statement operation is enabled by this storage boundary. |
 | Selected authentication and C++ authority | Authentication v9 adds bank.statement.read / RemoteOperation::ReadBankStatement. Lua owns the default threshold. GameSession::remoteBankStatement shares the account reader's canonical lookup under current full-principal/connection/credential scope and returns owned raw log pairs or current purchase-log recipes. Missing authority/data differs from a prepared empty bank. Snapshots supply no later editing authority. |
-| C++ log controller and catalogs | Reuse one log-page mechanism for computer and account sources with typed bindings, fifteen physical-slot rows, scoped callbacks, Proxy-gated task targeting and same-bank close. Proposed text prefixes are remote.logs.* and desktop.bank.statement.*; presentation does not need a Lua behavior. |
+| C++ log controller and catalogs | LogScreenPage shares physical-slot rows, action/date formatting and scoped callbacks across computer logs, owned account logs and current catalog recipes. remote.logs.statement.subtitle owns Account Statement. Read-only same-bank close is implemented; Proxy-gated typed task targeting remains separate. No Lua presentation behavior is added. |
 | Selected bank.transfer rule | One proposed bank.transfer behavior owns positive-amount, sufficient-funds and supported-consequence decisions. C++ supplies captured canonical facts and one validated settlement operation for balance wrapping and paired log publication. Do not put a second active funds policy in the C++ mechanism. Player-theft outcomes stay explicitly unsupported until their complete path exists. |
 | Existing missions.generate / missions.financial-query | Lua retains selection, numeric/RNG order, pre-credit and unchecked-refusal semantics. Extend the typed objective with captured receiver identity only after proving its native bounds; use a later free record-body version after the reserved computer-log schema. Completion keeps native ASCII-insensitive receiver-name matching. |
 

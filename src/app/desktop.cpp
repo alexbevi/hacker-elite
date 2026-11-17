@@ -391,7 +391,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             stageMessage("desktop.destination.unavailable");
         else if (action == "done" && _bankCustomer)
             _effect = Effect::PublicService;
-        else if (action == "account" || action == "menu") {
+        else if (action == "account" || action == "menu" || (action == "statement" && _bankCustomer)) {
             _nextBank = action;
             _effect = Effect::BankPage;
         } else
@@ -496,7 +496,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _nextRemoteAccess = RemoteMenuAccess{
                     authentication->principal(),
                     {_session->permitsRemote(*authentication, RemoteOperation::ReadBankAccount),
-                     _session->permitsRemote(*authentication, RemoteOperation::ManageBankAccount)}};
+                     _session->permitsRemote(*authentication, RemoteOperation::ManageBankAccount),
+                     _session->permitsRemote(*authentication, RemoteOperation::ReadBankStatement)}};
                 _nextAuthentication.emplace(std::move(*authentication));
                 _sounds.stage(PlaySound{"sounds/login.wav", .25f});
                 _effect = Effect::CustomerBank;
@@ -768,18 +769,19 @@ bool Desktop::BankCustomerAccess::current(GameSession &session) const {
 BankMenuAccess Desktop::customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope) {
     const bool read = _session->permitsRemote(RemoteOperation::ReadBankAccount);
     const bool manage = _session->permitsRemote(RemoteOperation::ManageBankAccount);
-    return {{read && manage, manage, manage, manage, manage},
+    const bool statement = _session->permitsRemote(RemoteOperation::ReadBankStatement);
+    return {{read && manage, statement && manage, manage, manage, manage},
             [session = _session, scope] { return scope->current(*session); }};
 }
 void Desktop::installCustomerBank(std::uint32_t now) {
     if (!live() || !_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess ||
-        _nextRemoteAccess->permitted.size() != 2 || destination() != "bank-public")
+        _nextRemoteAccess->permitted.size() != 3 || destination() != "bank-public")
         throw std::logic_error("Customer menu requires its accepted bank login");
     auto scope = std::make_shared<BankCustomerAccess>(BankCustomerAccess{
         _session->state()->route.back(), _nextAuthentication->principal(), _session->revision()});
     const auto &permitted = _nextRemoteAccess->permitted;
     BankMenuAccess access{
-        {permitted[0] && permitted[1], permitted[1], permitted[1], permitted[1], permitted[1]},
+        {permitted[0] && permitted[1], permitted[2] && permitted[1], permitted[1], permitted[1], permitted[1]},
         [session = _session, scope] { return scope->current(*session); }};
     auto removed = remoteRegistrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -816,7 +818,7 @@ void Desktop::installCustomerBank(std::uint32_t now) {
     replacement.commit();
 }
 bool Desktop::bankAvailable() const {
-    if (live() && _bankCustomer && (_bank || _account))
+    if (live() && _bankCustomer && (_bank || _account || (_logs && _logs->isStatement())))
         return _bankCustomer->current(*_session);
     if (!live() || !_bankAccess || !matchesAccount(*_bankAccess) || (!_bank && !_account))
         return false;
@@ -844,8 +846,14 @@ void Desktop::installBankPage(std::uint32_t now) {
     std::unique_ptr<BankMenuView> menuView;
     std::unique_ptr<BankAccountPage> account;
     std::unique_ptr<BankAccountView> accountView;
+    std::unique_ptr<LogScreenPage> statement;
     const auto &shared = *_shared;
-    if (_nextBank == "account") {
+    if (_nextBank == "statement") {
+        if (!customer) throw std::logic_error("Statements require a canonical customer login");
+        statement = std::make_unique<LogScreenPage>(*_renderer, shared, _buttons, _messages, *_session, now,
+                                                    LogScreenSource::BankStatement);
+        statement->draw();
+    } else if (_nextBank == "account") {
         std::optional<FinancialAccountReference> remote;
         if (customer) {
             const auto snapshot = _session->remoteBankAccount();
@@ -873,6 +881,8 @@ void Desktop::installBankPage(std::uint32_t now) {
     _accountView = std::move(accountView);
     _bank = std::move(menu);
     _bankView = std::move(menuView);
+    _logs = std::move(statement);
+    if (_logs) _logs->start();
     if (_bank)
         _menuImages = _bank->images();
     if (_bank && _bankCustomer)
@@ -2119,7 +2129,7 @@ void Desktop::consume(std::uint32_t now) {
     }
     if (_logs) {
         if (auto error = _logs->takeError()) { record("desktop.logs", *error); _logsFailure = true; }
-        if (_logs->takeMenuRequest()) request("logs", "menu", now);
+        if (_logs->takeMenuRequest()) request(_logs->isStatement() ? "bank" : "logs", "menu", now);
     }
     if (_files) {
         if (auto error = _files->takeError()) {

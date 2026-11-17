@@ -49,7 +49,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 33 | LAN systems and tools | Open | Topology, navigation, protection and LAN tools. |
 | 34 | Voice systems | Open | Phone, recording/analysis and voice authentication. |
 | 35 | Record databases | Partial | Academic/social/criminal banks, authentication and specialized search/edit UIs; generic Records, Logs, Security/admin and Arrest remain unavailable. |
-| 36 | Full banking | Partial | Canonical multiple/person-owned accounts, scoped customer reads and independently authorized raw/current statement snapshots; statement UI, account creation, transfers, borrowing and repayment absent. |
+| 36 | Full banking | Partial | Canonical multiple/person-owned accounts, scoped customer account views and independently authorized raw/current statement pages; log-tool targeting, account creation, transfers, borrowing and repayment absent. |
 | 37 | Stock market | Open | Prices, holdings and trading. |
 | 38 | Gateway/hardware purchasing | Open | Exchange, installation, capacity and delivery effects. |
 | 39 | Legal consequences and endings | Open | Arrest, fines, seizure, gateway nuke, game-over and campaign endings. |
@@ -72,7 +72,7 @@ Current automated/recorded checks do not establish full native visual/audio
 parity. Cocoa walkthrough, physical input/IME, the reported Tutorial CPU-row
 failure and audible intro stutter remain acceptance work.
 
-**Next:** finish statement presentation and transfer tracing (MS8f8), then
+**Next:** finish transfer tracing and shared log-tool targeting (MS8f8), then
 further mission families and NPC/plot work. Each capability-changing
 slice updates its affected rows, totals and rounded `100 × done / total` percentage
 under [the working agreement](AGENTS.md#finish-and-commit).

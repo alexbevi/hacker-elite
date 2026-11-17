@@ -27,6 +27,7 @@ std::string path(const fs::path &p) {
 }
 struct Fixture {
     std::unique_ptr<CatalogLoginData> shared;
+    std::unique_ptr<Resources> gameplayResources;
     GameSession session;
     FinancialAccountReference target;
     std::uint32_t now = 0;
@@ -34,7 +35,8 @@ struct Fixture {
             const std::string &name, bool restart) {
         const auto home = root / (name + "-profiles");
         fs::create_directory(home);
-        std::vector<std::string> args{"test",     "--login",    "macos",    path(root),   path(data),
+        const auto retail = std::getenv("HE_BANK_RETAIL");
+        std::vector<std::string> args{"test",     "--login",    "macos",    path(retail ? fs::path(retail) : root),   path(data),
                                       path(base), "--profiles", path(home), "--fallback", path(font),
                                       "--pack", path(root / "no-offers")};
         if (name != "default")
@@ -43,6 +45,11 @@ struct Fixture {
         for (auto &a : args)
             argv.push_back(a.data());
         shared = loadCatalogLogin(argv.size(), argv.data(), 1);
+        if (retail) {
+            gameplayResources = std::make_unique<Resources>();
+            gameplayResources->load(root, ResourceVariant::MacOS);
+        }
+        const auto &rules = gameplayResources ? *gameplayResources : *shared->resources;
         OnboardingProfile profile{{"Agent", "customer-private-key"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -59,7 +66,7 @@ struct Fixture {
         const auto stored = restart ? shared->sessions->load(profile, *shared->content) : std::nullopt;
         const CompanyWorldSource source{
             [] { return Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; },
-            [&](std::string_view key) { return shared->resources->read(key); }};
+            [&](std::string_view key) { return rules.read(key); }};
         auto opening = prepareSession(
             *shared->sessions, *shared->content, profile,
             [&](auto token) {
@@ -68,18 +75,21 @@ struct Fixture {
                 state.account.number = 50;
                 state.codes.clear();
                 Test::addFinancialWorld(state);
+                state.account.logs.push_back({state.date, "unknown", "Agent", 1, 0,
+                    {"org.hackerelite.base:software.market", "org.hackerelite.base:software.market.charge.description", {}}});
                 state.financial.reset();
                 state = prepareFinancialWorld(*shared->content, state, source, true, token);
                 require(state.gateway.files.insert({"Password_Breaker", 2, 2, 0, 0, 1, 4}).has_value(),
                         "Cannot install customer tool");
                 return state;
             },
-            {}, nullptr, shared->resources->reader());
+            {}, nullptr, rules.reader());
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
         require(session.state()->financial && !session.state()->financial->people.empty(),
                 "Customer fixture lacks financial facts");
         target = session.state()->financial->people.front().accounts.front();
+        if (name == "current") target = {session.state()->account.bank, std::int32_t(session.state()->account.number)};
         if (restart)
             require(stored && !session.state()->connected && !session.remotePrincipal() &&
                         session.tasks()->snapshot().empty() &&
@@ -209,6 +219,80 @@ struct Tour {
         }
     }
 };
+void seedStatement(Fixture &f) {
+    auto &banks = f.session.state()->financial->banks;
+    auto &bank = std::ranges::find(banks, f.target.bank, &SessionFinancialBank::host)->accounts;
+    auto accounts = bank.entries();
+    auto &logs = std::get<OwnedFinancialAccount>(
+        std::ranges::find(accounts, f.target.number, &FinancialAccount::number)->value).logs;
+    std::vector<AccessLogPair> pairs;
+    for (int i = 0; i < 20; ++i) {
+        AccessLog entry{f.session.state()->date, "10.20.30.40", "Hidden actor", 1, 0,
+                       {"Entry " + std::to_string(i), {}, {}}};
+        pairs.push_back({entry, entry});
+    }
+    pairs[3].visible.reset(); pairs[4] = {};
+    for (const auto [slot, type] : {std::pair{19, 6}, std::pair{18, 7}}) {
+        auto &log = *pairs[slot].visible;
+        log.type = type; log.data = {" 77.8.9.12  700 extra", "000500", "Hidden receiver"};
+        pairs[slot].original = log;
+    }
+    pairs[17].visible->type = 6; pairs[17].visible->data[0].reset();
+    pairs[17].original = pairs[17].visible;
+    pairs.push_back({{}, pairs[0].original});
+    logs = AccessLogBank::restore(std::move(pairs));
+    bank = FinancialBank::restore(std::move(accounts), bank.previousNumber());
+}
+void statement(Tour &t, const std::string &name) {
+    auto &f = t.f;
+    const auto option = t.button("bank_option1");
+    const auto before = f.record();
+    t.click("bank_option1");
+    if (name == "statement-denied") {
+        require(!t.desktop.buttons().get("logscreen_close") && t.button("bank_option1") == option &&
+                    !t.desktop.messages().visible() && f.record() == before,
+                "Denied statement row retained an active callback");
+        return;
+    }
+    if (name == "bad-statement") {
+        require(t.desktop.messages().visible() && t.button("bank_option1") == option &&
+                    !t.desktop.buttons().get("logscreen_close") && f.session.remotePrincipal() &&
+                    f.record() == before && t.desktop.takeError().has_value(),
+                "Failed statement preflight replaced its menu, authority or world");
+        t.desktop.messages().close();
+        return;
+    }
+    t.wait(2);
+    require(t.button("logscreen_subtitle")->caption == "Account Statement" &&
+                t.button("logscreen_maintitle")->caption == f.session.state()->findComputer(f.target.bank)->company &&
+                !t.desktop.buttons().get("bank_option1") && f.record() == before,
+            "Statement used a computer-log source/title or changed canonical facts");
+    auto expected = before;
+    const auto row = t.button("logscreen_log 0");
+    if (name == "current") {
+        require(row->caption.ends_with("From unknown : Saved purchase é") &&
+                    !t.desktop.buttons().get("scrolldown logscreen_scroll"),
+                "Current statement discarded its catalog recipe or fabricated raw entries");
+        t.capture("current-statement");
+        f.session.state()->account.logs.clear(); expected = f.record(); t.frame();
+        require(row->caption.empty(), "Current statement cached deleted fixture recipes");
+    } else {
+        require(row->caption.ends_with("000500c transfered to IP 77.8.9.12, acc no. 700") &&
+                    row->caption.find("Hidden") == row->caption.npos &&
+                    t.button("logscreen_log 1")->caption.ends_with("000500c deposited from IP 77.8.9.12, acc no. 700") &&
+                    t.button("logscreen_log 2")->caption.ends_with("Invalid TransferTO log") &&
+                    t.desktop.buttons().get("scrolldown logscreen_scroll"),
+                "Statement lost raw transfer text, exposed hidden identity or read computer logs");
+        t.capture(name + "-statement");
+        t.click("scrolldown logscreen_scroll");
+        require(row->caption.ends_with("000500c deposited from IP 77.8.9.12, acc no. 700"),
+                "Statement scroll did not follow physical account slots");
+    }
+    t.click("logscreen_close"); t.wait(12);
+    require(t.desktop.buttons().get("bank_option1") && f.session.remotePrincipal() &&
+                f.session.state()->connected && f.session.state()->route.back() == f.target.bank && f.record() == expected,
+            "Statement close lost same-bank authentication, menu or world integrity");
+}
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          bool restart) {
     check(SDL_Init(SDL_INIT_VIDEO));
@@ -224,10 +308,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     const auto cases = restart ? std::vector<std::string>{"default", "custom"}
                                : std::vector<std::string>{"default", "custom",   "deny",       "limited",
-                                                          "allow",   "bad-menu", "bad-account"};
+                                                          "allow",   "bad-menu", "bad-account", "statement-only",
+                                                          "statement-denied", "bad-statement", "current"};
     for (const auto &name : cases) {
         stage = name;
         Fixture f(root, data, base, font, name, restart);
+        if (!restart && name != "current") seedStatement(f);
         const auto finance = f.session.state()->account;
         const auto initial = *f.session.state();
         Tour t(*renderer, f);
@@ -261,6 +347,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Customer menu has the wrong numeric principal");
         t.wait(12);
         auto option = t.button("bank_option0");
+        if (name == "statement-only" || name == "current") {
+            if (name == "statement-only") require(!f.session.remoteBankAccount(), "Statement permission granted Read Account");
+            statement(t, name); t.home(); continue;
+        }
         if (name == "deny" || name == "limited") {
             const auto before = f.record();
             t.click("bank_option0");
@@ -321,6 +411,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(t.desktop.buttons().get("bank_option0") &&
                         !t.desktop.buttons().get("accountscreen_close"),
                     "Account OK did not return to the current management menu");
+            statement(t, name);
             t.click("bank_option4");
             t.wait(12);
             require(f.session.remotePrincipal() && t.desktop.buttons().get("menuscreen_maintitle"),
@@ -350,6 +441,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         } else {
             t.click("accountscreen_close");
             t.wait(12);
+            statement(t, name);
             t.click("bank_option4");
             t.wait(12);
             t.home();

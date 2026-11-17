@@ -14,9 +14,10 @@ namespace HackerElite {
 namespace {
 constexpr int visibleRows = 15;
 constexpr std::string_view prefix = "org.hackerelite.base:remote.logs.";
+using LogData = std::variant<AccessLogBank, std::vector<SessionAccountLog>>;
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 struct LogPage {
-    AccessLogBank bank;
+    LogData logs;
     AccessLogSpan span;
     int base = -1, index = 0;
     std::array<std::optional<std::array<RemoteText, 2>>, visibleRows> rows;
@@ -42,7 +43,9 @@ struct LogScreenPage::State {
     std::unique_ptr<ScrollBar> scroll;
     std::unique_ptr<ScrollBarView> scrollView;
     std::unique_ptr<LogPage> page;
-    RemoteComputerLogs source;
+    std::string address, title;
+    std::optional<FinancialAccountReference> account;
+    std::optional<LogData> initialLogs;
     std::vector<std::string> route;
     AgentRegistration registration;
     RemotePrincipal principal;
@@ -51,7 +54,8 @@ struct LogScreenPage::State {
     bool started = false, failed = false, returning = false, preparing = false;
     std::optional<std::string> error;
 
-    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game, std::uint32_t time)
+    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
+          std::uint32_t time, LogScreenSource source)
         : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme),
@@ -59,10 +63,21 @@ struct LogScreenPage::State {
               {r, makeButtonBackground(400, 14, {8.f/255,20.f/255,0}, {8.f/255,20.f/255,80.f/255})},
               {r, makeButtonBackground(400, 14, {8.f/255,20.f/255,80.f/255}, {8.f/255,20.f/255,0})}}},
           revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
-        const auto snapshot = game.usesGameplay(*s.content) ? game.remoteComputerLogs() : std::nullopt;
+        if (!game.usesGameplay(*s.content)) throw std::logic_error("Logs require the active content selection");
+        if (source == LogScreenSource::BankStatement) {
+            auto snapshot = game.remoteBankStatement();
+            if (!snapshot) throw std::logic_error("Statement requires an authenticated account");
+            address = snapshot->reference.bank; title = std::move(snapshot->company);
+            account = snapshot->reference; initialLogs = std::move(snapshot->logs);
+        } else {
+            auto snapshot = game.remoteComputerLogs();
+            if (!snapshot) throw std::logic_error("Logs require an authenticated computer bank");
+            address = std::move(snapshot->address); title = std::move(snapshot->title);
+            initialLogs = std::move(snapshot->logs);
+        }
         const auto *active = game.remotePrincipal();
-        if (!snapshot || !active) throw std::logic_error("Logs require a current authenticated computer bank");
-        source = *snapshot; principal = *active;
+        if (!active) throw std::logic_error("Logs require a current authenticated principal");
+        principal = *active;
         route = game.state()->route; registration = game.state()->profile.registration;
     }
     ~State() { for (const auto &row : rows) buttons->remove(row); }
@@ -98,9 +113,48 @@ struct LogScreenPage::State {
             if (auto s=weak.lock(); s && s->interactive()) s->buttons->hover(s->buttons->get(b.id()),s->now);
         });
     }
-    std::unique_ptr<LogPage> prepare(AccessLogBank bank, std::optional<int> selected) const {
+    LogData read() const {
+        if (account) {
+            auto snapshot = session->remoteBankStatement();
+            if (!snapshot || snapshot->reference != *account)
+                throw std::logic_error("Statement lost its captured account authority");
+            return std::move(snapshot->logs);
+        }
+        auto snapshot = session->remoteComputerLogs();
+        if (!snapshot || snapshot->address != address)
+            throw std::logic_error("Logs lost their captured computer authority");
+        return std::move(snapshot->logs);
+    }
+    LogData preview(const SessionState &model) const {
+        if (account) {
+            const auto *bank = model.findFinancialBank(account->bank);
+            const auto *entry = bank ? bank->find(account->number) : nullptr;
+            if (!entry || !model.financialAccount(*account))
+                throw std::logic_error("World publication lost its statement account");
+            if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry->value)) return owned->logs;
+            return model.account.logs;
+        }
+        const auto *computer = model.findComputer(address);
+        if (!computer || !computer->logs) throw std::logic_error("World publication lost its computer logs");
+        return *computer->logs;
+    }
+    std::optional<AccessLog> row(const LogData &data, int slot) const {
+        if (slot < 0) return {};
+        if (const auto *bank = std::get_if<AccessLogBank>(&data))
+            return slot < static_cast<int>(bank->entries().size()) ? bank->entries()[slot].visible : std::nullopt;
+        const auto &recipes = std::get<std::vector<SessionAccountLog>>(data);
+        if (slot >= static_cast<int>(recipes.size())) return {};
+        const auto &value = recipes[slot];
+        // The saved recipe supplies data1; the shared row adds the From wrapper.
+        return AccessLog{value.date, value.source, value.owner, value.type, value.suspicious,
+                         {formatSessionText(*shared->content, shared->locale, value.description), {}, {}}};
+    }
+    std::unique_ptr<LogPage> prepare(LogData data, std::optional<int> selected) const {
         auto next = std::make_unique<LogPage>();
-        next->bank = std::move(bank); next->span = accessLogSpan(next->bank);
+        next->logs = std::move(data);
+        if (const auto *bank = std::get_if<AccessLogBank>(&next->logs)) next->span = accessLogSpan(*bank);
+        else if (const auto count = std::get<std::vector<SessionAccountLog>>(next->logs).size())
+            next->span = {0, static_cast<int>(count) - 1};
         const int maximum = std::max(0, next->span.count() - visibleRows);
         if (selected) {
             next->index = std::clamp(*selected, 0, maximum); next->base = next->span.last - next->index;
@@ -112,8 +166,9 @@ struct LogScreenPage::State {
         } else next->base = next->span.last;
         for (int row = 0; row < visibleRows; ++row) {
             const int slot = next->base - row;
-            if (slot < 0 || slot >= static_cast<int>(next->bank.entries().size()) || !next->bank.entries()[slot].visible) continue;
-            const auto &log = *next->bank.entries()[slot].visible;
+            const auto visible = this->row(next->logs, slot);
+            if (!visible) continue;
+            const auto &log = *visible;
             const int y = 140 + 15*row;
             next->rows[row] = std::array{
                 text(formatGameDate(shared->content->catalogs(), shared->locale, GameDate(log.date)).shortText,
@@ -174,8 +229,8 @@ struct LogScreenPage::State {
         }
         scrollImages=std::move(images);
     }
-    void rebuild(AccessLogBank bank, std::optional<int> selected = {}, const std::function<void()> &publish = {}) {
-        auto next = prepare(std::move(bank),selected);
+    void rebuild(LogData data, std::optional<int> selected = {}, const std::function<void()> &publish = {}) {
+        auto next = prepare(std::move(data),selected);
         std::array<std::string,visibleRows> captions;
         for (int row=0; row<visibleRows; ++row)
             if (next->rows[row]) captions[row]=(*next->rows[row])[0].text+"    "+(*next->rows[row])[1].text;
@@ -191,7 +246,7 @@ struct LogScreenPage::State {
             nextScroll=std::make_unique<ScrollBar>(*buttons,"logscreen_scroll",SDL_Rect{420,140,15,225},visibleRows,scrollImages,
                 [weak=self](int index) {
                     if (auto s=weak.lock(); s && !s->preparing && s->interactive()) {
-                        try { s->rebuild(s->page->bank,index); } catch (const std::exception &why) { s->failure(why); }
+                        try { s->rebuild(s->page->logs,index); } catch (const std::exception &why) { s->failure(why); }
                     }
                 },ScrollBarText{catalog("scroll.up").message.text,catalog("scroll.track").message.text,catalog("scroll.down").message.text});
             nextScroll->setNumItems(next->span.count()); nextScroll->setIndex(next->index);
@@ -212,15 +267,15 @@ struct LogScreenPage::State {
     }
 };
 LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                           MessageBox &messages, GameSession &session, std::uint32_t now)
-    : _state(std::make_shared<State>(renderer,shared,buttons,messages,session,now)) {
+                           MessageBox &messages, GameSession &session, std::uint32_t now, LogScreenSource source)
+    : _state(std::make_shared<State>(renderer,shared,buttons,messages,session,now,source)) {
     auto &s=*_state; s.self=_state;
     ButtonManager::Replacement replacement(buttons,std::span<const std::shared_ptr<Button>>{});
     constexpr std::array ids{"logscreen_maintitle","logscreen_subtitle"};
     constexpr std::array boxes{SDL_Rect{80,60,350,25},SDL_Rect{80,80,350,20}};
     for (unsigned i=0; i<2; ++i) {
         auto control=s.controls.add(ids[i],boxes[i]);
-        const auto label=i?s.catalog("subtitle"):s.catalog("title",{{"name",s.source.title}});
+        const auto label=i?s.catalog(s.account?"statement.subtitle":"subtitle"):s.catalog("title",{{"name",s.title}});
         control->caption=label.message.text;
         s.titles[i]=s.text(label,i?RemoteTextStyle::Subtitle:RemoteTextStyle::Title,boxes[i]);
     }
@@ -247,11 +302,12 @@ LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &sha
         s.action(control,[weak=s.self,row](Button &) {
             if (auto s=weak.lock(); s && s->interactive())
                 HE_DEBUG(2,Debug::Component::Tracing,"Log targeting unavailable target=%s slot=%d reason=unimplemented",
-                    s->source.address.c_str(),s->page->base-row);
+                    s->address.c_str(),s->page->base-row);
         });
         s.rows.push_back(std::move(control));
     }
-    s.rebuild(std::move(s.source.logs)); replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+    s.rebuild(std::move(*s.initialLogs)); s.initialLogs.reset();
+    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 LogScreenPage::~LogScreenPage() = default;
 void LogScreenPage::start() noexcept { _state->started=true; }
@@ -267,19 +323,20 @@ void LogScreenPage::update(std::uint32_t now) {
     auto &s=*_state; s.now=now;
     if (!s.started || s.failed || !s.current()) return;
     try {
-        const auto source=s.session->remoteComputerLogs();
-        if (!source) throw std::logic_error("Logs lost their captured read authority");
-        if (source->logs!=s.page->bank) s.rebuild(source->logs);
+        auto data=s.read();
+        if (data!=s.page->logs) s.rebuild(std::move(data));
     } catch (const std::exception &why) { s.failure(why); }
 }
 void LogScreenPage::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
     auto &s=*_state;
-    const auto *computer=preview.connected && preview.route==s.route?preview.findComputer(s.source.address):nullptr;
-    if (!s.current() || s.failed || !computer || !computer->logs) throw std::logic_error("World publication has stale Logs");
-    if (*computer->logs!=s.page->bank) s.rebuild(*computer->logs,{},publish); else publish();
+    if (!s.current() || s.failed || !preview.connected || preview.route!=s.route)
+        throw std::logic_error("World publication has stale Logs");
+    auto data=s.preview(preview);
+    if (data!=s.page->logs) s.rebuild(std::move(data),{},publish); else publish();
 }
 void LogScreenPage::draw() { auto &s=*_state; if (s.current()) s.preflight(*s.page,s.rows,s.scroll.get(),s.scrollView.get()); }
 bool LogScreenPage::takeMenuRequest() { return std::exchange(_state->returning,false); }
+bool LogScreenPage::isStatement() const noexcept { return _state->account.has_value(); }
 std::optional<std::string> LogScreenPage::takeError() { return std::exchange(_state->error,{}); }
 std::vector<std::shared_ptr<Button>> LogScreenPage::registrations() const {
     auto result=_state->controls.registrations(); result.insert(result.end(),_state->rows.begin(),_state->rows.end());

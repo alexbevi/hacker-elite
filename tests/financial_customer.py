@@ -22,6 +22,8 @@ def fixtures(root, base):
     (root / 'data/wordlist.txt').write_text('alpha bravo charlie\n')
     for name, w, h in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15)]:
         (root / f'graphics/{name}.tif').write_bytes(tiff(w,h,3,bytes([30,60,90])*w*h))
+    for suffix in ['', '_h', '_c']:
+        (root / f'graphics/close{suffix}.tif').write_bytes(tiff(13,13,3,bytes([30,60,90])*169))
     model=json.loads((base/'manifest.json').read_text())
     # The two-person page fixture does not populate every bank for mission generation.
     folder=root/'no-offers'
@@ -41,7 +43,8 @@ host.computer("lua-bank","Lua Customer Bank","Lua Finance",t,t,20,30,true,1,true
 host.system("lua-bank",4,2,true);host.financial_bank("lua-bank",999)
 host.financial_account("lua-bank",7,50,"lua-secret",3,-200,3000)
 host.financial_person(7,-4,0);return nil end}'''
-    for name in ['custom','deny','limited','allow','bad-menu','bad-account']:
+    for name in ['custom','deny','limited','allow','bad-menu','bad-account',
+                 'statement-only','statement-denied','bad-statement','current']:
         folder=root/name
         pack=gameplay_pack(folder);pack['dependencies']={'org.hackerelite.base':model['version']}
         pack['requires'].append('financial-world-v1')
@@ -49,19 +52,30 @@ host.financial_person(7,-4,0);return nil end}'''
         pack['behaviors']={'financial':d};pack['replacements']={'org.hackerelite.base:world.financial':'financial'}
         source=rule.replace('"lua-secret",3,','"lua-secret",11,') if name in ['limited','allow'] else rule
         (folder/'scripts/financial.lua').write_text(source)
-        if name in ['deny','allow']:
+        if name in ['deny','allow','statement-only','statement-denied']:
             pack['requires'].append('world-authentication-v9')
             d=copy.deepcopy(model['behaviors']['world.authentication']);d['script']='scripts/authentication.lua'
             pack['behaviors']['authentication']=d;pack['replacements']['org.hackerelite.base:world.authentication']='authentication'
-            body='if operation=="bank.account.read" then return false end' if name=='deny' else 'if operation=="bank.account.read" or operation=="bank.account.manage" then return true end'
+            body={'deny':'if operation=="bank.account.read" then return false end',
+                  'allow':'if operation=="bank.account.read" or operation=="bank.account.manage" or operation=="bank.statement.read" then return true end',
+                  'statement-only':'if operation=="bank.account.read" then return false end',
+                  'statement-denied':'if operation=="bank.statement.read" then return false end'}[name]
             source=(base/'scripts/world_authentication.lua').read_text().replace('local threshold\n',body+'\n        local threshold\n')
             (folder/'scripts/authentication.lua').write_text(source)
         if name.startswith('bad-'):
-            key='desktop.bank.menu.subtitle' if name=='bad-menu' else 'desktop.bank.account.subtitle'
+            key={'bad-menu':'desktop.bank.menu.subtitle','bad-account':'desktop.bank.account.subtitle',
+                 'bad-statement':'remote.logs.statement.subtitle'}[name]
             pack['requires'].append('translations-v1')
             pack['translations']=[{'namespace':'org.hackerelite.base','locale':'en',
                                    'path':'locales/base-en.json','replaces':[key]}]
             write_json(folder/'locales/base-en.json',{'format_version':1,'locale':'en','messages':{key:message('\U0010ffff')}})
+        if name=='current':
+            key='software.market.charge.description'
+            pack['requires'].append('translations-v1')
+            pack['translations']=[{'namespace':'org.hackerelite.base','locale':'en',
+                                   'path':'locales/base-en.json','replaces':[key]}]
+            write_json(folder/'locales/base-en.json',{'format_version':1,'locale':'en',
+                'messages':{key:'Saved purchase é'}})
         write_json(folder/'manifest.json',pack)
 
 
@@ -70,6 +84,8 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite customer ') as directory:
         root=Path(directory);fixtures(root,base)
         environment=os.environ.copy()
+        if '--retail' in sys.argv:
+            environment['HE_BANK_RETAIL']=str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve(strict=True))
         if '--capture' in sys.argv:
             capture=Path(sys.argv[sys.argv.index('--capture')+1]).resolve();capture.mkdir(parents=True,exist_ok=True);environment['HE_BANK_CAPTURE']=str(capture)
         command=[str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]

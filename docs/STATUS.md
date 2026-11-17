@@ -58,8 +58,8 @@ are [recovered](evidence/financial-missions.md); C++ account/log values and cano
 world/reference/save integration are implemented. Selected Lua financial preparation
 now runs during new/missing-state opening and preserves known financial worlds.
 Customer login/menu/account views use selected permissions and canonical principal
-binding. Independently authorized statement reads return owned raw/current log
-snapshots; the statement screen remains unimplemented. Default/custom password
+binding. Independently authorized statements use the shared read-only log page
+for raw accounts and current-account recipes. Log-task targeting remains unavailable. Default/custom password
 work, scoped navigation/polling, failed-view
 preservation and disconnected fresh-process inspection pass locally. Financial
 objectives/claims now support Lua-authored Balance/Loan jobs through deferred mail.
@@ -73,8 +73,8 @@ reply/retry, deferred rewards and disconnected fresh-process inspection without
 storage writes. Custom claim/payment/reward rules, retained typed assignments,
 three complete-world/RNG projections and original/reselected rule/catalog
 continuation pass locally. Default/custom retail-asset account, Finance, Status,
-reply and recurring mission views also pass without profile writes. Statement
-presentation and transfer tracing's money effects are next; TraceTransfer
+reply and recurring mission views also pass without profile writes. Transfer
+tracing's settlement, objective and generation effects are next; TraceTransfer
 remains unavailable.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.

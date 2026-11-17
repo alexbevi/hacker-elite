@@ -3268,8 +3268,8 @@ Snapshots are observations, not access grants or editing targets. Controllers
 must retain their own page/access lifetime and requery for later observations.
 Queries consume no RNG and change no account, log, route, Finance selection or
 saved file. Permission errors retire authority and propagate a sanitized failure.
-Body 25 is unchanged. Statement presentation and log-task targeting remain
-unimplemented. [Native binding](evidence/financial-missions.md#account-statement-binding-and-presentation)
+Body 25 is unchanged. Log-task targeting remains unimplemented.
+[Native binding](evidence/financial-missions.md#account-statement-binding-and-presentation)
 and the [access check](../tests/financial_access.py) cover this boundary.
 
 ### Customer bank pages
@@ -3282,9 +3282,10 @@ the pages reuse existing UserID and bank catalog IDs. No Lua UI behavior is adde
 The existing password task can target the numeric customer form using selected
 credentials, work and security rules. Discovering a password supplies no grant.
 
-Successful login prepares the menu and its selected read/manage permissions before
+Successful login prepares the menu and its selected account-read, statement-read
+and manage permissions before
 publishing authentication. Manage permits all five navigation rows; View Account
-also requires Read. Disabled rows use dimmed text/icons and have no callbacks.
+also requires account Read and View Statement requires statement Read. Disabled rows use dimmed text/icons and have no callbacks.
 Default thresholds match the native five-row menu. Custom providers may deny Read
 while allowing Done, or admit security levels above the default threshold.
 
@@ -3298,9 +3299,25 @@ authority according to the authentication contract. No customer navigation selec
 or changes Finance's current account. The Finance shortcut keeps its existing
 current-account adapter and behavior.
 
+View Statement opens the shared C++ LogScreenPage with a captured canonical
+account reference. It retains the same fifteen physical rows, sparse raw values,
+scroll behavior and catalog descriptions as the [computer view](#remote-computer-logs).
+Current-account vectors stay as SessionAccountLog recipes; only visible rows
+format the selected catalog recipe as data1 before applying the generic From
+description. No raw bank or original copy is fabricated for that immutable subset.
+`remote.logs.statement.subtitle` owns Account Statement; the title is the raw
+canonical bank company. Transfer rows never display data3 receiver names.
+
+Close/Escape returns to the same authenticated customer menu. Updates requery the
+captured bank/account under live authority, and compound world changes preflight
+their new rows before publication. Failed entry keeps the source menu and world;
+retired callbacks cannot act after a connection/grant changes. The Finance
+shortcut's legacy adapter does not supply this new canonical read authority.
+Log-task targeting and current-account editing remain unavailable.
+
 Known financial worlds restore disconnected without grants or tasks. Reauthentication
 and inspection do not rewrite profiles or regenerate saved financial facts.
-Statement presentation, transfers, loans, account creation/closure and admin
+Transfers, loans, account creation/closure and admin
 authentication remain unsupported. Computer login logs use the separate
 [access-log rule](#computer-access-log-storage). [Evidence](evidence/financial-missions.md#customer-account-access)
 records native destinations, thresholds, binding and lifetime; the
@@ -6243,7 +6260,8 @@ after permission and presentation preflight. Close/Escape returns to the same
 authenticated menu. The view captures session revision, registration, route,
 access epoch and principal; retired connections/grants cannot act through its
 controls. Failed entry preserves the previous page and world. Missing native
-administration routes and bank statements remain separate capabilities.
+administration routes remain separate. [Customer statements](#customer-bank-pages)
+reuse this controller with their own account binding and selected permission.
 
 The page owns fifteen stable rows in reverse physical order. Visible first/last
 slots bound the scrollbar span; interior holes remain blank, while original-only

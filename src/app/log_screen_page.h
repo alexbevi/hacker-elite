@@ -5,11 +5,13 @@
 #include "ui/message_box.h"
 
 namespace HackerElite {
+enum class LogScreenSource { Computer, BankStatement };
 class LogScreenPage {
   public:
     // Shared services, renderer and session outlive this embedded page.
     LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                  MessageBox &messages, GameSession &session, std::uint32_t now);
+                  MessageBox &messages, GameSession &session, std::uint32_t now,
+                  LogScreenSource source = LogScreenSource::Computer);
     ~LogScreenPage();
     LogScreenPage(const LogScreenPage &) = delete;
     LogScreenPage &operator=(const LogScreenPage &) = delete;
@@ -19,6 +21,7 @@ class LogScreenPage {
     void draw();
     void publishWorld(const SessionState &preview, const std::function<void()> &publish);
     bool takeMenuRequest();
+    bool isStatement() const noexcept;
     std::optional<std::string> takeError();
     std::vector<std::shared_ptr<Button>> registrations() const;
   private:

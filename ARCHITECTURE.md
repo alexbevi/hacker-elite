@@ -85,8 +85,9 @@ bounds and compatibility. Selected AccessLogRule owns missing-bank capture and
 connection/login/disconnect decisions. SessionSecurity stages its edits with
 connection/authentication/teardown and publishes only bank values after a complete
 world check. C++ formats login metadata through catalogs. LogScreenPage owns the
-read-only direct-menu view and captured read scope; its rows never become a
-second evidence owner. Deletion, missing administration entry and investigation
+shared read-only computer/statement view and captured read scope. Current-account
+rows format the existing immutable catalog recipes without another raw log bank;
+rows never become a second evidence owner. Deletion, missing administration entry and investigation
 rules remain separate work. [The view contract](docs/CONTENT_PACKS.md#remote-computer-logs)
 defines presentation and unavailable targeting.
 

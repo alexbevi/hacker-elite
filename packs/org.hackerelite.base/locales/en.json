@@ -2260,6 +2260,7 @@
       }
     },
     "remote.logs.subtitle": "Access Logs",
+    "remote.logs.statement.subtitle": "Account Statement",
     "remote.logs.header.date": "Date",
     "remote.logs.header.action": "Action",
     "remote.logs.row.tooltip": "Select this log",
