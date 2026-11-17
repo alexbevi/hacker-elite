@@ -333,18 +333,31 @@ breach admission and consequences remain separate.
 LogTraceRule::attempt accepts a stable copied company world, one target computer,
 a captured person list in native creation order, an index naming the resolved
 suspect and signed investigator skill. Each person supplies name and localHost;
-remoteHost is not an attribution key. At most 257 unique, nonempty names are
-captured (256 population facts plus the independently owned player). Raw name/host
+remoteHost is not an attribution key. At most 513 unique, nonempty names are
+captured, matching the complete canonical Player/population/mailbox bound. Raw name/host
 bounds and UTF-8 validation match stored log owners/sources. The suspect name
 and any attributed name must fit the native 63-byte mission field. These are
 borrowed synchronous facts, not another player/person owner or persisted schema.
-A later live caller must capture the complete native attribution cohort and
-retain its facts for checked publication. Player's relative position alone is
-insufficient because fixed mailbox people also occupy the tree. Body 32 can
-retain the combined canonical reference order and nullable mailbox facts, but
-[selected preparation](npc.md#selected-actor-preparation) now supplies missing
-facts during opening. The larger-cohort attempt API and live adapter remain
-unfinished; the current primitive still rejects more than 257 captured people.
+The SessionState overload captures every reference in actor_world.order through
+canonical actorFacts, without targetability/status/subclass filtering or another
+Player insertion. It requires a known company world, complete cohort, known local
+host for every actor and a uniquely resolved suspect name. Unknown facts reject
+before rule activation; no public-host guessing or dropped actors are permitted.
+Its result's person index refers to that saved actor order. The caller retains a
+stable snapshot and owns checked publication. No status, reward, queue, deadline
+or terminal consequence is changed by capture or attempt preparation.
+
+[Selected preparation](npc.md#selected-actor-preparation) supplies missing facts
+during opening; pure decoding stays separate. C++ validates all 513 references
+against their canonical owners. The default attribution query sorts indices using
+raw-name comparison, then reconstructs the insertion tree with creation index as
+heap order. This yields the same root/children/preorder as repeated native-style
+insertion while avoiding quadratic host calls. Unique names make ties impossible.
+The default 8 MiB/one-million-instruction/65536-host-call budgets are unchanged.
+Independent insertion-tree oracles cover maximum, sorted/reverse/shuffled cohorts,
+shared endpoint ambiguity and dense log banks. Separate custom-provider checks
+retain selected attribution through canonical capture. Live queue/consequence
+publication remains unfinished.
 [Recovery and required boundary](../evidence/npc-trace-publication.md#complete-attribution-cohort).
 
 A missing target computer or unknown target bank returns a distinct unavailable

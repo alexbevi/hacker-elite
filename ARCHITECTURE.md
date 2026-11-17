@@ -159,7 +159,10 @@ LogTraceRule prepares passive log-chain and target-attempt candidates. Selected
 Lua steps own matching, skill gates and original recovery on one copied computer
 bank. Selected attempts clear paired suspicion and request chain lookup; a fresh
 selected attribution query matches endpoints against captured local hosts in native
-person-tree order. C++ follows explicit continuations, carries nested changes back
+person-tree order. The SessionState adapter captures the entire canonical saved
+cohort, including untargetable mailboxes, and rejects unknown local hosts. Selected
+Lua reconstructs the same tree within its existing VM budgets at the 513-actor
+bound. C++ follows explicit continuations, carries nested changes back
 into the outer scan, preserves changed banks and ordered observations, and bounds
 repeated/deep traversal. Preparing this value grants no live authority
 and emits no success diagnostic. Scheduled attempts and terminal consequences
@@ -205,7 +208,7 @@ Selected [actor preparation](docs/content/npc.md#selected-actor-preparation) fol
 NPC status preparation. Lua chooses missing combined attribution order and mailbox
 host/status facts. C++ exposes immutable canonical references, protects known facts
 and validates complete coverage before opening publication. Unknown owner domains
-remain unknown; pure decoding activates no rules. A live passive-attempt adapter
+remain unknown; pure decoding activates no rules. Checked passive publication
 and delayed caught effects remain separate.
 The [dispatch contract](docs/content/npc.md#npc-mission-dispatch-candidates)
 defines the inputs without assigning a live mission.

@@ -38,7 +38,7 @@ def fixtures(root):
     for name in ["feature", "target"]:
         pack = root / ("retired-" + name)
         manifest = gameplay_pack(pack)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.196.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.197.0"}
         if name == "feature":
             manifest["requires"].append("ui-click-v1")
         else:

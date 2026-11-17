@@ -94,15 +94,27 @@ The actor-world check independently compares default order/host outcomes, includ
 a relocated Uplink role and a named developer host. It also covers a custom order,
 host and negative status, 513-entry cohorts, failures/cancellation, immutable input,
 save round trips and normal opening without preparation writes. No native game
-execution was performed. The canonical live adapter remains pending, as do mailbox
-connection/rating facts required by caught effects. Existing private primitive
-vectors do not prove live passive publication.
+execution was performed. Checked live publication remains pending, as do mailbox
+connection/rating facts required by caught effects. Private primitive vectors
+do not prove live passive publication.
 
-The existing primitive accepts at most 257 captured people, derived from the
-current 256-person population plus Player. Body 32 can retain up to 513 actors,
-including mailbox people. Its revised bounds and VM/host-call budget must be proved
-before extending that API; silently dropping actors to fit the old bound would
-change attribution.
+LogTraceRule's SessionState overload now captures all saved canonical references
+in order, resolving name/local host without filtering untargetable mailbox people.
+Unknown cohort/hosts or an unresolved suspect reject before VM activation. It
+returns private banks/observations and an index into that exact saved order.
+It changes no state, queue, reward, event or storage. The underlying primitive
+accepts the full 513-actor bound and rejects 514 entries without retiring a healthy
+provider. The selected default attribution reconstructs the same insertion tree
+by sorting raw names and building the Cartesian tree with creation index as
+priority. This changes construction cost, not native traversal or match precedence.
+It avoids the 131328 name comparisons of a degenerate 513-entry insertion tree,
+which would exceed the existing 65536 host-call budget. No VM limit was raised.
+
+Independent insertion-tree oracles cover sorted/reverse/shuffled 513-entry cohorts,
+dense paired logs and ambiguous hosts. Canonical default/custom checks prove
+mailbox inclusion, saved-order indices, unchanged input, missing-fact rejection
+and the full stored cohort bound. These establish adapter and selected-candidate
+scope; scheduled execution and caught publication are still separate work.
 
 ## Passive caught consequences
 

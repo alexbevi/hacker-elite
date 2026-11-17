@@ -221,7 +221,7 @@ LogTraceCandidate LogTraceRule::tracePrepared(const SessionCompanyWorld &world, 
 LogTraceAttempt LogTraceRule::attempt(const SessionCompanyWorld &world, std::span<const LogTracePerson> people,
                                     std::size_t suspect, std::string target, std::int32_t skill) {
     const auto computers = validateWorld(world); address(target);
-    require(!people.empty() && people.size() <= 257 && suspect < people.size() && people[suspect].name.size() <= 63);
+    require(!people.empty() && people.size() <= SessionActorWorld::maxActors && suspect < people.size() && people[suspect].name.size() <= 63);
     std::set<std::string> names;
     for (const auto &person : people) {
         require(!person.name.empty() && !person.localHost.empty() && names.emplace(person.name).second);
@@ -333,5 +333,21 @@ LogTraceAttempt LogTraceRule::attempt(const SessionCompanyWorld &world, std::spa
         _failed = true;
         throw std::runtime_error("Log trace attempt policy evaluation failed: " + _provider);
     }
+}
+LogTraceAttempt LogTraceRule::attempt(const SessionState &state, std::string_view suspect,
+                                    std::string target, std::int32_t skill) {
+    state.validate(*_content);
+    require(state.companyWorld && state.actorWorld);
+    std::vector<LogTracePerson> people;
+    people.reserve(state.actorWorld->order.size());
+    auto suspectIndex = SessionActorWorld::maxActors;
+    for (const auto &reference : state.actorWorld->order) {
+        const auto facts = state.actorFacts(reference);
+        require(facts && facts->localHost);
+        if (facts->name == suspect) suspectIndex = people.size();
+        people.push_back({std::string(facts->name), std::string(*facts->localHost)});
+    }
+    require(suspectIndex < people.size());
+    return attempt(*state.companyWorld, people, suspectIndex, std::move(target), skill);
 }
 } // namespace HackerElite

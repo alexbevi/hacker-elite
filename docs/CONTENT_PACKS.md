@@ -24,7 +24,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Catalogs and text | [content/catalogs.md](content/catalogs.md) |
 | Session lifecycle and saves | [content/sessions.md](content/sessions.md) |
 | Canonical actors, selected preparation, NPC storage and dispatch | [content/npc.md](content/npc.md) |
-| Computer logs and deletion | [content/logs.md](content/logs.md) |
+| Computer logs, canonical attempts and deletion | [content/logs.md](content/logs.md) |
 | Financial world and transfers | [content/financial-world.md](content/financial-world.md) |
 | Computer records and permissions | [content/records.md](content/records.md) |
 | Financial, investigation and record mission objectives | [content/record-missions.md](content/record-missions.md) |

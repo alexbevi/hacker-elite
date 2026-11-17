@@ -143,7 +143,8 @@ the existing account grant, captured receiver, offer and RNG under native
 Player/NPC admission. Live completion still needs its full consequence transaction.
 Selected opening now prepares missing canonical Player/population/mailbox actor
 order and mailbox host/status facts. Default/custom policies preserve known facts
-and save round trips; the live passive-attempt adapter remains unfinished.
+and save round trips. Canonical capture now includes the full cohort for private
+selected attempts; checked passive consequences remain unfinished.
 Current-account transfers and complete deferred consequences remain
 MS8f9 work; live type-7 jobs are unavailable.
 Release signing, notarization,

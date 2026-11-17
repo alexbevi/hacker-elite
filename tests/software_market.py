@@ -40,7 +40,7 @@ def fixtures(root, base):
     for name, source in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.196.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.197.0"}
         if name != "feature":
             manifest["requires"].append("software-market-v1")
         behavior = copy.deepcopy(declaration)

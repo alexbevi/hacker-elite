@@ -32,18 +32,20 @@ local function step(destination, date, skill, computer_type, company_type)
 end
 local function attribute(endpoint, suspect)
     if host.person_host(suspect) == endpoint then return suspect end
-    local root
+    local indices = {}
     for i = 0, host.person_count() - 1 do
-        local node = {index=i}
-        if not root then root = node
-        else
-            local at = root
-            while true do
-                local key = host.person_name_compare(i, at.index) <= 0 and "left" or "right"
-                if not at[key] then at[key] = node; break end
-                at = at[key]
-            end
-        end
+        indices[#indices + 1] = i
+    end
+    table.sort(indices, function(a, b) return host.person_name_compare(a, b) < 0 end)
+    -- Name order and creation-index heap order reconstruct the insertion tree
+    -- without quadratic host comparisons for a degenerate tree.
+    local stack = {}
+    for _, i in ipairs(indices) do
+        local node, last = {index=i}, nil
+        while #stack > 0 and stack[#stack].index > i do last = table.remove(stack) end
+        node.left = last
+        if #stack > 0 then stack[#stack].right = node end
+        stack[#stack + 1] = node
     end
     local function visit(node)
         if not node then return -1 end
@@ -52,7 +54,7 @@ local function attribute(endpoint, suspect)
         if left ~= -1 then return left end
         return visit(node.right)
     end
-    return visit(root)
+    return visit(stack[1])
 end
 local function attempt(hacker, skill, suspect)
     local attributed = {}

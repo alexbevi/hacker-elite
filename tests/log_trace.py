@@ -3,6 +3,7 @@
 import copy
 import itertools
 import json
+import random
 from pathlib import Path
 import subprocess
 import sys
@@ -253,9 +254,17 @@ def attempt_vectors():
     cases.append(attempt_case([pair(log(kind=2, date=200))], source_type=2, source_logs=[pair(log(kind=4, date=200))]))
     # Maximum captured people, a degenerate name tree, unrelated recoveries and
     # one unattributed endpoint exercise the declared VM budget together.
-    crowd = [dict(name=f"person{i:03}", host="unrelated") for i in range(257)]
+    crowd = [dict(name=f"person{i:03}", host="unrelated") for i in range(513)]
     many = copy.deepcopy(dense); many[-1] = pair(dict(original, owner="person000"))
     cases.append(attempt_case(many, people=crowd))
+    rng = random.Random(194)
+    for mode in range(12):
+        names = ["x" * 50 + f"{i:04}" for i in range(513)]
+        if mode == 1: names.reverse()
+        elif mode > 1: rng.shuffle(names)
+        crowd = [dict(name=name, host=SOURCE if i in (126, 255, 512) else "unrelated") for i, name in enumerate(names)]
+        crowd[0]["name"] = "private-trace-owner"
+        cases.append(attempt_case([pair(original)], people=crowd))
     return cases
 
 
@@ -305,6 +314,7 @@ def providers(root, base):
     native = (base / "scripts/log_trace.lua").read_text()
     attribute_scripts = {
         "attribute-custom": 'return 1',
+        "attribute-last": 'return host.person_count()-1',
         "attribute-missing": 'return -1',
         "attribute-bad-person": 'return 257',
         "attribute-bad-result": 'return "1"',

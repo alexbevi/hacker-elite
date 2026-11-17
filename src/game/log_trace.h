@@ -7,6 +7,7 @@
 
 namespace HackerElite {
 struct SessionCompanyWorld;
+struct SessionState;
 struct LogTraceContext {
     std::string destination;
     std::uint32_t date;
@@ -88,9 +89,13 @@ class LogTraceRule {
                       std::span<const std::string> computers);
     LogTraceCandidate trace(const SessionCompanyWorld &world, std::string bank, std::string destination,
                             std::uint32_t date, std::int32_t skill);
-    // People retain native creation order, including the separately owned player.
+    // People retain native creation order, including Player and mailbox people.
     LogTraceAttempt attempt(const SessionCompanyWorld &world, std::span<const LogTracePerson> people,
                             std::size_t suspect, std::string target, std::int32_t skill);
+    // Captures every canonical actor. The result's person index refers to the
+    // borrowed state's actorWorld order; no live authority or edits are granted.
+    LogTraceAttempt attempt(const SessionState &state, std::string_view suspect,
+                            std::string target, std::int32_t skill);
     bool checkActive();
     const std::string &provider() const { return _provider; }
   private:

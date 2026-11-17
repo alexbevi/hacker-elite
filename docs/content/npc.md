@@ -40,9 +40,8 @@ the combined actor insertion order.
 The bound is 513 actors: one Player, at most 256 population people and at most
 256 mailbox people. Mailbox facts retain the existing 256-company bound. A
 known-empty population/company world has a Player-only cohort, not an empty
-order. This is a standalone storage bound. The current log-attempt primitive's
-257-person bound is unchanged and must be addressed before adapting a larger
-cohort; no actor is silently discarded.
+order. This is a standalone storage bound. The selected log-attempt operation
+and canonical capture accept the complete bound; no actor is silently discarded.
 
 `SessionState::actorFacts` resolves borrowed name/local-host/status views through
 the canonical owners. Player name is protocol token PLAYER and local host is
@@ -57,8 +56,9 @@ resolves it. The existing 63-byte captured-name bound still applies. No authorin
 assignment, completion, warning or legal behavior is enabled by that validation.
 Bodies 1..31 reject the new key. Decoding their existing families leaves the
 cohort unknown without Lua, resource reads, RNG, current-owner guessing or writes.
-Selected missing-state preparation is defined below. The canonical live attempt
-adapter remains unfinished. Pure storage adds no Lua host/export/runtime contract.
+Selected missing-state preparation is defined below. Canonical capture feeds
+[private log attempts](logs.md#target-bank-attempts); checked live publication
+remains unfinished. Pure storage adds no Lua host/export/runtime contract.
 Connection/rating facts and delayed gateway identities required by caught effects
 remain separate work. [Native boundary](../evidence/npc-trace-publication.md).
 
@@ -135,7 +135,7 @@ saved provider state or schema change. Current versions are in the
 [Actor-world checks](../../tests/actor_world.py) cover default/native host choices,
 fixed ordering, known/partial/unknown/empty worlds, maximum cohorts, independent
 custom policy, rollback, repeated preparation, save round trips and default/custom
-normal opening. No passive investigation or terminal consequence is enabled here.
+normal opening. No live passive investigation or terminal consequence is enabled here.
 
 ### NPC status, queues and attempt storage
 

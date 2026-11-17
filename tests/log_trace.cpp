@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/log_trace.h"
 #include "game/session_state.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "actor_world_fixture.h"
+#include "financial_world_fixture.h"
 #include "debug/log.h"
 #include <fstream>
 #include <iostream>
@@ -238,6 +242,60 @@ void attemptProviders(const ContentSet &content, const IcuData &data, const fs::
     rejects([&] { (void)cancelled.attempt(facts, people, 0, "192.0.2.3", 9); });
     require(!cancelled.checkActive() && facts == before, "Cancelled attempt leaked evidence edits");
 }
+void canonicalActors(const ContentSet &content, const IcuData &data, const fs::path &base, const fs::path &root) {
+    const OnboardingProfile profile{{"Agent", "private-actor-key"}, {3, true},
+        OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
+    auto state = createSession(content, profile, {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(4));
+    Test::addFinancialWorld(state); Test::addActorWorld(state);
+    state.actorWorld->mailboxes[0].localHost = Test::companyPublic;
+    auto &source = state.companyWorld->computers[0];
+    source.logs.emplace(); source.logs->append(routing("LOCAL", Test::companyInternal, 4));
+    auto &target = state.companyWorld->computers[1];
+    auto incident = routing(Test::companyPublic, "", 2);
+    incident.owner = state.population->people[1].name;
+    target.logs.emplace(); target.logs->append(incident);
+    state.validate(content);
+    const auto before = state;
+    LogTraceRule rule(content);
+    const auto result = rule.attempt(state, incident.owner, Test::companyInternal, 9);
+    require(result.stop == LogTraceAttemptStop::Attributed && result.person == 0 && result.slot == 0 &&
+        std::holds_alternative<MailboxActor>(state.actorWorld->order[result.person]) && state.sameWorld(before),
+        "Canonical attempt omitted the untargetable mailbox or changed its input");
+    auto unknown = state; unknown.actorWorld->mailboxes[0].localHost.reset();
+    rejects([&] { (void)rule.attempt(unknown, incident.owner, Test::companyInternal, 9); });
+    unknown.actorWorld.reset();
+    rejects([&] { (void)rule.attempt(unknown, incident.owner, Test::companyInternal, 9); });
+    rejects([&] { (void)rule.attempt(state, "unresolved", Test::companyInternal, 9); });
+    require(rule.checkActive() && state.sameWorld(before), "Invalid actor facts activated or retired the policy");
+    const auto custom = ContentSet::load({base, root / "attribute-custom"}, &data);
+    LogTraceRule changed(custom);
+    require(changed.attempt(state, incident.owner, Test::companyInternal, 9).person == 1 && state.sameWorld(before),
+        "Canonical capture bypassed the selected attribution policy");
+    auto large = state; large.financial.reset();
+    while (large.companyWorld->companies.size() < 256) {
+        const auto name = "Company " + std::to_string(large.companyWorld->companies.size());
+        large.companyWorld->companies.push_back({name, "internal@" + name + ".net", "", 0, 0, 0, 0, false});
+        large.actorWorld->order.push_back(MailboxActor{name});
+        large.actorWorld->mailboxes.push_back({name, Test::companyPublic, 0});
+    }
+    for (PersonId id = 10; large.population->people.size() < 256; ++id) {
+        large.population->people.push_back({id, "Person " + std::to_string(id), Test::companyInternal,
+            Test::companyPublic, Test::companyPublic, 30, 0, 0, false, {}});
+        large.actorWorld->order.push_back(PersonActor{id}); large.population->nextPersonId = id + 1;
+    }
+    const auto largeBefore = large;
+    require(large.actorWorld->order.size() == 513 &&
+        rule.attempt(large, incident.owner, Test::companyInternal, 9).person == 0 && large.sameWorld(largeBefore),
+        "Canonical attempt lost actors at the full storage bound");
+    const auto lastProvider = ContentSet::load({base, root / "attribute-last"}, &data);
+    LogTraceRule last(lastProvider);
+    require(last.attempt(large, incident.owner, Test::companyInternal, 9).person == 512 && large.sameWorld(largeBefore),
+        "Canonical capture did not expose the final actor to a custom provider");
+    std::vector<LogTracePerson> excessive;
+    for (int i = 0; i < 514; ++i) excessive.push_back({"Person " + std::to_string(i), Test::companyPublic});
+    rejects([&] { (void)rule.attempt(*state.companyWorld, excessive, 0, Test::companyInternal, 9); });
+    require(rule.checkActive(), "Oversize facts retired a healthy policy");
+}
 void run(const fs::path &icu, const fs::path &base, const fs::path &root, bool logging) {
     const IcuData data(icu); const auto content = ContentSet::load({base}, &data);
     if (logging) Debug::configure({3, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Tracing)});
@@ -261,6 +319,7 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, bool l
         require(facts == before, "Attempt changed its borrowed world");
     }
     chains(content); providers(content, data, base, root); attemptProviders(content, data, base, root);
+    canonicalActors(content, data, base, root);
     std::cout << Json{{"steps", results}, {"attempts", attempted}}.dump() << '\n';
 }
 } // namespace
