@@ -16,6 +16,26 @@ from tiff_probe import tiff
 
 def packs(root, base):
     model = json.loads((base / "manifest.json").read_text())
+    for name, source in {
+        "voice-custom": 'return {authenticate=function(name)if name=="Speaker" then host.grant("Lua voice",7) else host.deny() end;return nil end}',
+        "voice-error": 'return {authenticate=function()error("analyser-private-marker")end}',
+    }.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["requires"].append("voice-identification-v1")
+        declaration = copy.deepcopy(model["behaviors"]["world.voice-identification"])
+        declaration["script"] = "scripts/flow.lua"
+        manifest["behaviors"] = {"identity": declaration}
+        manifest["replacements"] = {"org.hackerelite.base:world.voice-identification": "identity"}
+        if name == "voice-custom":
+            manifest["requires"].append("translations-v1")
+            manifest["translations"] = [{"namespace": "org.hackerelite.base", "locale": "en",
+                                         "path": "locales/override.json", "replaces": ["remote.voice.granted"]}]
+            write_json(folder / "locales/override.json", {"format_version": 1, "locale": "en",
+                       "messages": {"remote.voice.granted": message("Voix acceptée")}})
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(source)
     for name, values in {
         "text": {"status.recording": "Capture de voix é..."},
         "bad-text": {"status.played": "\U0010ffff"},
@@ -29,6 +49,15 @@ def packs(root, base):
                               "path": "locales/override.json", "replaces": list(messages)}]
         write_json(folder / "manifest.json", m)
         write_json(folder / "locales/override.json", {"format_version": 1, "locale": "en", "messages": messages})
+    folder = root / "voice-bad-text"
+    manifest = gameplay_pack(folder)
+    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["requires"].append("translations-v1")
+    manifest["translations"] = [{"namespace": "org.hackerelite.base", "locale": "en",
+                                "path": "locales/override.json", "replaces": ["remote.voice.sentence"]}]
+    write_json(folder / "manifest.json", manifest)
+    write_json(folder / "locales/override.json", {"format_version": 1, "locale": "en",
+               "messages": {"remote.voice.sentence": message("\U0010ffff")}})
     for name, source in {
         "custom": "return {required=function()return 3 end,advance=function(r,c,u)return math.min(r,c+2*u) end}",
         "error": 'return {required=function()error("analyser-private-marker")end,advance=function()return 0 end}',
@@ -57,6 +86,8 @@ if __name__ == "__main__":
                 tiff(15, 15, 3, bytes([50 + index * 40, 120, 50]) * 225))
             (root / f"graphics/close{suffix}.tif").write_bytes(
                 tiff(13, 13, 3, bytes([60, 70 + index * 40, 120]) * 169))
+        for name, color in (("accessdenied", [150, 0, 0]), ("accessgranted", [0, 150, 0])):
+            (root / f"graphics/{name}.tif").write_bytes(tiff(100, 20, 3, bytes(color) * 2000))
         font = Path(__file__).parent / "fixtures/calendar-fallback.ttf"
         result = subprocess.run([str(binary), str(root), str(data), str(base), str(font)],
                                 capture_output=True, text=True, timeout=240)

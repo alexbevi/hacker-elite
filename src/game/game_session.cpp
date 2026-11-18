@@ -242,6 +242,11 @@ void GameSession::revokeAuthentication() noexcept {
     if (_accessEpoch != std::numeric_limits<std::uint64_t>::max()) ++_accessEpoch;
 }
 bool GameSession::currentAuthentication(const SessionAuthentication &value) const {
+    if (value._voiceSource) {
+        const auto source = value._voiceSource->lock();
+        if (!source || !source->active() || !source->belongsTo(*this) ||
+            source->challenge() != SecurityChallengeKind::Voice) return false;
+    }
     if (value._passwordSource) {
         const auto source = value._passwordSource->lock();
         if (!source || !source->active() || !source->belongsTo(*this) ||
@@ -307,6 +312,7 @@ void GameSession::commitAuthentication(SessionAuthentication &value) {
 void GameSession::publishAuthentication(SessionAuthentication &value) noexcept {
     value._cypherTarget.reset();
     value._passwordSource.reset();
+    value._voiceSource.reset();
     _remoteAccess.emplace(std::move(value));
     _remoteAccess->_epoch = ++_accessEpoch;
     HE_DEBUG(1, Debug::Component::Connections, "Authentication committed target=%s access=%s",

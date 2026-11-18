@@ -97,7 +97,13 @@ work facts and bounded numeric helpers without UI phases or file handles.
 zero required work and live extended precision. VoiceAnalyserTask binds scoped
 files and publishes stored recordings after preflight. VoiceAnalyserWindow owns
 native controls, caption reveal and retained selection/follow state. Desktop supplies a current typed phone observation.
-Playback does not yet publish a voice child or complete the bank parent.
+Playback can preflight the current VoiceAnalysisPage through a typed callback.
+The child owns selected identity candidates with per-playback weak proofs; replay
+retires pending returns without replacing controls. Access preparation retains
+the candidate for retry without rerunning Lua, and checked parent capture supplies
+only partial voice identity. Desktop bank wiring and the other child routes remain
+unfinished. [The child contract](docs/content/authentication.md#voice-child-and-playback-publication)
+keeps displayed success separate from authority.
 
 Companies separately own optional raw administrator and managing-director names.
 Storage retains known and unknown facts without resolving people, choosing defaults or running native

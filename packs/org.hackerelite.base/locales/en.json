@@ -2624,6 +2624,12 @@
         "percentage": "integer"
       }
     },
-    "voice-analyser.ui.status.downloaded": "Downloading complete.\nPlayback ready."
+    "voice-analyser.ui.status.downloaded": "Downloading complete.\nPlayback ready.",
+    "remote.voice.title": {"format": "icu-mf1", "text": "{computer}", "arguments": {"computer": "string"}},
+    "remote.voice.subtitle": "Voice print analysis required",
+    "remote.voice.instructions": "Please read the following sentence into your voice device.",
+    "remote.voice.sentence": "Hello.  I am the system administrator.\nMy voice is my passport.\nVerify me.",
+    "remote.voice.granted": "Access granted",
+    "remote.voice.denied": "Access denied"
   }
 }

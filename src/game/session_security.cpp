@@ -624,6 +624,36 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
     result._security = std::move(logs);
     return result;
 }
+std::optional<SessionAuthentication> GameSession::prepareVoiceAuthentication(std::string_view sampleName,
+        std::shared_ptr<HighSecurityPresentation> source) {
+    if (!security() || !_state->bootComplete || !_authentication->checkActive() || _accessEpoch == UINT64_MAX ||
+        !source || !source->active() || !source->belongsTo(*this) || source->challenge() != SecurityChallengeKind::Voice)
+        throw std::logic_error("Voice authentication requires its current child page");
+    const auto address = _state->route.back();
+    const auto *computer = _state->findComputer(address);
+    if (!computer || !computer->highSecurity || std::ranges::none_of(*computer->highSecurity,
+            [](const auto &value) { return value.kind == SecurityChallengeKind::Voice; }))
+        throw std::logic_error("Voice authentication requires a configured voice challenge");
+    const auto before = *_state;
+    const auto revision = _revision, epoch = _accessEpoch;
+    auto principal = identifyVoice(*_security->_content, before, address, sampleName);
+    if (!_state->sameWorld(before) || _revision != revision || _accessEpoch != epoch || !source->active())
+        throw std::runtime_error("Voice authentication changed during preparation");
+    if (!principal) return {};
+    SessionAuthentication result(this, revision, epoch, before.profile.registration, before.route, std::move(*principal));
+    result._access = SessionAuthentication::Access::VoiceChild;
+    result._voiceSource = std::move(source);
+    if (!currentAuthentication(result)) throw std::runtime_error("Voice authentication became stale");
+    return result;
+}
+SessionAuthentication GameSession::prepareVoiceReturn(const SessionAuthentication &identity) {
+    if (identity._access != SessionAuthentication::Access::VoiceChild || !currentAuthentication(identity))
+        throw std::logic_error("Voice return requires its retained current result");
+    SessionAuthentication result(this, identity._revision, identity._epoch, identity._registration, identity._route, identity._principal);
+    result._access = SessionAuthentication::Access::VoiceChild;
+    result._voiceSource = identity._voiceSource;
+    return result;
+}
 SessionHighSecurityChange GameSession::prepareHighSecurityChange(std::shared_ptr<HighSecurityPresentation> view,
         ScriptCancellation cancellation, std::unique_ptr<SessionSecurityChange> seed) {
     if (!view || !view->active() || (cancellation && cancellation->load()) || !security() || !_state->bootComplete ||
@@ -661,7 +691,10 @@ SessionHighSecurityChange GameSession::prepareHighSecurityReturn(std::shared_ptr
     if (!currentAuthentication(authentication) || authentication._access == SessionAuthentication::Access::Full)
         throw std::logic_error("High-security return requires a current child authentication");
     const auto child = authentication._access == SessionAuthentication::Access::PasswordChild
-        ? SecurityChallengeKind::Password : SecurityChallengeKind::Cypher;
+        ? SecurityChallengeKind::Password : authentication._access == SessionAuthentication::Access::VoiceChild
+        ? SecurityChallengeKind::Voice : SecurityChallengeKind::Cypher;
+    if (authentication._voiceSource && authentication._voiceSource->lock() != source)
+        throw std::logic_error("Voice return requires its original result page");
     auto result = prepareHighSecurityChange(std::move(source), cancellation, std::move(authentication._security));
     prepareHighSecurityCapture(result, child, authentication._principal.security, std::move(cancellation));
     if (!currentAuthentication(authentication)) throw std::runtime_error("Child return proof became stale");

@@ -14,7 +14,8 @@ class VoiceAnalyserWindow {
     VoiceAnalyserWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
         const FontSet &fonts, const Theme &theme, const Resources &resources, ButtonManager &buttons,
         GameSession &session, TaskHandle task, std::vector<SoundCommand> &audio, std::uint32_t now, bool localized,
-        std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock clock = {});
+        std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock clock = {},
+        VoicePlaybackPreparation playback = {});
     ~VoiceAnalyserWindow();
     VoiceAnalyserWindow(const VoiceAnalyserWindow &) = delete;
     VoiceAnalyserWindow &operator=(const VoiceAnalyserWindow &) = delete;

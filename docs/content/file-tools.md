@@ -361,8 +361,10 @@ Ready playback resolves the sample's raw name against current ordinary populatio
 voice facts. Missing people reject before state/audio publication. Playback can
 finish after navigation or disconnect; it does not depend on its original phone
 page or downloaded source. Audio requests use verifyme plus the current voice index.
-A playback completion currently grants no identity or bank access: the voice
-child and checked three-child parent return are the next boundary.
+A playback completion alone grants no identity or bank access. The
+[voice child](authentication.md#voice-child-and-playback-publication) now prepares
+its own status and partial return through the optional current-child callback;
+Desktop's bank wiring and the complete three-child parent remain unfinished.
 
 Version >=2 targets use the shared scoped gateway/remote file-target operation,
 including selected remote file permissions and bank/selection checks. Awaiting

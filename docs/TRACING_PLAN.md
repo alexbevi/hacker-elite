@@ -40,8 +40,8 @@ names alone do not prove the rule.
    boss/administrator selection order and any ordinary-person factory fallback.
    Selected status/replacement candidates and restored-opening invalid-admin repair
    now share that mechanism. The separate selected voice query now prepares native
-   exact-name child identity candidates without live access. Voice acquisition,
-   playback, checked parent integration and live status consequence callers remain.
+   exact-name child identity candidates without live access. The analyser handles
+   acquisition/playback; bank navigation and live status consequence callers remain.
    Saved phone links now use the C++ native-timed call controller and selected
    status-based availability through normal connection/log publication. Native
    bank About/Company data exposes the administrator-phone Add control directly;
@@ -52,7 +52,11 @@ names alone do not prove the rule.
    native extended arithmetic and positive-unit completion separately from UX.
    The live C++ analyser now records, analyses, plays and stores samples through
    checked version-2 file targets. Add the current-screen voice child and checked
-   three-child bank return next. [Analyser recovery](evidence/voice-analyser.md).
+   three-child bank return next. The C++ voice child and typed analyser callback
+   now prepare selected display/partial identity and checked voice-only capture,
+   including replay/epoch rejection and destination-preflight retry. Wire these
+   into Desktop together with raw password and bank parent navigation before
+   exposing Administration. [Analyser recovery](evidence/voice-analyser.md).
    [Discovery mapping](evidence/voice-identification.md#administrator-phone-discovery).
    Body 35 stores optional consumed naming pools and selected initial population
    now captures them. Per-person financial records now reuse captured banks through
@@ -64,8 +68,8 @@ names alone do not prove the rule.
    password-child proof; bank customer UserID stays independent of captured parent
    requirements. [The parent scope](evidence/password-administration.md#bank-parent-scope-and-state)
    records the native order, implemented account boundary, saved voice kind and
-   selected missing bank setup/review. Raw password/voice returns, playback and
-   the live three-child bank controller remain unfinished. Uplink's
+   selected missing bank setup/review. Raw password returns and Desktop's live
+   three-child bank controller remain unfinished. Uplink's
    cypher-gated administration, company administration and direct
    test/academic/social/criminal Logs menus preserve physical rows and
    authenticated return. The live Log Deleter uses selected Proxy permission,

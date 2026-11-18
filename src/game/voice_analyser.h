@@ -4,6 +4,7 @@
 #include <array>
 #include <functional>
 #include <string>
+#include <string_view>
 
 namespace HackerElite {
 enum class VoiceAnalyserPhase { Awaiting, Recording, Analysing, Ready, Playing, DownloadStart, Downloading, Stored };
@@ -43,6 +44,7 @@ class VoiceAnalyserCommit {
     virtual bool current() const noexcept = 0;
     virtual void publish() noexcept = 0;
 };
+using VoicePlaybackPreparation = std::function<std::unique_ptr<VoiceAnalyserCommit>(VoicePlaybackAction, std::string_view)>;
 class VoiceAnalyserPresentation {
   public:
     virtual ~VoiceAnalyserPresentation() = default;

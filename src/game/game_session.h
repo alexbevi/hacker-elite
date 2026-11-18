@@ -222,6 +222,7 @@ public:
           _principal(std::move(other._principal)), _security(std::move(other._security)),
           _access(other._access),
           _passwordSource(std::move(other._passwordSource)),
+          _voiceSource(std::move(other._voiceSource)),
           _cypherTarget(std::move(other._cypherTarget)), _unlocked(other._unlocked) {}
     const RemotePrincipal &principal() const { return _principal; }
 private:
@@ -236,9 +237,10 @@ private:
     std::vector<std::string> _route;
     RemotePrincipal _principal;
     std::unique_ptr<SessionSecurityChange> _security;
-    enum class Access { Full, PasswordChild, CypherChild };
+    enum class Access { Full, PasswordChild, CypherChild, VoiceChild };
     Access _access = Access::Full;
     std::optional<std::weak_ptr<HighSecurityPresentation>> _passwordSource{};
+    std::optional<std::weak_ptr<HighSecurityPresentation>> _voiceSource{};
     std::shared_ptr<CypherTargetState> _cypherTarget{};
     unsigned _unlocked = 0;
 };
@@ -435,6 +437,10 @@ public:
     std::optional<SessionAuthentication> prepareAuthentication(std::string_view name, std::string_view code,
         std::shared_ptr<HighSecurityPresentation> passwordChild = {});
     std::optional<SessionAuthentication> preparePasswordAuthentication(std::string_view code);
+    std::optional<SessionAuthentication> prepareVoiceAuthentication(std::string_view sampleName,
+        std::shared_ptr<HighSecurityPresentation> source);
+    // Retain a checked voice result for retryable destination preflight without rerunning its rule.
+    SessionAuthentication prepareVoiceReturn(const SessionAuthentication &identity);
     CypherTarget openCypherTarget(std::shared_ptr<CypherTargetPresentation> view);
     std::optional<SessionAuthentication> prepareCypherAuthentication(const CypherTarget &target);
     void commitAuthentication(SessionAuthentication &authentication);

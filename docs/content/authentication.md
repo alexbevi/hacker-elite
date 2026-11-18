@@ -181,12 +181,57 @@ choose different outcomes, including explicit policy for unknown metadata.
 
 The result is an owned child-identity candidate. It grants no live session access,
 completes no parent requirement, emits no login/log/security event and changes no
-world, clock, RNG, score or saved state. A future controller must bind successful
-playback to its live page and publish through the checked parent mechanism.
-The bank still requires password, voice and cypher children. Voice recording,
-sample-file transfer, playback and bank parent integration remain unsupported.
+world, clock, RNG, score or saved state. The C++ child below now binds this result
+to playback and checked partial identity. The bank still requires password, voice
+and cypher children; its live navigation remains unfinished. Recording, sample-file
+transfer and playback are implemented by the [analyser](file-tools.md#voice-analyser-task-and-window).
 [Native mapping](../evidence/voice-identification.md) and
 [default/custom checks](../../tests/voice_identification.py).
+
+### Voice child and playback publication
+
+[VoiceAnalysisPage](../../src/app/voice_analysis_page.h) implements the native
+type-27 child as a C++ controller. It owns seven controls, sentence reveal,
+waveform, access-status presentation and the Access request. The analyser window
+accepts a `VoicePlaybackPreparation` callback that resolves the current child for
+each Start or Finish action. It retains no starting page. Finish can reach a newly
+created child that did not observe Start. A missing current child changes only
+the analyser. No Lua UI API is introduced.
+
+Start marks the current child as playing/denied and retires its preceding result.
+Finish invokes the selected identity query once against the current computer and
+prepares its granted/denied status. The analyser phase, child status and audio
+request publish only after both views are current. A deferred Finish also compares
+the complete world captured for that query. Failed text/resource preparation,
+retired/replaced controls, replay and same-route reconnection cannot publish an
+old result. Provider failure has no fallback; the shared task registry retires a
+failed analyser without publishing a child result.
+
+Comparison success does not publish session identity. Access requests only arise
+from a granted child. `GameSession::prepareVoiceReturn` retains that checked result
+for destination-preflight retries without querying Lua again. The result's weak
+page proof includes a separate per-playback lifetime, so replay invalidates a
+pending return even when all controls still exist. `prepareHighSecurityReturn`
+captures only the voice requirement and selected Monitor trace requests. Checked
+publication supplies partial identity; it cannot authorize Logs, satisfy password
+or cypher, reset requirements or increment the high-security score. It generates
+no Login or Password event. Final parent aggregation remains a separate operation.
+
+All child state and identity are transient. Existing requirement levels use body
+45 storage; no save, behavior or VM contract changes. The six `remote.voice.*`
+English IDs own the title format, subtitle, instructions, sentence and access
+captions. Complete text and bitmap resources are validated before attachment.
+Sentence reveal uses 50 ms per English character or custom grapheme. Waveform
+initialization and strictly overdue 75 ms samples use separate presentation RNG.
+
+The [synthetic analyser check](../../tests/voice_analyser.py) exercises the real
+child/window together, current-page replacement, default/custom identity and
+catalogs, audio and text failures, replay/stale-world rejection, retryable parent
+preparation, partial access, same-route epochs and retired callbacks. It captures
+default/custom child images without retail fixtures. This proves the controller
+and checked return mechanism, not a playable bank entry. Desktop still needs the
+bank parent, raw password child and current-child callback wiring before exposing
+Administration. Native raster, physical-input and audible parity remain unverified.
 
 ### Customer bank account authority
 

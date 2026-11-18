@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "app/voice_analysis_page.h"
 #include "company_world_fixture.h"
 #include "file_bank_fixture.h"
 #include "debug/log.h"
@@ -70,6 +71,11 @@ struct Fixture {
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](ScriptCancellation token) {
             auto s = createSession(*shared->content, profile, {594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(42), token);
             Test::addCompanyWorld(s);
+            if(name.starts_with("child")) {
+                s.companyWorld->computers[1].cypherDifficulty=300;
+                s.companyWorld->computers[1].highSecurity=std::vector<SessionSecurityChallenge>{
+                    {SecurityChallengeKind::Password,10},{SecurityChallengeKind::Voice,10},{SecurityChallengeKind::Cypher,10}};
+            }
             s.gateway.memory = 128;
             Test::resizeBank(s.gateway.files, 128);
             s.companyWorld->companies[0].administrator = "Speaker";
@@ -338,6 +344,95 @@ void logging(Fixture &f) {
     }
     Debug::configure({});
 }
+void child(Fixture &f,SDL_Renderer &renderer,const fs::path &root,bool custom,bool broken=false) {
+    stage=broken?"failed voice child":custom?"custom voice child":"default voice child";f.connect(Test::companyInternal);
+    auto &shared=*f.shared;ButtonManager buttons;
+    MessageBox messages(shared.data,buttons,shared.assets->fonts,shared.content->catalogs(),"en",1024,768);
+    double now=.75;std::uint32_t tick=0;
+    const auto worldBeforePage=f.record();
+    auto page=std::make_unique<VoiceAnalysisPage>(renderer,shared,buttons,messages,f.game,*f.game.state(),tick,8,[&]{return now;});
+    page->start();
+    require(page->phase()==VoiceAnalysisPage::Phase::Awaiting && !page->authenticate(),"Voice child starts accepted");
+    buttons.activate("voicescreen_access");require(!page->takeAccessRequest(),"Denied Access emitted a return");
+    require(buttons.get("voicescreen_analysis")->bounds.x==75 && buttons.get("voicescreen_sentence")->bounds.w==250,
+        "Voice child bounds differ");
+    page->update(1000);require(buttons.get("voicescreen_sentence")->caption.size()>1,"Sentence reveal did not advance");
+    now=75.5;page->update(1001);
+    require(f.record()==worldBeforePage,"Voice construction or waveform changed gameplay state/RNG");
+    const auto h=f.launch();std::vector<SoundCommand> audio;
+    VoiceAnalyserWindow window(renderer,shared.data,*shared.content,"en",shared.assets->fonts,shared.assets->theme,*shared.resources,
+        buttons,f.game,h,audio,tick,false,[]{return std::optional<VoicePhoneObservation>{};},[&]{return now;},
+        [&](VoicePlaybackAction action,std::string_view name)->std::unique_ptr<VoiceAnalyserCommit>{
+            return page?page->preparePlayback(action,name):nullptr;
+        });
+    const auto slot=f.addSample();auto load=f.gatewayTarget(h,slot);f.game.commitFileTarget(load);f.step();
+    for(int i=0;i<100 && f.game.voiceAnalyser(h)->phase!=VoiceAnalyserPhase::Ready;++i)f.step();
+    require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,"Child fixture could not load recording");
+    const auto before=f.record();
+    audio.resize(maxPendingSoundCommands,PlaySound{"retained.wav",1});
+    rejects([&]{f.game.playVoiceAnalyser(h);});
+    require(page->phase()==VoiceAnalysisPage::Phase::Awaiting && f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,
+        "Failed audio preflight changed child or analyser");audio.clear();
+    f.game.playVoiceAnalyser(h);require(page->phase()==VoiceAnalysisPage::Phase::Playing,"Play did not start the current child");
+    auto oldButton=buttons.get("voicescreen_access");page.reset();
+    now=f.game.voiceAnalyser(h)->deadline;
+    f.step();require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Playing,"Child playback deadline comparison differs");
+    page=std::make_unique<VoiceAnalysisPage>(renderer,shared,buttons,messages,f.game,*f.game.state(),tick,9,[&]{return now;});page->start();
+    now+=.5;
+    if(broken) {
+        const auto playing=f.record();rejects([&]{f.step();});
+        require(!f.game.voiceAnalyser(h) && page->phase()==VoiceAnalysisPage::Phase::Awaiting && f.record()==playing && !f.game.remoteIdentity(),
+            "Failed selected voice query published a result or used a fallback");return;
+    }
+    f.step();
+    require(page->phase()==VoiceAnalysisPage::Phase::Granted && !f.game.remoteIdentity() && f.record()==before,
+        "Playback did not finish on the current child, or granted access before clicking");
+    require(buttons.get("voicescreen_access")->caption==(custom?"Voix acceptée":"Access granted"),
+        "Voice result ignored the selected catalog");
+    ButtonManager retired;ButtonManager::Replacement attached(retired,{});
+    const std::array controls{oldButton};attached.attach(controls);attached.commit();retired.activate(oldButton->id());
+    require(!page->takeAccessRequest(),"Retired callback operated a replacement child");
+    auto authentication=page->authenticate();require(bool(authentication),"Accepted child did not retain an identity");
+    require(authentication->principal()==(custom?RemotePrincipal{"Lua voice",7}:RemotePrincipal{"Admin",1}),
+        "Live child replaced selected voice policy");
+    auto prepared=f.game.prepareHighSecurityReturn(page->presentation(),std::move(*authentication));
+    const auto *computer=prepared.state().findComputer(Test::companyInternal);
+    require(computer->highSecurity->at(1).security==(custom?7:1) && computer->highSecurity->at(0).security==10 &&
+        computer->highSecurity->at(2).security==10 && f.record()==before,
+        "Voice return captured another child or published before destination preflight");
+    auto retry=page->authenticate();require(bool(retry),"Failed destination preflight consumed the displayed voice result");
+    auto start=page->preparePlayback(VoicePlaybackAction::Start,{});require(start->current(),"Start preparation not current");start->publish();
+    rejects([&]{f.game.commitHighSecurity(prepared);});rejects([&]{f.game.commitAuthentication(*retry);});
+    require(f.record()==before && !f.game.remoteIdentity(),"Replayed voice result retained an old return capability");
+    auto denied=page->preparePlayback(VoicePlaybackAction::Finish,"not Speaker");require(denied->current(),"Denied result not current");denied->publish();
+    require(page->phase()==VoiceAnalysisPage::Phase::Denied && !page->authenticate(),"Mismatching voice retained old identity");
+    auto stale=page->preparePlayback(VoicePlaybackAction::Finish,"Speaker");++f.game.state()->date;
+    require(!stale->current() && page->phase()==VoiceAnalysisPage::Phase::Denied,"Changed world retained a prepared child result");
+    --f.game.state()->date;
+    auto accepted=page->preparePlayback(VoicePlaybackAction::Finish,"Speaker");require(accepted->current(),"Fresh voice result not current");accepted->publish();
+    now+=4000;page->update(5000);
+    check(SDL_SetRenderClipRect(&renderer,nullptr));check(SDL_SetRenderDrawColor(&renderer,0,0,0,255));check(SDL_RenderClear(&renderer));
+    const SDL_Rect clip{10,11,12,13};check(SDL_SetRenderClipRect(&renderer,&clip));page->draw();SDL_Rect retainedClip{};
+    check(SDL_GetRenderClipRect(&renderer,&retainedClip));require(SDL_RenderClipEnabled(&renderer) && retainedClip.x==10 && retainedClip.h==13,"Voice drawing lost clip");
+    check(SDL_SetRenderClipRect(&renderer,nullptr));
+    auto pixels=std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);check(bool(pixels));
+    check(SDL_SaveBMP(pixels.get(),path(root/(custom?"voice-child-custom.bmp":"voice-child.bmp")).c_str()));
+    buttons.activate("voicescreen_access");require(page->takeAccessRequest() && !page->takeAccessRequest(),"Granted Access request not consumed once");
+    auto result=page->authenticate();auto returned=f.game.prepareHighSecurityReturn(page->presentation(),std::move(*result));
+    f.game.commitHighSecurity(returned);
+    require(!page->current() && f.game.remoteIdentity() && !f.game.remotePrincipal() && !f.game.permitsRemote(RemoteOperation::ReadLogs),
+        "Voice child supplied full authority or kept its old page live");
+    const auto *bank=f.game.state()->findComputer(Test::companyInternal);
+    require(bank->highSecurity->at(1).security==(custom?7:1) && bank->highSecurity->at(0).security==10 && bank->highSecurity->at(2).security==10,
+        "Voice return satisfied password or cypher");
+    rejects([&]{page->authenticate();});
+    page.reset();
+    page=std::make_unique<VoiceAnalysisPage>(renderer,shared,buttons,messages,f.game,*f.game.state(),tick,10,[&]{return now;});page->start();
+    auto sameRoute=page->preparePlayback(VoicePlaybackAction::Finish,"Speaker");sameRoute->publish();
+    auto oldEpoch=page->authenticate();f.connect(Test::companyInternal);const auto reconnected=f.record();
+    rejects([&]{f.game.commitAuthentication(*oldEpoch);});
+    require(!page->current() && f.record()==reconnected,"Same-route reconnect retained old voice authority");
+}
 void desktop(Fixture &f, SDL_Renderer &renderer) {
     stage="Desktop launch";
     Desktop page(renderer,*f.shared,f.game,*f.game.state(),0,Desktop::Entry::Restored);page.start(0);
@@ -401,6 +496,13 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {Fixture f(root,data,base,font,"storage");storage(f);}
     {Fixture f(root,data,base,font,"logging");logging(f);}
     {Fixture f(root,data,base,font,"desktop");desktop(f,*renderer);}
+    {Fixture f(root,data,base,font,"child");child(f,*renderer,root,false);}
+    {Fixture f(root,data,base,font,"child-custom",2,"voice-custom");child(f,*renderer,root,true);}
+    {Fixture f(root,data,base,font,"child-error",2,"voice-error");child(f,*renderer,root,false,true);}
+    {Fixture f(root,data,base,font,"child-bad-text",2,"voice-bad-text");f.connect(Test::companyInternal);
+        ButtonManager b;MessageBox m(f.shared->data,b,f.shared->assets->fonts,f.shared->content->catalogs(),"en",1024,768);
+        const auto before=f.record();rejects([&]{VoiceAnalysisPage page(*renderer,*f.shared,b,m,f.game,*f.game.state(),0,0);});
+        require(b.drawing().empty() && f.record()==before,"Bad voice catalog published controls or world");}
     {Fixture f(root,data,base,font,"ui");ui(f,*renderer,root,false);}
     {Fixture f(root,data,base,font,"text",2,"text");ui(f,*renderer,root,true);}
     {Fixture f(root,data,base,font,"v1",1);const auto slot=f.addSample();const auto h=f.launch(1);auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);
@@ -420,5 +522,5 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
 } // namespace
 int main(int argc,char *argv[]) {
     try {if(argc!=5 && argc!=6)return 2;run(fs::path(argv[1]),fs::path(argv[2]),fs::path(argv[3]),fs::path(argv[4]),argc==6);return 0;}
-    catch(const std::exception &why){std::cerr<<why.what()<<'\n';return 1;}
+    catch(const std::exception &why){std::cerr<<stage<<": "<<why.what()<<'\n';return 1;}
 }

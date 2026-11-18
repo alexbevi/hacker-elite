@@ -25,6 +25,77 @@ the bank's other requirements. The bank's voice child is type 27 and returns to
 parent page 6, alongside password and cypher children.
 [Bank construction and administrator storage](password-administration.md#bank-administration-is-a-parent-challenge).
 
+## Voice child controller and checked return
+
+The child was re-read on 2026-11-18 in the same pinned program, revision and clean
+database. Direct MCP program options confirm Analyzed=true and the full imported
+SHA-256 above. The manager doctor reports a name/path mismatch for this already
+open program; list_open_programs and get_metadata identify the exact path,
+architecture and image base. No instance switch or database mutation was needed.
+
+Create at 0x080b7e20 registers seven controls. The bank constructor at 0x08157500
+supplies its captured title, subtitle Voice print analysis required and return 6.
+
+| Control | Native bounds | Behavior |
+| --- | --- | --- |
+| voicescreen_maintitle | 80,60,350,25 | Configured screen title. |
+| voicescreen_subtitle | 80,80,350,20 | Configured subtitle. |
+| voicescreen_instructions | 50,130,400,15 | Full instruction, zero-duration caption registration. |
+| voicescreen_background | 50,180,380,150 | Green/blue background and border. |
+| voicescreen_analysis | 75,225,100,50 | 25 waveform vertices. |
+| voicescreen_sentence | 185,225,250,50 | Three-line verification sentence with default caption reveal. |
+| voicescreen_access | 300,300,100,20 | Initial accessdenied.tif; Access accepts state 3 only. |
+
+The sentence bytes are `Hello.  I am the system administrator.`, newline,
+`My voice is my passport.`, newline, `Verify me.`. EclRegisterCaptionChange at
+0x08178780 supplies strlen*50 ms to the explicit-duration overload 0x08178710.
+ReturnKeyPressed at 0x080b7ba0 returns false; Enter is not an Access shortcut.
+Remove at 0x080b7d80 removes all seven controls. RemoteInterface::RunScreen
+0x080ae120 allocates a new VoiceAnalysisScreenInterface for type 27; a newly
+entered child therefore starts with constructor state rather than a retained match. DrawBackground at 0x080b81b0
+uses the native green/blue corner colors and blue border. DrawAnalysis at
+0x080b82c0 uses red=green=0.1, blue=height/40, width/25 spacing and bottom minus
+height, followed by a white border.
+
+Both constructor copies 0x080b8640/0x080b86a0 draw RandomNumber(40) for each of
+25 heights, then set sample time and state to zero. Update at 0x080b7cb0 uses
+density 40 only in playback state 1 and 10 otherwise. One update occurs strictly
+after sample time+75 ms; it subtracts density/4, adds RandomNumber(density/2)
+and clamps to 0..density. Disassembly at 0x080b7d5b..0x080b7d6e temporarily sets
+truncate rounding for the accurate-time integer store. It does not catch up
+multiple waveform samples. Start changes state and access bitmap, not the
+waveform sample time or sentence reveal.
+
+[VoiceAnalysisPage](../../src/app/voice_analysis_page.h) implements these controls
+and phases with separate presentation RNG and monotonic truncated millisecond
+observations. The zero-duration instruction is prepared in full; sentence reveal
+uses complete UTF-8 graphemes for custom text. Bounded SDL geometry adapts the
+native GL drawing. These choices do not establish native raster or audible parity.
+The six remote.voice catalog IDs own all new display text. The title uses the
+current canonical computer name until Desktop supplies the bank's configured
+navigation boundary.
+
+The analyser window's typed callback resolves the current child independently
+for Start and Finish. A newly entered child can receive Finish without observing
+Start, matching the native current-screen lookup. Finish invokes the selected
+world.voice-identification query and retains its owned partial candidate behind
+a weak page proof. Starting/replacing a result invalidates its predecessor even
+when registrations stay unchanged. Preparation captures complete world, page,
+connection epoch and result generation before either analyser or child publication.
+Access retains the checked result for retry without another Lua invocation.
+GameSession's checked return maps it only to the voice requirement and composes
+selected parent Monitor trace requests. It supplies no full remote authority,
+Login/Password event, requirement reset or score increment.
+
+The [canonical child contract](../content/authentication.md#voice-child-and-playback-publication)
+defines the C++ mechanism without changing the Lua API or save schema.
+Synthetic checks run the real analyser and child together with default/custom
+identity and catalogs, audio/text preflight failures, replacement between Play
+and Finish, replay/epoch/world guards, retryable return preparation and partial
+authority. Default/custom child captures use synthetic fonts and images. Desktop
+bank entry and the complete three-child journey remain unfinished; this slice
+does not expose a password-only Administration shortcut.
+
 ## Playback and acquisition dependencies
 
 VoiceAnalyser::PlayClick at 0x080e7600 accepts only task state 4. It resolves the
@@ -42,8 +113,8 @@ in phone state 3. It captures the phone computer's company field as the person
 name and its IP as the phone identity. Phone state 5 advances recording to
 analysis state 3 with a 5000 ms accurate-time deadline, after which playback
 becomes ready. Phone-screen departure during recording resets to awaiting input;
-the native function then continues its remaining observations. A safe standalone
-controller still needs an explicit lifetime/cancellation design for that path.
+the native function then continues its remaining observations. The standalone
+controller now guards departure with typed current-phone observations.
 
 VoicePhoneScreenInterface::Create at 0x080b8850 resolves the computer's company
 field to a Person and reads voice index/status. Status 0 chooses 2+R(3) rings;
@@ -203,8 +274,8 @@ visibility, while old C++ callback owners retire.
 the API and scope. Synthetic macOS checks cover formatting/bounds, independent
 buttons, unknown directors, link/reveal/RNG publication, failure rollback, stale
 worlds and connection epochs, fresh-process storage and saved-link calling.
-Native visual/audio or physical-input parity is not established. Voice Analyser
-and the bank voice return remain unfinished; IP Lookup is an independent
+Native visual/audio or physical-input parity is not established. The analyser and checked voice-child mechanism are implemented; Desktop bank
+entry remains unfinished. IP Lookup is an independent
 unimplemented tool rather than a prerequisite for this path.
 
 ## Standalone mapping
@@ -221,8 +292,8 @@ than inventing a native name. Known-empty and unresolved names remain literal.
 UTF-8/NUL/bounds checks and missing-canonical-owner rejection are deliberate
 standalone validation differences from native fixed buffers/assertions.
 
-The query publishes nothing. C++ will own task/page lifetime, accurate-time
-presentation, audio, controls and checked child/parent navigation. New gameplay
+The query publishes nothing. C++ owns task/page lifetime, accurate-time
+presentation, audio, controls and the checked child/parent mechanism above. New gameplay
 availability or file-transfer policy must use selected rules; this query does
 not authorize those operations or introduce a Lua UI behavior.
 

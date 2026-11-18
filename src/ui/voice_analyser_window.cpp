@@ -56,6 +56,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation {
     bool reference, alive = true, closeRequested = false, selectRequested = false, playRequested = false;
     std::function<std::optional<VoicePhoneObservation>()> observePhone;
     VoiceAnalyserClock clock;
+    VoicePlaybackPreparation playback;
     std::array<std::shared_ptr<Button>, 5> controls;
     std::array<std::unique_ptr<ImageTexture>, 3> close, play;
     ButtonBackgrounds backgrounds;
@@ -69,10 +70,10 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation {
     std::optional<Movement> movement;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f, const Theme &theme,
         ButtonManager &b, GameSession &s, TaskHandle h, std::vector<SoundCommand> &a, std::uint32_t tick, bool local,
-        std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock timer)
+        std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock timer, VoicePlaybackPreparation playback)
         : renderer(r), data(d), content(c), locale(std::move(l)), fonts(f), buttons(b), session(s), handle(h),
           audio(a), revision(s.revision()), now(tick), reference(!local && locale == "en"),
-          observePhone(std::move(phone)), clock(std::move(timer)), backgrounds(r, theme),
+          observePhone(std::move(phone)), clock(std::move(timer)), playback(std::move(playback)), backgrounds(r, theme),
           legacy(r, f.get(FontRole::Small)), shaped(r, f.cascade(FontRole::Small)) {
         if (!clock) clock = [] { return double(SDL_GetTicksNS()) / 1000000.0; };
     }
@@ -167,10 +168,15 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation {
             sound = PlaySound{"sounds/analyser/verifyme" + std::to_string(*change.playVoice) + ".wav", 1};
             audio.reserve(audio.size() + 1);
         }
-        return std::make_unique<Commit>([this, expected = serial] { return active() && serial == expected; },
+        std::shared_ptr<VoiceAnalyserCommit> child;
+        if (playback && change.playback != VoicePlaybackAction::None)
+            child = playback(change.playback, change.state.sample.name);
+        return std::make_unique<Commit>([this, expected = serial, child] {
+                return active() && serial == expected && (!child || child->current());
+            },
             [this, initial, next = std::move(next), text = std::move(text),
             animation = std::move(animation), selection = std::move(selection), motion,
-            kind = change.state.caption, value = change.state.percentage, sound = std::move(sound)]() mutable {
+            kind = change.state.caption, value = change.state.percentage, sound = std::move(sound), child]() mutable {
                 caption = std::move(next);
                 captionKind = kind;
                 percentage = value;
@@ -179,6 +185,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation {
                 if (initial) controls[2]->caption.swap(text);
                 movement = motion;
                 if (sound) audio.push_back(std::move(*sound));
+                if (child) child->publish();
                 ++serial;
             });
     }
@@ -186,9 +193,9 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation {
 VoiceAnalyserWindow::VoiceAnalyserWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
     std::string locale, const FontSet &fonts, const Theme &theme, const Resources &resources, ButtonManager &buttons,
     GameSession &session, TaskHandle task, std::vector<SoundCommand> &audio, std::uint32_t now, bool localized,
-    std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock clock)
+    std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock clock, VoicePlaybackPreparation playback)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, session,
-                                   task, audio, now, localized, std::move(phone), std::move(clock))) {
+                                   task, audio, now, localized, std::move(phone), std::move(clock), std::move(playback))) {
     auto &s = *_state;
     if (!session.voiceAnalyser(task)) throw std::runtime_error("Voice Analyser task is not current");
     RenderState restore(renderer);

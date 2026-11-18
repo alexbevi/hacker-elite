@@ -235,6 +235,9 @@ defines selected criminal/bank setup and three-kind review through high-security
 <a id="voice-identification-candidates"></a>
 [Voice identification candidates](content/authentication.md#voice-identification-candidates)
 
+<a id="voice-child-and-playback-publication"></a>
+[Voice child and playback publication](content/authentication.md#voice-child-and-playback-publication)
+
 <a id="connection-admission"></a>
 [Connection admission](content/authentication.md#connection-admission)
 

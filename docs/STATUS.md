@@ -138,8 +138,12 @@ unavailable. Selected Voice Analyser download work candidates now preserve
 native numeric stores and zero-work completion; they publish no recording.
 The live C++ analyser now records/analyses phone speech, plays samples and uses
 checked version-2 file targets for download/storage. Stored recordings survive
-reload; transient tasks do not. The bank voice child and parent return remain
-unfinished. [Contract](content/authentication.md#voice-phone-calls).
+reload; transient tasks do not. The separate C++ voice child now accepts analyser
+Start/Finish preparation, displays selected identity outcomes and prepares a
+retryable, page-bound partial return through checked parent capture. Replay and
+same-route reconnection retire old results. Desktop bank navigation, raw password
+return and complete parent integration remain unfinished.
+[Child contract](content/authentication.md#voice-child-and-playback-publication).
 
 Body 40 now preserves voice as a third requirement kind. Selected opening prepares
 missing bank requirements in native password/voice/cypher order and missing cypher
