@@ -117,10 +117,13 @@ if __name__=='__main__':
         custom=pack('fine-always-paid','return {evaluate=function() return "paid" end}')
         observed=invoke(binary,data,base,root,[dict(logs=None,player_error=True)],custom)[0]
         assert observed==dict(outcome='paid',reads=dict(destination=0,player=0,count=0,owners=[])),observed
-        catching=pack('fine-catch-source','return {evaluate=function() pcall(host.destination_known);return "paid" end}')
+        source_failure=pack('fine-source-failure','return {evaluate=function() host.destination_known();host.player_handle_known();return "paid" end}')
         for test in [dict(destination_error=True),dict(typed_error='destination'),dict(cancel_destination=True)]:
-            actual=invoke(binary,data,base,root,[test],catching)[0]
+            actual=invoke(binary,data,base,root,[test],source_failure)[0]
             assert actual['outcome']=='error',actual
+            assert actual['reads']==dict(destination=1,player=0,count=0,owners=[]),actual
+            if test.get('typed_error'):assert actual.get('failure')==2,actual
+            if test.get('cancel_destination'):assert actual.get('failure')==4,actual
         failures={
             'module':'host.destination_known();'+native,
             'unknown':'return {evaluate=function() return "other" end}',

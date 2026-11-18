@@ -110,9 +110,10 @@ owner names remain distinct. The source must describe one consistent parent worl
 
 Slots and fields are zero-based. C++ bounds links to 256, validates owner/handle
 UTF-8 without NUL up to 127 bytes and rejects invalid indices or field access.
-Only original log records are exposed. Source exceptions fail the query even if
-a replacement catches a host error with Lua `pcall`; typed limits/cancellation
-retain their reason. Private error text is not returned to callers.
+Only original log records are exposed. A source exception aborts the invocation
+before later callbacks or a result. The sandbox excludes `pcall` and `xpcall`.
+Typed limits/cancellation retain their reason. Private error text is not returned
+to callers.
 
 The default scans original type-7 slots in order. Both data2 and data3 must exist
 before comparing data2 to the exact signed decimal amount and data3 to the captured
