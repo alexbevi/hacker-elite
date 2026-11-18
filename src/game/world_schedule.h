@@ -8,7 +8,7 @@
 #include <vector>
 
 namespace HackerElite {
-enum class WorldEventKind { MissionGeneration, OfferExpiry, LoanInterest, SecurityReset,
+enum class WorldEventKind { MissionGeneration, MissionDueCheck, OfferExpiry, LoanInterest, SecurityReset,
                             NpcMissionDispatch, NpcMissionAttempt, GatewaySeizure, GatewaySeizureWarning,
                             Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning };
 std::string_view worldEventKindName(WorldEventKind kind);
@@ -42,6 +42,8 @@ struct WorldEvent {
 struct WorldSchedule {
     std::uint64_t nextSequence = 1;
     std::vector<WorldEvent> events;
+    // Unknown history is distinct from a selected disabled phase.
+    std::optional<bool> missionDueEnabled{};
     void insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent = {});
     void insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data);
     void insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data);

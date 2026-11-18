@@ -165,7 +165,7 @@ void SessionState::validate(const ContentSet &content) const {
     require(!loanInterestNext || *loanInterestNext != 0);
     if (worldSchedule) {
         worldSchedule->validate();
-        unsigned interest = 0, generation = 0, expiry = 0, securityReset = 0, npcDispatch = 0;
+        unsigned interest = 0, generation = 0, expiry = 0, securityReset = 0, npcDispatch = 0, missionDue = 0;
         for (const auto &event : worldSchedule->events) {
             if (event.kind == WorldEventKind::LoanInterest) {
                 require(loanInterestNext == event.date);
@@ -173,6 +173,8 @@ void SessionState::validate(const ContentSet &content) const {
             } else if (event.kind == WorldEventKind::MissionGeneration) {
                 require(companyWorld.has_value() && missionBoard.has_value());
                 ++generation;
+            } else if (event.kind == WorldEventKind::MissionDueCheck) {
+                ++missionDue;
             } else if (event.kind == WorldEventKind::SecurityReset) {
                 ++securityReset;
             } else if (event.kind == WorldEventKind::OfferExpiry) {
@@ -189,6 +191,7 @@ void SessionState::validate(const ContentSet &content) const {
             }
         }
         require(interest == 1 && generation <= 1 && expiry <= 1 && securityReset <= 1 && npcDispatch <= 1);
+        require(missionDue == (worldSchedule->missionDueEnabled.value_or(false) ? 1u : 0u));
     }
     const auto display = [&](const SessionText &value) {
         require(!value.behavior.empty() && text(value.behavior, 255) && !value.key.empty() && text(value.key, 255));

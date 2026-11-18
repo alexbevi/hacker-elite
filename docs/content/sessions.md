@@ -543,6 +543,38 @@ unfinished. [Native mapping](../evidence/fines.md#standalone-fine-storage),
 [slot/reselection checks](../../tests/session_storage.py), [opening](../../tests/session_opening.cpp),
 [admission](../../tests/mission_contact.cpp), [abandonment](../../tests/session_mail.cpp).
 
+## Saved mission due-check phase
+
+Body 48 adds optional `mission_due_enabled` to `world_schedule` and the payload-free
+`mission-due-check` event. Omission means unknown history, false means an explicitly
+disabled phase, and true requires exactly one event in a complete SessionState.
+Unknown or disabled phases must have none. The flag must be a JSON boolean when
+present; null, numeric values and extra event fields reject. Bodies 1..47 reject
+both additions and retain unknown history when decoded. A missing queue also
+leaves the phase unknown.
+
+The event owns the only deadline cursor. Its nonzero uint32 date, insertion
+sequence, queue position and next-sequence counter survive decoding and explicit
+resaving unchanged, including past and maximum dates. No initializer, deadline
+query, expiry scan, account lookup or RNG runs during storage or inspection.
+Complete-world guards compare the flag and queue together. WorldSchedule's
+structural validation permits a temporarily detached event; SessionState
+validation enforces the complete phase cardinality.
+
+Read-only CLI output includes `mission_due` only for a known phase, with `enabled`
+and nullable `event`. Enabled output retains the raw event date and sequence;
+disabled output has a null event. Unknown history emits no invented phase.
+Live opening and event dispatch reject enabled phases until their executor is
+implemented. Disabled and unknown phases remain unchanged by ordinary opening.
+The selected [expiry rule](missions.md#selected-fine-expiry) already owns due-list
+policy and prior-event cadence; startup selection, dispatch and recurring gameplay
+acceptance remain open. This storage change adds no script API or runtime version.
+[Native mapping](../evidence/fines.md#saved-daily-phase),
+[codec and world guards](../../tests/session_record.cpp),
+[independent wire/inspection](../../tests/session_record.py),
+[two-slot resaving](../../tests/session_storage.py),
+[opening](../../tests/session_opening.cpp).
+
 ## Saved person legal events and news
 
 Body 46 extends [WorldSchedule](../../src/game/world_schedule.h) with arrest,
@@ -639,8 +671,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..46 and normal saves emit body 47. Bodies 9/10 require
+conversion accepts bodies 1..47 and normal saves emit body 48. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 48 adds the [saved mission due-check phase](#saved-mission-due-check-phase).
 Body 47 adds [saved fine objectives](#saved-fine-objectives).
 Body 46 adds [saved person legal events and news](#saved-person-legal-events-and-news).
 Body 45 preserves canonical nullable non-Player connection history independently

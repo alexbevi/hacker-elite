@@ -173,6 +173,35 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
             SessionStorage(negativeRoot).load(profile, content)->state.gateway.definitionValue == INT32_MIN &&
             bytes(negativeRoot/"Agent.state0") == savedNegative,
         "Restored value did not use selected native normalization or rewrote the raw slot");
+    for (const auto enabled : {false, true}) {
+        const auto dueRoot = newRoot / (enabled ? "due-enabled" : "due-disabled");
+        fs::create_directory(dueRoot);
+        for (const auto name : {"Agent.usr", "Agent.tmp"}) fs::copy_file(newRoot/name, dueRoot/name);
+        auto state = negativeValue; state.generation = 0;
+        require(state.worldSchedule.has_value(), "Missing prepared queue fixture");
+        state.worldSchedule->missionDueEnabled = enabled;
+        if (enabled) state.worldSchedule->insert(WorldEventKind::MissionDueCheck, 1);
+        const SessionStorage dueStorage(dueRoot);
+        dueStorage.save(state, content);
+        dueStorage.save(state, content);
+        const auto original0 = bytes(dueRoot/"Agent.state0"), original1 = bytes(dueRoot/"Agent.state1");
+        const auto modified = fs::last_write_time(dueRoot/"Agent.state1");
+        if (enabled) {
+            bool rejected = false;
+            try { (void)prepareSession(dueStorage, content, profile, forbidden, {}, nullptr, reader); }
+            catch (const std::exception &error) {
+                rejected = std::string_view(error.what()) == "Mission due-check execution is unavailable";
+            }
+            require(rejected && !session.state(), "Enabled daily phase entered unsupported gameplay");
+        } else {
+            auto opened = prepareSession(dueStorage, content, profile, forbidden, {}, nullptr, reader);
+            require(opened.state()->worldSchedule->missionDueEnabled == false,
+                "Opening initialized or discarded a disabled daily phase");
+        }
+        require(bytes(dueRoot/"Agent.state0") == original0 && bytes(dueRoot/"Agent.state1") == original1 &&
+                fs::last_write_time(dueRoot/"Agent.state1") == modified && dueStorage.load(profile, content)->state.sameWorld(state),
+            "Daily phase opening changed slots or captured cursor");
+    }
     for(const auto owner:{"player","offer","npc"}) {
         const auto fineRoot=newRoot/(std::string("fine-")+owner);fs::create_directory(fineRoot);
         for(const auto name:{"Agent.usr","Agent.tmp"})fs::copy_file(newRoot/name,fineRoot/name);

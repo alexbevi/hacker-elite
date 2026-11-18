@@ -133,6 +133,13 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         result["news"] = std::move(news);
     }
     if (state.worldSchedule) {
+        if (state.worldSchedule->missionDueEnabled) {
+            Json phase{{"enabled", *state.worldSchedule->missionDueEnabled}, {"event", nullptr}};
+            for (const auto &event : state.worldSchedule->events)
+                if (event.kind == WorldEventKind::MissionDueCheck)
+                    phase["event"] = {{"date", event.date}, {"sequence", event.sequence}};
+            result["mission_due"] = std::move(phase);
+        }
         auto events = Json::array();
         for (const auto &event : state.worldSchedule->events) if (event.legal) {
             const auto &value = *event.legal;

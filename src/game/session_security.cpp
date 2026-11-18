@@ -383,6 +383,8 @@ void SessionSecurity::prepareInterest(SessionState &after) {
 }
 SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches) {
     if (!after.worldSchedule) throw std::runtime_error("World dispatch requires a prepared schedule");
+    if (after.worldSchedule->missionDueEnabled.value_or(false))
+        throw std::runtime_error("Mission due-check execution is unavailable");
     // Pending callbacks see a valid candidate without a half-detached queue.
     // The complete queue is validated and published with all of their effects.
     auto schedule = std::move(*after.worldSchedule);

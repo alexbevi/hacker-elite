@@ -337,6 +337,54 @@ class SessionRecord(unittest.TestCase):
             self.assertIsNone(restored["criminal"])
         return restored
 
+    def test_daily_phase_wire_preserves_unknown_disabled_and_exact_cursor(self):
+        body = account_change_body(self.body)
+        body["version"] = 48
+        state = body["state"]
+        state["loan_interest_next"] = None
+        state["world_schedule"] = {"next_sequence": 2, "events": [
+            dict(kind="loan-interest", date=state["date"]+100, sequence=1)]}
+        self.assertNotIn("mission_due", self.restore(body=body))
+        old = copy.deepcopy(body); old["version"] = 47
+        self.assertNotIn("mission_due", self.restore(body=old))
+        state["world_schedule"]["mission_due_enabled"] = False
+        self.assertEqual(self.restore(body=body)["mission_due"], dict(enabled=False, event=None))
+        for date in [1, state["date"]-1, state["date"], state["date"]+100, 2**32-1]:
+            enabled = copy.deepcopy(body)
+            queue = enabled["state"]["world_schedule"]
+            queue.update(mission_due_enabled=True, next_sequence=3)
+            event = dict(kind="mission-due-check", date=date, sequence=2)
+            queue["events"].append(event)
+            queue["events"].sort(key=lambda item: (item["date"], item["sequence"]))
+            loaded = self.restore(body=enabled)
+            self.assertEqual(loaded["mission_due"], dict(enabled=True, event=dict(date=date, sequence=2)))
+            self.assertEqual(loaded["random_state"], state["random_state"])
+            self.assertEqual(loaded["date"], state["date"])
+        for flag in [None, 0, 1, 1.0, "true", [], {}, True]:
+            invalid = copy.deepcopy(body)
+            invalid["state"]["world_schedule"]["mission_due_enabled"] = flag
+            self.restore(body=invalid, error="invalid-fields")
+        for version in [11, 19, 47]:
+            invalid = copy.deepcopy(body); invalid["version"] = version
+            self.restore(body=invalid, error="invalid-fields")
+        for flag in [None, False]:
+            invalid = copy.deepcopy(enabled)
+            if flag is None: del invalid["state"]["world_schedule"]["mission_due_enabled"]
+            else: invalid["state"]["world_schedule"]["mission_due_enabled"] = flag
+            self.restore(body=invalid, error="invalid-fields")
+        invalid = copy.deepcopy(enabled); invalid["version"] = 47
+        del invalid["state"]["world_schedule"]["mission_due_enabled"]
+        self.restore(body=invalid, error="invalid-fields")
+        invalid = copy.deepcopy(enabled)
+        queue = invalid["state"]["world_schedule"]
+        queue["events"].append(dict(kind="mission-due-check", date=2**32-1, sequence=3))
+        queue["next_sequence"] = 4
+        self.restore(body=invalid, error="invalid-fields")
+        for key in ["agent", "legal", "seizure", "extra"]:
+            invalid = copy.deepcopy(enabled)
+            invalid["state"]["world_schedule"]["events"][-1][key] = None
+            self.restore(body=invalid, error="invalid-fields")
+
     def test_fine_wire_preserves_captured_facts_and_rejects_mixed_shapes(self):
         body = fine_body(self.body)
         loaded = self.restore(body=body)
@@ -911,7 +959,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 48, "version"),
+            ("version", 49, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -1014,7 +1062,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 47
+            assert log_body["version"] == 48
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -1030,7 +1078,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 47
+            assert body["version"] == 48
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

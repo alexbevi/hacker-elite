@@ -214,8 +214,11 @@ Selected missions.fine-failure now prepares unpaid-fine legal requests. Lua owns
 owned warning copies and insertion handles with caught legal requests. The caller
 still owns publication. Selected missions.fine-expiry now composes strict due-list
 traversal, the existing fine-failure child and assignment removal in one private
-world. Its host-free cadence query does not seed an event; saved daily phase and
-live dispatch remain unfinished. [Contract](docs/content/missions.md#selected-fine-expiry).
+world. Its host-free cadence query does not seed an event. Body 48 now retains
+unknown/disabled/enabled daily phase history in WorldSchedule with one queued
+cursor when enabled. Pure storage does not activate the rule; opening and dispatch
+reject enabled phases pending their executor. Startup policy and live dispatch
+remain unfinished. [Contract](docs/content/missions.md#selected-fine-expiry).
 FineObjective now owns the captured payer, destination, signed amount, due date
 and short offence under body 47. The common mission target remains the destination
 host; the payer is an independent captured name. Pure storage and inspection do

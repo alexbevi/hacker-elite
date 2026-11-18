@@ -89,8 +89,10 @@ unpaid-fine requests now prepare native-timed seizure/arrest pairs with signed
 jail terms, captured gateway IDs and null arrest addresses. Shared C++ warning
 copies/queue insertion preserve private rollback and saved legal execution;
 selected expiry now composes strict due traversal and removal through that child,
-with default/custom rollback and saved continuation checks. Daily phase persistence,
-live dispatch and explicit abandonment remain unfinished. Selected
+with default/custom rollback and saved continuation checks. Body 48 preserves
+unknown/disabled/enabled daily phase history and an exact event cursor through
+inspection and resaving. Enabled phases reject live opening and dispatch; startup
+selection, live dispatch and explicit abandonment remain unfinished. Selected
 fine-payment queries now check original receipts with deferred Player/linked-owner
 fallback, including missing versus unavailable accounts. Queued confirmation
 now composes captured claim/body matching, paid/unpaid replies and assignment removal without ordinary rewards, receipt consumption or RNG.

@@ -18,6 +18,7 @@ void validateText(std::string_view value, std::size_t maximum) {
 void validateEvent(const WorldEvent &event) {
     switch (event.kind) {
     case WorldEventKind::MissionGeneration:
+    case WorldEventKind::MissionDueCheck:
     case WorldEventKind::OfferExpiry:
     case WorldEventKind::LoanInterest:
     case WorldEventKind::SecurityReset:
@@ -54,6 +55,7 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     switch (kind) {
     case WorldEventKind::LoanInterest: return "loan-interest";
     case WorldEventKind::MissionGeneration: return "mission-generation";
+    case WorldEventKind::MissionDueCheck: return "mission-due-check";
     case WorldEventKind::OfferExpiry: return "offer-expiry";
     case WorldEventKind::SecurityReset: return "security-reset";
     case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";

@@ -175,7 +175,8 @@ ScheduleStartingEvents inserts notification types 1, 2, 3, then 4 at the current
 world date. Type 4 calls CheckMissionDueDates only for Player, then schedules the
 next type-4 notification at its **previous event date +1,440 minutes**. It is not
 an Agency update or a per-frame fine poll. Standalone startup/missing-history
-phase policy still needs an explicit mapping because full native warm-up is absent.
+policy still needs an explicit mapping because full native warm-up is absent.
+[Storage](#saved-daily-phase) preserves known and unknown history separately.
 
 Agent::CheckMissionDueDates visits assigned missions in list order. A nonnull due
 date expires only when current world date is strictly after it. Type 20 directly
@@ -453,3 +454,31 @@ the live bank-transfer path needed by the instructions and check default/custom
 transfer, confirmation, rejection, expiry, abandonment and changed-provider reload.
 The linked mission and mail contracts define the public APIs. Native evidence
 establishes default behavior, not the meaning of the new modding interfaces.
+
+## Saved daily phase
+
+Read-only reinspection of ScheduleStartingEvents `0x0816b5a0` and
+CheckMissionDueDates `0x0816c4c0` retained revision `1792877132011:770c9b27:4`.
+Startup schedules notification type 4 at the current date, after security breach
+type 3 and before later NPC/type-8 expiry/type-9 interest entries. The callback
+checks Player assignments first, copies its own event date, advances it by 1440
+minutes and schedules the next type-4 notification. The cursor therefore belongs
+to the event, even when processing is late. Existing strict due-prefix/two-pass
+scheduler behavior applies. [Mail update evidence](mission-mail.md) establishes
+that person/mail updates precede scheduled events.
+
+Standalone body 48 maps this phase to WorldSchedule's optional missionDueEnabled
+and payload-free MissionDueCheck event. The optional flag distinguishes unknown
+older history from explicitly disabled policy; an enabled complete world requires
+exactly one event. This is a standalone integrity/compatibility choice, not a
+claim about a native boolean or retail save import. No duplicate deadline is
+stored. The selected fine-expiry rule retains gameplay cadence and due-list
+policy. Storage/inspection/resaving neither initialize nor execute that rule.
+Live opening and dispatch explicitly reject enabled phases pending composition.
+
+Codec checks cover known/unknown/disabled histories, raw past/current/future/max
+cursors, queue sequences, complete-world guards, invalid cardinalities and strict
+payload/version/boolean shapes. Independent wire inspection retains raw values
+without rewriting source files. Two-slot resaving/opening checks preserve history
+and reject enabled live entry. Startup selection, actual daily dispatch, recurring
+save/reload/UI acceptance and native gameplay parity are not established here.

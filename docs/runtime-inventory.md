@@ -6,14 +6,17 @@ The base manifest is 0.240.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v225`, 74 Lua providers, 68 scripts and 149 exports.
 The English catalogue has 1687 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
-logging configuration is absent from content identity and saves. Record body 47
+logging configuration is absent from content identity and saves. Record body 48
 stores canonical company/computer facts, ordered world-event deadlines and
 optional Contact terms/player-conviction/financial data, non-Player incoming
 queues/connections and type-1/2/3/4/6/7/20 missions.
 Type 20 has a typed destination, captured payer, signed amount, due date and
 independent offence. Codec/inspection/resaving preserve those facts without
 rules; opening, admission and abandonment reject until fine execution exists.
-[Fine storage](content/sessions.md#saved-fine-objectives).
+[Fine storage](content/sessions.md#saved-fine-objectives). The independent
+[mission due-check phase](content/sessions.md#saved-mission-due-check-phase) retains
+unknown/disabled/enabled history and an exact queued cursor. Enabled phases remain
+gated from live opening and dispatch pending the executor.
 Type 6 retains its captured hacker and optional captured receiver. Mission-owned codes and NPC priority default
 to empty/false when omitted. Breach sweeps publish selected investigation admission
 with banks, credentials, counters, hacked-computer news and RNG. Selected NPC
