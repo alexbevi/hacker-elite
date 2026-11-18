@@ -36,6 +36,11 @@ void GameSession::prepareFileTaskTarget(SessionFileTarget &target, FileSelection
                                         std::optional<std::string_view> address) {
     auto &data = *target._data;
     if (!data.selected) return;
+    if (voiceAnalyser(data.selected)) {
+        data.task = prepareVoiceAnalyserTarget(data.selected, address, selection.memoryStart, selection.position);
+        data.outcome = FileTargetOutcome::VoiceAnalyser;
+        return;
+    }
     if (fileCopier(data.selected)) {
         data.task = prepareFileCopierTarget(data.selected, address, selection.memoryStart, selection.position);
         data.outcome = FileTargetOutcome::Copier;

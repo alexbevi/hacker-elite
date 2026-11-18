@@ -331,12 +331,79 @@ retire the selected instance without fallback. Diagnostics name the provider and
 omit private script error text. Candidate queries expose no source identity,
 file title, bank, UI phase, visibility, timing, RNG or publication authority.
 
-This API is candidate-only. The native C++ analyser controller, version/admission
-gates, checked source binding/storage and bank voice page remain unimplemented.
-A completed work candidate does not create a recording or authenticate a child.
+This API returns work candidates. The C++ session task below owns their live use;
+a completed work candidate alone does not create a recording or authenticate a child.
 No saved fields or Lua state schema change; transient task state is not saved.
 The [focused check](../../tests/voice_transfer.py) compares native arithmetic,
 custom replacements and failure boundaries without retail resources.
+
+## Voice Analyser task and window
+
+[VoiceAnalyserTask](../../src/game/voice_analyser.cpp) now runs installed
+Voice_Analyser through the shared task registry. [VoiceAnalyserWindow](../../src/ui/voice_analyser_window.h)
+owns five native controls, title selection, movement, caption reveal, waveform
+and sound requests. Desktop resolves the current live VoicePhonePage on demand;
+no phone page pointer survives navigation. C++ owns these UX phases and clocks.
+Only version >=2 file download invokes the selected work rule above.
+
+A new window stays at its native initial position. Title selection enables the
+retained follow-mouse flag and selects the task. Closing removes the task;
+hiding controls pauses observations. Recreating controls returns to awaiting input
+without clearing the stored sample, waveform or deadlines. All task state is
+transient and disappears on session restore. CPU allocation still gates Tick;
+accurate presentation time supplies the 5000 ms analysis and 8000 ms playback
+deadlines. Both comparisons are strict, with truncated deadlines. Phone speech
+starts recording; the final speech state starts analysis before the later terminal
+phone update. Leaving the phone during recording safely returns to awaiting voice
+input. The standalone guards the native cross-type read described in the evidence.
+
+Ready playback resolves the sample's raw name against current ordinary population
+voice facts. Missing people reject before state/audio publication. Playback can
+finish after navigation or disconnect; it does not depend on its original phone
+page or downloaded source. Audio requests use verifyme plus the current voice index.
+A playback completion currently grants no identity or bank access: the voice
+child and checked three-child parent return are the next boundary.
+
+Version >=2 targets use the shared scoped gateway/remote file-target operation,
+including selected remote file permissions and bank/selection checks. Awaiting
+input accepts a present file whose first ASCII-whitespace-delimited title token
+resolves to a canonical type-32 computer. Data type, encryption, compression,
+version and title suffix do not supply sample identity or a work multiplier.
+The phone's current raw company field supplies the name. Download binding leaves
+the caption unchanged until the next visible Tick, which enters downloading at
+zero without spending work. Subsequent positive CPU work uses the selected rule.
+A missing source slot or observed remote disconnect retires a downloading task;
+ready samples have no source dependency. Binding uses the physical slot, matching
+native source rereads, with complete-world guards for deferred targets.
+
+Ready targeting creates a new type-1, size-1, unencrypted/uncompressed, version-1
+file; it does not clone a source. The title is phone plus space plus raw name,
+limited to 63 bytes on a complete UTF-8 boundary. Slot -1 requests first placement;
+occupied/full destinations do not consume the sample. Bank and task phase publish
+once after preflight and current-world/view/selection checks. Changed captions
+or movement invalidate retained presentation preparations. The next visible
+Tick returns from stored to ready and retains the sample for repeat playback or
+storage. Stored files use existing body-45 file storage and survive fresh-process
+reload; no save schema or VM surface changes.
+
+English voice-analyser.ui IDs own captions/tooltips. Native English changes reveal
+at 50 ms per character; custom text uses complete graphemes. Positive download
+work restarts its percentage caption even at an unchanged percentage. Waveforms
+observe one strictly overdue 75 ms sample, with density 10 or 40 by native phase,
+and use a separate per-task presentation RNG. No gameplay RNG draw is added.
+Preparation validates complete catalog text and resources before attachment;
+retired callbacks cannot operate replacement controls. Tasks diagnostics report
+committed phase/count changes and actual source/disconnect retirement, without
+sample names, phone text, file contents or caption-reveal logs.
+
+The [focused synthetic check](../../tests/voice_analyser.py) covers native default
+and replacement work, real phone acquisition, strict timing, reveal, title/follow
+behavior, hidden/recreated controls, bounded audio publication, selected catalog
+preflight, remote-source retirement, file metadata/placement/stale guards,
+UTF-8 title adaptation, logging state/RNG equality, Desktop launch/Close/CPU raising and
+fresh-process stored-file playback. Synthetic captures check rendering; they do
+not prove native raster, physical-input or audible parity. The live voice child
+and bank administration parent remain unfinished.
 
 ## File Copier rule
 

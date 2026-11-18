@@ -24,6 +24,7 @@ class VoicePhonePage {
     void draw();
     bool animating() const;
     Phase phase() const;
+    std::optional<VoicePhoneObservation> observation() const;
     const VoicePhoneFacts &facts() const;
     const std::vector<std::shared_ptr<Button>> &registrations() const;
     std::vector<SoundCommand> takeSoundCommands();

@@ -401,6 +401,10 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     // Task construction is an engine capability. Catalogue/pricing and other
     // tool mechanics remain separate rules; unsupported names never succeed.
     if (found == _state->gateway.files.entries().end()) return {};
+    if (title == "Voice_Analyser") {
+        if (!gateways) throw std::runtime_error("Voice Analyser requires gateway definitions");
+        return addVoiceAnalyserTask(content, version, *gateways);
+    }
     if (title == "File_Copier") {
         if (!gateways) throw std::runtime_error("File Copier requires gateway definitions");
         return addFileCopierTask(content, (*found)->data.version, *gateways);

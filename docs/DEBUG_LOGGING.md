@@ -40,7 +40,7 @@ lookup. C++ logging accepts the enum rather than arbitrary component strings.
 | saveload | Profile discovery, record stages, generations and autosave. |
 | connections | In-game routes, authentication and disconnects. |
 | tracing | Active trace progress, access-log evidence and deletion outcomes as each mechanism exists. |
-| tasks | Task lifetime, priority changes, completed targets and failed work. |
+| tasks | Task lifetime, priority changes, completed targets and failed work. Voice Analyser v2 logs committed phase/count transitions; v1 identifies a missing-source or disconnected download retirement. Waveform and caption reveal stay quiet. |
 | tutorial | Chapter/lesson transitions, objectives, replay and cleanup. |
 | world | Initialization, time changes, purchases, mail and recurring interest. |
 | mission | Admission, Contact negotiation, assignment, progress, outcomes and stats. |

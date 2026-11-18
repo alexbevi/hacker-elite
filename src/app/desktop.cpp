@@ -105,6 +105,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     const auto &fonts = shared.assets->fonts;
     _tutorials.reserve(TaskCpuPolicy::maxTasks);
     _passwordBreakers.reserve(TaskCpuPolicy::maxTasks);
+    _voiceAnalysers.reserve(TaskCpuPolicy::maxTasks);
     _traceTrackers.reserve(TaskCpuPolicy::maxTasks);
     _proxyDisablers.reserve(TaskCpuPolicy::maxTasks);
     _decyphers.reserve(TaskCpuPolicy::maxTasks);
@@ -137,6 +138,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
 }
 Desktop::~Desktop() {
     _fileTools.clear();
+    _voiceAnalysers.clear();
     _traceTrackers.clear();
     _proxyDisablers.clear();
     _decyphers.clear();
@@ -2498,6 +2500,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     }
     _header->setEventTime(now);
     for (const auto &view : _decyphers) view->setEventTime(now);
+    for (const auto &view : _voiceAnalysers) view->setEventTime(now);
     _notifications->setEventTime(now);
     _map->setEventTime(now);
     if (_expandedActive)
@@ -2856,6 +2859,7 @@ bool Desktop::animating() const {
     return live() &&
            (_session->state()->speed || _cpu->animating() ||
             std::ranges::any_of(_fileTools, [](const auto &view) { return view->animating(); }) ||
+            std::ranges::any_of(_voiceAnalysers, [](const auto &view) { return view->animating(); }) ||
             std::ranges::any_of(_traceTrackers, [](const auto &view) { return view->animating(); }) ||
             std::ranges::any_of(_proxyDisablers, [](const auto &view) { return view->animating(); }) ||
             std::ranges::any_of(_decyphers, [](const auto &view) { return view->animating(); }) ||
@@ -2963,6 +2967,8 @@ void Desktop::draw() {
     for (const auto task : _taskViewOrder) {
         for (const auto &tool : _fileTools)
             if (tool->task() == task) tool->draw();
+        for (const auto &tool : _voiceAnalysers)
+            if (tool->task() == task) tool->draw();
         for (const auto &tool : _traceTrackers)
             if (tool->task() == task) tool->draw();
         for (const auto &tool : _decyphers)
@@ -3025,7 +3031,7 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
     try {
         _sounds.stage(PlaySound{"sounds/runsoftware.wav", 1});
         _sounds.preparePublication();
-        if (selection.title == "File_Copier" && _gatewayDefinitions.entries().empty())
+        if ((selection.title == "File_Copier" || selection.title == "Voice_Analyser") && _gatewayDefinitions.entries().empty())
             _gatewayDefinitions.load(*_shared->resources);
         const auto handle = _session->runInstalledSoftware(selection.title, selection.version, *_shared->content,
                                                            _shared->locale, &_gatewayDefinitions);
@@ -3046,6 +3052,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
     const auto audioSize = _taskSounds.size();
     try {
         if (_session->fileCopier(handle) || _session->fileDeleter(handle) || _session->decrypter(handle) || _session->logDeleter(handle)) presentFileTool(handle, now);
+        else if (_session->voiceAnalyser(handle)) presentVoiceAnalyser(handle, now);
         else if (_session->traceTracker(handle)) presentTraceTracker(handle, now);
         else if (_session->proxyDisable(handle)) presentProxyDisable(handle, now);
         else if (_session->decypher(handle)) presentDecypher(handle, now);
@@ -3055,6 +3062,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
     } catch (...) {
         _taskSounds.resize(audioSize);
         std::erase_if(_fileTools, [&](const auto &view) { return view->task() == handle; });
+        std::erase_if(_voiceAnalysers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_traceTrackers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_proxyDisablers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_decyphers, [&](const auto &view) { return view->task() == handle; });
@@ -3112,6 +3120,13 @@ void Desktop::presentProxyDisable(TaskHandle task, std::uint32_t now) {
         }));
     _taskViewOrder.push_back(task);
 }
+void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now) {
+    _voiceAnalysers.push_back(std::make_unique<VoiceAnalyserWindow>(
+        *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
+        *_shared->resources, _buttons, *_session, task, _taskSounds, now, _shared->localized,
+        [this] { return _phone ? _phone->observation() : std::nullopt; }));
+    _taskViewOrder.push_back(task);
+}
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now) {
     _traceTrackers.push_back(std::make_unique<TraceTrackerWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
@@ -3153,6 +3168,13 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
             try { presentProxyDisable(handle, now); }
             catch (const std::exception &error) { record("proxy-disable", error.what()); _taskFailure = true; }
         }
+        return;
+    }
+    if (_session->tasks()->active() && _session->voiceAnalyser(handle)) {
+        if (std::ranges::none_of(_voiceAnalysers, [&](const auto &view) { return view->task() == handle; })) {
+            try { presentVoiceAnalyser(handle, now); }
+            catch (const std::exception &error) { record("voice-analyser", error.what()); _taskFailure = true; }
+        } else raiseTask(handle);
         return;
     }
     if (_session->tasks()->active() && _session->traceTracker(handle)) {
@@ -3197,6 +3219,11 @@ void Desktop::serviceTasks(std::uint32_t now) {
         }
     }
     std::erase_if(_fileTools, [](const auto &view) { return !view->active(); });
+    for (const auto &view : _voiceAnalysers) {
+        try { view->update(now, _messages.visible()); }
+        catch (const std::exception &error) { record("voice-analyser", error.what()); _taskFailure = true; }
+    }
+    std::erase_if(_voiceAnalysers, [](const auto &view) { return !view->active(); });
     for (const auto &view : _traceTrackers) {
         try {
             view->update(now, _messages.visible());
@@ -3239,6 +3266,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
     std::erase_if(_tutorials, [](const auto &view) { return !view->active(); });
     std::erase_if(_taskViewOrder, [&](const auto task) {
         return std::ranges::none_of(_fileTools, [&](const auto &view) { return view->task() == task; }) &&
+               std::ranges::none_of(_voiceAnalysers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_traceTrackers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_proxyDisablers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_decyphers, [&](const auto &view) { return view->task() == task; }) &&
@@ -3270,11 +3298,14 @@ void Desktop::serviceTasks(std::uint32_t now) {
             record("desktop.cpu", error.what());
             _taskFailure = true;
         }
-        if (_session->tutorial(tasks->selected()) || _session->fileCopier(tasks->selected()) || _session->fileDeleter(tasks->selected()) || _session->decrypter(tasks->selected()) || _session->logDeleter(tasks->selected()))
+        const auto *analyser = _session->voiceAnalyser(tasks->selected());
+        if ((analyser && analyser->followMouse && _session->state()->speed) || _session->tutorial(tasks->selected()) || _session->fileCopier(tasks->selected()) || _session->fileDeleter(tasks->selected()) || _session->decrypter(tasks->selected()) || _session->logDeleter(tasks->selected()))
             raiseTask(tasks->selected());
     }
     for (const auto task : _taskViewOrder) {
         for (const auto &view : _fileTools)
+            if (view->task() == task) view->raise();
+        for (const auto &view : _voiceAnalysers)
             if (view->task() == task) view->raise();
         for (const auto &view : _traceTrackers)
             if (view->task() == task) view->raise();

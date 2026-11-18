@@ -133,15 +133,16 @@ and location reveal publish only after view preflight and complete-world/connect
 checks, without a new login or RNG draw. Unknown non-population phone facts remain
 unavailable. Selected Voice Analyser download work candidates now preserve
 native numeric stores and zero-work completion; they publish no recording.
-Voice Analyser acquisition/playback, file targeting/storage and the bank voice
-return remain unfinished. [Contract](content/authentication.md#voice-phone-calls).
+The live C++ analyser now records/analyses phone speech, plays samples and uses
+checked version-2 file targets for download/storage. Stored recordings survive
+reload; transient tasks do not. The bank voice child and parent return remain
+unfinished. [Contract](content/authentication.md#voice-phone-calls).
 
 Body 40 now preserves voice as a third requirement kind. Selected opening prepares
 missing bank requirements in native password/voice/cypher order and missing cypher
 difficulty, retaining known setup. Three-row review/finish uses the same selected
 rule as criminal entry; unsupported voice navigation rejects explicitly.
-Voice recording/playback, bank parent integration and live legal-event callers
-remain unfinished.
+Bank voice-child/parent integration and live legal-event callers remain unfinished.
 Body 35 separately preserves optional consumed person naming pools. Selected
 initial population now captures remaining pools and reads known pools without
 discarding another token or drawing extra RNG. Selected dynamic person/agent

@@ -34,6 +34,7 @@
 #include "ui/tutorial_daemon.h"
 #include "ui/password_breaker_window.h"
 #include "ui/trace_tracker_window.h"
+#include "ui/voice_analyser_window.h"
 #include "ui/proxy_disable_window.h"
 #include "ui/decypher_window.h"
 #include "app/remote_computer.h"
@@ -224,6 +225,7 @@ private:
     void installTask(TaskHandle handle, std::uint32_t now);
     void raiseTask(TaskHandle task);
     void presentPasswordBreaker(TaskHandle task);
+    void presentVoiceAnalyser(TaskHandle task, std::uint32_t now);
     void presentTraceTracker(TaskHandle task, std::uint32_t now);
     void presentDecypher(TaskHandle task, std::uint32_t now);
     void presentProxyDisable(TaskHandle task, std::uint32_t now);
@@ -311,6 +313,7 @@ private:
     std::vector<TaskHandle> _taskViewOrder;
     std::vector<SoundCommand> _taskSounds;
     std::vector<std::unique_ptr<PasswordBreakerWindow>> _passwordBreakers;
+    std::vector<std::unique_ptr<VoiceAnalyserWindow>> _voiceAnalysers;
     std::vector<std::unique_ptr<TraceTrackerWindow>> _traceTrackers;
     std::vector<std::unique_ptr<ProxyDisableWindow>> _proxyDisablers;
     std::vector<std::unique_ptr<DecypherWindow>> _decyphers;

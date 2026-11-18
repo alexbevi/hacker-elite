@@ -1,0 +1,424 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/desktop.h"
+#include "company_world_fixture.h"
+#include "file_bank_fixture.h"
+#include "debug/log.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include <SDL3/SDL_main.h>
+#include <algorithm>
+#include <iostream>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+constexpr auto phoneAddress = "10.20.30.42";
+std::string stage;
+void require(bool ok, const std::string &why) { if (!ok) throw std::runtime_error(stage + ": " + why); }
+void check(bool ok) { if (!ok) throw std::runtime_error(SDL_GetError()); }
+std::string path(const fs::path &p) { const auto s = p.u8string(); return {s.begin(), s.end()}; }
+template<class F> void rejects(F action) {
+    try { action(); } catch (const std::exception &why) {
+        require(std::string_view(why.what()).find("analyser-private-marker") == std::string_view::npos, "Private error leaked");
+        return;
+    }
+    throw std::runtime_error(stage + ": expected rejection");
+}
+struct Commit final : VoiceAnalyserCommit {
+    std::function<void()> operation;
+    explicit Commit(std::function<void()> f) : operation(std::move(f)) {}
+    bool current() const noexcept override { return true; }
+    void publish() noexcept override { operation(); }
+};
+struct View final : VoiceAnalyserPresentation {
+    bool visible = true;
+    double now = .75;
+    std::optional<VoicePhoneObservation> input;
+    std::optional<VoiceAnalyserChange> last;
+    std::function<void()> preflight;
+    bool active() const noexcept override { return visible; }
+    double time() const override { return now; }
+    std::optional<VoicePhoneObservation> phone() const override { return input; }
+    std::unique_ptr<VoiceAnalyserCommit> prepare(const VoiceAnalyserChange &change) override {
+        auto copy = change;
+        if (preflight) preflight();
+        return std::make_unique<Commit>([this, copy = std::move(copy)]() mutable { last = std::move(copy); });
+    }
+};
+struct Fixture {
+    std::unique_ptr<CatalogLoginData> shared;
+    GameSession game;
+    GatewayDefinitions definitions;
+    std::uint32_t cpu = 0;
+    Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
+            std::string name, float version = 2, std::string extra = {}, bool restore = false) {
+        stage = name;
+        const auto home = root / (name + "-profiles");
+        fs::create_directory(home);
+        std::vector<std::string> args{"test", "--login", "macos", path(root), path(data), path(base),
+            "--profiles", path(home), "--fallback", path(font)};
+        if (!extra.empty()) args.insert(args.end(), {"--pack", path(root / extra)});
+        std::vector<char *> argv; for (auto &a : args) argv.push_back(a.data());
+        shared = loadCatalogLogin(argv.size(), argv.data(), 1);
+        OnboardingProfile profile{{"Agent", "analyser-private-marker"}, {3, true},
+            OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(*shared->content)};
+        if (restore) require(shared->onboarding->load("Agent", profile).succeeded(), "Cannot restore profile");
+        else {
+            require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(), "Cannot create profile");
+            profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        }
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](ScriptCancellation token) {
+            auto s = createSession(*shared->content, profile, {594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(42), token);
+            Test::addCompanyWorld(s);
+            s.gateway.memory = 128;
+            Test::resizeBank(s.gateway.files, 128);
+            s.companyWorld->companies[0].administrator = "Speaker";
+            s.companyWorld->companies[0].managingDirector = "Speaker";
+            s.companyWorld->companies.push_back({"Speaker", {}, {}, 0,0,0,0,false,"Unlisted","Unlisted"});
+            s.companyWorld->computers.push_back({phoneAddress, "Phone", "Speaker", {32,0,1,{}},0,true,true,{}});
+            auto host = *s.findHost(Test::companyPublic); host.address = phoneAddress; host.location = {300,100};
+            s.hosts.push_back(std::move(host));
+            s.population = SessionPopulation{8, {{7,"Speaker",Test::companyPublic,Test::companyInternal,phoneAddress,30,0,2,true,{}}}, {}};
+            s.npcWorld = SessionNpcWorld{0, {{7,0,{},{},{}}}};
+            s.links.push_back(phoneAddress);
+            require(s.gateway.files.insert({"Voice_Analyser",2,version >= 2 ? 5 : 4,0,0,version,10}).has_value(), "Cannot install fixture software");
+            return s;
+        }, {}, nullptr, shared->resources->reader());
+        game.publish(opening, *shared->content);
+        game.state()->bootComplete = true; game.state()->speed = 1;
+        definitions.load(*shared->resources);
+    }
+    auto record() const { return encodeSessionRecord(*game.state(), *shared->content); }
+    TaskHandle launch(float version = 2) {
+        const auto h = game.runInstalledSoftware("Voice_Analyser", version, *shared->content, "en", &definitions);
+        require(h.has_value(), "Installed analyser rejected"); return *h;
+    }
+    void connect(std::string address = phoneAddress) {
+        const bool connected = !address.empty();
+        auto change = game.prepareConnection(address.empty() ? std::vector<std::string>{"127.0.0.1"}
+            : std::vector<std::string>{"127.0.0.1",std::move(address)}, connected, *shared->content);
+        game.commitConnection(change);
+    }
+    void step() { cpu += 100; game.updateTasks([&] { return cpu; }); }
+    void select(TaskHandle h) { game.tasks()->select(h); }
+    SessionFileTarget gatewayTarget(TaskHandle h, std::int32_t memory) {
+        select(h); const auto *file = game.state()->gateway.files.atMemory(memory);
+        return game.prepareGatewayFileTarget({file ? std::optional(file->id) : std::nullopt,memory,{}});
+    }
+    std::int32_t addSample(std::string title = std::string(phoneAddress)+" ignored suffix", int type = 2) {
+        auto &b = game.state()->gateway.files;
+        const auto id = b.insert({std::move(title),type,5,9,8,17,0}); require(id.has_value(), "Cannot insert sample source");
+        for (std::size_t i=0;i<b.entries().size();++i) if(b.entries()[i] && b.entries()[i]->id==id) return b.memoryIndex(i);
+        throw std::runtime_error("Sample source is missing");
+    }
+};
+void ready(Fixture &f, TaskHandle h, const std::shared_ptr<View> &view) {
+    f.connect(); view->input = VoicePhoneObservation{phoneAddress, VoicePhoneObservation::Stage::Speaking};
+    f.step(); require(f.game.voiceAnalyser(h)->phase == VoiceAnalyserPhase::Recording, "Speaking did not start recording");
+    view->now = 1000.75; view->input->stage = VoicePhoneObservation::Stage::HungUp;
+    f.step(); require(f.game.voiceAnalyser(h)->deadline == 6000, "Analysis deadline not truncated");
+    view->now = 6000; f.step(); require(f.game.voiceAnalyser(h)->phase == VoiceAnalyserPhase::Analysing, "Analysis comparison not strict");
+    view->now = 6000.25; f.step(); require(f.game.voiceAnalyser(h)->phase == VoiceAnalyserPhase::Ready, "Overdue analysis did not complete");
+}
+void observers(Fixture &f) {
+    stage = "observer";
+    const auto h = f.launch(); auto view = std::make_shared<View>(); f.game.attachVoiceAnalyser(h, view);
+    const auto before = f.record(); f.step();
+    require(f.game.voiceAnalyser(h)->caption == VoiceAnalyserCaption::AwaitingData &&
+        f.game.voiceAnalyser(h)->waveform == std::array<int,25>{}, "Idle initial observation differs");
+    view->now = 75; f.step(); require(f.game.voiceAnalyser(h)->waveformTime == 0, "Waveform comparison not strict");
+    view->now = 75.5; f.step(); require(f.game.voiceAnalyser(h)->waveformTime == 75, "Waveform sample time not truncated");
+    for(auto height:f.game.voiceAnalyser(h)->waveform) require(height>=0 && height<=10,"Idle waveform outside density");
+    view->now = 76; ready(f,h,view);
+    auto acquired = *f.game.voiceAnalyser(h);
+    require(acquired.sample == VoiceSample{"Speaker",phoneAddress}, "Recording identity differs");
+    const auto afterCall = f.record();
+    view->visible = false; view->now=100000; f.step();
+    require(*f.game.voiceAnalyser(h)==acquired, "Hidden observer advanced waveform or clock");
+    view->visible = true; view->now=6001.75;
+    f.game.playVoiceAnalyser(h);
+    require(view->last->playVoice==2 && view->last->playback==VoicePlaybackAction::Start &&
+        f.game.voiceAnalyser(h)->deadline==14001, "Playback identity/deadline differs");
+    f.game.playVoiceAnalyser(h); require(f.game.voiceAnalyser(h)->deadline==14001, "Play restarted an active recording");
+    view->now=14001; f.step(); require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Playing,"Playback comparison not strict");
+    view->now=14001.25; f.step(); require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready &&
+        view->last->playback==VoicePlaybackAction::Finish,"Playback did not finish");
+    require(f.record()==afterCall,"Analysis/playback changed world or game RNG");
+    auto next=std::make_shared<View>(); next->now=15000; f.game.attachVoiceAnalyser(h,next);
+    require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting &&
+        f.game.voiceAnalyser(h)->sample==acquired.sample,"Recreation lost raw sample or retained ready state");
+    next->input=VoicePhoneObservation{phoneAddress,VoicePhoneObservation::Stage::Speaking}; f.step();
+    next->input.reset(); f.step(); require(f.game.voiceAnalyser(h)->caption==VoiceAnalyserCaption::AwaitingVoice,
+        "Wrong-page recording did not safely return to voice-only awaiting caption");
+    next->input=VoicePhoneObservation{phoneAddress,VoicePhoneObservation::Stage::Speaking}; f.step();
+    next->preflight=[&]{next->visible=false;};
+    rejects([&]{f.step();}); require(!f.game.voiceAnalyser(h),"Stale preparation left a live observer");
+    require(before!=afterCall,"Phone fixture did not exercise connection publication");
+}
+void files(Fixture &f, bool custom, bool persist) {
+    stage = custom ? "custom files" : "default files";
+    const auto slot=f.addSample(); const auto h=f.launch(); auto view=std::make_shared<View>();
+    f.game.attachVoiceAnalyser(h,view); const auto before=f.record();
+    auto pending=f.gatewayTarget(h,slot); require(pending.outcome()==FileTargetOutcome::VoiceAnalyser,"Wrong file-target dispatch");
+    f.game.commitFileTarget(pending); rejects([&]{f.game.commitFileTarget(pending);});
+    require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::DownloadStart &&
+        f.game.voiceAnalyser(h)->required==(custom?3:225) && f.record()==before,
+        "Load work/title/type/flag policy or world changed");
+    f.step(); require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Downloading &&
+        f.game.voiceAnalyser(h)->completed==0,"First download Tick spent work");
+    for(int i=0;i<100 && f.game.voiceAnalyser(h)->phase!=VoiceAnalyserPhase::Ready;++i) f.step();
+    require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,"Download did not complete");
+    const auto *source=f.game.state()->gateway.files.atMemory(slot); require(source,"Source vanished");
+    const auto sourceId=source->id;
+    view->preflight=[&]{f.game.state()->gateway.files.erase(sourceId);};f.step();view->preflight={};
+    require(f.game.voiceAnalyser(h),"Ready sample retained a source dependency during presentation");
+    const auto expected=FileData{std::string(phoneAddress)+" Speaker",1,1,0,0,1,0};
+    auto store=f.gatewayTarget(h,-1); const auto *after=store.bankAfter(); require(after,"No stored recording candidate");
+    const auto found=std::ranges::find_if(after->entries(),[&](const auto &e){return e && e->data==expected;});
+    require(found!=after->entries().end(),"Recording metadata cloned source or used a voice-specific type");
+    f.game.commitFileTarget(store); require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Stored,"Store did not hold its phase");
+    f.step(); require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,"Store did not return to ready next Tick");
+    f.game.playVoiceAnalyser(h); require(view->last->playVoice==2,"Stored sample cannot play");
+    if(persist) {
+        f.connect(""); f.game.save(*f.shared->sessions,*f.shared->content);
+    }
+}
+void failures(Fixture &f) {
+    stage="target guards";
+    const auto slot=f.addSample(); const auto h=f.launch(); auto view=std::make_shared<View>(); f.game.attachVoiceAnalyser(h,view);
+    auto stale=f.gatewayTarget(h,slot); ++f.game.state()->date; const auto before=f.record();
+    rejects([&]{f.game.commitFileTarget(stale);}); require(f.record()==before && f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Stale full-world target changed task");
+    view->preflight=[] {throw std::runtime_error("prepared view failed");};
+    rejects([&]{f.gatewayTarget(h,slot);}); require(f.record()==before && f.game.voiceAnalyser(h),"View preflight changed bank or killed task");
+    view->preflight={};
+    auto invalidSlot=f.addSample("no such phone",1); auto invalid=f.gatewayTarget(h,invalidSlot); f.game.commitFileTarget(invalid);
+    require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Invalid title acquired a sample");
+    auto pending=f.gatewayTarget(h,slot); f.game.commitFileTarget(pending); f.step();
+    f.game.state()->gateway.files.erase(f.game.state()->gateway.files.atMemory(slot)->id); f.step();
+    require(!f.game.voiceAnalyser(h),"Missing downloading source survived");
+    const auto other=f.launch(); auto v=std::make_shared<View>(); f.game.attachVoiceAnalyser(other,v); ready(f,other,v);
+    v->preflight=[] {throw std::runtime_error("playback preflight failed");};
+    const auto retained=*f.game.voiceAnalyser(other); rejects([&]{f.game.playVoiceAnalyser(other);});
+    require(*f.game.voiceAnalyser(other)==retained,"Failed playback changed analyser state");
+    v->preflight={}; f.game.state()->population->people[0].name="Missing";
+    rejects([&]{f.game.playVoiceAnalyser(other);}); require(*f.game.voiceAnalyser(other)==retained,"Missing sample person invented a voice");
+}
+void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
+    stage=custom?"catalog UI":"live UI";
+    f.connect(); auto &shared=*f.shared; ButtonManager buttons;
+    MessageBox messages(shared.data,buttons,shared.assets->fonts,shared.content->catalogs(),"en",1024,768);
+    double now=.75; auto phone=std::make_unique<VoicePhonePage>(renderer,shared,buttons,messages,f.game,*f.game.state(),1,[&]{return now;});
+    phone->start(); const auto h=f.launch(); std::vector<SoundCommand> audio;
+    auto window=std::make_unique<VoiceAnalyserWindow>(renderer,shared.data,*shared.content,"en",shared.assets->fonts,
+        shared.assets->theme,*shared.resources,buttons,f.game,h,audio,0,false,[&]{return phone?phone->observation():std::nullopt;},[&]{return now;});
+    const auto id=[&](const char *name){return std::string(name)+" "+std::to_string(h.instance);};
+    const auto tick=[&] {
+        window->update(static_cast<std::uint32_t>(now),false);
+        f.step();
+        window->update(static_cast<std::uint32_t>(now),false);
+    };
+    require(buttons.get(id("analyser_title"))->bounds.x==200 && buttons.get(id("analyser_analyser"))->bounds.w==100,
+        "Native analyser controls missing");
+    buttons.pointer(PointerAction::Move,600,600);window->update(0,false);
+    require(buttons.get(id("analyser_title"))->bounds.x==200 && !f.game.voiceAnalyser(h)->followMouse,
+        "New analyser followed the pointer before title selection");
+    buttons.activate(id("analyser_title"));window->update(static_cast<std::uint32_t>(now),false);
+    require(buttons.get(id("analyser_title"))->bounds.x==604 && buttons.get(id("analyser_title"))->bounds.y==601,
+        "Title selection lost native mouse offsets");
+    buttons.pointer(PointerAction::Move,196,399);window->update(2,false);f.game.tasks()->deselect();
+    for(int i=0;i<12 && f.game.voiceAnalyser(h)->phase!=VoiceAnalyserPhase::Recording;++i) {
+        now+=3000;phone->update(); tick();
+    }
+    require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Recording,"Real phone did not feed analyser");
+    require(buttons.get(id("analyser_text"))->caption.empty(),"Caption change skipped its native reveal start");
+    now+=2000;window->update(static_cast<std::uint32_t>(now),false);
+    require(buttons.get(id("analyser_text"))->caption==(custom?"Capture de voix é...":"Recording voice pattern..."),"Selected recording caption not presented");
+    if (custom) {
+        check(SDL_SetRenderClipRect(&renderer,nullptr));check(SDL_SetRenderDrawColor(&renderer,0,0,0,255));check(SDL_RenderClear(&renderer));
+        window->draw();
+        auto image=std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);
+        check(bool(image));check(SDL_SaveBMP(image.get(),path(root/"analyser-recording-custom.bmp").c_str()));
+    }
+    const auto callback=buttons.get(id("analyser_play"));
+    for(int i=0;i<8 && f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Recording;++i) {
+        now+=3000;phone->update();tick();
+    }
+    require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Analysing,"Real final speech did not start analysis");
+    const auto deadline=f.game.voiceAnalyser(h)->deadline; now=deadline; tick();
+    require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Analysing,"UI analysis lost strict deadline");
+    now+=.5;tick(); require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,"UI analysis did not finish");
+    const auto before=f.record();
+    audio.resize(maxPendingSoundCommands,PlaySound{"sounds/ringout.wav",1});
+    buttons.activate(id("analyser_play")); rejects([&]{window->update(static_cast<std::uint32_t>(now),false);});
+    require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,"Full audio queue consumed ready sample"); audio.clear();
+    buttons.activate(id("analyser_play"));window->update(static_cast<std::uint32_t>(now),false);
+    require(audio.size()==1 && std::get<PlaySound>(audio[0]).resource=="sounds/analyser/verifyme2.wav","Playback sound request differs");
+    phone.reset(); now=f.game.voiceAnalyser(h)->deadline+.5;tick();
+    now+=3000;window->update(static_cast<std::uint32_t>(now),false);
+    require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready && f.record()==before,"Page departure changed sample/world");
+    check(SDL_SetRenderClipRect(&renderer,nullptr));check(SDL_SetRenderDrawColor(&renderer,0,0,0,255));check(SDL_RenderClear(&renderer));
+    const SDL_Rect clip{12,13,30,40};check(SDL_SetRenderClipRect(&renderer,&clip));window->draw();SDL_Rect retained{};
+    check(SDL_GetRenderClipRect(&renderer,&retained));require(SDL_RenderClipEnabled(&renderer) && retained.x==12 && retained.w==30,"Draw lost caller clip");
+    check(SDL_SetRenderClipRect(&renderer,nullptr));
+    auto pixels=std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);check(bool(pixels));
+    check(SDL_SaveBMP(pixels.get(),path(root/(custom?"analyser-custom.bmp":"analyser-ready.bmp")).c_str()));
+    auto shifted=f.gatewayTarget(h,-1);
+    buttons.pointer(PointerAction::Move,200,399);window->update(static_cast<std::uint32_t>(now),false);
+    const auto unmovedWorld=f.record();rejects([&]{f.game.commitFileTarget(shifted);});
+    require(f.record()==unmovedWorld && f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,
+        "Changed presentation published a deferred store");
+    auto stale=f.gatewayTarget(h,-1);
+    window.reset(); require(f.game.voiceAnalyser(h),"Hiding controls removed task");
+    const auto hidden=f.record();rejects([&]{f.game.commitFileTarget(stale);});
+    require(f.record()==hidden && f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,
+        "Retired target view published a file or consumed the sample");
+    ButtonManager retired;
+    const std::array retiredControls{callback};
+    ButtonManager::Replacement attachment(retired, {});
+    attachment.attach(retiredControls); attachment.commit(); retired.activate(callback->id());
+    require(audio.size()==1,"Retired callback emitted audio");
+    auto recreated=std::make_unique<VoiceAnalyserWindow>(renderer,shared.data,*shared.content,"en",shared.assets->fonts,
+        shared.assets->theme,*shared.resources,buttons,f.game,h,audio,static_cast<std::uint32_t>(now),false,[] {return std::optional<VoicePhoneObservation>{};},[&]{return now;});
+    require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Recreated window retained ready phase");
+    require(f.game.voiceAnalyser(h)->followMouse,"Recreation reset the retained follow-mouse flag");
+    const auto slot=f.addSample();const auto *file=f.game.state()->gateway.files.atMemory(slot);
+    now+=1000;recreated->setEventTime(static_cast<std::uint32_t>(now));f.select(h);
+    auto moving=f.game.prepareGatewayFileTarget({file->id,slot,FileTargetPosition{10,100,15}});
+    f.game.commitFileTarget(moving);now+=500;recreated->update(static_cast<std::uint32_t>(now),false);
+    require(buttons.get(id("analyser_title"))->bounds.x!=11,"Source movement completed before 1000 ms");
+    now+=500;recreated->update(static_cast<std::uint32_t>(now),false);
+    require(buttons.get(id("analyser_title"))->bounds.x==11 && buttons.get(id("analyser_title"))->bounds.y==101,
+        "Source movement lost event time or native offsets");
+    buttons.activate(id("analyser_close"));recreated->update(static_cast<std::uint32_t>(now)+1,false);
+    require(!f.game.voiceAnalyser(h),"Close left task active");
+}
+void remote(Fixture &f) {
+    stage="remote file bank";
+    f.connect(Test::companyInternal);
+    auto auth=f.game.prepareAuthentication("admin","ordinary-private-key");require(bool(auth),"Remote authentication failed");
+    f.game.commitAuthentication(*auth);
+    auto &b=*std::ranges::find(f.game.state()->hosts,Test::companyInternal,&SessionHost::address)->files;
+    const auto source=b.insert({std::string(phoneAddress)+" ignored",1,2,0,0,1,0},2);require(source.has_value(),"Remote source missing");
+    const auto h=f.launch();auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);f.select(h);
+    auto target=f.game.prepareRemoteFileTarget(FileSelection{source,2,FileTargetPosition{15,140,15}});
+    f.game.commitFileTarget(target);f.step();require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Downloading,"Remote source did not bind");
+    view->visible=false;f.connect("");f.step();
+    require(f.game.voiceAnalyser(h),"Hidden remote download observed disconnect");
+    view->visible=true;f.step();require(!f.game.voiceAnalyser(h),"Disconnected remote download survived");
+}
+void storage(Fixture &f) {
+    stage="recording storage";
+    const auto name=std::string(50,'a')+"é";
+    f.game.state()->companyWorld->companies[1].name=name;
+    std::ranges::find(f.game.state()->companyWorld->computers,phoneAddress,&SessionComputer::address)->company=name;
+    f.game.state()->population->people[0].name=name;
+    const auto slot=f.addSample(std::string("\t")+phoneAddress+"\rignored",1);
+    const auto h=f.launch();auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);
+    auto load=f.gatewayTarget(h,slot);f.game.commitFileTarget(load);f.step();
+    for(int i=0;i<100 && f.game.voiceAnalyser(h)->phase!=VoiceAnalyserPhase::Ready;++i)f.step();
+    require(f.game.voiceAnalyser(h)->sample.name==name,"File suffix supplied identity instead of canonical phone owner");
+    const auto before=f.record();auto occupied=f.gatewayTarget(h,slot);require(!occupied.bankAfter(),"Occupied slot overwrote source");
+    f.game.commitFileTarget(occupied);require(f.record()==before && f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,"Failed placement consumed sample");
+    auto pending=f.gatewayTarget(h,-1);const auto *candidate=pending.bankAfter();require(candidate,"Missing UTF-8 recording candidate");
+    const auto expected=std::string(phoneAddress)+" "+std::string(50,'a');
+    require(std::ranges::any_of(candidate->entries(),[&](const auto &entry){return entry && entry->data.title==expected;}),
+        "Title truncation split UTF-8 or exceeded native byte bound");
+    ++f.game.state()->randomSeed;const auto changed=f.record();rejects([&]{f.game.commitFileTarget(pending);});
+    require(f.record()==changed && f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,"Stale storage published bank or task");
+}
+void logging(Fixture &f) {
+    stage="logging equality";f.connect();const auto before=f.record();
+    for(const unsigned level:{0U,1U,2U,3U}) {
+        Debug::configure({level,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tasks)});
+        const auto h=f.launch();auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);
+        view->input=VoicePhoneObservation{phoneAddress,VoicePhoneObservation::Stage::Speaking};f.step();
+        view->now=1000;view->input->stage=VoicePhoneObservation::Stage::HungUp;f.step();view->now=6001;f.step();
+        f.game.playVoiceAnalyser(h);view->now=14002;f.step();
+        require(f.record()==before,"Task logging changed gameplay state or RNG");f.game.tasks()->remove(h);
+    }
+    Debug::configure({});
+}
+void desktop(Fixture &f, SDL_Renderer &renderer) {
+    stage="Desktop launch";
+    Desktop page(renderer,*f.shared,f.game,*f.game.state(),0,Desktop::Entry::Restored);page.start(0);
+    std::uint32_t now=0;
+    const auto click=[&](std::string_view id) {
+        const auto control=page.buttons().get(id);
+        require(bool(control),"Missing Desktop control "+std::string(id)+": "+page.takeError().value_or("no error"));
+        float x,y;check(SDL_RenderCoordinatesToWindow(&renderer,control->bounds.x+1.f,control->bounds.y+1.f,&x,&y));
+        SDL_Event event{};event.type=SDL_EVENT_MOUSE_MOTION;event.motion.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+        event.motion.x=x;event.motion.y=y;page.event(event,++now);
+        event={};event.type=SDL_EVENT_MOUSE_BUTTON_DOWN;event.button.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+        event.button.button=SDL_BUTTON_LEFT;event.button.x=x;event.button.y=y;page.event(event,++now);
+        event.type=SDL_EVENT_MOUSE_BUTTON_UP;page.event(event,++now);
+        page.update(now+=600);(void)page.takeSoundCommands();
+    };
+    click("okbutton 0 0 127.0.0.1");click("hud_software");click("hud_swmenu 10");
+    std::string program;
+    for (const auto &row : page.buttons().drawing())
+        if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with("Voice")) program=row.button->id();
+    require(!program.empty(),"Installed analyser missing from launcher");click(program);
+    const auto h=f.game.tasks()->first("Voice_Analyser");require(bool(h) && f.game.voiceAnalyser(h),"Launcher did not create typed analyser task");
+    const auto suffix=std::to_string(h.instance);require(bool(page.buttons().get("analyser_title "+suffix)),"Desktop did not attach analyser view");
+    require(!f.game.voiceAnalyser(h)->followMouse,"Desktop launch changed the initial follow flag");
+    click("hud_software");click("hud_swmenu 10");click(program);
+    const auto records=f.game.tasks()->snapshot();
+    require(records.size()==2,"Second analyser did not launch independently");
+    const auto topTitle=[&] {
+        std::string title;
+        for(const auto &row:page.buttons().drawing())
+            if(row.button->id().starts_with("analyser_title "))title=row.button->id();
+        return title;
+    };
+    require(topTitle()!="analyser_title "+suffix,"Second analyser was not raised");
+    const auto before=*f.game.voiceAnalyser(h);
+    click("svb_priority 0");
+    const auto &after=*f.game.voiceAnalyser(h);
+    require(topTitle()=="analyser_title "+suffix && after.phase==before.phase && after.sample==before.sample &&
+        after.caption==before.caption && after.followMouse==before.followMouse,
+        "CPU Show failed to raise the existing analyser without resetting it");
+    click("analyser_close "+suffix);require(!f.game.voiceAnalyser(h),"Desktop Close retained task");
+}
+void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,bool restore) {
+    if(restore) {
+        Fixture f(root,data,base,font,"persist",2,{},true); const auto h=f.launch();auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);
+        require(f.game.tasks()->snapshot().size()==1,"Restore retained transient tasks");
+        auto &bank=f.game.state()->gateway.files;int slot=-1;
+        for(std::size_t i=0;i<bank.entries().size();++i)if(bank.entries()[i] && bank.entries()[i]->data.title==std::string(phoneAddress)+" Speaker")slot=bank.memoryIndex(i);
+        require(slot>=0,"Fresh-process restore lost recording"); auto target=f.gatewayTarget(h,slot);f.game.commitFileTarget(target);
+        f.step();for(int i=0;i<100 && f.game.voiceAnalyser(h)->phase!=VoiceAnalyserPhase::Ready;++i)f.step();
+        f.game.playVoiceAnalyser(h);require(view->last->playVoice==2,"Restored recording cannot play");return;
+    }
+    check(SDL_Init(SDL_INIT_VIDEO));struct Quit{~Quit(){SDL_Quit();}}quit;
+    auto window=std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)>(SDL_CreateWindow("Analyser",1024,768,0),SDL_DestroyWindow);check(bool(window));
+    auto renderer=std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)>(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    {Fixture f(root,data,base,font,"observers");observers(f);}
+    {Fixture f(root,data,base,font,"persist");files(f,false,true);}
+    {Fixture f(root,data,base,font,"custom",2,"custom");files(f,true,false);}
+    {Fixture f(root,data,base,font,"guards");failures(f);}
+    {Fixture f(root,data,base,font,"remote");remote(f);}
+    {Fixture f(root,data,base,font,"storage");storage(f);}
+    {Fixture f(root,data,base,font,"logging");logging(f);}
+    {Fixture f(root,data,base,font,"desktop");desktop(f,*renderer);}
+    {Fixture f(root,data,base,font,"ui");ui(f,*renderer,root,false);}
+    {Fixture f(root,data,base,font,"text",2,"text");ui(f,*renderer,root,true);}
+    {Fixture f(root,data,base,font,"v1",1);const auto slot=f.addSample();const auto h=f.launch(1);auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);
+        auto target=f.gatewayTarget(h,slot);f.game.commitFileTarget(target);require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Version 1 accepted file input");ready(f,h,view);}
+    {Fixture f(root,data,base,font,"bad-text",2,"bad-text");const auto h=f.launch();ButtonManager b;std::vector<SoundCommand>a;
+        const auto before=f.record();rejects([&]{VoiceAnalyserWindow v(*renderer,f.shared->data,*f.shared->content,"en",f.shared->assets->fonts,
+            f.shared->assets->theme,*f.shared->resources,b,f.game,h,a,0,false,{});});
+        require(f.record()==before && b.drawing().empty(),"Bad catalog published controls or world");}
+    {Fixture f(root,data,base,font,"error",2,"error");const auto slot=f.addSample();const auto h=f.launch();auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);
+        const auto before=f.record();rejects([&]{f.gatewayTarget(h,slot);});require(f.record()==before && f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Failed selected load fell back or published");}
+    {Fixture f(root,data,base,font,"bad-work",2,"bad-work");const auto slot=f.addSample();const auto h=f.launch();
+        auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);const auto before=f.record();
+        auto load=f.gatewayTarget(h,slot);f.game.commitFileTarget(load);f.step();rejects([&]{f.step();});
+        require(!f.game.voiceAnalyser(h) && f.record()==before,"Failed selected work fell back or published a file");}
+    std::cout<<"Live analyser acquisition, deadlines, playback, selected file work, publication guards and C++ controls passed\n";
+}
+} // namespace
+int main(int argc,char *argv[]) {
+    try {if(argc!=5 && argc!=6)return 2;run(fs::path(argv[1]),fs::path(argv[2]),fs::path(argv[3]),fs::path(argv[4]),argc==6);return 0;}
+    catch(const std::exception &why){std::cerr<<why.what()<<'\n';return 1;}
+}

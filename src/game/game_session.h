@@ -20,6 +20,7 @@
 #include "game/session_security.h"
 #include "game/session_file_target.h"
 #include "game/trace_tracker.h"
+#include "game/voice_analyser.h"
 #include "game/file_copier_task.h"
 #include "game/file_deleter_task.h"
 #include "game/log_deleter_task.h"
@@ -380,9 +381,13 @@ public:
     // uses the separate live title/version admission below.
     // Selected content outlives all task contexts launched here.
     TaskHandle startTutorial(const ContentSet &content, std::string locale);
-    // File Copier copies the supplied gateway catalog; other tools do not need it.
+    // File Copier and Voice Analyser copy the supplied gateway catalog.
     std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version, const ContentSet &content,
                                                    std::string locale, const GatewayDefinitions *gateways = nullptr);
+    const VoiceAnalyserState *voiceAnalyser(TaskHandle handle) const;
+    void attachVoiceAnalyser(TaskHandle handle, std::shared_ptr<VoiceAnalyserPresentation> view);
+    void playVoiceAnalyser(TaskHandle handle);
+    void selectVoiceAnalyser(TaskHandle handle);
     const TraceTrackerState *traceTracker(TaskHandle handle) const;
     void attachTraceTracker(TaskHandle handle, std::shared_ptr<TraceTrackerPresentation> view);
     void toggleTraceTrackerAudio(TaskHandle handle);
@@ -521,6 +526,10 @@ private:
     std::optional<RemoteBankAccount> readRemoteBankAccount(RemoteOperation operation);
     class PasswordTask;
     TaskHandle addPasswordTask(const ContentSet &content, float version);
+    class VoiceAnalyserTask;
+    TaskHandle addVoiceAnalyserTask(const ContentSet &content, float version, const GatewayDefinitions &gateways);
+    std::unique_ptr<FileTaskTargetCommit> prepareVoiceAnalyserTarget(TaskHandle handle,
+        std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     class TraceTrackerTask;
     TaskHandle addTraceTrackerTask(float version);
     class FileCopierTask;

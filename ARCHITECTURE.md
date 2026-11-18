@@ -89,8 +89,10 @@ placement, task visibility/cancellation and recording/analysis/playback phases,
 accurate-time deadlines, waveform RNG and audio. The candidate API exposes scalar
 work facts and bounded numeric helpers without UI phases or file handles.
 [The contract](docs/content/file-tools.md#voice-analyser-download-work) retains
-zero required work and live extended precision. The live analyser controller and
-checked file publication remain unfinished.
+zero required work and live extended precision. VoiceAnalyserTask binds scoped
+files and publishes stored recordings after preflight. VoiceAnalyserWindow owns
+native controls, caption reveal and retained selection/follow state. Desktop supplies a current typed phone observation.
+Playback does not yet publish a voice child or complete the bank parent.
 
 Companies separately own optional raw administrator and managing-director names.
 Storage retains known and unknown facts without resolving people, choosing defaults or running native

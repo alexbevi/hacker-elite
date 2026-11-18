@@ -2604,6 +2604,26 @@
     "obituary.award.reserved13": "13",
     "obituary.award.reserved14": "14",
     "obituary.award.reserved15": "15",
-    "obituary.makers.unavailable": "Credits are unavailable."
+    "obituary.makers.unavailable": "Credits are unavailable.",
+    "voice-analyser.ui.title": "Voice Analyser",
+    "voice-analyser.ui.close": "Close",
+    "voice-analyser.ui.move.tooltip": "Click to move this application",
+    "voice-analyser.ui.close.tooltip": "Close the analyser software",
+    "voice-analyser.ui.play.tooltip": "Play the analysed voice recording",
+    "voice-analyser.ui.status.awaiting-voice": "Awaiting voice input...",
+    "voice-analyser.ui.status.awaiting-data": "Awaiting voice or data input...",
+    "voice-analyser.ui.status.recording": "Recording voice pattern...",
+    "voice-analyser.ui.status.analysing": "Analysing voice recording...",
+    "voice-analyser.ui.status.analysed": "Voice analysis complete.\nPlayback ready.",
+    "voice-analyser.ui.status.playing": "Reproducing voice sample...",
+    "voice-analyser.ui.status.played": "Finished playing back.\nPress play to repeat.",
+    "voice-analyser.ui.status.downloading": {
+      "format": "icu-mf1",
+      "text": "Downloading {percentage,number,::precision-integer group-off}% ...",
+      "arguments": {
+        "percentage": "integer"
+      }
+    },
+    "voice-analyser.ui.status.downloaded": "Downloading complete.\nPlayback ready."
   }
 }

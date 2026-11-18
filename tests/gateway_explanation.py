@@ -37,7 +37,7 @@ def fixtures(root, base):
         target = root / ("explanation-retired-" + variant)
         manifest = gameplay_pack(target)
         manifest["id"] = "org.example.explanation"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.223.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.224.0"}
         if variant == "feature":
             manifest["requires"].append("gateway-explanation-v1")
         manifest["behaviors"] = {"old.page": {

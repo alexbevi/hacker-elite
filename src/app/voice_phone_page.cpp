@@ -161,6 +161,14 @@ bool VoicePhonePage::animating() const { return _state->current() && _state->dea
 VoicePhonePage::Phase VoicePhonePage::phase() const {
     return _state->next ? _state->steps[_state->next - 1].phase : Phase::Ringing;
 }
+std::optional<VoicePhoneObservation> VoicePhonePage::observation() const {
+    if (!_state->current()) return {};
+    const auto current = phase();
+    const auto stage = current == Phase::Speaking ? VoicePhoneObservation::Stage::Speaking
+        : current == Phase::HungUp || current == Phase::Complete ? VoicePhoneObservation::Stage::HungUp
+        : VoicePhoneObservation::Stage::Other;
+    return VoicePhoneObservation{_state->facts.address, stage};
+}
 const VoicePhoneFacts &VoicePhonePage::facts() const { return _state->facts; }
 const std::vector<std::shared_ptr<Button>> &VoicePhonePage::registrations() const {
     return _state->controls.registrations();

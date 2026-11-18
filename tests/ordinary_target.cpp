@@ -45,7 +45,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto population = scenario == "private" || scenario == "trusted" ? "companies-private" :
                                 scenario == "offline" ? "companies-offline" : "companies";
         std::vector<std::string> args{"test", "--login", "macos", utf8(root), utf8(data), utf8(base),
-            "--profiles", utf8(home), "--fallback", utf8(font), "--pack", utf8(root / population)};
+            "--profiles", utf8(home), "--fallback", utf8(font), "--pack", utf8(root / population),
+            "--pack", utf8(root / "ordinary-administrators")};
         if (scenario == "custom-denial" || scenario == "bad-menu" || scenario == "bad-files" || scenario == "reader" ||
             scenario == "admin-denied" || scenario == "admin-logs-denied" || scenario == "admin-bad-menu" || scenario == "admin-bad-logs")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});

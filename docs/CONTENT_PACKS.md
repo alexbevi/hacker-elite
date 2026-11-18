@@ -229,6 +229,9 @@ defines selected criminal/bank setup and three-kind review through high-security
 <a id="voice-analyser-download-work"></a>
 [Voice Analyser download work](content/file-tools.md#voice-analyser-download-work)
 
+<a id="voice-analyser-task-and-window"></a>
+[Voice Analyser task and window](content/file-tools.md#voice-analyser-task-and-window)
+
 <a id="voice-identification-candidates"></a>
 [Voice identification candidates](content/authentication.md#voice-identification-candidates)
 
