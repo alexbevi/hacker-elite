@@ -62,10 +62,11 @@
     "company-administrators-v1",
     "player-runtime-v1",
     "company-admin-replacement-v1",
-    "voice-identification-v1"
+    "voice-identification-v1",
+    "player-financial-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.208.0",
+  "version": "0.209.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1646,6 +1647,29 @@
         }
       },
       "state_schema": null
+    },
+    "world.player-financial": {
+      "script": "scripts/player_financial.lua",
+      "state_schema": null,
+      "exports": {
+        "prepare": {
+          "function": "prepare",
+          "arguments": [
+            "boolean"
+          ],
+          "result": "nil"
+        },
+        "balance": {
+          "function": "balance",
+          "arguments": [],
+          "result": "integer"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 1024
+      }
     }
   }
 }

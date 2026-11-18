@@ -37,7 +37,7 @@ def variants(root, base):
             messages=entries,
             replaces=list(entries),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.208.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.209.0"
         write_json(root / name / "manifest.json", manifest)
     original = json.loads((base / "locales/en.json").read_text())["messages"]
     hover = copy.deepcopy(original["hud.notification.message.hover"])
@@ -54,12 +54,12 @@ def variants(root, base):
         replaces=list(entries),
     )
     manifest["requires"].append("messageformat-v1")
-    manifest["dependencies"]["org.hackerelite.base"] = "0.208.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.209.0"
     write_json(root / "mail-preflight/manifest.json", manifest)
     folder = root / "denied"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("world-authentication-v10")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.208.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.209.0"}
     behavior = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"][
             "world.authentication"

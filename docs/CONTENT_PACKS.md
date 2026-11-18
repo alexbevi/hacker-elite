@@ -408,6 +408,9 @@ page directly.
 <a id="financial-world-storage"></a>
 [Financial world storage](content/financial-world.md#financial-world-storage)
 
+<a id="selected-player-links-and-balance"></a>
+[Selected Player links and balance](content/financial-world.md#selected-player-links-and-balance)
+
 <a id="selected-financial-world-preparation"></a>
 [Selected financial world preparation](content/financial-world.md#selected-financial-world-preparation)
 

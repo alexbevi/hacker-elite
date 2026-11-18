@@ -88,14 +88,80 @@ balance/loan, and omit unknown lists. Additional Player accounts have their own
 money/log storage; current values continue to come only from SessionAccount.
 
 This is storage support. Current selection changes, extra-account customer/log UI,
-creation, borrowing, withdrawal and automatic link preparation remain unavailable.
+creation, borrowing and withdrawal remain unavailable. Selected link preparation
+and total-balance policy are described below.
 Player transfers involving either the current alias or additional Player accounts
 reject before rules until legal consequences are implemented. Live session opening
-with additional Player accounts also rejects before preparation, until linked-balance
-policy and its consumers are implemented. Pure storage/inspection and saved terminal
-reporting remain available. No Lua feature,
-behavior, host or VM version changes; base 0.208.0 retains v200.
+with additional Player accounts also rejects before preparation until the remaining
+balance consumers are implemented. Pure storage/inspection and saved terminal
+reporting remain available. The storage representation itself adds no Lua surface;
+selected policy below uses the same body-39 values.
 [Native mapping and checks](../evidence/player-financial-accounts.md).
+
+### Selected Player links and balance
+
+`org.hackerelite.base:world.player-financial` requires player-financial-v1 and
+behaviors-v1, API 1, null state_schema, and exactly two exports:
+`prepare(new_session: boolean) -> nil` and `balance() -> integer`.
+Each query activates a fresh selected instance through ContentSet::activate.
+The default and replacement use the same API; module/callback errors never fall
+back to the base provider. New-session context is explicit; it is not inferred
+from save generation or whether a list happens to be missing.
+
+C++ supplies immutable observations of the captured financial graph. Available
+account indices visit financial-bank vector order and then each bank's retained
+preorder, filtered to the current alias and additional Player-owned values. Linked
+indices visit the saved Player reference list instead. These are separate orders.
+All indices are zero-based integers; negatives and out-of-range values fail.
+
+| Host operation | Contract |
+| --- | --- |
+| financial_known() -> boolean | Whether the financial domain is captured. Prepared-empty differs from unknown. |
+| links_known() -> boolean | Whether Player references are captured in that domain. |
+| account_count() -> integer | Number of available Player-owned account references; zero when the domain is unknown or contains no declared Player bank. |
+| account_bank(index: integer) -> string | Captured canonical bank address. |
+| account_number(index: integer) -> integer | Raw signed-int32 account key. |
+| account_balance(index: integer) -> integer | Captured raw signed-int32 balance. Current aliases resolve through SessionAccount. |
+| linked_count() -> integer | Saved list length. Rejects unknown links. |
+| linked_balance(index: integer) -> integer | Balance at that saved list position. Rejects unknown links. |
+| linked_account(index: integer) -> integer | Available-account index for that saved reference. |
+| link(index: integer) -> nil | prepare only. Append an available reference to the private replacement list. Duplicate writes fail. |
+
+Observations continue to read the input after link writes; they never inspect a
+half-built candidate. No writes leaves the original list unchanged. If writes
+occur, C++ validates the complete replacement against body-39 ownership, coverage
+and current-alias constraints before returning the private candidate. Money,
+loans, logs, credentials, banks, RNG and all other state remain unchanged. There
+is no storage, UI, connection, clock or resource host. Domain host calls at module
+load fail.
+
+The default preparation preserves known references and captures missing links
+from the known available graph. Body-39 integrity means additional Player-owned
+values already require a known complete list. An unknown list therefore has only
+the existing current alias available, or no declared Player bank. Capturing the
+alias is an explicit standalone migration policy; missing financial domains and
+prepared worlds without that bank remain unknown. A replacement can refuse the
+upgrade or reorder known references, while retaining complete coverage.
+
+Balance requires known financial/link history. The default starts at zero and
+adds each linked raw balance in saved order with signed-int32 wrapping. It neither
+subtracts loans nor applies the obituary cap. A replacement may return a different
+signed-int32 total. Unknown links, out-of-range results and provider errors reject;
+there is no primary-account fallback. Link writes are forbidden during balance.
+Returned totals are observations, never a second stored money owner.
+
+The base limits are 1 MiB heap, 100000 instructions and 1024 host calls. There is
+no RNG. Cancellation, limit failures, partial/duplicate writes, wrong returns and
+late errors discard the private result without modifying the input. Instances do
+not share Lua locals or persist provider state.
+
+Normal opening prepares links after financial-world preparation. Saving and pure
+decoding still run no rule. Known saved links survive changed providers until an
+explicit selected preparation chooses to replace them. Additional-account live
+opening remains unavailable until the other balance consumers are wired; this
+query does not grant purchases, transfers or UI access. Terminal fact capture and
+publication remain separate work. The save schema remains body 39; the new host
+surface uses runtime v201. [Native mapping](../evidence/player-financial-policy.md).
 
 ### Selected financial world preparation
 

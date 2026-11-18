@@ -13,6 +13,7 @@ label_test_domain(missions
     actor-world-contract
     gateway-seizure-contract
     obituary-contract
+    player-financial-contract
     player-runtime-contract
     money-transfer-investigation-contract
     financial-mission-generation-contract

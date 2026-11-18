@@ -45,6 +45,9 @@ void verify(const SessionState &state, bool custom, bool initial) {
                 state.companyWorld->computers.size() == (custom ? 232 : 252) && state.hosts.size() <= 256,
             "Opening lost company/computer cohort or exceeded the supported host bound");
     const auto *bank = state.findFinancialBank(state.account.bank);
+    require(state.financial->playerAccounts == std::vector<FinancialAccountReference>{
+                {state.account.bank, std::int32_t(state.account.number)}},
+            "Opening omitted selected Player link preparation");
     require(bank && !bank->previousNumber() &&
                 std::holds_alternative<CurrentFinancialAccount>(bank->find(state.account.number)->value) &&
                 state.financialAccount({state.account.bank, std::int32_t(state.account.number)})->balance ==
@@ -140,7 +143,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                 "Financial opening changed current player money or identity");
         if (std::string_view(name) == "empty")
             require(prepared.financial && prepared.financial->banks.empty() &&
-                        prepared.financial->people.empty(),
+                        prepared.financial->people.empty() && !prepared.financial->playerAccounts,
                     "Selected empty financial provider was ignored");
         else
             verify(prepared, std::string_view(name) == "custom", true);

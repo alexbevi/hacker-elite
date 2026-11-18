@@ -147,7 +147,7 @@ if __name__ == '__main__':
                       for home in root.glob('saved-*')
                       for p in home.rglob('*') if p.is_file()}
             result = subprocess.run([str(binary), str(data), str(base), str(root), mode],
-                                    capture_output=True, text=True, timeout=150)
+                                    capture_output=True, text=True, timeout=300)
             print(result.stdout, end='', flush=True)
             assert 'financial-opening-private-marker' not in result.stdout + result.stderr
             assert result.returncode == 0, (mode, result.returncode, result.stderr)

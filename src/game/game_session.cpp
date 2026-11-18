@@ -4,6 +4,7 @@
 #include "game/game_session.h"
 #include "game/high_security.h"
 #include "game/player_runtime.h"
+#include "game/player_financial.h"
 #include "resources/gateway_definitions.h"
 #include "game/world_population.h"
 #include "game/npc_mission_dispatch.h"
@@ -122,6 +123,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
         *state = prepareFinancialWorld(content, *state, *worldSource, origin == SessionOrigin::Created, cancellation);
         *state = preparePasswordChallenges(content, *state, worldSource->read, cancellation);
     }
+    *state = preparePlayerFinancial(content, *state, origin == SessionOrigin::Created, cancellation);
     *state = prepareAdministrationCypher(content, *state, cancellation);
     *state = prepareNpcWorld(content, *state, cancellation);
     *state = prepareActorWorld(content, *state, cancellation);

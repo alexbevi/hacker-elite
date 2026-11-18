@@ -95,9 +95,10 @@ assembly as well as its decompilation. Captured money comes from Person::GetBala
 (`0x081642c0`), which resolves each linked bank account, asserts if one is missing
 and adds its raw balance with 32-bit arithmetic. It is not just the primary
 account balance. [Player account storage](player-financial-accounts.md) now retains
-the ordered references and additional values; selected link preparation and total
-calculation remain separate. Evaluate copies Uplink rating at Player+0x20c, Neuromancer at
-+0x214, lives ruined at +0x350, systems destroyed at +0x354 and high-security hacks
+the ordered references and additional values. The selected
+[Player link and balance policy](player-financial-policy.md) preserves the linked
+sum independently of the obituary calculation. Evaluate copies Uplink rating at
+Player+0x20c, Neuromancer at +0x214, lives ruined at +0x350, systems destroyed at +0x354 and high-security hacks
 at +0x358. The score instead reads raw Uplink score at +0x210. A missing gateway
 definition asserts before reading its value at +0x384.
 

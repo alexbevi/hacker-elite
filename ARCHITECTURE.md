@@ -300,6 +300,13 @@ Body 39 separately preserves optional ordered Player account references and raw
 additional Player-owned values. The current account remains a value-free alias,
 and old records do not gain inferred links. Existing world guards cover all values.
 [Player storage](docs/content/financial-world.md#player-account-storage).
+[preparePlayerFinancial](src/game/player_financial.h) activates selected link
+preparation after financial-world preparation. Lua owns missing-link policy and
+the ordered signed-int32 total; C++ supplies immutable account observations and
+validates complete ownership/coverage before returning a private candidate.
+Unknown balance history rejects without a primary-account fallback. Remaining
+live consumers and additional-account opening remain gated.
+[Policy contract](docs/content/financial-world.md#selected-player-links-and-balance).
 [The storage contract](docs/content/financial-world.md#financial-world-storage) defines its
 references and bounds. [Selected preparation](docs/content/financial-world.md#selected-financial-world-preparation)
 lets Lua choose banks, account terms and history in one checked candidate. Opening
