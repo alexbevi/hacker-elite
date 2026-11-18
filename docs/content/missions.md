@@ -17,6 +17,11 @@ domain hosts. These are stateless command activations; VM locals are not a saved
 cursor. Investigation exports use the separate contexts below and omit financial
 hosts. Retired generation features reject without fallback.
 
+Type-20 fines are not admitted by these exports. The
+[native fine contract](../evidence/fines.md) records generation, confirmation and
+daily overdue behavior; their storage, selected rules and live callers remain
+unimplemented.
+
 ### Money-transfer investigation candidates
 
 `MissionGeneration::playerMoneyTransferred` and `npcMoneyTransferred` prepare an

@@ -1,0 +1,202 @@
+# Fine missions and legal deadlines
+
+## Identity and scope
+
+Read-only recovery on 2026-11-18 uses `/Users/alex/Uplink.gpr`, program
+`/Linux/uplink.bin.x86`, x86:LE:32:default/gcc, base `0x08048000`, imported SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Responses retain revision `1792877132011:770c9b27:4`, unsaved false. No native
+execution or database mutation was performed. This records the fine prerequisite
+for [complete caught effects](caught-legal-events.md). It introduces no runtime
+API, mission admission, save schema or parity claim.
+
+| Qualified function | Address | Contract |
+| --- | --- | --- |
+| ConsequenceGenerator::CaughtHacking | `0x08122ff0` | Player-only fine creation under action bit 4, followed by code changes for every actor. |
+| MissionGenerator::Generate_PayFine | `0x08135b10` | Type-20 assignment facts, destination selection, display text and creation-date draws. |
+| WorldGenerator::GetRandomComputer | `0x0815a0d0` | Filtered computer selection or dynamic computer generation. |
+| WorldGenerator::GenerateComputer / GeneratePublicBankServer | `0x0815a050` / `0x08157500` | Type-8 fallback creates an empty bank and its screens. |
+| BankComputer::BankComputer / BTree<BankAccount*>::BTree | `0x081096f0` / `0x081097d0` | Empty account tree and constructor RNG draw. |
+| World::CreateComputer | `0x08170b00` | Register the computer and attach its location; no account creation. |
+| BankComputer::GetRandomAccount | `0x08109090` | Account-tree selection, null for an empty bank. |
+| Agent::GiveMission | `0x08101cf0` | Append assignment; conditional advance and mission-owned grants. |
+| LList<Mission*>::PutData | `0x081023d0` | Delegates directly to PutDataAtEnd. |
+| Mission::Mission | `0x08105ae0` | Embedded constructor creation date and empty grant containers. |
+| Mission::SetCreateDate / SetDueDate | `0x08104d60` / `0x08104cf0` | Copy creation date / allocate and copy optional due date. |
+| MissionGenerator::IsMissionComplete_PayFine | `0x081300f0` | Receipt predicate, linked-account fallback and confirmation reply. |
+| BankAccount::HasTransferOccured(char*, int) | `0x08107e30` | Original incoming receipt scan by exact amount/name. |
+| MissionGenerator::IsMissionComplete | `0x081325e0` | Type-20 dispatch to the fine evaluator. |
+| Person::Update | `0x08163a20` | Incoming Player confirmation, assignment scan and completed-assignment removal. |
+| NotificationEvent::ScheduleStartingEvents | `0x0816b5a0` | Initial due-check notification phase. |
+| NotificationEvent::CheckMissionDueDates | `0x0816c4c0` | Player due scan and previous-deadline daily recurrence. |
+| Agent::CheckMissionDueDates | `0x08100be0` | Strict expiry and fine-specific failure path. |
+| ConsequenceGenerator::DidntPayFine | `0x08122b80` | Ordinary seizure/arrest requests with copied reasons. |
+| MissionGenerator::MissionFailed | `0x0812f100` | Distinct explicit failure/abandonment effects. |
+
+## Caught trigger and assignment
+
+CaughtHacking performs its immediate counter/criminal/rating prefix, bit-1
+disconnect/reset and bit-2 warning/code change before testing bit 4. For raw
+person name PLAYER, bit 4 computes `(company.size / 10 + 1) * 1000`, formats the
+offence using the caught computer's raw name, advances the current date by
+10,080 minutes, then sets the resulting calendar day to midnight. It passes
+that amount, date, company and offence to Generate_PayFine and gives the result
+to Player. The following code change runs for every actor, independently of
+bit 2. Legal request bits 8/16 follow it. Preserve the native signed-32 arithmetic
+and independent calls; do not clamp amounts or coalesce password draws.
+
+The offence is `Our system security agents have caught you making unauthorised
+access to our computer system %s.` in a checked 192-byte buffer. The generator
+does not independently derive the caught computer or offence.
+
+Generate_PayFine first calls GetRandomComputer(8), then GetRandomAccount on that
+bank, asserting both resolve. It captures:
+
+- Mission type 20, separate from type-7 account-change work.
+- Completion target equal to the person's raw name, replacing PLAYER with the
+  current Player handle. The checked temporary buffer holds at most 63 bytes.
+- Completion data1 as `bank-IP account-number`, data2 as the signed decimal fine
+  amount, and null remaining completion fields.
+- A copied due date, raw employer company and `internal@<company>.net` contact.
+- Payment amount 0/status -1, difficulty 0, minimum rating 0 and acceptance 0.
+- Description `Pay a %dc fine`, short details equal to the supplied offence and
+  full details containing that offence, destination bank/name/IP/account, amount,
+  long-form due date, transfer instructions and the confirmation-mail address.
+
+No mission link or code is added by this generator. GiveMission appends to the
+assigned list. Its advance-payment branches apply only to payment status 1/2,
+so the fine's -1 does not credit Player. Its normal link/code loops see the
+constructor's empty containers.
+
+After selecting bank/account and constructing text, the generator always draws
+R(96) hours and R(60) minutes and subtracts them from a copied current date.
+Those draws occur even while the game runs. SetCreateDate uses that backdate only
+when Game::IsRunning is false. Otherwise the embedded Date constructor value
+remains, including year 1000, rather than the current or backdated world date.
+[Calendar recovery](game-calendar.md) establishes that constructor representation.
+Current standalone assignments do not store an offer creation date. Adding a
+fine must not invent a board offer or a current-date assignment field to account
+for these otherwise-discarded draws.
+
+## Destination order and missing-bank fallback
+
+GetRandomComputer asserts the global computer-name tree is nonempty, converts
+its index to an array, then retains entries whose type bitmask intersects 8,
+running and externally-open flags are true, and raw owner differs exactly from
+Government. It draws once over the retained array and resolves that computer.
+Use the native tree conversion order, not sorted addresses or bank storage order.
+
+If the filtered array is empty, it calls GetRandomCompany and then
+GenerateComputer(company, 8), returning the new computer. It does not silently
+decline, choose a closed bank or reuse an ineligible primary account.
+
+GenerateComputer dispatches exact type 8 to GeneratePublicBankServer. That
+generator creates a BankComputer, sets its type/name/owner/address/security,
+constructs its screens and registers it through World::CreateComputer. None of
+these steps creates a BankAccount. The BankComputer constructor initializes the
+account BTree to empty and consumes one R(999999) constructor draw. The
+registration function only inserts the computer and attaches its location.
+The generator's Create New Account dialog is a screen definition, not an account
+creation call. Full decompilation of the bank generator shows no indirect calls
+or account-tree insertion; the constructor and registration also add no accounts.
+
+Consequently this fallback returns an empty bank. GetRandomAccount returns null
+and Generate_PayFine reaches its account assertion. There is no successful native
+fine to admit after an empty eligible-bank pool. The standalone mapping is
+preparation failure with complete rollback, including temporary births and RNG;
+it must not fabricate an account. General bank generation remains a separate
+world capability, rather than a prerequisite for a successful fine on this
+native failure path.
+
+GetRandomAccount converts the selected bank's account tree to an array and draws
+over it when nonempty. An empty bank returns null, which the fine generator
+asserts. The [financial recovery](financial-missions.md) owns the existing tree
+and account insertion/order mappings; storage order alone is not their proof.
+
+## Confirmation and original receipts
+
+Person::Update processes one incoming message for a non-PLAYER person. For a
+PLAYER sender it scans Player's assignments, matching the receiver's raw name
+against mission contact and requiring the description substring in the message
+body before calling the family evaluator. IsMissionComplete dispatches type 20
+directly to IsMissionComplete_PayFine. A true result removes and destroys that
+assignment. This caller increments its list index after removal, unlike the due
+scan below; the existing mail contract owns that traversal behavior.
+
+The fine evaluator parses the captured destination reference and signed amount,
+resolves the destination account and asserts it exists. It first queries the
+captured completion-target name. Only if that fails and the captured name equals
+the current Player handle does it traverse Player's linked-account list in its
+saved order. It skips references whose accounts no longer resolve and queries
+each resolved account's actual owner name. It stops on the first matching receipt.
+Do not require linked-account facts before the initial query has failed.
+
+HasTransferOccured scans populated physical slots of the destination account's
+**original** log array at account+0xe8, in ascending slot order. Only type-7 logs
+participate. Each encountered type-7 log must have nonnull data2 and data3 before
+comparison. data2 must equal the signed decimal amount string exactly and data3
+must equal the queried payer name exactly. A match returns immediately, so later
+malformed rows are not visited. There is no sum, timestamp cutoff, receipt
+consumption, data1 check or log-owner-field check. The
+[shared log layout](financial-missions.md#statement-and-transfer-dependencies)
+proves original versus visible storage independently of these comparisons.
+
+Both outcomes send a reply to the original message sender from the receiving
+person. Paid replies use subject `Fine paid`, include the short offence details
+and return true. Unpaid replies use `Outstanding fine still not paid`, include
+the offence and a request for payment, and return false. This path does not invoke
+ordinary mission rewards. A receipt without the required confirmation mail
+therefore leaves the fine assigned.
+
+## Daily due checks and explicit failure
+
+ScheduleStartingEvents inserts notification types 1, 2, 3, then 4 at the current
+world date. Type 4 calls CheckMissionDueDates only for Player, then schedules the
+next type-4 notification at its **previous event date +1,440 minutes**. It is not
+an Agency update or a per-frame fine poll. Standalone startup/missing-history
+phase policy still needs an explicit mapping because full native warm-up is absent.
+
+Agent::CheckMissionDueDates visits assigned missions in list order. A nonnull due
+date expires only when current world date is strictly after it. Type 20 directly
+calls DidntPayFine, destroys the mission and removes it, correcting the index
+after compaction. Other families call MissionFailed with `Time has run out.`.
+The fine due path does not inspect receipts or invoke generic failure mail/rating
+effects first. Confirmation must remove the fine before this scan.
+
+DidntPayFine parses the stored signed amount and uses **current processing time**,
+not the expired mission deadline. It requests a warning at now+178 minutes before
+the terminal at now+180 minutes:
+
+- PLAYER captures raw name PLAYER, the current gateway ID and reason
+  `For refusing to pay a <amount>c fine.\n` in a SeizeGatewayEvent.
+- Another person receives an ArrestEvent with that reason followed by
+  `Send to jail for <amount / 1000> years.\n`, using signed integer division.
+  It does not call SetIP, retaining a null captured address.
+
+These use the existing [ordinary legal execution](caught-legal-events.md#warning-and-due-execution)
+mechanisms, including independent warning copies and gateway-ID-bound seizure.
+
+MissionFailed is a different path. It first changes Player's Uplink score by
+`difficulty * -2`; for type 20 it then calls DidntPayFine and sends Player the
+`Failure to pay fine` message from the employer. Default fine difficulty is zero.
+AbandonClick (`0x0807c890`) uses MissionFailed, so it must not be substituted for the
+direct overdue path or suppressed because its score delta is zero.
+
+## Ownership and remaining implementation
+
+Lua owns amount/deadline calculations, destination selection/order, receipt
+predicates and fallback, daily scheduling, failure policy, legal request dates
+and reason selection. English catalogs own all displayed descriptions,
+instructions, offences and replies. C++ owns typed captured references and fine
+facts, stable assignment IDs, validated bank/log observations, ordered list/queue
+mechanisms, checked complete-world publication and storage. Existing C++ mission,
+mail and Finance controllers retain navigation and presentation ownership.
+
+Before live caught bit 4, implement typed fine assignment/due storage, selected
+generation with empty-pool/empty-account failure, confirmation through the
+existing incoming mail traversal, and a saved daily due phase. Preserve rollback of earlier caught
+effects, RNG, assignments, mail, queue insertion and removals together. Complete
+the live bank-transfer path needed by the instructions and check default/custom
+transfer, confirmation, rejection, expiry, abandonment and changed-provider reload.
+No new behavior ID or host API is defined by this evidence record; those contracts
+must be specified from these observable boundaries when implemented.
