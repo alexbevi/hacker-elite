@@ -22,6 +22,7 @@
 #include "game/bank_loan_interest.h"
 #include "game/company_world.h"
 #include "game/company_administrators.h"
+#include "game/person_legal.h"
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -144,6 +145,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     *state = prepareCompanyAdministrators(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
     if (origin == SessionOrigin::Restored)
         *state = prepareCompanyAdministratorRepair(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
+    *state = prepareLegalNews(content, *state, origin == SessionOrigin::Created, cancellation);
     *state = prepareMissionContactFacts(content, *state, cancellation);
     *state = prepareLoanInterestSchedule(content, *state, cancellation);
     *state = prepareWorldSchedule(content, *state, origin == SessionOrigin::Created, cancellation);

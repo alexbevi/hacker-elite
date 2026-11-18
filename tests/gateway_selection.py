@@ -17,7 +17,7 @@ def coordinate_pack(root, source, schema=None):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.gateway-coordinates"
     manifest["requires"].append("gateway-locations-v1")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.225.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.226.0"}
     manifest["behaviors"] = {"coordinates": {
         "script": "scripts/flow.lua", "state_schema": schema,
         "exports": {"coordinate": {"function": "coordinate", "arguments": ["integer", "boolean", "string"], "result": "integer"}},
@@ -72,7 +72,7 @@ def fixtures(root, base):
     for variant in ("feature", "target"):
         target = root / ("gateway-retired-" + variant)
         manifest = gameplay_pack(target)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.225.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.226.0"}
         if variant == "feature":
             manifest["requires"].append("gateway-selection-v1")
         manifest["behaviors"] = {"old.map": {"script": "scripts/flow.lua", "state_schema": None, "exports": {

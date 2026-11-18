@@ -139,18 +139,36 @@ independent of terminal payloads. Codec, comparison and slot/restart checks cove
 this boundary; [the canonical contract](../content/sessions.md#saved-person-legal-events-and-news)
 defines integrity bounds and older-body handling. Catalog recipes are a standalone
 adaptation; native saves retain rendered headline/details bytes. Storage adds no
-Lua behavior, runtime feature or execution-contract change.
+Lua execution while reading or writing saved facts.
 
-A status-only arrest executor would omit news and native RNG consumption. The
-next implementation must choose delays, status outcomes, rank branches, RNG draws
-and semantic news recipes through selected Lua providers. C++ validates
-actor/computer references, retains copied
-payloads, applies shared status/administrator mechanisms and publishes queue,
-news and world changes together. English catalogs own news/reason text. A saved
-recipe must retain its selected variant and captured arguments across reload.
-These are execution requirements, not an already exposed Lua API. Live person
-legal execution, missing-news initialization and complete caught admission remain
-unfinished.
+A status-only arrest executor would omit news and native RNG consumption.
+[world.person-legal](../content/security.md#person-legal-candidates) now owns
+private status/news candidates and missing-news preparation in person_legal.lua.
+Its default new-world preparation captures the empty constructor list; old unknown
+history stays unknown. Full native dynamic/plot news and warm-up are outside this
+supported initialization, rather than inferred from the empty constructor.
+C++ [preparePersonLegal](../../src/game/person_legal.cpp) resolves non-warning
+people, composes selected preparePersonStatus and then queries the selected arrest
+policy against that resulting world/RNG. Warning defaults perform no person
+lookup or proximity change. Nonnull address lookup precedes news activation.
+
+The 12 news.arrest.headline.* and five details.* English messages retain native
+wording and paragraph spacing. Semantic keys identify headline/sentencing variants;
+Lua preserves R(3), then rank-zero-only R(2), after administrator replacement.
+Raw names, aliases and metadata remain game facts. The default news captures the
+reason's formatted text at execution as an argument, preserving its LF bytes.
+Ordinary people/mailboxes with a nonzero rank still lack an Agent alias in the
+standalone model and reject the default alias read. Existing Agent storage requires
+a known nonnegative rank; this API does not widen that domain or invent aliases.
+
+[person-legal-contract](../../tests/person_legal.py) compares independent signed
+rank/error paths, RNG continuation, all default headlines, paragraph text,
+status/administrator order, null/known addresses, repeated statuses, complete
+custom fallback birth, custom policy, nested limits, rollback and fresh-process
+preservation. Base 0.226.0/runtime v212 add one provider with three exports;
+body 46 is unchanged. Live due-event detachment/publication, ordinary/fast legal
+scheduling and complete caught admission remain unfinished. Their publication
+must retain queue, newly created actors, news and all world/RNG changes together.
 
 Default/custom checks must include both bits together, separate warning copies,
 equal-date insertion, NPC warnings without proximity changes, repeated status

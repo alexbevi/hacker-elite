@@ -59,7 +59,11 @@ establishes independent ordinary/fast scheduling, no-op NPC warnings and the
 status/administrator/news transaction required by arrest. Body 46 now preserves
 typed legal events, independent warning copies and optional ordered news with
 raw metadata and literal/catalog text. Inspection and resaving preserve unknown
-older history without Lua or RNG. Selected execution precedes live admission;
+older history without Lua or RNG. Selected person-legal candidates now compose
+status/administrator changes, complete fallback births, news and RNG. New-session
+news capture and explicit old-history preparation run through that provider;
+known facts skip activation and default old history remains unknown. Live
+scheduler publication and caught admission remain unfinished;
 the existing ordinary Player schedule preserves native warning-before-event
 request order.
 [Report scope](evidence/obituary-ui.md),

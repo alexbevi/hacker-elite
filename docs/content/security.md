@@ -60,6 +60,103 @@ bit-8/16 legal scheduling still need composition before NPC/type-7 publication.
 [Native evidence](../evidence/npc-trace-publication.md#immediate-caught-candidates),
 [focused check](../../tests/caught_immediate.py).
 
+## Person legal candidates
+
+`org.hackerelite.base:world.person-legal` requires person-legal-v1 and behaviors-v1,
+with null state_schema and exactly three exports:
+
+```text
+prepare(new_world: boolean) -> nil
+resolve(kind: string) -> nil
+arrest() -> nil
+```
+
+[prepareLegalNews](../../src/game/person_legal.h) activates prepare only for
+unknown news. Its sole domain host, `capture_news() -> nil`, captures a known-empty
+container at most once. The default calls it for a new world and leaves old
+unknown history unchanged. Normal opening runs this after administrator
+preparation/repair and before mission Contact preparation. Known empty or nonempty
+news skips the provider, including metadata validation and module loading.
+No RNG, source resources or status operations are exposed during prepare.
+This captures the supported new world's empty constructor state; native initial
+dynamic/plot news and world warm-up remain unsupported. A custom old-history
+capture is explicit policy, not evidence that an old native list was empty.
+
+[preparePersonLegal](../../src/game/person_legal.h) takes a captured person-legal
+kind/payload and returns a complete private SessionState candidate. It validates
+the [saved payload contract](sessions.md#saved-person-legal-events-and-news).
+Non-warning events resolve the raw person name before invoking resolve, including
+the native PLAYER special case. Warnings perform no person lookup. resolve
+receives arrest, shot-by-feds, arrest-warning or shot-by-feds-warning. Its hosts are:
+
+```text
+status(value: integer) -> nil       # Non-warning events only, at most once.
+arrest_news() -> nil                # Arrest only, at most once.
+```
+
+status accepts signed int32 and composes the existing selected
+[status/administrator candidate](records.md#selected-status-and-administrator-replacement)
+over the current result. Its canonical world and captured-administrator
+prerequisites apply; newly created replacements and their records/RNG remain
+part of that same candidate. The default arrest writes status 1 before
+arrest_news; shooting writes status 2. Previous status never suppresses a default
+assignment. Default NPC warnings return nil without effects. A custom provider
+can omit supported effects, choose another raw status or change their order.
+Warning hosts do not authorize status/news changes.
+
+arrest_news first resolves the captured nonnull address to both host and computer,
+then activates the selected arrest export in a fresh VM against the current
+candidate. Null is distinct from an allocated empty address; an unresolved known
+address fails. Its invocation-only hosts are:
+
+```text
+actor_name() -> string
+uplink_known() -> boolean
+uplink() -> integer
+alias_known() -> boolean
+alias() -> string
+address_known() -> boolean
+address() -> string
+reason() -> string
+random(minimum, maximum: integer) -> integer
+news(type: integer, data1, data2, headline_key, details_key: string) -> nil
+text(slot, name, value: string) -> nil
+integer(slot, name: string, value: integer) -> nil
+```
+
+Unknown rank, alias or address reads fail. Alias is the actual Agent handle or
+registered Player handle; ordinary people/mailboxes do not get fabricated aliases.
+reason formats the captured recipe in English at execution. Its resulting bytes
+become a captured news argument, matching the native reason string's lifetime.
+random uses a private copy of the current session RNG with the existing inclusive
+signed-int32 bounds, including a draw for a singleton interval. No clock mutation,
+money, rating, grants, scheduler, storage or UI operations are available.
+
+news emits at most one catalog-backed item. C++ stamps this producer target and
+current processing date, validates signed-int32 type/raw metadata, then prepends
+the item while retaining existing news order. Publishing requires a known news
+container with fewer than 4096 items; there is no implicit old-history capture.
+No publication is also valid custom policy. Slots are headline/details; names
+are ASCII identifiers up to 64 bytes, unique within at most 32 typed arguments.
+String arguments are NUL-free UTF-8 up to 32768 bytes; integers are signed int64.
+The existing catalog authority and saved headline/details byte bounds apply.
+
+The default uses exactly-zero rank for innocence, other signed ranks below 3 for
+amateur, 3..10 for experienced and above 10 for leader. Every branch draws R(3)
+for the headline; only innocence then draws R(2) for the court paragraph. It
+captures type 2, raw person name and the address or one ASCII space. English
+news.arrest.headline.* / details.* entries retain the recovered wording,
+paragraph order and spacing. Administrator replacement consumes RNG before news.
+
+Each activation has 1 MiB heap, 20000 instructions and 128 host calls. Error,
+limit or cancellation discards every earlier status, administrator, birth, news
+and RNG effect; nested ScriptFailure categories survive redaction. There is no
+default fallback. Body 46 is unchanged; runtime v212 records the new VM surface.
+This API removes no event and performs no live publication. Shared scheduler
+execution/publication, ordinary/fast scheduling and full caught admission remain
+unfinished. [Native evidence](../evidence/caught-legal-events.md),
+[default/custom check](../../tests/person_legal.py).
+
 ## Gateway seizure candidates
 
 `org.hackerelite.base:world.gateway-seizure` requires gateway-seizure-v1 and

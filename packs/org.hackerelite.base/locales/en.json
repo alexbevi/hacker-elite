@@ -2,6 +2,61 @@
   "format_version": 1,
   "locale": "en",
   "messages": {
+    "news.arrest.headline.innocent.crime": "Man arrested for Computer Crime",
+    "news.arrest.headline.innocent.fraud": "Police arrest suspect in Computer fraud crime",
+    "news.arrest.headline.innocent.raid": "Federal agents arrest suspect in dawn raid",
+    "news.arrest.headline.amateur.amateur": "Amateur hacker caught and arrested",
+    "news.arrest.headline.amateur.redhanded": "Federal Agents catch hacker red handed",
+    "news.arrest.headline.amateur.parttime": "Part-time hacker brought to justice",
+    "news.arrest.headline.experienced.experienced": "Experienced computer hacker finally caught",
+    "news.arrest.headline.experienced.underground": "Federal Agents catch up with underground Hacker",
+    "news.arrest.headline.experienced.ranked": "High-ranked Uplink Agent arrested",
+    "news.arrest.headline.leader.ringleader": "Hacker ring-leader arrested in dawn raid",
+    "news.arrest.headline.leader.demigod": "Police arrest hacker 'Demi-God'",
+    "news.arrest.headline.leader.leader": "Federal Agents pleased with arrest of hacker leader",
+    "news.arrest.details.innocent.trial": {
+        "format": "icu-mf1",
+        "text": "Earlier today a man was arrested by Federal Agents for {reason}\n\nThe man arrested, who has been named as {person}, has protested his innocence from the start, claiming he has no knowledge of Computers at all and could not have committed this crime.\n\nThe man will face court in a few months time for these crimes and could serve  several years in jail for this crime.",
+        "arguments": {
+            "reason": "string",
+            "person": "string"
+        }
+    },
+    "news.arrest.details.innocent.campaign": {
+        "format": "icu-mf1",
+        "text": "Earlier today a man was arrested by Federal Agents for {reason}\n\nThe man arrested, who has been named as {person}, has protested his innocence from the start, claiming he has no knowledge of Computers at all and could not have committed this crime.\n\nThis case will go to court and he may face some time in jail.  Friends and family today began a campaign to prove his innocence, claiming that he does not have the knowledge or equipment necessary to complete the crimes he is accused of.",
+        "arguments": {
+            "reason": "string",
+            "person": "string"
+        }
+    },
+    "news.arrest.details.amateur": {
+        "format": "icu-mf1",
+        "text": "Earlier today a man was arrested by Federal Agents for {reason}\n\nThe man has been named by Federal Agents as {person}, and is on record with a history of small time computer crime.  Police who arrested him found Computer equipment and hardware for hacking in his house.  It is believed this man was a part-time employee of the underground hacker group Uplink-Corporation, where he went by the hacker alias of {alias}.\n\nHe may not get a chance to hack again however, as he could face up to ten years in prison.",
+        "arguments": {
+            "reason": "string",
+            "person": "string",
+            "alias": "string"
+        }
+    },
+    "news.arrest.details.experienced": {
+        "format": "icu-mf1",
+        "text": "Earlier today a man was arrested by Federal Agents for {reason}\n\nThe man's real name is {person} and he is a well known player in the underground hacker scene.  It is believed he is a full-time freelance hacker, working for several organised groups including the well known Uplink-Corporation, where he went by the hacker alias of {alias}.\n\nPolice suspect this man of multiple computer crimes and as such it is believed he will serve between ten and fifteen years inprisonment, and most likely a life ban on the use of computers.",
+        "arguments": {
+            "reason": "string",
+            "person": "string",
+            "alias": "string"
+        }
+    },
+    "news.arrest.details.leader": {
+        "format": "icu-mf1",
+        "text": "Earlier today a man was arrested by Federal Agents for {reason}\n\nThe man in question is {person} and he is a well established member of the secretive underground hacker movement Uplink-Corporation, where he worked behind the hacker alias of {alias}.  His rating is incredibly high, suggesting a long history of computer crime.  Police have had a file on this many for several years but have finally caught him red handed.\n\nDue to the nature of his history, it is believed the prosecution may push for a life sentence for this man.  The courts are becoming increasingly hostile to hackers and they may decide to deal a heavy punishment to this hacker as a warning to others.",
+        "arguments": {
+            "reason": "string",
+            "person": "string",
+            "alias": "string"
+        }
+    },
     "remote.company-contact.title": {"format": "icu-mf1", "text": "{value}", "arguments": {"value": "string"}},
     "remote.company-contact.subtitle": "Company data",
     "remote.company-contact.heading": "Contact details",

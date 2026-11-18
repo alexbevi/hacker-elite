@@ -40,8 +40,12 @@ belong to persistence, not live stale-state checks.
 WorldSchedule retains copied person legal event payloads independently of warning
 copies. SessionState owns optional ordered news, with raw metadata and literal or
 catalog text. Body 46 persists these facts without running legal/news
-rules; unknown older history stays unknown. Selected legal execution remains
-separate from [the storage contract](docs/content/sessions.md#saved-person-legal-events-and-news).
+rules; unknown older history stays unknown. Selected legal candidates compose
+status/administrator replacement, any new actors, arrest news and RNG in one
+owned world result. New-session news capture is selected policy; known history
+skips initialization. Due-event publication remains separate from
+[the storage contract](docs/content/sessions.md#saved-person-legal-events-and-news)
+and [candidate API](docs/content/security.md#person-legal-candidates).
 Desktop commits ordinary security progress through a scoped frame update without
 copying the world. A selected dispatch or caught effect creates owned world
 snapshots and retains the presentation-preflight/checked-publication boundary.

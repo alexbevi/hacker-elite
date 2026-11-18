@@ -531,11 +531,16 @@ change no status, administrator or accepted queue. The CLI exposes captured
 legal events and known news for inspection while retaining literal/recipe/null
 distinctions.
 
-No admission rule, news initializer or person-legal executor is enabled here.
-Normal opening preserves these stored facts; encountering a due unsupported
+Selected [person legal preparation](security.md#person-legal-candidates) now
+captures known-empty news for new sessions and explicitly prepares missing old
+history. The default preserves unknown old news; known facts skip initialization.
+Private legal candidates compose selected status/administrator and news effects.
+No live due-event executor or caught admission is enabled here.
+Normal opening preserves stored facts; encountering a due unsupported
 legal event rejects the world candidate through the existing dispatcher failure
-path. Selected timing/status/news policy and the complete caught transaction
-remain required before live mission callers can create or execute them.
+path. Selected ordinary/fast scheduling, checked live publication and the complete
+caught transaction remain required before live mission callers can create or
+execute them.
 [Native evidence](../evidence/caught-legal-events.md),
 [codec check](../../tests/session_record.cpp),
 [wire check](../../tests/session_record.py),
