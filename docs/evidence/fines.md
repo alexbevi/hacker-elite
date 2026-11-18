@@ -448,7 +448,7 @@ mail and Finance controllers retain navigation and presentation ownership.
 
 Typed fine storage and private caught assignment composition are implemented as
 described above. Saved daily phases now compose expiry beside queued confirmation.
-Before live caught bit 4, define selected startup policy and compose the complete
+Selected startup policy is implemented below. Before live caught bit 4, compose the complete
 disconnect/response/legal candidate. Preserve rollback of earlier caught
 effects, RNG, assignments, mail, queue insertion and removals together. Complete
 the live bank-transfer path needed by the instructions and check default/custom
@@ -502,8 +502,8 @@ and a separate partial queue. They preserve the complete-state requirement for
 exactly one enabled periodic event without inventing a temporary successor before
 legal requests. After checking, the selected cadence receives the previous event
 date and its strictly later result is inserted. Default overdue recurrence remains
-bounded by the shared scheduler's two passes. Unknown/disabled phases remain inert;
-startup phase selection is still separate work.
+bounded by the shared scheduler's two passes. Disabled phases remain inert;
+selected opening now prepares unknown history as described below.
 
 The [dispatch check](../../tests/fine_due_dispatch.py) uses synthetic runtime facts
 to compare default/custom expiry and cadence, current processing-time requests,
@@ -514,3 +514,23 @@ retain their complete-world APIs. Fine opening/admission/abandonment gates remai
 this does not establish earned live fines or recurring UI/gameplay acceptance.
 The [canonical contract](../content/missions.md#known-daily-phase-dispatch) defines
 this composition without a new Lua host, feature, save schema or runtime version.
+
+## Selected daily initialization
+
+The same pinned ScheduleStartingEvents (0x0816b5a0) recovery establishes the new-world
+type-4 phase at the current date, after type 3 and before type 8/9. Native warm-up
+does not establish the phase for a standalone restored world with unknown history.
+The selected fine-expiry-v2 initializer therefore defines that mapping explicitly:
+new worlds use now; restored unknown history uses now +1,440 minutes; zero is an
+explicit replacement choice to disable the phase. Known enabled/disabled history
+skips the query. This is modding/migration policy, distinct from native proof.
+
+The existing body-48 flag/event and queue-aware dispatcher are reused unchanged.
+Committed diagnostics capture actual removed IDs, inserted request counts and
+selected providers during preparation, then report them only after publication.
+No offence, receipt or message content is logged. Empty scans and failed/dropped
+candidates report no successful expiry. [The contract](../content/missions.md#daily-phase-initialization-and-diagnostics)
+and [checks](../../tests/fine_schedule.py) cover default/custom phase order,
+known-state preservation under an erroring initializer, rollback, stale publication,
+logging equality and fresh-process captured legal continuation. No complete fine
+admission, caught/NPC publication or native interactive parity is established.

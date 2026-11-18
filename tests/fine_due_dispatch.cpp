@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_session.h"
+#include "debug/log.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
@@ -75,6 +76,9 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases) {
         }
         state.validate(content);
         const auto before = encodeSessionRecord(state,content); const auto messages = state.messages.size();
+        Debug::configure(test.value("logging",false) ? Debug::Configuration{3,
+            (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)) |
+            (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Mission))} : Debug::Configuration{});
         try {
             auto pending = session.prepareWorldUpdate();
             require(encodeSessionRecord(state,content) == before, "Preparation changed the live world");

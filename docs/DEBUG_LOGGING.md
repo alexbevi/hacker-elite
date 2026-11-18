@@ -121,6 +121,12 @@ credentials and RNG remain private until a complete caught transaction publishes
 Unsupported fines and failed preparation must not be reported as sent warnings or
 committed code changes.
 
+Daily fine callbacks report committed removal/request counts and both selected
+providers at tracing v1; v2 reports removed mission IDs. Empty scans, preparation,
+dropped/stale candidates and failures emit no successful expiry record. These
+records do not claim that queued legal requests have executed or found a hop.
+No offence, payer, destination, receipt or message text is logged.
+
 Passive LogTraceRule lookup/attempts return ordered recovery, paired clearing,
 next-hop, rejection and unattributed-endpoint observations in private candidates.
 They emit no committed record. Live scheduled

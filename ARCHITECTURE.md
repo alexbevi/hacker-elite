@@ -207,8 +207,8 @@ direct code changes in one private world, preserving shared IDs/RNG and canonica
 inbox order. Lua owns company-size fine amounts, deadline rounding and call order;
 C++ composes the selected factory with assignment and RNG. Independently selected
 missions.fine-assignment supplies optional upfront policy; its account balance/log
-effects share the assignment candidate. Daily phase startup policy remains
-unfinished. Complete caught action bits and live admission remain separate.
+effects share the assignment candidate. Selected daily phase initialization now
+prepares only unknown history. Complete caught action bits and live admission remain separate.
 Selected missions.fine-failure now prepares unpaid-fine legal requests. Lua owns
 178/180-minute timing, seizure/arrest choice and signed jail-year terms; C++ shares
 owned warning copies and insertion handles with caught legal requests. The caller
@@ -220,7 +220,11 @@ cursor when enabled. Pure storage and opening do not activate expiry. Known
 enabled events now run through selected expiry and legal requests in the shared
 mail-first/two-pass dispatcher. Queue-aware private candidates preserve detached
 periodic entries; full validation and publication retain removals, requests and
-the prior-event successor together. Startup policy remains unfinished. [Contract](docs/content/missions.md#selected-fine-expiry).
+the prior-event successor together. Host-free fine-expiry-v2 initialization chooses
+a date or disabled policy only for unknown phases. New worlds default to now;
+restored unknown history defaults to a documented one-day migration delay.
+Committed diagnostics use prepared provider identifiers and actual removal/request
+counts; dropped candidates emit no success. [Contract](docs/content/missions.md#selected-fine-expiry).
 FineObjective now owns the captured payer, destination, signed amount, due date
 and short offence under body 47. The common mission target remains the destination
 host; the payer is an independent captured name. Pure storage and inspection do

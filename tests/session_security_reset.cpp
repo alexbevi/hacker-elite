@@ -79,7 +79,7 @@ struct Fixture {
             return state;
         },{},nullptr,options.resources?reader(root):Resources::Reader{});
         session.publish(opening,content);session.state()->bootComplete=true;session.state()->randomSeed=12345;
-        auto &state=*session.state();state.worldSchedule=WorldSchedule{};
+        auto &state=*session.state();state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=false;
         state.worldSchedule->insert(WorldEventKind::MissionGeneration,state.date+1000);
         state.worldSchedule->insert(WorldEventKind::SecurityReset,state.date+1000);
         state.worldSchedule->insert(WorldEventKind::OfferExpiry,state.date+1000);
@@ -112,7 +112,7 @@ const WorldEvent &resetEvent(const SessionState &state) {
     require(found!=events.end(),"Reset event is absent");return *found;
 }
 void resetCalendar(SessionState &state,std::uint32_t first) {
-    state.worldSchedule=WorldSchedule{};
+    state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=false;
     state.worldSchedule->insert(WorldEventKind::SecurityReset,first);
     for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
         state.worldSchedule->insert(kind,first+100*28800);
@@ -227,6 +227,8 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
                 require(std::ranges::none_of(after.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;}),
                         "Body-18 decode executed a reset rule");
                 after.worldSchedule->insert(WorldEventKind::SecurityReset,after.date+28800);
+                after.worldSchedule->missionDueEnabled=true;
+                after.worldSchedule->insert(WorldEventKind::MissionDueCheck,after.date+86400);
                 for(auto &c:after.companyWorld->computers) {
                     require(!c.logs,"Body-18 inspection fabricated an access-log bank");
                     c.logs.emplace();
@@ -254,7 +256,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
                     resetEvent(initial).date==seed.date+(custom?3:0),"Selected initial reset phase mutated banks/RNG or ignored Lua");
         if(!custom) require(initial.worldSchedule->events==std::vector<WorldEvent>{
             {WorldEventKind::MissionGeneration,seed.date,1},{WorldEventKind::SecurityReset,seed.date,2},
-            {WorldEventKind::OfferExpiry,seed.date,3},{WorldEventKind::LoanInterest,seed.date,4}},"Native supported opening order differs");
+            {WorldEventKind::MissionDueCheck,seed.date,3},{WorldEventKind::OfferExpiry,seed.date,4},{WorldEventKind::LoanInterest,seed.date,5}},"Native supported opening order differs");
         auto missing=*s.state();std::erase_if(missing.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;});
         const auto sequence=missing.worldSchedule->nextSequence;const auto added=prepareWorldSchedule(chosen,missing,false);
         require(resetEvent(added).date==missing.date+(custom?9:28800)&&resetEvent(added).sequence==sequence&&

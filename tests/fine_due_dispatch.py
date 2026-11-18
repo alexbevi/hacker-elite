@@ -21,7 +21,7 @@ def invoke(root, name, cases, replacements=None):
     if replacements:
         pack = home / 'pack'; manifest = gameplay_pack(pack)
         manifest['id'] = 'org.example.fine-dispatch'; manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        manifest['requires'] += ['fine-expiry-v1', 'fine-failure-v1', 'fine-payment-v1']
+        manifest['requires'] += ['fine-expiry-v2', 'fine-failure-v1', 'fine-payment-v1']
         manifest['behaviors'] = {}; manifest['replacements'] = {}
         for behavior, script in replacements.items():
             declaration = copy.deepcopy(model['behaviors'][behavior]); declaration['script'] = 'scripts/' + behavior + '.lua'
@@ -30,7 +30,14 @@ def invoke(root, name, cases, replacements=None):
             (pack / declaration['script']).write_text(script)
         write_json(pack / 'manifest.json', manifest); command.append(str(pack))
     result = subprocess.run(command, text=True, capture_output=True, timeout=180)
-    assert result.returncode == 0 and not result.stderr, result.stderr
+    assert result.returncode == 0, result.stderr
+    if any(case.get('logging') for case in cases):
+        assert result.stderr.count('Fine expiry published ')==1,result.stderr
+        assert 'removed=1 legal-requests=2' in result.stderr,result.stderr
+        assert 'Fine expiry committed id=2' in result.stderr,result.stderr
+        assert 'Mission completed id=1' in result.stderr,result.stderr
+        assert 'Mission completed id=2' not in result.stderr,result.stderr
+    else:assert not result.stderr,result.stderr
     return json.loads(result.stdout)
 
 
@@ -74,6 +81,9 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
                   {'missions.fine-payment':'return {evaluate=function(payer,amount) return "paid" end}'})[0]
     assert not paid.get('error') and paid['missions'] == [] and paid['completed'] == 1 and paid['message_delta'] == 1, paid
     assert [event['kind'] for event in paid['events']] == ['mission-due-check','loan-interest'], paid
+    mixed=invoke(root,'mixed-diagnostics',[dict(missions=[dict(due=1),dict(due=1)],paid=True,logging=True)],
+        {'missions.fine-payment':'return {evaluate=function(payer,amount) return "paid" end}'})[0]
+    assert mixed['missions']==[] and mixed['completed']==1,mixed
     custom_cases = [dict(missions=[dict(due=100001),dict(due=1)]),dict(event=1,now=100000)]
     changes = {'missions.fine-expiry': expiry.replace('now>host.due(i)','true').replace('previous+1440*60','previous+123'),
                'missions.fine-failure': failure.replace('now + 180 * 60','now + 122').replace('now + 178 * 60','now + 122')}

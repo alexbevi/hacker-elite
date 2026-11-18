@@ -93,8 +93,9 @@ names alone do not prove the rule.
    helper. Selected warning/code composition now preserves canonical notice
    delivery, double rotation, native RNG and rollback. Private Player fine
    assignments now compose selected amount/deadline policy with the factory and
-   shared ID/RNG and selected upfront terms. Finish the [daily due phase](evidence/fines.md) and compose these
-   phases after disconnect and before legal requests; neither
+   shared ID/RNG and selected upfront terms. Compose these phases with the
+   implemented [daily due phase](evidence/fines.md) after disconnect and before legal
+   requests; neither
    a private candidate nor a published job proves a hop.
    Body 47 now stores the typed fine objective and offence without executing it.
    Selected private generation now returns the typed mission and RNG without a
@@ -102,10 +103,13 @@ names alone do not prove the rule.
    payment predicate, replies and removal with rollback and saved continuation.
    Selected unpaid-fine requests now prepare seizure/arrest warnings and terminals
    through the existing legal queue/executor, with captured values and saved replay.
-   [Contract](content/missions.md#unpaid-fine-legal-requests). Finish daily scheduling and explicit
-   failure before removing the opening/admission/abandonment gates. Private selected
+   [Contract](content/missions.md#unpaid-fine-legal-requests). Finish explicit failure
+   before removing the opening/admission/abandonment gates. Private selected
    expiry now composes strict due traversal, fine-failure requests and removal,
-   with a pure prior-event cadence query. It does not seed or dispatch a daily phase.
+   with selected prior-event cadence. Body 48 now persists explicit unknown, disabled
+   and scheduled phases; opening prepares only unknown history and the shared
+   dispatcher publishes due requests, removals and successor together. Finish
+   explicit abandonment, live payment and complete caught composition.
    [Expiry contract](content/missions.md#selected-fine-expiry).
 4. Verify the combined default/custom journey. Bounce through real hosts, leave
    logs, disconnect before an active trace completes, and let a due investigation

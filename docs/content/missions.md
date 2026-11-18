@@ -227,10 +227,12 @@ composition and live fine admission remain unfinished.
 
 ### Selected fine expiry
 
-`org.hackerelite.base:missions.fine-expiry` requires `fine-expiry-v1` and
+`org.hackerelite.base:missions.fine-expiry` requires `fine-expiry-v2` and
 `behaviors-v1`, API 1/Lua 5.5 and null `state_schema`. It exports
-`check(now: integer) -> nil` and
-`next_deadline(previous: integer, initial: boolean) -> integer`.
+`check(now: integer) -> nil`,
+`next_deadline(previous: integer, initial: boolean) -> integer` and
+`initialize(now: integer, new_world: boolean) -> integer`. Version 1 providers
+are rejected because they lack explicit missing-phase policy.
 [`prepareFineExpiry`](../../src/game/fine_expiry.h) returns a private complete-world
 candidate. The event queue must be known. It activates `check` with the current
 processing date and these invocation-only hosts:
@@ -264,8 +266,8 @@ must be positive uint32 dates; overflow rejects without clamping. Recurrence
 uses the prior event date, independently of late processing time. Replacement
 policy may choose another bounded deadline. This query neither seeds nor persists
 a recurring event. Known saved phases use it through the dispatcher below.
-Standalone startup/missing-history policy, explicit abandonment and live fine
-admission remain unfinished.
+The initialization policy below now seeds unknown phases. Explicit abandonment
+and live fine admission remain unfinished.
 
 Existing body-47 mission and legal-event codecs persist the candidate without a
 new schema or saved VM. [Checks](../../tests/fine_expiry.py) compare default order,
@@ -297,8 +299,7 @@ Due removal adds no completed-mission count, so it does not stage the completion
 success cue. Rendered and audible acceptance remains separate from these checks.
 
 Opening retains known phase dates and enabled/disabled history without running
-expiry. Unknown history remains unknown; this dispatcher does not choose a
-new-session or missing-history phase. The existing type-20 opening/admission and
+expiry. The initialization policy below prepares only unknown history. The existing type-20 opening/admission and
 abandonment gates remain until the complete fine lifecycle is available. This
 executes the saved mechanism without adding a Lua host, feature or schema.
 [Checks](../../tests/fine_due_dispatch.py) cover default/custom due policy and
@@ -307,6 +308,36 @@ checks, strict equality, two-pass catch-up, equal-date insertion, late child and
 deadline failures, queue bounds, stale publication and saved continuation. These
 checks use authored runtime facts and do not establish earned fine admission or
 recurring UI/gameplay acceptance.
+
+### Daily phase initialization and diagnostics
+
+`initialize(now, new_world)` is a host-free query. Zero explicitly disables an
+unknown phase; a positive uint32 result requests its initial `mission-due-check`
+event. The default starts at now in new worlds, following native type 4 after
+security reset and before offer expiry. Restored unknown history starts at now
++1,440 minutes. This is standalone migration policy because native warm-up is
+absent; it does not reconstruct old checks or inspect receipts. Replacement
+policy may choose another bounded initial date or disable the phase. Known
+false/true `missionDueEnabled` history skips initialization, including under an
+erroring replacement. Decode and read-only inspection never run this query.
+Opening preserves existing event dates/order and allocates an identity only for
+a requested new event. Initialization errors or queue/identity exhaustion discard
+the whole opening candidate without a default fallback.
+
+The existing [body-48 representation](sessions.md#saved-mission-due-check-phase)
+and [queue-aware dispatcher](#known-daily-phase-dispatch) remain the owners of
+saved state and execution. No second phase field or clock is added. Live fine
+opening/admission/abandonment gates remain until the complete lifecycle exists.
+
+Committed tracing v1 reports actual expiry removal/request counts and both
+selected providers; v2 reports removed IDs. Empty scans, preparation, dropped or
+stale candidates and failures emit no successful expiry record. Records omit
+offence, payer, destination, receipt and message text. They do not claim a legal
+outcome or log-led hop. Provider identifiers are captured during preparation so
+publication performs no content lookup. [Checks](../../tests/fine_schedule.py)
+cover native new-world order, explicit restored policy, disabled/preserved phases,
+late rollback, logging equality, bounded catch-up and fresh-process captured legal
+continuation under erroring initializer/request replacements.
 
 ### Money-transfer investigation candidates
 

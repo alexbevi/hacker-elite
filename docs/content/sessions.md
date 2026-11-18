@@ -565,12 +565,15 @@ Read-only CLI output includes `mission_due` only for a known phase, with `enable
 and nullable `event`. Enabled output retains the raw event date and sequence;
 disabled output has a null event. Unknown history emits no invented phase.
 Live opening preserves known enabled phases without invoking expiry or changing
-their cursor. Disabled and unknown phases also remain unchanged. The
+their cursor. Disabled phases remain disabled. Selected
+[initialization](missions.md#daily-phase-initialization-and-diagnostics) prepares
+only unknown history, with explicit new/restored policy. The
 [dispatcher](missions.md#known-daily-phase-dispatch) executes saved enabled events
 through selected expiry and legal requests.
 The selected [expiry rule](missions.md#selected-fine-expiry) already owns due-list
-policy and prior-event cadence. Startup selection and full recurring gameplay
-acceptance remain open. This storage change adds no script API or runtime version.
+policy and prior-event cadence. fine-expiry-v2 now also selects unknown-phase
+initialization; the existing wire shape is unchanged. Full fine admission/caught
+composition and recurring UI acceptance remain open.
 [Native mapping](../evidence/fines.md#saved-daily-phase),
 [codec and world guards](../../tests/session_record.cpp),
 [independent wire/inspection](../../tests/session_record.py),

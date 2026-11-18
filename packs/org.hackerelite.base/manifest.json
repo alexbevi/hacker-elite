@@ -80,10 +80,10 @@
     "fine-payment-v1",
     "fine-assignment-v1",
     "fine-failure-v1",
-    "fine-expiry-v1"
+    "fine-expiry-v2"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.240.0",
+  "version": "0.241.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -2036,6 +2036,14 @@
         },
         "next_deadline": {
           "function": "next_deadline",
+          "arguments": [
+            "integer",
+            "boolean"
+          ],
+          "result": "integer"
+        },
+        "initialize": {
+          "function": "initialize",
           "arguments": [
             "integer",
             "boolean"

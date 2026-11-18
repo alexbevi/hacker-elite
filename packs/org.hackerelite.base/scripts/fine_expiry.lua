@@ -1,5 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 return {
+    initialize=function(now,new_world)
+        return new_world and now or now+1440*60
+    end,
     check=function(now)
         local i=0
         while i<host.mission_count() do

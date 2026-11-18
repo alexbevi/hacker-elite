@@ -5,6 +5,9 @@
 
 namespace HackerElite {
 inline constexpr std::string_view fineExpiryTarget = "org.hackerelite.base:missions.fine-expiry";
+// Null result explicitly disables the missing phase.
+std::optional<std::uint32_t> fineExpiryInitialDeadline(const ContentSet &content, std::uint32_t now,
+    bool newWorld, ScriptCancellation cancellation = {});
 // Private due-list transaction. The caller owns dispatch and checked publication.
 SessionState prepareFineExpiry(const ContentSet &content, const SessionState &state,
     ScriptCancellation cancellation = {});

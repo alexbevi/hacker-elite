@@ -15,8 +15,10 @@ void stopped(const ScriptCancellation &cancellation) {
 ResolvedBehavior selected(const ContentSet &content) {
     const auto result = content.behavior(fineExpiryTarget);
     const auto &exports = result.declaration.exports;
-    require(result.requirements.contains("fine-expiry-v1") && !result.declaration.stateSchema &&
-        exports.size() == 2 && exports.contains("check") && exports.contains("next_deadline") &&
+    require(result.requirements.contains("fine-expiry-v2") && !result.declaration.stateSchema &&
+        exports.size() == 3 && exports.contains("initialize") &&
+        exports.at("initialize").arguments == std::vector{ScriptKind::Integer, ScriptKind::Boolean} &&
+        exports.at("initialize").result == ScriptKind::Integer && exports.contains("check") && exports.contains("next_deadline") &&
         exports.at("check").arguments == std::vector{ScriptKind::Integer} &&
         exports.at("check").result == ScriptKind::Nil &&
         exports.at("next_deadline").arguments == std::vector{ScriptKind::Integer, ScriptKind::Boolean} &&
@@ -74,6 +76,19 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
     auto result = prepareFineExpiry(content, detached, schedule, cancellation);
     result.state.worldSchedule = std::move(result.schedule);
     result.state.validate(content); return std::move(result.state);
+}
+std::optional<std::uint32_t> fineExpiryInitialDeadline(const ContentSet &content, std::uint32_t now,
+        bool newWorld, ScriptCancellation cancellation) {
+    stopped(cancellation); require(now); const auto provider = selected(content);
+    try {
+        auto instance = content.activate(fineExpiryTarget, {}, cancellation);
+        const std::array<ScriptValue, 2> args{std::int64_t(now), newWorld};
+        const auto value = instance->invoke("initialize", args, cancellation); stopped(cancellation);
+        const auto n = std::get<std::int64_t>(value); require(n >= 0 && std::uint64_t(n) <= UINT32_MAX);
+        return n ? std::optional(std::uint32_t(n)) : std::nullopt;
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Fine expiry initialization failed: " + provider.provider);
+    } catch (...) { throw std::runtime_error("Fine expiry initialization failed: " + provider.provider); }
 }
 std::uint32_t fineExpiryDeadline(const ContentSet &content, std::uint32_t previous, bool initial,
         ScriptCancellation cancellation) {

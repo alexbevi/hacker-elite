@@ -75,7 +75,7 @@ if __name__=='__main__':
         for row,result in zip(cases,invoke(binary,data,base,root,cases),strict=True):verify(row,result,expected(row))
         model=json.loads((base/'manifest.json').read_text());native=(base/'scripts/fine_expiry.lua').read_text()
         def pack(name,script,failure=None,**limits):
-            path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name;m['dependencies']={'org.hackerelite.base':model['version']};m['requires']+=['fine-expiry-v1','fine-failure-v1']
+            path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name;m['dependencies']={'org.hackerelite.base':model['version']};m['requires']+=['fine-expiry-v2','fine-failure-v1']
             d=copy.deepcopy(model['behaviors']['missions.fine-expiry']);d['script']='scripts/flow.lua';d['limits'].update(limits)
             m['behaviors']={'expiry':d};m['replacements']={TARGET:'expiry'}
             if failure is not None:

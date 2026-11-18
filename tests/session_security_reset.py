@@ -133,7 +133,8 @@ if __name__ == '__main__':
                     for computer in body['state']['company_world']['computers']:
                         for key in ['cypher_difficulty', 'high_security', 'logs']:
                             computer.pop(key)
-                body['state']['world_schedule']['events'] = [e for e in body['state']['world_schedule']['events'] if e['kind'] != 'security-reset']
+                body['state']['world_schedule'].pop('mission_due_enabled',None)
+                body['state']['world_schedule']['events'] = [e for e in body['state']['world_schedule']['events'] if e['kind'] not in ['security-reset','mission-due-check']]
                 payload = b'HESESS01' + json.dumps(body, ensure_ascii=False, separators=(',', ':')).encode()
                 path.write_bytes(payload + struct.pack('<I', zlib.crc32(payload)))
         before = {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns)

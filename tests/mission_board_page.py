@@ -27,7 +27,7 @@ def variants(root, base, examples):
             messages=entries,
             replaces=list(entries),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.240.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.241.0"
         write_json(root / name / "manifest.json", manifest)
     for name in ("locked", "scroll", "bad-details", "rule-error", "expiry", "expiry-error"):
         folder = root / name

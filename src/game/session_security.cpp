@@ -98,6 +98,11 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         SecurityResetRule reset(content,cancellation);
         result.worldSchedule->insert(WorldEventKind::SecurityReset,reset.nextDeadline(state.date,newWorld));
     }
+    if (!result.worldSchedule->missionDueEnabled.has_value()) {
+        const auto deadline = fineExpiryInitialDeadline(content, state.date, newWorld, cancellation);
+        result.worldSchedule->missionDueEnabled = deadline.has_value();
+        if (deadline) result.worldSchedule->insert(WorldEventKind::MissionDueCheck, *deadline);
+    }
     if (!has(WorldEventKind::OfferExpiry)) {
         MissionExpiry expiry(content, cancellation);
         result.worldSchedule->insert(WorldEventKind::OfferExpiry, expiry.nextDeadline(state.date, newWorld));
@@ -174,6 +179,9 @@ struct SessionSecurityChange::Data {
     std::optional<SecurityEvent> traceTrigger;
     std::vector<LogOperation> logs;
     std::vector<SecurityBreachObservation> breaches;
+    std::vector<std::uint32_t> expiredFines;
+    std::size_t fineRequests = 0;
+    std::string fineExpiryProvider, fineFailureProvider;
     std::vector<MailDispatch::Investigation> fileInvestigations;
     void prepareLogs(AccessLogEvent event, const AccessLogContext &context = {});
     void logTrace(std::optional<SessionSecuritySnapshot> previous,
@@ -443,6 +451,10 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     schedule.insert(event.kind, _generation.nextDeadline(event.date));
                 } else if (event.kind == WorldEventKind::MissionDueCheck) {
                     auto expired = prepareFineExpiry(*_content, after, schedule, _cancellation);
+                    for (const auto &mission : after.missions)
+                        if (std::ranges::find(expired.state.missions, mission.id, &SessionMission::id) == expired.state.missions.end())
+                            effects.expiredFines.push_back(mission.id);
+                    effects.fineRequests += expired.schedule.events.size() - schedule.events.size();
                     after = std::move(expired.state);
                     schedule = std::move(expired.schedule);
                     const auto next = fineExpiryDeadline(*_content, event.date, false, _cancellation);
@@ -1061,6 +1073,12 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         *data->after = std::move(delivered.state);
         scheduled = owner->prepareEvents(*data->after,data->breaches);
         data->legal = scheduled.legal;
+        data->expiredFines = std::move(scheduled.expiredFines);
+        data->fineRequests = scheduled.fineRequests;
+        if (!data->expiredFines.empty()) {
+            data->fineExpiryProvider = owner->_content->behavior(fineExpiryTarget).provider;
+            data->fineFailureProvider = owner->_content->behavior("org.hackerelite.base:missions.fine-failure").provider;
+        }
     };
     const auto finish = [&] {
         SessionSecurityChange change(std::move(data));
@@ -1306,6 +1324,14 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             }
         },observation);
     }
+    if (!d.expiredFines.empty()) {
+        HE_DEBUG(1, Debug::Component::Tracing,
+            "Fine expiry published removed=%zu legal-requests=%zu game-date=%u provider=%s failure-provider=%s",
+            d.expiredFines.size(), d.fineRequests, _state->date,
+            d.fineExpiryProvider.c_str(), d.fineFailureProvider.c_str());
+        for (const auto id : d.expiredFines)
+            HE_DEBUG(2, Debug::Component::Tracing, "Fine expiry committed id=%u game-date=%u", id, _state->date);
+    }
     for (const auto &operation : d.logs) {
         const auto event = operation.event == AccessLogEvent::Connect ? "connect" :
                            operation.event == AccessLogEvent::Login ? "login" :
@@ -1317,7 +1343,8 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
     }
     if (d.completed) {
         for (const auto &mission : d.before->missions)
-            if (std::ranges::find(_state->missions, mission.id, &SessionMission::id) == _state->missions.end())
+            if (std::ranges::find(_state->missions, mission.id, &SessionMission::id) == _state->missions.end() &&
+                std::ranges::find(d.expiredFines, mission.id) == d.expiredFines.end())
                 HE_DEBUG(1, Debug::Component::Mission, "Mission completed id=%u", mission.id);
         HE_DEBUG(1, Debug::Component::Mission, "Mission outcomes committed completed=%u remaining=%zu uplink-score=%d neuromancer-score=%d rank=%u credit=%u",
                  d.completed, _state->missions.size(), _state->mail ? _state->mail->uplinkScore : 0,

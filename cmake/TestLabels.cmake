@@ -20,6 +20,7 @@ label_test_domain(missions
     fine-assignment-contract
     fine-payment-contract
     fine-due-dispatch-contract
+    fine-schedule-contract
     fine-expiry-contract
     fine-failure-contract
     fine-confirmation-contract

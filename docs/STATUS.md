@@ -83,8 +83,8 @@ assignments, offers and NPC queues. Codec, read-only inspection and explicit
 resaving preserve raw history; opening, admission and abandonment reject fines
 before unsupported processing. Selected private fine generation now preserves
 native selection and RNG with default/custom and saved-value checks. Private caught
-assignment composition is implemented; daily startup policy and live payment
-remain unfinished. Selected
+assignment composition and selected daily startup policy are implemented; live
+payment remains unfinished. Selected
 unpaid-fine requests now prepare native-timed seizure/arrest pairs with signed
 jail terms, captured gateway IDs and null arrest addresses. Shared C++ warning
 copies/queue insertion preserve private rollback and saved legal execution;
@@ -94,13 +94,16 @@ unknown/disabled/enabled daily phase history and an exact event cursor through
 inspection and resaving. Known enabled phases now open unchanged and dispatch
 selected expiry, legal requests and prior-event recurrence atomically after mail,
 with strict due/two-pass order. Default/custom, failure, stale and saved-continuation
-checks cover this mechanism. Startup selection, explicit abandonment, fine
-admission and recurring UI acceptance remain unfinished. Selected
+checks cover this mechanism. Host-free initialization now selects only unknown
+phases, with explicit restored one-day migration and disabled custom policy.
+Known phases skip initialization, and committed tracing reports actual removals
+and request counts. Explicit abandonment, fine admission and recurring UI acceptance
+remain unfinished. Selected
 fine-payment queries now check original receipts with deferred Player/linked-owner
 fallback, including missing versus unavailable accounts. Queued confirmation
 now composes captured claim/body matching, paid/unpaid replies and assignment removal without ordinary rewards, receipt consumption or RNG.
 Default/custom, rollback and saved queued-mail continuation are checked. Fine
-startup/live admission and current-account raw receipt history remain open.
+live admission and current-account raw receipt history remain open.
 [Query](content/missions.md#selected-fine-payment-query),
 [storage](content/sessions.md#saved-fine-objectives).
 [Report scope](evidence/obituary-ui.md),
