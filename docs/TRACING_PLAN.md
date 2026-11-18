@@ -108,14 +108,18 @@ names alone do not prove the rule.
    payment predicate, replies and removal with rollback and saved continuation.
    Selected unpaid-fine requests now prepare seizure/arrest warnings and terminals
    through the existing legal queue/executor, with captured values and saved replay.
-   [Contract](content/missions.md#unpaid-fine-legal-requests). Finish explicit failure
-   before removing the opening/admission/abandonment gates. Private selected
+   [Contract](content/missions.md#unpaid-fine-legal-requests). Private selected
    expiry now composes strict due traversal, fine-failure requests and removal,
    with selected prior-event cadence. Body 48 now persists explicit unknown, disabled
    and scheduled phases; opening prepares only unknown history and the shared
-   dispatcher publishes due requests, removals and successor together. Finish
-   explicit abandonment, live payment and complete caught composition.
-   [Expiry contract](content/missions.md#selected-fine-expiry).
+   dispatcher publishes due requests, removals and successor together. The explicit
+   [abandonment path](content/mission-contact.md#explicit-fine-abandonment) now
+   composes selected legal requests, ratings/notices, failure mail and removal.
+   Live payment, full fine admission and complete caught composition remain open.
+   [Expiry contract](content/missions.md#selected-fine-expiry). Selected
+   [bank-robbery evidence](content/financial-world.md#selected-bank-robbery-evidence)
+   now preserves source-first original matching in a read-only query. Live theft
+   events and current-account raw writes remain prerequisites for its caller.
 4. Verify the combined default/custom journey. Bounce through real hosts, leave
    logs, disconnect before an active trace completes, and let a due investigation
    follow them. Compare recoverable deletion with a broken chain. Save/reload
