@@ -290,10 +290,29 @@ rechecks its lifetime and unchanged count at publication. Accepted identities
 release the page proof, so the child identity can survive return to its parent.
 No Lua host opens a page or sets a cell.
 
-GameSession marks successful password and cypher identities on configured
-high-security computers as partial. A canonical criminal role also requires
-this boundary when configuration is missing; it never falls back to ordinary
-account access. Password authentication requires a configured password child.
+GameSession binds a protected account password to the actual live child entry.
+prepareAuthentication's optional C++ passwordChild presentation must be active,
+belong to the requesting GameSession and access epoch through belongsTo, and
+report a Password challenge through HighSecurityPresentation::challenge.
+The canonical computer must have a configured password requirement, and it must
+not be a customer bank. RemoteComputerPage reports this challenge only for its
+criminal UserID input; welcome, menu and other account pages do not. Desktop
+supplies that page for criminal entry. A protected non-bank account without the
+page rejects, including a canonical criminal role with missing configuration.
+
+Customer bank UserID remains full account authentication when that host has
+captured administrator requirements. It cannot be submitted as an administrator
+password child. Selected account/operation permissions remain unchanged. A
+customer login completes no parent requirement; the default policy does not
+permit bank Logs.
+The separate bank PasswordScreen/voice/cypher parent remains unsupported.
+
+The password candidate keeps a weak page proof. Publication rejects an expired,
+retired, foreign, reconnected or retyped source, in addition to the existing
+session/world/access guards. Accepted publication releases that proof, so a partial identity survives
+the child page's retirement. Cypher identities retain their count/page proof
+until the same publication boundary. These are C++ mechanism changes; the
+six-entry world.authentication Lua contract is unchanged.
 A child identity is observable through remoteIdentity. remotePrincipal supplies
 full authority only, so record/mail/file helpers and both live/prepared
 permitsRemote reject child access until final aggregation. These
@@ -675,8 +694,8 @@ permission themselves; dimming a menu is not that authority.
 GameSession::prepareAuthentication returns a move-only accepted outcome, or
 no value on denial. It changes no live rights/world/storage. Commit checks the
 owner, session revision, access epoch, complete route, connection, account
-snapshot and active provider, then publishes once. The session outlives its
-preparations. Another grant supersedes old preparations. Denial retains a
+snapshot, active provider and any live password-child proof, then publishes once.
+The session outlives its preparations. Another grant supersedes old preparations. Denial retains a
 valid same-connection grant. Provider/type/budget/duplicate/missing outcome
 failures publish nothing, latch the context and revoke effective access with
 diagnostics naming the selected provider without its exception text or entered

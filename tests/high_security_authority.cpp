@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "company_world_fixture.h"
+#include "password_child_fixture.h"
 #include "game/game_session.h"
 #include "game/high_security.h"
 #include "game/session_creation.h"
@@ -51,6 +52,7 @@ struct Fixture {
     fs::path home;
     OnboardingProfile profile;
     GameSession session;
+    std::shared_ptr<Test::PasswordChildView> passwordPage = std::make_shared<Test::PasswordChildView>(&session);
     Fixture(const ContentSet &selected, fs::path directory, const fs::path &root, ScriptCancellation cancellation = {},
             std::optional<std::vector<SessionSecurityChallenge>> requirements = {}, TargetRole role = TargetRole::Criminal)
         : content(selected), home(std::move(directory)),
@@ -94,8 +96,58 @@ struct Fixture {
     void connect() {
         auto pending = session.prepareConnection({"127.0.0.1", Test::companyInternal}, true, content);
         session.commitConnection(pending);
+        passwordPage = std::make_shared<Test::PasswordChildView>(&session);
+    }
+    std::optional<SessionAuthentication> password(std::string_view name, std::string_view code) {
+        if (passwordPage->epoch != session.remoteAccessEpoch())
+            passwordPage = std::make_shared<Test::PasswordChildView>(&session);
+        return session.prepareAuthentication(name, code, passwordPage);
     }
 };
+void passwordEntryProofs(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "password-entry-proof", root); f.connect();
+    const auto before = encodeSessionRecord(*f.session.state(), content);
+    GameSession other;
+    rejects([&] { f.session.prepareAuthentication("readonly", "read-private", std::make_shared<Test::PasswordChildView>(&other)); });
+    rejects([&] { f.session.prepareAuthentication("readonly", "read-private"); });
+    rejects([&] { f.session.prepareAuthentication("readonly", "read-private", std::make_shared<ParentView>()); });
+    f.passwordPage->live = false;
+    rejects([&] { f.password("readonly", "read-private"); });
+    f.passwordPage->live = true;
+    f.passwordPage->kind = SecurityChallengeKind::Cypher;
+    rejects([&] { f.password("readonly", "read-private"); });
+    f.passwordPage->kind = SecurityChallengeKind::Password;
+    require(encodeSessionRecord(*f.session.state(), content) == before && !f.session.remoteIdentity(),
+            "Invalid child entry changed world, RNG or accepted identity");
+    for (unsigned invalidation = 0; invalidation != 4; ++invalidation) {
+        auto page = std::make_shared<Test::PasswordChildView>(&f.session);
+        auto pending = f.session.prepareAuthentication("readonly", "read-private", page);
+        require(bool(pending), "Current password page did not prepare its child identity");
+        if (invalidation == 0) page->live = false;
+        else if (invalidation == 1) page->kind = SecurityChallengeKind::Cypher;
+        else if (invalidation == 2) page.reset();
+        else page->owner = &other;
+        rejects([&] { f.session.commitAuthentication(*pending); });
+        require(encodeSessionRecord(*f.session.state(), content) == before && !f.session.remoteIdentity(),
+                "Retired, replaced or expired password entry published a candidate");
+    }
+    auto pending = f.password("readonly", "read-private");
+    require(bool(pending) && encodeSessionRecord(*f.session.state(), content) == before,
+            "Password identity preparation changed accepted state");
+    f.session.commitAuthentication(*pending);
+    f.passwordPage->live = false;
+    require(f.session.remoteIdentity() && !f.session.remotePrincipal(),
+            "Accepted partial identity retained its transient page proof or gained full access");
+    const auto oldPage = std::make_shared<Test::PasswordChildView>(&f.session);
+    f.connect();
+    const auto reconnected = encodeSessionRecord(*f.session.state(), content);
+    rejects([&] { f.session.prepareAuthentication("readonly", "read-private", oldPage); });
+    require(encodeSessionRecord(*f.session.state(), content) == reconnected && !f.session.remoteIdentity(),
+            "A prior connection's password page authorized a same-route reconnection");
+    const auto account = computer(*f.session.state()).records.first("Name", "admin");
+    require(account && f.password("admin", account->fields.at("Password")),
+            "Reconnection rejected a fresh password entry");
+}
 void childReturns(const ContentSet &content, const fs::path &base, const IcuData &data, const fs::path &root) {
     const auto selected = [&](const char *name) { return ContentSet::load({base,root/name},&data); };
     auto view = std::make_shared<ParentView>();
@@ -104,7 +156,7 @@ void childReturns(const ContentSet &content, const fs::path &base, const IcuData
         Fixture f(content,root/"default-return-saved",root); f.connect();
         const auto seed = f.session.state()->randomSeed;
         auto stop = f.session.prepareSecurity(SecurityEvent::EndTrace); f.session.commitSecurity(stop);
-        auto password = f.session.prepareAuthentication("readonly","read-private");
+        auto password = f.password("readonly","read-private");
         auto returned = f.session.prepareHighSecurityReturn(view,std::move(*password)); f.session.commitHighSecurity(returned);
         require(computer(*f.session.state()).highSecurity->front().security == 4 && f.session.security()->progress.tracing &&
                 !f.session.remotePrincipal() && f.session.state()->highSecurityHacks == 7,
@@ -131,7 +183,7 @@ void childReturns(const ContentSet &content, const fs::path &base, const IcuData
         auto deadline = progress.progress.deadline;
         for (const auto tag : {17u,31u,31u}) deadline = deadline*3u + rng.draw(0,INT32_MAX)%17 + tag;
         {
-            auto child = f.session.prepareAuthentication("readonly","read-private");
+            auto child = f.password("readonly","read-private");
             auto pending = f.session.prepareHighSecurityReturn(view,std::move(*child));
             require(pending.authentication() && pending.authentication()->principal().security == 4 &&
                     !f.session.permitsRemote(*pending.authentication(),RemoteOperation::ReadRecords) &&
@@ -143,9 +195,9 @@ void childReturns(const ContentSet &content, const fs::path &base, const IcuData
         }
         require(f.session.state()->sameWorld(before) && !f.session.remoteIdentity() &&
                 f.session.security()->progress == progress.progress, "Discarded child return leaked accepted effects");
-        auto child = f.session.prepareAuthentication("readonly","read-private");
+        auto child = f.password("readonly","read-private");
         auto pending = f.session.prepareHighSecurityReturn(view,std::move(*child));
-        auto other = f.session.prepareAuthentication("readonly","read-private");
+        auto other = f.password("readonly","read-private");
         auto competing = f.session.prepareHighSecurityReturn(view,std::move(*other));
         f.session.commitHighSecurity(pending);
         require(computer(*f.session.state()).highSecurity->front().security == 4 && f.session.state()->randomSeed == rng.state() &&
@@ -189,10 +241,10 @@ void childReturns(const ContentSet &content, const fs::path &base, const IcuData
     {
         const auto c = ContentSet::load({base,root/"return-order",root/"high-review-error"},&data);
         Fixture f(c,root/"return-error",root,{},partial); f.connect();
-        auto accepted = f.session.prepareAuthentication("readonly","read-private"); f.session.commitAuthentication(*accepted);
+        auto accepted = f.password("readonly","read-private"); f.session.commitAuthentication(*accepted);
         auto stop = f.session.prepareSecurity(SecurityEvent::EndTrace); f.session.commitSecurity(stop);
         const auto before = *f.session.state(); const auto progress = *f.session.security();
-        auto admin = f.session.prepareAuthentication("admin","admin-private");
+        auto admin = f.password("admin","admin-private");
         rejects([&] { f.session.prepareHighSecurityReturn(view,std::move(*admin)); });
         require(f.session.state()->sameWorld(before) && f.session.security()->progress == progress.progress &&
                 f.session.remoteIdentity() && f.session.remoteIdentity()->security == 4,
@@ -201,26 +253,26 @@ void childReturns(const ContentSet &content, const fs::path &base, const IcuData
     {
         Fixture f(content,root/"return-stale",root); f.connect();
         const auto before = *f.session.state();
-        auto child = f.session.prepareAuthentication("readonly","read-private");
+        auto child = f.password("readonly","read-private");
         auto token = std::make_shared<std::atomic_bool>(false);
         auto pending = f.session.prepareHighSecurityReturn(view,std::move(*child),token);
         token->store(true); rejects([&] { f.session.commitHighSecurity(pending); });
         token->store(false); rejects([&] { f.session.commitHighSecurity(pending); });
-        auto source = f.session.prepareAuthentication("readonly","read-private");
+        auto source = f.password("readonly","read-private");
         auto retired = f.session.prepareHighSecurityReturn(view,std::move(*source));
         view->live = false; rejects([&] { f.session.commitHighSecurity(retired); }); view->live = true;
-        auto changed = f.session.prepareAuthentication("readonly","read-private");
+        auto changed = f.password("readonly","read-private");
         ++f.session.state()->account.balance;
         rejects([&] { f.session.prepareHighSecurityReturn(view,std::move(*changed)); });
         --f.session.state()->account.balance;
         require(f.session.state()->sameWorld(before) && !f.session.remoteIdentity(), "Cancelled/stale child return changed accepted state");
-        auto old = f.session.prepareAuthentication("readonly","read-private");
+        auto old = f.password("readonly","read-private");
         auto disconnected = f.session.prepareHighSecurityReturn(view,std::move(*old));
         auto home = f.session.prepareConnection({"127.0.0.1"},false,content); f.session.commitConnection(home);
         rejects([&] { f.session.commitHighSecurity(disconnected); });
         f.connect();
         Fixture other(content,root/"return-foreign",root); other.connect();
-        auto foreign = other.session.prepareAuthentication("readonly","read-private");
+        auto foreign = other.password("readonly","read-private");
         const auto ownBefore = *f.session.state(), foreignBefore = *other.session.state();
         rejects([&] { f.session.prepareHighSecurityReturn(view,std::move(*foreign)); });
         require(f.session.state()->sameWorld(ownBefore) && other.session.state()->sameWorld(foreignBefore),
@@ -245,7 +297,7 @@ void publication(const ContentSet &content, const fs::path &base, const IcuData 
     auto denied = f.session.prepareHighSecurityFinish(view);
     require(!denied.authentication() && denied.state().sameWorld(original), "Incomplete entry produced a grant or reset");
     f.session.commitHighSecurity(denied);
-    auto password = f.session.prepareAuthentication("readonly", "read-private"); f.session.commitAuthentication(*password);
+    auto password = f.password("readonly", "read-private"); f.session.commitAuthentication(*password);
     auto stop = f.session.prepareSecurity(SecurityEvent::EndTrace); f.session.commitSecurity(stop);
     require(!f.session.security()->progress.tracing, "Cannot stop the fixture's initial trace");
     auto review = f.session.prepareHighSecurityReview(view, SecurityChallengeKind::Password);
@@ -401,7 +453,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
                     "Restore changed known facts/RNG or recreated a grant");
             auto route = session.prepareConnection({"127.0.0.1", Test::companyInternal}, true, chosen);
             session.commitConnection(route);
-            auto pending = session.prepareAuthentication("readonly", "read-private");
+            const auto passwordPage = std::make_shared<Test::PasswordChildView>(&session);
+            auto pending = session.prepareAuthentication("readonly", "read-private", passwordPage);
             require(bool(pending) && !session.permitsRemote(*pending, RemoteOperation::ReadRecords), "Restored account bypassed final aggregation");
             session.commitAuthentication(*pending);
             require(!session.permitsRemote(RemoteOperation::ReadRecords), "Restored password child became full access");
@@ -426,6 +479,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
         std::cout << "Fresh-process configuration/score/history restoration and partial-access denial passed\n";
         return;
     }
+    passwordEntryProofs(content, root);
     childReturns(content, base, data, root);
     publication(content, base, data, root);
     Fixture f(content, root / "default-saved", root);
@@ -517,7 +571,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
     }
     const auto bank = computer(state).records;
     const auto requirements = computer(state).highSecurity;
-    auto password = f.session.prepareAuthentication("readonly", "read-private");
+    auto password = f.password("readonly", "read-private");
     require(bool(password) && password->principal().security == 4 &&
                 !f.session.permitsRemote(*password, RemoteOperation::ReadRecords), "Password child authorized a prepared remote operation");
     f.session.commitAuthentication(*password);
@@ -557,7 +611,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
     {
         Fixture academic(content, root / "academic", root, {}, partialLevels, TargetRole::Academic);
         academic.connect();
-        auto login = academic.session.prepareAuthentication("admin", "admin-private");
+        auto login = academic.password("admin", "admin-private");
         academic.session.commitAuthentication(*login);
         require(academic.session.remoteIdentity() && !academic.session.remotePrincipal() &&
                     academic.session.academicEditAccess(content, AcademicAction::Edit) == AcademicAccess::AccessDenied,
@@ -571,7 +625,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
         Fixture reset(content, root / "reset", root, {}, partialLevels);
         reset.connect();
         auto &world = *reset.session.state();
-        auto partial = reset.session.prepareAuthentication("readonly", "read-private"); reset.session.commitAuthentication(*partial);
+        auto partial = reset.password("readonly", "read-private"); reset.session.commitAuthentication(*partial);
         const auto old = computer(world).highSecurity;
         auto pending = reset.session.prepareSecurityReset();
         Json expected; std::ifstream(root / "reset.json") >> expected;
@@ -588,7 +642,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
     {
         const auto custom = selected("custom");
         Fixture g(custom, root / "custom-saved", root); g.connect();
-        auto login = g.session.prepareAuthentication("readonly", "read-private");
+        auto login = g.password("readonly", "read-private");
         require(login && login->principal().security == 7, "Selected account security was bypassed");
         g.session.commitAuthentication(*login);
         auto field = std::make_shared<View>(); field->remaining = 17;
@@ -615,7 +669,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
     {
         const auto broken = selected("late-error");
         Fixture failed(broken, root / "failed", root); failed.connect();
-        auto login = failed.session.prepareAuthentication("readonly", "read-private"); failed.session.commitAuthentication(*login);
+        auto login = failed.password("readonly", "read-private"); failed.session.commitAuthentication(*login);
         auto field = std::make_shared<View>(); auto scope = failed.session.openCypherTarget(field);
         const auto before = *failed.session.state();
         rejects([&] { failed.session.prepareCypherAuthentication(scope); });

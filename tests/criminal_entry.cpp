@@ -338,9 +338,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Final Proceed lost selected aggregate/count");
         const auto logs = std::string("menuscreentext 1 6 ") + Test::companyInternal;
         t.click(logs);
-        require(desktop->messages().visible() == custom, "Menu ignored selected operation permissions");
-        if (custom)
-            t.click("msgbox_close");
+        require(!desktop->messages().visible() && bool(desktop->buttons().get("logscreen_close")) == custom,
+                "Menu ignored selected operation permissions or failed to open supported Logs");
+        if (custom) { t.click("logscreen_close"); t.advance(1200); }
         t.capture(root / (name + "-menu.bmp"));
         t.click(std::string("menuscreentext 0 7 ") + Test::companyInternal);
         require(bool(desktop->buttons().get("name 0 0")) && !desktop->messages().visible(),

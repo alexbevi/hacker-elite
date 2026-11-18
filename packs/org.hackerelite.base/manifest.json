@@ -66,7 +66,7 @@
     "player-financial-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.209.0",
+  "version": "0.210.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
 #include "company_world_fixture.h"
+#include "password_child_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include <SDL3/SDL_main.h>
@@ -99,7 +100,8 @@ struct Cells final : CypherTargetPresentation {
 };
 void login(GameSession &game) {
     auto parent = std::make_shared<Parent>();
-    auto password = game.prepareAuthentication("admin", "admin");
+    const auto passwordPage = std::make_shared<Test::PasswordChildView>(&game);
+    auto password = game.prepareAuthentication("admin", "admin", passwordPage);
     require(bool(password), "Fixture password failed");
     auto returned = game.prepareHighSecurityReturn(parent, std::move(*password));
     game.commitHighSecurity(returned);

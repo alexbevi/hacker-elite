@@ -80,8 +80,21 @@ std::span<const RemoteOperation> remoteAdministrationOperations(RemoteComputerKi
 struct RemoteComputerPage::State : PasswordTargetPresentation {
     struct Source final : HighSecurityPresentation {
         std::weak_ptr<State> owner;
-        explicit Source(std::weak_ptr<State> value):owner(std::move(value)){}
+        std::uint64_t epoch = 0;
+        explicit Source(std::weak_ptr<State> value):owner(std::move(value)) {
+            if (const auto s = owner.lock()) epoch = s->session->remoteAccessEpoch();
+        }
         bool active() const noexcept override { const auto s=owner.lock();return s && s->live(); }
+        bool belongsTo(const GameSession &game) const noexcept override {
+            const auto s = owner.lock();
+            return s && s->session == &game && epoch == game.remoteAccessEpoch();
+        }
+        std::optional<SecurityChallengeKind> challenge() const noexcept override {
+            const auto s = owner.lock();
+            if (s && s->kind == RemoteComputerKind::Criminal && s->input && !s->access && !s->welcome)
+                return SecurityChallengeKind::Password;
+            return {};
+        }
     };
     const CatalogLoginData *shared;
     GameSession *session;

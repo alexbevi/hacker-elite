@@ -106,11 +106,13 @@ remain separate work.
 [Contract](docs/content/authentication.md#voice-identification-candidates).
 
 Bank customer UserID and administrator verification are distinct entry scopes on
-one computer. Captured parent requirements describe administrator verification;
-they must not turn numeric customer account authentication into a partial password
-child. C++ must bind child origin to the live page, route and access authority
-before checked parent publication. Separate that entry scope before normal opening
-starts capturing bank parent requirements.
+one computer. Protected account password candidates now carry a weak live-page
+proof with their password-child origin. Closed, expired or retyped pages cannot
+publish them. Accepted identities release the proof at checked publication.
+Customer bank UserID keeps full account scope independently of captured parent
+requirements and cannot supply that administrator password child. Existing Lua
+authentication/permission rules keep their contract. Saved voice requirements,
+bank setup and raw password/voice parent integration remain separate work.
 [Native boundary](docs/evidence/password-administration.md#bank-parent-scope-and-state).
 
 SessionState separately owns optional person naming pools. Storage preserves

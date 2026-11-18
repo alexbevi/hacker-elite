@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "company_world_fixture.h"
 #include "game/game_session.h"
+#include "password_child_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include <algorithm>
@@ -75,7 +76,8 @@ struct Fixture {
     }
     void login(std::string_view name = "readwrite", std::string_view code = "rw") {
         const auto parent = std::make_shared<Parent>();
-        auto password = game.prepareAuthentication(name, code);
+        const auto passwordPage = std::make_shared<Test::PasswordChildView>(&game);
+        auto password = game.prepareAuthentication(name, code, passwordPage);
         require(bool(password), "Password failed");
         auto returned = game.prepareHighSecurityReturn(parent, std::move(*password));
         game.commitHighSecurity(returned);
@@ -250,7 +252,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         if (key != "partial")
             f.login(key == "readonly" ? "readonly" : "readwrite", key == "readonly" ? "ro" : "rw");
         else {
-            auto password = f.game.prepareAuthentication("readwrite", "rw");
+            const auto passwordPage = std::make_shared<Test::PasswordChildView>(&f.game);
+            auto password = f.game.prepareAuthentication("readwrite", "rw", passwordPage);
             f.game.commitAuthentication(*password);
             require(f.game.remoteIdentity() && !f.game.remotePrincipal() &&
                         !f.game.canEditCriminalRecords(chosen),

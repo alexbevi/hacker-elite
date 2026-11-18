@@ -11,7 +11,7 @@
   "default_locale": null,
   "catalogs": {},
   "dependencies": {
-    "org.hackerelite.base": "0.209.0"
+    "org.hackerelite.base": "0.210.0"
   },
   "script_api": 1,
   "lua": "5.5",

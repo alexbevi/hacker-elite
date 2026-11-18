@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/company_world.h"
+#include "game/world_population.h"
+#include "game/initialized_computers.h"
 #include "game/game_session.h"
+#include "password_child_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include <algorithm>
@@ -134,7 +137,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         auto connection = game.prepareConnection({"127.0.0.1", address}, true, content);
         game.commitConnection(connection);
         const auto account = computer->records.first("Name", "admin");
-        auto password = game.prepareAuthentication("admin", account->fields.at("Password"));
+        const auto passwordPage = std::make_shared<Test::PasswordChildView>(&game);
+        auto password = game.prepareAuthentication("admin", account->fields.at("Password"), passwordPage);
         require(bool(password), "Canonical criminal account failed authentication");
         const auto parent = std::make_shared<Parent>();
         auto child = game.prepareHighSecurityReturn(parent, std::move(*password));
@@ -158,10 +162,11 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                 "Explicit save lost canonical history authority");
         if (name == "default") {
             stage = name + ": migration";
-            auto old = state;
-            old.criminal.reset();
-            std::erase_if(old.companyWorld->computers, [&](const auto &c) { return c.address == address; });
-            std::erase_if(old.hosts, [&](const auto &h) { return h.address == address; });
+            auto old = prepareCompanyWorld(content, originalSeed, source);
+            old = preparePopulation(content, old, source);
+            old = prepareSocialSecurity(content, old, source);
+            old = prepareInitializedComputers(content, old, source.read, false);
+            old.highSecurityHacks = state.highSecurityHacks;
             old.playerConvictions = "Migrated\nlegacy é";
             old.generation = 0;
             const auto migrationHome = root / "saved-migration";

@@ -510,7 +510,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             } else _effect = Effect::RemoteUserId;
         }
         else if (action == "login" && _computer->isUserId() && _remoteCredentials) {
-            auto authentication = _session->prepareAuthentication(_remoteCredentials->name,_remoteCredentials->password);
+            auto authentication = _session->prepareAuthentication(_remoteCredentials->name,_remoteCredentials->password,
+                destination() == "criminal" ? _computer->presentation() : nullptr);
             if (!authentication) _effect = Effect::RemoteDenied;
             else if (destination() == "bank-public") {
                 _nextRemoteAccess = RemoteMenuAccess{

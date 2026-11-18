@@ -9,12 +9,14 @@ from pathlib import Path
 from archive_probe import archive
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
+from gateway_fixture import write_gateway_catalog
 from security_reset import WORDS, computer, reference
 
 
 def fixtures(root, base):
     dataset = root / "dataset"
     dataset.mkdir()
+    write_gateway_catalog(dataset)
     for name in ["data", "graphics", "loading", "sounds", "music", "fonts"]:
         (dataset / (name + ".dat")).write_bytes(archive([("data/wordlist.txt", WORDS)] if name == "data" else []))
     model = json.loads((base / "manifest.json").read_text())

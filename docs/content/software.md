@@ -325,9 +325,9 @@ trace state and any selected RNG/schedule changes publish together.
 prepareHighSecurityReturn consumes one fresh SessionAuthentication from a
 password/cypher child and the live source page's HighSecurityPresentation. It
 stages that child identity, parent capture and tracing in one command. Password
-returns retain the child's prepared Login security effects before parent trace
-requests; cypher returns retain their original page/count proof and add no Login
-event. The child kind comes from this fresh operation. The separate review API
+returns retain the child's live password-page proof and prepared Login security
+effects before parent trace requests; cypher returns retain their original
+page/count proof and add no Login event. The child kind comes from this fresh operation. The separate review API
 still captures retained identity from the actual previous page without requiring
 a new same-kind login.
 

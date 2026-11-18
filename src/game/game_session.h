@@ -207,6 +207,7 @@ public:
     ConnectionOutcome _outcome = ConnectionOutcome::Allowed;
     std::unique_ptr<SessionSecurityChange> _security;
 };
+class HighSecurityPresentation;
 // An accepted rule outcome, not live access. The borrowed session outlives this
 // move-only value; publication checks the account snapshot and access epoch.
 class SessionAuthentication {
@@ -218,6 +219,7 @@ public:
           _registration(std::move(other._registration)), _route(std::move(other._route)),
           _principal(std::move(other._principal)), _security(std::move(other._security)),
           _access(other._access),
+          _passwordSource(std::move(other._passwordSource)),
           _cypherTarget(std::move(other._cypherTarget)), _unlocked(other._unlocked) {}
     const RemotePrincipal &principal() const { return _principal; }
 private:
@@ -234,6 +236,7 @@ private:
     std::unique_ptr<SessionSecurityChange> _security;
     enum class Access { Full, PasswordChild, CypherChild };
     Access _access = Access::Full;
+    std::optional<std::weak_ptr<HighSecurityPresentation>> _passwordSource{};
     std::shared_ptr<CypherTargetState> _cypherTarget{};
     unsigned _unlocked = 0;
 };
@@ -242,6 +245,8 @@ public:
     virtual ~HighSecurityPresentation() = default;
     // Check this page's registrations, including replacement and retirement.
     virtual bool active() const noexcept = 0;
+    virtual std::optional<SecurityChallengeKind> challenge() const noexcept { return {}; }
+    virtual bool belongsTo(const GameSession &) const noexcept { return false; }
 };
 // One parent review, authenticated child return or final outcome. The session
 // outlives it; the source page remains active until publication.
@@ -416,7 +421,9 @@ public:
                                               const ContentSet &content);
     void commitConnection(SessionConnectionChange &change);
     // No match leaves an existing grant intact. Preparation never grants access.
-    std::optional<SessionAuthentication> prepareAuthentication(std::string_view name, std::string_view code);
+    // A protected account child needs its live page; bank customer UserID is independent of the parent.
+    std::optional<SessionAuthentication> prepareAuthentication(std::string_view name, std::string_view code,
+        std::shared_ptr<HighSecurityPresentation> passwordChild = {});
     std::optional<SessionAuthentication> preparePasswordAuthentication(std::string_view code);
     CypherTarget openCypherTarget(std::shared_ptr<CypherTargetPresentation> view);
     std::optional<SessionAuthentication> prepareCypherAuthentication(const CypherTarget &target);

@@ -220,25 +220,37 @@ runs on incomplete or unavailable-destination paths. HighSecurityScreen::Load at
 0x0810ecb0 restores the option list and destination without a completion decision.
 These generic functions impose no two-option limit.
 
-The standalone bank integration must preserve this entry distinction before
-opening starts capturing three-child bank requirements. Currently
-[GameSession::highSecurityRequired](../../src/game/cypher_target.cpp) observes any
-captured parent on the connected computer, and
-[prepareAuthentication](../../src/game/game_session.cpp) uses that observation
-to classify account UserID results as partial password children. Capturing a bank
-parent without first separating customer entry would change the existing customer
-login path. The current PasswordScreen operation also deliberately rejects bank
-entry while its parent is unsupported.
+The standalone account mechanism now preserves this entry distinction.
+[prepareAuthentication](../../src/game/game_session.cpp) requires an explicit
+live password-child presentation for protected non-bank UserID. A canonical
+criminal role without configuration cannot fall back to full account access.
+RemoteComputerPage exposes that child kind only for its criminal input page;
+Desktop passes its actual source. Customer bank UserID instead keeps full account
+scope even with captured parent requirements, and supplying a password-child
+page for that bank account rejects. Selected Lua account/permission rules remain
+unchanged. The raw PasswordScreen operation still deliberately rejects bank entry
+while its parent is unsupported.
 
-Required implementation order is to bind the actual child entry to C++ live page,
-route and access authority, then add saved voice requirements and selected bank
-setup/review, then publish child returns and final navigation through the checked
-session mechanism. Keep numeric customer UserID authority independent of that
-parent. A raw matching name or retained identity alone cannot identify the child
+The source captures its access epoch when created. The candidate retains a weak
+source and rechecks its session owner, epoch and live password kind before
+publication. Source closure, destruction, a changed owner/kind or same-route
+reconnection rejects without publishing prepared Login/world/RNG effects. Accepted publication clears the proof,
+as the existing cypher mechanism does, so a committed partial identity survives
+navigation. This is a deliberate standalone lifetime/authority mechanism, not a
+new native game rule or Lua UI API.
+
+Remaining bank implementation adds saved voice requirements and selected bank
+setup/review, then child returns and final navigation through the checked session
+mechanism. Keep numeric customer UserID authority independent of that parent.
+A raw matching name or retained identity alone cannot identify the child
 that returned. Verify customer account access with a captured bank parent, all
 three default child requirements, custom replacements, saved continuation and
 stale/retired-page rejection before exposing bank Logs. None of these bank-parent
-operations is implemented by the private voice-identity query.
+operations is implemented by the private voice-identity query. Focused authority
+checks cover missing/wrong/retired/retyped/expired password proofs and accepted
+partial identity retention. Financial-access checks use a captured two-child
+parent to verify independent customer authority and unchanged requirement/score
+facts; they do not prove the unfinished three-child bank flow.
 
 ### Company administrator identity
 

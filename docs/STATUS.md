@@ -91,8 +91,11 @@ opening repairs resolved nonzero administrators through the separate current rul
 Unresolved names remain unchanged by default. The selected voice-identification
 query now compares captured raw administrator names and prepares child identities;
 known-empty/unresolved names stay literal and unknown metadata rejects by default.
-It changes no live grant, world or RNG. Voice recording/playback, bank parent
-integration and live legal-event callers remain unfinished.
+It changes no live grant, world or RNG. Protected account UserID now binds its
+password-child page to the session and access epoch; stale pages cannot publish.
+Bank customer UserID remains independent of captured administrator requirements.
+Voice recording/playback, bank parent integration and live legal-event callers
+remain unfinished.
 Body 35 separately preserves optional consumed person naming pools. Selected
 initial population now captures remaining pools and reads known pools without
 discarding another token or drawing extra RNG. Selected dynamic person/agent

@@ -234,25 +234,36 @@ void GameSession::revokeAuthentication() noexcept {
     if (_accessEpoch != std::numeric_limits<std::uint64_t>::max()) ++_accessEpoch;
 }
 bool GameSession::currentAuthentication(const SessionAuthentication &value) const {
+    if (value._passwordSource) {
+        const auto source = value._passwordSource->lock();
+        if (!source || !source->active() || !source->belongsTo(*this) ||
+            source->challenge() != SecurityChallengeKind::Password) return false;
+    }
     return _state && _authentication && _authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) &&
         _state->bootComplete && _state->connected && _state->route.size() >= 2 &&
         _state->findHost(_state->route.back()) && value._owner == this && value._revision == _revision &&
         value._epoch == _accessEpoch && value._route == _state->route && value._registration == _state->profile.registration &&
         currentCypherAuthentication(value);
 }
-std::optional<SessionAuthentication> GameSession::prepareAuthentication(std::string_view name, std::string_view code) {
+std::optional<SessionAuthentication> GameSession::prepareAuthentication(std::string_view name, std::string_view code,
+        std::shared_ptr<HighSecurityPresentation> passwordChild) {
     if (!_state || !_state->bootComplete || !_state->connected || _state->route.size() < 2 ||
         !_state->findHost(_state->route.back()) || !_authentication || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) ||
         _accessEpoch == std::numeric_limits<std::uint64_t>::max())
         throw std::logic_error("Authentication requires a live remote connection");
     const auto revision = _revision, epoch = _accessEpoch;
-    const bool high = highSecurityRequired();
+    const bool configured = highSecurityRequired();
+    const bool customer = _state->findFinancialBank(_state->route.back()) != nullptr;
+    const bool high = bool(passwordChild);
     if (high) {
         const auto *computer = _state->findComputer(_state->route.back());
-        if (!computer->highSecurity || std::ranges::none_of(*computer->highSecurity,
+        if (!passwordChild->active() || !passwordChild->belongsTo(*this) ||
+            passwordChild->challenge() != SecurityChallengeKind::Password ||
+            !configured || customer || !computer || !computer->highSecurity || std::ranges::none_of(*computer->highSecurity,
                 [](const auto &value) { return value.kind == SecurityChallengeKind::Password; }))
-            throw std::logic_error("Password authentication requires a configured challenge");
-    }
+            throw std::logic_error("Password authentication requires its current account challenge page");
+    } else if (configured && !customer)
+        throw std::logic_error("Protected account authentication requires its child page");
     auto registration = _state->profile.registration;
     auto route = _state->route;
     std::optional<RemotePrincipal> result;
@@ -273,6 +284,8 @@ std::optional<SessionAuthentication> GameSession::prepareAuthentication(std::str
         SessionAuthentication(this, revision, epoch, std::move(registration), std::move(route), std::move(*result));
     accepted._security = std::move(security);
     accepted._access = high ? SessionAuthentication::Access::PasswordChild : SessionAuthentication::Access::Full;
+    if (high) accepted._passwordSource = passwordChild;
+    if (!currentAuthentication(accepted)) throw std::runtime_error("Account authentication became stale");
     return accepted;
 }
 void GameSession::commitAuthentication(SessionAuthentication &value) {
@@ -284,6 +297,7 @@ void GameSession::commitAuthentication(SessionAuthentication &value) {
 }
 void GameSession::publishAuthentication(SessionAuthentication &value) noexcept {
     value._cypherTarget.reset();
+    value._passwordSource.reset();
     _remoteAccess.emplace(std::move(value));
     _remoteAccess->_epoch = ++_accessEpoch;
     HE_DEBUG(1, Debug::Component::Connections, "Authentication committed target=%s access=%s",

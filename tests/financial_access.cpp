@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "financial_world_fixture.h"
+#include "password_child_fixture.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -18,7 +19,7 @@ struct Fixture {
     SessionStorage storage;
     OnboardingProfile profile;
     GameSession game;
-    Fixture(const ContentSet &c, const fs::path &home, int level = 3, int phase = 2)
+    Fixture(const ContentSet &c, const fs::path &home, int level = 3, int phase = 2, bool administrator = false)
         : content(c), storage(home), profile{{"Agent", "bank-access-private-key"},
                                              {3, true},
                                              OnboardingProfile::Stage::GatewaySelected,
@@ -38,6 +39,12 @@ struct Fixture {
             state.account.logs.push_back({state.date, "unknown", "Agent", 1, 0,
                 {"org.hackerelite.base:software.market", "org.hackerelite.base:software.market.charge.description", {}}});
             auto &computer = state.companyWorld->computers[1];
+            if (administrator) {
+                computer.cypherDifficulty = 300;
+                computer.highSecurity = std::vector<SessionSecurityChallenge>{
+                    {SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Cypher, 10}};
+                computer.passwordChallenge = SessionPasswordChallenge{"captured-bank-admin", 300};
+            }
             require(computer.records.setField(computer.records.first("Name", "50")->id, "Security",
                                               std::to_string(level)),
                     "Cannot set fixture security");
@@ -96,6 +103,29 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         std::cout
             << "Fresh bank restore retained exact financial facts and required new selected authorization\n";
         return;
+    }
+    {
+        Fixture protectedBank(content, root / "bank-with-parent", 3, 2, true);
+        protectedBank.connect();
+        const auto before = encodeSessionRecord(*protectedBank.game.state(), content);
+        const auto requirements = protectedBank.game.state()->findComputer(Test::companyInternal)->highSecurity;
+        const auto score = protectedBank.game.state()->highSecurityHacks;
+        const auto page = std::make_shared<Test::PasswordChildView>(&protectedBank.game);
+        bool rejected = false;
+        try { protectedBank.game.prepareAuthentication("50", "private-bank-password-50", page); }
+        catch (const std::logic_error &) { rejected = true; }
+        require(rejected && encodeSessionRecord(*protectedBank.game.state(), content) == before,
+                "Customer UserID could impersonate the separate administrator password child");
+        auto customer = protectedBank.game.prepareAuthentication("50", "private-bank-password-50");
+        require(customer && protectedBank.game.permitsRemote(*customer, RemoteOperation::ReadBankAccount) &&
+                    !protectedBank.game.permitsRemote(*customer, RemoteOperation::ReadLogs) &&
+                    encodeSessionRecord(*protectedBank.game.state(), content) == before,
+                "Captured administrator requirements changed customer admission or granted bank Logs");
+        protectedBank.game.commitAuthentication(*customer);
+        require(protectedBank.game.remotePrincipal() && protectedBank.game.remoteBankAccount() &&
+                    protectedBank.game.state()->findComputer(Test::companyInternal)->highSecurity == requirements &&
+                    protectedBank.game.state()->highSecurityHacks == score,
+                "Customer login became partial or completed an administrator requirement");
     }
     Fixture ordinary(content, root / "ordinary");
     const auto finance = ordinary.game.state()->account;
