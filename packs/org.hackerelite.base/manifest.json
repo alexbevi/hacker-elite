@@ -10,6 +10,7 @@
     "session-clock-v2",
     "bank-loan-terms-v1",
     "bank-transfer-v1",
+    "bank-robbery-v1",
     "world-link-policy-v1",
     "tutorial-progression-v6",
     "task-cpu-policy-v1",
@@ -84,7 +85,7 @@
     "fine-expiry-v2"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.243.0",
+  "version": "0.244.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -2078,6 +2079,28 @@
         "heap_bytes": 1048576,
         "instructions": 1000000,
         "host_calls": 4096
+      }
+    },
+    "bank.robbery": {
+      "script": "scripts/bank_robbery.lua",
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "string",
+            "string",
+            "string",
+            "string",
+            "integer"
+          ],
+          "result": "string"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 2000000,
+        "host_calls": 65536
       }
     }
   }

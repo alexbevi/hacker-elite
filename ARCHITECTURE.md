@@ -527,6 +527,14 @@ Default/custom paid, recurring and changed-rule saved Balance/Loan journeys use 
 including local retail-asset views without implicit profile writes. Paid generated
 transfer-tracing gameplay acceptance follows separately.
 
+The selected bank.robbery query now inspects deferred original evidence for a
+captured transfer attempt. Lua owns source-first type-6/type-7 substring/amount
+matching; C++ scopes and owns immutable account captures, preserves missing versus
+unavailable history and propagates failures. It does not publish ratings, money,
+events or endings. Current-account raw history and complete Player transfer/theft
+publication remain separate work.
+[Contract](docs/content/financial-world.md#selected-bank-robbery-evidence).
+
 ## Scripts and content
 
 The base pack is `org.hackerelite.base`. Default and custom rules use

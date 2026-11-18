@@ -711,11 +711,46 @@ data3, so earlier matching evidence can affect a later attempt. With neither
 match it applies +150 Uplink and zero Neuromancer score. Clearing only visible
 statement rows does not remove this evidence.
 
-This recovers the event's decision, not its standalone implementation. General
-player transfers remain gated on dialog parsing, original-log editing, persisted
-event details, selected score/consequence rules and terminal-session presentation.
+The selected evidence query below now implements the event's receipt decision.
+General Player transfers remain gated on current-account raw logs, original-log
+editing, persisted event details, selected score/consequence publication and
+terminal-session presentation. Dialog parsing is implemented separately.
 The generated NPC trace job excludes both player references and uses the source
 Person; its settlement does not require enabling this player-theft path.
+
+### Selected bank robbery evidence
+
+Read-only reinspection on 2026-11-18 uses the pinned project/program, imported
+hash and revision above. BankAccount::TransferMoney at 0x08108360 confirms
+Player identity/list membership and scheduling before ordinary settlement
+validation. BankRobberyEvent::Run at 0x08168f70 confirms source-first original
+scanning, then destination, and caught on either side. Unlike HasTransferOccured
+at 0x08108a40, it skips null data1/data2 rather than asserting, and does not require
+both endpoints. The amount is exact signed decimal text; counterpart tokens are
+independent substrings, including fragments of a longer account number. No date,
+actor, suspicious or data3 check participates. Earlier matching evidence can catch
+a refused later attempt. With no match, native awards +150 Uplink and zero
+Neuromancer; that consequence is separate from this read-only query.
+
+The selected bank.robbery provider now owns that matching/order policy. C++
+scopes lazy, owned captures to the two canonical references, validates log values,
+preserves holes/originals and errors, and transports decimal account/amount
+values. Equal endpoint references reuse one immutable capture. Unavailable
+history maps to unsupported; known missing accounts follow the native skip.
+These availability distinctions and replacement outcomes are standalone API
+choices defined in the [canonical contract](../content/financial-world.md#selected-bank-robbery-evidence).
+No default rule is reapplied after replacement.
+
+[Checks](../../tests/bank_robbery.py) compare an independent synthetic oracle for
+source/destination order, missing/unavailable/empty banks, visible-only edits,
+original holes, null fields, exact amounts, signed extremes, substring fragments,
+ignored metadata, deferred errors, alias capture and immutable inputs. Full
+4,096-slot banks and maximum-length data exercise declared bounds. Independent
+custom outcomes, fresh VMs, module/side/slot/field scope, invalid outcomes,
+late failures, typed resource limits and cancellation exercise the public API.
+These checks do not execute native gameplay. Robbery scheduling/storage, clear
+ratings, caught ending publication and current-account transfer history remain
+unfinished; this query grants no live transfer authority.
 
 ### Implementation boundary
 

@@ -17,7 +17,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 def retired_feedback(root, feature=None):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.loading"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.243.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.244.0"}
     if feature:
         manifest["requires"].append(feature)
     manifest["behaviors"] = {"old.feedback": {"script": "scripts/flow.lua", "state_schema": None,
@@ -31,7 +31,7 @@ def translation(root, body="Premier essai"):
     root.mkdir()
     manifest, _, _ = catalog_fixture(root)
     manifest.update({"id": "org.example.loading-text", "requires": ["catalogs-v1", "translations-v1"],
-        "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.243.0"},
+        "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.244.0"},
         "translations": [{"namespace": "org.hackerelite.base", "locale": "fr", "path": "locales/fr.json", "replaces": []}]})
     write_json(root / "manifest.json", manifest)
     write_json(root / "locales/fr.json", {"format_version": 1, "locale": "fr", "messages": {

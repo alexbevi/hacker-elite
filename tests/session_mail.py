@@ -19,7 +19,7 @@ def sender_fixtures(root, base):
         messages={"world.company.name": {"text": "Société {company}", "format": "icu-mf1", "arguments": {"company": "string"}},
                   "session.mission.test.description": message("Different display description")},
         replaces=["world.company.name", "session.mission.test.description"])
-    company["dependencies"] = {"org.hackerelite.base": "0.243.0"}
+    company["dependencies"] = {"org.hackerelite.base": "0.244.0"}
     company["requires"].append("messageformat-v1")
     write_json(root / "company-translation/manifest.json", company)
     entries = {
@@ -33,7 +33,7 @@ def sender_fixtures(root, base):
         messages=entries,
         replaces=list(entries),
     )
-    pack["dependencies"]["org.hackerelite.base"] = "0.243.0"
+    pack["dependencies"]["org.hackerelite.base"] = "0.244.0"
     write_json(root / "document-translation/manifest.json", pack)
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"][
         "session.initialize"
@@ -52,7 +52,7 @@ def sender_fixtures(root, base):
         pack = gameplay_pack(directory)
         pack["id"] = "org.example.sender"
         pack["requires"].append("session-initialize-v6")
-        pack["dependencies"] = {"org.hackerelite.base": "0.243.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.244.0"}
         pack["behaviors"] = {"initialize": copy.deepcopy(declaration)}
         pack["behaviors"]["initialize"]["script"] = "scripts/sender.lua"
         pack["replacements"] = {"org.hackerelite.base:session.initialize": "initialize"}

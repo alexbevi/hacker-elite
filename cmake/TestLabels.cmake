@@ -73,6 +73,7 @@ label_test_domain(bank
     company-contact-contract
     bank-transfer-page-contract
     bank-transfer-access-contract
+    bank-robbery-contract
     bank-transfer-contract
     financial-customer-contract
     financial-access-contract

@@ -378,6 +378,69 @@ controls compose the Player operation through the session authority below.
 [Native arithmetic and paired evidence](../evidence/financial-missions.md#settlement-arithmetic-and-original-evidence)
 and the [focused check](../../tests/bank_transfer.py) cover this boundary.
 
+### Selected bank robbery evidence
+
+`org.hackerelite.base:bank.robbery` requires bank-robbery-v1 and behaviors-v1,
+with a null state_schema and exactly one stateless export:
+
+```text
+evaluate(source_bank, source_account, destination_bank, destination_account: string,
+         amount: integer) -> string
+```
+
+[evaluateBankRobbery](../../src/game/bank_robbery.h) accepts two captured
+FinancialAccountReferences and a signed-int32 amount. Banks are nonempty UTF-8
+identities of at most 23 bytes. C++ transports account numbers as their signed
+decimal strings, independently of display text. This API uses the existing
+canonical numeric account model; it does not add arbitrary retail string keys.
+
+The caller supplies a synchronous immutable-evidence callback, scoped to those
+two references. Each requested account is captured at most once per invocation;
+aliased endpoints share one value. Evidence distinguishes unavailable history,
+a known missing account and a known AccessLogBank. Known banks validate their
+paired physical slots and raw metadata before use. Callback values are owned by
+the invocation. Missing callbacks mean unavailable history. Source exceptions
+remain errors, retain safe ScriptFailure categories and cannot become a result.
+
+Domain hosts are available only during evaluate, after module initialization.
+Side is 0 for source or 1 for destination; other values reject. Slots are physical
+zero-based original-array indices, including holes. No visible-row data is exposed.
+
+| Host | Observation |
+| --- | --- |
+| account_state(side: integer) -> string | unavailable, missing or known. Triggers deferred capture. |
+| log_count(side: integer) -> integer | Extent of a known original bank. |
+| log_exists(side, slot: integer) -> boolean | Whether that original physical slot is occupied. |
+| log_type(side, slot: integer) -> integer | Signed raw type of an occupied original. |
+| log_data_mask(side, slot: integer) -> integer | Bits 0..2 identify present raw fields; allocated empty strings remain present. |
+| log_data(side, slot, field: integer) -> string | A present raw data field, indexed 0..2. Missing entries/fields reject. |
+| contains(text, fragment: string) -> boolean | Exact byte-substring search. |
+
+The default visits source originals first, then destination only if source did
+not match. Source type 6 must contain the destination bank and decimal account
+as independent substrings in data1, and data2 must exactly equal the signed
+amount string. Destination type 7 uses the source tokens and the same amount.
+A matching side returns caught without reading the other. Missing accounts and
+null originals/data1/data2 do not match. Dates, log source/actor, suspicious flags,
+data3, visible edits and the earlier attempt's settlement result do not participate.
+Known empty/missing evidence on both sides returns clear. Required unavailable
+history returns unsupported instead of inventing a clean result.
+
+Custom providers may choose caught, clear or unsupported with different evidence
+reads, including none. There is no C++ default predicate or fallback. Each query
+uses a fresh selected VM, with 8 MiB heap, two million instructions and 65,536 host
+calls in the default declaration. The bounds cover two complete 4,096-slot banks.
+Invalid declarations, observations, host indices, outcomes, cancellation or VM
+limits reject without changing the request or evidence.
+
+This is a read-only query, separate from bank.transfer. It schedules no event,
+changes no rating or money, and publishes no ending. Native two-minute admission,
+saved robbery events, clear-result ratings, caught terminal publication and
+current-account raw history remain unfinished. General Player-account transfers
+retain their existing gates. No save schema or persistent Lua VM is introduced.
+[Native mapping](../evidence/financial-missions.md#selected-bank-robbery-evidence),
+[default oracle and replacement checks](../../tests/bank_robbery.py).
+
 ### Player bank transfer authority
 
 `org.hackerelite.base:bank.transfer-access` requires bank-transfer-access-v1,

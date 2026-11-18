@@ -25,7 +25,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Session lifecycle, player facts, legal/news storage, terminal reports and saves | [content/sessions.md](content/sessions.md) |
 | Canonical actors, opening history preservation, connection creation/history, rating changes, incoming notices and NPC dispatch | [content/npc.md](content/npc.md) |
 | Computer logs, canonical attempts and deletion | [content/logs.md](content/logs.md) |
-| Financial world, Player accounts, records and transfers | [content/financial-world.md](content/financial-world.md) |
+| Financial world, Player accounts, records, transfers and robbery evidence | [content/financial-world.md](content/financial-world.md), [robbery evidence](content/financial-world.md#selected-bank-robbery-evidence) |
 | Computer records and permissions | [content/records.md](content/records.md) |
 | Financial, investigation and record mission objectives | [content/record-missions.md](content/record-missions.md) |
 | World generation and computer storage | [content/world.md](content/world.md) |
@@ -438,7 +438,8 @@ defines selected criminal/bank setup and three-kind review through high-security
 [Selected per-person financial records](content/financial-world.md#selected-per-person-financial-records)
 
 <a id="npc-bank-transfer-candidates"></a>
-[NPC bank transfer candidates](content/financial-world.md#npc-bank-transfer-candidates)
+[NPC bank transfer candidates](content/financial-world.md#npc-bank-transfer-candidates),
+[bank robbery evidence](content/financial-world.md#selected-bank-robbery-evidence)
 
 <a id="player-bank-transfer-authority"></a>
 [Player bank transfer authority](content/financial-world.md#player-bank-transfer-authority)
