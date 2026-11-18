@@ -3,6 +3,7 @@
 from pathlib import Path
 import copy
 import json
+import itertools
 import subprocess
 import sys
 import tempfile
@@ -13,7 +14,7 @@ from gameplay_pack_fixture import gameplay_pack
 TARGET = "org.hackerelite.base:missions.fine"
 
 
-def expected(case, before, custom=False):
+def expected(case, before, variant="default"):
     seed = before["random_state"]
     def draw(low, high):
         nonlocal seed
@@ -37,16 +38,16 @@ def expected(case, before, custom=False):
         return None
     if not eligible:
         return None
-    target = computers[eligible[draw(0,len(eligible)-1)]]
+    target = computers[eligible[-1] if variant=="selection" else eligible[draw(0,len(eligible)-1)]]
     bank = next((bank for bank in before["financial"]["banks"] if bank["host"] == target["address"]),None)
     if bank is None or not bank["accounts"] or case.get("long_payer"):
         return None
-    account = bank["accounts"][draw(0,len(bank["accounts"])-1)]["number"]
+    account = bank["accounts"][-1 if variant=="selection" else draw(0,len(bank["accounts"])-1)]["number"]
     draw(0,95); draw(0,59)
     payer = before["population"]["people"][0]["name"] if case.get("npc") else "Agent"
-    amount = case.get("amount",500) + (17 if custom else 0)
-    due = case.get("due",before["date"]+604800) + (60 if custom else 0)
-    if custom:
+    amount = case.get("amount",500) + (17 if variant=="custom" else 0)
+    due = case.get("due",before["date"]+604800) + (60 if variant=="custom" else 0)
+    if variant=="custom":
         payer += " custom"
     return {"seed":seed, "bank":target["address"], "account":account, "amount":amount, "due":due, "payer":payer}
 
@@ -62,11 +63,11 @@ def invoke(binary, data, base, root, cases, replacement=None):
     return json.loads(result.stdout)
 
 
-def verify(cases, results, custom=False):
+def verify(cases, results, variant="default"):
     destinations=set()
     for case,result in zip(cases,results,strict=True):
         before,actual=result["before"],result["actual"]
-        wanted=expected(case,before,custom)
+        wanted=expected(case,before,variant)
         if wanted is None:
             assert actual.get("error"),case
             continue
@@ -78,11 +79,11 @@ def verify(cases, results, custom=False):
             "offence":before["missions"][0]["description"]},case
         assert mission["id"]==before["mission_board"]["next_mission_id"] and mission["type"]==20
         assert mission["target"]==wanted["bank"] and not mission["data"] and not mission["display_file"]
-        assert mission["payment"]==0 and mission["payment_status"]==-1 and mission["difficulty"]==0
+        assert (mission["payment"],mission["payment_status"],mission["difficulty"]) == ((11,2,13) if variant=="terms" else (0,-1,0))
         assert not mission["links"] and not mission.get("codes") and not mission.get("npc_priority")
         assert mission["contact"]=="internal@Fixture Company.net"
         assert mission["description"]["behavior"]==TARGET and mission["details"]["behavior"]==TARGET
-        assert actual["description"]==f"Pay a {wanted['amount']}c fine"
+        assert actual["description"]==(f"Lua fine {wanted['amount']}" if variant=="catalog" else f"Pay a {wanted['amount']}c fine")
         details=actual["details"]
         for line in [f"IP : {wanted['bank']}\n",f"ACCNO : {wanted['account']}\n",f"FINE : {wanted['amount']} credits\n",
                      "Once you have paid this fine, send a mail to internal@Fixture Company.net to confirm receipt.\nEND.",
@@ -107,6 +108,10 @@ if __name__=="__main__":
                    ("cancelled",True),("unknown_actor",True),("unknown_company",True),("full",True),("exhausted",True),("due",0)]]
         cases += [{"seed":1,"long_payer":True,"npc":True}]
         cases += [{"seed":12345,"large":True}]
+        cases += [{"seed":seed,"negative_accounts":True,"singleton":True} for seed in [1,7,17,0xffffffff]]
+        cases += [{"seed":seed,"order":list(order)} for seed,order in itertools.product([1,17,0xffffffff],itertools.permutations(range(3)))]
+        cases += [{"seed":0xffffffff,"amount":amount,"due":due} for amount,due in itertools.product([-(2**31),-1,0,2**31-1],[1,2**32-1])]
+        cases += [{"seed":17,"last_id":True},{"seed":17,"npc":True,"payer_name":"é"*31+"x"}]
         results=invoke(binary,data,base,root,cases)
         destinations=verify(cases,results)
         assert len(destinations)>=4,destinations
@@ -126,7 +131,17 @@ if __name__=="__main__":
         baseline=invoke(binary,data,base,root,chosen)
         custom=pack("fine-custom",source.replace('host.fine(bank, account, amount, due, payer,',
                     'host.fine(bank, account, amount+17, due+60, payer .. " custom",'))
-        verify(chosen,invoke(binary,data,base,root,chosen,custom),True)
+        verify(chosen,invoke(binary,data,base,root,chosen,custom),variant="custom")
+        terms=pack("fine-terms",source.replace('.. ".net", 0, -1, 0,','.. ".net", 11, 2, 13,'))
+        verify(chosen,invoke(binary,data,base,root,chosen,terms),variant="terms")
+        selection=pack("fine-selection",source.replace('eligible[host.random(1, #eligible)]','eligible[#eligible]').replace('local account = host.random(1, accounts)','local account = accounts'))
+        verify(chosen,invoke(binary,data,base,root,chosen,selection),variant="selection")
+        text_pack=pack("fine-text",source.replace('org.hackerelite.base:missions.fine.description','org.example.fine-text:description'))
+        declaration=json.loads((text_pack/"manifest.json").read_text());declaration["requires"].append("messageformat-v1")
+        write_json(text_pack/"manifest.json",declaration)
+        write_json(text_pack/"locales/en.json",{"format_version":1,"locale":"en","messages":{
+            "description":{"format":"icu-mf1","text":"Lua fine {amount,number,::precision-integer group-off}","arguments":{"amount":"integer"}}}})
+        verify(chosen,invoke(binary,data,base,root,chosen,text_pack),variant="catalog")
         assert invoke(binary,data,base,root,chosen)==baseline
         saved=invoke(binary,data,base,root,[{"seed":8,"save_candidate":True}])[0]["actual"]
         snapshot=((root/"candidate.state").read_bytes(),(root/"candidate.state").stat().st_mtime_ns)
@@ -146,8 +161,23 @@ if __name__=="__main__":
             source.replace(emission,emission+'\n'+emission),
             source.replace('"internal@" .. host.company_name() .. ".net"','string.rep("x",128)'),
             source.replace('"org.hackerelite.base:missions.fine.description"','"org.hackerelite.base:missing.fine"')]
+        bad_scripts += [
+            source.replace('host.fine(bank, account, amount,','host.fine(bank, account, amount / 1,'),
+            source.replace('.. ".net", 0, -1, 0,','.. ".net", 0, -1, -1,'),
+            source.replace('amount, due, payer, "internal@"','amount, due, "", "internal@"'),
+            source.replace('return nil','return false')]
         for i,script in enumerate(bad_scripts):
             broken=pack(f"fine-bad-{i}",script)
             actual=invoke(binary,data,base,root,[{"seed":1,"diagnostics":True}],broken)[0]["actual"]
             assert actual.get("error"),(i,actual)
+        for label,script,failure in [
+            ("instructions",source.replace('return nil','while true do end'),1),
+            ("heap",source.replace('return nil','local x=string.rep("x",16000000);return nil'),2),
+            ("host-calls",source,3)]:
+            limited=pack("fine-limit-"+label,script)
+            declaration=json.loads((limited/"manifest.json").read_text())
+            if label=="host-calls":declaration["behaviors"]["fine"]["limits"]["host_calls"]=1
+            write_json(limited/"manifest.json",declaration)
+            actual=invoke(binary,data,base,root,[{"seed":1}],limited)[0]["actual"]
+            assert actual.get("failure")==failure,(label,actual)
         print("Fine factory native-order/default/custom, raw captures, RNG, cancellation, rollback and saved values passed")

@@ -5,6 +5,7 @@
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
 #include "debug/log.h"
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
@@ -58,8 +59,27 @@ void run(const ContentSet &content, const fs::path &root) {
         if(test.value("no_banks",false))for(auto &computer:computers)computer.running=false;
         if(test.value("singleton",false))computers[2].running=false;
         if(test.value("long_payer",false))state.population->people[0].name=std::string(64,'p');
+        if(test.contains("payer_name"))state.population->people[0].name=test["payer_name"].get<std::string>();
+        if(test.value("negative_accounts",false)) {
+            FinancialBank accounts(0);computers[1].records={};
+            state.financial->people[0].accounts.clear();state.financial->people[1].accounts.clear();
+            for(const auto number:{INT32_MIN,0,INT32_MAX}) {
+                const auto person=number==INT32_MAX?9u:7u;
+                accounts.insert({number,OwnedFinancialAccount{person,0,0,{}}});
+                const auto key=std::to_string(number);
+                computers[1].records.insertSorted({{"Name",key},{"Password","fine-private-password"},
+                    {"Security","3"},{"Account Number",key}},"Name");
+                state.financial->people[person==7?0:1].accounts.push_back({Test::companyInternal,number});
+            }
+            state.financial->banks[0].accounts=std::move(accounts);
+        }
         if(test.value("full",false))while(state.missions.size()<256){auto m=state.missions.front();m.id=state.missionBoard->nextMissionId++;state.missions.push_back(std::move(m));}
         if(test.value("exhausted",false))state.missionBoard->nextMissionId=std::uint64_t(UINT32_MAX)+1;
+        if(test.value("last_id",false))state.missionBoard->nextMissionId=UINT32_MAX;
+        if(test.contains("order")) {
+            const auto original=computers;computers.clear();
+            for(const auto &index:test["order"])computers.push_back(original.at(index.get<std::size_t>()));
+        }
         state.randomSeed=test.at("seed").get<std::uint32_t>();
         try {state.validate(content);}
         catch(const std::exception &error){throw std::runtime_error("Fine fixture "+std::to_string(output.size())+": "+error.what());}
