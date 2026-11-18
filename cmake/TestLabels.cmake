@@ -337,6 +337,8 @@ set_property(TEST
 set_property(TEST compiler-cache-tooling APPEND PROPERTY LABELS domain:tooling)
 set_property(TEST developer-check-tooling APPEND PROPERTY LABELS domain:tooling)
 
+set_property(TEST actor-ratings-contract APPEND PROPERTY LABELS domain:missions)
+
 get_property(registered_tests DIRECTORY PROPERTY TESTS)
 foreach(check IN LISTS registered_tests)
     get_property(labels TEST "${check}" PROPERTY LABELS)

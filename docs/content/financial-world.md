@@ -245,7 +245,8 @@ Account Number/Password/Security credentials. It appends the person's reference
 and advances the bank cursor only on success. Security is nonnegative signed-32;
 credit, money and loan retain signed-32 values. Each declared person requires
 exactly one financial_person call. Its credit is stored on the canonical
-population person, independently of account/reference ownership. current_index
+population person, independently of account/reference ownership. This explicit
+financial assignment may replace the new actor constructor's credit. current_index
 is -1 for an empty list or an in-range list index. Terms may be declared before or after account creation;
 complete validation rejects absent terms, orphan accounts and foreign references.
 

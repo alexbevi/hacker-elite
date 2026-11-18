@@ -7,6 +7,7 @@
 #include "game/world_population.h"
 #include "profiles/onboarding_identity.h"
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <fstream>
 #include <iostream>
@@ -156,6 +157,13 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
              "foreign-admin", "old-account", "academic-role", "registered", "late-error", "budget", "feature", "signature", "schema"}) {
         rejects([&] { const auto rules = selected(name); preparePersonCreation(rules, state, source, PersonKind::Ordinary); });
         require(encodeSessionRecord(state, content) == baseline, "Rejected factory changed input");
+    }
+    for (const auto &[name,reason]:std::array{std::pair{"rating-error",ScriptFailure::Runtime},
+             std::pair{"rating-budget",ScriptFailure::Instructions},std::pair{"rating-calls",ScriptFailure::HostCalls}}) {
+        const auto rules=selected(name);
+        try { preparePersonCreation(rules,state,source,PersonKind::Ordinary);throw std::runtime_error("Expected nested actor rating failure"); }
+        catch(const ScriptError &error){require(error.reason==reason,"Nested constructor failure lost its category");}
+        require(encodeSessionRecord(state,content)==baseline,"Nested rating failure published names, actors, records or RNG");
     }
     for (const auto name : {"nested-error", "missing-role", "empty-banks", "duplicate-name"}) {
         auto input = state;

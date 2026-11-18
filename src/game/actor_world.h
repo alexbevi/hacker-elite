@@ -4,7 +4,8 @@
 
 namespace HackerElite {
 inline constexpr std::string_view actorWorldTarget = "org.hackerelite.base:world.actors";
+struct ActorWorldContext { bool newMailboxes = false; };
 // Unknown owner domains stay unknown; preparation preserves known order and facts.
 SessionState prepareActorWorld(const ContentSet &content, const SessionState &state,
-                              ScriptCancellation cancellation = {});
+                              ScriptCancellation cancellation = {}, ActorWorldContext context = {});
 }

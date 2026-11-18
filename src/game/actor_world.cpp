@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/actor_world.h"
+#include "game/actor_ratings.h"
 #include "content/content_set.h"
 #include <algorithm>
 #include <set>
 
 namespace HackerElite {
-SessionState prepareActorWorld(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
+SessionState prepareActorWorld(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation, ActorWorldContext context) {
     if (!state.companyWorld || !state.population) return state;
+    if (context.newMailboxes && state.actorWorld) throw std::runtime_error("Mailbox construction requires an unknown cohort");
     if (state.actorWorld && std::ranges::all_of(state.actorWorld->mailboxes,
         [](const auto &mailbox) { return mailbox.localHost.has_value() && mailbox.status.has_value(); })) return state;
     const auto require = [](bool value) {
@@ -29,7 +31,8 @@ SessionState prepareActorWorld(const ContentSet &content, const SessionState &st
     if (!candidate.actorWorld) {
         candidate.actorWorld.emplace();
         for (const auto &company : state.companyWorld->companies)
-            if (!company.mailbox.empty()) candidate.actorWorld->mailboxes.push_back({company.name, {}, {}});
+            if (!company.mailbox.empty()) candidate.actorWorld->mailboxes.push_back({company.name, {}, {}, context.newMailboxes ?
+                createActorRatings(content, {ActorRatingKind::Mailbox}, cancellation) : SessionRatings{}});
     }
     bool running = false;
     std::set<std::size_t> appended;

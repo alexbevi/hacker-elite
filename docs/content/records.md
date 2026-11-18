@@ -524,7 +524,10 @@ may differ, and a phone identifier is not parsed as an IPv4 address. The existin
 host bounds provide their 23-byte UTF-8/NUL limits. A known agent has a nonempty
 UTF-8/NUL-free handle of at most 63 bytes. Aliases are facts, not stable IDs; C++
 does not require distinct handles. Null agent denotes an ordinary generated
-person, without inventing an alias or rank. Body 41 uses the
+person, without inventing an alias or rank during decoding. Selected creation
+now captures constructor ratings through
+[world.actor-ratings](npc.md#selected-construction-and-missing-rating-history).
+Body 41 uses the
 [canonical rating owner](npc.md#canonical-non-player-ratings); older retained
 agent ranks move structurally without deriving raw scores.
 
@@ -1143,6 +1146,12 @@ academic(address: string) -> nil
 academic_record(person_id: integer) -> nil
 registered_record() -> nil
 ```
+
+Person/agent construction now invokes selected world.actor-ratings through those
+same hosts. Constructor facts and native rank-setter scores are staged before
+record generation; no C++ threshold table or fallback initializes them.
+[The constructor contract](npc.md#selected-construction-and-missing-rating-history)
+also defines saved missing-history preparation and its limits.
 
 person allocates a new stable C++ ID. agent adds facts once to a person created
 by this invocation. academic selects one newly created canonical computer.

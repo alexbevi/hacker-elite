@@ -9,6 +9,7 @@
 #include "game/world_population.h"
 #include "game/npc_mission_dispatch.h"
 #include "game/actor_world.h"
+#include "game/actor_ratings.h"
 #include "game/initialized_computers.h"
 #include "game/mission_generation.h"
 #include "game/mission_contact_facts.h"
@@ -114,6 +115,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     *state = preparePlayerRuntime(content, *state, origin == SessionOrigin::Created, gatewayValue, cancellation);
 
     if (origin == SessionOrigin::Restored) *state = prepareRemoteFiles(content, *state, cancellation);
+    const bool newMailboxes = worldSource && !state->companyWorld;
     if (worldSource) {
         *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);
         *state = preparePopulation(content, *state, *worldSource, cancellation);
@@ -126,7 +128,8 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     *state = preparePlayerFinancial(content, *state, origin == SessionOrigin::Created, cancellation);
     *state = prepareAdministrationCypher(content, *state, cancellation);
     *state = prepareNpcWorld(content, *state, cancellation);
-    *state = prepareActorWorld(content, *state, cancellation);
+    *state = prepareActorWorld(content, *state, cancellation, {.newMailboxes = newMailboxes});
+    *state = prepareActorRatingHistory(content, *state, cancellation);
     *state = prepareHighSecurityFacts(content, *state, cancellation);
     *state = prepareComputerLogs(content, *state, cancellation);
     *state = prepareMailState(content, *state, cancellation);

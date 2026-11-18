@@ -179,8 +179,22 @@ end,social_security=function(n) host.world();return nil end}"""
             script = 'local function f(n,a) host.field("Name",n);host.field("IQ","314");host.field("Other","Lua");host.random(7,7);return nil end;return {generate=f,registered=f}'
             if name not in ['custom', 'named-custom']: script = 'error("population-private-marker")'
             (folder / 'scripts/records.lua').write_text(script)
+        if name in ['custom', 'named-custom']:
+            manifest['requires'].append('actor-ratings-v1')
+            ratings=copy.deepcopy(model['behaviors']['world.actor-ratings']);ratings['script']='scripts/ratings.lua'
+            ratings['exports']['create']['function']='create';ratings['exports']['prepare']['function']='prepare'
+            manifest['behaviors']['ratings']=ratings;manifest['replacements']['org.hackerelite.base:world.actor-ratings']='ratings'
+            (folder/'scripts/ratings.lua').write_text('return {create=function(kind,rank) host.set("uplink",kind=="agent" and rank or 0);host.set("uplink_score",kind=="agent" and 777 or 0);host.set("neuromancer",0);host.set("neuromancer_score",0);host.set("credit",kind=="agent" and rank or 0);return nil end,prepare=function(k)return nil end}')
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
+    folder=root/'actor-failure';manifest=gameplay_pack(folder)
+    manifest['dependencies']={'org.hackerelite.base':model['version']};manifest['requires'].append('actor-ratings-v1')
+    ratings=copy.deepcopy(model['behaviors']['world.actor-ratings']);ratings['script']='scripts/flow.lua'
+    ratings['exports']['create']['function']='create';ratings['exports']['prepare']['function']='prepare'
+    manifest['behaviors']={'ratings':ratings};manifest['replacements']={'org.hackerelite.base:world.actor-ratings':'ratings'}
+    write_json(folder/'manifest.json',manifest)
+    (folder/'scripts/flow.lua').write_text('return {create=function(k,r)host.set("credit",3);error("population-private-marker") end,prepare=function(k)return nil end}')
+
 
 
 if __name__ == '__main__':

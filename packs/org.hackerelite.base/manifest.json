@@ -63,10 +63,11 @@
     "player-runtime-v1",
     "company-admin-replacement-v1",
     "voice-identification-v1",
-    "player-financial-v1"
+    "player-financial-v1",
+    "actor-ratings-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.214.0",
+  "version": "0.215.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1670,6 +1671,32 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 1024
+      }
+    },
+    "world.actor-ratings": {
+      "script": "scripts/world_mail.lua",
+      "exports": {
+        "create": {
+          "function": "actor_ratings_create",
+          "arguments": [
+            "string",
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "prepare": {
+          "function": "actor_ratings_prepare",
+          "arguments": [
+            "string"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 10000,
+        "host_calls": 64
       }
     }
   }

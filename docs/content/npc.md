@@ -97,20 +97,89 @@ financial-person credit_rating keys. Older bodies reject ratings objects.
 Pure decoding runs no provider, threshold query, initialization, RNG or write.
 Normal encoding emits only the canonical owners under body 41.
 
-Existing agent/financial generation hosts retain their signatures and numeric
-behavior. agent stores the selected Uplink rank on the new person;
-financial_person stores the selected credit on the scoped person. The current
-person_rating construction query keeps its established agent-rank/ordinary-zero
-projection; it does not make an unknown rating fact known. Runtime v204 records
-the binding ownership change. No host, behavior, export or catalog entry is added.
-Selected capture of native constructor/raw-score values and explicit preparation
-of missing old history remain separate, followed by complete caught admission.
-No NPC execution or type-7 completion is enabled by this storage boundary.
+Existing agent/financial generation hosts retain their signatures. Agent
+construction composes the selected rating rule below; financial_person stores
+the selected credit on the scoped person. Criminal generation observes the
+canonical Uplink rank for ordinary people as well as agents. An unknown legacy
+rank still has the inherited zero observation described below.
+Complete caught admission, NPC execution and type-7 completion remain unfinished.
 
 Full-world comparison includes every optional field. Codec, slot publication,
 changed-provider inspection and fresh-process resaving preserve the distinction
 between unknown and known without activating rules. [Native evidence](../evidence/npc-trace-publication.md#rating-facts-required-by-caught-admission),
 [codec](../../tests/session_record.cpp), [storage](../../tests/session_storage.py).
+
+### Selected construction and missing rating history
+
+`org.hackerelite.base:world.actor-ratings` requires actor-ratings-v1 and
+behaviors-v1, with null state_schema. Its exact exports are:
+
+```text
+create(kind: string, requested_uplink: integer) -> nil
+prepare(kind: string) -> nil
+```
+
+Kinds are person, agent and mailbox. create observes an unknown new Person or
+mailbox, or the complete preceding Person constructor facts for an agent. The
+requested rank is zero and unused for person/mailbox; for agent it is the rank
+chosen by the selected population/factory rule. The selected rating rule owns
+the resulting values. C++ requires a complete signed-int32 result and a
+nonnegative agent Uplink rank; it does not enforce default thresholds or require
+a custom agent result to equal the requested rank.
+
+The invocation-only hosts are `known(field: string) -> boolean`,
+`value(field: string) -> integer` and `set(field: string, value: integer) -> nil`.
+Field names match the five saved rating keys. Observations are the immutable
+captured input, not earlier staged writes. Reading an unknown field, an unknown
+key, a duplicate write, a non-int32 value or a module-load call rejects. create
+may replace its constructor input; prepare may write only originally unknown
+fields, even when a proposed write equals a known value. No actor identity,
+Player field, records, money, messages, RNG, clock, resources or UI host is exposed.
+
+The default Person/mailbox constructor sets all five values independently to
+zero. It does not derive Neuromancer score from rank zero. The agent step sets
+the requested Uplink rank and its threshold raw score, raises credit to at least
+that rank and preserves the constructor's Neuromancer fields. The default supports
+ranks 0..16; custom ranks require an explicitly selected rating provider that
+defines their raw facts. The default prepare operation leaves old missing history
+unknown. A custom provider may supply explicit missing-history policy.
+The default implementation shares world_mail.lua's threshold table through its
+own declared functions. world.mail and world.actor-ratings remain independently
+selected behaviors; replacing one does not implicitly replace the other.
+
+Population/factory person and agent hosts compose these selected creation calls
+before publishing the new actor. Financial generation still owns its later,
+explicit credit assignment. Constructor failure rejects the parent's whole
+private candidate, including names, IDs, records and RNG. New mailbox capture
+uses an explicit C++ ActorWorldContext only when opening actually creates the
+company domain. It requires an unknown cohort. Restored known companies do not
+turn old mailbox ratings into constructor facts merely because actor metadata
+was missing.
+
+After the cohort is prepared, normal opening calls prepareActorRatingHistory.
+It follows saved actor order, skips Player and activates the selected prepare
+operation only for incomplete population/mailbox ratings. Fully captured zeroes
+also skip activation, including under a changed/erroring provider. Unknown
+cohorts remain unknown. Each query uses a fresh VM; provider globals are not
+continuation state. The whole private update validates before return. Failure,
+cancellation or limits discard earlier actor results without fallback.
+The base budget is 1 MiB, 10000 instructions and 64 host calls per query.
+
+Known canonical Uplink ranks now feed criminal-record generation regardless of
+whether the person is an agent. The inherited record-initialization adapter
+still observes zero for an unknown legacy rank without making that rating known.
+Moving that missing-value choice into the record API remains separate work;
+live rating history is never reconstructed by this adapter.
+
+No save shape or catalog entry changes. Current execution and provider counts
+are in the [runtime inventory](../runtime-inventory.md). Default native vectors,
+custom values/ranks, missing-history preparation, known-zero preservation,
+parent rollback, limits, cancellation, saved reselection and the complete
+513-actor bound are covered by [actor-ratings-contract](../../tests/actor_ratings.py).
+[Population](../../tests/world_population.py), [factory](../../tests/person_factory.py),
+[criminal records](../../tests/criminal_world.py) and
+[opening](../../tests/financial_opening.py) check the affected callers.
+This does not enable live NPC execution or type-7 completion.
 
 ### Selected actor preparation
 

@@ -24,7 +24,9 @@ def expected(before, custom=False):
         ref = lambda c: {"kind": "mailbox", "company": c["name"]}
         result = {"order": [*[ref(c) for c in prefix], {"kind": "player"}, *[ref(c) for c in rest],
                     *[{"kind": "person", "person": p["id"]} for p in before["population"]["people"]]],
-                  "mailboxes": [{"company": c["name"], "local_host": None, "status": None} for c in companies]}
+                  "mailboxes": [{"company": c["name"], "local_host": None, "status": None,
+                                 "ratings": {field: None for field in
+                                     ("uplink", "uplink_score", "neuromancer", "neuromancer_score", "credit")}} for c in companies]}
     companies = {c["name"]: c for c in before["company_world"]["companies"]}
     computers = {c["name"]: c["address"] for c in before["company_world"]["computers"]}
     fixed_hosts = {"OCP": "OCP remote monitoring system", "Steve Jackson Games": "Steve Jackson Games Server",

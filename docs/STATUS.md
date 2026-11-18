@@ -41,8 +41,10 @@ loads use the frozen report. Pending changed-ID escapes now publish selected
 mail/rating consequences atomically in the same event pass. Caught-event admission
 and other ending variants remain unfinished. Body 41 now retains independently
 known NPC raw scores/ranks/credit under canonical person/mailbox owners. Older
-agent rank and financial credit move without inferring missing history; selected
-constructor-score capture remains separate.
+agent rank and financial credit move without inferring missing history. Selected
+Lua construction now supplies native new-actor facts, and explicit missing-history
+preparation preserves known fields and leaves unknown old history untouched by
+default. Caught consequences remain unfinished.
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
 

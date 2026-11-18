@@ -90,7 +90,28 @@ local function abandon()
   host.failure(0)
   return "processed"
 end
+local function actor_ratings_create(kind, requested)
+  local score, current, credit, neuro_score, neuro = 0, 0, 0, 0, 0
+  if kind == "agent" then
+    assert(requested >= 0 and requested < #uplink)
+    score, current = uplink[requested + 1], requested
+    credit = math.max(host.value("credit"), requested)
+    neuro_score, neuro = host.value("neuromancer_score"), host.value("neuromancer")
+  else assert(kind == "person" or kind == "mailbox") end
+  host.set("uplink", current)
+  host.set("uplink_score", score)
+  host.set("neuromancer", neuro)
+  host.set("neuromancer_score", neuro_score)
+  host.set("credit", credit)
+  return nil
+end
+local function actor_ratings_prepare(kind)
+  assert(kind == "person" or kind == "agent" or kind == "mailbox")
+  return nil
+end
 return {
+  actor_ratings_create = actor_ratings_create,
+  actor_ratings_prepare = actor_ratings_prepare,
   targetable = function(address)
     if address == "128.185.0.4" then return "protected" end
     return "unsupported"

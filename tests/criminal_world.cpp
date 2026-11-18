@@ -65,7 +65,7 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool res
     Test::addCompanyWorld(state);state.generation=1;state.randomSeed=12345;state.playerConvictions.reset();
     state.companyWorld->companies.push_back({"Government","","",1,5,10,-20,false});
     state.population=SessionPopulation{31,{
-        {9,"Zed Human",Test::companyInternal,Test::companyInternal,Test::companyPublic,0,0,0,true,{}},
+        {9,"Zed Human",Test::companyInternal,Test::companyInternal,Test::companyPublic,0,0,0,true,{}, {.uplink=8}},
         {2,"Ada Human",Test::companyInternal,Test::companyInternal,Test::companyPublic,21,1,1,true,SessionAgentFacts{"Ada alias"}, {.uplink=16}},
         {17,"Zoë Human",Test::companyInternal,Test::companyInternal,Test::companyPublic,150,2,2,false,SessionAgentFacts{"Zoë alias"}, {.uplink=1}}},Test::companyInternal};
     state.socialSecurity.emplace();state.initializedWorld.emplace();

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/company_world.h"
+#include "game/actor_ratings.h"
 #include "game/world_population.h"
 #include "game/academic_record.h"
 #include "game/social_security_record.h"
@@ -24,6 +25,10 @@ std::int32_t integer(const ScriptValue &value, std::int32_t minimum = INT32_MIN,
     return static_cast<std::int32_t>(number);
 }
 const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
+std::int32_t recordUplinkRating(const SessionPerson &person) {
+    // Legacy record preparation keeps its zero observation without filling history.
+    return person.ratings.uplink.value_or(0);
+}
 enum class PopulationDomain { Companies, People, SocialSecurity, Criminal, Financial, FinancialRecord, PersonFactory };
 SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &content, const SessionState &state,
                                     const CompanyWorldSource &source, ScriptCancellation cancellation, bool initial = false,
@@ -114,6 +119,12 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
     SessionRandom random(state.randomSeed);
     ScriptExtendedMath math;
     bool invoking = false, declared = false, namesCaptured = false;
+    // The outer VM reports a rejected host callback as a runtime failure.
+    std::optional<ScriptFailure> ratingFailure;
+    const auto createRatings = [&](const ActorRatingCreation &creation) {
+        try { return createActorRatings(content, creation, cancellation); }
+        catch (const ScriptError &error) { ratingFailure = error.reason; throw; }
+    };
     std::optional<PersonId> createdPerson;
     std::set<std::string> created;
     std::unique_ptr<AcademicRecordRule> academic;
@@ -299,7 +310,8 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
                         "Population person limit or counter exhausted");
                 const auto id = population.nextPersonId++;
                 population.people.push_back({id, string(a[0]), string(a[2]), string(a[3]), string(a[4]),
-                    integer(a[1], 0, 150), integer(a[5], 0), integer(a[6], 0), std::get<bool>(a[7]), {}});
+                    integer(a[1], 0, 150), integer(a[5], 0), integer(a[6], 0), std::get<bool>(a[7]), {},
+                    createRatings({ActorRatingKind::Person})});
                 if (factory) { createdPerson = id; candidate.actorWorld->order.push_back(PersonActor{id}); }
                 return std::int64_t(id);
             }});
@@ -307,8 +319,9 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
             [&, person](std::span<const ScriptValue> a) -> ScriptValue {
                 auto &value = person(a[0]);
                 require(!value.agent, "Agent facts were already declared");
+                const auto ratings = createRatings({ActorRatingKind::Agent, integer(a[2], 0), value.ratings});
                 value.agent = SessionAgentFacts{string(a[1])};
-                value.ratings.uplink = integer(a[2], 0);
+                value.ratings = ratings;
                 return {};
             }});
         declarations.push_back({"academic", {ScriptKind::String}, ScriptKind::Nil,
@@ -347,7 +360,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
                         const auto result = [&] {
                             if (criminalRecord) {
                                 if (!criminalRecords) criminalRecords = std::make_unique<CriminalRecordRule>(content, cancellation);
-                                return criminalRecords->generate(value.name, value.age, value.agent ? value.ratings.uplink.value() : 0, random.state());
+                                return criminalRecords->generate(value.name, value.age, recordUplinkRating(value), random.state());
                             }
                             if (!socialRecords) socialRecords = std::make_unique<SocialSecurityRecordRule>(content, cancellation);
                             return socialRecords->generate(value.name, value.age, random.state());
@@ -388,7 +401,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
                     if (!criminalRecords) criminalRecords = std::make_unique<CriminalRecordRule>(content, cancellation);
                     if (!id) return criminalRecords->registered(candidate.profile.registration.name, random.state());
                     const auto &value = person(ScriptValue(std::int64_t(*id)));
-                    return criminalRecords->generate(value.name, value.age, value.agent ? value.ratings.uplink.value() : 0, random.state());
+                    return criminalRecords->generate(value.name, value.age, recordUplinkRating(value), random.state());
                 }
                 if (!socialRecords) socialRecords = std::make_unique<SocialSecurityRecordRule>(content, cancellation);
                 if (!id) return socialRecords->registered(candidate.profile.registration.name, random.state());
@@ -439,7 +452,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
         } else {
             declarations.push_back({"person_rating", {ScriptKind::Integer}, ScriptKind::Integer,
                 [person](std::span<const ScriptValue> a) -> ScriptValue {
-                    const auto &value = person(a[0]); return std::int64_t(value.agent ? value.ratings.uplink.value() : 0);
+                    const auto &value = person(a[0]); return std::int64_t(recordUplinkRating(value));
                 }});
             declarations.push_back({"cypher", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a) -> ScriptValue {
@@ -680,6 +693,10 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
                 "Criminal preparation must preserve known player history");
         stopped();
         return candidate;
+    } catch (const ScriptError &error) {
+        const auto context = factory ? "Person creation" : financial ? "Financial world generation" :
+            criminal ? "Criminal world generation" : !companies ? "Population generation" : "Company world generation";
+        throw ScriptError(ratingFailure.value_or(error.reason), std::string(context) + " failed: " + selected.provider);
     } catch (...) {
         if (factory) throw std::runtime_error("Person creation failed: " + selected.provider);
         if (financial) throw std::runtime_error("Financial world generation failed: " + selected.provider);

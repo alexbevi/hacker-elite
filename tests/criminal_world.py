@@ -11,7 +11,7 @@ from catalog_fixture import write_json
 from criminal_record import reference as criminal
 from gameplay_pack_fixture import gameplay_pack
 
-PEOPLE = [('Zed Human', 0, 0), ('Ada Human', 21, 16), ('Zoë Human', 150, 1)]
+PEOPLE = [('Zed Human', 0, 8), ('Ada Human', 21, 16), ('Zoë Human', 150, 1)]
 
 
 def reference(seed, collide=False, short=False):

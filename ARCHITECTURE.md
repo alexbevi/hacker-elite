@@ -124,7 +124,12 @@ references. Their retained rank and credit move structurally into the canonical
 person rating owner when decoding older records. Unknown fields remain unknown.
 Player observations continue using its existing displayed/mail owners. Generation
 hosts preserve their numeric contracts while writing the canonical person.
-Constructor-score capture and complete caught admission remain separate.
+New person/agent and mailbox creation now compose selected world.actor-ratings
+queries. The default owns constructor/setter values in Lua and shares thresholds
+with default mail policy. Opening prepares only missing old fields; complete
+actors skip rule activation. Each query uses a fresh VM without RNG or UI hosts.
+C++ validates the scoped result and publishes it with the parent world candidate.
+Complete caught admission remains separate.
 [Contract](docs/content/npc.md#canonical-non-player-ratings).
 
 SessionState separately owns optional person naming pools. Storage preserves

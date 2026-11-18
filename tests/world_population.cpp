@@ -5,6 +5,7 @@
 #include "profiles/onboarding_identity.h"
 #include "company_world_fixture.h"
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <fstream>
 #include <iostream>
@@ -114,6 +115,9 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
                         a.phone == e.at("phone").get<std::string>() && a.age == e.at("age") &&
                         a.photo == e.at("photo") && a.voice == e.at("voice") && a.targetable &&
                         bool(a.agent) == !e.at("handle").is_null(), "Person identities, device references or numeric order differ");
+            constexpr std::array<std::int32_t,17> scores{0,1,2,6,15,35,60,90,125,160,220,300,400,600,1000,1500,2500};
+            const auto rating=a.agent?e.at("rank").get<std::int32_t>():0;
+            require(a.ratings==SessionRatings{rating,0,rating,scores[rating],0},"Population constructor/setter facts differ from native initialization");
             if (a.agent) require(a.agent->handle == e.at("handle").get<std::string>() &&
                                     a.ratings.uplink.value() == e.at("rank"), "Agent alias consumption/rank differ");
         }
@@ -173,7 +177,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
     const auto &p = custom.population->people.at(0);
     SessionRandom random(state.randomSeed); random.draw(7, 7); random.draw(7, 7);
     require(custom.population->people.size() == 1 && p.name == "Scripted Learner" && p.age == 88 &&
-                p.agent == SessionAgentFacts{"LuaHandle"} && p.ratings.uplink == 42 && custom.randomSeed == random.state() && !custom.personNames,
+                p.agent == SessionAgentFacts{"LuaHandle"} && p.ratings.uplink == 42 && p.ratings.uplinkScore == 777 && custom.randomSeed == random.state() && !custom.personNames,
             "C++ overrode Lua cohort, attributes or selected qualification RNG");
     const auto &customBank = custom.findComputer("lua-1")->records;
     require(customBank.entries().size() == 2 && customBank.first("Name", "Agent")->fields ==
@@ -197,7 +201,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
                            "unknown-person","duplicate-agent","bad-age","dangling","late-error","bad-key","budget",
                            "feature","retired-feature","missing-export","schema","signature","nested-error",
                            "naming-missing","naming-module","naming-before-world","naming-unknown","naming-double",
-                           "naming-large","naming-nul","naming-utf8","naming-late-error","naming-budget","naming-v2-host"}) {
+                           "actor-failure","naming-large","naming-nul","naming-utf8","naming-late-error","naming-budget","naming-v2-host"}) {
         rejects([&] { preparePopulation(selected(name), state, source); });
         require(encodeSessionRecord(state, content) == original, "Failed population changed caller/RNG");
     }

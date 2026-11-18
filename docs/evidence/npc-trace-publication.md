@@ -200,16 +200,30 @@ Body 41 now owns five independently nullable signed-int32 rating fields on
 population/mailbox people. Agent identity no longer duplicates Uplink rank and
 financial-person references no longer duplicate credit. Decoding older bodies
 moves only their retained values, preserving all other history as unknown.
-Existing generation hosts keep their signatures/numeric behavior while storing
-rank and credit on the canonical person; runtime v204 records that change.
+Existing generation hosts keep their signatures while storing rank and credit
+on the canonical person. Selected construction now supplies the other raw facts.
 [The canonical contract](../content/npc.md#canonical-non-player-ratings) defines
 shapes, bounds and checks. C++ owns integrity and persistence; pure decoding
 runs no game rules or threshold queries.
 
-Selected new-actor capture of native constructor/setter scores and explicit Lua
-preparation of missing old history remain unfinished. Constructor rank zero and
-raw Neuromancer score zero must remain independent even before the first score
-change. Caught penalties, criminal edits, rating transitions and legal scheduling
+Selected world.actor-ratings now supplies constructor/setter facts through the
+population/factory creation hosts and explicit new-mailbox context. The base
+functions share the existing world_mail.lua threshold table without a second C++
+rule. C++ stages validated candidates and exposes only captured scalar fields.
+Explicit missing-history preparation preserves known facts; the default leaves
+unknown old values untouched. The rule has no RNG, resource or UI authority.
+Constructor rank zero and raw Neuromancer score zero remain independent before
+the first score change. Caught penalties, criminal edits, rating transitions and
+legal scheduling
 must compose through selected rules before general passive publication. NPC
 execution and type-7 completion remain gated. No native gameplay execution was
 performed in this recovery.
+
+Read-only follow-up on 2026-11-18 at the same identity/revision also checked
+RecordGenerator::GenerateRecord_Criminal (`0x08154470`). It reads the person's
+Uplink rank at Person+0x20c without an Agent-type test. Known canonical ordinary
+ranks now reach that selected record query; an independent rank-8 ordinary-person
+fixture checks the resulting draws and fields. The old unknown-rank record
+observation remains a documented compatibility adapter, not a source of captured
+rating history. [Constructor and preparation mapping](../content/npc.md#selected-construction-and-missing-rating-history)
+records API ownership, extension choices, checks and remaining limits.
