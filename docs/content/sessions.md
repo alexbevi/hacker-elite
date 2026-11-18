@@ -488,6 +488,61 @@ after source removal, negative-value restore, fresh-process reselection and
 unchanged saved slots. These are startup and persistence checks, not live seizure
 or terminal UI acceptance.
 
+## Saved ALL file-theft objectives
+
+Body 49 adds an optional `all_file_theft` object to type-1 missions whose raw
+`data` marker is exactly `ALL`. It belongs to the mission value in assignments,
+board offers and ordered NPC queues. Omission means unknown objective history;
+null is invalid. Bodies 1..48 reject this field and retain unknown history without
+parsing display text, choosing a server, scanning files or running a rule.
+
+```json
+{
+  "delivery": "captured-host",
+  "file_count": 10,
+  "total_size": 100,
+  "category": "SOFTWARE"
+}
+```
+
+All four fields are required and extra fields reject. Delivery is a nonempty
+UTF-8/NUL-free host address up to 63 bytes and must resolve to a canonical host.
+Its computer or file bank may be unavailable. Count and total size retain signed
+int32 values, including zero and negative values; storage does not allocate from
+count or impose generation policy. Category is raw UTF-8/NUL-free text up to
+63 bytes, including empty or unsupported values. The selected query owns category
+and count eligibility. Wrong scalar kinds, range overflow, missing fields, null,
+unknown hosts, named-file markers or other mission types reject the whole record.
+The objective cannot coexist with record, financial, account-change, fine or
+trace objectives. Generic description/details, payment, Contact and grant bounds
+continue to apply.
+
+SessionMission.target retains the source host. Payment stays in the existing
+generic signed payment field. The source company name and delivery bank are
+observations resolved for a later query, not duplicated snapshots inside the
+objective. This preserves the native distinction between captured destination,
+count/total/category and current source-company/delivery-file facts. The typed
+object is a standalone adaptation of the native completion fields, not a retail
+save importer or a copy of its raw `%d %d` buffer.
+
+Codec, complete-world equality, read-only inspection and explicit two-slot saves
+retain known and unknown objectives and owner order. Inspection/resaving neither
+run the selected delivery rule nor consume RNG, process queued claims/events or
+rewrite captured facts after provider reselection. CLI assigned-mission output
+includes the raw objective. No Lua API, provider state, catalog or base/runtime
+version changes with this storage extension.
+
+Live opening retains its existing behavior. Automatic and Contact admission
+retain their existing unsupported result, and the default named-file claim rule
+returns unsupported for ALL. Complete live claims require
+partial notices, rewards/removal, news and investigation publication together;
+storing the objective or evaluating a private query does not enable that path.
+[Delivery query](file-tools.md#all-file-theft-delivery-query),
+[native mapping](../evidence/all-file-theft.md#saved-objective-mapping),
+[codec and restored-query checks](../../tests/session_record.cpp),
+[wire checks](../../tests/session_record.py) and
+[slot/reselection checks](../../tests/session_storage.py).
+
 ## Saved fine objectives
 
 Body 47 admits type-20 missions with a required fine object on Player assignments,
@@ -677,8 +732,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..47 and normal saves emit body 48. Bodies 9/10 require
+conversion accepts bodies 1..48 and normal saves emit body 49. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 49 adds [saved ALL file-theft objectives](#saved-all-file-theft-objectives).
 Body 48 adds the [saved mission due-check phase](#saved-mission-due-check-phase).
 Body 47 adds [saved fine objectives](#saved-fine-objectives).
 Body 46 adds [saved person legal events and news](#saved-person-legal-events-and-news).

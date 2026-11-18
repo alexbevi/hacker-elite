@@ -50,6 +50,9 @@ void AccountChangeObjective::validate() const {
     for (const auto *reference : {&source, &destination})
         require(!reference->bank.empty() && text(reference->bank, 23));
 }
+void AllFileTheftObjective::validate() const {
+    require(!delivery.empty() && text(delivery, 63) && text(category, 63));
+}
 void FineObjective::validate() const {
     require(!destination.bank.empty() && text(destination.bank, 23) &&
             !payer.empty() && text(payer, 63) && dueDate != 0);
@@ -395,6 +398,11 @@ void SessionState::validate(const ContentSet &content) const {
         require(mission.type == 6 || !mission.traceReceiver);
         require(mission.type == 7 || !mission.accountChange);
         require(mission.type == 20 || !mission.fine);
+        if (mission.allFileTheft) {
+            require(mission.type == 1 && mission.data == "ALL");
+            mission.allFileTheft->validate();
+            require(findHost(mission.allFileTheft->delivery));
+        }
         if (mission.type == 4) {
             require(mission.recordChange && mission.data.empty() && mission.displayFile.empty() && text(mission.target, 63));
             const auto &change = *mission.recordChange;

@@ -75,6 +75,11 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
             value["fine"] = {{"destination", {{"bank", fine.destination.bank}, {"number", fine.destination.number}}},
                 {"payer", fine.payer}, {"amount", fine.amount}, {"due_date", fine.dueDate}, {"offence", text(fine.offence)}};
         }
+        if (mission.allFileTheft) {
+            const auto &objective = *mission.allFileTheft;
+            value["all_file_theft"] = {{"delivery", objective.delivery}, {"file_count", objective.fileCount},
+                {"total_size", objective.totalSize}, {"category", objective.category}};
+        }
         missions.push_back(std::move(value));
     }
     Json initialized = nullptr;

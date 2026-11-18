@@ -225,8 +225,10 @@ without breach-action eligibility, deduplication, counters or hacked news.
 Default/custom, stale/error, native vectors and fresh-process checks cover this
 boundary. Selected ALL theft delivery queries now preserve native byte-prefix,
 duplicate/index and partial-payment rules with independent default/custom checks.
-Typed objective persistence, live ALL theft claims/news/investigation composition,
-default ALL generation, destruction-news production, NPC
+Body 49 now preserves optional ALL theft objectives on assignments, offers and NPC
+queues; older history stays unknown and inspection/resaving execute no rule.
+Live admission and default claims stay gated. Live ALL theft claims/news/investigation
+composition, default ALL generation, destruction-news production, NPC
 uptake/attempts, news UI and terminal consequences remain in the tracing plan.
 Selected NPC investigator and board-selection rules now prepare private choices,
 including explicit missing status, agent-factory requests, priority/age/difficulty

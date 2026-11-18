@@ -18,13 +18,14 @@ x87 conversion. No retail executable was run and the database was not mutated.
 | Computer::SetName | 0x0810b400 | Display computer name is a separate field at +0x14. |
 | ConsequenceGenerator::MissionCompleted_StealFile | 0x081226f0 | ALL news precedes Player/unconditional or NPC/30-percent investigation. |
 | NewsGenerator::AllFilesStolen | 0x08142090 | Type 4 news, captured source/category/total and hack-count variants. |
+| Mission::SetCompletion | 0x08104e80 | Five independent completion strings, each limited to 63 bytes. |
 | MissionGenerator::Generate_StealAllFiles | 0x0813dc10 | Captures delivery address, count, size and category; creates the delivery server. |
 
 The standalone query implements the predicate and numeric result only. Its
 [authoring contract](../content/file-tools.md#all-file-theft-delivery-query)
-separates immutable observations from rule policy. Capturing/persisting the
-objective, generation, live admission/claims, replies, payment application, news
-and investigation publication remain gated. The existing named-file rule stays
+separates immutable observations from rule policy. Body 49 now preserves the
+optional captured objective. Generation, live admission/claims, replies, payment
+application, news and investigation publication remain gated. The existing named-file rule stays
 independent. This is a prerequisite for the tracing plan's completed-theft caller.
 
 ## Native observations
@@ -124,4 +125,42 @@ scoped hosts reject absent facts, holes, invalid indices and module-time calls.
 Wrong signatures/results, duplicate/missing payment, budgets, heap, host-call
 limits, cancellation and late failures preserve caller inputs. Repeated fresh
 queries and tracing-off/on runs agree. These are synthetic rule checks, not
-native runtime, live mail, saved objective or UI parity.
+native runtime, live mail or UI parity.
+
+## Saved objective mapping
+
+Fresh exact-path recovery of Generate_StealAllFiles, IsMissionComplete_StealAllFiles
+and Mission::SetCompletion retains the reference/revision above. The generator
+passes source, ALL marker, delivery address, raw count/total and category as the
+five SetCompletion arguments. That setter writes independent 64-byte slots at
++0x184, +0x1c4, +0x204, +0x244 and +0x284, each NUL-terminated with a 63-byte limit.
+Generation narrows its source/delivery copies to 23 bytes and formats count/total
+into an 8-byte buffer. Those generation limits do not redefine the completion
+setter or the typed storage range. The claim predicate parses signed count/total
+and reads category, current source company and the current delivery DataBank.
+
+[AllFileTheftObjective](../../src/game/session_state.h) owns delivery address,
+signed count/total and raw category. Source remains the mission target; payment
+remains its generic payment. The body-49 codec stores this optional object on the
+mission value shared by Player assignments, offers and NPC queues. Missing older
+history stays unknown. Storage validates structure, byte bounds and canonical
+host references, not category/count gameplay eligibility. It does not capture a
+company-name prefix, file-bank copy, attachment, formatted text or parsed retail
+save blob. Computer/bank availability remains a later observation.
+
+This C++ storage mechanism has no new Lua provider/host or catalog IDs. The
+existing selected delivery query will consume those facts at the later claim
+boundary. Complete-world equality includes every field. Existing automatic/Contact
+admission and default claims remain unsupported; enabling the caller requires
+the complete news/investigation transaction. Storage adds no opening rejection
+or execution path. The existing gates describe missing capability, not native
+rejection policy.
+
+Codec tests retain three mission owners, signed extremes, empty/unknown categories,
+unknown objectives, exact encoding and delivery-query results after restore.
+Independent wire tests reject mixed/malformed/narrowing shapes and the body-48
+boundary. Fresh-process slot checks retain all owners after provider reselection;
+a replacement that errors at module load proves inspection/resaving do not run
+the rule. Read-only bytes/mtimes and time/RNG stay unchanged, invalid newer slots
+do not fall back. These tests
+do not establish generation, mail, news, investigation or native runtime parity.

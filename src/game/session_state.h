@@ -285,6 +285,13 @@ struct FineObjective {
     void validate() const;
     bool operator==(const FineObjective &) const = default;
 };
+struct AllFileTheftObjective {
+    std::string delivery;
+    std::int32_t fileCount = 0, totalSize = 0;
+    std::string category;
+    void validate() const;
+    bool operator==(const AllFileTheftObjective &) const = default;
+};
 struct SessionMission {
     std::uint32_t id = 0, type = 0, difficulty = 0;
     std::int32_t payment = 0;
@@ -303,6 +310,8 @@ struct SessionMission {
     // Captured destination owner, independent of later account/person changes.
     std::optional<std::string> traceReceiver{};
     std::optional<FineObjective> fine{};
+    // Unknown in older ALL theft missions; never infer this from display text.
+    std::optional<AllFileTheftObjective> allFileTheft{};
     bool operator==(const SessionMission &) const = default;
 };
 struct SessionMissionOffer {

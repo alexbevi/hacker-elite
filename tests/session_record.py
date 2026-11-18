@@ -119,6 +119,25 @@ def account_change_body(body):
     return body
 
 
+def all_file_theft_body(body):
+    body = account_change_body(body)
+    body["version"] = 49
+    state = body["state"]
+    for mission in state["missions"]:
+        del mission["account_change"]
+        mission.update(type=1, data="ALL", display_file="ALL", all_file_theft={
+            "delivery": state["account"]["bank"], "file_count": -(2**31), "total_size": 2**31-1,
+            "category": "Unknown category é"})
+        mission["details"]["arguments"]["target_file"] = {"type":"string","value":"ALL"}
+    offered = copy.deepcopy(state["missions"][0])
+    offered["id"] = max(m["id"] for m in state["missions"])+1
+    offered["all_file_theft"].update(file_count=2**31-1, total_size=-(2**31), category="")
+    state["mission_board"] = {"next_mission_id": offered["id"]+1, "offers": [
+        {"mission": offered, "date": state["date"], "public_details": copy.deepcopy(offered["description"]),
+         "minimum_rating": 0, "accept_rating": 0}]}
+    return body
+
+
 def fine_body(body):
     body = account_change_body(body)
     body["version"] = 47
@@ -384,6 +403,32 @@ class SessionRecord(unittest.TestCase):
             invalid = copy.deepcopy(enabled)
             invalid["state"]["world_schedule"]["events"][-1][key] = None
             self.restore(body=invalid, error="invalid-fields")
+
+    def test_all_file_theft_wire_retains_unknown_and_raw_objectives(self):
+        body = all_file_theft_body(self.body)
+        loaded = self.restore(body=body)
+        self.assertEqual(loaded["missions"][0]["all_file_theft"], body["state"]["missions"][0]["all_file_theft"])
+        for key, value in [("delivery", ""), ("delivery", "missing"), ("delivery", "x"*64),
+                           ("category", "é"*32), ("category", None), ("file_count", 1.0),
+                           ("file_count", 2**31), ("total_size", -(2**31)-1), ("total_size", True)]:
+            invalid = copy.deepcopy(body)
+            invalid["state"]["missions"][0]["all_file_theft"][key] = value
+            self.restore(body=invalid, error="invalid-fields")
+        for key in ["delivery", "file_count", "total_size", "category"]:
+            invalid = copy.deepcopy(body)
+            del invalid["state"]["missions"][0]["all_file_theft"][key]
+            self.restore(body=invalid, error="invalid-fields")
+        for version in [48,47,13,1]:
+            invalid = copy.deepcopy(body); invalid["version"] = version
+            self.restore(body=invalid, error="invalid-fields")
+        for kind in [2,3,4,6,7,20]:
+            invalid = copy.deepcopy(body); invalid["state"]["missions"][0]["type"] = kind
+            self.restore(body=invalid, error="invalid-fields")
+        for mission in [*body["state"]["missions"], body["state"]["mission_board"]["offers"][0]["mission"]]:
+            del mission["all_file_theft"]
+        for version in [48,49]:
+            body["version"] = version
+            self.assertNotIn("all_file_theft", self.restore(body=body)["missions"][0])
 
     def test_fine_wire_preserves_captured_facts_and_rejects_mixed_shapes(self):
         body = fine_body(self.body)
@@ -959,7 +1004,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 49, "version"),
+            ("version", 50, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -1053,16 +1098,17 @@ if __name__ == "__main__":
                     str(root / "custom"),
                     str(root / "stateful"),
                     str(path),
-                ],
+                ] + (["--all-file-theft"] if "--all-file-theft" in sys.argv else []),
                 check=True,
                 # Leave room for the expanded matrix on local Debug builds.
                 timeout=120,
             )
+            if "--all-file-theft" in sys.argv: raise SystemExit(0)
             payload = path.read_bytes()
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 48
+            assert log_body["version"] == 49
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -1078,7 +1124,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 48
+            assert body["version"] == 49
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

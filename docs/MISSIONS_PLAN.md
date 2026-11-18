@@ -355,8 +355,9 @@ on their mechanisms and consequences, without rerolling unsupported outcomes.
 The [further-family dependency recovery](evidence/ordinary-missions.md#further-family-prerequisites-after-ms8b3)
 confirms that ALL theft also calls news handling and generates a type-6 tracing
 mission with NPC priority for a player hacker. The selected [ALL theft delivery query](content/file-tools.md#all-file-theft-delivery-query)
-now recovers matching and partial-payment arithmetic. Persist the typed objective
-and compose news/investigation consumers before enabling that branch.
+now recovers matching and partial-payment arithmetic. Body 49 preserves optional
+typed objectives across mission owners without executing rules. Compose the
+complete claims and news/investigation consumers before enabling that branch.
 
 MS5a implements prior-event recurrence, strict due-prefix dispatch, equal-date
 insertion order, the conditional second pass and native next-event clock mutation

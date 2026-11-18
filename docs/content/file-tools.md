@@ -312,8 +312,8 @@ author supported deletion assignments/offers; the default generator still emits
 its supported theft/deletion subset. Automatic/Contact admission now accepts
 authored or restored type-2 ALL jobs. Default ALL generation and destruction-news
 production remain unsupported; known news can support a restored/authored job.
-The separate ALL theft delivery query is available below. Its persisted objective,
-live claims and news consequence remain gated.
+The separate ALL theft delivery query is available below. Its optional objective
+now persists under body 49; live claims and news consequence remain gated.
 
 Record body 14 expands the validated mission type domain to 1/2 with no added
 fields. Assigned and available missions retain raw names, Contact terms, payment
@@ -369,8 +369,9 @@ binary80 division/multiplication, signed truncation and the 100-credit minimum.
 The [native evidence](../evidence/all-file-theft.md) records byte-prefix quirks,
 unchecked parsing, masked-invalid arithmetic and explicit unsupported cases.
 
-The caller owns contact/body matching, typed destination/count/size/category
-capture and persistence, payment application, partial notice before common
+The optional [saved objective](sessions.md#saved-all-file-theft-objectives) retains
+destination/count/total/category. The caller owns contact/body matching, objective
+capture, payment application, partial notice before common
 completion, news then investigation composition, removal and checked publication.
 This query alone does not enable ALL theft admission or mail claims. Those gates
 remain until the complete candidate can publish atomically. Default vectors and

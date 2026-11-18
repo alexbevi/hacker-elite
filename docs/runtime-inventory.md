@@ -6,10 +6,14 @@ The base manifest is 0.244.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v229`, 76 Lua providers, 70 scripts and 152 exports.
 The English catalogue has 1689 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
-logging configuration is absent from content identity and saves. Record body 48
+logging configuration is absent from content identity and saves. Record body 49
 stores canonical company/computer facts, ordered world-event deadlines and
 optional Contact terms/player-conviction/financial data, non-Player incoming
-queues/connections and type-1/2/3/4/6/7/20 missions.
+queues/connections and type-1/2/3/4/6/7/20 missions. Type-1 ALL theft has optional
+typed delivery/count/total/category facts with explicit unknown older history.
+Pure inspection/resaving preserve all three mission owners without running the
+selected query. Live admission/default claims remain gated.
+[ALL theft storage](content/sessions.md#saved-all-file-theft-objectives).
 Type 20 has a typed destination, captured payer, signed amount, due date and
 independent offence. Codec/inspection/resaving preserve those facts without
 rules; opening and admission reject until the complete fine lifecycle exists.

@@ -44,8 +44,9 @@ names alone do not prove the rule.
 2. Finish ALL theft objectives, claims and their news/investigation path. The
    selected [delivery query](content/file-tools.md#all-file-theft-delivery-query)
    now preserves native matching, duplicate/index rules and partial payment without
-   mutation. Persist the captured destination/count/total/category before enabling
-   admission; compose the partial notice, common completion, news and investigation
+   mutation. Body 49 now persists optional destination/count/total/category with
+   unknown older history and inspection/resaving without rules. Before enabling
+   admission, compose the partial notice, common completion, news and investigation
    atomically. ALL deletion claims now use selected type/address news evidence and a separate
    completion factory, with rewards, removal, pending jobs, temporary accounts
    and RNG in one checked world transaction. Automatic/Contact admission accepts

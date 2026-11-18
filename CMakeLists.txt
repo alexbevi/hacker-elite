@@ -1863,9 +1863,14 @@ if(BUILD_TESTING)
             "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" ${creation_arguments})
         set_tests_properties(${check} PROPERTIES TIMEOUT 300)
     endforeach()
+    add_test(NAME all-file-theft-record-contract COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_record.py" "$<TARGET_FILE:hacker-elite-session-probe>"
+        "$<TARGET_FILE:hacker-elite-pack-probe>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        --contract "$<TARGET_FILE:session-record-contract>" --all-file-theft)
+    set_tests_properties(all-file-theft-record-contract PROPERTIES TIMEOUT 180)
     # Both matrices inspect and save complete worlds through fresh processes.
     set_tests_properties(session-record-probe PROPERTIES TIMEOUT 1200)
-    set_tests_properties(session-storage-probe PROPERTIES TIMEOUT 600)
+    set_tests_properties(session-storage-probe PROPERTIES TIMEOUT 1200)
     add_test(NAME computer-name-contract
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/computer_name.py"
             "$<TARGET_FILE:computer-name-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")

@@ -133,6 +133,8 @@ page directly.
 <a id="named-file-deletion-missions"></a>
 [File-deletion mission claims](content/file-tools.md#named-file-deletion-missions)
 
+[Saved ALL file-theft objectives](content/sessions.md#saved-all-file-theft-objectives)
+
 <a id="file-copier-rule"></a>
 [File Copier rule](content/file-tools.md#file-copier-rule)
 
