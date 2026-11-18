@@ -116,6 +116,11 @@ completion record. These records do not imply that an NPC has accepted the job
 or traced a log. Mail-completion records precede breach-event records from the
 same world publication, matching their preparation order.
 
+Caught warning/code preparation emits no tracing success. Its notices,
+credentials and RNG remain private until a complete caught transaction publishes.
+Unsupported fines and failed preparation must not be reported as sent warnings or
+committed code changes.
+
 Passive LogTraceRule lookup/attempts return ordered recovery, paired clearing,
 next-hop, rejection and unattributed-endpoint observations in private candidates.
 They emit no committed record. Live scheduled

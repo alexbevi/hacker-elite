@@ -72,10 +72,11 @@
     "voice-transfer-v1",
     "actor-connections-v1",
     "person-legal-v1",
-    "caught-legal-v1"
+    "caught-legal-v1",
+    "caught-response-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.231.0",
+  "version": "0.232.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1898,6 +1899,25 @@
         "host_calls": 1024
       },
       "state_schema": null
+    },
+    "world.caught-response": {
+      "script": "scripts/caught_response.lua",
+      "exports": {
+        "respond": {
+          "function": "respond",
+          "arguments": [
+            "integer",
+            "boolean"
+          ],
+          "result": "string"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 10000,
+        "host_calls": 64
+      }
     }
   }
 }

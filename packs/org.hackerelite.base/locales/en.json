@@ -2931,6 +2931,15 @@
         "name": "string",
         "occurred": "string"
       }
-    }
+    },
+    "caught.warning.from": {
+      "text": "{company}",
+      "format": "icu-mf1",
+      "arguments": {
+        "company": "string"
+      }
+    },
+    "caught.warning.subject": "You were caught hacking our computer systems",
+    "caught.warning.body": "Our system administrator has informed us that you have been using one of our accounts to gain unauthorised access to our computer systems.\nWe have disconnected your computer from our system and have changed the access codes to this account.  Do not attempt to gain access to our systems again.\nWe will be notifying your employer and the police of this action.  This was a warning - in future, more severe action will be taken."
   }
 }

@@ -346,6 +346,45 @@ account/draw order, all-enabled/offline targets, the highest captured index,
 custom replacement, missing hosts, scope violations and late failure.
 No native executable or physical UI parity was checked.
 
+## Caught warning and code composition
+
+Read-only follow-up on 2026-11-18 reused the pinned Linux identity and revision
+above. CaughtHacking at 0x08122ff0 sets the bit-2 Message recipient to the culprit's
+raw name and its sender to Computer's raw company. It uses the exact warning
+subject/body now held in caught.warning.subject/body, sends the message and then
+calls ChangeSecurityCodes. The warning text says the culprit was disconnected;
+this branch does not itself perform a disconnect. Bit 1's preceding target check
+owns that separate effect. Message::Send at 0x08163620 stamps the current world
+date, resolves the recipient Person and invokes virtual GiveMessage. It does not
+restrict this warning to Player or consume an NPC inbox head.
+
+The bit-4 branch creates a fine only for raw PLAYER and then calls
+ChangeSecurityCodes for every culprit. Combined bits therefore retain warning,
+first rotation, Player fine if applicable, and second rotation, before bit-8/16
+legal requests. No status filter occurs inside CaughtHacking. Its caller owns
+that eligibility decision. PayFine generation uses type 20; owned fine objectives,
+assignment/claims and their legal consequences remain separate implementation,
+covered by [the fine recovery](fines.md).
+
+Selected world.caught-response now owns the warning/code decisions. C++ captures
+one actor/computer, formats recipes, composes shared canonical notice delivery and
+the selected direct code operation in one private world. It applies no second
+native rule after replacement. Staged notices precede the first rotation; a full
+or unknown recipient queue fails before password work. A late reset/provider
+failure discards the earlier notice and all record/RNG effects. Native NPC bit-4
+rotation is supported; default Player bit 4 explicitly rejects the whole candidate
+until fine support exists. No fine success is synthesized. Catalog recipes,
+scoped immutable inputs and candidate rollback are standalone adaptations.
+
+[The authoring contract](../content/security.md#caught-warning-and-code-change-candidates)
+defines this new API independently of the executable. The
+[focused check](../../tests/caught_response.py) compares all action masks and
+Player/Person/Agent/mailbox delivery, exact warning bytes, independent native
+password/RNG oracles, double rotation, retained notices/submission order,
+replacements, failure rollback and saved fresh-process continuation. No private
+candidate emits a committed tracing record or starts a scheduled investigation.
+No native executable, physical input, visual or audio parity was checked.
+
 ## Caught disconnect connection facts
 
 Further read-only recovery at the same binary/revision follows the bit-1 branch

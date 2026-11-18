@@ -200,7 +200,10 @@ Selected world.rating-change now composes signed score transitions and canonical
 notices for all actor kinds. world.caught-immediate composes counters, existing
 criminal-record edits and ordered rating changes in one private candidate. Lua
 owns formulas and notice decisions; C++ validates/scopes operations and delivery.
-Complete caught action bits and live admission remain separate.
+world.caught-response composes scoped warning delivery and selected direct code
+changes in one private world, preserving shared RNG and canonical inbox order.
+Default Player fines reject the whole candidate until their mission contract is
+implemented. Complete caught action bits and live admission remain separate.
 [Contract](docs/content/npc.md#canonical-non-player-ratings).
 
 Population and mailbox owners also retain optional incoming-message queues,

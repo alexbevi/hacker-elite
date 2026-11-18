@@ -60,6 +60,63 @@ bit-8/16 legal scheduling still need composition before NPC/type-7 publication.
 [Native evidence](../evidence/npc-trace-publication.md#immediate-caught-candidates),
 [focused check](../../tests/caught_immediate.py).
 
+## Caught warning and code-change candidates
+
+[prepareCaughtResponse](../../src/game/caught_response.h) composes the warning and
+credential phase after disconnect and before legal requests. Selected
+org.hackerelite.base:world.caught-response requires caught-response-v1,
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Its export is:
+
+```text
+respond(action: integer, player: boolean) -> string
+```
+
+The invocation-only hosts are:
+
+```text
+warning(subject_key, body_key: string) -> nil
+change_codes() -> nil
+```
+
+C++ captures the canonical actor and computer; scripts cannot substitute another
+recipient or target. warning validates catalog recipes and stages canonical notice
+delivery with the computer's raw company as sender. The from recipe is
+org.hackerelite.base:caught.warning.from with captured company. Subject/body keys
+can be qualified replacement catalogs. Player receives the notice in messages;
+Person, Agent and mailbox owners receive it in their known incoming queue.
+Delivery stamps the game date and next local ID, preserves older notices and
+combined order with queued Player submissions, and grants no attachments/codes.
+Unknown/full/exhausted inboxes reject when delivery is requested.
+
+change_codes captures only that computer's Password-bearing record identities,
+systems, native type/address and existing canonical role mapping. It invokes the
+selected security-reset change_codes command and applies its validated record,
+enabled-system and RNG candidate to the same private world. Every invocation is
+fresh; successive calls observe the previous staged systems and RNG. There are no
+log, route, score, counter, fine, legal, UI or raw-password observation hosts.
+Resource ownership and bounds follow the reset contract below. Borrowed sources
+last only through the synchronous query.
+
+The default sends caught.warning.subject/body and then changes codes for bit 2.
+Bit 4 changes codes again for non-Player actors. Thus combined bits rotate twice,
+even with all systems enabled, without consuming the warning or losing its queue
+position. Player bit 4 returns unsupported because type-20 fine objectives,
+assignment and completion are not implemented. This fails the whole candidate,
+including an earlier warning/rotation. It never reports successful fine admission.
+Other bits belong to the surrounding caught phases. Fine implementation follows
+[the recovered generation, confirmation and due contract](../evidence/fines.md).
+
+Only prepared returns a candidate; unsupported, other results, provider/resource
+errors, host/budget failures and cancellation discard it without fallback. Nested
+ScriptFailure categories survive the host bridge. Replacements may omit, repeat
+or reorder the two operations and explicitly suppress the unsupported default
+branch. These hosts cannot create a fine; C++ does not reapply native action-bit
+decisions. This does not add a
+caught-event publisher. No successful tracing record is emitted for private work.
+Existing body 46 stores its resulting mail/records/RNG without a schema change.
+[Native mapping](../evidence/npc-trace-publication.md#caught-warning-and-code-composition),
+[independent/default/custom/saved checks](../../tests/caught_response.py).
+
 ## Person legal candidates
 
 `org.hackerelite.base:world.person-legal` requires person-legal-v1 and behaviors-v1,

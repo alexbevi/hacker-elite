@@ -70,7 +70,11 @@ including copied warnings and native request/insertion order. These private
 candidates leave status/RNG unchanged; complete caught admission remains unfinished.
 Selected security reset now also prepares scoped direct code changes for caught
 warning/fine callers, without a sweep, log scan, route reset or committed trace
-record. Complete warning/fine/caught composition remains unfinished.
+record. Selected warning/code candidates now compose canonical Player, Person,
+Agent and mailbox notices with native rotation order and shared RNG. Unknown/full inboxes,
+late failures and unsupported Player fines discard the whole candidate. Default/custom
+and saved continuation are checked. Complete fine/caught publication and
+live NPC attempts remain unfinished.
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
 
