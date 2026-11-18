@@ -925,6 +925,18 @@ SessionObituary obituaryValue(const Json &value, unsigned version) {
         signed32(value.at("special_missions")), signed32(value.at("lives_ruined")), signed32(value.at("systems_destroyed")),
         signed32(value.at("high_security_hacks")), signed32(value.at("score")), boolean(value.at("demo")), boolean(value.at("warez"))};
 }
+Json robberyJson(const BankRobberyEventData &value) {
+    const auto &request = value.transfer;
+    return {{"source_bank", request.source.bank}, {"source_account", request.source.account},
+        {"destination_bank", request.destination.bank}, {"destination_account", request.destination.account},
+        {"amount", request.amount}, {"attempt_date", value.attemptDate}};
+}
+BankRobberyEventData robberyValue(const Json &value) {
+    fields(value, {"source_bank", "source_account", "destination_bank", "destination_account", "amount", "attempt_date"});
+    return {{{boundedString(value.at("source_bank"), 127), boundedString(value.at("source_account"), 127)},
+             {boundedString(value.at("destination_bank"), 127), boundedString(value.at("destination_account"), 127)},
+             signed32(value.at("amount"))}, unsigned32(value.at("attempt_date"))};
+}
 Json scheduleJson(const WorldSchedule &schedule) {
     auto events = Json::array();
     for (const auto &event : schedule.events) {
@@ -933,6 +945,7 @@ Json scheduleJson(const WorldSchedule &schedule) {
         if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
         if (event.legal) item["legal"] = legalJson(*event.legal,
             event.kind == WorldEventKind::Arrest || event.kind == WorldEventKind::ArrestWarning);
+        if (event.robbery) item["robbery"] = robberyJson(*event.robbery);
         events.push_back(std::move(item));
     }
     Json result{{"next_sequence", schedule.nextSequence}, {"events", std::move(events)}};
@@ -950,28 +963,31 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             const bool arrest = kind == "arrest" || kind == "arrest-warning";
             const bool shooting = kind == "shot-by-feds" || kind == "shot-by-feds-warning";
             const bool legal = arrest || shooting;
+            const bool robbery = kind == "bank-robbery";
             fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == "npc-attempt" ? "agent" : nullptr,
-                version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr);
+                version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr,
+                version >= 51 && robbery ? "robbery" : nullptr);
             std::optional<WorldEventKind> parsed;
             for (const auto candidate : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
                     WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset, WorldEventKind::MissionDueCheck,
                     WorldEventKind::NpcMissionDispatch, WorldEventKind::NpcMissionAttempt,
                     WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
                     WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
-                    WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning})
+                    WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning, WorldEventKind::BankRobbery})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
             require(parsed && (*parsed != WorldEventKind::OfferExpiry || version >= 12) &&
                     (*parsed != WorldEventKind::SecurityReset || version >= 19) &&
                     (*parsed != WorldEventKind::MissionDueCheck || version >= 48) &&
                     ((*parsed != WorldEventKind::NpcMissionDispatch && *parsed != WorldEventKind::NpcMissionAttempt) ||
-                     version >= 28) && (!seizure || version >= 36) && (!legal || version >= 46) &&
+                     version >= 28) && (!seizure || version >= 36) && (!legal || version >= 46) && (!robbery || version >= 51) &&
                     item.at("sequence").is_number_unsigned());
             return WorldEvent{*parsed, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>(),
                 *parsed == WorldEventKind::NpcMissionAttempt ? std::optional(string(item.at("agent"))) : std::nullopt,
                 seizure ? std::optional(seizureValue(item.at("seizure"), version,
                     *parsed == WorldEventKind::GatewaySeizureWarning)) : std::nullopt,
                 legal ? std::optional(legalValue(item.at("legal"), version, arrest,
-                    *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt};
+                    *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt,
+                robbery ? std::optional(robberyValue(item.at("robbery"))) : std::nullopt};
         })};
     if (value.contains("mission_due_enabled")) result.missionDueEnabled = boolean(value.at("mission_due_enabled"));
     result.validate();
@@ -1194,7 +1210,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 50}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 51}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1215,7 +1231,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 50))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 51))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

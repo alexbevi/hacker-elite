@@ -228,6 +228,7 @@ label_test_domain(session
     session-storage-probe
     session-record-contract
     all-file-theft-record-contract
+    bank-robbery-record-contract
     record-bank-contract
     academic-edit-contract
     social-security-edit-contract

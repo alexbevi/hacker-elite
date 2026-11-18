@@ -6,7 +6,7 @@ The base manifest is 0.246.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v231`, 76 Lua providers, 70 scripts and 152 exports.
 The English catalogue has 1697 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
-logging configuration is absent from content identity and saves. Record body 50
+logging configuration is absent from content identity and saves. Record body 51
 stores canonical company/computer facts, ordered world-event deadlines and
 optional Contact terms/player-conviction/financial data, non-Player incoming
 queues/connections and type-1/2/3/4/6/7/20 missions. Type-1 ALL theft has optional
@@ -193,7 +193,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [Company/population preparation](../src/game/company_world.cpp) | world, resource, random, random31, land, occupied, company, computer, system, account, bank. Population initialize adds person, agent, academic, academic_record, registered_record. social_security instead adds company_exists, person_count, person_id, person_name, person_age, social, account_field, social_record, social_registered_record. Queries read captured facts; new-object writes and nested selected record RNG remain candidate-only. |
 | [Fine generation](../src/game/fine_generation.cpp) | computer_count/compare/type/owner/running/open, account_count, company_name, player_name, random, fine. Read-only captures and one typed mission/RNG result. |
 | [Fine assignment](../src/game/fine_assignment.cpp) | pay during assign only, at most once. Selected generation precedes private assignment/ID/RNG and any bounded current-account advance; no live publisher. |
-| [Bank robbery](../src/game/bank_robbery.cpp) | account_state, log_count/exists/type/data_mask/data, contains. Evaluation-only, lazy owned original evidence for side 0/1; exact captured bank/account strings reach Lua unchanged and only byte-identical keys share one capture. |
+| [Bank robbery](../src/game/bank_robbery.cpp) | account_state, log_count/exists/type/data_mask/data, contains. Evaluation-only, lazy owned original evidence for side 0/1; exact captured bank/account strings reach Lua unchanged and only byte-identical keys share one capture. Body 51 retains captured requests/attempt dates in the existing world queue without invoking this query; opening/dispatch remain gated. [Storage](content/financial-world.md#saved-bank-robbery-events). |
 | [Fine payment](../src/game/fine_payment.cpp) | destination_known, log_count/exists/type/data_mask/data, player_handle_known/player_handle, links_known/linked_count, owner_state/owner. Deferred owned original evidence and ordered raw owners; no mutation. |
 | [Caught warning/fine/code response](../src/game/caught_response.cpp) | warning, fine, change_codes. Canonical actor/computer-scoped notices, selected fine assignment and reset composition; no live publisher. |
 | [Caught legal requests](../src/game/caught_legal.cpp) | event, warning, schedule. Invocation-only captured event handles, canonical actor/computer/ID payloads and candidate-only insertion. No status, RNG, resource or UI hosts. |

@@ -168,6 +168,16 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
                 {"sequence", event.sequence}, {"legal", std::move(payload)}});
         }
         if (!events.empty()) result["legal_events"] = std::move(events);
+        auto robberies = Json::array();
+        for (const auto &event : state.worldSchedule->events) if (event.robbery) {
+            const auto &payload = *event.robbery;
+            const auto &request = payload.transfer;
+            robberies.push_back({{"kind", worldEventKindName(event.kind)}, {"date", event.date}, {"sequence", event.sequence},
+                {"robbery", {{"source_bank", request.source.bank}, {"source_account", request.source.account},
+                    {"destination_bank", request.destination.bank}, {"destination_account", request.destination.account},
+                    {"amount", request.amount}, {"attempt_date", payload.attemptDate}}}});
+        }
+        if (!robberies.empty()) result["robbery_events"] = std::move(robberies);
     }
     return result;
 }

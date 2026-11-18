@@ -545,8 +545,11 @@ captured transfer attempt. Lua owns source-first type-6/type-7 substring/amount
 matching; C++ retains the exact submitted bank/account strings, scopes and owns
 immutable account captures, preserves missing versus unavailable history and
 propagates failures. Only byte-identical keys share one capture. It does not publish ratings, money,
-events or endings. Live current-account writes and complete Player transfer/theft
-publication remain separate work.
+events or endings. WorldSchedule now retains captured BankRobberyEventData under
+body 51, sharing raw request validation with the query. Decoding and resaving do
+not activate rules; playable opening and dispatch reject pending robberies until
+outcomes can execute. Live current-account writes and complete Player transfer/theft
+publication remain separate work. [Storage](docs/content/financial-world.md#saved-bank-robbery-events).
 [Contract](docs/content/financial-world.md#selected-bank-robbery-evidence).
 
 ## Scripts and content

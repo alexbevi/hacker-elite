@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/session_text.h"
+#include "game/bank_robbery_request.h"
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -10,7 +11,7 @@
 namespace HackerElite {
 enum class WorldEventKind { MissionGeneration, MissionDueCheck, OfferExpiry, LoanInterest, SecurityReset,
                             NpcMissionDispatch, NpcMissionAttempt, GatewaySeizure, GatewaySeizureWarning,
-                            Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning };
+                            Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, BankRobbery };
 std::string_view worldEventKindName(WorldEventKind kind);
 struct GatewaySeizureEventData {
     std::string name;
@@ -28,6 +29,11 @@ struct PersonLegalEventData {
     std::optional<std::uint32_t> wrappedDate{};
     bool operator==(const PersonLegalEventData &) const = default;
 };
+struct BankRobberyEventData {
+    BankRobberyRequest transfer;
+    std::uint32_t attemptDate;
+    bool operator==(const BankRobberyEventData &) const = default;
+};
 struct WorldEvent {
     WorldEventKind kind;
     std::uint32_t date;
@@ -35,6 +41,7 @@ struct WorldEvent {
     std::optional<std::string> agent{};
     std::optional<GatewaySeizureEventData> seizure{};
     std::optional<PersonLegalEventData> legal{};
+    std::optional<BankRobberyEventData> robbery{};
     bool operator==(const WorldEvent &) const = default;
 };
 // Sequence identifies an insertion, including equal-date successors. The native
@@ -47,6 +54,7 @@ struct WorldSchedule {
     void insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent = {});
     void insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data);
     void insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data);
+    void insertBankRobbery(std::uint32_t date, BankRobberyEventData data);
     std::vector<WorldEvent> detachDue(std::uint32_t now);
     void validate() const;
     bool operator==(const WorldSchedule &) const = default;

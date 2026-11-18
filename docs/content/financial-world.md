@@ -487,7 +487,7 @@ limits reject without changing the request or evidence.
 
 This is a read-only query, separate from bank.transfer. It schedules no event,
 changes no rating or money, and publishes no ending. Native two-minute admission,
-saved robbery events, clear-result ratings, caught terminal publication and
+event dispatch, clear-result ratings, caught terminal publication and
 live current-account transfer writes remain unfinished. Raw history storage is
 implemented [above](#current-account-log-storage). General Player-account transfers
 retain their existing gates. No save schema or persistent Lua VM is introduced.
@@ -495,6 +495,41 @@ Exact keys use the existing string export and hosts; this C++ request change
 does not change the Lua runtime contract or base provider.
 [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-evidence),
 [default oracle and replacement checks](../../tests/bank_robbery.py).
+
+### Saved bank robbery events
+
+Body 51 adds bank-robbery to the existing WorldSchedule. Its event object has
+exactly kind/date/sequence/robbery. The robbery payload has exactly source_bank,
+source_account, destination_bank, destination_account, amount and attempt_date.
+The four strings retain the [query's raw-key bounds](#selected-bank-robbery-evidence).
+amount is signed-int32, including zero and negative attempts. attempt_date is a
+nonzero uint32 independent of the event's existing nonzero uint32 run date.
+No ordering or two-minute relation is imposed on captured dates. Historical
+missing banks, empty keys and failed settlement attempts remain representable.
+
+WorldSchedule owns BankRobberyEventData, which embeds the same validated
+BankRobberyRequest used by the selected query. It grants no account authority.
+The payload is required only for bank-robbery and rejects on every other kind;
+agent, seizure and legal payloads reject on robbery events. These events share
+the existing 256-event bound, sequence cursor and equal-date insertion order.
+Multiple attempts retain separate entries even when their payloads are equal.
+Payloads, physical queue order and both dates participate in complete-world
+comparison and normal two-slot saves.
+
+Bodies 1..50 reject the new kind and payload. Conversion preserves old queues
+without inventing attempts. Captured keys are not resolved to live accounts.
+Decoding, private inspection and resaving run no Lua, initialization, clock or RNG
+step. Inspection emits owned robbery_events with the complete captured payload. Current rule selection can
+change while those saved facts remain intact. Invalid newest slots retain the
+normal strict failure behavior.
+
+Playable opening rejects any pending robbery before preparing live rules, and
+the dispatcher explicitly rejects robbery execution. This storage does not
+schedule attempts or enable transfers, ratings or endings. Native admission
+timing and result publication remain separate work. No provider, catalog,
+feature or Lua runtime contract changes. [Native storage](../evidence/financial-missions.md#saved-bank-robbery-events),
+[codec/authority checks](../../tests/session_record.cpp),
+[wire, slot, reselection and opening checks](../../tests/session_storage.py).
 
 ### Player bank transfer authority
 

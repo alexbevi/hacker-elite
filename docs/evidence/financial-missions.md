@@ -753,7 +753,7 @@ statement rows does not remove this evidence.
 
 The selected evidence query below now implements the event's receipt decision.
 General Player transfers remain gated on live current-account writes, original-log
-editing, persisted event details, selected score/consequence publication and
+editing, event admission/dispatch, selected score/consequence publication and
 terminal-session presentation. Dialog parsing is implemented separately.
 The generated NPC trace job excludes both player references and uses the source
 Person; its settlement does not require enabling this player-theft path.
@@ -803,9 +803,39 @@ vectors preserve empty/nondecimal/padded/signed/UTF-8 keys, case-sensitive alias
 keys and separately captures decimal equivalents through the unchanged string export.
 Custom outcomes, fresh VMs, module/side/slot/field scope, invalid outcomes,
 late failures, typed resource limits and cancellation exercise the public API.
-These checks do not execute native gameplay. Robbery scheduling/storage, clear
+These checks do not execute native gameplay. Robbery admission/dispatch, clear
 ratings, caught ending publication and live current-account transfer writes remain
 unfinished; this query grants no live transfer authority.
+
+### Saved bank robbery events
+
+Read-only reinspection on 2026-11-18 uses the pinned project/program, imported
+hash and revision above. BankRobberyEvent::Save at 0x081684d0 writes the common
+UplinkEvent header, four dynamic strings bounded by 128-byte buffers, the
+four-byte signed amount and a separate attempt Date. Load at 0x081685a0 reads
+the same fields, rejecting failed reads; its older retail branch reads fixed
+128-byte string buffers. GetID at 0x081683b0 returns EVT_BANK. UplinkEvent::Save
+at 0x0816eeb0 persists the event's own run Date. SetDetails at 0x08168890 copies
+the attempt date independently; it is not reconstructed from the deadline.
+
+Standalone body 51 maps these facts to BankRobberyEventData inside the existing
+WorldSchedule, sharing BankRobberyRequest validation with the read-only query.
+The existing sequence cursor, ordering, 256-event bound and two-slot owner remain
+unchanged. The standalone uint32 dates and UTF-8/no-NUL boundary follow existing
+session storage; this is not a retail save importer. Missing historical accounts,
+raw empty/nondecimal keys, signed amounts and independent dates remain captured
+facts. C++ validates structure and complete-world ownership, with no Lua API or
+new game rule. [The canonical contract](../content/financial-world.md#saved-bank-robbery-events)
+owns exact shapes and bounds.
+
+[Codec checks](../../tests/session_record.cpp) cover separate dates, amount
+extremes, ordered repeated attempts, original-world comparison and failed insertion.
+[Wire/slot checks](../../tests/session_storage.py) cover strict fields/types,
+127/128-byte keys, absent/extra payloads, legacy/future bodies, queue bounds,
+read-only inspection, changed-rule resaving, corrupt newest-slot rejection and
+opening gates without Lua or file mutation. Live opening and dispatch reject
+pending robberies. Scheduling policy, event outcomes, ratings and terminal
+publication remain unfinished; no native gameplay was run.
 
 ### Implementation boundary
 

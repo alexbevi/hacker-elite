@@ -2,21 +2,12 @@
 #pragma once
 #include "content/content_set.h"
 #include "game/access_log.h"
+#include "game/bank_robbery_request.h"
 #include <functional>
 
 namespace HackerElite {
 inline constexpr std::string_view bankRobberyTarget = "org.hackerelite.base:bank.robbery";
 enum class BankRobberyOutcome { Caught, Clear, Unsupported };
-// Captured submission text, including keys that cannot name a canonical account.
-struct BankRobberyAccountKey {
-    std::string bank, account;
-    bool operator==(const BankRobberyAccountKey &) const = default;
-};
-struct BankRobberyRequest {
-    BankRobberyAccountKey source, destination;
-    std::int32_t amount = 0;
-    bool operator==(const BankRobberyRequest &) const = default;
-};
 struct BankRobberyEvidence {
     enum class State { Unavailable, Missing, Known };
     State state = State::Unavailable;

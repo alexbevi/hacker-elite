@@ -406,6 +406,8 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
         const auto oldCount = schedule.events.size();
         const auto due = schedule.detachDue(after.date);
         for (const auto &event : due) {
+            if (event.kind == WorldEventKind::BankRobbery)
+                throw std::runtime_error("Bank robbery event execution is unavailable");
             if (event.kind == WorldEventKind::NpcMissionDispatch || event.kind == WorldEventKind::NpcMissionAttempt)
                 throw std::runtime_error("NPC event execution is unavailable");
             try {

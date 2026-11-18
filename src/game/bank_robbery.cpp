@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/bank_robbery.h"
-#include "i18n/utf8.h"
 #include <array>
 #include <exception>
 #include <map>
@@ -18,9 +17,7 @@ BankRobberyOutcome evaluateBankRobbery(const ContentSet &content, const BankRobb
             throw ScriptError(ScriptFailure::Cancelled, "Bank robbery query cancelled");
     };
     stopped();
-    for (const auto *key : {&request.source, &request.destination})
-        for (const auto *value : {&key->bank, &key->account})
-            require(value->size() <= 127 && value->find('\0') == value->npos && validUtf8(*value));
+    request.validate();
     const auto selected = content.behavior(bankRobberyTarget);
     const auto &exports = selected.declaration.exports;
     require(selected.requirements.contains("bank-robbery-v1") && !selected.declaration.stateSchema &&
