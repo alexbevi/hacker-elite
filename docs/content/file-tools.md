@@ -364,7 +364,8 @@ page or downloaded source. Audio requests use verifyme plus the current voice in
 A playback completion alone grants no identity or bank access. The
 [voice child](authentication.md#voice-child-and-playback-publication) now prepares
 its own status and partial return through the optional current-child callback;
-Desktop's bank wiring and the complete three-child parent remain unfinished.
+Desktop wires that callback to the current bank child and publishes each return
+through the three-child administration flow.
 
 Version >=2 targets use the shared scoped gateway/remote file-target operation,
 including selected remote file permissions and bank/selection checks. Awaiting
@@ -405,7 +406,8 @@ preflight, remote-source retirement, file metadata/placement/stale guards,
 UTF-8 title adaptation, logging state/RNG equality, Desktop launch/Close/CPU raising and
 fresh-process stored-file playback. Synthetic captures check rendering; they do
 not prove native raster, physical-input or audible parity. The live voice child
-and bank administration parent remain unfinished.
+and bank administration parent are covered by the separate
+[bank journey](../../tests/bank_administration.py).
 
 ## File Copier rule
 

@@ -138,8 +138,9 @@ pointer, title, identity, clock or RNG. VoiceAnalyserTask now owns transient
 sample/work/source facts and validated binding/storage. VoiceAnalyserWindow owns
 controls, native caption reveal, UI audio and waveform presentation. Desktop
 supplies a typed current-phone observation; retired pages and connection epochs
-cannot keep an old call live. Playback currently emits start/finish presentation
-actions without publishing a voice child or bank authority.
+cannot keep an old call live. Playback emits start/finish presentation actions. Desktop now resolves the current
+bank child and preflights its status; Access and the completed parent separately
+publish partial identity and bank-administration scope.
 
 Accurate-time deadlines use truncated monotonic millisecond doubles, avoiding
 the native signed-int clock range. Regressing/nonfinite clocks reject. Waveform
@@ -158,4 +159,5 @@ truncation, selected default/custom work, remote-source retirement, Desktop
 launch/Close/CPU raising, logging state/RNG equality and fresh-process file playback.
 The base is 0.224.0/runtime v211; no VM or save schema changes. New English
 voice-analyser.ui captions belong to C++; stored files use existing body-45
-banks. Live voice-child and bank-parent authorization remain unfinished.
+banks. The [bank flow](../content/authentication.md#bank-administration-and-computer-logs)
+now wires current-child playback and checked parent authorization through Desktop.

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/password_screen_page.h"
+#include "game/high_security.h"
 #include "ui/image_texture.h"
 #include "ui/login_input.h"
 #include "ui/public_server_controls.h"
@@ -20,6 +21,13 @@ std::optional<std::string_view> firstQuoted(std::string_view value) {
 }
 }
 struct PasswordScreenPage::State final : PasswordTargetPresentation {
+    struct Source final : HighSecurityPresentation {
+        std::weak_ptr<State> owner;
+        explicit Source(std::weak_ptr<State> value):owner(std::move(value)){}
+        bool active() const noexcept override {const auto s=owner.lock();return s && s->active();}
+        bool belongsTo(const GameSession &g) const noexcept override {const auto s=owner.lock();return s && &s->session==&g;}
+        std::optional<SecurityChallengeKind> challenge() const noexcept override {return SecurityChallengeKind::Password;}
+    };
     SDL_Renderer &renderer;
     const CatalogLoginData &shared;
     ButtonManager &buttons;
@@ -30,6 +38,10 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     std::vector<std::string> route;
     std::optional<SessionInitializedWorld> roles;
     SessionPasswordChallenge challenge;
+    std::optional<std::vector<SessionSecurityChallenge>> requirements;
+    std::shared_ptr<HighSecurityPresentation> source;
+    std::string company;
+    bool bank = false;
     std::uint64_t revision, access = 0;
     std::uint32_t now;
     bool started = false, failed = false, reference, poll = false;
@@ -45,10 +57,13 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
           painter(r,s.assets->fonts,s.assets->theme), route(snapshot.route), roles(snapshot.initializedWorld),
           revision(game.revision()), now(time), reference(!s.localized && s.locale == "en") {
         const auto *computer = route.empty() ? nullptr : snapshot.findComputer(route.back());
-        if (!snapshot.connected || route.size() < 2 || !roles || !computer || !computer->passwordChallenge ||
-            roles->role(computer->address) != InitializedComputerRole::InterNic || computer->highSecurity)
-            throw std::logic_error("Password screen requires a known standalone InterNIC challenge");
+        bank=computer && hasBankAdministration(snapshot,computer->address);
+        if (!snapshot.connected || route.size() < 2 || !computer || !computer->passwordChallenge ||
+            (bank?std::ranges::none_of(*computer->highSecurity,[](const auto &v){return v.kind==SecurityChallengeKind::Password;}):
+                !roles || roles->role(computer->address)!=InitializedComputerRole::InterNic || computer->highSecurity))
+            throw std::logic_error("Password screen requires its known standalone or bank challenge");
         challenge = *computer->passwordChallenge;
+        requirements=computer->highSecurity;company=computer->company;
         if (const auto code = std::ranges::find(snapshot.codes, route.back(), &SessionCode::address); code != snapshot.codes.end())
             known = code->value;
     }
@@ -61,7 +76,8 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
             session.revision() != revision || session.remoteAccessEpoch() != access || state->initializedWorld != roles)
             return false;
         const auto *computer = state->findComputer(route.back());
-        return computer && computer->passwordChallenge == challenge && !computer->highSecurity;
+        return computer && computer->passwordChallenge == challenge && computer->highSecurity==requirements &&
+            (!bank || hasBankAdministration(*state,computer->address));
     }
     bool active() const noexcept override { return started && !failed && input && registered() && valid(); }
     CatalogSelection lookup(std::string_view key) const {
@@ -96,7 +112,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         if (!active() || controls.messages().visible() || !session.state()->speed || !session.tasks()) return;
         const auto selected=session.tasks()->selected();
         if (!session.passwordBreaker(selected)) return;
-        if (!target) target.emplace(session.openPasswordScreenTarget(self.lock()));
+        if (!target) target.emplace(session.openPasswordScreenTarget(self.lock(),source));
         session.targetPasswordBreaker(selected,*target);
     }
     void pointerFeedback(const std::shared_ptr<Button> &button) {
@@ -106,7 +122,8 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     void present() {
         const auto heading=lookup("panel.heading");
         reference=reference && heading.provider=="org.hackerelite.base" && heading.message.locale=="en";
-        label("passwordscreen_maintitle",shared.content->catalogs().lookup(shared.locale,"org.hackerelite.base:public-service.internic.title"),
+        label("passwordscreen_maintitle",bank?shared.content->catalogs().format(shared.locale,"org.hackerelite.base:public-service.bank.title",{{"company",company}}):
+              shared.content->catalogs().lookup(shared.locale,"org.hackerelite.base:public-service.internic.title"),
               RemoteTextStyle::Title,{150,120,350,25});
         label("passwordscreen_subtitle",lookup("subtitle"),RemoteTextStyle::Subtitle,{150,140,350,20});
         controls.add("passwordscreen_message",{168,185,220,110});
@@ -131,12 +148,15 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
 };
 PasswordScreenPage::PasswordScreenPage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
     GameSession &game,const SessionState &snapshot,std::uint32_t now):_state(std::make_shared<State>(r,s,b,m,game,snapshot,now)) {
-    _state->self=_state;ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
+    _state->self=_state;
+    if(_state->bank)_state->source=std::make_shared<State::Source>(_state);
+    ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
     _state->present();replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 PasswordScreenPage::~PasswordScreenPage(){_state->started=false;}
 void PasswordScreenPage::start() noexcept {_state->access=_state->session.remoteAccessEpoch();_state->started=true;}
 bool PasswordScreenPage::current() const noexcept {return _state->active();}
+std::shared_ptr<HighSecurityPresentation> PasswordScreenPage::presentation() const {return _state->source;}
 bool PasswordScreenPage::event(const SDL_Event &event,std::uint32_t now) {
     auto &s=*_state;s.now=now;return s.active() && s.session.state()->speed && s.input->event(event);
 }

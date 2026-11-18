@@ -7,7 +7,7 @@
 namespace HackerElite {
 enum class PublicServiceKind { InterNic, Bank };
 std::optional<PublicServiceKind> publicServiceKind(const SessionState &state, std::string_view address);
-enum class PublicServiceRequest { Menu, About, Manage, Password, Logs, Unavailable };
+enum class PublicServiceRequest { Menu, About, Manage, Password, Logs, Unavailable, Administration };
 class PublicServicePage {
 public:
     enum class Entry { Initial, Menu, Administration };
@@ -24,6 +24,7 @@ public:
     PublicServiceKind kind() const;
     bool isWelcome() const;
     bool isAdministration() const;
+    std::shared_ptr<HighSecurityPresentation> presentation() const;
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
     void draw();

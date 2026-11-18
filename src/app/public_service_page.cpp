@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/public_service_page.h"
+#include "game/high_security.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
 #include "ui/image_texture.h"
@@ -38,6 +39,11 @@ std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std
     return {};
 }
 struct PublicServicePage::State {
+    struct Source final : HighSecurityPresentation {
+        std::weak_ptr<State> owner;
+        explicit Source(std::weak_ptr<State> state):owner(std::move(state)){}
+        bool active() const noexcept override {const auto s=owner.lock();return s && s->live();}
+    };
     const CatalogLoginData &shared;
     GameSession &session;
     SDL_Renderer &renderer;
@@ -52,7 +58,8 @@ struct PublicServicePage::State {
     std::uint32_t now,startedAt;
     PublicServiceKind kind=PublicServiceKind::InterNic;
     bool started = false, failed = false, welcome = false, reference, customer = false;
-    bool administration = false, passwordAvailable = false;
+    bool administration = false, passwordAvailable = false, bankAdministration = false;
+    std::shared_ptr<HighSecurityPresentation> source;
     std::optional<AdministrationAccess> administrationAccess;
     std::string company;
     std::vector<RemoteText> text;
@@ -74,12 +81,14 @@ struct PublicServicePage::State {
             throw std::logic_error("Public service page requires its prepared destination");
         kind=*target;welcome=kind==PublicServiceKind::InterNic && entry==Entry::Initial;
         administration=entry==Entry::Administration;administrationAccess=std::move(a);
-        if(administration && (kind!=PublicServiceKind::InterNic || !administrationAccess))
-            throw std::logic_error("InterNIC administration requires prepared access");
+        if(administration && !administrationAccess)
+            throw std::logic_error("Public administration requires prepared access");
         const auto *computer=snapshot.findComputer(route.back());
         passwordAvailable=kind==PublicServiceKind::InterNic && roles && computer && computer->passwordChallenge &&
             !computer->highSecurity && roles->role(computer->address)==InitializedComputerRole::InterNic;
         if (kind == PublicServiceKind::Bank) {
+            bankAdministration=hasBankAdministration(snapshot,route.back());
+            if(administration && !bankAdministration)throw std::logic_error("Bank administration requires its captured parent");
             customer = snapshot.findFinancialBank(route.back()) != nullptr;
             const auto *computer=snapshot.findComputer(route.back());
             company=computer?computer->company:formatSessionText(*s.content,s.locale,snapshot.findHost(route.back())->owner);
@@ -147,21 +156,24 @@ struct PublicServicePage::State {
             dimmed.setAlpha(.5f);images[3]=std::make_unique<ImageTexture>(renderer,dimmed);
         }
         controls.add("menuscreeninterface",{0,0,0,0});
-        const unsigned count=kind==PublicServiceKind::InterNic?2:4;
+        const unsigned count=administration?(kind==PublicServiceKind::Bank?3:2):kind==PublicServiceKind::InterNic?2:4;
         for (unsigned i=0;i<count;++i) {
-            const auto next=administration?std::array{5,1}[i]:kind==PublicServiceKind::InterNic?std::array{2,3}[i]:std::array{1,4,2,6}[i];
-            const auto key=administration?std::string("admin.")+std::array{"logs","exit"}[i]:std::string("menu.")+(kind==PublicServiceKind::InterNic?std::array{"browse","admin"}[i]:
+            const bool bankAdmin=administration && kind==PublicServiceKind::Bank;
+            const auto next=administration?(bankAdmin?std::array{17,18,0}[i]:std::array{5,1}[i]):kind==PublicServiceKind::InterNic?std::array{2,3}[i]:std::array{1,4,2,6}[i];
+            const auto key=administration?std::string("admin.")+(bankAdmin?std::array{"accounts","logs","exit"}[i]:std::array{"logs","exit"}[i]):std::string("menu.")+(kind==PublicServiceKind::InterNic?std::array{"browse","admin"}[i]:
                 std::array{"about","create","manage","admin"}[i]);
-            const bool permitted=!administration || i!=0 || administrationAccess->logsPermitted;
+            const bool logs=administration && i==(bankAdmin?1U:0U);
+            const bool permitted=!logs || administrationAccess->logsPermitted;
             const auto suffix=std::to_string(i)+" "+std::to_string(next)+" "+route.back();
             auto icon=controls.add("menuscreenimage "+suffix,{-350,120+30*int(i),16,16});
             auto row=label("menuscreentext "+suffix,prepare(key+".label",permitted?RemoteTextStyle::MenuOption:RemoteTextStyle::DimmedMenuOption,{-300,115+30*int(i),300,32}));
             const auto tooltip=lookup(key+".tooltip").message.text;buttons.validateTooltip(tooltip);icon->tooltip=row->tooltip=tooltip;
-            const auto intent = administration ? (i==0?PublicServiceRequest::Logs:PublicServiceRequest::Menu)
+            const auto intent = administration ? (logs?PublicServiceRequest::Logs:bankAdmin && i==0?PublicServiceRequest::Unavailable:PublicServiceRequest::Menu)
                                   : kind == PublicServiceKind::Bank && i == 0 ? PublicServiceRequest::About
                                   : passwordAvailable && i==1 ? PublicServiceRequest::Password
                                   : kind == PublicServiceKind::Bank && i == 2 && customer
                                     ? PublicServiceRequest::Manage
+                                  : kind == PublicServiceKind::Bank && i==3 && bankAdministration?PublicServiceRequest::Administration
                                     : PublicServiceRequest::Unavailable;
             if(permitted){action(icon, intent);action(row, intent);}
             icons.push_back(std::move(icon));rows.push_back(std::move(row));
@@ -172,6 +184,7 @@ PublicServicePage::PublicServicePage(SDL_Renderer &r,const CatalogLoginData &s,B
     GameSession &game,const SessionState &snapshot,std::uint32_t now,Entry entry,std::optional<AdministrationAccess> access)
     : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry,std::move(access))) {
     _state->self=_state;
+    _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
     _state->present();replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
@@ -183,6 +196,7 @@ void PublicServicePage::start() noexcept {
 PublicServiceKind PublicServicePage::kind() const { return _state->kind; }
 bool PublicServicePage::isWelcome() const { return _state->welcome; }
 bool PublicServicePage::isAdministration() const { return _state->administration; }
+std::shared_ptr<HighSecurityPresentation> PublicServicePage::presentation() const {return _state->source;}
 bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     auto &s=*_state;s.now=now;
     if (s.live() && s.welcome && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
@@ -238,7 +252,7 @@ void PublicServicePage::draw() {
     } else for(unsigned i=0;i<s.rows.size();++i) {
         const auto &icon=s.icons[i];
         if(icon->bounds.x>=0) {check(SDL_SetRenderClipRect(&s.renderer,&icon->bounds));
-            const auto image=s.administration && i==0 && !s.administrationAccess->logsPermitted?3U:static_cast<unsigned>(s.buttons.state(icon));
+            const auto image=s.administration && i==(s.kind==PublicServiceKind::Bank?1U:0U) && !s.administrationAccess->logsPermitted?3U:static_cast<unsigned>(s.buttons.state(icon));
             s.images[image]->draw(icon->bounds.x,icon->bounds.y,ImageDrawMode::Opaque);}
         if(s.rows[i]->bounds.x>=0)s.painter.draw(positioned(s.text[2+i],s.rows[i]->bounds));
     }

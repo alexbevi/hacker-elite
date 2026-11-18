@@ -71,9 +71,8 @@ and phases with separate presentation RNG and monotonic truncated millisecond
 observations. The zero-duration instruction is prepared in full; sentence reveal
 uses complete UTF-8 graphemes for custom text. Bounded SDL geometry adapts the
 native GL drawing. These choices do not establish native raster or audible parity.
-The six remote.voice catalog IDs own all new display text. The title uses the
-current canonical computer name until Desktop supplies the bank's configured
-navigation boundary.
+The six remote.voice catalog IDs own all new display text. Bank titles use the canonical company with the shared bank title catalog.
+Other configured child fixtures use the canonical computer name.
 
 The analyser window's typed callback resolves the current child independently
 for Start and Finish. A newly entered child can receive Finish without observing
@@ -93,8 +92,9 @@ Synthetic checks run the real analyser and child together with default/custom
 identity and catalogs, audio/text preflight failures, replacement between Play
 and Finish, replay/epoch/world guards, retryable return preparation and partial
 authority. Default/custom child captures use synthetic fonts and images. Desktop
-bank entry and the complete three-child journey remain unfinished; this slice
-does not expose a password-only Administration shortcut.
+bank entry and the three-child journey now use the
+[checked bank flow](../content/authentication.md#bank-administration-and-computer-logs);
+there is no password-only Administration shortcut.
 
 ## Playback and acquisition dependencies
 
@@ -274,8 +274,7 @@ visibility, while old C++ callback owners retire.
 the API and scope. Synthetic macOS checks cover formatting/bounds, independent
 buttons, unknown directors, link/reveal/RNG publication, failure rollback, stale
 worlds and connection epochs, fresh-process storage and saved-link calling.
-Native visual/audio or physical-input parity is not established. The analyser and checked voice-child mechanism are implemented; Desktop bank
-entry remains unfinished. IP Lookup is an independent
+Native visual/audio or physical-input parity is not established. The analyser, voice child and Desktop bank entry use the checked three-child flow. IP Lookup is an independent
 unimplemented tool rather than a prerequisite for this path.
 
 ## Standalone mapping
@@ -302,4 +301,4 @@ names, known-empty/unresolved metadata, sibling ownership, saved continuation,
 changed metadata, fresh custom selection, cancellation, malformed/duplicate/
 errored outcomes and unchanged complete session bytes. It does not prove live
 playback, physical input, audible output, parent authorization or native full-world
-parity. Bank entry and the tracing goal remain unfinished.
+parity. The separate bank journey covers live entry; the tracing goal remains unfinished.

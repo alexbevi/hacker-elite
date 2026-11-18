@@ -41,7 +41,7 @@ def fixtures(root, base):
         target = root / ("connection-retired-" + variant)
         manifest = gameplay_pack(target)
         manifest["id"] = "org.example.connection"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.226.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.227.0"}
         if feature:
             manifest["requires"].append(feature)
         manifest["behaviors"] = {"old.sequence": {"script": "scripts/flow.lua", "state_schema": None,

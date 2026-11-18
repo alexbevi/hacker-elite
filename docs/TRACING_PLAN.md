@@ -26,57 +26,21 @@ names alone do not prove the rule.
 
 ## Remaining slices
 
-1. Complete the bank's three-child administration gate leading to computer Logs.
-   [Password recovery](evidence/password-administration.md)
-   establishes separate secrets and automatic acceptance. Body 30 stores optional
-   challenge facts; selected opening now prepares only missing secrets and preserves
-   known values. InterNIC authority and its accepted-password log now publish together
-   through the checked session kernel. The shared task now supports raw password
-   targeting with direct difficulty and CODE-only completion. InterNIC now has its
-   native password-only UI, automatic acceptance and administration/Logs return
-   routes with selected permissions and checked view publication.
-   Body 33 now preserves the owning company's raw administrator name independently
-   of login records. Selected opening now fills missing names, preserving the native
-   boss/administrator selection order and any ordinary-person factory fallback.
-   Selected status/replacement candidates and restored-opening invalid-admin repair
-   now share that mechanism. The separate selected voice query now prepares native
-   exact-name child identity candidates without live access. The analyser handles
-   acquisition/playback; bank navigation and live status consequence callers remain.
-   Saved phone links now use the C++ native-timed call controller and selected
-   status-based availability through normal connection/log publication. Native
-   bank About/Company data exposes the administrator-phone Add control directly;
-   IP Lookup is not a prerequisite. Body 44 now retains the first managing-director
-   selection without an extra draw; historical unknown directors remain unknown.
-   Bank About now exposes the contact page with explicit unknown handling and both
-   checked phone Add controls. Selected Voice Analyser download work now preserves
-   native extended arithmetic and positive-unit completion separately from UX.
-   The live C++ analyser now records, analyses, plays and stores samples through
-   checked version-2 file targets. Add the current-screen voice child and checked
-   three-child bank return next. The C++ voice child and typed analyser callback
-   now prepare selected display/partial identity and checked voice-only capture,
-   including replay/epoch rejection and destination-preflight retry. Wire these
-   into Desktop together with raw password and bank parent navigation before
-   exposing Administration. [Analyser recovery](evidence/voice-analyser.md).
-   [Discovery mapping](evidence/voice-identification.md#administrator-phone-discovery).
-   Body 35 stores optional consumed naming pools and selected initial population
-   now captures them. Per-person financial records now reuse captured banks through
-   a selected rule; the selected person/agent factory now stages complete creation
-   and records. Administrator preparation uses its exact returned ID/candidate
-   without rerunning selection; investigator fallback integration remains.
-   Bank entry also requires voice identification and cypher parent review, without
-   a password-only shortcut. Protected account UserID now carries its live C++
-   password-child proof; bank customer UserID stays independent of captured parent
-   requirements. [The parent scope](evidence/password-administration.md#bank-parent-scope-and-state)
-   records the native order, implemented account boundary, saved voice kind and
-   selected missing bank setup/review. Raw password returns and Desktop's live
-   three-child bank controller remain unfinished. Uplink's
-   cypher-gated administration, company administration and direct
-   test/academic/social/criminal Logs menus preserve physical rows and
-   authenticated return. The live Log Deleter uses selected Proxy permission,
-   Monitor admission and checked bank/work/RNG publication on computer and raw
-   NPC-account banks. Current-account catalog recipes remain immutable; admitting
-   editing requires recovering their evidence ownership first. Recover the
-   administration entry, permissions and cancellation before exposing these routes.
+1. Bank Administration and computer Logs now use the complete selected parent.
+   Public entry routes password, voice and cypher by kind, including custom order.
+   Raw password proof/log publication, current-child voice playback and cypher
+   cell proof return through one checked parent capture. Final preflight publishes
+   reset rows, known score and bank-administration scope together. Customer account
+   identity cannot authorize host Logs. The native menu and Logs return expose the
+   selected Log Deleter, including version-4 bank-log deletion.
+   [Bank contract](content/authentication.md#bank-administration-and-computer-logs),
+   [native parent mapping](evidence/password-administration.md#live-bank-administration),
+   [voice mapping](evidence/voice-identification.md),
+   [default/custom/saved journey](../tests/bank_administration.py).
+   View All Accounts remains outside this log-access flow. Current-account statement
+   recipes remain immutable. Before admitting their editing, recover canonical
+   evidence ownership and publication rather than changing a catalog-derived view.
+   Raw NPC-account and computer log banks already use checked selected edits.
 2. Add the separate completed-ALL-file-mission investigation path and hacked-computer
    news. The existing security-reset sweep now stages paired 1/2/3 suspicion,
    the player-mission exemption and selected ComputerHacked admission, including

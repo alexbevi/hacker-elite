@@ -89,7 +89,8 @@ facts through a distinct selected entry, without an account multiplier or
 authentication grant. PasswordScreenPage now owns InterNIC's single-field input,
 remembered-code reveal and scoped raw targeting. Desktop preflights administration
 before publishing the password grant/log; PublicServicePage and LogScreenPage own
-administration/Logs return navigation. Bank parent integration remains separate. [The contract](docs/content/records.md#password-only-challenge-storage)
+administration/Logs return navigation. Bank raw password returns use the same
+mechanism with a live password-child proof and checked parent capture. [The contract](docs/content/records.md#password-only-challenge-storage)
 keeps persistence separate from missing preparation and live authorization.
 
 Voice Analyser download arithmetic has a separate selected candidate rule.
@@ -105,8 +106,8 @@ Playback can preflight the current VoiceAnalysisPage through a typed callback.
 The child owns selected identity candidates with per-playback weak proofs; replay
 retires pending returns without replacing controls. Access preparation retains
 the candidate for retry without rerunning Lua, and checked parent capture supplies
-only partial voice identity. Desktop bank wiring and the other child routes remain
-unfinished. [The child contract](docs/content/authentication.md#voice-child-and-playback-publication)
+only partial voice identity. Desktop wires that callback to the bank voice page
+and combines each child return with destination preflight. [The child contract](docs/content/authentication.md#voice-child-and-playback-publication)
 keeps displayed success separate from authority.
 
 Companies separately own optional raw administrator and managing-director names.
@@ -123,16 +124,16 @@ policy now handles reverse-order administrator replacement after an explicit raw
 status request and repairs resolved nonzero administrators during restored opening.
 C++ stages the requested canonical status; Lua owns its administrator consequences.
 Status, administrator names, factory effects and RNG remain one candidate.
-Status replacement and restored repair preserve director names. Bank voice/parent
-review and live legal-event callers remain separate.
+Status replacement and restored repair preserve director names. Live legal-event
+callers remain separate from bank voice/parent review.
 [Contract](docs/content/records.md#selected-company-administrators).
 
 The separate selected voice-identification query observes the owning company's
 captured administrator and returns an owned child identity or denial. It leaves
 the existing six-entry authentication API intact. Lua owns name matching and the
 identity outcome; C++ validates canonical facts and supplies no live grant, RNG
-or UI operations. Playback/page lifetime and checked bank-parent publication
-remain separate work.
+or UI operations. The C++ voice page binds playback lifetime to a retained
+partial result and checked bank-parent publication.
 [Contract](docs/content/authentication.md#voice-identification-candidates).
 
 VoicePhonePage owns phone presentation and accurate-time audio steps. The selected,
@@ -145,7 +146,7 @@ CompanyContactPage now owns the bank's contact directory and phone Add controls.
 GameSession prepares raw-name phone-link/reveal candidates without Lua, RNG or
 authority changes. Desktop preflights the view and publishes under complete-world
 and connection guards; the page owns Back/Escape and callback retirement.
-Recording/playback and bank-child publication remain separate.
+The analyser and bank voice child use their separate C++ presentation owners.
 [Contract](docs/content/authentication.md#voice-phone-calls).
 
 Bank customer UserID and administrator verification are distinct entry scopes on
@@ -158,7 +159,12 @@ authentication/permission rules keep their contract. Body 40 stores voice as a
 third requirement kind. Selected high-security-v3 prepares missing criminal/bank
 requirements and bank cypher difficulty without changing known setup. C++ returns
 one private cohort candidate; Lua owns order, levels and missing difficulty.
-Raw password/voice parent integration and live bank navigation remain separate work.
+Desktop now routes bank password, voice and cypher children through checked
+returns, then preflights administration before publishing the aggregate/reset/count.
+A separate transient bank-administration scope authorizes bank host Logs; numeric
+customer identity and partial children cannot supply it. Lua still owns the
+permission threshold and selected denial. Bank menus, Logs return and installed
+Log Deleter use these scoped operations. View All Accounts remains unavailable.
 [Native boundary](docs/evidence/password-administration.md#bank-parent-scope-and-state).
 
 Population and mailbox people own nullable raw ratings independently of status

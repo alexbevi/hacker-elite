@@ -17,6 +17,7 @@ public:
     PasswordScreenPage &operator=(const PasswordScreenPage &) = delete;
     void start() noexcept;
     bool current() const noexcept;
+    std::shared_ptr<HighSecurityPresentation> presentation() const;
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
     void draw();

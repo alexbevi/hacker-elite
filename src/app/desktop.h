@@ -7,6 +7,7 @@
 #include "app/bank_transfer_page.h"
 #include "ui/bank_menu.h"
 #include "app/voice_phone_page.h"
+#include "app/voice_analysis_page.h"
 #include "app/company_contact_page.h"
 #include "ui/button_flash.h"
 #include "ui/compact_map.h"
@@ -107,6 +108,7 @@ private:
         RemoteUserId,
         HighParent,
         Cypher,
+        VoiceAnalysis,
         AdministrationCypher,
         HighDenied,
         Market,
@@ -184,6 +186,7 @@ private:
     void installComputer(std::uint32_t now, Connection *connection = nullptr,
                          RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId);
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind);
+    void installVoiceAnalysis(std::uint32_t now);
     void installMarket(std::uint32_t now);
     void installFiles(std::uint32_t now);
     void installLogs(std::uint32_t now);
@@ -269,6 +272,7 @@ private:
     std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
     std::optional<std::string> _passwordAttempt;
     std::unique_ptr<VoicePhonePage> _phone;
+    std::unique_ptr<VoiceAnalysisPage> _voiceAnalysis;
     std::unique_ptr<CompanyContactPage> _companyContacts;
     std::optional<CompanyContactRole> _nextCompanyPhone;
     std::unique_ptr<BankMenu> _bank;

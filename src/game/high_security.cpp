@@ -6,6 +6,11 @@
 #include <nlohmann/json.hpp>
 
 namespace HackerElite {
+bool hasBankAdministration(const SessionState &state, std::string_view address) {
+    const auto *computer = state.findComputer(address);
+    return computer && computer->highSecurity && (state.findFinancialBank(address) ||
+        (state.initializedWorld && state.initializedWorld->role(address) == InitializedComputerRole::PlayerBank));
+}
 namespace {
 constexpr std::string_view target = "org.hackerelite.base:world.high-security";
 std::string_view kindName(SecurityChallengeKind kind) {

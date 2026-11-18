@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/voice_analysis_page.h"
+#include "game/high_security.h"
 #include "ui/caption_reveal.h"
 #include "ui/image_texture.h"
 #include "ui/remote_text.h"
@@ -126,8 +127,9 @@ struct VoiceAnalysisPage::State {
     void build(const SessionState &snapshot) {
         RenderState restore(renderer);
         const auto *computer = snapshot.findComputer(route.back());
-        auto heading = shared.content->catalogs().format(shared.locale, "org.hackerelite.base:remote.voice.title",
-                                                         {{"computer", computer->name}});
+        auto heading = hasBankAdministration(snapshot,computer->address)
+            ?shared.content->catalogs().format(shared.locale,"org.hackerelite.base:public-service.bank.title",{{"company",computer->company}})
+            :shared.content->catalogs().format(shared.locale, "org.hackerelite.base:remote.voice.title",{{"computer", computer->name}});
         label("voicescreen_maintitle", heading, RemoteTextStyle::Title, {80, 60, 350, 25});
         label("voicescreen_subtitle", lookup("subtitle"), RemoteTextStyle::Subtitle, {80, 80, 350, 20});
         label("voicescreen_instructions", lookup("instructions"), RemoteTextStyle::ClippedText, {50, 130, 400, 15});

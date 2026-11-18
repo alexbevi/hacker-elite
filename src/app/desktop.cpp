@@ -480,9 +480,13 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         if (action=="menu" && (_service->isWelcome() || _service->isAdministration())) _effect=Effect::PublicService;
         else if (action=="password" && !_service->isWelcome() && !_service->isAdministration() &&
                  _service->kind()==PublicServiceKind::InterNic) _effect=Effect::PasswordScreen;
+        else if (action=="administration" && _service->kind()==PublicServiceKind::Bank && !_service->isAdministration()) {
+            _nextHighSecurity.emplace(_session->prepareHighSecurityReview(_service->presentation()));
+            _effect=Effect::HighParent;
+        }
         else if (action=="logs" && _service->isAdministration()) {
             if (!_session->permitsRemote(RemoteOperation::ReadLogs))
-                throw std::runtime_error("InterNIC log permission changed");
+                throw std::runtime_error("Administration log permission changed");
             _effect=Effect::Logs;
         }
         else if (action == "about" && _service->kind() == PublicServiceKind::Bank &&
@@ -506,11 +510,23 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
     } else if (source == "password-screen") {
         if (!_passwordScreen || !_passwordScreen->current() || action!="authenticate" || !_passwordAttempt)
             throw std::logic_error("Password publication requires its current field");
-        if (auto authentication=_session->preparePasswordAuthentication(*_passwordAttempt)) {
-            _nextServiceAccess=serviceAdministrationAccess(&*authentication);
-            _nextAuthentication.emplace(std::move(*authentication));
+        if (auto authentication=_session->preparePasswordAuthentication(*_passwordAttempt,_passwordScreen->presentation())) {
+            if(destination()=="bank-public") {
+                _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_passwordScreen->presentation(),std::move(*authentication)));
+                _effect=Effect::HighParent;
+            } else {
+                _nextServiceAccess=serviceAdministrationAccess(&*authentication);
+                _nextAuthentication.emplace(std::move(*authentication));
+                _effect=Effect::PublicAdministration;
+            }
             _sounds.stage(PlaySound{"sounds/login.wav",.25f});
-            _effect=Effect::PublicAdministration;
+        }
+    } else if (source=="voice-analysis") {
+        if(!_voiceAnalysis || !_voiceAnalysis->current() || action!="access")
+            throw std::logic_error("Voice return requires its current child");
+        if(auto authentication=_voiceAnalysis->authenticate()) {
+            _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_voiceAnalysis->presentation(),std::move(*authentication)));
+            _effect=Effect::HighParent;
         }
     } else if (source == "remote-computer") {
         if (!_computer || !_session->state()->connected ||
@@ -587,9 +603,11 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             else stageMessage(std::string(prefix) + (permitted?"unavailable":"denied"));
         } else throw std::runtime_error("Invalid remote page request");
     } else if (source=="high-security") {
-        if (!_highSecurity || (destination()!="criminal" && destination()!="internal-services"))
+        if (!_highSecurity || (destination()!="criminal" && destination()!="internal-services" && destination()!="bank-public"))
             throw std::logic_error("Cypher navigation requires its current page");
-        if (action=="password" && _highSecurity->kind()==HighSecurityPage::Kind::Parent) _effect=Effect::RemoteUserId;
+        if (action=="password" && _highSecurity->kind()==HighSecurityPage::Kind::Parent)
+            _effect=destination()=="bank-public"?Effect::PasswordScreen:Effect::RemoteUserId;
+        else if(action=="voice" && _highSecurity->kind()==HighSecurityPage::Kind::Parent) _effect=Effect::VoiceAnalysis;
         else if (action=="cypher" && _highSecurity->kind()==HighSecurityPage::Kind::Parent) _effect=Effect::Cypher;
         else if (action=="proceed" && _highSecurity->kind()==HighSecurityPage::Kind::AdministrationCypher) {
             auto authentication = _highSecurity->authenticateCypher();
@@ -611,6 +629,10 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             _nextHighSecurity.emplace(_session->prepareHighSecurityFinish(_highSecurity->presentation()));
             const auto *authentication=_nextHighSecurity->authentication();
             if (!authentication) _effect=Effect::HighDenied;
+            else if(destination()=="bank-public") {
+                _nextServiceAccess=serviceAdministrationAccess(authentication);
+                _effect=Effect::PublicAdministration;
+            }
             else {
                 RemoteMenuAccess access{authentication->principal(),{}};
                 for (const auto operation:remoteComputerOperations(RemoteComputerKind::Criminal))
@@ -637,7 +659,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
              : source == "software-market" ? (!_market || destination() != "internal-services")
                                            : (!_files || (destination() != "test-machine" && destination() != "company-internal"))))
             throw std::runtime_error("Remote menu return requires its current connection");
-        if (source=="logs" && destination()=="internic") {
+        if (source=="logs" && (destination()=="internic" || destination()=="bank-public")) {
             _nextServiceAccess=serviceAdministrationAccess();
             _effect=Effect::PublicAdministration;
             return;
@@ -1151,6 +1173,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_highSecurity) return _highSecurity->registrations();
     if (_companyContacts) return _companyContacts->registrations();
     if (_phone) return _phone->registrations();
+    if (_voiceAnalysis) return _voiceAnalysis->registrations();
     if (_passwordScreen) return _passwordScreen->registrations();
     if (_service)
         return _service->registrations();
@@ -1174,6 +1197,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
 void Desktop::clearRemote() {
     _companyContacts.reset();
     _phone.reset();
+    _voiceAnalysis.reset();
     _service.reset();
     _passwordScreen.reset();
     _contact.reset();
@@ -1239,15 +1263,16 @@ void Desktop::installVoicePhone(Connection &connection) {
 }
 PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(const SessionAuthentication *pending) {
     const auto *principal=pending?&pending->principal():_session->remotePrincipal();
-    if (!principal || destination()!="internic")
-        throw std::logic_error("InterNIC administration requires an authenticated principal");
+    if (!principal || (destination()!="internic" && destination()!="bank-public"))
+        throw std::logic_error("Public administration requires an authenticated principal");
     return {*principal,pending?_session->permitsRemote(*pending,RemoteOperation::ReadLogs):
                                 _session->permitsRemote(RemoteOperation::ReadLogs)};
 }
 void Desktop::installPasswordScreen(std::uint32_t now) {
-    if (!live() || !_service || _service->kind()!=PublicServiceKind::InterNic ||
-        _service->isWelcome() || _service->isAdministration())
-        throw std::logic_error("Password entry requires the InterNIC public menu");
+    const bool bank=_highSecurity && _highSecurity->kind()==HighSecurityPage::Kind::Parent && destination()=="bank-public";
+    if (!live() || (!bank && (!_service || _service->kind()!=PublicServiceKind::InterNic ||
+        _service->isWelcome() || _service->isAdministration())))
+        throw std::logic_error("Password entry requires its standalone menu or bank parent");
     auto removed=remoteRegistrations();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
     if (_expandedActive) {
@@ -1264,11 +1289,11 @@ void Desktop::installPasswordScreen(std::uint32_t now) {
 }
 void Desktop::installPublicService(std::uint32_t now, Connection *connection, PublicServicePage::Entry entry) {
     if (!live() ||
-        (!connection && !_companyContacts && !_passwordScreen && !_logs &&
+        (!connection && !_companyContacts && !_passwordScreen && !_highSecurity && !_logs &&
          (!_service || (!_service->isWelcome() && !_service->isAdministration())) && !(_bankCustomer && bankAvailable())))
         throw std::logic_error("Public service publication requires its current source page");
     auto removed=remoteRegistrations();
-    if (_passwordScreen && _nextAuthentication) removed.clear();
+    if ((_passwordScreen && _nextAuthentication) || (_highSecurity && _nextHighSecurity)) removed.clear();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
     if (_expandedActive) {
         const auto map=_expanded->registrations();removed.insert(removed.end(),map.begin(),map.end());
@@ -1276,7 +1301,7 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection, Pu
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
     auto next=std::make_unique<PublicServicePage>(*_renderer,*_shared,_buttons,_messages,*_session,
-        connection?connection->candidate:*_session->state(),now,
+        connection?connection->candidate:_nextHighSecurity?_nextHighSecurity->state():*_session->state(),now,
         connection?PublicServicePage::Entry::Initial:entry,_nextServiceAccess);
     next->draw();
     if (connection) {
@@ -1288,7 +1313,7 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection, Pu
         if (!_passwordScreen || !_passwordScreen->current())
             throw std::runtime_error("Password source retired during destination preparation");
         _session->commitAuthentication(*_nextAuthentication);
-    }
+    } else if(_nextHighSecurity) _session->commitHighSecurity(*_nextHighSecurity);
     if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
     _expandedActive=false;clearRemote();_service=std::move(next);_service->start();replacement.commit();
 }
@@ -1339,7 +1364,8 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     replacement.commit();
 }
 void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind) {
-    if (!live() || (!_highSecurity && !_computer)) throw std::logic_error("High-security publication requires its source page");
+    if (!live() || (!_highSecurity && !_computer && !_service && !_passwordScreen && !_voiceAnalysis))
+        throw std::logic_error("High-security publication requires its source page");
     ButtonManager::Replacement replacement(_buttons,{});
     const auto &snapshot=_nextHighSecurity?_nextHighSecurity->state():*_session->state();
     auto next=std::make_unique<HighSecurityPage>(*_renderer,*_shared,_buttons,_messages,*_session,snapshot,kind,now,
@@ -1348,6 +1374,15 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
     if (_nextHighSecurity) _session->commitHighSecurity(*_nextHighSecurity);
     clearRemote();_highSecurity=std::move(next);_highSecurity->start();
     _attachTaskViews=true; replacement.commit();
+}
+void Desktop::installVoiceAnalysis(std::uint32_t now) {
+    if(!live() || !_highSecurity || _highSecurity->kind()!=HighSecurityPage::Kind::Parent || destination()!="bank-public")
+        throw std::logic_error("Voice entry requires its current bank parent");
+    ButtonManager::Replacement replacement(_buttons,{});
+    auto next=std::make_unique<VoiceAnalysisPage>(*_renderer,*_shared,_buttons,_messages,*_session,*_session->state(),now,
+        static_cast<std::uint32_t>(SDL_GetTicksNS()));
+    next->draw();clearRemote();_voiceAnalysis=std::move(next);_voiceAnalysis->start();
+    _attachTaskViews=true;replacement.commit();
 }
 HighSecurityPage *Desktop::currentCypher() {
     return live() && _highSecurity && _highSecurity->kind()!=HighSecurityPage::Kind::Parent &&
@@ -2017,6 +2052,7 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::RemoteUserId) { installComputer(now); return; }
     if (_effect==Effect::HighParent) {installHighSecurity(now,HighSecurityPage::Kind::Parent);return;}
     if (_effect==Effect::Cypher) {installHighSecurity(now,HighSecurityPage::Kind::Cypher);return;}
+    if (_effect==Effect::VoiceAnalysis) {installVoiceAnalysis(now);return;}
     if (_effect==Effect::AdministrationCypher) {installHighSecurity(now,HighSecurityPage::Kind::AdministrationCypher);return;}
     if (_effect==Effect::HighDenied) {
         auto status=_highSecurity->prepareStatus(_nextHighSecurity->state());
@@ -2250,6 +2286,7 @@ void Desktop::drawGateway(const Gateway &page) {
     }
 }
 void Desktop::consume(std::uint32_t now) {
+    if(_voiceAnalysis && _voiceAnalysis->takeAccessRequest())request("voice-analysis","access",now);
     if (_companyContacts) if (auto request = _companyContacts->takeRequest())
         this->request("company-contact", *request == CompanyContactPage::Request::Back ? "back" :
             *request == CompanyContactPage::Request::DirectorPhone ? "director" : "administrator", now);
@@ -2269,7 +2306,8 @@ void Desktop::consume(std::uint32_t now) {
                           : *request == PublicServiceRequest::Menu     ? "menu"
                           : *request == PublicServiceRequest::Manage ? "manage"
                           : *request == PublicServiceRequest::Password ? "password"
-                          : *request == PublicServiceRequest::Logs ? "logs" : "unavailable",
+                          : *request == PublicServiceRequest::Logs ? "logs"
+                          : *request == PublicServiceRequest::Administration ? "administration" : "unavailable",
                           now);
     }
     if (_gateways) {
@@ -2359,7 +2397,7 @@ void Desktop::consume(std::uint32_t now) {
         }
     }
     if (_highSecurity) if (const auto request=_highSecurity->takeRequest()) {
-        constexpr std::array actions{"password","cypher","proceed","target"};
+        constexpr std::array actions{"password","cypher","proceed","target","voice"};
         this->request("high-security",actions[static_cast<unsigned>(*request)],now);
     }
     if (_software)
@@ -2637,6 +2675,7 @@ void Desktop::update(std::uint32_t now) {
     if (_computer)
         _computer->update(now);
     if (_highSecurity) _highSecurity->update(now);
+    if (_voiceAnalysis) _voiceAnalysis->update(now);
     if (_companyContacts) _companyContacts->update(now);
     if (_phone) _phone->update();
     if (_passwordScreen) _passwordScreen->update(now);
@@ -2869,7 +2908,7 @@ bool Desktop::animating() const {
             (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
             (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || (_market && _market->animating()) ||
-            (_phone && _phone->animating()) || (_passwordScreen && _passwordScreen->animating()) || (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
+            (_phone && _phone->animating()) || (_voiceAnalysis && _voiceAnalysis->animating()) || (_passwordScreen && _passwordScreen->animating()) || (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
             (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_transfer && _transfer->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && _gateway->reveal && _gateway->reveal->active()) || (_links && _links->animating()) ||
             _messages.animating() || _buttons.tooltipAnimating());
@@ -2918,6 +2957,7 @@ void Desktop::draw() {
     else if (_computer)
         _computer->draw();
     else if (_highSecurity) _highSecurity->draw();
+    else if (_voiceAnalysis) _voiceAnalysis->draw();
     else if (_companyContacts) _companyContacts->draw();
     else if (_phone) _phone->draw();
     else if (_passwordScreen) _passwordScreen->draw();
@@ -3124,7 +3164,10 @@ void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now) {
     _voiceAnalysers.push_back(std::make_unique<VoiceAnalyserWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
         *_shared->resources, _buttons, *_session, task, _taskSounds, now, _shared->localized,
-        [this] { return _phone ? _phone->observation() : std::nullopt; }));
+        [this] { return _phone ? _phone->observation() : std::nullopt; }, VoiceAnalyserClock{},
+        [this](VoicePlaybackAction action,std::string_view name)->std::unique_ptr<VoiceAnalyserCommit>{
+            return _voiceAnalysis?_voiceAnalysis->preparePlayback(action,name):nullptr;
+        }));
     _taskViewOrder.push_back(task);
 }
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now) {

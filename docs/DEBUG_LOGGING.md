@@ -72,6 +72,11 @@ location reveal and resulting link count under connections v2. Stale or consumed
 publication reports a safe v1 reason. Prepared/discarded actions emit no success,
 and no role name, phone caption or credential is included.
 
+Bank parent completion reports the committed bank-administration access scope under
+connections v1. Password/voice/cypher returns retain the child scope until final
+aggregation. Entered credentials, sample names and verification-caption reveal
+stay out of diagnostics. Computer-log deletion uses the existing tracing records.
+
 Trace triggers name the actual security input, not an inferred Lua reason.
 Failed Desktop world/security updates identify the evaluation, presentation or
 publication stage once until an update succeeds. Provider diagnostics under

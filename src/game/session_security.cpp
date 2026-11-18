@@ -595,13 +595,20 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
     d.before->validate(*_security->_content);
     d.computers = std::move(publication);
 }
-std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(std::string_view code) {
+std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(std::string_view code,
+        std::shared_ptr<HighSecurityPresentation> child) {
     if (!security() || !_state->bootComplete || !_authentication->checkActive() ||
         !_security->_logs.checkActive() || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
         throw std::logic_error("Password authentication requires a live remote connection");
     const auto *computer = _state->findComputer(_state->route.back());
-    // Bank PasswordScreens return to a three-child parent, which is not supported yet.
-    if (!computer || !computer->passwordChallenge || !_state->initializedWorld ||
+    const bool bank = computer && hasBankAdministration(*_state, computer->address);
+    if (!computer || !computer->passwordChallenge)
+        throw std::logic_error("Password authentication requires known challenge facts");
+    if (bank) {
+        if (!child || !child->active() || !child->belongsTo(*this) || child->challenge()!=SecurityChallengeKind::Password ||
+            std::ranges::none_of(*computer->highSecurity,[](const auto &v){return v.kind==SecurityChallengeKind::Password;}))
+            throw std::logic_error("Bank password authentication requires its current child");
+    } else if (child || !_state->initializedWorld ||
         _state->initializedWorld->role(computer->address) != InitializedComputerRole::InterNic || highSecurityRequired())
         throw std::logic_error("Password authentication requires a supported standalone screen");
     const auto revision = _revision, epoch = _accessEpoch;
@@ -619,6 +626,10 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
     data->prepareLogs(AccessLogEvent::Password);
     auto logs = std::unique_ptr<SessionSecurityChange>(new SessionSecurityChange(std::move(data)));
     SessionAuthentication result(this, revision, epoch, _state->profile.registration, _state->route, std::move(*principal));
+    if (bank) {
+        result._access = SessionAuthentication::Access::PasswordChild;
+        result._passwordSource = std::move(child);
+    }
     if (!currentAuthentication(result) || !currentSecurity(*logs))
         throw std::runtime_error("Password authentication became stale");
     result._security = std::move(logs);
@@ -688,7 +699,8 @@ SessionHighSecurityChange GameSession::prepareHighSecurityReview(std::shared_ptr
 }
 SessionHighSecurityChange GameSession::prepareHighSecurityReturn(std::shared_ptr<HighSecurityPresentation> source,
         SessionAuthentication authentication, ScriptCancellation cancellation) {
-    if (!currentAuthentication(authentication) || authentication._access == SessionAuthentication::Access::Full)
+    if (!currentAuthentication(authentication) || authentication._access == SessionAuthentication::Access::Full ||
+        authentication._access == SessionAuthentication::Access::BankAdministration)
         throw std::logic_error("High-security return requires a current child authentication");
     const auto child = authentication._access == SessionAuthentication::Access::PasswordChild
         ? SecurityChallengeKind::Password : authentication._access == SessionAuthentication::Access::VoiceChild
@@ -743,6 +755,7 @@ SessionHighSecurityChange GameSession::prepareHighSecurityFinish(std::shared_ptr
             d.after->highSecurityHacks = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(*d.after->highSecurityHacks) + 1u);
         result._authentication.emplace(SessionAuthentication(this, _revision, _accessEpoch,
             d.before->profile.registration, d.before->route, *finish.principal));
+        if(hasBankAdministration(*d.before,address))result._authentication->_access=SessionAuthentication::Access::BankAdministration;
     }
     d.after->validate(*_security->_content);
     prepareComputerPublication(*result._change, std::move(cancellation), false);

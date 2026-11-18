@@ -237,7 +237,7 @@ private:
     std::vector<std::string> _route;
     RemotePrincipal _principal;
     std::unique_ptr<SessionSecurityChange> _security;
-    enum class Access { Full, PasswordChild, CypherChild, VoiceChild };
+    enum class Access { Full, BankAdministration, PasswordChild, CypherChild, VoiceChild };
     Access _access = Access::Full;
     std::optional<std::weak_ptr<HighSecurityPresentation>> _passwordSource{};
     std::optional<std::weak_ptr<HighSecurityPresentation>> _voiceSource{};
@@ -419,7 +419,8 @@ public:
     // Views are weakly retained. No live view means native hidden-task behavior.
     void attachPasswordBreaker(TaskHandle handle, std::shared_ptr<PasswordTaskPresentation> view);
     PasswordTarget openUserIdPasswordTarget(std::shared_ptr<PasswordTargetPresentation> view);
-    PasswordTarget openPasswordScreenTarget(std::shared_ptr<PasswordTargetPresentation> view);
+    PasswordTarget openPasswordScreenTarget(std::shared_ptr<PasswordTargetPresentation> view,
+        std::shared_ptr<HighSecurityPresentation> child = {});
     // Requires the selected installed task. False means a missing account removed
     // it; errors never publish progress/RNG/code or fall back to a default rule.
     bool targetPasswordBreaker(TaskHandle handle, const PasswordTarget &target, std::string_view name);
@@ -436,7 +437,8 @@ public:
     // A protected account child needs its live page; bank customer UserID is independent of the parent.
     std::optional<SessionAuthentication> prepareAuthentication(std::string_view name, std::string_view code,
         std::shared_ptr<HighSecurityPresentation> passwordChild = {});
-    std::optional<SessionAuthentication> preparePasswordAuthentication(std::string_view code);
+    std::optional<SessionAuthentication> preparePasswordAuthentication(std::string_view code,
+        std::shared_ptr<HighSecurityPresentation> child = {});
     std::optional<SessionAuthentication> prepareVoiceAuthentication(std::string_view sampleName,
         std::shared_ptr<HighSecurityPresentation> source);
     // Retain a checked voice result for retryable destination preflight without rerunning its rule.
@@ -563,7 +565,8 @@ private:
                                                                     std::int32_t memory,
                                                                     std::optional<FileTargetPosition> position);
     bool currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const;
-    PasswordTarget openPasswordTarget(std::shared_ptr<PasswordTargetPresentation> view, PasswordTargetKind kind);
+    PasswordTarget openPasswordTarget(std::shared_ptr<PasswordTargetPresentation> view, PasswordTargetKind kind,
+        std::shared_ptr<HighSecurityPresentation> child = {});
     bool targetPasswordTask(TaskHandle handle, const std::shared_ptr<PasswordTargetState> &target,
                             std::optional<std::string_view> name);
     bool currentAuthentication(const SessionAuthentication &authentication) const;

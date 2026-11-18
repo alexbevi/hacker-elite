@@ -357,8 +357,12 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 "Bank public entry inferred display ownership or auto-opened Finance account access");
         if(std::string_view(name)!="unknown")t.proxy();
         t.click("menuscreenimage 3 6 "+bank);
-        require(t.desktop.messages().visible() && !f.session.remotePrincipal(),"Bank administration fabricated a grant");
-        t.desktop.messages().close();t.home();
+        const auto *bankComputer=f.session.state()->findComputer(bank);
+        if(bankComputer && bankComputer->highSecurity)
+            require(t.desktop.buttons().get("highsecurity_proceed") && !t.desktop.messages().visible() && !f.session.remotePrincipal(),
+                "Bank administration skipped its configured parent or fabricated a grant");
+        else require(t.desktop.messages().visible() && !f.session.remotePrincipal(),"Unavailable bank administration fabricated a grant");
+        if(t.desktop.messages().visible())t.desktop.messages().close();t.home();
         require(f.sameOutsideConnectionLogs(original),std::string("Public entry, cancellation or unsupported actions changed persistent world data: ")+name);
         if(std::string_view(name)=="unknown") {t.desktop.storeState();f.session.save(*f.shared->sessions,*f.shared->content);}
         if(std::string_view(name)=="relocated")require(!publicServiceKind(*f.session.state(),"458.615.48.651"),"Known InterNIC role revived legacy IP routing");

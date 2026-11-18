@@ -16,7 +16,7 @@ struct HighSecurityStatus {
 class HighSecurityPage {
   public:
     enum class Kind { Parent, Cypher, AdministrationCypher };
-    enum class Request { Password, Cypher, Proceed, Target };
+    enum class Request { Password, Cypher, Proceed, Target, Voice };
     HighSecurityPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                      MessageBox &messages, GameSession &session, const SessionState &snapshot, Kind kind,
                      std::uint32_t now, std::uint32_t uiSeed, CypherGrid::Clock clock = {});

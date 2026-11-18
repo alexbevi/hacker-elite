@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Three-child bank administration, checked return and fresh-process continuation."""
+import copy
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import message, write_json
+from gameplay_pack_fixture import gameplay_pack
+from public_service_entry import prepare
+from tiff_probe import tiff
+
+
+def packs(root, base):
+    model = json.loads((base / "manifest.json").read_text())
+    folder = root / "custom"
+    manifest = gameplay_pack(folder)
+    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["requires"].extend(["voice-identification-v1", "high-security-v3"])
+    manifest["behaviors"] = {}
+    manifest["replacements"] = {}
+    for target, source in {
+        "world.high-security": (base / "scripts/high_security.lua").read_text().replace(
+            'host.require("password", 10)\n        if family == "bank" then host.require("voice", 10) end',
+            'if family == "bank" then host.require("voice", 10) end\n        host.require("password", 10)'),
+        "world.voice-identification": 'return {authenticate=function(name) if name=="Speaker" then host.grant("Lua voice",7) else host.deny() end;return nil end}',
+    }.items():
+        key = target.removeprefix("world.")
+        declaration = copy.deepcopy(model["behaviors"][target])
+        declaration["script"] = f"scripts/{key}.lua"
+        manifest["behaviors"][key] = declaration
+        manifest["replacements"]["org.hackerelite.base:" + target] = key
+        (folder / declaration["script"]).parent.mkdir(parents=True, exist_ok=True)
+        (folder / declaration["script"]).write_text(source)
+    write_json(folder / "manifest.json", manifest)
+    folder = root / "denied"
+    manifest = gameplay_pack(folder)
+    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["requires"].append("world-authentication-v10")
+    declaration = copy.deepcopy(model["behaviors"]["world.authentication"])
+    declaration["script"] = "scripts/flow.lua"
+    manifest["behaviors"] = {"authentication": declaration}
+    manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
+    write_json(folder / "manifest.json", manifest)
+    source = (base / "scripts/world_authentication.lua").read_text().replace(
+        "permits = function(address, name, security, operation)",
+        'permits = function(address, name, security, operation)\n        if operation == "logs.read" then return false end')
+    (folder / "scripts/flow.lua").write_text(source)
+    folder = root / "bad-parent"
+    manifest = gameplay_pack(folder)
+    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["requires"].append("high-security-v3")
+    declaration = copy.deepcopy(model["behaviors"]["world.high-security"])
+    declaration["script"] = "scripts/flow.lua"
+    manifest["behaviors"] = {"parent": declaration}
+    manifest["replacements"] = {"org.hackerelite.base:world.high-security": "parent"}
+    write_json(folder / "manifest.json", manifest)
+    source = (base / "scripts/high_security.lua").read_text().replace(
+        "satisfied = satisfied,",
+        'satisfied = function(kind,security) if security ~= 10 then error("bank-private-marker") end; return false end,')
+    (folder / "scripts/flow.lua").write_text(source)
+    for name, key in (("bad-final", "public-service.bank.admin.subtitle"),):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["requires"].append("translations-v1")
+        manifest["translations"] = [{"namespace": "org.hackerelite.base", "locale": "en",
+                                     "path": "locales/override.json", "replaces": [key]}]
+        write_json(folder / "manifest.json", manifest)
+        write_json(folder / "locales/override.json", {"format_version": 1, "locale": "en", "messages": {key: message("\U0010ffff")}})
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(value).resolve() for value in sys.argv[1:4])
+    with tempfile.TemporaryDirectory(prefix="hacker élite bank administration ") as directory:
+        root = Path(directory)
+        prepare(root, base)
+        packs(root, base)
+        for name in ("accessdenied", "accessgranted"):
+            color = [140, 0, 0] if name == "accessdenied" else [0, 140, 0]
+            (root / f"graphics/{name}.tif").write_bytes(tiff(100, 20, 3, bytes(color) * 2000))
+        (root / "graphics/software/dec.tif").write_bytes(tiff(20, 15, 3, bytes([20, 120, 200]) * 300))
+        (root / "graphics/software/log.tif").write_bytes(tiff(20, 15, 3, bytes([20, 180, 80]) * 300))
+        for index, suffix in enumerate(("", "_h", "_c")):
+            for name, width, height in (("proceed", 80, 15), ("software/play", 15, 15)):
+                (root / f"graphics/{name}{suffix}.tif").write_bytes(
+                    tiff(width, height, 3, bytes([50, 80 + index * 50, 130]) * width * height))
+        font = Path(__file__).parent / "fixtures/calendar-fallback.ttf"
+        for mode in ([], ["restore"]):
+            result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), *mode],
+                                    capture_output=True, text=True, timeout=300)
+            assert "bank-private-marker" not in result.stdout + result.stderr
+            assert "bank-private-secret" not in result.stdout + result.stderr
+            assert result.returncode == 0, (result.returncode, result.stderr)
+            print(result.stdout, end="")
+        if "--capture" in sys.argv:
+            out = Path(sys.argv[sys.argv.index("--capture") + 1])
+            out.mkdir(parents=True, exist_ok=True)
+            for image in root.glob("*.bmp"):
+                shutil.copyfile(image, out / image.name)

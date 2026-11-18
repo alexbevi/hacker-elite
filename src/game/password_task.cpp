@@ -2,6 +2,7 @@
 #include "game/password_task.h"
 #include "game/access_codes.h"
 #include "game/game_session.h"
+#include "game/high_security.h"
 #include <nlohmann/json.hpp>
 #include <type_traits>
 
@@ -14,6 +15,7 @@ struct PasswordTargetState {
     AgentRegistration registration;
     std::uint64_t epoch;
     PasswordTargetKind kind;
+    std::optional<std::weak_ptr<HighSecurityPresentation>> child;
     bool live = true;
 };
 PasswordTarget::~PasswordTarget() { close(); }
@@ -241,7 +243,12 @@ bool GameSession::currentPasswordTarget(const std::shared_ptr<PasswordTargetStat
         return false;
     if (target->kind == PasswordTargetKind::PasswordScreen) {
         const auto *computer = _state->findComputer(target->route.back());
-        if (!computer || !computer->passwordChallenge || !_state->initializedWorld || highSecurityRequired() ||
+        if (!computer || !computer->passwordChallenge) return false;
+        if (hasBankAdministration(*_state, computer->address)) {
+            const auto source = target->child ? target->child->lock() : nullptr;
+            if (!source || !source->active() || !source->belongsTo(*this) || source->challenge()!=SecurityChallengeKind::Password ||
+                std::ranges::none_of(*computer->highSecurity,[](const auto &v){return v.kind==SecurityChallengeKind::Password;})) return false;
+        } else if (target->child || !_state->initializedWorld || highSecurityRequired() ||
             _state->initializedWorld->role(computer->address) != InitializedComputerRole::InterNic) return false;
     }
     const auto view = target->view.lock();
@@ -270,17 +277,20 @@ void GameSession::attachPasswordBreaker(TaskHandle handle, std::shared_ptr<Passw
 PasswordTarget GameSession::openUserIdPasswordTarget(std::shared_ptr<PasswordTargetPresentation> view) {
     return openPasswordTarget(std::move(view), PasswordTargetKind::UserId);
 }
-PasswordTarget GameSession::openPasswordScreenTarget(std::shared_ptr<PasswordTargetPresentation> view) {
-    return openPasswordTarget(std::move(view), PasswordTargetKind::PasswordScreen);
+PasswordTarget GameSession::openPasswordScreenTarget(std::shared_ptr<PasswordTargetPresentation> view,
+        std::shared_ptr<HighSecurityPresentation> child) {
+    return openPasswordTarget(std::move(view), PasswordTargetKind::PasswordScreen, std::move(child));
 }
-PasswordTarget GameSession::openPasswordTarget(std::shared_ptr<PasswordTargetPresentation> view, PasswordTargetKind kind) {
+PasswordTarget GameSession::openPasswordTarget(std::shared_ptr<PasswordTargetPresentation> view, PasswordTargetKind kind,
+        std::shared_ptr<HighSecurityPresentation> child) {
     require(_state && _state->bootComplete && _state->connected && _state->route.size() >= 2 && _tasks &&
                 _tasks->active() && view && view->active() && _authentication && _authentication->checkActive(),
             "Password target requires a current form");
     auto state = std::make_shared<PasswordTargetState>(PasswordTargetState{
-        this, _tasks, std::move(view), _state->route, _state->profile.registration, _accessEpoch, kind, true});
+        this, _tasks, std::move(view), _state->route, _state->profile.registration, _accessEpoch, kind, {}, true});
+    if (child) state->child = std::move(child);
     if (kind == PasswordTargetKind::PasswordScreen)
-        require(currentPasswordTarget(state), "Password-only target requires a supported standalone screen");
+        require(currentPasswordTarget(state), "Password-only target requires its current supported screen");
     return PasswordTarget(std::move(state));
 }
 bool GameSession::targetPasswordBreaker(TaskHandle handle, const PasswordTarget &target, std::string_view name) {

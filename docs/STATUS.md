@@ -145,15 +145,19 @@ checked version-2 file targets for download/storage. Stored recordings survive
 reload; transient tasks do not. The separate C++ voice child now accepts analyser
 Start/Finish preparation, displays selected identity outcomes and prepares a
 retryable, page-bound partial return through checked parent capture. Replay and
-same-route reconnection retire old results. Desktop bank navigation, raw password
-return and complete parent integration remain unfinished.
+same-route reconnection retire old results. Desktop now exposes the bank parent
+and all three child returns. Final preflight publishes bank-administration scope,
+reset rows and the known count together; computer Logs/Log Deleter and native
+menu returns are playable. Customer identity cannot authorize host Logs. View All
+Accounts and current-account editing remain unavailable.
 [Child contract](content/authentication.md#voice-child-and-playback-publication).
 
 Body 40 now preserves voice as a third requirement kind. Selected opening prepares
 missing bank requirements in native password/voice/cypher order and missing cypher
 difficulty, retaining known setup. Three-row review/finish uses the same selected
-rule as criminal entry; unsupported voice navigation rejects explicitly.
-Bank voice-child/parent integration and live legal-event callers remain unfinished.
+rule as criminal entry; bank rows route by kind, including custom order. Criminal
+custom voice navigation remains explicitly unsupported. Live legal-event callers
+remain unfinished.
 Body 35 separately preserves optional consumed person naming pools. Selected
 initial population now captures remaining pools and reads known pools without
 discarding another token or drawing extra RNG. Selected dynamic person/agent

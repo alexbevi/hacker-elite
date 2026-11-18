@@ -12,6 +12,8 @@ struct HighSecurityFinish {
     std::optional<RemotePrincipal> principal;
 };
 enum class HighSecurityFamily { Criminal, Bank };
+// Captured bank roles with known parent requirements, including a custom empty list.
+bool hasBankAdministration(const SessionState &state, std::string_view address);
 struct HighSecuritySetup {
     std::vector<SessionSecurityChallenge> challenges;
     std::optional<std::int32_t> cypherDifficulty;

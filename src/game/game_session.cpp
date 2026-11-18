@@ -32,6 +32,11 @@
 
 namespace HackerElite {
 namespace {
+bool bankAdministrationOperation(const SessionState &state, RemoteOperation operation) {
+    const auto *computer=state.route.empty()?nullptr:state.findComputer(state.route.back());
+    return computer && computer->security.type==8 &&
+        (operation==RemoteOperation::ReadLogs || operation==RemoteOperation::AdministerHost);
+}
 void checkCancellation(const ScriptCancellation &cancellation) {
     if (cancellation && cancellation->load()) throw std::runtime_error("Session opening cancelled");
 }
@@ -318,7 +323,8 @@ void GameSession::publishAuthentication(SessionAuthentication &value) noexcept {
     _remoteAccess.emplace(std::move(value));
     _remoteAccess->_epoch = ++_accessEpoch;
     HE_DEBUG(1, Debug::Component::Connections, "Authentication committed target=%s access=%s",
-             _state->route.back().c_str(), _remoteAccess->_access == SessionAuthentication::Access::Full ? "full" : "child");
+             _state->route.back().c_str(), _remoteAccess->_access == SessionAuthentication::Access::Full ? "full" :
+                _remoteAccess->_access == SessionAuthentication::Access::BankAdministration?"bank-administration":"child");
 }
 const RemotePrincipal *GameSession::remoteIdentity() {
     if (!_state || _state->obituary || !_remoteAccess) return nullptr;
@@ -330,12 +336,15 @@ const RemotePrincipal *GameSession::remoteIdentity() {
 }
 const RemotePrincipal *GameSession::remotePrincipal() {
     const auto *identity = remoteIdentity();
-    return identity && _remoteAccess->_access == SessionAuthentication::Access::Full ? identity : nullptr;
+    return identity && (_remoteAccess->_access == SessionAuthentication::Access::Full ||
+        _remoteAccess->_access == SessionAuthentication::Access::BankAdministration) ? identity : nullptr;
 }
 bool GameSession::permitsRemote(RemoteOperation operation) {
     (void)remoteOperationName(operation);
     const auto *principal = remotePrincipal();
     if (!principal) return false;
+    if(bankAdministrationOperation(*_state,operation) && _remoteAccess->_access!=SessionAuthentication::Access::BankAdministration)
+        return false;
     try {
         return _authentication->permits(_state->route.back(), *principal, operation);
     } catch (...) {
@@ -347,7 +356,10 @@ bool GameSession::permitsRemote(const SessionAuthentication &authentication, Rem
     (void)remoteOperationName(operation);
     if (!currentAuthentication(authentication) || !_authentication || !_authentication->checkActive())
         throw std::logic_error("Permission preview requires a current authentication preparation");
-    if (authentication._access != SessionAuthentication::Access::Full) return false;
+    if (authentication._access != SessionAuthentication::Access::Full &&
+        authentication._access != SessionAuthentication::Access::BankAdministration) return false;
+    if(bankAdministrationOperation(*_state,operation) && authentication._access!=SessionAuthentication::Access::BankAdministration)
+        return false;
     try {
         return _authentication->permits(authentication._route.back(), authentication._principal, operation);
     } catch (...) {

@@ -2685,6 +2685,23 @@
     "remote.voice.instructions": "Please read the following sentence into your voice device.",
     "remote.voice.sentence": "Hello.  I am the system administrator.\nMy voice is my passport.\nVerify me.",
     "remote.voice.granted": "Access granted",
-    "remote.voice.denied": "Access denied"
+    "remote.voice.denied": "Access denied",
+    "remote.bank.high-security.subtitle": "Admin Authorisation required",
+    "remote.bank.high-security.password": "Admin Password verification",
+    "remote.bank.high-security.voice": "Voice print Identification",
+    "remote.bank.high-security.cypher": "Elliptic-Curve Encryption Cypher",
+    "remote.bank.high-security.system.tooltip": "Click here to access this system",
+    "remote.bank.high-security.granted": "Access granted",
+    "remote.bank.high-security.denied": "Access denied",
+    "remote.bank.cypher.subtitle": "Enter Elliptic-Curve encryption cypher",
+    "remote.bank.proceed": "Proceed",
+    "remote.bank.proceed.tooltip": "Click here when done",
+    "public-service.bank.admin.subtitle": "Admin Menu",
+    "public-service.bank.admin.accounts.label": "View All Accounts",
+    "public-service.bank.admin.accounts.tooltip": "View all accounts",
+    "public-service.bank.admin.logs.label": "View access logs",
+    "public-service.bank.admin.logs.tooltip": "View activity logs",
+    "public-service.bank.admin.exit.label": "Done",
+    "public-service.bank.admin.exit.tooltip": "Close admin options menu"
   }
 }

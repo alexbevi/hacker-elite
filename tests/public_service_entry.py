@@ -23,6 +23,10 @@ def prepare(root, base):
     (root / 'graphics/theme.txt').write_text(theme + '\nMenuText 1 1 1\n')
     (root / 'graphics/software/go.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
     (root / 'graphics/passwordscreen.tif').write_bytes(tiff(220, 110, 3, bytes([40, 20, 60]) * 220 * 110))
+    for name, color in (("accessdenied", [140, 0, 0]), ("accessgranted", [0, 140, 0])):
+        (root / f"graphics/{name}.tif").write_bytes(tiff(100, 20, 3, bytes(color) * 2000))
+    for suffix in ("", "_h", "_c"):
+        (root / f"graphics/proceed{suffix}.tif").write_bytes(tiff(80, 15, 3, bytes([50, 120, 130]) * 1200))
     (root / 'sounds/login.wav').write_bytes((root / 'sounds/close.wav').read_bytes())
     model = json.loads((base / 'manifest.json').read_text())
     for name, key in [('password-entry-failure', 'remote.password.subtitle'),

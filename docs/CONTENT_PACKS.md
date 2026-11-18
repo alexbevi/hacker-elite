@@ -238,6 +238,9 @@ defines selected criminal/bank setup and three-kind review through high-security
 <a id="voice-child-and-playback-publication"></a>
 [Voice child and playback publication](content/authentication.md#voice-child-and-playback-publication)
 
+<a id="bank-administration-and-computer-logs"></a>
+[Bank administration and computer Logs](content/authentication.md#bank-administration-and-computer-logs)
+
 <a id="connection-admission"></a>
 [Connection admission](content/authentication.md#connection-admission)
 

@@ -102,7 +102,7 @@ retains the source page and publishes no connection logs. Global disconnect reti
 the call. Phone calls do not grant authentication. Phone hosts must already be saved
 links. The bank Company data page now supplies both native phone Add controls
 through the [company contact action](#company-contact-discovery). Voice Analyser
-recording/analysis, playback and bank-child publication remain unfinished.
+recording/analysis and playback feed the checked bank voice child below.
 IP Lookup is a separate optional discovery tool.
 The controller's phase/facts are transient;
 reconnecting creates a fresh call.
@@ -183,7 +183,7 @@ The result is an owned child-identity candidate. It grants no live session acces
 completes no parent requirement, emits no login/log/security event and changes no
 world, clock, RNG, score or saved state. The C++ child below now binds this result
 to playback and checked partial identity. The bank still requires password, voice
-and cypher children; its live navigation remains unfinished. Recording, sample-file
+and cypher children; Desktop now wires their live returns. Recording, sample-file
 transfer and playback are implemented by the [analyser](file-tools.md#voice-analyser-task-and-window).
 [Native mapping](../evidence/voice-identification.md) and
 [default/custom checks](../../tests/voice_identification.py).
@@ -228,10 +228,67 @@ The [synthetic analyser check](../../tests/voice_analyser.py) exercises the real
 child/window together, current-page replacement, default/custom identity and
 catalogs, audio and text failures, replay/stale-world rejection, retryable parent
 preparation, partial access, same-route epochs and retired callbacks. It captures
-default/custom child images without retail fixtures. This proves the controller
-and checked return mechanism, not a playable bank entry. Desktop still needs the
-bank parent, raw password child and current-child callback wiring before exposing
-Administration. Native raster, physical-input and audible parity remain unverified.
+default/custom child images without retail fixtures. Desktop supplies the current
+child callback in the bank flow below. Native raster, physical-input and audible
+parity remain unverified.
+
+### Bank administration and computer Logs
+
+Desktop routes public bank Administration to HighSecurityPage with captured
+requirements. The bank must belong to the canonical financial cohort or the
+initialized Player-bank role and have known requirements. Unknown setup stays
+unavailable. Known arrays, including custom order/subsets and known-empty lists,
+retain their meaning. The default remains password, voice, cypher, each at 10.
+Rows route by kind; customer UserID is a separate public-menu destination.
+
+PasswordScreenPage uses the bank's raw challenge and a weak live-page proof.
+Both raw Password Breaker targeting and `preparePasswordAuthentication` require
+that proof for bank use. Wrong owners, closed/replaced controls and same-route
+reconnection reject. Raw difficulty has no account multiplier. Automatic caption
+acceptance prepares its Password access log and partial identity, then parent
+review captures only the password row. The source field remains registered until
+the parent view, log, selected trace requests and partial identity can publish
+together. InterNIC keeps its independent password-only full grant.
+
+Voice entry installs VoiceAnalysisPage; analyser Start/Finish resolves that
+current child on each action. Access returns its retained selected voice result.
+Cypher entry uses the shared grid, installed Decypher and checked cell proof.
+Each return uses the selected high-security review and preserves the other rows.
+Default Monitor trace admission runs for every retained non-10 row, as in native
+parent creation. Child identities cannot authorize host operations.
+
+Proceed uses the selected aggregate/reset result. Destination text/resources and
+permissions are prepared before commit. Success publishes the reset rows, one
+known high-security-count increment and bank-administration authority together;
+failure retains the parent and its prior world/access state. An incomplete
+default result supplies no new grant, reset or count. Public-menu reentry does
+not identify a returned child from the retained principal alone.
+
+Bank-administration authority is a transient C++ entry scope, independent of the
+principal's name and level. Only successful bank parent aggregation creates it.
+The selected permission query still owns thresholds and denials. Default Lua now
+permits logs.read/host.admin at level <=10 on Player-bank and canonical TYPE-8
+computers. GameSession requires bank-administration scope for those host operations
+even if a custom rule would permit a numeric customer principal. Customer account
+and statement permissions keep their existing full account scope and never
+capture an administrator row. This scope preserves the native three-child UI gate
+for direct session operations; it is not a new Lua host or saved field.
+
+The native administration menu exposes View All Accounts/17, View access logs/18
+and Done/0. Computer Logs uses the ordinary selected ReadLogs and scoped Log
+Deleter mechanisms. Close/Escape returns to administration without authentication
+or score changes; Done returns to the public bank menu. View All Accounts remains
+explicitly unavailable. Current-account statement recipes remain immutable and
+are independent of this computer log bank.
+
+The [synthetic default/custom journey](../../tests/bank_administration.py) uses
+normal installed tools, memory-row targeting, live password/voice/cypher pages,
+version-4 bank-log deletion and final administration/Logs navigation. It checks
+selected row order and voice level, denial, destination failure, stale password
+proofs, customer isolation, reset reentry and fresh-process continuation from a
+saved partial parent. The 17 new remote.bank/public-service.bank.admin English
+IDs own these captions. Base 0.227.0 keeps runtime v212 and body 46 unchanged.
+Synthetic captures do not establish native raster, physical-input or audible parity.
 
 ### Customer bank account authority
 
@@ -431,11 +488,12 @@ page rejects, including a canonical criminal role with missing configuration.
 Customer bank UserID remains full account authentication when that host has
 captured administrator requirements. It cannot be submitted as an administrator
 password child. Selected account/operation permissions remain unchanged. A
-customer login completes no parent requirement; the default policy does not
-permit bank Logs.
+customer login completes no parent requirement and cannot use bank host Logs,
+even when its selected level would satisfy the menu's numeric threshold.
 The initialized Player-bank role keeps this entry scope even when financial
 history is unknown or known empty; credentials do not invent account data.
-The separate bank PasswordScreen/voice/cypher parent remains unsupported.
+The separate bank PasswordScreen/voice/cypher parent supplies bank-administration
+scope through the checked flow above.
 
 The password candidate keeps a weak page proof. Publication rejects an expired,
 retired, foreign, reconnected or retyped source, in addition to the existing
@@ -588,8 +646,8 @@ Created values. No VM/export/schema/catalog or save-body changes accompany these
 acceptance extensions. [Earlier supported-target checks](../evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence)
 and [bank/InterNIC continuation](../evidence/initialized-computers.md#ms8d3b2c3c-bank-and-internic-continuation)
 close the supported initialized-target gate. Unimplemented bank destinations,
-InterNIC search and bank administration remain separate from the supported
-password-only InterNIC route.
+InterNIC search remains unavailable. Bank administration uses the separate
+three-child flow above rather than the password-only InterNIC route.
 
 ### Bank customer UserID difficulty
 
@@ -737,7 +795,7 @@ storage. Failed text, image or renderer preparation preserves the preceding page
 The existing live Log Deleter runs through these rows without a separate tool
 implementation. remote.company.admin.* owns the submenu text. This C++ UI
 mapping adds no Lua export, feature, provider state or saved field.
-Bank PasswordScreen parent integration remains a separate native contract. [Evidence](../evidence/access-log-tracing.md#company-administration).
+Bank PasswordScreen uses the separate three-child contract above. [Evidence](../evidence/access-log-tracing.md#company-administration).
 
 File Server reuses the actual SessionHost FileBank, row generation, firewall/tool
 permissions, File Copier and Memory placement. Its company title, File server

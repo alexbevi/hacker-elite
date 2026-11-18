@@ -111,7 +111,7 @@ calling authentication. Known empty challenges remain idle under the default;
 C++ retires work when its field scope ends, including empty targets. Native Tick's
 zero-length guard cannot reach missing-button removal. This is the shared engine
 lifetime rule, so a retired field cannot leave a live task scope. Other native
-teardown paths for empty targeted tasks have not been recovered. Bank parent targeting remains unsupported. [Rule vectors](../../tests/password_breaker.py)
+teardown paths for empty targeted tasks have not been recovered. Bank raw targeting now requires its live password-child proof. [Rule vectors](../../tests/password_breaker.py)
 and [installed default/custom task checks](../../tests/password_screen_task.py)
 cover the distinction, publication failures and changed-provider restart. These
 checks do not execute the native binary or establish native UI/audio parity.
@@ -228,8 +228,8 @@ RemoteComputerPage exposes that child kind only for its criminal input page;
 Desktop passes its actual source. Customer bank UserID instead keeps full account
 scope even with captured parent requirements, and supplying a password-child
 page for that bank account rejects. Selected Lua account/permission rules remain
-unchanged. The raw PasswordScreen operation still deliberately rejects bank entry
-while its parent is unsupported.
+unchanged. The raw PasswordScreen operation now requires the bank password-child proof;
+customer UserID cannot supply it.
 
 The source captures its access epoch when created. The candidate retains a weak
 source and rechecks its session owner, epoch and live password kind before
@@ -258,23 +258,76 @@ validation, without changing log/record banks, score, date or RNG. Failure on a
 later target discards earlier private candidates. This preparation order is an
 explicit compatibility adaptation; it does not rerun native bank construction.
 
-Remaining bank implementation adds child returns, voice acquisition/playback and
-final navigation through the checked session mechanism. Keep numeric customer
-UserID authority independent of that parent.
-A raw matching name or retained identity alone cannot identify the child
-that returned. Verify customer account access with a captured bank parent, all
-three default child requirements, custom replacements, saved continuation and
-stale/retired-page rejection before exposing bank Logs. None of these bank-parent
-operations is implemented by the private voice-identity query or setup alone.
-The existing criminal parent rejects voice navigation explicitly, so an unsupported
-custom requirement cannot become a cypher row. Focused authority
-checks cover missing/wrong/retired/retyped/expired password proofs and accepted
-partial identity retention. Rule checks use independent three-row review/finish
-vectors, custom setup and failed-cohort candidates. Codec and fresh-process storage
-checks retain voice order/levels and reject older-body voice tags. Financial-access
-checks cover newly prepared three-child banks and retained two-child arrays while
-keeping customer authority and score independent. These checks do not prove the
-unfinished live three-child bank flow.
+The live bank implementation below now composes child returns and final navigation
+through the checked session mechanism. Customer UserID remains independent of the
+parent. Actual child provenance comes from page/grid/result proofs rather than a
+matching name. Default/custom full-flow checks cover the three native requirements,
+retired/reconnected sources, failed parent/menu preflight, reset reentry and saved
+partial continuation. The criminal parent still rejects custom voice navigation.
+Pure setup/review vectors and codecs separately retain row order/levels, including
+known legacy lists, without claiming full native execution.
+
+### Live bank administration
+
+The password Update/NextPage, parent Create/Proceed and bank constructor were
+re-read on 2026-11-18 in the pinned program and clean revision above. NextPage
+0x080a9780 sets Admin/1 and appends the type-1, suspicion-0 Password authentication
+accepted pair before returning. Update 0x080a98e0 compares the raw caption and
+requests login.wav; it makes no account lookup. Proceed 0x0809bf40 still requires
+the maximum/floor aggregate below 10, then runs the destination, resets every row
+and increments the high-security counter. Neither path authenticates another child
+from a retained name alone.
+
+GeneratePublicBankServer 0x08157500 configures parent 6 with children 13/14/15
+and destination 16. Menu 16 has subtitle Admin Menu and the exact rows:
+
+| Label | Tooltip | Destination | Security |
+| --- | --- | --- | --- |
+| View All Accounts | View all accounts | 17 | 10 |
+| View access logs | View activity logs | 18 | 10 |
+| Done | Close admin options menu | 0 | 10 |
+
+Computer Logs 18 returns to 16.
+MenuScreenInterface::Create 0x080a4830 dims an option when its required security
+is below the current remote level; equality remains interactive. ClickMenuScreenOption
+0x080a5060 follows the configured destination. These branches establish the bank
+menu's inclusive level-10 threshold.
+The standalone now exposes the native bank parent,
+all three child kinds, aggregate destination and computer Logs through Desktop.
+View All Accounts remains explicitly unavailable. Bank title/subtitles, rows and
+tooltips use English catalogs; no new Lua UI behavior is introduced.
+
+[The canonical flow](../content/authentication.md#bank-administration-and-computer-logs)
+maps the raw password to PasswordScreenPage plus a weak password-child proof.
+Both authentication and raw tool targeting require that proof on a configured
+captured bank. InterNIC retains its standalone branch. Parent preflight keeps the
+actual source registrations alive; accepted-password evidence, selected review,
+Monitor trace requests and partial identity publish together. Voice uses the
+current VoiceAnalysisPage, selected exact-name outcome and per-playback proof.
+Bank cypher uses the existing grid/Decypher/cell-proof mechanism. Rows dispatch
+by captured kind, so custom order cannot become an account or cypher shortcut.
+
+Final publication preflights the administration view and selected permissions
+before reset/count/grant. C++ distinguishes completed bank-administration entry
+from customer account entry. Only completed bank parent aggregation creates that
+transient scope. Default Lua supplies native bank logs.read/host.admin threshold
+10; custom providers retain their permission query and denial. GameSession requires
+the administration scope for bank host operations even when a customer identity
+would satisfy the numeric threshold. This explicit standalone API constraint
+preserves the native UI gate without identifying authority by the literal name
+Valid or adding a second permission rule.
+
+Known custom/legacy requirement lists remain intact. Saved rows and known counters
+use the current body 46; grants, page proofs, task state and entry scope do not
+survive restore. No VM/export/save contract changes accompany this wiring.
+The [synthetic bank journey](../../tests/bank_administration.py) uses installed
+Password Breaker, Voice Analyser file input/playback and Decypher through their
+normal controls. It checks native default order, custom order/voice level,
+incomplete denial, reset reentry, computer Logs/version-4 deletion, menu returns,
+selected denial, failed parent/menu preparation, expired/reconnected password
+proofs, customer isolation and a fresh process continuing saved password capture
+without another acceptance log. Captures use synthetic resources. These checks
+do not establish native raster, physical-input, audible or full-world parity.
 
 ### Company administrator identity
 
@@ -288,8 +341,8 @@ not authority to bypass its other children. The bank voice child is GenericScree
 type 27, with subtitle Voice print analysis required and return page 6.
 The selected standalone query now prepares that identity without a live grant.
 [Voice recovery](voice-identification.md) records playback/acquisition dependencies
-and the default/custom candidate boundary. Voice task/page lifetime, sample
-acquisition, parent integration and complete bank UI acceptance remain unfinished.
+and the default/custom candidate boundary. Voice task/page lifetime, acquisition and bank UI integration now use the checked
+controllers and journey described above.
 
 Company::SetAdmin at 0x08102e40 checks strlen less than 128, copies the raw name
 into that buffer and terminates byte 127. It does not require a nonempty name,
@@ -370,20 +423,19 @@ known/relocated scopes, custom empty/UTF-8/signed values, host misuse, limits,
 cancellation, failed opening and fresh-process known-provider replacement.
 The selected world-authentication-v10 password query compares captured raw secret
 bytes without UserID normalization, emits a selected identity and invalidates on
-secret/difficulty edits. GameSession currently admits only canonical standalone
-InterNIC screens and stages the accepted identity with the selected access-logs-v2
-password event. The default log preserves the native fields above. The mechanism
+secret/difficulty edits. GameSession admits canonical standalone InterNIC screens
+and proven bank password children, staging the identity with the selected
+access-logs-v2 password event. The default log preserves the native fields above. The mechanism
 copies current trace/monitor state without evaluating a security event or tick;
-commit checks complete world and both epochs before publishing. Bank screens
-remain rejected until their three-child parent is implemented. This is an explicit
-current capability boundary, not a native password difference.
+commit checks complete world and both epochs before publishing. Bank child returns
+add the selected parent capture/Monitor work and retain partial access until
+final aggregation, as described above.
 [Authority checks](../../tests/password_authority.py) cover exact/empty inputs,
 account separation, relocated role, custom identity/logging, forbidden host phases,
 partial failure, stale/competing/cancelled publication, logging-off/on state/RNG
 identity and changed-provider save/restart. They do not exercise the native binary
-or a live PasswordScreen controller. The [tracing plan](../TRACING_PLAN.md) retains
-visible tool routing, administration navigation, bank parent authority and
-combined investigation acceptance.
+or the live controller. The separate bank journey covers that flow; the
+[tracing plan](../TRACING_PLAN.md) retains combined investigation acceptance.
 
 [Record checks](../../tests/session_record.cpp) cover unknown/empty/UTF-8 values,
 signed difficulty boundaries, strict malformed fields, legacy conversion and
