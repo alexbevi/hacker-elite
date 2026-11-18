@@ -244,7 +244,10 @@ Accept or Contact negotiation, preserving objectives, odd advances and link/code
 grants through checked assignment and saved completion. Older unknown objectives
 stay unsupported. Selected private delivery-server creation now preserves native
 reuse, placement/defaults and RNG with default/custom and saved-candidate checks.
-Live type-0 publication/routing, complete ALL generation, destruction-news
+The selected ALL-theft factory now composes private temporary accounts/codes,
+victim files, delivery growth, typed offers/Contact texts and shared RNG, with
+default/custom, rollback, independent vectors and saved completion-query checks.
+Live type-0 publication/routing, default ALL target selection, destruction-news
 production, NPC uptake/attempts, news UI and terminal consequences remain in the
 tracing plan.
 Selected NPC investigator and board-selection rules now prepare private choices,

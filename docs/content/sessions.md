@@ -517,6 +517,12 @@ The objective cannot coexist with record, financial, account-change, fine or
 trace objectives. Generic description/details, payment, Contact and grant bounds
 continue to apply.
 
+Known typed ALL objectives retain contact and target state in their protocol
+fields. Their native full instructions need not repeat contact or target_file
+arguments in the display recipe. Other mission forms, including older ALL jobs
+with unknown objectives, retain their existing recipe-field checks. Catalog
+authority, formatting and bounded UTF-8 text still validate.
+
 SessionMission.target retains the source host. Payment stays in the existing
 generic signed payment field. The source company name and delivery bank are
 observations resolved for a later query, not duplicated snapshots inside the

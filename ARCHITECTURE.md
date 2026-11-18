@@ -471,8 +471,14 @@ prerequisite. It shares the Lua company location policy and the C++ world-birth
 mechanism. C++ permits immutable captured-name lookup and one new computer/bank;
 Lua owns reuse, placement, fields and RNG. The result owns its whole world and
 address, with known empty logs and no temporary account or committed authority.
-Generic storage already retains it. Type-0 routing and checked live publication
-remain prerequisites for the ALL generator. [Contract](docs/content/world.md#selected-empty-file-servers).
+Generic storage already retains it. [Contract](docs/content/world.md#selected-empty-file-servers).
+Selected missions.all-theft-generation now composes that child at its native RNG
+position with temporary accounts/codes, victim files, delivery growth and a typed
+offer. Lua owns policy and text selection; C++ scopes source/delivery edits and
+returns one validated world candidate. Selected child failures retain their typed
+reason and discard the whole parent candidate.
+Default target selection, type-0 routing and checked live publication remain
+prerequisites for enabling ALL generation. [Contract](docs/content/missions.md#all-theft-generation-candidates).
 
 The same selected generator has a distinct money-transfer investigation command.
 Lua owns its admission, terms, priority and RNG order; C++ captures canonical

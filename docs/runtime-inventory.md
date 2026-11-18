@@ -2,9 +2,9 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.249.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v234`, 79 Lua providers, 72 scripts and 155 exports.
-The English catalogue has 1699 messages. All state schemas are null. Every VM
+The base manifest is 0.250.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v235`, 80 Lua providers, 72 scripts and 156 exports.
+The English catalogue has 1711 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 51
 stores canonical company/computer facts, ordered world-event deadlines and
@@ -16,7 +16,9 @@ selected query. Deferred typed theft claims now compose retries/partial notices,
 common rewards and selected news/investigation consequences through checked
 publication. Automatic/Contact admission now preserves known typed objectives
 through checked assignment; older unknown objectives remain unsupported.
-Default ALL generation remains gated.
+Selected ALL-theft generation now prepares delivery/account/file/offer/Contact
+and RNG candidates. Default target selection and live publication/routing remain
+gates before enabling that branch.
 [ALL theft storage](content/sessions.md#saved-all-file-theft-objectives).
 Type 20 has a typed destination, captured payer, signed amount, due date and
 independent offence. Codec/inspection/resaving preserve those facts without
@@ -110,6 +112,7 @@ none owns a screen, input focus, animation or UI audio.
 | missions.account-change | evaluate | Read-only type-7 original-evidence/balance predicate over a captured objective and current account snapshots. Typed objectives are saved separately; no admission, settlement or reward publication. |
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
 | missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
+| missions.all-theft-generation | create | Private composition of selected delivery-server birth/reuse, temporary account/code, victim files, typed offer/Contact text and RNG. Default target selection and live publication/routing remain gated. [Contract](content/missions.md#all-theft-generation-candidates), [checks](../tests/all_theft_generation.py). |
 | missions.generate | initialize, generate, computer_hacked, money_transferred, file_completed, next_deadline | Initial/live theft/deletion/academic/social/criminal/Balance/Loan/TraceTransfer offers and breach-driven type-6 investigations, temporary accounts/codes, counters, hacked-computer news, terms, placement and cadence. ALL completion uses a separate first-link/chance command. Theft prepares native news before that chance in the same private candidate; deletion has checked publication with mail rewards. The bank investigation command captures existing source credentials and receiver, with a new-offer/RNG-only candidate. Known boards/schedules restore without reseeding. |
 | missions.fine | generate | Private typed fine factory with captured payer/employer inputs, native name-tree bank selection, account preorder and shared RNG. No assignment, payment, daily phase or committed trace. [Contract](content/missions.md#selected-fine-generation). |
 | missions.fine-assignment | assign | Selected optional advance policy with typed Player assignment, shared identity/RNG and checked current-account log/balance candidate. [Contract](content/missions.md#selected-player-fine-assignment). |
@@ -219,6 +222,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [GatewayCatalogue](../src/game/gateway_catalogue.cpp) | count, name, description, value, offer |
 | [BankLoanInterest](../src/game/bank_loan_interest.cpp) | annual_rate, schedule, charge. initialize uses a separate host-free activation. |
 | [Access-log writes](../src/game/access_log_rule.cpp) | computer_count/address, known/capture_empty, route_count/address/computer, now, count/present, visible date/type/source/owner, append, set_data, mark_suspicious and catalog-backed login_text/password_text. Selected preparation and connection/login/password/disconnect decisions edit private canonical bank candidates; C++ limits writable scope and publishes alongside session actions. [Contract](content/logs.md#selected-access-log-writes). |
+| [ALL theft generation](../src/game/all_theft_generation.cpp) | Captured employer/source reads, scoped delivery child/account, victim file placement/packing/swaps, delivery growth, one typed offer and text/date/position operations; shared RNG and invocation-local math/resources. |
 | [File-server creation](../src/game/company_world.cpp) | computer_named plus scoped computer/bank, random/random31, land/occupied and extended math. One captured-company birth or immutable existing result; no resource/account/world/person/financial/navigation hosts. |
 | [Financial preparation](../src/game/company_world.cpp) | Common company-world hosts plus company_count, company_name, person_count, person_id, person_name, current_bank, reference_current, financial_bank, financial_count, financial_host, financial_text, financial_flag, financial_previous, financial_has, financial_accounts, financial_number, financial_owner, financial_value, financial_account, financial_person, financial_log, world_date, date, advance_date. Candidate-only canonical accounts/credentials/references/history; current player money/logs remain read-only. |
 | [Company-world preparation](../src/game/company_world.cpp) | world, resource, random, random31, land, occupied, company, computer, system, account, bank. All declarations are candidate-only. |

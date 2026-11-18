@@ -2999,6 +2999,86 @@
       "arguments": {
         "company": "string"
       }
+    },
+    "missions.theft.all.description.scientific": "Steal valuable scientific research documents",
+    "missions.theft.all.details.scientific": {
+      "format": "icu-mf1",
+      "text": "Due to a lack of enthusiasm on the part of our recruitment department, one of our market competitors has pulled several months ahead with their research program.  Given our current situation, we have concluded that the best way to close this gap is for us to steal the research data they have gathered.  This will be your mission.\n\nTheir research files are stored on the system below, and will be heavily protected.  You will need to copy the files, break the security on them in any way you see fit, then copy the files onto our own fileserver.\n\nTarget computer : {location}\nIP : {address}\n\nOnce complete, dump the files you have to this computer:\n{delivery_name}\nIP : {delivery_address}\n\nUSERNAME : {username}\nPASSWORD : {password}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "delivery_name": "string",
+        "delivery_address": "string",
+        "username": "string",
+        "password": "string"
+      }
+    },
+    "missions.theft.all.description.corporate": "Copy large and secure corporate database",
+    "missions.theft.all.details.corporate": {
+      "format": "icu-mf1",
+      "text": "Our establishment is very anxious to find out more about the inner workings of one of our rivals, and we have determined after several weeks of investigation that their primary corporate database is stored at the location shown below.  We want you to enter this system and steal all of the data files.\n\nThese files will be well protected and encrypted - you will need to break this security, before copying the stolen database to our own fileserver, location below.\n\nTarget computer : {location}\nIP : {address}\n\nOnce complete, dump the files you have to this computer:\n{delivery_name}\nIP : {delivery_address}\n\nUSERNAME : {username}\nPASSWORD : {password}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "delivery_name": "string",
+        "delivery_address": "string",
+        "username": "string",
+        "password": "string"
+      }
+    },
+    "missions.theft.all.description.customer": "Break into High Security System and steal customer records",
+    "missions.theft.all.details.customer": {
+      "format": "icu-mf1",
+      "text": "It has come to our attention that one of our competitors has amassed an extensive customer database which would prove to be of great help to our market research team.  We want you to compromise the security of the system below, copy all of the customer data and decrypt it.  Then copy the files onto our own temporary file server.\n\nTarget computer : {location}\nIP : {address}\n\nOnce complete, dump the files you have to this computer:\n{delivery_name}\nIP : {delivery_address}\n\nUSERNAME : {username}\nPASSWORD : {password}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "delivery_name": "string",
+        "delivery_address": "string",
+        "username": "string",
+        "password": "string"
+      }
+    },
+    "missions.theft.all.description.software": "Copy proprietary source code database",
+    "missions.theft.all.details.software": {
+      "format": "icu-mf1",
+      "text": "As you may be aware we are currently in direct competition with another rival corporation to develop a software product which will no doubt dominate the market once released.  Unfortunately, due to circumstances beyond our control, they have managed to pull several months ahead.  We believe the best course of action is for us to copy their program source code and use it to help our product provide adequate competition.\nBreak into the computer system below, copy anything that looks like source code and break any security systems in place on the data files.  Then copy those files onto our own file server.\n\nTarget computer : {location}\nIP : {address}\n\nOnce complete, dump the files you have to this computer:\n{delivery_name}\nIP : {delivery_address}\n\nUSERNAME : {username}\nPASSWORD : {password}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "delivery_name": "string",
+        "delivery_address": "string",
+        "username": "string",
+        "password": "string"
+      }
+    },
+    "missions.theft.all.public": {
+      "format": "icu-mf1",
+      "text": "Payment for this job is {payment, number, ::precision-integer group-off} credits.\nThis job has been assigned an Uplink difficulty of {difficulty, number, ::precision-integer group-off}.\nAn UplinkRating of {rank} or above will be sufficient for automatic acceptance.\nYou will need around {storage, number, ::precision-integer group-off} gigaquads of space.",
+      "arguments": {
+        "payment": "integer",
+        "difficulty": "integer",
+        "rank": "string",
+        "storage": "integer"
+      }
+    },
+    "missions.theft.all.public.lan": {
+      "format": "icu-mf1",
+      "text": "Payment for this job is {payment, number, ::precision-integer group-off} credits.\nThis job has been assigned an Uplink difficulty of {difficulty, number, ::precision-integer group-off}.\nAn UplinkRating of {rank} or above will be sufficient for automatic acceptance.\nYou will need around {storage, number, ::precision-integer group-off} gigaquads of space.\nThe data is stored on a LAN.\n",
+      "arguments": {
+        "payment": "integer",
+        "difficulty": "integer",
+        "rank": "string",
+        "storage": "integer"
+      }
+    },
+    "missions.theft.all.money": "There will be a lot of data to copy",
+    "missions.theft.all.target": {
+      "format": "icu-mf1",
+      "text": "The data is owned by {company}",
+      "arguments": {
+        "company": "string"
+      }
     }
   }
 }

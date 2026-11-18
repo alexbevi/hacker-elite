@@ -26,6 +26,71 @@ composes private Player assignment. [Queued confirmation](mail.md#fine-confirmat
 composes payment queries with replies/removal. Unpaid-fine legal requests are
 described below; daily due processing and live callers remain unimplemented.
 
+### ALL theft generation candidates
+
+`org.hackerelite.base:missions.all-theft-generation` requires
+all-theft-generation-v1, behaviors-v1, API 1/Lua 5.5 and null state_schema. Its
+sole export is `create(date: integer, initial: boolean, connected: string) -> nil`.
+It shares mission_generation.lua's numeric and password helpers with the other
+generation commands through a separate selected activation.
+The default declares limits of 8 MiB heap, 1000000 instructions and 65536 host
+calls, matching the existing mission generator's bounded arithmetic work.
+
+[prepareAllTheftGeneration](../../src/game/all_theft_generation.h) takes an exact
+captured employer name, source-computer address and initial/live flag. The source
+must have a file bank and the mission board must be known. The parent owns target
+selection and same-company admission. The result owns the complete private world,
+including one new board offer, shared nextMissionId, delivery account/code, victim
+files, delivery capacity and resulting RNG. It does not assign a job, publish live
+hosts, navigate, advance time or emit a committed tracing success. Existing
+generic storage retains all outcomes without another record-format change.
+Known ALL objectives keep contact and target state in protocol fields; their
+native details recipe does not need the older contact/target_file argument copies.
+
+| Host | Result and scope |
+| --- | --- |
+| employer(), source_text(field), source_kind() | Captured raw employer; source name/company/address; source type. |
+| random(low, high), random31() | Shared candidate RNG, inclusive int32 bounds. Extended math and binary32 stores have invocation-local handles. |
+| file_server() | Invoke selected world.file-server once for this employer at the current RNG position; import its owned world/RNG result and return its address. |
+| delivery_name() | Selected delivery computer's raw name. |
+| resource(key) | Mounted data/ resource, cached per invocation, at most eight files and 65536 bytes each. Reject absolute, traversal, empty components, NUL, backslash and protocol paths. |
+| account(name, password, security) | Add one validated account to the selected delivery computer and return its raw UserID access code. |
+| file_capacity(), file_fits(size), file_resize(capacity), file_put(title, size, encrypted) | Read or grow the captured victim bank and insert type-1/version-1 uncompressed data through first-free placement. Preserve existing file IDs and holes. |
+| file_count(), file_pack(), file_swap(left, right) | Physical zero-based extent, live compaction and index swaps in the victim bank. Pack remaps memory without drawing RNG. |
+| delivery_capacity(), delivery_resize(capacity) | Read or grow only the selected delivery bank. |
+| offer(difficulty, payment, minimum, accept, date, count, total, category, description_key, public_key, details_key, money_key, maximum, code) | Stage one type-1 ALL offer with typed objective, employer/contact, source-first links and the exact newly created delivery code. |
+| text(field, key, value), text_integer(field, key, value), text_reference(field, key, catalog_key) | Add unique named arguments/references to public, details or target recipes. |
+| offer_count(), offer_date(index), offer_position(index) | Read original board dates and insert the staged offer at one zero-based position. |
+
+All hosts require the active create call. There are no financial, person,
+navigation, live-publication, arbitrary-account or other-computer write hosts.
+Missing/duplicate results, invalid fields/catalog authority, capacity/identity
+exhaustion, resource/provider failures and cancellation discard the whole
+candidate. Selected child failures discard the parent candidate and preserve their typed
+reason. Private error payloads are redacted; typed script failures survive. No
+default provider runs after a custom error.
+
+The default preserves native difficulty/type increments, binary32 payment store,
+acceptance draw and delivery factory before password/account/file draws. It then
+uses reversed temp-name letters, the four native categories, truncated file-count,
+encryption and size normals, repeated size-only victim growth, first-free insertion
+and connected-target shuffle suppression. Delivery grows to the generated total
+only when necessary. Both date draws occur for initial and live work; live offers
+retain the current date. It supplies the native full texts, rounded storage hint,
+LAN line, maximum negotiation payment and newest-first/stable-equal-date insertion.
+English IDs use missions.theft.all.*; raw filenames, names, codes and objectives
+stay independent of those captions.
+
+Custom providers can change these rules, numbers, text and RNG within the same
+source/delivery/one-offer scope, and the delivery factory is independently
+replaceable. The portable RNG and compact mounted word pool retain the existing
+standalone adaptations. Unsupported raw filename bytes, account collisions or
+address collisions fail without fabricated success, truncation or rerolling.
+[Native recovery](../evidence/all-file-theft.md#selected-generation-candidates),
+[default/custom and saved-query checks](../../tests/all_theft_generation.py).
+Default random-target generation, live type-0 routing and checked publication
+remain separate work.
+
 ### Selected fine generation
 
 org.hackerelite.base:missions.fine requires fine-mission-v1 and behaviors-v1,

@@ -85,10 +85,11 @@
     "fine-failure-v1",
     "fine-expiry-v2",
     "bank-robbery-admission-v1",
-    "bank-robbery-outcome-v1"
+    "bank-robbery-outcome-v1",
+    "all-theft-generation-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.249.0",
+  "version": "0.250.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -107,7 +108,13 @@
     "world.file-server": {
       "script": "scripts/company_world.lua",
       "exports": {
-        "create": {"function": "file_server", "arguments": ["string"], "result": "string"}
+        "create": {
+          "function": "file_server",
+          "arguments": [
+            "string"
+          ],
+          "result": "string"
+        }
       },
       "state_schema": null
     },
@@ -2146,6 +2153,26 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 1024
+      }
+    },
+    "missions.all-theft-generation": {
+      "script": "scripts/mission_generation.lua",
+      "exports": {
+        "create": {
+          "function": "all_theft",
+          "arguments": [
+            "integer",
+            "boolean",
+            "string"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 65536
       }
     }
   }

@@ -93,6 +93,8 @@ page directly.
 <a id="initial-ordinary-mission-generation"></a>
 [Initial ordinary mission generation](content/missions.md#initial-ordinary-mission-generation)
 
+[ALL theft generation candidates](content/missions.md#all-theft-generation-candidates)
+
 <a id="breach-investigation-admission"></a>
 [Breach investigation admission](content/missions.md#breach-investigation-admission)
 

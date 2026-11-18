@@ -53,8 +53,10 @@ names alone do not prove the rule.
    path; older unknown objectives stay unsupported. The selected private
    [delivery-server factory](content/world.md#selected-empty-file-servers) now
    preserves native name reuse, location/default fields and RNG in one owned
-   candidate. Account/file/objective composition, type-0 routing and checked live
-   publication remain before enabling default ALL generation.
+   candidate. Selected [ALL-theft generation candidates](content/missions.md#all-theft-generation-candidates)
+   now compose the temporary account/code, victim files, typed offer/Contact text,
+   capacity and RNG with the delivery child. Default target selection, type-0
+   routing and checked live publication remain before enabling ALL generation.
    [Mail contract](content/mail.md#all-theft-completion-mail).
    ALL deletion claims use selected type/address news evidence and a separate
    completion factory, with rewards, removal, pending jobs, temporary accounts

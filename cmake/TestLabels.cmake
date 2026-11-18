@@ -64,6 +64,7 @@ label_test_domain(missions
     financial-trace-mission-journey-contract
     mission-board-contract
     all-file-theft-contract
+    all-theft-generation-contract
     file-mission-contract
     mission-board-page-contract
     mission-contact-page-contract

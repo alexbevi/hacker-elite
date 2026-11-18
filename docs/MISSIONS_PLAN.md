@@ -364,9 +364,11 @@ notices, common completion and checked mail publication for typed assignments.
 Automatic/Contact admission now preserves known typed theft objectives and
 shares native advances/link/code grants with other supported jobs. Older unknown
 objectives stay unsupported. A selected [empty delivery-server factory](content/world.md#selected-empty-file-servers)
-now prepares native reuse/birth and RNG as a private candidate. Default ALL
-generation still requires account/file/objective composition, type-0 routing and
-checked live publication.
+now prepares native reuse/birth and RNG as a private candidate. Selected
+[ALL-theft generation candidates](content/missions.md#all-theft-generation-candidates)
+compose the temporary account/code, files, typed offer/Contact text, capacity and
+RNG. Default target selection, type-0 routing and checked live publication remain
+before enabling that branch.
 
 MS5a implements prior-event recurrence, strict due-prefix dispatch, equal-date
 insertion order, the conditional second pass and native next-event clock mutation

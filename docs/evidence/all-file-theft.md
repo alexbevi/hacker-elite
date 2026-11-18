@@ -311,7 +311,61 @@ execution; tracing off/on agrees and saved bytes/mtimes stay fixed during restor
 Default ALL generation, NPC completion, physical-input/audio behavior and native
 runtime parity remain unverified by these synthetic checks.
 
-The [selected empty-server factory](file-servers.md) now prepares the delivery
-computer as a private candidate with native reuse/placement/defaults. The ALL
-generator must still compose its temporary account, source files, objective,
-text, host routing and checked live publication before enabling that branch.
+## Selected generation candidates
+
+Fresh read-only recovery on the pinned program and revision above follows
+Generate_StealAllFiles 0x0813dc10 through GeneratePassword 0x0813fd80,
+FindValidPlacement 0x08111b80, PutData(Data*) 0x08112540,
+PutData(Data*,int) 0x081124a0 and RandomizeDataPlacement 0x08112720.
+Disassembly of the caller resolves stores, truncation and call order; no native
+executable was run or database changed. The [empty-server factory](file-servers.md)
+retains its separate native contract.
+
+The caller truncates normal(5,2), clamps to 5, then adds 1 for type 4 or 2 for
+type 64. It stores normal(difficulty*1500, float(difficulty*1500 * double(0.3)))
+to binary32 before truncating and rounding payment down toward zero to hundreds.
+The 0.3 constant at 0x081b8988 is binary64 333333333333d33f. R(2) acceptance
+precedes GenerateEmptyFileServer. GeneratePassword samples the world's sparse
+word array, retrying invalid slots. Four R(26) calls form temp plus letters in
+reverse draw order; a security-3 record and UserID code are then created.
+
+R(4)+1 selects SCIENTIFIC/rsrch, CORPORATE/corp, CUSTOMER/custmr or SOFTWARE/softw.
+The last suffix bytes at 0x081b83a6 are 736f66747700. Count is truncated
+normal(10,5); encryption is truncated normal(difficulty,difficulty), capped at 7.
+For each zero-based file index, the first four raw company bytes prefix
+`-%s %d.dat`. Size is another directly truncated normal(10,5), without an
+intermediate binary32 store. Type is 1, compression 0, version 1 and software 0.
+While first-free placement fails, victim capacity grows by exactly this file's
+size, potentially repeatedly for fragmented memory. PutData inserts at the first
+unused file-array index, otherwise appends, without an index RNG draw.
+
+Unless the player is connected to the victim address, RandomizeDataPlacement
+collects live files, makes two R(live_count) draws per live entry and swaps them,
+then rebuilds packed file/memory arrays. Neither insertion nor final repacking
+adds RNG. Existing data participates in the shuffle. Delivery capacity grows to
+the generated total only when smaller. Offer construction consumes R(96)/R(60)
+for both running and initial worlds; only the initial offer uses that backdate.
+It retains native category texts, LAN hint for type 64, total rounded to tens in
+the storage hint, payment*double(1.1) negotiation limit, source-first links and
+the delivery code. The Contact money reason is "There will be a lot of data to copy".
+
+The selected [generation contract](../content/missions.md#all-theft-generation-candidates)
+now composes this whole caller as a private world candidate. Lua owns these rules;
+C++ scopes captured reads, child activation/RNG composition, account and file-bank
+mechanisms, recipes and complete result validation. It shares the existing
+numeric/password helpers rather than creating another active default rule.
+Selected child failures retain their typed reason through the outer host bridge.
+Candidate preparation publishes no tracing success or live authority.
+
+Independent rational/binary32 vectors cover difficulty/type increments, payment,
+password/temp-name order, four categories, count/encryption/size, fragmented
+placement/growth, preserved file IDs, shuffle/no-shuffle, delivery reuse/growth,
+both dates and resulting portable RNG. Custom output and error/budget/heap/child/
+cancellation cases cover the extension separately. Successful candidates survive
+generic save/load and their decrypted files satisfy the selected completion query;
+tracing off/on agrees. Existing generation and delivery-factory checks cover the
+shared Lua helpers. These checks do not prove default target selection, checked
+live host publication, type-0 login/transfer UI, full paid UI journeys, audio,
+physical input or native runtime parity. Mounted compact password pools, portable
+RNG and explicit failure for unsupported raw bytes/collisions remain deliberate
+adaptations. Default ALL generation remains gated on the live mechanisms.

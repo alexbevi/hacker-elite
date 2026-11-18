@@ -390,7 +390,7 @@ void SessionState::validate(const ContentSet &content) const {
             const auto value = found == mission.details.arguments.end() ? nullptr : std::get_if<std::string>(&found->second);
             return value && *value == expected;
         };
-        require(argumentMatches("contact", mission.contact));
+        if (!mission.allFileTheft) require(argumentMatches("contact", mission.contact));
         require(mission.type == 4 || !mission.recordChange);
         require(mission.type == 3 || !mission.financialQuery);
         require(mission.type == 6 || !mission.traceHacker);
@@ -431,7 +431,7 @@ void SessionState::validate(const ContentSet &content) const {
             require(mission.target == mission.fine->destination.bank);
             display(mission.fine->offence);
         } else {
-            require(!mission.recordChange && argumentMatches("target_file", mission.displayFile));
+            require(!mission.recordChange && (mission.allFileTheft || argumentMatches("target_file", mission.displayFile)));
         }
         display(mission.employer);
         display(mission.description);
