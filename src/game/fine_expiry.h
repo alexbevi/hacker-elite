@@ -8,6 +8,13 @@ inline constexpr std::string_view fineExpiryTarget = "org.hackerelite.base:missi
 // Private due-list transaction. The caller owns dispatch and checked publication.
 SessionState prepareFineExpiry(const ContentSet &content, const SessionState &state,
     ScriptCancellation cancellation = {});
+struct FineExpiryCandidate {
+    SessionState state;
+    WorldSchedule schedule;
+};
+// Owns both private values while the dispatcher retains its detached due batch.
+FineExpiryCandidate prepareFineExpiry(const ContentSet &content, const SessionState &world,
+    const WorldSchedule &schedule, ScriptCancellation cancellation = {});
 std::uint32_t fineExpiryDeadline(const ContentSet &content, std::uint32_t previous, bool initial,
     ScriptCancellation cancellation = {});
 }

@@ -263,14 +263,50 @@ for an initial request and `previous + 1440 * 60` for recurrence. Inputs/results
 must be positive uint32 dates; overflow rejects without clamping. Recurrence
 uses the prior event date, independently of late processing time. Replacement
 policy may choose another bounded deadline. This query neither seeds nor persists
-a recurring event. Standalone startup/missing-history phase policy, daily dispatch,
-explicit abandonment and live fine admission remain unfinished.
+a recurring event. Known saved phases use it through the dispatcher below.
+Standalone startup/missing-history policy, explicit abandonment and live fine
+admission remain unfinished.
 
 Existing body-47 mission and legal-event codecs persist the candidate without a
 new schema or saved VM. [Checks](../../tests/fine_expiry.py) compare default order,
 strict deadlines, unchanged non-fine owners, independent child replacement,
 rollback, resource failures, logging equality and saved continuation.
 [Native mapping](../evidence/fines.md#selected-fine-expiry).
+
+### Known daily phase dispatch
+
+SessionSecurity executes a saved enabled MissionDueCheck through the selected
+fine-expiry rule after recipient/mail preparation. It preserves strict event-date
+comparison, the detached due-prefix order and at most two scheduler passes. Each
+callback composes all selected fine removals and legal requests, then asks
+next_deadline with the prior event date. The dispatcher requires a strictly later
+successor and inserts it after the legal requests, preserving equal-date sequence
+allocation. Default recurrence remains 1440 minutes, even when processing is late.
+
+The dispatcher owns a partial private queue while callbacks run. The queue-aware
+fine-expiry candidate owns a world without an attached schedule and a separately
+owned queue. Its unpaid-fine child supplies captured requests to that same queue.
+Structural validation permits detached periodic entries; complete SessionState
+validation resumes after every due callback and successor has been composed.
+The complete-world overloads still return fully attached candidates. No input
+world or queue changes if a child, later callback, deadline, capacity or sequence
+check fails. Stale publication rejects the whole prepared result.
+
+Desktop uses its existing mission-count notification preflight before publication.
+Due removal adds no completed-mission count, so it does not stage the completion
+success cue. Rendered and audible acceptance remains separate from these checks.
+
+Opening retains known phase dates and enabled/disabled history without running
+expiry. Unknown history remains unknown; this dispatcher does not choose a
+new-session or missing-history phase. The existing type-20 opening/admission and
+abandonment gates remain until the complete fine lifecycle is available. This
+executes the saved mechanism without adding a Lua host, feature or schema.
+[Checks](../../tests/fine_due_dispatch.py) cover default/custom due policy and
+cadence, processing-time legal dates, adjacent removals, confirmation before due
+checks, strict equality, two-pass catch-up, equal-date insertion, late child and
+deadline failures, queue bounds, stale publication and saved continuation. These
+checks use authored runtime facts and do not establish earned fine admission or
+recurring UI/gameplay acceptance.
 
 ### Money-transfer investigation candidates
 

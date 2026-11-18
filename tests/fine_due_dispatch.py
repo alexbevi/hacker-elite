@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Check the selected daily phase through live world preparation/publication."""
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
+
+binary, data, base = map(lambda value: Path(value).resolve(), sys.argv[1:4])
+model = json.loads((base / 'manifest.json').read_text())
+expiry = (base / 'scripts/fine_expiry.lua').read_text()
+failure = (base / 'scripts/fine_failure.lua').read_text()
+
+
+def invoke(root, name, cases, replacements=None):
+    home = root / name; home.mkdir(); write_json(home / 'cases.json', cases)
+    command = [str(binary), str(data), str(base), str(home)]
+    if replacements:
+        pack = home / 'pack'; manifest = gameplay_pack(pack)
+        manifest['id'] = 'org.example.fine-dispatch'; manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['requires'] += ['fine-expiry-v1', 'fine-failure-v1', 'fine-payment-v1']
+        manifest['behaviors'] = {}; manifest['replacements'] = {}
+        for behavior, script in replacements.items():
+            declaration = copy.deepcopy(model['behaviors'][behavior]); declaration['script'] = 'scripts/' + behavior + '.lua'
+            manifest['behaviors'][behavior] = declaration
+            manifest['replacements']['org.hackerelite.base:' + behavior] = behavior
+            (pack / declaration['script']).write_text(script)
+        write_json(pack / 'manifest.json', manifest); command.append(str(pack))
+    result = subprocess.run(command, text=True, capture_output=True, timeout=180)
+    assert result.returncode == 0 and not result.stderr, result.stderr
+    return json.loads(result.stdout)
+
+
+def oracle(case, cadence=86400, all_fines=False, omit=False, equal_requests=False):
+    now = case.get('now', 100000); deadline = case.get('event', 99999)
+    rows = case.get('missions', []); remaining = list(range(1, len(rows)+1)); events = []
+    sequence = 3
+    for _ in range(2):
+        if now <= deadline: break
+        for index, row in enumerate(rows, 1):
+            if index not in remaining or row is None or (not all_fines and now <= row.get('due', 1)): continue
+            remaining.remove(index)
+            if not omit:
+                for kind, date in [('gateway-seizure-warning', now+(122 if equal_requests else 10680)),
+                                   ('gateway-seizure', now+(122 if equal_requests else 10800))]:
+                    events.append(dict(kind=kind, date=date, sequence=sequence, amount=row.get('amount', 500))); sequence += 1
+        deadline += cadence
+        event_sequence = sequence; sequence += 1
+    if sequence == 3: event_sequence = 2
+    events += [dict(kind='mission-due-check', date=deadline, sequence=event_sequence),
+               dict(kind='loan-interest', date=4000000000, sequence=1)]
+    events.sort(key=lambda row: (row['date'],row['sequence']))
+    return dict(missions=remaining, events=events, next=sequence, world_next=now+2, message_delta=0, completed=0)
+
+
+with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
+    root = Path(temporary)
+    cases = [dict(), dict(event=100000, missions=[dict(due=1)]), dict(event=100001, missions=[dict(due=1)]),
+             dict(missions=[dict(due=1), dict(due=100000), dict(due=99999), None]),
+             dict(missions=[dict(due=100001)]), dict(now=400000, event=1),
+             dict(missions=[dict(due=1,amount=-1001),dict(due=1,amount=0),dict(due=1,amount=2147483647)])]
+    for case, actual in zip(cases, invoke(root,'default',cases), strict=True):
+        expected = oracle(case); expected['messages'] = actual['messages']
+        assert actual == expected, (case,actual,expected)
+    failing = [dict(missions=[dict(due=1)],capacity=True), dict(missions=[dict(due=1)],last_sequence=True),
+               dict(event=4294967295-4,now=4294967295-3)]
+    for case in failing: case['expect_error'] = True
+    assert invoke(root,'bounds',failing) == [dict(error=True)]*len(failing)
+    assert invoke(root,'stale',[dict(missions=[dict(due=1)],stale=True)]) == [dict(stale=True)]
+    paid = invoke(root,'mail-first',[dict(missions=[dict(due=1)],paid=True)],
+                  {'missions.fine-payment':'return {evaluate=function(payer,amount) return "paid" end}'})[0]
+    assert not paid.get('error') and paid['missions'] == [] and paid['completed'] == 1 and paid['message_delta'] == 1, paid
+    assert [event['kind'] for event in paid['events']] == ['mission-due-check','loan-interest'], paid
+    custom_cases = [dict(missions=[dict(due=100001),dict(due=1)]),dict(event=1,now=100000)]
+    changes = {'missions.fine-expiry': expiry.replace('now>host.due(i)','true').replace('previous+1440*60','previous+123'),
+               'missions.fine-failure': failure.replace('now + 180 * 60','now + 122').replace('now + 178 * 60','now + 122')}
+    for case, actual in zip(custom_cases,invoke(root,'custom',custom_cases,changes),strict=True):
+        expected = oracle(case,cadence=123,all_fines=True,equal_requests=True); expected['messages'] = actual['messages']
+        assert actual == expected,(case,actual,expected)
+    row = dict(missions=[dict(due=1),dict(due=1,amount=501)],expect_error=True)
+    for name, script in [('late',expiry.replace('host.fail(i)','host.fail(i);error("private")')),
+                         ('cadence-error',expiry.replace('previous+1440*60','error("private")')),
+                         ('cadence-same',expiry.replace('previous+1440*60','previous'))]:
+        assert invoke(root,name,[row],{'missions.fine-expiry':script}) == [dict(error=True)]
+    broken_child = failure.replace('local terminal','if amount==501 then error("private") end;local terminal')
+    assert invoke(root,'child-late',[row],{'missions.fine-failure':broken_child}) == [dict(error=True)]
+    continued = invoke(root,'continued',[dict(reload=True)],{'missions.fine-failure':'return {schedule=function() return nil end}'})[0]
+    assert not continued.get('error'), continued
+    cursor = lambda result: next(event for event in result['events'] if event['kind']=='mission-due-check')
+    assert cursor(continued)['date'] == 186399 and cursor(continued['continued'])['date'] == 359199, continued
+    print('Daily due dispatch, mail-first order, strict boundaries, two-pass cadence, custom policy, rollback, stale authority and saved continuation passed')

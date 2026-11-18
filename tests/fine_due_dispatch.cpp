@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/game_session.h"
+#include "game/session_creation.h"
+#include "game/session_record.h"
+#include "profiles/onboarding_identity.h"
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <nlohmann/json.hpp>
+
+using namespace HackerElite;
+namespace {
+using Json = nlohmann::json;
+namespace fs = std::filesystem;
+void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
+Json describe(const SessionState &state) {
+    Json missions = Json::array(), events = Json::array();
+    for (const auto &mission : state.missions) missions.push_back(mission.id);
+    for (const auto &event : state.worldSchedule->events) {
+        Json item{{"kind", worldEventKindName(event.kind)}, {"date", event.date}, {"sequence", event.sequence}};
+        if (event.seizure) item["amount"] = std::get<std::int64_t>(event.seizure->reason.arguments.at("amount"));
+        events.push_back(std::move(item));
+    }
+    return {{"missions", missions}, {"events", events}, {"next", state.worldSchedule->nextSequence},
+        {"world_next", state.worldNextUpdate}, {"messages", state.messages.size()}};
+}
+Json run(const ContentSet &content, const fs::path &root, const Json &cases) {
+    Json output = Json::array();
+    for (const auto &test : cases) {
+        const auto home = root / ("profile-" + std::to_string(output.size())); fs::create_directory(home);
+        OnboardingProfile profile{{"Agent", "fine-dispatch-private"}, {3, true},
+            OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(content)};
+        OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Profile fixture failed");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        SessionStorage storage(home);
+        auto opening = prepareSession(storage, content, profile, [&](ScriptCancellation token) {
+            return createSession(content, profile, {594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345), token);
+        });
+        GameSession session; session.publish(opening, content);
+        auto &state = *session.state(); state.bootComplete = true; state.speed = 1;
+        const auto ordinary = state.missions.front(); state.missions.clear();
+        std::uint32_t id = 1;
+        for (const auto &row : test.value("missions", Json::array())) {
+            auto mission = ordinary; mission.id = id++;
+            if (!row.is_null()) {
+                mission.type = 20; mission.data.clear(); mission.displayFile.clear();
+                mission.target = state.account.bank;
+                mission.fine = FineObjective{{mission.target,50}, "Agent", row.value("amount",500), row.value("due",1u), ordinary.details};
+                mission.paymentStatus = -1; mission.payment = 0;
+            }
+            state.missions.push_back(std::move(mission));
+        }
+        state.missionBoard = SessionMissionBoard{id,{}};
+        state.date = test.value("now",100000u); state.worldNextUpdate = 0;
+        state.gateway.instanceId = 17;
+        state.loanInterestNext = 4000000000u;
+        state.worldSchedule.emplace(); auto &schedule = *state.worldSchedule;
+        schedule.insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+        schedule.insert(WorldEventKind::MissionDueCheck, test.value("event",99999u));
+        schedule.missionDueEnabled = true;
+        if (test.value("reload", false)) {
+            // Retain every other startup phase so opening cannot synthesize one.
+            if (state.companyWorld) schedule.insert(WorldEventKind::MissionGeneration, 4000000001u);
+            schedule.insert(WorldEventKind::SecurityReset, 4000000002u);
+            schedule.insert(WorldEventKind::OfferExpiry, 4000000003u);
+        }
+        if (test.value("capacity", false)) while (schedule.events.size() < 256)
+            schedule.insertLegal(WorldEventKind::Arrest, 4000000004u, {"Captured", ordinary.details, {}, {}});
+        if (test.value("last_sequence", false)) schedule.nextSequence = UINT64_MAX-1;
+        if (test.value("paid", false)) {
+            const auto &mission = state.missions.front(); const auto claim = formatSessionText(content,"en",mission.description);
+            state.mail->pending.push_back({state.mail->nextQueueId++, state.date-1, "PLAYER", mission.contact,
+                {mission.contact,"Ignored","Confirm\n"+claim,{},{{mission.id,claim}}}});
+        }
+        state.validate(content);
+        const auto before = encodeSessionRecord(state,content); const auto messages = state.messages.size();
+        try {
+            auto pending = session.prepareWorldUpdate();
+            require(encodeSessionRecord(state,content) == before, "Preparation changed the live world");
+            auto after = pending.state();
+            require(after.randomSeed == state.randomSeed && after.account == state.account &&
+                after.financial == state.financial && after.uplinkRating == state.uplinkRating &&
+                after.neuromancerRating == state.neuromancerRating, "Fine dispatch changed evidence, rewards, ratings or RNG");
+            if (test.value("stale",false)) {
+                ++state.worldSchedule->nextSequence;
+                bool rejected = false; try { session.commitSecurity(pending); } catch (const std::exception &) { rejected = true; }
+                require(rejected && state.missions.size() == test.at("missions").size(), "Stale daily candidate published");
+                --state.worldSchedule->nextSequence;
+                output.push_back({{"stale",true}}); continue;
+            }
+            const auto completed = pending.completedMissions();
+            session.commitSecurity(pending);
+            require(state.sameWorld(after), "Daily publication lost part of its candidate");
+            auto item = describe(state); item["message_delta"] = state.messages.size()-messages;
+            item["completed"] = completed;
+            const auto encoded = encodeSessionRecord(state,content);
+            require(decodeSessionRecord(encoded,profile,content).sameWorld(state), "Daily candidate lost saved cursor or requests");
+            if (test.value("reload",false)) {
+                storage.save(state,content);
+                auto restored = prepareSession(storage,content,profile,{}); session.publish(restored,content);
+                require(session.state()->worldSchedule == after.worldSchedule, "Opening changed the known cursor");
+                auto &live = *session.state(); live.date += 200000; live.worldNextUpdate = 0;
+                const auto snapshot = encodeSessionRecord(live,content);
+                auto next = session.prepareWorldUpdate();
+                require(encodeSessionRecord(live,content) == snapshot, "Saved continuation mutated before publication");
+                session.commitSecurity(next); item["continued"] = describe(live);
+            }
+            output.push_back(std::move(item));
+        } catch (const std::exception &) {
+            if (!test.value("expect_error",false)) throw;
+            require(encodeSessionRecord(state,content) == before, "Failed daily candidate published a partial world");
+            output.push_back({{"error",true}});
+        }
+    }
+    return output;
+}
+}
+#ifdef _WIN32
+int wmain(int argc,wchar_t **argv) {
+#else
+int main(int argc,char **argv) {
+#endif
+    try {
+        require(argc==4 || argc==5,"Expected DATA BASE ROOT [REPLACEMENT]");
+        const IcuData data{fs::path(argv[1])}; std::vector<fs::path> packs{fs::path(argv[2])};
+        if (argc==5) packs.emplace_back(argv[4]); const auto content=ContentSet::load(packs,&data);
+        const fs::path root(argv[3]); Json cases; std::ifstream(root/"cases.json") >> cases;
+        std::cout << run(content,root,cases).dump() << '\n'; return 0;
+    } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
+}

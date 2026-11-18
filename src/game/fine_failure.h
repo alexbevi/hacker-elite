@@ -9,4 +9,8 @@ inline constexpr std::string_view fineFailureTarget = "org.hackerelite.base:miss
 // explicit failure effects and complete-world publication.
 SessionState prepareUnpaidFine(const ContentSet &content, const SessionState &state,
     const SessionActorReference &actor, std::int32_t amount, ScriptCancellation cancellation = {});
+// The world has no attached schedule while its caller owns a detached due batch.
+WorldSchedule prepareUnpaidFineRequests(const ContentSet &content, const SessionState &world,
+    const WorldSchedule &schedule, const SessionActorReference &actor, std::int32_t amount,
+    ScriptCancellation cancellation = {});
 }

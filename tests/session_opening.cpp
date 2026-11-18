@@ -186,18 +186,10 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
         dueStorage.save(state, content);
         const auto original0 = bytes(dueRoot/"Agent.state0"), original1 = bytes(dueRoot/"Agent.state1");
         const auto modified = fs::last_write_time(dueRoot/"Agent.state1");
-        if (enabled) {
-            bool rejected = false;
-            try { (void)prepareSession(dueStorage, content, profile, forbidden, {}, nullptr, reader); }
-            catch (const std::exception &error) {
-                rejected = std::string_view(error.what()) == "Mission due-check execution is unavailable";
-            }
-            require(rejected && !session.state(), "Enabled daily phase entered unsupported gameplay");
-        } else {
-            auto opened = prepareSession(dueStorage, content, profile, forbidden, {}, nullptr, reader);
-            require(opened.state()->worldSchedule->missionDueEnabled == false,
-                "Opening initialized or discarded a disabled daily phase");
-        }
+        auto opened = prepareSession(dueStorage, content, profile, forbidden, {}, nullptr, reader);
+        require(opened.state()->worldSchedule->missionDueEnabled == enabled &&
+                opened.state()->worldSchedule == state.worldSchedule,
+            "Opening initialized or discarded a known daily phase");
         require(bytes(dueRoot/"Agent.state0") == original0 && bytes(dueRoot/"Agent.state1") == original1 &&
                 fs::last_write_time(dueRoot/"Agent.state1") == modified && dueStorage.load(profile, content)->state.sameWorld(state),
             "Daily phase opening changed slots or captured cursor");

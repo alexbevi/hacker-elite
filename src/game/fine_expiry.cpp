@@ -24,11 +24,12 @@ ResolvedBehavior selected(const ContentSet &content) {
     return result;
 }
 }
-SessionState prepareFineExpiry(const ContentSet &content, const SessionState &state,
-        ScriptCancellation cancellation) {
-    stopped(cancellation); state.validate(content); require(state.worldSchedule.has_value());
+FineExpiryCandidate prepareFineExpiry(const ContentSet &content, const SessionState &state,
+        const WorldSchedule &sourceSchedule, ScriptCancellation cancellation) {
+    stopped(cancellation); state.validate(content); sourceSchedule.validate(); require(!state.worldSchedule);
     const auto provider = selected(content);
     auto after = state;
+    auto schedule = sourceSchedule;
     bool running = false;
     std::optional<ScriptFailure> nested;
     const auto active = [&] { stopped(cancellation); require(running); };
@@ -50,7 +51,7 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 const auto i = index(a[0]); const auto &mission = after.missions[i];
                 require(mission.type == 20 && mission.fine);
-                try { after = prepareUnpaidFine(content, after, PlayerActor{}, mission.fine->amount, cancellation); }
+                try { schedule = prepareUnpaidFineRequests(content, after, schedule, PlayerActor{}, mission.fine->amount, cancellation); }
                 catch (const ScriptError &error) { nested = error.reason; throw; }
                 after.missions.erase(after.missions.begin() + i); return {};
             }}
@@ -59,10 +60,20 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
         auto instance = content.activate(fineExpiryTarget, std::move(hosts), cancellation); running = true;
         const std::array<ScriptValue, 1> args{std::int64_t(state.date)};
         instance->invoke("check", args, cancellation); running = false;
-        stopped(cancellation); after.validate(content); return after;
+        stopped(cancellation); after.validate(content); schedule.validate();
+        return {std::move(after), std::move(schedule)};
     } catch (const ScriptError &error) {
         throw ScriptError(nested.value_or(error.reason), "Fine expiry evaluation failed: " + provider.provider);
     } catch (...) { throw std::runtime_error("Fine expiry evaluation failed: " + provider.provider); }
+}
+SessionState prepareFineExpiry(const ContentSet &content, const SessionState &state,
+        ScriptCancellation cancellation) {
+    stopped(cancellation); state.validate(content); require(state.worldSchedule.has_value());
+    auto detached = state;
+    auto schedule = std::move(*detached.worldSchedule); detached.worldSchedule.reset();
+    auto result = prepareFineExpiry(content, detached, schedule, cancellation);
+    result.state.worldSchedule = std::move(result.schedule);
+    result.state.validate(content); return std::move(result.state);
 }
 std::uint32_t fineExpiryDeadline(const ContentSet &content, std::uint32_t previous, bool initial,
         ScriptCancellation cancellation) {

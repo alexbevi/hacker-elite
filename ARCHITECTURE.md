@@ -207,8 +207,8 @@ direct code changes in one private world, preserving shared IDs/RNG and canonica
 inbox order. Lua owns company-size fine amounts, deadline rounding and call order;
 C++ composes the selected factory with assignment and RNG. Independently selected
 missions.fine-assignment supplies optional upfront policy; its account balance/log
-effects share the assignment candidate. Daily due processing
-remains unfinished. Complete caught action bits and live admission remain separate.
+effects share the assignment candidate. Daily phase startup policy remains
+unfinished. Complete caught action bits and live admission remain separate.
 Selected missions.fine-failure now prepares unpaid-fine legal requests. Lua owns
 178/180-minute timing, seizure/arrest choice and signed jail-year terms; C++ shares
 owned warning copies and insertion handles with caught legal requests. The caller
@@ -216,9 +216,11 @@ still owns publication. Selected missions.fine-expiry now composes strict due-li
 traversal, the existing fine-failure child and assignment removal in one private
 world. Its host-free cadence query does not seed an event. Body 48 now retains
 unknown/disabled/enabled daily phase history in WorldSchedule with one queued
-cursor when enabled. Pure storage does not activate the rule; opening and dispatch
-reject enabled phases pending their executor. Startup policy and live dispatch
-remain unfinished. [Contract](docs/content/missions.md#selected-fine-expiry).
+cursor when enabled. Pure storage and opening do not activate expiry. Known
+enabled events now run through selected expiry and legal requests in the shared
+mail-first/two-pass dispatcher. Queue-aware private candidates preserve detached
+periodic entries; full validation and publication retain removals, requests and
+the prior-event successor together. Startup policy remains unfinished. [Contract](docs/content/missions.md#selected-fine-expiry).
 FineObjective now owns the captured payer, destination, signed amount, due date
 and short offence under body 47. The common mission target remains the destination
 host; the payer is an independent captured name. Pure storage and inspection do
@@ -234,8 +236,8 @@ observations and validates source failures. This read-only query does not publis
 confirmation mail or assignment removal by itself. world-mail-v10 now composes
 the query with captured claim/body matching, fine replies and assignment removal
 in the existing complete mail candidate. Current statement type-1 metadata is
-observed without converting catalog text into receipts. Daily due processing and
-live admission remain gated. [Query contract](docs/content/missions.md#selected-fine-payment-query),
+observed without converting catalog text into receipts. Daily startup policy and
+live fine admission remain unfinished. [Query contract](docs/content/missions.md#selected-fine-payment-query),
 [mail contract](docs/content/mail.md#fine-confirmation-mail).
 
 [Contract](docs/content/npc.md#canonical-non-player-ratings).

@@ -564,10 +564,12 @@ validation enforces the complete phase cardinality.
 Read-only CLI output includes `mission_due` only for a known phase, with `enabled`
 and nullable `event`. Enabled output retains the raw event date and sequence;
 disabled output has a null event. Unknown history emits no invented phase.
-Live opening and event dispatch reject enabled phases until their executor is
-implemented. Disabled and unknown phases remain unchanged by ordinary opening.
+Live opening preserves known enabled phases without invoking expiry or changing
+their cursor. Disabled and unknown phases also remain unchanged. The
+[dispatcher](missions.md#known-daily-phase-dispatch) executes saved enabled events
+through selected expiry and legal requests.
 The selected [expiry rule](missions.md#selected-fine-expiry) already owns due-list
-policy and prior-event cadence; startup selection, dispatch and recurring gameplay
+policy and prior-event cadence. Startup selection and full recurring gameplay
 acceptance remain open. This storage change adds no script API or runtime version.
 [Native mapping](../evidence/fines.md#saved-daily-phase),
 [codec and world guards](../../tests/session_record.cpp),

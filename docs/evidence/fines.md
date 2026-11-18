@@ -284,7 +284,7 @@ than fabricating their missing consequences. A later payment/provider failure
 also discards earlier warnings, rotations and the generated assignment.
 [Checks](../../tests/fine_assignment.py) cover default no-payment, factory terms,
 independent assignment replacement, captured ownership, capacities, failures,
-logging equality and saved continuation. Daily due/live caught publication and
+logging equality and saved continuation. Daily startup policy/live caught publication and
 current-account raw transfer/overdraft mechanics remain unfinished.
 
 ## Selected payment predicate
@@ -405,8 +405,9 @@ rerunning scheduling. The existing arrest-news rule maps an absent address to it
 single-space metadata marker, without inventing a bank/computer reference.
 
 The selected expiry caller below now supplies strict due-list traversal and
-assignment removal. Saved daily phase policy and distinct explicit
-failure/abandonment effects remain unfinished. These private candidates do not
+assignment removal. Saved phase storage and known-phase dispatch are described
+below. Startup policy and distinct explicit failure/abandonment effects remain
+unfinished. These private candidates do not
 enable live fine admission or establish interactive parity.
 
 ## Selected fine expiry
@@ -431,10 +432,9 @@ modding boundary. [Checks](../../tests/fine_expiry.py) compare adjacent and mixe
 assignments, equality/future dates, final IDs, signed amounts, receipt irrelevance,
 no generic mail/rating/reward effects, queue/sequence/date failure rollback,
 independent replacements, nested failure categories, cancellation, logging equality
-and existing body-47 save continuation. No recurring phase, startup migration,
-live dispatcher or explicit abandonment change is included. Their separate
-native contracts above still apply. Automated candidates do not establish native
-execution or interactive parity.
+and saved continuation. Known saved daily phases now compose these candidates
+through the dispatcher below. Startup policy and explicit abandonment remain
+separate. Automated candidates do not establish native execution or interactive parity.
 
 ## Ownership and remaining implementation
 
@@ -447,7 +447,8 @@ mechanisms, checked complete-world publication and storage. Existing C++ mission
 mail and Finance controllers retain navigation and presentation ownership.
 
 Typed fine storage and private caught assignment composition are implemented as
-described above. Before live caught bit 4, add a saved daily due phase beside queued confirmation, then compose the complete
+described above. Saved daily phases now compose expiry beside queued confirmation.
+Before live caught bit 4, define selected startup policy and compose the complete
 disconnect/response/legal candidate. Preserve rollback of earlier caught
 effects, RNG, assignments, mail, queue insertion and removals together. Complete
 the live bank-transfer path needed by the instructions and check default/custom
@@ -474,11 +475,42 @@ exactly one event. This is a standalone integrity/compatibility choice, not a
 claim about a native boolean or retail save import. No duplicate deadline is
 stored. The selected fine-expiry rule retains gameplay cadence and due-list
 policy. Storage/inspection/resaving neither initialize nor execute that rule.
-Live opening and dispatch explicitly reject enabled phases pending composition.
+Opening preserves known enabled phases without activating expiry. The shared
+dispatcher executes those events as described below.
 
 Codec checks cover known/unknown/disabled histories, raw past/current/future/max
 cursors, queue sequences, complete-world guards, invalid cardinalities and strict
 payload/version/boolean shapes. Independent wire inspection retains raw values
 without rewriting source files. Two-slot resaving/opening checks preserve history
-and reject enabled live entry. Startup selection, actual daily dispatch, recurring
-save/reload/UI acceptance and native gameplay parity are not established here.
+and preserve known enabled live entry. Startup selection, recurring UI acceptance
+and native gameplay parity remain open.
+
+## Known daily phase execution
+
+Read-only reinspection of Agent::CheckMissionDueDates `0x08100be0`,
+EventScheduler::Update `0x08169ce0` and UpdateProcessEvents `0x08169b70` at the
+pinned identity/revision confirms list compaction, strict due-prefix detachment
+and at most two passes. A callback's new events cannot enter its current detached
+batch. Native type 4 schedules its successor only after checking assignments,
+so native legal requests enter the queue before the successor. Standalone
+sequence allocation follows that insertion order.
+
+SessionSecurity now executes saved enabled MissionDueCheck events through selected
+fine-expiry and fine-failure, after mail preparation and before publishing the
+complete world. Queue-aware candidates own a world without an attached schedule
+and a separate partial queue. They preserve the complete-state requirement for
+exactly one enabled periodic event without inventing a temporary successor before
+legal requests. After checking, the selected cadence receives the previous event
+date and its strictly later result is inserted. Default overdue recurrence remains
+bounded by the shared scheduler's two passes. Unknown/disabled phases remain inert;
+startup phase selection is still separate work.
+
+The [dispatch check](../../tests/fine_due_dispatch.py) uses synthetic runtime facts
+to compare default/custom expiry and cadence, current processing-time requests,
+strict event/mission equality, two-pass backlog, equal-date insertion, selected
+paid-mail removal before expiry, late child/deadline/capacity failure rollback,
+stale publication and saved continuation. Existing private expiry/failure checks
+retain their complete-world APIs. Fine opening/admission/abandonment gates remain;
+this does not establish earned live fines or recurring UI/gameplay acceptance.
+The [canonical contract](../content/missions.md#known-daily-phase-dispatch) defines
+this composition without a new Lua host, feature, save schema or runtime version.

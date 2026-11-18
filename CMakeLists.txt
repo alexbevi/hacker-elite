@@ -339,6 +339,12 @@ if(BUILD_TESTING)
     add_test(NAME fine-payment-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fine_payment.py"
         "$<TARGET_FILE:fine-payment-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(fine-payment-contract PROPERTIES TIMEOUT 300)
+    add_executable(fine-due-dispatch-contract tests/fine_due_dispatch.cpp)
+    target_link_libraries(fine-due-dispatch-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets fine-due-dispatch-contract)
+    add_test(NAME fine-due-dispatch-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fine_due_dispatch.py"
+        "$<TARGET_FILE:fine-due-dispatch-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(fine-due-dispatch-contract PROPERTIES TIMEOUT 300)
     add_executable(fine-expiry-contract tests/fine_expiry.cpp)
     target_link_libraries(fine-expiry-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets fine-expiry-contract)
