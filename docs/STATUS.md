@@ -65,9 +65,9 @@ news capture and explicit old-history preparation run through that provider;
 known facts skip activation and default old history remains unknown. Pending legal
 events now publish queue removal, status/administrator replacement,
 complete fallback births, news and RNG together without moving borrowed world
-owners. Selected ordinary/fast request composition and caught admission remain
-unfinished; the existing ordinary Player schedule preserves native warning-before-event
-request order.
+owners. Selected Lua now prepares independent ordinary/fast Player/NPC requests,
+including copied warnings and native request/insertion order. These private
+candidates leave status/RNG unchanged; complete caught admission remains unfinished.
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
 

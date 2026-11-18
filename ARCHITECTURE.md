@@ -48,6 +48,12 @@ with queue removal.
 Opening and boot completion reserve bounded canonical storage before views borrow
 it, so checked births append without moving existing host/computer/actor owners.
 New security descriptions and authentication authority are prepared before commit.
+Selected caught-legal scheduling owns both native legal bits, event kinds, catalog
+reason keys, dates and request order. C++ supplies invocation-only event captures,
+immutable canonical payloads and validated private queue insertion. Warning copies
+retain complete values independently of queued terminals. Seizure warning/resolve
+remain a separate policy; its old ordinary-only scheduling export is retired.
+Complete caught admission must compose the earlier effects before publication.
 See [the storage contract](docs/content/sessions.md#saved-person-legal-events-and-news)
 and [candidate API](docs/content/security.md#person-legal-candidates).
 Desktop commits ordinary security progress through a scoped frame update without

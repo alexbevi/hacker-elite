@@ -9,8 +9,8 @@ Responses retain revision `1792877132011:770c9b27:4`, unsaved false. No native
 execution, annotation or binary mutation was performed.
 
 This extends the [passive caught boundary](npc-trace-publication.md#passive-caught-consequences).
-Body 34 stores only the optional current gateway identity. Selected gateway-seizure
-policy prepares private schedule/warning/outcome candidates. Body 36 now preserves
+Body 34 stores only the optional current gateway identity. Selected legal
+policies prepare private request/warning/outcome candidates. Body 36 now preserves
 pending captures, proximity and terminal snapshots. Supported pending fatal
 seizures now use the [ordinary terminal handoff](obituary-ui.md#live-ordinary-handoff).
 Caught-event admission and gateway replacement/destruction remain separate.
@@ -264,16 +264,17 @@ initialization or identity advance occurs. Pure storage adds no Lua export, feat
 provider state or runtime-contract change.
 
 Selected [world.gateway-seizure policy](../content/security.md#gateway-seizure-candidates)
-now owns the recovered 180/178-minute requests, unconditional warning increment
-and non-Player/equal-ID/changed-ID outcomes in gateway_seizure.lua. C++ validates
-scoped facts, supported operations, numeric bounds and ordered private results.
-The default emits warning before seizure, matching CaughtHacking's
-ScheduleWarning call before ScheduleEvent. ScheduleWarning itself inserts the
-wrapper immediately. Earlier default output reversed these calls; their distinct
-dates still sorted correctly, but the request order differed from native.
-Custom providers can change deadlines/order, warning increments and supported
-Player outcomes. No event, score, mail, ID or UI mutation is authorized by querying
-the rule; terminal publication remains separate.
+owns the unconditional warning increment and non-Player/equal-ID/changed-ID
+outcomes in gateway_seizure.lua. Its v2 contract retains only warning/resolve.
+[world.caught-legal](../content/security.md#caught-legal-request-candidates) now owns
+the complete independent 180/178-minute and 5/4-minute requests for Player/NPCs.
+C++ validates scoped facts, numeric bounds and private results. The default
+requests each warning before its terminal event, matching CaughtHacking's
+ScheduleWarning before ScheduleEvent. Its old ordinary-only scheduling export
+and v1 feature are retired so there is one active scheduling provider.
+Custom providers can change request kinds/deadlines/order, warning increments and
+supported Player outcomes through the corresponding explicit replacements.
+Neither query publishes live state or UI.
 
 Record checks cover missing/null/zero/negative/extreme values, strict malformed
 fields, older-body rejection and complete-world comparison. Slot/restart checks
@@ -281,11 +282,12 @@ cover ID changes, failed publication and changed/erroring-provider inspection
 without writes or initialization. These checks prove storage, not native gameplay,
 seizure execution or visual/audible parity.
 
-The selected-policy check separately compares 306 independent default vectors
-and the same custom vectors over ID/proximity extremes, unknown identity and date
-bounds. It verifies ordered/empty schedules, supported outcome/score changes,
-fresh-query state and provider/phase/result/budget/cancellation failure handling.
-These results establish the policy API, not saved event execution or terminal UI.
+The retained selected seizure check compares independent default/custom vectors
+over ID/proximity extremes and unknown identity. It verifies supported outcome/
+score changes, fresh-query state and provider/phase/result/budget/cancellation
+failures, including rejection of the retired export/feature. The caught-legal
+check owns independent deadline/order/capture vectors and saved request execution.
+These policy checks do not establish native visual or audible parity.
 
 ## Body-36 state boundary
 

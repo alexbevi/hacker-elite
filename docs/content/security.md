@@ -154,7 +154,8 @@ and RNG effect; nested ScriptFailure categories survive redaction. There is no
 default fallback. Body 46 is unchanged; runtime v212 records the new VM surface.
 This candidate API removes no event and performs no live publication. The shared
 scheduler publishes its complete result through the checked boundary below.
-Ordinary/fast request composition and full caught admission remain unfinished.
+Selected ordinary/fast request candidates are implemented below; full caught
+admission remains unfinished.
 [Native evidence](../evidence/caught-legal-events.md),
 [default/custom check](../../tests/person_legal.py).
 
@@ -193,22 +194,83 @@ births, strict deadlines, independent warnings, ordered repeated status, owner
 addresses, stale/cancel/failure rollback and changed-provider fresh-process
 continuation. [The ending check](../../tests/seizure_ending.py) covers legal status
 rollback with failed terminal presentation/storage and accepted terminal saving.
-This enables existing pending legal events; caught callers and selected
-ordinary/fast event requests remain separate work.
+This enables existing pending legal events. The selected scheduling candidate
+below prepares new requests; complete caught callers remain separate work.
+
+## Caught legal request candidates
+
+[prepareCaughtLegal](../../src/game/caught_legal.h) returns a complete private
+SessionState through org.hackerelite.base:world.caught-legal. The stateless
+caught-legal-v1 provider exports schedule(action: integer, now: integer,
+player: boolean) -> nil. C++ resolves the supplied actor and computer/host before
+activation and requires a prepared WorldSchedule. Action is the canonical 0..31
+mask; now is the nonzero uint32 session date. Player means the canonical raw
+PLAYER actor, independently of its registered handle. No status eligibility gate
+suppresses a request.
+
+Invocation-only hosts are:
+
+```text
+event(kind: string, date: integer, reason_key: string) -> integer
+warning(event: integer, date: integer) -> nil
+schedule(event: integer) -> nil
+```
+
+Event kinds are gateway-seizure, arrest and shot-by-feds. event creates an owned
+private capture and returns a zero-based handle valid only in this invocation,
+without inserting it. At most 256 captures are allowed. C++ stamps the public
+producer, raw actor name, raw computer-name argument named computer and the
+provider-authorized reason key. Gateway seizure additionally requires and captures
+the current signed gateway instance ID. Arrest captures the computer address;
+shooting has no address. Only the chosen kind requires its corresponding facts.
+A custom provider may select any supported kind for the resolved actor.
+
+warning inserts one independent full copy with its own date and the capture's
+terminal date in wrappedDate. schedule inserts the terminal capture. Each may
+run at most once per handle, in either order. Creating an unused capture, queuing
+only a warning or terminal, and returning no requests are valid custom policies.
+Every date must be nonzero uint32. Past dates remain past. C++ neither inserts
+missing requests nor changes their dates or call order. WorldSchedule sorts by
+date and preserves insertion order for equal dates. Capacity/sequence exhaustion
+rejects the complete candidate, including any earlier insertions.
+
+The default tests bit 8 and then bit 16 independently. Bit 8 requests arrest for
+NPCs or gateway seizure for Player at +180 minutes, with its warning at +178.
+Bit 16 requests shooting or Player seizure at +5 minutes, warning at +4. Each
+warning is inserted before its terminal event. Both Player captures retain the
+same current ID. Two English catalog recipes retain uppercase Hacking for Player
+and lowercase hacking for NPCs, the raw computer name, period and trailing LF.
+The catalog recipe and captured argument persist; native saves store rendered
+reason bytes. The default adds no request for masks without either bit.
+
+Each query uses a fresh selected VM with 1 MiB heap, 20000 instructions and 1024
+host calls. There are no RNG, resource, status, money, mail or UI hosts. Module
+host calls, invalid handles/kinds/text/dates, duplicate insertions, limits, late
+errors and cancellation discard the entire candidate without fallback. Typed
+ScriptFailure survives diagnostic redaction. Counter/rating/criminal edits,
+disconnect/reset, warnings and fines must still compose before this phase in the
+complete caught caller. This private API enables no live caught action mask.
+
+Base 0.229.0/runtime v214 move scheduling out of world.gateway-seizure into this
+provider. Gateway-seizure-v2 retains only warning and resolve; the old v1 feature
+and ordinary-only schedule export are retired. Custom scheduling replacements
+must target world.caught-legal. Body 46 is unchanged. Saved pending events do not
+reactivate their scheduling provider on opening or execution.
+[Native mapping](../evidence/caught-legal-events.md),
+[independent vectors and saved execution](../../tests/caught_legal.py).
 
 ## Gateway seizure candidates
 
-`org.hackerelite.base:world.gateway-seizure` requires gateway-seizure-v1 and
+`org.hackerelite.base:world.gateway-seizure` requires gateway-seizure-v2 and
 behaviors-v1, API 1/Lua 5.5 and null state_schema. It exports exactly:
 
 ```text
-schedule(now: integer) -> nil
 warning(proximity: integer) -> integer
 resolve() -> nil
 ```
 
-[GatewaySeizureRule](../../src/game/gateway_seizure.h) prepares private deadlines,
-warning increments and semantic terminal outcomes. The caller supplies stable
+[GatewaySeizureRule](../../src/game/gateway_seizure.h) prepares private warning increments and
+semantic terminal outcomes. The caller supplies stable
 captured facts: whether the event names canonical PLAYER, its signed-int32 captured
 gateway ID and the optional current gateway ID. This is not the registered handle.
 Resolve requires a successful named-person lookup first; a non-Player
@@ -219,18 +281,10 @@ executor and presentation contract are described below. Identity advance and
 admission of new caught events remain separate.
 [Native contract](../evidence/gateway-seizure.md).
 
-schedule receives a nonzero uint32 session date. Its sole domain host is
-`schedule(kind: string, date: integer) -> nil`. Kinds are seizure/warning protocol
-tokens; dates must be nonzero uint32. Each kind may be emitted at most once.
-The returned vector preserves call order, including equal-date requests. Empty
-output or a single request is a valid custom policy. Past dates are not moved to
-frame time. C++ does not choose the delay or require warning-before-seizure order.
-The default requests warning at now+10680 seconds, then seizure at now+10800,
-matching native ScheduleWarning before ScheduleEvent. The queue sorts by date
-and retains insertion order for equal dates.
-An unrepresentable default deadline rejects the entire candidate.
+Scheduling is owned by [caught legal requests](#caught-legal-request-candidates).
+This behavior has no scheduling export or host.
 
-warning and resolve instead expose invocation-only immutable observations:
+warning and resolve expose invocation-only immutable observations:
 
 ```text
 is_player() -> boolean

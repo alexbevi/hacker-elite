@@ -15,12 +15,6 @@ struct GatewaySeizureFacts {
     std::int32_t capturedId;
     std::optional<std::int32_t> currentId;
 };
-enum class GatewaySeizureEvent { Seizure, Warning };
-struct GatewaySeizureDeadline {
-    GatewaySeizureEvent kind;
-    std::uint32_t date;
-    bool operator==(const GatewaySeizureDeadline &) const = default;
-};
 enum class GatewaySeizureKind { None, Escaped, Disavowed };
 struct GatewaySeizureOutcome {
     GatewaySeizureKind kind;
@@ -34,7 +28,6 @@ public:
     explicit GatewaySeizureRule(const ContentSet &content, ScriptCancellation cancellation = {});
     GatewaySeizureRule(const GatewaySeizureRule &) = delete;
     GatewaySeizureRule &operator=(const GatewaySeizureRule &) = delete;
-    std::vector<GatewaySeizureDeadline> schedule(std::uint32_t now);
     std::int32_t warning(const GatewaySeizureFacts &facts, std::int32_t proximity);
     GatewaySeizureOutcome resolve(const GatewaySeizureFacts &facts);
     bool checkActive();

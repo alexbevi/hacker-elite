@@ -2,6 +2,8 @@
   "format_version": 1,
   "locale": "en",
   "messages": {
+    "caught.legal.player.reason": {"format": "icu-mf1", "text": "Hacking into the {computer}.\n", "arguments": {"computer": "string"}},
+    "caught.legal.person.reason": {"format": "icu-mf1", "text": "hacking into the {computer}.\n", "arguments": {"computer": "string"}},
     "news.arrest.headline.innocent.crime": "Man arrested for Computer Crime",
     "news.arrest.headline.innocent.fraud": "Police arrest suspect in Computer fraud crime",
     "news.arrest.headline.innocent.raid": "Federal agents arrest suspect in dawn raid",

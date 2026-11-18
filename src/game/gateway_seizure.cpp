@@ -18,10 +18,9 @@ std::int32_t integer(const ScriptValue &value) {
 GatewaySeizureRule::GatewaySeizureRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(behavior); _provider = selected.provider;
-    require(selected.requirements.contains("gateway-seizure-v1") && !selected.declaration.stateSchema &&
-        selected.declaration.exports.size() == 3);
+    require(selected.requirements.contains("gateway-seizure-v2") && !selected.declaration.stateSchema &&
+        selected.declaration.exports.size() == 2);
     for (const auto &[name, args, kind] : std::array{
-        std::tuple{"schedule", std::vector{ScriptKind::Integer}, ScriptKind::Nil},
         std::tuple{"warning", std::vector{ScriptKind::Integer}, ScriptKind::Integer},
         std::tuple{"resolve", std::vector<ScriptKind>{}, ScriptKind::Nil}}) {
         const auto entry = selected.declaration.exports.find(name);
@@ -68,23 +67,6 @@ ScriptValue GatewaySeizureRule::invoke(std::string_view operation, std::span<con
         _running = false; _failed = true;
         throw std::runtime_error("Gateway seizure policy failed: " + _provider);
     }
-}
-std::vector<GatewaySeizureDeadline> GatewaySeizureRule::schedule(std::uint32_t now) {
-    require(now != 0);
-    std::vector<GatewaySeizureDeadline> deadlines;
-    std::vector<ScriptHostFunction> hosts{
-        {"schedule", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
-            [&](std::span<const ScriptValue> args) -> ScriptValue {
-                active(); const auto &name = std::get<std::string>(args[0]);
-                const auto date = std::get<std::int64_t>(args[1]);
-                require((name == "seizure" || name == "warning") && date > 0 && std::uint64_t(date) <= UINT32_MAX);
-                const auto kind = name == "seizure" ? GatewaySeizureEvent::Seizure : GatewaySeizureEvent::Warning;
-                require(std::ranges::none_of(deadlines, [&](const auto &item) { return item.kind == kind; }));
-                deadlines.push_back({kind, std::uint32_t(date)}); return {};
-            }}
-    };
-    const std::array<ScriptValue, 1> args{std::int64_t(now)};
-    (void)invoke("schedule", args, std::move(hosts)); return deadlines;
 }
 std::int32_t GatewaySeizureRule::warning(const GatewaySeizureFacts &facts, std::int32_t proximity) {
     const std::array<ScriptValue, 1> args{std::int64_t(proximity)};

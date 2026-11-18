@@ -539,8 +539,9 @@ Private legal candidates compose selected status/administrator and news effects.
 executes existing saved legal events and publishes queue removal, complete world
 effects and RNG atomically. Normal opening retains the captured legal/news facts;
 failed execution leaves the accepted world and due entries intact. Selected
-ordinary/fast request composition and the complete caught transaction remain
-required before live mission callers can create those requests.
+[ordinary/fast request candidates](security.md#caught-legal-request-candidates)
+are implemented; the complete caught transaction remains required before live
+mission callers can publish those requests.
 [Native evidence](../evidence/caught-legal-events.md),
 [codec check](../../tests/session_record.cpp),
 [wire check](../../tests/session_record.py),

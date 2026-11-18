@@ -22,13 +22,13 @@ if __name__ == '__main__':
         pressed.write_bytes(tiff(40,40,3,bytes((20,220,50))*1600))
         model=json.loads((base/'manifest.json').read_text())
         for name,source in {
-            'declined': 'return {schedule=function(n)return nil end,warning=function(n)return -3 end,resolve=function()host.outcome("none",0,0);return nil end}',
-            'forced': 'return {schedule=function(n)return nil end,warning=function(n)return 2 end,resolve=function()host.outcome(host.is_player() and \"disavow\" or \"none\",0,0);return nil end}',
-            'failure': 'return {schedule=function(n)return nil end,warning=function(n)return 5 end,resolve=function()error("private-seizure-error") end}',
+            'declined': 'return {warning=function(n)return -3 end,resolve=function()host.outcome("none",0,0);return nil end}',
+            'forced': 'return {warning=function(n)return 2 end,resolve=function()host.outcome(host.is_player() and \"disavow\" or \"none\",0,0);return nil end}',
+            'failure': 'return {warning=function(n)return 5 end,resolve=function()error("private-seizure-error") end}',
         }.items():
             folder=root/name; manifest=gameplay_pack(folder)
             manifest['dependencies']={'org.hackerelite.base':model['version']}
-            manifest['requires'].append('gateway-seizure-v1')
+            manifest['requires'].append('gateway-seizure-v2')
             declaration=copy.deepcopy(model['behaviors']['world.gateway-seizure'])
             declaration['script']='scripts/flow.lua'
             manifest['behaviors']={'seizure':declaration}

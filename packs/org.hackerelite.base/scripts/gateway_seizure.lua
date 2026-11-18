@@ -1,9 +1,4 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local function schedule(now)
-    host.schedule("warning", now + 178 * 60)
-    host.schedule("seizure", now + 180 * 60)
-    return nil
-end
 local function warning(proximity)
     return 2
 end
@@ -13,4 +8,4 @@ local function resolve()
     else host.outcome("escape", -30, 150) end
     return nil
 end
-return {schedule=schedule, warning=warning, resolve=resolve}
+return {warning=warning, resolve=resolve}

@@ -348,7 +348,7 @@ set_property(TEST incoming-mail-contract APPEND PROPERTY LABELS domain:mail)
 set_property(TEST actor-connections-contract APPEND PROPERTY LABELS domain:missions)
 set_property(TEST actor-ratings-contract APPEND PROPERTY LABELS domain:missions)
 
-set_property(TEST person-legal-contract scheduled-legal-contract APPEND PROPERTY LABELS domain:missions)
+set_property(TEST person-legal-contract scheduled-legal-contract caught-legal-contract APPEND PROPERTY LABELS domain:missions)
 
 get_property(registered_tests DIRECTORY PROPERTY TESTS)
 foreach(check IN LISTS registered_tests)

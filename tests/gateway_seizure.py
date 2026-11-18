@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Native seizure deadlines, unconditional warnings and captured-ID outcomes."""
+"""Native unconditional seizure warnings and captured-ID outcomes."""
 import copy
 import itertools
 import json
@@ -15,18 +15,12 @@ VALUES = [-(2**31), -1, 0, 1, 2**31-1]
 
 
 def case(**changes):
-    return {"now": 100, "player": True, "captured": 0, "current": 1, "proximity": 0, **changes}
+    return {"player": True, "captured": 0, "current": 1, "proximity": 0, **changes}
 
 
 def oracle(test, custom=False):
     if test.get("cancelled"):
-        return dict(schedule=ERROR, warning=ERROR, resolve=ERROR)
-    now = test["now"]
-    if not now:
-        schedule = {"error": True, "active": True}
-    else:
-        values = [("seizure", now+60), ("warning", now+30)] if custom else [("warning", now+10680), ("seizure", now+10800)]
-        schedule = ERROR if any(date > 2**32-1 for _, date in values) else [dict(kind=kind, date=date) for kind, date in values]
+        return dict(warning=ERROR, resolve=ERROR)
     warning = -7 if custom and test["proximity"] < 0 else 17 if custom else 2
     if not test["player"]:
         resolved = dict(kind=0, uplink=0, neuro=0)
@@ -38,7 +32,7 @@ def oracle(test, custom=False):
         resolved = dict(kind=2, uplink=0, neuro=0)
     else:
         resolved = dict(kind=1, uplink=-30, neuro=150)
-    return dict(schedule=schedule, warning=warning, resolve=resolved)
+    return dict(warning=warning, resolve=resolved)
 
 
 def invoke(binary, data, base, root, cases, replacement=None):
@@ -56,7 +50,6 @@ if __name__ == "__main__":
     binary, data, base = (Path(value).resolve() for value in sys.argv[1:4])
     cases = [case(player=player, captured=captured, current=current, proximity=proximity)
              for player, captured, current, proximity in itertools.product((False, True), VALUES, [None, *VALUES], VALUES)]
-    cases += [case(now=now) for now in (0, 1, 2**32-1-10800, 2**32-10800, 2**32-1)]
     cases += [case(cancelled=True)]
     with tempfile.TemporaryDirectory(prefix="he gateway seizure ") as folder:
         root = Path(folder)
@@ -67,7 +60,6 @@ if __name__ == "__main__":
         custom = '''local calls=0
         local function once() calls=calls+1;if calls~=1 then error("retained VM") end end
         return {
-          schedule=function(now) once();host.schedule("seizure",now+60);host.schedule("warning",now+30);return nil end,
           warning=function(proximity) once();return proximity<0 and -7 or 17 end,
           resolve=function() once();if host.is_player() then host.outcome("escape",4,-9) else host.outcome("none",0,0) end;return nil end}
         '''
@@ -75,11 +67,6 @@ if __name__ == "__main__":
             "custom": custom,
             "module-error": 'error("private-seizure-error")',
             "module-host": 'host.current_id_known()\n'+native,
-            "late-schedule": native.replace('host.schedule("seizure", now + 180 * 60)', 'error("private-seizure-error")'),
-            "duplicate-schedule": native.replace('now + 178 * 60', 'now + 180 * 60').replace('"warning", now', '"seizure", now'),
-            "invalid-event": native.replace('"warning", now', '"unknown", now'),
-            "invalid-date": native.replace('now + 180 * 60', '0'),
-            "schedule-read": native.replace('now + 180 * 60', 'host.current_id()'),
             "invalid-warning": native.replace('return 2', 'return 2147483648'),
             "wrong-warning-type": native.replace('return 2', 'return "2"'),
             "warning-write": native.replace('return 2', 'host.outcome("none",0,0);return 2'),
@@ -93,46 +80,43 @@ if __name__ == "__main__":
             "resolve-write": native.replace('host.outcome("escape", -30, 150)', 'host.schedule("warning",1)'),
             "no-rng": native.replace('return 2', 'return host.random(0,1)'),
             "budget": native.replace('return 2', 'while true do end'),
-            "empty-schedule": native.replace('host.schedule("seizure", now + 180 * 60)', '').replace('host.schedule("warning", now + 178 * 60)', ''),
         }
-        for name in ("signature", "schema", "missing-export", "extra-export", "missing-feature"):
+        for name in ("signature", "schema", "missing-export", "extra-export", "missing-feature", "old-feature", "retired-schedule"):
             scripts[name] = native
         for name, source in scripts.items():
             pack = root / name
             manifest = gameplay_pack(pack)
             manifest.update(id="org.example.seizure", dependencies={"org.hackerelite.base": model["version"]})
-            manifest["requires"].append("gateway-seizure-v1")
+            manifest["requires"].append("gateway-seizure-v2")
             declaration = copy.deepcopy(model["behaviors"]["world.gateway-seizure"])
             declaration["script"] = "scripts/flow.lua"
+            if name == "old-feature": manifest["requires"][-1] = "gateway-seizure-v1"
+            if name == "retired-schedule": declaration["exports"]["schedule"] = dict(function="schedule", arguments=["integer"], result="nil")
             if name == "signature": declaration["exports"]["warning"]["result"] = "string"
             elif name == "schema": declaration["state_schema"] = 1
             elif name == "missing-export": declaration["exports"].pop("warning")
             elif name == "extra-export": declaration["exports"]["other"] = dict(function="other", arguments=[], result="nil")
-            elif name == "missing-feature": manifest["requires"].remove("gateway-seizure-v1")
+            elif name == "missing-feature": manifest["requires"].remove("gateway-seizure-v2")
             manifest["behaviors"] = {"seizure": declaration}
             manifest["replacements"] = {"org.hackerelite.base:world.gateway-seizure": "seizure"}
             write_json(pack / "manifest.json", manifest)
             (pack / "scripts/flow.lua").write_text(source)
-            if name in ("signature", "missing-export", "extra-export"):
+            if name in ("signature", "missing-export", "extra-export", "old-feature", "retired-schedule"):
                 invalid = subprocess.run([str(binary), str(data), str(base), str(root), str(pack)], capture_output=True, text=True, timeout=30)
                 assert invalid.returncode != 0 and invalid.stdout == "", (name, invalid)
-                assert "incompatible public contract" in invalid.stderr, (name, invalid.stderr)
+                assert ("unsupported or duplicate required feature" if name == "old-feature" else "incompatible public contract") in invalid.stderr, (name, invalid.stderr)
                 continue
             chosen = cases if name == "custom" else [case(), case(player=False)]
             for test, actual in zip(chosen, invoke(binary, data, base, root, chosen, pack), strict=True):
                 want = oracle(test, custom=name == "custom")
                 if name == "custom":
                     pass
-                elif name in ("module-error", "module-host", "signature", "schema", "missing-export", "extra-export", "missing-feature"):
-                    want = dict(schedule=ERROR, warning=ERROR, resolve=ERROR)
-                elif name in ("late-schedule", "duplicate-schedule", "invalid-event", "invalid-date", "schedule-read"):
-                    want["schedule"] = ERROR
+                elif name in ("module-error", "module-host", "signature", "schema", "missing-export", "extra-export", "missing-feature", "old-feature", "retired-schedule"):
+                    want = dict(warning=ERROR, resolve=ERROR)
                 elif name in ("invalid-warning", "wrong-warning-type", "warning-write", "no-rng", "budget"):
                     want["warning"] = ERROR
                 elif name == "npc-terminal":
                     if not test["player"]: want["resolve"] = ERROR
-                elif name == "empty-schedule":
-                    want["schedule"] = []
                 else:
                     if test["player"]: want["resolve"] = ERROR
                 assert actual == want, (name, test, actual, want)

@@ -35,12 +35,6 @@ void run(const ContentSet &content, const fs::path &root) {
         const GatewaySeizureFacts facts{test.at("player").get<bool>(), test.at("captured").get<std::int32_t>(),
             test.at("current").is_null() ? std::nullopt : std::optional(test.at("current").get<std::int32_t>())};
         const auto token = std::make_shared<std::atomic_bool>(test.value("cancelled", false));
-        const auto schedule = query(content, token, [&](auto &rule) -> Json {
-            Json result = Json::array();
-            for (const auto &item : rule.schedule(test.at("now").get<std::uint32_t>()))
-                result.push_back({{"kind", item.kind == GatewaySeizureEvent::Seizure ? "seizure" : "warning"}, {"date", item.date}});
-            return result;
-        });
         const auto warning = query(content, token, [&](auto &rule) -> Json {
             return rule.warning(facts, test.at("proximity").get<std::int32_t>());
         });
@@ -48,7 +42,7 @@ void run(const ContentSet &content, const fs::path &root) {
             const auto result = rule.resolve(facts);
             return {{"kind", int(result.kind)}, {"uplink", result.uplinkDelta}, {"neuro", result.neuromancerDelta}};
         });
-        output.push_back({{"schedule", schedule}, {"warning", warning}, {"resolve", resolved}});
+        output.push_back({{"warning", warning}, {"resolve", resolved}});
     }
     std::cout << output.dump() << '\n';
 }

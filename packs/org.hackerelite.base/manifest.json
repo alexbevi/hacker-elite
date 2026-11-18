@@ -55,7 +55,7 @@
     "account-change-mission-v1",
     "bank-transfer-access-v1",
     "actor-world-v1",
-    "gateway-seizure-v1",
+    "gateway-seizure-v2",
     "financial-record-v1",
     "person-factory-v1",
     "obituary-v1",
@@ -71,10 +71,11 @@
     "caught-immediate-v1",
     "voice-transfer-v1",
     "actor-connections-v1",
-    "person-legal-v1"
+    "person-legal-v1",
+    "caught-legal-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.228.0",
+  "version": "0.229.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1506,13 +1507,6 @@
       "script": "scripts/gateway_seizure.lua",
       "state_schema": null,
       "exports": {
-        "schedule": {
-          "function": "schedule",
-          "arguments": [
-            "integer"
-          ],
-          "result": "nil"
-        },
         "warning": {
           "function": "warning",
           "arguments": [
@@ -1864,6 +1858,26 @@
         "instructions": 20000,
         "host_calls": 128
       }
+    },
+    "world.caught-legal": {
+      "script": "scripts/caught_legal.lua",
+      "exports": {
+        "schedule": {
+          "function": "schedule",
+          "arguments": [
+            "integer",
+            "integer",
+            "boolean"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 20000,
+        "host_calls": 1024
+      },
+      "state_schema": null
     }
   }
 }

@@ -40,9 +40,12 @@ before the first strictly later date, retaining insertion order for equal dates.
 For both bits the request order is therefore ordinary warning, ordinary event,
 fast warning, fast event. Date sorting subsequently places fast work first.
 
-The existing default world.gateway-seizure ordinary schedule now emits warning
-before seizure. Its public contract still covers only the 180/178-minute pair;
-fast and combined caught admission are not implemented by that query.
+The default world.caught-legal provider now owns both independent request pairs.
+Its event capture, warning-copy and terminal insertion hosts preserve these facts
+and request order. world.gateway-seizure v2 retains warning/resolve only; the old
+ordinary-only scheduling export and v1 feature are retired. This keeps one active
+scheduling policy. [The public contract](../content/security.md#caught-legal-request-candidates)
+separates the captured payload mechanism from Lua-owned kinds, dates and ordering.
 
 ## Warning and due execution
 
@@ -179,8 +182,8 @@ admission, warning independence, shooting followed by unconditional arrest,
 complete default/custom replacement births, owner addresses, late/stale/cancel
 rollback and saved changed-provider continuation. The existing ending check also
 stages a prior shooting: failed terminal presentation/storage retains its old
-status and queue; accepted saving includes that legal effect. Ordinary/fast legal
-request composition and complete caught admission remain unfinished.
+status and queue; accepted saving includes that legal effect. Selected ordinary/fast request candidates are implemented; complete caught
+admission remains unfinished.
 
 Default/custom checks must include both bits together, separate warning copies,
 equal-date insertion, NPC warnings without proximity changes, repeated status
@@ -190,3 +193,27 @@ Nonzero custom ranks without a captured alias need an explicit supported policy
 or rejection, not an invented alias. Full caught admission must still compose
 disconnect/reset, warnings, code changes and fines before these legal requests.
 Live NPC investigation and type-7 publication remain subsequent requirements.
+
+## Selected request mapping
+
+world.caught-legal schedule observes the canonical mask/date/Player classification.
+The C++ candidate captures raw names, address and requested gateway identity once;
+Lua selects the supported event kind, catalog reason key and absolute dates.
+Invocation-only handles retain unscheduled events until return. Warning captures
+keep their own wrapped terminal date even when no terminal is queued. Native's
+shared live event pointer becomes independent saved values, consistent with body
+46. The catalog recipe/raw computer-name argument is a standalone text adaptation.
+No private event handle or VM state is saved.
+
+[caught-legal-contract](../../tests/caught_legal.py) compares every 0..31 mask for
+Player, ordinary person, Agent and mailbox actors against an independent request
+oracle. It covers nonzero statuses, both bits, exact sorted and insertion order,
+raw names/IDs/address/reason bytes, uint32 date boundaries, missing identity,
+queue/sequence exhaustion and failed-candidate preservation. Custom providers
+change kind, dates, order and text, emit no requests or independent warning-only/
+terminal-only captures, and exercise phase, handle, duplicate, authority, limit
+and cancellation failures. Fresh-process continuation reselects a failing
+scheduling provider while executing its saved prior NPC requests through warnings,
+shooting, later arrest/news and checked saving. No live caught caller is enabled.
+Base 0.229.0/runtime v214 add the request provider and retire one seizure export;
+body 46 is unchanged.
