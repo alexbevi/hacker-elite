@@ -76,6 +76,57 @@ class BehaviorSelection(unittest.TestCase):
             ["org.example.flow"],
         )
 
+    def test_optional_exports_preserve_legacy_providers_without_fallback(self):
+        self.owner["requires"].append("optional-exports-v1")
+        exports = self.owner["behaviors"]["sample.flow"]["exports"]
+        exports["keep"] = {
+            "function": "keep", "arguments": [], "result": "boolean", "optional": True
+        }
+        write_json(self.root / "owner/manifest.json", self.owner)
+        (self.root / "owner/scripts/flow.lua").write_bytes(
+            b"return {run=function(x) return x+1 end, keep=function() return true end}"
+        )
+        self.assertTrue(self.selected(
+            mode=self.call(operation="keep", values=[]), directories=self.directories[:1]
+        )["value"])
+        self.assertEqual(self.selected(mode=self.call())["value"], 51)
+        self.rejected("undeclared operation", mode=self.call(operation="keep", values=[]))
+
+        custom_exports = self.custom["behaviors"]["sample.flow"]["exports"]
+        custom_exports["keep"] = {"function": "keep", "arguments": [], "result": "boolean"}
+        write_json(self.root / "custom/manifest.json", self.custom)
+        self.rejected("declared export", mode=self.call())
+        (self.root / "custom/scripts/flow.lua").write_bytes(
+            b"return {run=function(x) return x+10 end, keep=function() return false end}"
+        )
+        self.assertFalse(self.selected(mode=self.call(operation="keep", values=[]))["value"])
+        custom_exports["keep"]["result"] = "integer"
+        write_json(self.root / "custom/manifest.json", self.custom)
+        self.rejected("incompatible public contract")
+        custom_exports["keep"]["result"] = "boolean"
+        del custom_exports["start"]
+        write_json(self.root / "custom/manifest.json", self.custom)
+        self.rejected("incompatible public contract")
+
+    def test_optional_marker_validation_and_canonical_default(self):
+        operation = self.owner["behaviors"]["sample.flow"]["exports"]["start"]
+        operation["optional"] = True
+        write_json(self.root / "owner/manifest.json", self.owner)
+        self.rejected("optional requires optional-exports-v1")
+        self.owner["requires"].append("optional-exports-v1")
+        operation["optional"] = 1
+        write_json(self.root / "owner/manifest.json", self.owner)
+        self.rejected("optional must be boolean")
+        del operation["optional"]
+        write_json(self.root / "owner/manifest.json", self.owner)
+        original = self.selected()["sha256"]
+        operation["optional"] = False
+        write_json(self.root / "owner/manifest.json", self.owner)
+        self.assertEqual(self.selected()["sha256"], original)
+        operation["optional"] = True
+        write_json(self.root / "owner/manifest.json", self.owner)
+        self.assertNotEqual(self.selected()["sha256"], original)
+
     def test_catalog_metadata_translation_and_release_invariance(self):
         original = self.selected()["sha256"]
         self.owner.update(version="2.0.0", title="New display metadata é")

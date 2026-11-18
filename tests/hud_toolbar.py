@@ -37,7 +37,7 @@ def fixtures(root, base):
             "requires": ["catalogs-v1", "translations-v1"],
             "default_locale": None,
             "catalogs": {},
-            "dependencies": {"org.hackerelite.base": "0.232.0"},
+            "dependencies": {"org.hackerelite.base": "0.233.0"},
             "translations": [{"namespace": "org.hackerelite.base", "locale": locale,
                               "path": f"locales/{locale}.json",
                               "replaces": list(entries) if locale == "en" else []}],
@@ -50,7 +50,7 @@ def fixtures(root, base):
     for name, feature in [("feature", True), ("target", False)]:
         target = root / ("toolbar-retired-" + name)
         manifest = gameplay_pack(target)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.232.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.233.0"}
         if feature:
             manifest["requires"].append("desktop-toolbar-v1")
         manifest["behaviors"] = {"old.toolbar": {

@@ -136,6 +136,7 @@ return id end}'''
         if name == 'custom':
             manifest['requires'].append('actor-ratings-v1')
             ratings = copy.deepcopy(model['behaviors']['world.actor-ratings'])
+            ratings['exports'].pop('preserve_history', None)
             ratings['script'] = 'scripts/ratings.lua'
             ratings['exports']['create']['function'] = 'create'
             ratings['exports']['prepare']['function'] = 'prepare'
@@ -171,6 +172,7 @@ host.financial_person(id,99,0);host.random(7,7);return nil''',
         folder=root/name;manifest=gameplay_pack(folder)
         manifest['dependencies']={'org.hackerelite.base':model['version']};manifest['requires'].append('actor-ratings-v1')
         ratings=copy.deepcopy(model['behaviors']['world.actor-ratings']);ratings['script']='scripts/flow.lua'
+        ratings['exports'].pop('preserve_history', None)
         ratings['exports']['create']['function']='create';ratings['exports']['prepare']['function']='prepare'
         manifest['behaviors']={'ratings':ratings};manifest['replacements']={'org.hackerelite.base:world.actor-ratings':'ratings'}
         write_json(folder/'manifest.json',manifest)

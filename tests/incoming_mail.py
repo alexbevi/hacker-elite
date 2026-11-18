@@ -23,6 +23,7 @@ def fixtures(root, base):
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         if name != 'feature': manifest['requires'].append('incoming-mail-v1')
         rule = copy.deepcopy(model['behaviors']['world.incoming-mail'])
+        rule['exports'].pop('preserve_history', None)
         rule['script'] = 'scripts/flow.lua'
         if name == 'signature': rule['exports']['consume']['arguments'] = []
         if name == 'schema': rule['state_schema'] = 1

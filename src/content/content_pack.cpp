@@ -225,7 +225,7 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
         for (const auto &[name, operation] : exports.items()) {
             const auto call = label + " export '" + name + "'";
             if (!scriptIdentifier(name)) fail(call, "invalid public export name");
-            fields(operation, {"function", "arguments", "result"}, call);
+            fields(operation, {"function", "arguments", "result"}, call, {"optional"});
             BehaviorExport value;
             value.function = text(operation.at("function"), call + " function", 64);
             if (!scriptIdentifier(value.function)) fail(call, "invalid Lua function name");
@@ -239,7 +239,13 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
             const auto kind = scriptKind(text(operation.at("result"), call + " result kind", 16));
             if (!kind) fail(call, "unsupported result kind");
             value.result = *kind;
+            if (operation.contains("optional")) {
+                if (!features.contains("optional-exports-v1")) fail(call, "optional requires optional-exports-v1");
+                if (!operation.at("optional").is_boolean()) fail(call, "optional must be boolean");
+                value.optional = operation.at("optional").get<bool>();
+            }
             publicExports[name] = operation;
+            if (!value.optional) publicExports[name].erase("optional");
             declaration.exports.emplace(name, std::move(value));
         }
         const auto &state = entry.at("state_schema");
@@ -293,19 +299,21 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     std::set<std::string> features;
     for (const auto &value : requirements) {
         const auto feature = text(value, context + " required feature", 32);
-        if ((feature != "caught-response-v1" && feature != "caught-legal-v1" && feature != "person-legal-v1" && feature != "actor-connections-v1" && feature != "rating-change-v1" && feature != "caught-immediate-v1" && feature != "incoming-mail-v1" && feature != "voice-phone-v1" && feature != "actor-ratings-v1" && feature != "player-financial-v1" && feature != "voice-identification-v1" && feature != "player-runtime-v1" && feature != "obituary-v1" && feature != "gateway-seizure-v2" && feature != "actor-world-v1" && feature != "account-change-mission-v1" && feature != "npc-mission-dispatch-v2" && feature != "log-trace-v2" && feature != "bank-transfer-access-v1" && feature != "bank-transfer-v1" && feature != "log-deleter-v1" && feature != "access-logs-v2" && feature != "financial-mission-v2" && feature != "financial-world-v1" && feature != "financial-world-v2" && feature != "company-admin-replacement-v1" && feature != "company-administrators-v2" && feature != "person-factory-v1" && feature != "financial-record-v1" && feature != "criminal-edit-v1" && feature != "decypher-v1" && feature != "high-security-v3" && feature != "criminal-world-v1" && feature != "criminal-record-v1" && feature != "social-security-access-v1" && feature != "initialized-computers-v3" && feature != "security-reset-v3" && feature != "proxy-disable-v1" && feature != "social-security-record-v1" && feature != "record-change-mission-v1" && feature != "academic-access-v1" && feature != "world-population-v2" && feature != "world-population-v3" && feature != "academic-record-v1" && feature != "decrypter-v1" && feature != "file-delete-mission-v2" && feature != "file-deleter-v1" && feature != "mission-contact-v2" && feature != "mission-contact-facts-v1" && feature != "mission-expiry-v1" && feature != "mission-generation-v13" && feature != "company-world-v1" && feature != "debug-log-v1" && feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "session-start-date-v1" && feature != "gateway-locations-v1" && feature != "session-initialize-v6" && feature != "session-clock-v2" && feature != "bank-loan-terms-v1" && feature != "bank-loan-interest-v2" && feature != "world-link-policy-v1" && feature != "software-market-v1" && feature != "password-breaker-v2" && feature != "voice-transfer-v1" && feature != "file-copier-v1" && feature != "file-mission-v1" && feature != "mission-board-v6" && feature != "gateway-catalogue-v1" && feature != "world-mail-v9" && feature != "world-mail-v8" && feature != "world-security-v9" && feature != "world-authentication-v10" && feature != "tutorial-progression-v6" && feature != "task-cpu-policy-v1") || !features.insert(feature).second)
+        if ((feature != "optional-exports-v1" && feature != "actor-history-preservation-v1" && feature != "caught-response-v1" && feature != "caught-legal-v1" && feature != "person-legal-v1" && feature != "actor-connections-v1" && feature != "rating-change-v1" && feature != "caught-immediate-v1" && feature != "incoming-mail-v1" && feature != "voice-phone-v1" && feature != "actor-ratings-v1" && feature != "player-financial-v1" && feature != "voice-identification-v1" && feature != "player-runtime-v1" && feature != "obituary-v1" && feature != "gateway-seizure-v2" && feature != "actor-world-v1" && feature != "account-change-mission-v1" && feature != "npc-mission-dispatch-v2" && feature != "log-trace-v2" && feature != "bank-transfer-access-v1" && feature != "bank-transfer-v1" && feature != "log-deleter-v1" && feature != "access-logs-v2" && feature != "financial-mission-v2" && feature != "financial-world-v1" && feature != "financial-world-v2" && feature != "company-admin-replacement-v1" && feature != "company-administrators-v2" && feature != "person-factory-v1" && feature != "financial-record-v1" && feature != "criminal-edit-v1" && feature != "decypher-v1" && feature != "high-security-v3" && feature != "criminal-world-v1" && feature != "criminal-record-v1" && feature != "social-security-access-v1" && feature != "initialized-computers-v3" && feature != "security-reset-v3" && feature != "proxy-disable-v1" && feature != "social-security-record-v1" && feature != "record-change-mission-v1" && feature != "academic-access-v1" && feature != "world-population-v2" && feature != "world-population-v3" && feature != "academic-record-v1" && feature != "decrypter-v1" && feature != "file-delete-mission-v2" && feature != "file-deleter-v1" && feature != "mission-contact-v2" && feature != "mission-contact-facts-v1" && feature != "mission-expiry-v1" && feature != "mission-generation-v13" && feature != "company-world-v1" && feature != "debug-log-v1" && feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "session-start-date-v1" && feature != "gateway-locations-v1" && feature != "session-initialize-v6" && feature != "session-clock-v2" && feature != "bank-loan-terms-v1" && feature != "bank-loan-interest-v2" && feature != "world-link-policy-v1" && feature != "software-market-v1" && feature != "password-breaker-v2" && feature != "voice-transfer-v1" && feature != "file-copier-v1" && feature != "file-mission-v1" && feature != "mission-board-v6" && feature != "gateway-catalogue-v1" && feature != "world-mail-v9" && feature != "world-mail-v8" && feature != "world-security-v9" && feature != "world-authentication-v10" && feature != "tutorial-progression-v6" && feature != "task-cpu-policy-v1") || !features.insert(feature).second)
             fail(context, "unsupported or duplicate required feature '" + feature + "'");
     }
     if (!features.contains("catalogs-v1"))
         fail(context, "requires must include catalogs-v1");
     const bool translations = features.contains("translations-v1");
     const bool gameplay = features.contains("behaviors-v1");
+    if (features.contains("optional-exports-v1") && !gameplay) fail(context, "optional-exports-v1 requires behaviors-v1");
     if (features.contains("mission-contact-v2") && !gameplay) fail(context, "mission-contact-v2 requires behaviors-v1");
     if (features.contains("mission-contact-facts-v1") && !gameplay) fail(context, "mission-contact-facts-v1 requires behaviors-v1");
     if (features.contains("mission-expiry-v1") && !gameplay) fail(context, "mission-expiry-v1 requires behaviors-v1");
     if (features.contains("rating-change-v1") && !gameplay) fail(context, "rating-change-v1 requires behaviors-v1");
     if (features.contains("caught-immediate-v1") && !gameplay) fail(context, "caught-immediate-v1 requires behaviors-v1");
     if (features.contains("incoming-mail-v1") && !gameplay) fail(context, "incoming-mail-v1 requires behaviors-v1");
+    if (features.contains("actor-history-preservation-v1") && !gameplay) fail(context, "actor-history-preservation-v1 requires behaviors-v1");
     if (features.contains("actor-connections-v1") && !gameplay) fail(context, "actor-connections-v1 requires behaviors-v1");
     if (features.contains("person-legal-v1") && !gameplay) fail(context, "person-legal-v1 requires behaviors-v1");
     if (features.contains("actor-ratings-v1") && !gameplay) fail(context, "actor-ratings-v1 requires behaviors-v1");

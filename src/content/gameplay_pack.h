@@ -16,6 +16,7 @@ struct BehaviorExport {
     std::string function;
     std::vector<ScriptKind> arguments;
     ScriptKind result;
+    bool optional = false;
 };
 
 struct BehaviorDeclaration {

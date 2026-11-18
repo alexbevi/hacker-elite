@@ -49,7 +49,7 @@ def fixtures(root, base, examples):
         declaration = copy.deepcopy(declarations[behavior])
         declaration["script"] = "scripts/flow.lua"
         manifest["requires"].append(feature)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.232.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.233.0"}
         manifest["behaviors"] = {"rule": declaration}
         manifest["replacements"] = {"org.hackerelite.base:" + behavior: "rule"}
         if name == "work-cleanup-errors":

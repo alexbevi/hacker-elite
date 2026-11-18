@@ -14,10 +14,17 @@ namespace {
 }
 
 bool compatible(const BehaviorDeclaration &target, const BehaviorDeclaration &provider) {
-    if (target.exports.size() != provider.exports.size()) return false;
+    for (const auto &[name, operation] : provider.exports) {
+        (void)operation;
+        if (!target.exports.contains(name)) return false;
+    }
     for (const auto &[name, operation] : target.exports) {
         const auto found = provider.exports.find(name);
-        if (found == provider.exports.end() || found->second.arguments != operation.arguments || found->second.result != operation.result)
+        if (found == provider.exports.end()) {
+            if (operation.optional) continue;
+            return false;
+        }
+        if (found->second.arguments != operation.arguments || found->second.result != operation.result)
             return false;
     }
     return true;

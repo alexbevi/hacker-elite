@@ -182,6 +182,7 @@ end,social_security=function(n) host.world();return nil end}"""
         if name in ['custom', 'named-custom']:
             manifest['requires'].append('actor-ratings-v1')
             ratings=copy.deepcopy(model['behaviors']['world.actor-ratings']);ratings['script']='scripts/ratings.lua'
+            ratings['exports'].pop('preserve_history', None)
             ratings['exports']['create']['function']='create';ratings['exports']['prepare']['function']='prepare'
             manifest['behaviors']['ratings']=ratings;manifest['replacements']['org.hackerelite.base:world.actor-ratings']='ratings'
             (folder/'scripts/ratings.lua').write_text('return {create=function(kind,rank) host.set("uplink",kind=="agent" and rank or 0);host.set("uplink_score",kind=="agent" and 777 or 0);host.set("neuromancer",0);host.set("neuromancer_score",0);host.set("credit",kind=="agent" and rank or 0);return nil end,prepare=function(k)return nil end}')
@@ -190,6 +191,7 @@ end,social_security=function(n) host.world();return nil end}"""
     folder=root/'actor-failure';manifest=gameplay_pack(folder)
     manifest['dependencies']={'org.hackerelite.base':model['version']};manifest['requires'].append('actor-ratings-v1')
     ratings=copy.deepcopy(model['behaviors']['world.actor-ratings']);ratings['script']='scripts/flow.lua'
+    ratings['exports'].pop('preserve_history', None)
     ratings['exports']['create']['function']='create';ratings['exports']['prepare']['function']='prepare'
     manifest['behaviors']={'ratings':ratings};manifest['replacements']={'org.hackerelite.base:world.actor-ratings':'ratings'}
     write_json(folder/'manifest.json',manifest)

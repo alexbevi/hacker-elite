@@ -17,8 +17,10 @@ CatalogSet without linking Lua. The separate `hacker-elite-content-runtime`
 static target joins content and scripts for callers that need behavior dispatch.
 
 Each qualified owned behavior initially provides itself. Explicit replacements
-must name an existing target and match its complete public export-name set,
-argument kinds/order and result kinds. Lua function names, code, limits and
+must name an existing target, include every mandatory export, declare no unknown
+exports, and match argument kinds/order and result kinds. Optional target exports
+may be omitted under [the current declaration contract](../content/runtime.md#implemented-m5b1-behavior-candidates).
+Lua function names, code, limits and
 provider-owned state schemas may differ. State persistence remains M9 work.
 Competing replacements and chains are errors identifying the affected providers;
 there is no directory-order winner or recursive replacement traversal.

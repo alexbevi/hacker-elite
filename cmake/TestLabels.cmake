@@ -348,7 +348,7 @@ set_property(TEST developer-check-tooling APPEND PROPERTY LABELS domain:tooling)
 set_property(TEST caught-immediate-contract caught-response-contract APPEND PROPERTY LABELS domain:security)
 set_property(TEST incoming-mail-contract APPEND PROPERTY LABELS domain:mail)
 set_property(TEST actor-connections-contract APPEND PROPERTY LABELS domain:missions)
-set_property(TEST actor-ratings-contract APPEND PROPERTY LABELS domain:missions)
+set_property(TEST actor-ratings-contract actor-history-contract APPEND PROPERTY LABELS domain:missions)
 
 set_property(TEST person-legal-contract scheduled-legal-contract caught-legal-contract APPEND PROPERTY LABELS domain:missions)
 

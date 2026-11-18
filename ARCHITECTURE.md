@@ -194,7 +194,9 @@ hosts preserve their numeric contracts while writing the canonical person.
 New person/agent and mailbox creation now compose selected world.actor-ratings
 queries. The default owns constructor/setter values in Lua and shares thresholds
 with default mail policy. Opening prepares only missing old fields; complete
-actors skip rule activation. Each query uses a fresh VM without RNG or UI hosts.
+actors skip rule activation. Per-actor queries use fresh VMs without RNG or UI hosts.
+Selected uniform preservation keeps missing history through one separate query
+per domain; omitted or false policies retain per-actor preparation.
 C++ validates the scoped result and publishes it with the parent world candidate.
 Selected world.rating-change now composes signed score transitions and canonical
 notices for all actor kinds. world.caught-immediate composes counters, existing

@@ -42,7 +42,7 @@ def fixtures(root, base):
         folder = root / ("account-" + name)
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.account"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.232.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.233.0"}
         if name != "feature":
             manifest["requires"].append("bank-loan-terms-v1")
         if name == "requires":
@@ -72,12 +72,12 @@ def fixtures(root, base):
         manifest, _ = translation_fixture(folder, "org.example.account", "org.hackerelite.base", "en",
                                            messages, list(messages))
         manifest["requires"].append("messageformat-v1")
-        manifest["dependencies"]["org.hackerelite.base"] = "0.232.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.233.0"
         write_json(folder / "manifest.json", manifest)
     for name in ["feature", "target"]:
         folder = root / ("account-retired-" + name)
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.232.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.233.0"}
         if name == "feature":
             manifest["requires"].append("desktop-bank-account-v1")
         else:

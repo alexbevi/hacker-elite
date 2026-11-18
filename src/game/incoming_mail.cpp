@@ -17,7 +17,8 @@ IncomingMailRule::IncomingMailRule(const ContentSet &content, ScriptCancellation
     : _content(&content), _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(incomingMailTarget);
     require(selected.requirements.contains("incoming-mail-v1") && !selected.declaration.stateSchema &&
-            selected.declaration.exports.size() == 2);
+            (selected.declaration.exports.size() == 2 ||
+             (selected.declaration.exports.size() == 3 && declaresActorHistoryPreservation(selected))));
     for (const auto name : {"prepare", "consume"}) {
         const auto found = selected.declaration.exports.find(name);
         require(found != selected.declaration.exports.end() &&
@@ -110,11 +111,14 @@ void ActorHistoryPreparation::prepareIncomingMail() try {
     if (!state.actorWorld) return;
     auto &after = candidate();
     std::optional<IncomingMailRule> rule;
+    std::optional<bool> preserve;
     for (const auto &actor : state.actorWorld->order) {
         if (std::holds_alternative<PlayerActor>(actor)) continue;
         auto *inbox = after.findIncomingMail(actor); require(inbox);
         if (!*inbox) {
             if (!rule) rule.emplace(content, cancellation);
+            if (!preserve.has_value()) preserve = preservesHistory(incomingMailTarget);
+            if (*preserve) break;
             if (rule->prepare(incomingMailKind(state, actor))) inbox->emplace();
         }
     }

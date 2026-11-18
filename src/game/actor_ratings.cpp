@@ -29,19 +29,24 @@ std::string kindName(ActorRatingKind kind) {
     }
     throw std::runtime_error("Invalid actor rating kind");
 }
-SessionRatings evaluate(const ContentSet &content, ActorRatingKind kind, const SessionRatings &input,
-                        std::optional<std::int32_t> rank, ScriptCancellation cancellation) {
-    const auto name = kindName(kind);
-    stopped(cancellation);
+ResolvedBehavior ratingPolicy(const ContentSet &content) {
     const auto selected = content.behavior(actorRatingsTarget);
     const auto &exports = selected.declaration.exports;
-    require(selected.requirements.contains("actor-ratings-v1") && !selected.declaration.stateSchema && exports.size() == 2);
+    require(selected.requirements.contains("actor-ratings-v1") && !selected.declaration.stateSchema &&
+            (exports.size() == 2 || (exports.size() == 3 && declaresActorHistoryPreservation(selected))));
     for (const auto &entry : {"create", "prepare"}) {
         const auto found = exports.find(entry);
         require(found != exports.end() && found->second.arguments ==
             (std::string_view(entry) == "create" ? std::vector{ScriptKind::String, ScriptKind::Integer} : std::vector{ScriptKind::String}) &&
             found->second.result == ScriptKind::Nil);
     }
+    return selected;
+}
+SessionRatings evaluate(const ContentSet &content, ActorRatingKind kind, const SessionRatings &input,
+                        std::optional<std::int32_t> rank, ScriptCancellation cancellation) {
+    const auto name = kindName(kind);
+    stopped(cancellation);
+    const auto selected = ratingPolicy(content);
     auto after = input;
     std::set<std::string> written;
     bool running = false;
@@ -108,6 +113,7 @@ void ActorHistoryPreparation::prepareRatings() try {
     stopped(cancellation);
     if (!state.actorWorld) return;
     auto &after = candidate();
+    std::optional<bool> preserve;
     for (const auto &actor : state.actorWorld->order) {
         if (std::holds_alternative<PlayerActor>(actor)) continue;
         SessionRatings *ratings;
@@ -120,7 +126,14 @@ void ActorHistoryPreparation::prepareRatings() try {
             const auto owner = std::ranges::find(after.actorWorld->mailboxes, reference.company, &SessionMailboxPerson::company);
             require(owner != after.actorWorld->mailboxes.end()); ratings = &owner->ratings; kind = ActorRatingKind::Mailbox;
         }
-        if (!complete(*ratings)) *ratings = evaluate(content, kind, *ratings, {}, cancellation);
+        if (!complete(*ratings)) {
+            if (!preserve.has_value()) {
+                (void)ratingPolicy(content);
+                preserve = preservesHistory(actorRatingsTarget);
+            }
+            if (*preserve) break;
+            *ratings = evaluate(content, kind, *ratings, {}, cancellation);
+        }
     }
     stopped(cancellation);
 } catch (...) {

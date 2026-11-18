@@ -38,6 +38,7 @@ def fixtures(root, base):
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         if name != 'feature': manifest['requires'].append('actor-connections-v1')
         declaration = copy.deepcopy(model['behaviors']['world.actor-connections']); declaration['script'] = 'scripts/flow.lua'
+        declaration['exports'].pop('preserve_history', None)
         if name == 'signature': declaration['exports']['prepare']['arguments'] = []
         if name == 'schema': declaration['state_schema'] = 1
         manifest['behaviors'] = {'rule': declaration}; manifest['replacements'] = {'org.hackerelite.base:world.actor-connections': 'rule'}
@@ -61,6 +62,7 @@ host.person_status(id,0);return id'''
         if name!='factory':
             manifest['requires'].append('actor-connections-v1')
             declaration=copy.deepcopy(model['behaviors']['world.actor-connections']);declaration['script']='scripts/connection.lua'
+            declaration['exports'].pop('preserve_history', None)
             manifest['behaviors']['connection']=declaration;manifest['replacements']['org.hackerelite.base:world.actor-connections']='connection'
             body='while true do end' if name in ('factory-failure','administration-failure') else 'assert(kind=="agent");host.connection(17,23);return nil'
             (folder/'scripts/connection.lua').write_text('return {create=function(kind) '+body+' end,prepare=function(kind) return nil end}')

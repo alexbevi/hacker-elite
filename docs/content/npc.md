@@ -151,8 +151,10 @@ operation; live caught admission remains unfinished.
 
 ### Selected connection creation and missing history
 
+Opening also supports [uniform history preservation](#opening-actor-history-ownership).
+
 `org.hackerelite.base:world.actor-connections` requires actor-connections-v1 and
-behaviors-v1, API 1/Lua 5.5 and null state_schema. It exports exactly:
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Its required exports are:
 
 ```text
 create(kind: string) -> nil
@@ -305,15 +307,17 @@ Older missing queues remain unknown until selected preparation described below.
 
 ### Selected incoming notices and update order
 
+Opening also supports [uniform history preservation](#opening-actor-history-ownership).
+
 `org.hackerelite.base:world.incoming-mail` requires incoming-mail-v1 and behaviors-v1,
-with null state_schema and exactly two exports:
+with null state_schema and these required exports:
 
 ```text
 prepare(kind: string) -> boolean
 consume(kind: string) -> boolean
 ```
 
-Kinds are person, agent and mailbox. Both queries use fresh selected VMs without
+Kinds are person, agent and mailbox. Per-actor queries use fresh selected VMs without
 RNG, time, resources, UI or message-body hosts. prepare is called in canonical
 actor order only for unknown incoming queues. True captures an empty queue;
 false retains unknown history. Known empty/nonempty queues skip activation. The
@@ -377,16 +381,37 @@ this delivery; live caught callers and NPC attempt publication remain unfinished
 
 Normal opening moves its private world into ActorHistoryPreparation. Ratings,
 connections and incoming queues run in that order against one owned candidate,
-with complete validation before and after the group. The phases retain their
-scoped write checks and fresh per-actor VMs. Failure discards the unpublished
-candidate. Standalone domain preparation still copies its caller's world and
-validates both boundaries. Other opening domains retain their own preparation
-owners.
+with complete validation before and after the group. Per-actor work retains scoped
+write checks and isolated VMs. Failure discards the unpublished candidate.
+Standalone domain preparation still copies its caller's world and validates both
+boundaries. Other opening domains retain their own preparation owners.
+
+The three providers may declare the optional `preserve_history() -> boolean`
+export under `actor-history-preservation-v1`. The base declarations mark it
+`optional: true` under [optional-exports-v1](runtime.md#implemented-m5b2-selection-and-activation),
+so older replacements may omit it. When a known cohort has missing
+facts in that domain, C++ asks this selected provider once before per-actor work.
+The query has no world, RNG, time, resource or UI hosts; the standard bounded debug
+host remains available. True retains all missing history literally and skips the
+per-actor prepare export for that pass. False or an omitted export runs the existing
+per-actor preparation in canonical order. A separate fresh VM runs every per-actor
+query, so policy-query globals never reach those calls.
+
+The base providers return true, preserving the same unknown history as their
+previous per-actor no-ops. Providers without the optional export keep their v1
+contract. Known domains and unknown cohorts skip activation. Births still use the
+selected create export. Invalid declarations/results, module errors, cancellation
+or limits discard the complete history candidate without fallback. No save field,
+VM host binding or numeric contract changes. [The focused check](../../tests/actor_history.py)
+covers default preservation at 513 actors, custom preservation, legacy/false
+per-actor isolation, known-history skips and failed-policy rollback.
 
 ### Selected construction and missing rating history
 
+Opening also supports [uniform history preservation](#opening-actor-history-ownership).
+
 `org.hackerelite.base:world.actor-ratings` requires actor-ratings-v1 and
-behaviors-v1, with null state_schema. Its exact exports are:
+behaviors-v1, with null state_schema. Its required exports are:
 
 ```text
 create(kind: string, requested_uplink: integer) -> nil
@@ -434,7 +459,7 @@ After the cohort is prepared, normal opening calls prepareActorRatingHistory.
 It follows saved actor order, skips Player and activates the selected prepare
 operation only for incomplete population/mailbox ratings. Fully captured zeroes
 also skip activation, including under a changed/erroring provider. Unknown
-cohorts remain unknown. Each query uses a fresh VM; provider globals are not
+cohorts remain unknown. Each per-actor query uses a fresh VM; provider globals are not
 continuation state. The whole private update validates before return. Failure,
 cancellation or limits discard earlier actor results without fallback.
 The base budget is 1 MiB, 10000 instructions and 64 host calls per query.

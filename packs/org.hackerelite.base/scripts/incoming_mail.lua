@@ -7,4 +7,4 @@ local function consume(kind)
     assert(kind == "person" or kind == "agent" or kind == "mailbox")
     return true
 end
-return {prepare=prepare, consume=consume}
+return {preserve_history=function() return true end, prepare=prepare, consume=consume}

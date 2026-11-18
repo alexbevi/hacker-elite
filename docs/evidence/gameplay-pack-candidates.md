@@ -49,14 +49,16 @@ The canonical record has kind `hacker-elite.pack-gameplay.v1` and includes:
 - Pack ID, `script_api: 1`, Lua language `5.5` and the engine runtime-contract tag.
 - Sorted gameplay requirements, excluding the three catalog-only capabilities.
 - Behavior declarations: relative script path, public-to-Lua function mapping,
-  exact argument/result kinds, state schema and fully expanded limits.
+  exact argument/result kinds, optional-export markers, state schema and fully
+  expanded limits.
 - Each declared source path and SHA-256 of its exact bytes.
 - Explicit target-to-local-provider replacement declarations.
 
 Encoding is compact UTF-8 JSON with lexically sorted object keys, no ASCII
 escaping and no trailing newline. Numbers are unsigned decimal integers; no
 floating values enter this record. Omitted limits normalize to ScriptProgram's
-explicit defaults. Source whitespace/line endings remain significant bytes. Repository Lua files
+explicit defaults. Optional exports use `optional: true`; absent and false markers
+normalize to omission. Source whitespace/line endings remain significant bytes. Repository Lua files
 use LF through `.gitattributes`; test modules are written as exact UTF-8 bytes.
 The record is hashed without rereading source files. The probe reports the
 record, digest and module sizes/hashes so another implementation can reproduce it.

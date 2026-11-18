@@ -3,6 +3,8 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
+struct ResolvedBehavior;
+bool declaresActorHistoryPreservation(const ResolvedBehavior &selected);
 // One private opening candidate for the ordered actor-history phases. Content
 // outlives the preparation. These methods change no live world or storage.
 class ActorHistoryPreparation {
@@ -17,6 +19,7 @@ public:
 private:
     const ContentSet *_content;
     SessionState &candidate();
+    bool preservesHistory(std::string_view target);
     std::optional<SessionState> _state;
     ScriptCancellation _cancellation;
 };

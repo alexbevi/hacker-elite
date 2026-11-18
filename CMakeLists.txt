@@ -270,6 +270,13 @@ if(BUILD_TESTING)
     list(APPEND project_targets utf8-validation-contract)
     add_test(NAME utf8-validation-contract COMMAND utf8-validation-contract)
 
+    add_executable(actor-history-contract tests/actor_history.cpp)
+    target_link_libraries(actor-history-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets actor-history-contract)
+    add_test(NAME actor-history-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/actor_history.py"
+        "$<TARGET_FILE:actor-history-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(actor-history-contract PROPERTIES TIMEOUT 150)
+
     add_executable(actor-world-contract tests/actor_world.cpp)
     target_link_libraries(actor-world-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets actor-world-contract)

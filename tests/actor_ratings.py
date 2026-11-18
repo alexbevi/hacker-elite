@@ -25,6 +25,7 @@ def fixtures(root, base):
         manifest['dependencies']={'org.hackerelite.base':model['version']}
         if name!='feature':manifest['requires'].append('actor-ratings-v1')
         declaration=copy.deepcopy(model['behaviors']['world.actor-ratings']);declaration['script']='scripts/flow.lua'
+        declaration['exports'].pop('preserve_history', None)
         declaration['exports']['create']['function']='create';declaration['exports']['prepare']['function']='prepare'
         if name=='signature':declaration['exports']['create']['arguments']=['string']
         if name=='schema':declaration['state_schema']=1

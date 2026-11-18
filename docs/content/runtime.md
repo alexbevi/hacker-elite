@@ -184,7 +184,13 @@ identifiers (letter/underscore, then letters/digits/underscores). Each export
 requires `function`, `arguments` and `result`; at most 16 argument kinds, chosen
 from `nil`, `boolean`, `integer`, `number`, `string`. Result is one of those kinds.
 The declaration does not prove the source actually exports/returns that contract;
-activation and invocation must enforce it in M5b2.
+activation and invocation enforce it.
+
+With `optional-exports-v1`, an export may include the boolean `optional` (default
+false). A target marked optional permits replacements to omit that operation.
+A declared optional operation still requires its Lua function at activation;
+calling an omitted operation fails without falling back. Omitted and false
+markers normalize identically; true is part of the gameplay digest.
 
 `state_schema` is required: null for stateless declarations, otherwise a positive
 32-bit schema version. This is identity metadata; saved-state transport,
@@ -202,7 +208,7 @@ Lua or select a live provider. No lazy filesystem reads or module search paths.
 `replacements` maps qualified targets to owned local behavior IDs. For example,
 `"org.example.original:demo.echo": "custom.echo"` requires a direct dependency on
 `org.example.original` and a local `custom.echo` declaration. There are at most
-256 mappings. Target existence, exact public-contract compatibility, competition
+256 mappings. Target existence, public-contract compatibility, competition
 and replacement-chain policy remain M5b2. Discovery alone does not authorize a
 replacement or mutate the current session.
 
@@ -219,8 +225,9 @@ per-pack digest is not that identity or an implemented save-compatibility check.
 [ContentSet](../../src/content/content_set.h) loads one explicit enabled selection,
 reusing CatalogSet's identity/exact-version/dependency/cycle/catalog checks.
 Every owned behavior initially provides itself. A replacement must target an
-existing behavior and have exactly the same public export names and ordered
-argument/result kinds. Its Lua names, code, limits and provider-owned state schema
+existing behavior, declare every mandatory target export and no unknown exports,
+and match ordered argument/result kinds for each declared export. Optional target
+exports may be omitted. Its Lua names, code, limits and provider-owned state schema
 may differ. Competing providers and replacement chains reject. Input order never
 selects a winner. Direct dependencies and exact versions remain required.
 

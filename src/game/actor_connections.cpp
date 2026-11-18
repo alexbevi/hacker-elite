@@ -19,19 +19,24 @@ std::string kindName(ActorConnectionKind kind) {
     }
     throw std::runtime_error("Invalid actor connection kind");
 }
-std::optional<SessionActorConnection> evaluate(const ContentSet &content, const SessionState &world,
-    ActorConnectionKind kind, std::optional<std::string_view> localHost, bool creation, ScriptCancellation cancellation) {
-    stopped(cancellation);
-    const auto name = kindName(kind);
-    require(world.hosts.size() <= 256 && (!localHost || world.findHost(*localHost)));
+ResolvedBehavior connectionPolicy(const ContentSet &content) {
     const auto selected = content.behavior(actorConnectionsTarget);
     const auto &exports = selected.declaration.exports;
-    require(selected.requirements.contains("actor-connections-v1") && !selected.declaration.stateSchema && exports.size() == 2);
+    require(selected.requirements.contains("actor-connections-v1") && !selected.declaration.stateSchema &&
+            (exports.size() == 2 || (exports.size() == 3 && declaresActorHistoryPreservation(selected))));
     for (const auto entry : {"create", "prepare"}) {
         const auto found = exports.find(entry);
         require(found != exports.end() && found->second.arguments == std::vector{ScriptKind::String} &&
             found->second.result == ScriptKind::Nil);
     }
+    return selected;
+}
+std::optional<SessionActorConnection> evaluate(const ContentSet &content, const SessionState &world,
+    ActorConnectionKind kind, std::optional<std::string_view> localHost, bool creation, ScriptCancellation cancellation) {
+    stopped(cancellation);
+    const auto name = kindName(kind);
+    require(world.hosts.size() <= 256 && (!localHost || world.findHost(*localHost)));
+    const auto selected = connectionPolicy(content);
     bool running = false;
     std::optional<SessionActorConnection> result;
     const auto active = [&] { stopped(cancellation); require(running); };
@@ -87,6 +92,7 @@ void ActorHistoryPreparation::prepareConnections() try {
     stopped(cancellation);
     if (!state.actorWorld) return;
     auto &after = candidate();
+    std::optional<bool> preserve;
     for (const auto &actor : state.actorWorld->order) {
         if (std::holds_alternative<PlayerActor>(actor)) continue;
         std::optional<SessionActorConnection> *connection;
@@ -100,6 +106,11 @@ void ActorHistoryPreparation::prepareConnections() try {
             require(mailbox != after.actorWorld->mailboxes.end()); connection = &mailbox->connection; kind = ActorConnectionKind::Mailbox;
         }
         if (!*connection) {
+            if (!preserve.has_value()) {
+                (void)connectionPolicy(content);
+                preserve = preservesHistory(actorConnectionsTarget);
+            }
+            if (*preserve) break;
             const auto facts = state.actorFacts(actor); require(facts.has_value());
             *connection = evaluate(content,state,kind,facts->localHost,false,cancellation);
         }

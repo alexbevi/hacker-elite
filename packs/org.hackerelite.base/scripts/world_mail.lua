@@ -121,6 +121,7 @@ local function rating_change(field, delta, player)
   return nil
 end
 return {
+  preserve_history = function() return true end,
   rating_change = rating_change,
   actor_ratings_create = actor_ratings_create,
   actor_ratings_prepare = actor_ratings_prepare,
