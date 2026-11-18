@@ -124,6 +124,12 @@ struct SessionAgentFacts {
     std::string handle;
     bool operator==(const SessionAgentFacts &) const = default;
 };
+struct SessionActorConnection {
+    std::uint8_t trace = 0;
+    std::int32_t cursor = 0;
+    std::vector<std::string> route;
+    bool operator==(const SessionActorConnection &) const = default;
+};
 struct SessionPerson {
     PersonId id;
     std::string name, localHost, remoteHost, phone;
@@ -132,6 +138,7 @@ struct SessionPerson {
     std::optional<SessionAgentFacts> agent;
     SessionRatings ratings{};
     std::optional<SessionIncomingMail> incomingMail{};
+    std::optional<SessionActorConnection> connection{};
     bool operator==(const SessionPerson &) const = default;
 };
 // Generated human identities. The registered player and employer-mail adapters
@@ -160,6 +167,7 @@ struct SessionMailboxPerson {
     std::optional<std::int32_t> status;
     SessionRatings ratings{};
     std::optional<SessionIncomingMail> incomingMail{};
+    std::optional<SessionActorConnection> connection{};
     bool operator==(const SessionMailboxPerson &) const = default;
 };
 struct SessionActorWorld {

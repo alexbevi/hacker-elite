@@ -68,6 +68,9 @@ void run(const ContentSet &content, const fs::path &root) {
     auto notice = state.messages.at(0);
     notice.id = 7; notice.to = state.population->people[0].name; notice.sender = "internal@Uplink.net";
     state.population->people[0].incomingMail = SessionIncomingMail{8, {notice}};
+    state.population->people[0].connection = SessionActorConnection{255,INT32_MIN,{Test::companyInternal,Test::companyPublic,Test::companyInternal}};
+    state.population->people[1].connection = SessionActorConnection{};
+    state.actorWorld->mailboxes[0].connection = SessionActorConnection{0,INT32_MAX,{}};
     state.population->people[1].incomingMail.emplace();
     state.actorWorld->mailboxes[0].incomingMail.emplace();
     state.population->people[0].ratings={7,0,-4,INT32_MIN,0};
@@ -239,6 +242,10 @@ void inspectLogs(const ContentSet &content, const fs::path &root) {
             state.population->people[1].incomingMail == SessionIncomingMail{} &&
             state.actorWorld->mailboxes[0].incomingMail == SessionIncomingMail{},
             "Fresh-process inspection lost incoming message order or known-empty queues");
+    require(state.population->people[0].connection == SessionActorConnection{255,INT32_MIN,{Test::companyInternal,Test::companyPublic,Test::companyInternal}} &&
+            state.population->people[1].connection == SessionActorConnection{} &&
+            state.actorWorld->mailboxes[0].connection == SessionActorConnection{0,INT32_MAX,{}},
+            "Fresh-process inspection lost canonical connection facts or inferred a route");
     std::cout << "Fresh-process computer log storage inspection passed\n";
 }
 }

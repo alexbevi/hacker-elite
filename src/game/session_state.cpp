@@ -279,6 +279,11 @@ void SessionState::validate(const ContentSet &content) const {
                      (publicHost->security.type == 8 && findFinancialBank(publicHost->address))));
         }
     }
+    const auto connection = [&](const std::optional<SessionActorConnection> &value) {
+        if (!value) return;
+        require(value->route.size() <= 256);
+        for (const auto &address : value->route) require(findHost(address));
+    };
     if (population) {
         require(population->nextPersonId != 0 && population->people.size() <= 256);
         if (population->academicHost) require(findComputer(*population->academicHost));
@@ -289,11 +294,15 @@ void SessionState::validate(const ContentSet &content) const {
                     !person.name.empty() && person.name != "PLAYER" && text(person.name, 127) &&
                     names.emplace(person.name).second && findHost(person.localHost) && findHost(person.remoteHost) &&
                     findHost(person.phone) && person.age >= 0 && person.age <= 150 && person.photo >= 0 && person.voice >= 0);
+            connection(person.connection);
             if (person.agent)
                 require(!person.agent->handle.empty() && text(person.agent->handle, 63) && person.ratings.uplink && *person.ratings.uplink >= 0);
         }
     }
-    if (actorWorld) actorWorld->validate(*this);
+    if (actorWorld) {
+        actorWorld->validate(*this);
+        for (const auto &mailbox : actorWorld->mailboxes) connection(mailbox.connection);
+    }
     if (socialSecurity && socialSecurity->host) {
         require(findComputer(*socialSecurity->host));
         require(!population || population->academicHost != socialSecurity->host);

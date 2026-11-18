@@ -595,6 +595,16 @@ SessionRatings personRatingsValue(const Json &ratings) {
     };
     return {value("uplink"), value("neuromancer"), value("credit"), value("uplink_score"), value("neuromancer_score")};
 }
+Json actorConnectionJson(const std::optional<SessionActorConnection> &connection) {
+    if (!connection) return nullptr;
+    return {{"trace", connection->trace}, {"cursor", connection->cursor}, {"route", connection->route}};
+}
+std::optional<SessionActorConnection> actorConnectionValue(const Json &value) {
+    if (value.is_null()) return {};
+    fields(value, {"trace", "cursor", "route"});
+    const auto trace = unsigned32(value.at("trace")); require(trace <= UINT8_MAX);
+    return SessionActorConnection{std::uint8_t(trace), signed32(value.at("cursor")), strings(value.at("route"))};
+}
 Json actorWorldJson(const SessionActorWorld &world) {
     Json order = Json::array(), mailboxes = Json::array();
     for (const auto &reference : world.order)
@@ -608,7 +618,7 @@ Json actorWorldJson(const SessionActorWorld &world) {
         mailboxes.push_back({{"company", mailbox.company},
             {"local_host", mailbox.localHost ? Json(*mailbox.localHost) : Json(nullptr)},
             {"status", mailbox.status ? Json(*mailbox.status) : Json(nullptr)}, {"ratings", personRatingsJson(mailbox.ratings)},
-            {"incoming_mail", incomingMailJson(mailbox.incomingMail)}});
+            {"incoming_mail", incomingMailJson(mailbox.incomingMail)}, {"connection", actorConnectionJson(mailbox.connection)}});
     return {{"order", std::move(order)}, {"mailboxes", std::move(mailboxes)}};
 }
 SessionActorWorld actorWorldValue(const Json &value, unsigned version) {
@@ -620,14 +630,16 @@ SessionActorWorld actorWorldValue(const Json &value, unsigned version) {
         require(kind == "mailbox"); fields(reference, {"kind", "company"});
         return MailboxActor{string(reference.at("company"))};
     }, SessionActorWorld::maxActors), array(value.at("mailboxes"), [version](const Json &mailbox) {
-        if (version >= 42) fields(mailbox, {"company", "local_host", "status", "ratings", "incoming_mail"});
+        if (version >= 45) fields(mailbox, {"company", "local_host", "status", "ratings", "incoming_mail", "connection"});
+        else if (version >= 42) fields(mailbox, {"company", "local_host", "status", "ratings", "incoming_mail"});
         else if (version >= 41) fields(mailbox, {"company", "local_host", "status", "ratings"});
         else fields(mailbox, {"company", "local_host", "status"});
         return SessionMailboxPerson{string(mailbox.at("company")),
             mailbox.at("local_host").is_null() ? std::nullopt : std::optional(string(mailbox.at("local_host"))),
             mailbox.at("status").is_null() ? std::nullopt : std::optional(signed32(mailbox.at("status"))),
             version >= 41 ? personRatingsValue(mailbox.at("ratings")) : SessionRatings{},
-            version >= 42 ? incomingMailValue(mailbox.at("incoming_mail"), version) : std::nullopt};
+            version >= 42 ? incomingMailValue(mailbox.at("incoming_mail"), version) : std::nullopt,
+            version >= 45 ? actorConnectionValue(mailbox.at("connection")) : std::nullopt};
     })};
 }
 Json populationJson(const SessionPopulation &population) {
@@ -637,14 +649,17 @@ Json populationJson(const SessionPopulation &population) {
             {"remote_host", person.remoteHost}, {"phone", person.phone}, {"age", person.age},
             {"photo", person.photo}, {"voice", person.voice}, {"targetable", person.targetable},
             {"agent", person.agent ? Json{{"handle", person.agent->handle}} : Json(nullptr)},
-            {"ratings", personRatingsJson(person.ratings)}, {"incoming_mail", incomingMailJson(person.incomingMail)}});
+            {"ratings", personRatingsJson(person.ratings)}, {"incoming_mail", incomingMailJson(person.incomingMail)},
+            {"connection", actorConnectionJson(person.connection)}});
     return {{"next_person_id", population.nextPersonId}, {"people", std::move(people)},
             {"academic_host", population.academicHost ? Json(*population.academicHost) : Json(nullptr)}};
 }
 SessionPopulation populationValue(const Json &value, unsigned version) {
     fields(value, {"next_person_id", "people", "academic_host"});
     return {unsigned32(value.at("next_person_id")), array(value.at("people"), [version](const Json &person) {
-        if (version >= 42)
+        if (version >= 45)
+            fields(person, {"id", "name", "local_host", "remote_host", "phone", "age", "photo", "voice", "targetable", "agent", "ratings", "incoming_mail", "connection"});
+        else if (version >= 42)
             fields(person, {"id", "name", "local_host", "remote_host", "phone", "age", "photo", "voice", "targetable", "agent", "ratings", "incoming_mail"});
         else if (version >= 41)
             fields(person, {"id", "name", "local_host", "remote_host", "phone", "age", "photo", "voice", "targetable", "agent", "ratings"});
@@ -654,6 +669,7 @@ SessionPopulation populationValue(const Json &value, unsigned version) {
             signed32(person.at("photo")), signed32(person.at("voice")), boolean(person.at("targetable")), {}};
         if (version >= 41) result.ratings = personRatingsValue(person.at("ratings"));
         if (version >= 42) result.incomingMail = incomingMailValue(person.at("incoming_mail"), version);
+        if (version >= 45) result.connection = actorConnectionValue(person.at("connection"));
         if (!person.at("agent").is_null()) {
             const auto &agent = person.at("agent");
             if (version >= 41) fields(agent, {"handle"});
@@ -1086,7 +1102,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 44}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 45}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1107,7 +1123,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 44))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 45))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

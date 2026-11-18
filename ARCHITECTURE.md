@@ -161,6 +161,15 @@ and decides notice-head retention; C++ stamps delivery and preserves combined
 order with Player submissions through captured predecessor IDs. Incoming PLAYER
 evaluation and unknown mixed history remain unavailable. [Contract](docs/content/npc.md#non-player-incoming-mail-storage).
 
+Population and mailbox people also own optional connection history. C++ retains
+the raw trace byte, signed cursor and ordered host route under the canonical
+actor, independently of granted links and host metadata. Unknown differs from
+known empty. The codec never normalizes this state. Until non-Player connection
+execution exists, opening admits only unknown or known idle birth/reset shapes
+and rejects other activity without changing saved records. Selected constructor
+capture and missing-history policy remain separate.
+[Contract](docs/content/npc.md#non-player-connection-storage).
+
 SessionState separately owns optional person naming pools. Storage preserves
 their consumed order and exhausted state without resource access or Lua. Saving
 these native global lists is an explicit adaptation for deterministic standalone

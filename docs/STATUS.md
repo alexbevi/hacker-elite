@@ -48,7 +48,11 @@ default. Body 42 also preserves unknown/empty/ordered non-Player incoming queues
 and their local counters. Read-only inspection and resaving retain these facts;
 canonical notice delivery and selected head consumption now preserve combined
 order with owned Player submissions under body 43. Incoming PLAYER evaluation
-and unknown mixed history still reject live opening. Caught consequences remain unfinished.
+and unknown mixed history still reject live opening. Body 45 preserves nullable
+canonical NPC connection history separately from grants and host metadata. Raw
+trace/cursor/route facts survive pure inspection/resaving; unsupported connection
+activity rejects live opening. Selected constructor capture and full caught
+consequences remain unfinished.
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
 

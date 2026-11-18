@@ -346,9 +346,10 @@ Standalone NPC links represent Agent's granted-link list at +0x228, as recovered
 in [NPC persistence](access-log-tracing.md#npc-persistence). They are not this
 Connection's route at Person+0x148. Current population/mailbox local/remote facts,
 grants and mission first links cannot reconstruct its current route, trace byte
-or cursor. Player has its existing route/security owners. General caught bit-1
-composition needs independent canonical non-Player connection facts and an
-explicit missing-history policy before using this branch. No live fact is
+or cursor. Player has its existing route/security owners. Body 45 now retains
+independent canonical non-Player connection facts as described below. General
+caught bit-1 composition still needs selected creation/missing-history policy
+and checked execution. No live fact is
 inferred from an NPC grant or current remote-host string.
 
 
@@ -376,3 +377,30 @@ establish a restored actor's current route. Other special/plot creation paths
 remain outside this recovery. Standalone raw person-name storage currently allows
 127 bytes; Connection::SetOwner's stricter native bound must be addressed explicitly
 when defining the new connection API rather than silently truncating identity.
+
+### Connection restoration and standalone storage
+
+Connection::Load (`0x0811fcf0`) was followed through Person::Load's call at the
+same identity/revision. It reads the owner string, one raw trace byte, four-byte
+cursor and route list, checks the required reads and returns without resetting,
+clamping, selecting hosts or deriving trace state. Its legacy owner-string
+encoding branch does not change those observations. Connection::Save
+(`0x0811fc00`) writes the same fields. The constructor's Date at Connection+0x60
+is absent from this saved payload; no standalone deadline is invented here.
+
+Body 45 now retains these observations through SessionActorConnection on the
+canonical population/mailbox owner. Null old history stays unknown, empty stays
+empty and repeated hops/raw cursor/trace combinations round-trip literally.
+The canonical containing actor replaces the separately copied native owner name;
+there is no new 63-byte identity truncation. Route host references and the
+256-entry bound are standalone integrity choices. New-actor capture must still
+honor the distinct generation paths recovered above; no storage conversion
+selects one of them.
+
+Pure codec/slot inspection and resaving execute no rule or connection action.
+Until the non-Player connection executor exists, live opening rejects known
+activity beyond zero trace/cursor with empty or one-local-host routes. Unknown
+old history remains accepted under the existing bounded live scope. This gate
+adds no successful caught effect or trace simulation. [Canonical storage contract](../content/npc.md#non-player-connection-storage),
+[codec/opening checks](../../tests/session_record.cpp),
+[slot/restart checks](../../tests/session_storage.py).

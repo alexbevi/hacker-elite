@@ -149,6 +149,51 @@ operation; live caught admission remains unfinished.
 [Native mapping](../evidence/npc-trace-publication.md#immediate-caught-candidates),
 [independent checks](../../tests/caught_immediate.py).
 
+### Non-Player connection storage
+
+SessionPerson::connection and SessionMailboxPerson::connection each own one
+optional SessionActorConnection. Player keeps its existing SessionState route
+and WorldSecurity observations. Agent granted links, mission first links and
+local/remote host strings are independent facts, not replacement route owners.
+
+Body 45 requires connection on each saved population/mailbox person. Null means
+unknown history. A known object contains exactly:
+
+```text
+trace: uint8
+cursor: int32
+route: ordered array of known host addresses, at most 256
+```
+
+A known empty route differs from unknown and from a one-host route. Storage
+retains route order/repeated hops, trace bytes 0..255 and the complete signed
+cursor, including inconsistent combinations. It does not reinterpret the trace
+byte as a saved boolean, clamp a cursor or infer a route. These raw observations
+match native Connection::Load's literal reads. Host-reference and size checks
+are standalone integrity bounds; this does not claim native list limits.
+
+Bodies 1..44 reject connection fields and retain unknown connection history.
+Body 45 rejects missing fields, extra/copied owner identities, wrong types,
+out-of-range numbers, unknown hops and overlong lists. The canonical containing
+Person/mailbox identifies the owner, avoiding a duplicate native copied-name
+buffer and imposing no new truncation on existing person names. Pure decoding,
+inspection and resaving execute no Lua, RNG, trace update, reset, initialization
+or grant import. Full-world comparison includes every optional/raw field.
+
+Normal live opening currently accepts unknown history and known zero trace/cursor
+with either no hops or exactly the owner's known local host. Other captured
+activity rejects without saving or rewriting its facts. This C++ admission gate
+prevents silently ignoring an unsupported NPC trace or route. Codec/slot
+inspection still preserves those records literally. Constructor capture,
+explicit selected missing-history preparation, non-Player trace updates and
+caught disconnect/reset publication remain unfinished. In particular, a loaded
+empty mailbox route must not become an ordinary-person local-host route.
+
+This storage slice adds no rule, host, provider state or runtime contract change.
+[Native mapping](../evidence/npc-trace-publication.md#caught-disconnect-connection-facts),
+[codec/opening checks](../../tests/session_record.cpp),
+[slot and fresh-process checks](../../tests/session_storage.py).
+
 ### Non-Player incoming mail storage
 
 SessionPerson::incomingMail and SessionMailboxPerson::incomingMail own each

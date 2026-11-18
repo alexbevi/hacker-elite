@@ -116,4 +116,18 @@ SessionState prepareActorWorld(const ContentSet &content, const SessionState &st
         throw std::runtime_error("Actor-world preparation failed: " + selected.provider);
     }
 }
+void validateActorConnectionsGameplay(const SessionState &state) {
+    const auto check = [](const std::optional<SessionActorConnection> &connection,
+                          std::optional<std::string_view> localHost) {
+        if (!connection) return;
+        if (connection->trace || connection->cursor || (!connection->route.empty() &&
+            (connection->route.size() != 1 || !localHost || connection->route.front() != *localHost)))
+            throw std::runtime_error("Non-Player connection activity is unavailable");
+    };
+    if (state.population) for (const auto &person : state.population->people)
+        check(person.connection, person.localHost);
+    if (state.actorWorld) for (const auto &mailbox : state.actorWorld->mailboxes)
+        check(mailbox.connection, mailbox.localHost ? std::optional<std::string_view>(*mailbox.localHost) : std::nullopt);
+}
+
 }
