@@ -1,6 +1,6 @@
 # Implementation audit
 
-Updated 2026-11-17 from completed slices in the [mission plan](docs/MISSIONS_PLAN.md)
+Updated 2026-11-18 from completed slices in the [mission plan](docs/MISSIONS_PLAN.md)
 and linked implementation evidence. Unfinished acceptance work earns no credit.
 Scope: full-game capabilities beyond the completed migration/tutorial path.
 
@@ -9,7 +9,7 @@ weight; partial work earns no credit. This measures delivered capabilities, not
 effort, function coverage or full native parity. Keep the checklist stable;
 record scope changes when adding, splitting or removing rows.
 
-19 Done, 15 Partial, 8 Open. Done means the stated scope is implemented with
+19 Done, 16 Partial, 7 Open. Done means the stated scope is implemented with
 recorded checks; Partial means a usable subset; Open means no usable implementation.
 
 | # | Capability | Status | Delivered scope / remaining work |
@@ -47,7 +47,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 31 | Logs and passive tracing | Partial | Paired storage/writes, authenticated computer/NPC-account Logs, company and Uplink cypher administration and playable selected Log Deleter with committed-edit diagnostics. Breach sweeps publish selected investigation admission with saved jobs, credentials, flags, counters and RNG. Private lookup/attempt/dispatch candidates cover recovery, attribution, investigator/offer selection and deadlines. Body 28 preserves NPC status/grants/queues and named attempts; selected opening prepares missing status without rerunning known facts; live NPC dispatch/consequences, bank administration entry and current-account editing remain. |
 | 32 | Other password/network/security tools | Partial | Playable Proxy Disable and Decypher; Dictionary Hacker, IP tools, bypassers and remaining analysis absent. |
 | 33 | LAN systems and tools | Open | Topology, navigation, protection and LAN tools. |
-| 34 | Voice systems | Open | Selected private voice-identity candidates now preserve raw administrator comparison; phone, recording/analysis, playback and live voice authentication remain unavailable. |
+| 34 | Voice systems | Partial | Saved phone links now use selected status-based answering and C++ native-timed ringing/speech/audio through normal connection/log publication. Private voice-identity candidates preserve raw administrator comparison. IP Lookup discovery, recording/analysis, playback and live voice authentication remain unavailable. |
 | 35 | Record databases | Partial | Academic/social/criminal banks, authentication, specialized search/edit UIs and direct Logs; generic Records, Security/admin and Arrest remain unavailable. |
 | 36 | Full banking | Partial | Canonical multiple/person-owned accounts, scoped customer account/statement pages and NPC-account log deletion. Additional Player-owned account values and ordered links survive storage/inspection; selected Lua opening prepares missing primary links and queries wrapping totals. Additional-account live opening remains gated until the remaining consumers are wired. Selected NPC settlement candidates preserve wrapping balances and paired logs atomically; current-account editing, player transfers, account creation, borrowing and repayment remain unavailable. |
 | 37 | Stock market | Open | Prices, holdings and trading. |

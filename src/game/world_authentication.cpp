@@ -21,6 +21,38 @@ bool text(std::string_view value, std::size_t limit) {
     }
 }
 } // namespace
+VoicePhoneFacts prepareVoicePhone(const ContentSet &content, const SessionState &state,
+                                  std::string_view address, ScriptCancellation cancellation) {
+    constexpr std::string_view phoneTarget = "org.hackerelite.base:world.voice-phone";
+    if (address.empty() || !text(address, 23)) throw std::invalid_argument("Invalid voice phone address");
+    if (cancellation && cancellation->load()) throw std::runtime_error("Voice phone cancelled");
+    state.validate(content);
+    const auto *computer = state.findComputer(address);
+    if (!computer || computer->security.type != 32 || !state.population)
+        throw std::invalid_argument("Voice phone requires canonical phone/person facts");
+    const auto person = std::ranges::find(state.population->people, computer->company, &SessionPerson::name);
+    if (person == state.population->people.end())
+        throw std::invalid_argument("Voice phone person is unavailable");
+    const auto facts = state.actorFacts(PersonActor{person->id});
+    if (!facts || !facts->status) throw std::invalid_argument("Voice phone status is unknown");
+    const auto selected = content.behavior(phoneTarget);
+    const auto entry = selected.declaration.exports.find("answer");
+    if (!selected.requirements.contains("voice-phone-v1") || selected.declaration.stateSchema ||
+        selected.declaration.exports.size() != 1 || entry == selected.declaration.exports.end() ||
+        entry->second.arguments != std::vector{ScriptKind::Integer} || entry->second.result != ScriptKind::Boolean)
+        throw std::runtime_error("Voice phone requires voice-phone-v1 and stateless answer(integer) -> boolean");
+    try {
+        auto instance = content.activate(phoneTarget, {}, cancellation);
+        const std::array<ScriptValue, 1> arguments{std::int64_t(*facts->status)};
+        const auto answered = std::get<bool>(instance->invoke("answer", arguments, cancellation));
+        if (cancellation && cancellation->load()) throw std::runtime_error("Voice phone cancelled");
+        return {std::string(address), person->name, person->voice, answered};
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Voice phone failed: " + selected.provider);
+    } catch (...) {
+        throw std::runtime_error("Voice phone failed: " + selected.provider);
+    }
+}
 std::optional<RemotePrincipal> identifyVoice(const ContentSet &content, const SessionState &state,
                                             std::string_view address, std::string_view sampleName,
                                             ScriptCancellation cancellation) {

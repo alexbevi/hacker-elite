@@ -71,6 +71,41 @@ remote record banks. Known phases use canonical records and role authority below
 world-authentication-v1/v2/v3/v4/v5/v6/v7/v8/v9 are rejected; fixtures and checks use v10. Existing standalone saves remain structurally compatible
 under the current diagnostic-fingerprint policy.
 
+### Voice phone calls
+
+`org.hackerelite.base:world.voice-phone` requires behaviors-v1 and voice-phone-v1.
+It is stateless and exports `answer(integer status) -> boolean`, with no hosts.
+Each call activates the selected provider afresh. The base rule answers only
+status 0. Custom rules may choose another availability condition over that status;
+errors reject preparation without a default fallback.
+
+C++ `prepareVoicePhone` validates a canonical type-32 computer and resolves its
+company field to the exact ordinary population name, independently of that person's
+phone reference. It captures the voice index and requires known NPC status. Missing
+people, unknown status and unsupported non-population voice sources reject rather
+than inventing a person or status. The query changes no world, game date or RNG.
+The existing six-entry authentication and voice-identity APIs remain unchanged.
+Runtime v206 records this added query; the base pack is 0.216.0. No saved field,
+body version or provider-state schema changes.
+
+C++ [VoicePhonePage](../../src/app/voice_phone_page.h) owns the call transcript,
+accurate-time deadlines, ring/speech counts, audio commands and control lifetime.
+Its presentation RNG chooses rings before speech count, including unanswered calls.
+One strictly overdue step runs per observation, retaining the absolute deadline
+when hidden. The last speech step exposes hangup before playing the final sample.
+The entire bounded transcript is shaped before connection publication. English
+`remote.phone.*` catalog IDs own the title/subtitle formats and appended messages.
+
+Desktop quick links and map routes recognize canonical phone computers and use
+the existing selected connection/log pipeline. Failed answer or caption preparation
+retains the source page and publishes no connection logs. Global disconnect retires
+the call. Phone calls do not grant authentication. Phone hosts must already be saved
+links; native IP Lookup discovery, Voice Analyser recording/analysis, playback and
+bank-child publication remain unfinished. The controller's phase/facts are transient;
+reconnecting creates a fresh call.
+[Native mapping](../evidence/voice-identification.md#phone-routing-and-presentation),
+[focused checks](../../tests/voice_phone.py).
+
 ### Voice identification candidates
 
 `org.hackerelite.base:world.voice-identification` is a separate stateless behavior

@@ -2,6 +2,12 @@
   "format_version": 1,
   "locale": "en",
   "messages": {
+    "remote.phone.title": {"format": "icu-mf1", "text": "{person}", "arguments": {"person": "string"}},
+    "remote.phone.subtitle": {"format": "icu-mf1", "text": "{address}", "arguments": {"address": "string"}},
+    "remote.phone.ringing": "\nRinging...",
+    "remote.phone.connected": "\n\nConnected\nVoice channel open\n",
+    "remote.phone.lost": "\n\nConnection lost\n(Receiver hung up)",
+    "remote.phone.unanswered": "\n\nNo answer",
     "mail.gateway_seizure.subject": "Gateway seizure",
     "mail.gateway_seizure.body": "Your old gateway was recently seized by federal agents, shortly after you blew it up.\nIt seems that no evidence remains of the crime that you didn't commit.\n\nA very lucky escape, if you ask us.\n",
     "seizure.disavowed.reason": {

@@ -18,7 +18,7 @@ def fixtures(root, base):
     key = "map.expanded.save.label"
     manifest.update({
         "id": "org.example.handoff-text", "requires": ["catalogs-v1", "translations-v1"],
-        "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.215.0"},
+        "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.216.0"},
         "translations": [{"namespace": "org.hackerelite.base", "locale": "en", "path": "locales/en.json", "replaces": [key]}],
     })
     write_json(target / "manifest.json", manifest)

@@ -107,6 +107,14 @@ known-empty/unresolved names stay literal and unknown metadata rejects by defaul
 It changes no live grant, world or RNG. Protected account UserID now binds its
 password-child page to the session and access epoch; stale pages cannot publish.
 Bank customer UserID remains independent of captured administrator requirements.
+
+Saved phone links now enter a C++ voice-phone controller through normal connection
+and log publication. Selected phone availability uses captured person status;
+ringing/speech/audio, strict accurate-time steps and cancellation belong to C++.
+Unknown person/status and failed catalog preparation reject before connection/log
+publication. IP Lookup discovery, Voice Analyser acquisition/playback and the bank
+voice return remain unfinished. [Contract](content/authentication.md#voice-phone-calls).
+
 Body 40 now preserves voice as a third requirement kind. Selected opening prepares
 missing bank requirements in native password/voice/cypher order and missing cypher
 difficulty, retaining known setup. Three-row review/finish uses the same selected

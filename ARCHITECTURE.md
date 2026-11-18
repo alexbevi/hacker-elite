@@ -105,6 +105,15 @@ or UI operations. Playback/page lifetime and checked bank-parent publication
 remain separate work.
 [Contract](docs/content/authentication.md#voice-identification-candidates).
 
+VoicePhonePage owns phone presentation and accurate-time audio steps. The selected,
+host-free world.voice-phone query owns status-based answering; C++ resolves the
+canonical phone/person and rejects unknown status. Desktop preflights the complete
+transcript before publishing the normal connection and access logs. Hidden controls
+pause observation; disconnect retires the page. Presentation RNG is separate from
+saved gameplay RNG. Phone state is transient and grants no remote authority.
+IP Lookup discovery, recording/playback and bank-child publication remain separate.
+[Contract](docs/content/authentication.md#voice-phone-calls).
+
 Bank customer UserID and administrator verification are distinct entry scopes on
 one computer. Protected account password candidates now carry a weak live-page
 proof with their password-child origin. Closed, expired or retyped pages cannot

@@ -6,6 +6,7 @@
 #include "ui/bank_account.h"
 #include "app/bank_transfer_page.h"
 #include "ui/bank_menu.h"
+#include "app/voice_phone_page.h"
 #include "ui/button_flash.h"
 #include "ui/compact_map.h"
 #include "ui/desktop_dialler.h"
@@ -172,6 +173,7 @@ private:
     void installPublic(std::string_view page, std::uint32_t now, Connection *connection = nullptr);
     void installPublicService(std::uint32_t now, Connection *connection = nullptr,
                               PublicServicePage::Entry entry = PublicServicePage::Entry::Menu);
+    void installVoicePhone(Connection &connection);
     void installPasswordScreen(std::uint32_t now);
     PublicServicePage::AdministrationAccess serviceAdministrationAccess(const SessionAuthentication *pending = nullptr);
     void installComputer(std::uint32_t now, Connection *connection = nullptr,
@@ -260,6 +262,7 @@ private:
     std::optional<RemoteMenuAccess> _nextRemoteAccess;
     std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
     std::optional<std::string> _passwordAttempt;
+    std::unique_ptr<VoicePhonePage> _phone;
     std::unique_ptr<BankMenu> _bank;
     std::unique_ptr<BankMenuView> _bankView;
     std::unique_ptr<BankAccountPage> _account;

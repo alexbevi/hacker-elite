@@ -72,7 +72,7 @@ cancellation or stale world authority publish nothing. ScriptError reasons
 survive redaction. A later escape in an already fatal detached pass changes
 current mail/ratings without reevaluating the frozen obituary; a further explicit
 fatal call captures the updated values. [Native evidence](../evidence/gateway-seizure.md#escape-rating-and-mail-order).
-The current execution contract is runtime v204/body 41. Canonical NPC rating
+The current execution contract is runtime v206/body 42. Canonical NPC rating
 storage changes no mail export or Player rating owner.
 
 ### Canonical employer routing

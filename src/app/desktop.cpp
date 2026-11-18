@@ -169,6 +169,7 @@ Desktop::~Desktop() {
     _market.reset();
     _computer.reset();
     _highSecurity.reset();
+    _phone.reset();
     _service.reset();
     _passwordScreen.reset();
     _public.reset();
@@ -460,7 +461,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             else {
                 prepareConnection(kind == "gateway" ? "links" : kind == "internal-services" || kind == "company-internal" ? "userid" :
                                   kind == "criminal" ? "criminal-welcome" : kind == "academic" ? "academic-welcome" : kind == "social-security" ? "social-welcome" : kind == "test-machine" ? "test-welcome" :
-                                  kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : "about");
+                                  kind == "voice-phone" ? "voice-phone" : kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : "about");
                 if (_nextConnection->candidate.connected &&
                     (kind == "internal-services" || kind == "company-internal" || kind == "test-machine" || kind == "academic" || kind == "social-security" || kind=="criminal"))
                     _sounds.stage(CacheSound{"sounds/login.wav"});
@@ -1046,6 +1047,8 @@ std::string Desktop::destination(std::string_view address) const {
         return "unavailable";
     if (address == "127.0.0.1")
         return "gateway";
+    if (const auto *computer = model->findComputer(address); computer && computer->security.type == 32)
+        return "voice-phone";
     if (const auto kind = remoteComputerKind(*model, address)) {
         if (*kind == RemoteComputerKind::Bank)
             return "bank-public";
@@ -1103,6 +1106,7 @@ void Desktop::prepareConnection(std::string page) {
         (kind == "academic" && page != "academic-welcome") ||
         (kind == "social-security" && page != "social-welcome") ||
         (kind == "criminal" && page != "criminal-welcome") ||
+        (kind == "voice-phone" && page != "voice-phone") ||
         (kind == "internic" && page != "internic-welcome") ||
         (kind == "bank-public" && page != "bank-menu") ||
         (kind == "test-machine" && page != "test-welcome") || kind == "unavailable")
@@ -1130,6 +1134,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_computer)
         return _computer->registrations();
     if (_highSecurity) return _highSecurity->registrations();
+    if (_phone) return _phone->registrations();
     if (_passwordScreen) return _passwordScreen->registrations();
     if (_service)
         return _service->registrations();
@@ -1151,6 +1156,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     return _gateway ? _gateway->controls : std::vector<std::shared_ptr<Button>>{};
 }
 void Desktop::clearRemote() {
+    _phone.reset();
     _service.reset();
     _passwordScreen.reset();
     _contact.reset();
@@ -1175,6 +1181,27 @@ void Desktop::clearRemote() {
     _linksView.reset();
     _links.reset();
     _public.reset();
+}
+void Desktop::installVoicePhone(Connection &connection) {
+    if (!live()) throw std::logic_error("Voice phone publication requires a live Desktop");
+    auto removed = remoteRegistrations();
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    if (_expandedActive) {
+        const auto map = _expanded->registrations();
+        removed.insert(removed.end(), map.begin(), map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons, removed);
+    if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
+    auto next = std::make_unique<VoicePhonePage>(*_renderer, *_shared, _buttons, _messages, *_session,
+        connection.candidate, static_cast<std::uint32_t>(SDL_GetTicksNS()));
+    next->draw();
+    _session->commitConnection(connection.change);
+    _header->publishLocation(std::move(connection.location));
+    _map->publishConnectionCaption(std::move(connection.mapCaption));
+    if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
+    _expandedActive = false;
+    clearRemote(); _phone = std::move(next); _phone->start();
+    replacement.commit();
 }
 PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(const SessionAuthentication *pending) {
     const auto *principal=pending?&pending->principal():_session->remotePrincipal();
@@ -1934,6 +1961,7 @@ void Desktop::installEffect(std::uint32_t now) {
         return;
     }
     if (_effect == Effect::Public || _effect == Effect::Connect) {
+        if (_nextPublic == "voice-phone") { installVoicePhone(*_nextConnection); return; }
         if (_nextPublic == "connection-failed") { installConnectionFailure(); return; }
         if (_nextPublic=="internic-welcome" || _nextPublic=="bank-menu") {installPublicService(now,_nextConnection.get());return;}
         if (_nextPublic == "userid" || _nextPublic == "test-welcome" || _nextPublic == "academic-welcome" || _nextPublic == "social-welcome" || _nextPublic=="criminal-welcome") {
@@ -2567,6 +2595,7 @@ void Desktop::update(std::uint32_t now) {
     if (_computer)
         _computer->update(now);
     if (_highSecurity) _highSecurity->update(now);
+    if (_phone) _phone->update();
     if (_passwordScreen) _passwordScreen->update(now);
     if (_service)
         _service->update(now);
@@ -2757,6 +2786,10 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
     result.insert(result.end(), std::make_move_iterator(_taskSounds.begin()),
                   std::make_move_iterator(_taskSounds.end()));
     _taskSounds.clear();
+    if (_phone) {
+        auto commands = _phone->takeSoundCommands();
+        result.insert(result.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));
+    }
     if (_market) {
         auto commands=_market->takeSoundCommands();
         result.insert(result.end(),std::make_move_iterator(commands.begin()),std::make_move_iterator(commands.end()));
@@ -2792,7 +2825,7 @@ bool Desktop::animating() const {
             (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
             (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || (_market && _market->animating()) ||
-            (_passwordScreen && _passwordScreen->animating()) || (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
+            (_phone && _phone->animating()) || (_passwordScreen && _passwordScreen->animating()) || (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
             (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_transfer && _transfer->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && _gateway->reveal && _gateway->reveal->active()) || (_links && _links->animating()) ||
             _messages.animating() || _buttons.tooltipAnimating());
@@ -2841,6 +2874,7 @@ void Desktop::draw() {
     else if (_computer)
         _computer->draw();
     else if (_highSecurity) _highSecurity->draw();
+    else if (_phone) _phone->draw();
     else if (_passwordScreen) _passwordScreen->draw();
     else if (_service)
         _service->draw();

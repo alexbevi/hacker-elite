@@ -55,7 +55,7 @@ call then opens the channel and waits 1500 ms; each speech step decrements the
 counter, schedules 2500 ms and plays `sounds/analyser/hello%d_%d.wav`. The final
 speech step already sets state 5. The following update reports connection lost
 or no answer, clears the deadline and plays phonepickup.wav. These presentation
-steps have not been implemented by the identity query.
+steps now map to the C++ phone controller below; the identity query remains separate.
 
 VoiceAnalyser::SetTarget at 0x080e6da0 additionally allows version >=2 sample-file
 loading and storage through a DataBank. Loading extracts the title's first token,
@@ -65,6 +65,69 @@ gateway bandwidth. Storing constructs a one-unit Data entry titled from phone IP
 and sample name. File targeting, download numeric conversions and placement
 publication remain outside this slice. Native waveform updates consume RNG;
 standalone presentation must use its presentation RNG under the ownership contract.
+
+## Phone routing and presentation
+
+The same pinned program/revision was read again for this implementation.
+WorldGenerator::GenerateVoicePhoneSystem at 0x08156190 creates an unlisted type-32
+computer, with the person's raw name as company, trace speed 0/action 1 and a
+GenericScreen type 29. Screen title is the person name and subtitle is the phone IP.
+RemoteInterface::RunScreen at 0x080ae120 dispatches type 29 to the phone interface;
+RunNewLocation at 0x080aed20 uses the normal remote location and offline/private
+checks. Connection::Connect at 0x08120520 writes ordinary route logs for every
+computer with no type-32 exemption. WorldMapInterface::AfterPhoneDialler at
+0x08086e80 retains the current route; LinksScreenInterface::AfterPhoneDialler at
+0x080a1200 disconnects/resets and adds the quick-link destination before connecting.
+Both then call RunNewLocation. The standalone keeps its existing selected connection
+and access-log publication rather than adding a phone-specific log rule.
+
+Create at 0x080b8850 registers title `{80,60,350,25}`, subtitle `{80,80,350,20}`
+and transcript `{40,140,300,250}`, with no call-specific input or disconnect button.
+It resolves World::GetPerson(computer.company), reads voice/status, draws rings
+before speech count and schedules the first update 1000 ms later. Its timings are
+presentation under the standalone ownership contract, including the ring/speech RNG.
+Update at 0x080b8c80 checks a strictly earlier deadline and runs one branch per call.
+Ring and speech delays are 2500 ms; connected-to-speech delay is 1500 ms. The final
+speech decrement sets state 5 before playing the sound. Four speech iterations
+select suffixes 0,2,1,0; three select 2,1,0. State 5's next update appends terminal
+text, plays phonepickup.wav and clears the deadline. It does not disconnect the
+underlying computer connection. AddToText at 0x080b8b20 appends complete strings.
+IsVisible at 0x080b87f0 checks title registration; Remove at 0x080b8810 removes all
+three controls. Hidden updates leave the absolute deadline intact. Disassembly
+confirms truncation: Create uses FNSTCW at 0x080b8a4f, MOV AH,0x0c at 0x080b8a5e,
+FLDCW at 0x080b8a64 and FISTP at 0x080b8a67, then restores the control word.
+Update repeats the temporary truncate control word for all three deadline writes
+at 0x080b8d63, 0x080b8e15 and 0x080b8eaa.
+
+The standalone maps availability to selected `world.voice-phone` and presentation
+to VoicePhonePage. It validates captured ordinary-person/status facts, uses a
+separate presentation RNG, preflights catalog text and compares exact control
+identities plus session/access epochs. Its monotonic millisecond deadline uses
+truncated doubles, avoiding the native signed-int clock range. The default ring,
+speech, strict-deadline and single-observation order is retained. No call state is
+saved, no voice sample is acquired and no child identity is published by this page.
+English `remote.phone.*` owns the visible formats/messages. Saved phone links work
+through quick connection and map routing; IP Lookup discovery is still missing.
+
+IPLookup::Tick at 0x080c6440 supplies that discovery dependency. Visible state 1
+strips carriage returns from the display, resolves World::GetVLocation by exact
+address, displays location.name and calls Agent::GiveLink on success. Missing
+locations show "IP Not found". It enters state 2 and restores "Enter IP" only when
+wall-clock time is strictly more than five seconds later. GoClick at 0x080c6790
+sets state 1 only from idle, otherwise resets to idle. This is recovery only;
+the tool has not been implemented.
+
+The synthetic phone check covers default statuses including signed extremes,
+selected replacements/errors/cancellation, saved read continuation, exact named
+person resolution, all six ring/speech combinations for answered and unanswered
+calls, fractional/strict deadlines, hidden/resumed observations, no catch-up,
+final-speech ordering, terminal silence, global disconnect, native control bounds,
+catalog preflight rollback and Desktop phone connection logs. Pixel checks verify
+both headings from the same pre-presentation surface used for the saved capture,
+including repeated Desktop connections. Synthetic layouts were inspected with
+Metal and the software renderer. Commands and synthetic pixels do not prove audible output,
+physical-device input or native visual parity. Bank voice and the full tracing
+goal remain unfinished.
 
 ## Standalone mapping
 

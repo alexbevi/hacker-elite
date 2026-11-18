@@ -34,6 +34,14 @@ struct RemoteCredential {
     std::int32_t security, difficulty;
     bool operator==(const RemoteCredential &) const = default;
 };
+struct VoicePhoneFacts {
+    std::string address, name;
+    std::int32_t voice;
+    bool answered;
+};
+// Captures the named ordinary person's voice/status without changing the session.
+VoicePhoneFacts prepareVoicePhone(const ContentSet &content, const SessionState &state,
+                                  std::string_view address, ScriptCancellation cancellation = {});
 // An owned child identity candidate, not a live grant or parent completion.
 std::optional<RemotePrincipal> identifyVoice(const ContentSet &content, const SessionState &state,
                                             std::string_view address, std::string_view sampleName,

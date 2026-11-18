@@ -220,6 +220,9 @@ defines selected criminal/bank setup and three-kind review through high-security
 <a id="public-bank-and-internic-entry"></a>
 [Public bank and InterNIC entry](content/authentication.md#public-bank-and-internic-entry)
 
+<a id="voice-phone-calls"></a>
+[Voice phone calls](content/authentication.md#voice-phone-calls)
+
 <a id="voice-identification-candidates"></a>
 [Voice identification candidates](content/authentication.md#voice-identification-candidates)
 

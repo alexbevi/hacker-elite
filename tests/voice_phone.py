@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Native phone presentation, selected answer policy and checked Desktop routing."""
+import copy
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+from catalog_fixture import message, write_json
+from desktop import fixtures
+from gameplay_pack_fixture import gameplay_pack
+
+
+def packs(root, base):
+    model = json.loads((base / 'manifest.json').read_text())
+    variants = {
+        'custom': 'return {answer=function(status)return status~=0 end}',
+        'fresh': 'local n=0;return {answer=function(status)n=n+1;return n==1 end}',
+        'error': 'return {answer=function(status)error("phone-private-marker") end}',
+        'result': 'return {answer=function(status)return 1 end}',
+        'host': 'return {answer=function(status)return host.random(0,1)==0 end}',
+        'budget': 'return {answer=function(status)while true do end end}',
+    }
+    for name in ['feature','schema','arguments','signature','extra','no-gameplay']:
+        variants[name] = variants['custom']
+    for name, source in variants.items():
+        folder=root/name; m=gameplay_pack(folder)
+        m['id']='org.example.phone.'+name
+        m['dependencies']={'org.hackerelite.base':model['version']}
+        if name!='feature': m['requires'].append('voice-phone-v1')
+        if name=='no-gameplay': m['requires'].remove('behaviors-v1')
+        d=copy.deepcopy(model['behaviors']['world.voice-phone']);d['script']='scripts/flow.lua'
+        if name=='schema': d['state_schema']=1
+        if name=='arguments': d['exports']['answer']['arguments']=[]
+        if name=='signature': d['exports']['answer']['result']='integer'
+        if name=='extra': d['exports']['extra']=d['exports']['answer']
+        m['behaviors']={'phone':d};m['replacements']={'org.hackerelite.base:world.voice-phone':'phone'}
+        write_json(folder/'manifest.json',m);(folder/'scripts/flow.lua').write_text(source)
+    for name, values in {
+        'text': {'ringing':'\nCalling é...', 'connected':'\n\nAnswered\nVoice channel open\n'},
+        'bad-text': {'lost':'\U0010ffff'},
+    }.items():
+        folder=root/name;m=gameplay_pack(folder);m['id']='org.example.phone.'+name
+        m['dependencies']={'org.hackerelite.base':model['version']};m['requires'].append('translations-v1')
+        messages={'remote.phone.'+k:message(v) for k,v in values.items()}
+        m['translations']=[{'namespace':'org.hackerelite.base','locale':'en','path':'locales/override.json','replaces':list(messages)}]
+        write_json(folder/'locales/override.json',{'format_version':1,'locale':'en','messages':messages})
+        write_json(folder/'manifest.json',m)
+
+
+if __name__=='__main__':
+    binary,data,base=(Path(x).resolve() for x in sys.argv[1:4])
+    with tempfile.TemporaryDirectory(prefix='hacker élite voice phone ') as directory:
+        root=Path(directory);fixtures(root,base);packs(root,base)
+        result=subprocess.run([str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')],capture_output=True,text=True,timeout=150)
+        print(result.stdout,end='');assert 'phone-private-marker' not in result.stdout+result.stderr
+        assert result.returncode==0,(result.returncode,result.stderr)
+        if '--capture' in sys.argv:
+            out=Path(sys.argv[sys.argv.index('--capture')+1]);out.mkdir(parents=True,exist_ok=True)
+            for path in root.glob('*.bmp'):shutil.copyfile(path,out/path.name)
