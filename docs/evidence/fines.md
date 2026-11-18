@@ -261,6 +261,31 @@ inspection under an erroring replacement retains the saved mission/RNG and file
 bytes without activating generation. These checks do
 not establish caught composition, fine execution or interactive parity.
 
+## Selected fine advances
+
+The same pinned recovery of Agent::GiveMission (0x08101cf0) establishes append
+before payment, signed division toward zero for status 1, full payment for status
+2 and no payment for other statuses. Person::ChangeBalance (0x08164610) resolves
+its saved current-account index, not the first ownership link. The standalone
+[canonical current-account alias](../content/financial-world.md#financial-world-storage)
+retains that value independently of the full ownership list. Native default fines
+use payment 0/status -1.
+The [assignment contract](../content/missions.md#selected-player-fine-assignment)
+introduces missions.fine-assignment as an independent selected command. The
+existing fine factory and caught-response signatures stay unchanged.
+
+C++ composes the factory result, assignment/identity/RNG and any requested advance
+in one private world; Lua owns advance selection/amount. Advance descriptions use
+the assignment provider's catalog authority and the existing type-1 current-account
+history. This does not create an incoming transfer receipt. Existing mission-
+payment balance/log bounds reject unsupported overflow/overdraft outcomes rather
+than fabricating their missing consequences. A later payment/provider failure
+also discards earlier warnings, rotations and the generated assignment.
+[Checks](../../tests/fine_assignment.py) cover default no-payment, factory terms,
+independent assignment replacement, captured ownership, capacities, failures,
+logging equality and saved continuation. Daily due/live caught publication and
+current-account raw transfer/overdraft mechanics remain unfinished.
+
 ## Selected payment predicate
 
 A read-only follow-up at the identity/revision above rechecked
@@ -341,8 +366,8 @@ disconnect, legal scheduling, confirmation, due checks or committed tracing outp
 
 The [response contract](../content/security.md#caught-warning-and-code-change-candidates)
 defines Player scope, catalog arguments and limits. Replacement factories with
-payment status 1/2 reject because their GiveMission advance would require the
-unfinished Player-account transaction; those terms are not silently dropped.
+payment status 1/2 now reach the independently selected advance policy above;
+assignment, account/log effects and RNG remain one candidate.
 The uint32 date bound is a standalone representation limit. Tests compare default
 amount/deadline/destination/RNG and double-rotation order independently, then check
 custom response/factory changes, multiple assignments, final/exhausted IDs, capacity,

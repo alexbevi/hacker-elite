@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/caught_response.h"
-#include "game/fine_generation.h"
+#include "game/fine_assignment.h"
 #include "game/incoming_mail.h"
 #include <algorithm>
 #include <array>
@@ -83,14 +83,8 @@ SessionState prepareCaughtResponse(const ContentSet &content, const SessionState
                 SessionText offence{std::string(caughtResponseTarget), std::get<std::string>(args[2]), {{"computer", computer->name}}};
                 require(formatSessionText(content, "en", offence).size() <= 191);
                 try {
-                    auto generated = generateFine(content, after,
+                    after = prepareFineAssignment(content, after,
                         {actor, computer->company, std::int32_t(amount), std::uint32_t(due), std::move(offence)}, cancellation);
-                    // Advance-payment effects require a separate financial transaction.
-                    require(generated.mission.paymentStatus != 1 && generated.mission.paymentStatus != 2);
-                    after.missions.push_back(std::move(generated.mission));
-                    ++after.missionBoard->nextMissionId;
-                    after.randomSeed = generated.randomSeed;
-                    after.validate(content);
                 } catch (const ScriptError &error) { nestedFailure = error.reason; throw; }
                 return {};
             }},

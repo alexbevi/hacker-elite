@@ -82,6 +82,44 @@ org.hackerelite.base:world.company.name owns employer display. No successful tra
 for this private work. [Native mapping](../evidence/fines.md#selected-fine-generation),
 [default/custom and saved-value checks](../../tests/fine_generation.py).
 
+### Selected Player fine assignment
+
+org.hackerelite.base:missions.fine-assignment requires fine-assignment-v1 and
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Its sole export is
+assign(payment, status: integer) -> nil. The independently selected missions.fine
+factory retains its fine-mission-v1 contract.
+
+[prepareFineAssignment](../../src/game/fine_assignment.h) accepts the factory's
+request, scoped to Player assignments. It requires known mission identity storage
+and room in the assignment list. It stages the selected generated mission,
+nextMissionId and RNG together, then activates the selected assignment provider
+with the generated payment/status. It never creates an offer, infers a creation
+date, seeds a due event or publishes a tracing record.
+
+Assignment exposes only host.pay(amount: integer, description_key: string) -> nil,
+at most once during assign. The host validates signed-int32 amount, catalog
+authority, room for one current-account type-1 description and the existing
+mission-payment nonnegative/int32 balance bounds. The description retains the
+assignment provider's authority. Generation hosts are absent; module-load calls
+reject. A failed factory, assignment, payment, budget or cancellation discards the
+whole private candidate, including any earlier caught warning/code effects.
+
+The default applies native GiveMission advance policy: status 1 pays half with
+truncation toward zero, status 2 pays the whole value, and other statuses pay
+nothing. The default factory's payment 0/status -1 therefore changes no balance
+or account log. Custom assignment providers can choose another valid advance
+without C++ reapplying the status predicate. This is authored extension policy.
+The factory cannot emit links/codes, so assignment grants none. Overdraft/current-
+account transfer production and generic NPC assignment remain separate work.
+
+[The caught response](security.md#caught-warning-and-code-change-candidates)
+uses this operation between its warning/code phase and final bit-4 code change.
+[Independent checks](../../tests/fine_assignment.py) cover selected factory and
+advance policy, ordering/RNG, ID/list/log bounds, late rollback, cancellation,
+custom replacement, logging equality and saved continuation. Saved values use
+body 47 without rule execution. Live caught admission and daily expiry remain
+gated; these checks do not prove interactive native parity.
+
 ### Selected fine payment query
 
 `org.hackerelite.base:missions.fine-payment` requires `fine-payment-v1` and

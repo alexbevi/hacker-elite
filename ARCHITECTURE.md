@@ -205,7 +205,9 @@ owns formulas and notice decisions; C++ validates/scopes operations and delivery
 world.caught-response composes scoped warnings, selected fine assignments and
 direct code changes in one private world, preserving shared IDs/RNG and canonical
 inbox order. Lua owns company-size fine amounts, deadline rounding and call order;
-C++ composes the selected factory with assignment and RNG. Daily due processing
+C++ composes the selected factory with assignment and RNG. Independently selected
+missions.fine-assignment supplies optional upfront policy; its account balance/log
+effects share the assignment candidate. Daily due processing
 remains unfinished. Complete caught action bits and live admission remain separate.
 FineObjective now owns the captured payer, destination, signed amount, due date
 and short offence under body 47. The common mission target remains the destination

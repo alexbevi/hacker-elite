@@ -74,7 +74,8 @@ record. Selected warning/code candidates now compose canonical Player, Person,
 Agent and mailbox notices with native rotation order and shared RNG. Unknown or
 full inboxes and late failures reject the whole candidate. Selected Player fine assignment now
 composes the factory, shared ID and RNG between native code rotations, with Lua
-amount/deadline/offence policy. Default/custom
+amount/deadline/offence policy. Independently selected assignment now supports
+upfront terms and stages account/log effects atomically. Default/custom
 and saved continuation are checked. Complete fine/caught publication and
 live NPC attempts remain unfinished.
 Body 47 now preserves typed fine destination/payer/amount/due/offence facts across

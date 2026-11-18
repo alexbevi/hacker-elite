@@ -77,10 +77,11 @@
     "actor-history-preservation-v1",
     "optional-exports-v1",
     "fine-mission-v1",
-    "fine-payment-v1"
+    "fine-payment-v1",
+    "fine-assignment-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.237.0",
+  "version": "0.238.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1980,6 +1981,25 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 32768
+      }
+    },
+    "missions.fine-assignment": {
+      "script": "scripts/fine_assignment.lua",
+      "exports": {
+        "assign": {
+          "function": "assign",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 16
       }
     }
   }

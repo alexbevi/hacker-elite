@@ -53,7 +53,7 @@ def oracle(test, facts, variant='default'):
                 amount=amount,due=due,payer='Agent',offence='Lua offence Caught target' if custom else
                 'Our system security agents have caught you making unauthorised access to our computer system Caught target.',
                 offence_behavior='org.hackerelite.base:world.caught-response',offence_key='org.example.caught-response:offence' if custom else
-                'org.hackerelite.base:caught.fine.offence',payment=0,payment_status=-1,difficulty=0))
+                'org.hackerelite.base:caught.fine.offence',payment=11 if variant=='fine-advance' else 0,payment_status=2 if variant=='fine-advance' else -1,difficulty=0))
             next_id+=1
             continue
         if operation=='warning':
@@ -198,11 +198,13 @@ if __name__=='__main__':
         rejected=subprocess.run([str(binary),str(data),str(base),str(root),'retired','vectors'],capture_output=True,text=True,timeout=180)
         assert rejected.returncode!=0 and "unsupported or duplicate required feature 'caught-response-v1'" in rejected.stderr,rejected
         for variant,reads in {'fine-scope':0,'fine-amount':1,'fine-date':1,'fine-key':1,'fine-long':1,'fine-error':1,
-                              'fine-instructions':1,'fine-heap':1,'fine-advance':1}.items():
+                              'fine-instructions':1,'fine-heap':1}.items():
             case=dict(action=6,actor='person' if variant=='fine-scope' else 'player')
             if variant=='fine-instructions':case['failure']=1
             if variant=='fine-heap':case['failure']=2
             assert invoke(binary,data,base,root,[case],variant)==[dict(error=True,reads=reads)],variant
+        case=dict(action=6,actor='player',advance=11)
+        assert invoke(binary,data,base,root,[case],'fine-advance')==[oracle(case,facts,'fine-advance')]
         for variant in ['late-error','budget','return']:
             assert invoke(binary,data,base,root,[dict(action=6,actor='player')],variant)==[dict(error=True,reads=2)],variant
         repeat=[dict(action=0,actor='player'),dict(action=0,actor='player',last_identity=True)]

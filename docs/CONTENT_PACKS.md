@@ -11,7 +11,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Lua execution and replacement | [content/runtime.md](content/runtime.md) |
 | Mail routing, mission results and gateway escape effects | [content/mail.md](content/mail.md) |
 | Mission failure and contacts | [content/mission-contact.md](content/mission-contact.md) |
-| Mission generation, fine factories, receipt queries, investigations and offers | [content/missions.md](content/missions.md), [fine payment](content/missions.md#selected-fine-payment-query) |
+| Mission generation, fine factories/assignments, receipt queries, investigations and offers | [content/missions.md](content/missions.md), [fine payment](content/missions.md#selected-fine-payment-query) |
 | File tools and file missions | [content/file-tools.md](content/file-tools.md) |
 | Security, caught warning/fine/code and legal request candidates, pending legal publication, gateway seizures and ordinary terminal handoff | [content/security.md](content/security.md) |
 | Software and challenges | [content/software.md](content/software.md) |

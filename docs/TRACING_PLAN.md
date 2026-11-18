@@ -93,7 +93,7 @@ names alone do not prove the rule.
    helper. Selected warning/code composition now preserves canonical notice
    delivery, double rotation, native RNG and rollback. Private Player fine
    assignments now compose selected amount/deadline policy with the factory and
-   shared ID/RNG. Finish the [daily due phase](evidence/fines.md) and compose these
+   shared ID/RNG and selected upfront terms. Finish the [daily due phase](evidence/fines.md) and compose these
    phases after disconnect and before legal requests; neither
    a private candidate nor a published job proves a hop.
    Body 47 now stores the typed fine objective and offence without executing it.

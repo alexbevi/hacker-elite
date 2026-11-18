@@ -58,7 +58,7 @@ return nil end}""")
         (folder / "scripts/companies.lua").write_text(source)
     folder = root / "custom-denial"
     manifest = gameplay_pack(folder)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.237.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.238.0"}
     manifest["requires"].append("world-authentication-v10")
     declaration = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
     declaration["script"] = "scripts/flow.lua"
@@ -81,11 +81,11 @@ return nil end}""")
                       ("admin-bad-menu", "remote.company.admin.subtitle"), ("admin-bad-logs", "remote.logs.header.action")):
         manifest, _ = translation_fixture(root / name, namespace="org.hackerelite.base", locale="en",
             messages={key: message("\U0010ffff")}, replaces=[key])
-        manifest["dependencies"]["org.hackerelite.base"] = "0.237.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.238.0"
         write_json(root / name / "manifest.json", manifest)
     manifest, _ = translation_fixture(root / "reader", namespace="org.hackerelite.base", locale="en",
         messages={"remote.files.name.test-data": message("Test-only display alias")}, replaces=["remote.files.name.test-data"])
-    manifest["dependencies"]["org.hackerelite.base"] = "0.237.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.238.0"
     write_json(root / "reader/manifest.json", manifest)
 
 

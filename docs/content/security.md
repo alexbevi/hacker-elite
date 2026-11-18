@@ -102,11 +102,13 @@ fine is scoped to Player. It accepts signed-int32 amount, nonzero uint32 due and
 an authorized catalog recipe with captured argument computer equal to the caught
 computer's raw name. The rendered offence is bounded to 191 UTF-8 bytes. C++ invokes
 the [selected fine factory](missions.md#selected-fine-generation) against the staged
-world, appends its typed mission, advances the shared nextMissionId and retains its
-RNG together. Earlier assignments and offers are preserved. Full assignment lists,
-exhausted IDs, factory failures and unsupported advance-payment terms reject the
-whole candidate. Factory payment status 1/2 requires a separate Player-account
-financial transaction and is not silently ignored. Other factory terms are retained.
+world through the independently selected
+[assignment operation](missions.md#selected-player-fine-assignment). It appends the
+typed mission, advances nextMissionId and retains RNG plus any selected upfront
+payment together. Earlier assignments/offers and account history are preserved.
+Full lists/logs, exhausted IDs, payment bounds and provider failures reject the
+whole candidate. Factory payment status 1/2 now uses the selected advance policy
+rather than rejecting or silently ignoring it. Other factory terms are retained.
 
 The default sends caught.warning.subject/body then changes codes for bit 2. Bit 4
 creates a Player fine and then changes codes for every actor. Combined bits retain
