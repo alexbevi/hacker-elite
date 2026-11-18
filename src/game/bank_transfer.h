@@ -29,7 +29,7 @@ struct BankTransferResult {
 // The returned candidate grants no live authority; its caller owns publication.
 BankTransferResult prepareNpcBankTransfer(const ContentSet &content, const SessionState &state,
                                          const NpcBankTransfer &request, ScriptCancellation cancellation = {});
-// The actor is the captured registered Player. Current-account endpoints and
+// The actor is the captured registered Player. Player-owned endpoints and
 // their theft/legal consequences are unsupported. This grants no live authority.
 BankTransferResult preparePlayerBankTransfer(const ContentSet &content, const SessionState &state,
                                             const BankTransferRequest &request, ScriptCancellation cancellation = {});

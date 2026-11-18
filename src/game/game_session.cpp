@@ -100,6 +100,8 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
         origin = SessionOrigin::Created;
     }
     if (state->obituary) throw std::runtime_error("Terminal session presentation is unavailable");
+    if (state->financial && state->financial->playerAccounts && state->financial->playerAccounts->size() > 1)
+        throw std::runtime_error("Additional Player account gameplay is unavailable");
     GatewayValueSource gatewayValue;
     if (runtimeResources.mounted()) gatewayValue = [read = runtimeResources](std::string_view key) {
         GatewayDefinitions definitions;

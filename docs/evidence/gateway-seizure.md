@@ -94,7 +94,9 @@ Read-only follow-up at the same imported identity/revision checked Evaluate's
 assembly as well as its decompilation. Captured money comes from Person::GetBalance
 (`0x081642c0`), which resolves each linked bank account, asserts if one is missing
 and adds its raw balance with 32-bit arithmetic. It is not just the primary
-account balance. Evaluate copies Uplink rating at Player+0x20c, Neuromancer at
+account balance. [Player account storage](player-financial-accounts.md) now retains
+the ordered references and additional values; selected link preparation and total
+calculation remain separate. Evaluate copies Uplink rating at Player+0x20c, Neuromancer at
 +0x214, lives ruined at +0x350, systems destroyed at +0x354 and high-security hacks
 at +0x358. The score instead reads raw Uplink score at +0x210. A missing gateway
 definition asserts before reading its value at +0x384.

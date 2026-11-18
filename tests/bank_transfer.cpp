@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "financial_world_fixture.h"
+#include "player_financial_fixture.h"
 #include "game/bank_transfer.h"
 #include "game/bank_loan_interest.h"
 #include "game/session_creation.h"
@@ -175,6 +176,16 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
             result(*policy,state,{{"missing",999},current,amount,0},BankTransferOutcome::Unsupported,Actor::Player);
         }
     result(selected("error"),state,{source,current,1,0},BankTransferOutcome::Unsupported,Actor::Player);
+    auto playerAccounts = state;
+    Test::addPlayerFinancialAccounts(playerAccounts);
+    for (const auto *policy : {&content, &allow}) {
+        result(*policy,playerAccounts,{source,{Test::companyInternal,-17},1,0},
+               BankTransferOutcome::Unsupported,Actor::Player);
+        result(*policy,playerAccounts,{{Test::companyInternal,INT32_MAX},source,1,0},
+               BankTransferOutcome::Unsupported,Actor::Player);
+    }
+    result(selected("error"),playerAccounts,{source,{Test::companyInternal,-17},1,0},
+           BankTransferOutcome::Unsupported,Actor::Player);
     fails(allow,state,{{source.bank,999},destination,1,0},Actor::Player);
     fails(allow,state,{source,current,1,7});
     fails(allow,state,{{source.bank,999},destination,1,7});

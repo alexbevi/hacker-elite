@@ -25,7 +25,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Session lifecycle, player facts, terminal reports and saves | [content/sessions.md](content/sessions.md) |
 | Canonical actors, selected preparation, NPC storage and dispatch | [content/npc.md](content/npc.md) |
 | Computer logs, canonical attempts and deletion | [content/logs.md](content/logs.md) |
-| Financial world, records and transfers | [content/financial-world.md](content/financial-world.md) |
+| Financial world, Player accounts, records and transfers | [content/financial-world.md](content/financial-world.md) |
 | Computer records and permissions | [content/records.md](content/records.md) |
 | Financial, investigation and record mission objectives | [content/record-missions.md](content/record-missions.md) |
 | World generation and computer storage | [content/world.md](content/world.md) |

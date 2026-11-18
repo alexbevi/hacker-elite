@@ -34,6 +34,8 @@ SessionState::financialAccount(const FinancialAccountReference &reference) const
         const auto *owner = person(*this, owned->person);
         if (owner)
             return FinancialAccountSummary{owner->name, owned->balance, owned->loan};
+    } else if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry->value)) {
+        return FinancialAccountSummary{profile.registration.name, player->balance, player->loan};
     } else if (reference.bank == account.bank && reference.number >= 0 &&
                std::uint32_t(reference.number) == account.number) {
         return FinancialAccountSummary{profile.registration.name, account.balance, account.loan};
@@ -66,6 +68,8 @@ void SessionFinancialWorld::validate(const SessionState &state) const {
                                  std::uint32_t(entry.number) == state.account.number;
             if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry.value)) {
                 require(!current && person(state, owned->person));
+            } else if (std::holds_alternative<PlayerFinancialAccount>(entry.value)) {
+                require(!current && playerAccounts.has_value());
             } else {
                 require(current && role == InitializedComputerRole::PlayerBank);
             }
@@ -92,9 +96,23 @@ void SessionFinancialWorld::validate(const SessionState &state) const {
                     references.emplace(reference.bank, reference.number).second);
         }
     }
+    if (playerAccounts) {
+        require(!playerAccounts->empty() && playerAccounts->size() <= 256);
+        unsigned current = 0;
+        for (const auto &reference : *playerAccounts) {
+            const auto bank = byHost.find(reference.bank);
+            const auto *entry = bank == byHost.end() ? nullptr : bank->second->find(reference.number);
+            require(entry && (std::holds_alternative<CurrentFinancialAccount>(entry->value) ||
+                             std::holds_alternative<PlayerFinancialAccount>(entry->value)) &&
+                    references.emplace(reference.bank, reference.number).second);
+            current += std::holds_alternative<CurrentFinancialAccount>(entry->value);
+        }
+        require(current == 1);
+    }
     for (const auto &bank : banks)
         for (const auto &entry : bank.accounts.entries())
-            if (std::holds_alternative<OwnedFinancialAccount>(entry.value))
+            if (std::holds_alternative<OwnedFinancialAccount>(entry.value) ||
+                std::holds_alternative<PlayerFinancialAccount>(entry.value))
                 require(references.contains({bank.host, entry.number}));
 }
 } // namespace HackerElite

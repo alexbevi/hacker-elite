@@ -45,8 +45,8 @@ duplicates, foreign ownership and orphan owned accounts reject. A nonempty list
 requires an in-range unsigned-32 current_account index. An empty list requires
 null. List order is retained separately from bank preorder. Omitted people in a
 prepared financial domain have no declared financial facts; decoding does not
-create them. Other player-owned accounts and native NPC remembered-code behavior
-are not implemented by this representation.
+create them. Native NPC remembered-code behavior remains separate. Additional Player-owned
+accounts use the body-39 extension below.
 
 An owned account's logs use the [shared access-log value and bank](logs.md#computer-access-log-storage).
 Its account-specific JSON fields and authority are unchanged. Historical source/data
@@ -62,6 +62,40 @@ limit and two-slot publication. This representation adds no provider-state schem
 or serialized locals. Known financial values survive selection changes without
 initialization. Type-3 objectives remain unsupported.
 See [native findings and checks](../evidence/financial-missions.md#financial-world-and-records).
+
+### Player account storage
+
+Body 39 permits an additional financial account kind player, containing exactly
+number/kind/balance/loan/logs. It belongs to the canonical Player, independently of
+the registered handle and generated-person IDs. Balance/loan are raw signed int32;
+logs retain the same paired raw bank semantics. The current kind remains a
+value-free alias of SessionAccount; no current money, loan or log copy is added.
+
+Optional financial.player_accounts is an ordered array of bank/number references.
+Omission/null means unknown, including converted older saves. A known list contains
+1..256 distinct references and includes the existing current alias exactly once;
+other entries resolve to Player-owned raw accounts. Every Player-owned raw account
+must occur in that list. NPC links cannot claim those values, and Player links
+cannot claim NPC-owned values. Equal numbers at different banks remain distinct.
+These constraints retain the current standalone mandatory-account contract; they
+are integrity choices rather than new game rules.
+
+Decoding supplies no list or default balance, runs no Lua/RNG/resource lookup and
+retains list/preorder distinctions. Bodies 1..38 reject both the player kind and
+player_accounts key, even null. Complete-world guards and normal two-slot saves
+include every added value. Probes expose known ordered references with resolved
+balance/loan, and omit unknown lists. Additional Player accounts have their own
+money/log storage; current values continue to come only from SessionAccount.
+
+This is storage support. Current selection changes, extra-account customer/log UI,
+creation, borrowing, withdrawal and automatic link preparation remain unavailable.
+Player transfers involving either the current alias or additional Player accounts
+reject before rules until legal consequences are implemented. Live session opening
+with additional Player accounts also rejects before preparation, until linked-balance
+policy and its consumers are implemented. Pure storage/inspection and saved terminal
+reporting remain available. No Lua feature,
+behavior, host or VM version changes; base 0.208.0 retains v200.
+[Native mapping and checks](../evidence/player-financial-accounts.md).
 
 ### Selected financial world preparation
 

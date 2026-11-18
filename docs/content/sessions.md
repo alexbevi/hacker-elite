@@ -486,7 +486,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..37 and normal saves emit body 38. Bodies 9/10 require
+conversion accepts bodies 1..38 and normal saves emit body 39. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](missions.md#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -556,6 +556,9 @@ Body 37 adds [current progress](#current-progress-storage), preserving raw count
 and the special-mission mask independently of terminal results.
 Body 38 adds [captured gateway definition value](#player-runtime-preparation-and-gateway-value),
 independently of resource lookup and active startup normalization.
+Body 39 adds [Player-owned financial values and ordered links](financial-world.md#player-account-storage),
+independently of the current-account alias. Earlier bodies leave the Player list
+unknown and cannot carry the new raw owner kind.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](banking.md#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any

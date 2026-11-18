@@ -3,6 +3,7 @@
 #include "game/session_creation.h"
 #include "content/content_set.h"
 #include "financial_world_fixture.h"
+#include "player_financial_fixture.h"
 #include "access_log_fixture.h"
 #include "npc_world_fixture.h"
 #include "account_change_fixture.h"
@@ -59,6 +60,7 @@ void run(const ContentSet &content, const fs::path &root) {
     state.socialSecurity.emplace();
     state.initializedWorld.emplace();
     Test::addFinancialWorld(state);
+    Test::addPlayerFinancialAccounts(state);
     Test::addNpcWorld(state);
     Test::addAccountChangeObjectives(state);
     Test::addActorWorld(state);
@@ -182,6 +184,12 @@ void inspectLogs(const ContentSet &content, const fs::path &root) {
             "Fresh-process inspection lost naming pool order or exhausted state");
     require(state.companyWorld->companies.front().administrator == "Saved administrator é",
             "Fresh-process inspection lost the company administrator identity");
+    require(state.financial->playerAccounts == std::vector<FinancialAccountReference>{
+                {state.account.bank,-17},{Test::companyInternal,INT32_MAX},
+                {state.account.bank,std::int32_t(state.account.number)},{Test::companyInternal,-17}} &&
+            state.financialAccount({state.account.bank,-17})->balance == INT32_MIN &&
+            state.financialAccount({Test::companyInternal,INT32_MAX})->balance == INT32_MAX,
+            "Fresh-process inspection lost Player links or additional account values");
     auto expected = Test::accessLogBank(state.date);
     expected.append({state.date, "1.2.3.4", "PLAYER", 1, 0, {"saved edit", std::nullopt, ""}});
     expected.append({state.date, "1.2.3.4", "PLAYER", 1, 0, {"retry edit", "", std::nullopt}});

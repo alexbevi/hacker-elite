@@ -623,6 +623,9 @@ Json financialJson(const SessionFinancialWorld &world) {
                 auto logs = accessLogBankJson(owned->logs);
                 value.update({{"kind", "owned"}, {"person", owned->person}, {"balance", owned->balance},
                               {"loan", owned->loan}, {"logs", std::move(logs)}});
+            } else if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry.value)) {
+                value.update({{"kind", "player"}, {"balance", player->balance},
+                              {"loan", player->loan}, {"logs", accessLogBankJson(player->logs)}});
             } else {
                 value["kind"] = "current";
             }
@@ -640,17 +643,30 @@ Json financialJson(const SessionFinancialWorld &world) {
                           {"current_account", person.currentAccount ? Json(*person.currentAccount) : Json(nullptr)},
                           {"accounts", std::move(accounts)}});
     }
-    return {{"banks", std::move(banks)}, {"people", std::move(people)}};
+    Json result{{"banks", std::move(banks)}, {"people", std::move(people)}};
+    if (world.playerAccounts) {
+        result["player_accounts"] = Json::array();
+        for (const auto &reference : *world.playerAccounts)
+            result["player_accounts"].push_back(accountReferenceJson(reference));
+    }
+    return result;
 }
-SessionFinancialWorld financialValue(const Json &value) {
-    fields(value, {"banks", "people"});
-    return {array(value.at("banks"), [](const Json &bank) {
+SessionFinancialWorld financialValue(const Json &value, unsigned version) {
+    fields(value, {"banks", "people"}, version >= 39 && value.contains("player_accounts") ? "player_accounts" : nullptr);
+    SessionFinancialWorld result{array(value.at("banks"), [version](const Json &bank) {
         fields(bank, {"host", "previous_number", "accounts"});
-        auto accounts = array(bank.at("accounts"), [](const Json &account) -> FinancialAccount {
+        auto accounts = array(bank.at("accounts"), [version](const Json &account) -> FinancialAccount {
             const auto kind = string(account.at("kind"));
             if (kind == "current") {
                 fields(account, {"number", "kind"});
                 return {signed32(account.at("number")), CurrentFinancialAccount{}};
+            }
+            if (kind == "player") {
+                require(version >= 39);
+                fields(account, {"number", "kind", "balance", "loan", "logs"});
+                return {signed32(account.at("number")), PlayerFinancialAccount{
+                    signed32(account.at("balance")), signed32(account.at("loan")),
+                    accessLogBankValue(account.at("logs"))}};
             }
             require(kind == "owned");
             fields(account, {"number", "kind", "person", "balance", "loan", "logs"});
@@ -668,6 +684,11 @@ SessionFinancialWorld financialValue(const Json &value) {
                 return accountReferenceValue(reference);
             })};
     })};
+    if (value.contains("player_accounts") && !value.at("player_accounts").is_null())
+        result.playerAccounts = array(value.at("player_accounts"), [](const Json &reference) {
+            return accountReferenceValue(reference);
+        }, 256);
+    return result;
 }
 Json initializedWorldJson(const SessionInitializedWorld &world) {
     auto roles = Json::object();
@@ -891,7 +912,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         result.actorWorld = actorWorldValue(value.at("actor_world"));
     if (version >= 28 && value.contains("npc_world") && !value.at("npc_world").is_null())
         result.npcWorld = npcWorldValue(value.at("npc_world"), version);
-    if (version >= 23 && !value.at("financial").is_null()) result.financial = financialValue(value.at("financial"));
+    if (version >= 23 && !value.at("financial").is_null()) result.financial = financialValue(value.at("financial"), version);
     if (version >= 22 && !value.at("high_security_hacks").is_null()) result.highSecurityHacks = signed32(value.at("high_security_hacks"));
     if (version >= 21 && !value.at("criminal").is_null()) result.criminal = criminalDatabaseValue(value.at("criminal"));
     if (version >= 20 && !value.at("initialized_world").is_null())
@@ -1007,7 +1028,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 38}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 39}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1028,7 +1049,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 38))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 39))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

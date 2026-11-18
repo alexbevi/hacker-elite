@@ -130,6 +130,18 @@ void logs() {
     require(std::get<OwnedFinancialAccount>(accounts.find(12)->value).logs.entries()[0].visible == log &&
                 accounts.previousNumber() == 99, "Owned log append changed account order or cursor");
     const auto accepted = accounts;
+    auto player = accounts;
+    player.insert({-17, PlayerFinancialAccount{INT32_MIN, INT32_MAX, {}}});
+    player.appendLog(-17, log);
+    require(player.ownedLogs(-17) && player.ownedLogs(-17)->entries()[0].visible == log &&
+                std::get<PlayerFinancialAccount>(player.find(-17)->value).balance == INT32_MIN &&
+                std::get<PlayerFinancialAccount>(player.find(-17)->value).loan == INT32_MAX &&
+                FinancialBank::restore(player.entries(), player.previousNumber()) == player,
+            "Player-owned raw account lost values, paired logs or tree order");
+    const auto playerBefore = player;
+    auto invalidPlayerLog = log; invalidPlayerLog.date = 0;
+    rejects([&] { player.appendLog(-17, invalidPlayerLog); });
+    require(player == playerBefore, "Rejected Player-owned log changed account values");
     rejects([&] { accounts.appendLog(99, log); });
     rejects([&] { accounts.appendLog(13, log); });
     auto badLog = log;

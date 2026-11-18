@@ -27,6 +27,8 @@ void FinancialAccount::validate() const {
     if (const auto *owned = std::get_if<OwnedFinancialAccount>(&value)) {
         require(owned->person != 0);
         owned->logs.validate();
+    } else if (const auto *player = std::get_if<PlayerFinancialAccount>(&value)) {
+        player->logs.validate();
     }
 }
 FinancialBank::FinancialBank(std::optional<std::int32_t> previousNumber) : _previousNumber(previousNumber) {}
@@ -45,7 +47,9 @@ AccessLogBank *FinancialBank::ownedLogs(std::int32_t number) {
     const auto found = std::ranges::find(_accounts,number,&FinancialAccount::number);
     if (found == _accounts.end()) return nullptr;
     auto *owned = std::get_if<OwnedFinancialAccount>(&found->value);
-    return owned ? &owned->logs : nullptr;
+    if (owned) return &owned->logs;
+    auto *player = std::get_if<PlayerFinancialAccount>(&found->value);
+    return player ? &player->logs : nullptr;
 }
 void FinancialBank::insert(FinancialAccount account) {
     account.validate();
@@ -73,11 +77,9 @@ void FinancialBank::insert(FinancialAccount account) {
     _previousNumber = number;
 }
 void FinancialBank::appendLog(std::int32_t number, AccessLog log) {
-    const auto found = std::ranges::find(_accounts, number, &FinancialAccount::number);
-    require(found != _accounts.end());
-    auto *owned = std::get_if<OwnedFinancialAccount>(&found->value);
-    require(owned);
-    owned->logs.append(std::move(log));
+    auto *logs = ownedLogs(number);
+    require(logs);
+    logs->append(std::move(log));
 }
 void FinancialBank::validate() const {
     require(_accounts.size() <= maxAccounts);

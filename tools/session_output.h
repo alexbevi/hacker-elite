@@ -96,6 +96,16 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
     if (state.gateway.instanceId) result["gateway"]["instance_id"] = *state.gateway.instanceId;
     if (state.gateway.proximity) result["gateway"]["proximity"] = *state.gateway.proximity;
     if (state.gateway.definitionValue) result["gateway"]["definition_value"] = *state.gateway.definitionValue;
+    if (state.financial && state.financial->playerAccounts) {
+        auto accounts = Json::array();
+        for (const auto &reference : *state.financial->playerAccounts) {
+            const auto value = state.financialAccount(reference);
+            if (!value) throw std::logic_error("Unresolved player financial inspection reference");
+            accounts.push_back({{"bank", reference.bank}, {"number", reference.number},
+                {"balance", value->balance}, {"loan", value->loan}});
+        }
+        result["player_accounts"] = std::move(accounts);
+    }
     if (state.progress) result["progress"] = {{"lives_ruined", state.progress->livesRuined},
         {"systems_destroyed", state.progress->systemsDestroyed}, {"special_missions", state.progress->specialMissions}};
     if (state.obituary) {

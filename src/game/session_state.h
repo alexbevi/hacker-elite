@@ -166,6 +166,9 @@ struct SessionPersonFinancial {
 struct SessionFinancialWorld {
     std::vector<SessionFinancialBank> banks;
     std::vector<SessionPersonFinancial> people;
+    // Unknown in older worlds. Known order includes the current-account alias;
+    // other entries resolve to separately owned PlayerFinancialAccount values.
+    std::optional<std::vector<FinancialAccountReference>> playerAccounts{};
     void validate(const SessionState &state) const;
     bool operator==(const SessionFinancialWorld &) const = default;
 };

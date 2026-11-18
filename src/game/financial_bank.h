@@ -19,10 +19,15 @@ struct OwnedFinancialAccount {
     AccessLogBank logs;
     bool operator==(const OwnedFinancialAccount &) const = default;
 };
+struct PlayerFinancialAccount {
+    std::int32_t balance = 0, loan = 0;
+    AccessLogBank logs;
+    bool operator==(const PlayerFinancialAccount &) const = default;
+};
 struct FinancialAccount {
     std::int32_t number = 0;
     // Password/Security remain in the computer's canonical RecordBank.
-    std::variant<OwnedFinancialAccount, CurrentFinancialAccount> value;
+    std::variant<OwnedFinancialAccount, CurrentFinancialAccount, PlayerFinancialAccount> value;
     void validate() const;
     bool operator==(const FinancialAccount &) const = default;
 };

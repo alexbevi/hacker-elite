@@ -296,6 +296,10 @@ Financial banks bind canonical computer credentials to person-owned accounts,
 ordered account references and raw paired logs. The player's current-account
 entry references the existing money/log owner. The independent financial domain
 retains unknown versus prepared-empty state; decoding never generates accounts.
+Body 39 separately preserves optional ordered Player account references and raw
+additional Player-owned values. The current account remains a value-free alias,
+and old records do not gain inferred links. Existing world guards cover all values.
+[Player storage](docs/content/financial-world.md#player-account-storage).
 [The storage contract](docs/content/financial-world.md#financial-world-storage) defines its
 references and bounds. [Selected preparation](docs/content/financial-world.md#selected-financial-world-preparation)
 lets Lua choose banks, account terms and history in one checked candidate. Opening

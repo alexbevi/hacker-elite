@@ -35,12 +35,16 @@ BankTransferResult prepareBankTransfer(const ContentSet &content, const SessionS
             require(*npc != 0 && person != state.population->people.end());
             actor = person->name;
         } else {
-            const auto current = [&](const std::optional<FinancialAccountReference> &reference) {
-                return reference && reference->bank == state.account.bank && reference->number >= 0 &&
-                       std::uint32_t(reference->number) == state.account.number;
+            const auto playerAccount = [&](const std::optional<FinancialAccountReference> &reference) {
+                if (!reference) return false;
+                if (reference->bank == state.account.bank && reference->number >= 0 &&
+                    std::uint32_t(reference->number) == state.account.number) return true;
+                const auto *bank = state.findFinancialBank(reference->bank);
+                const auto *entry = bank ? bank->find(reference->number) : nullptr;
+                return entry && std::holds_alternative<PlayerFinancialAccount>(entry->value);
             };
             // Even a refused native theft attempt can schedule a legal event.
-            if (current(request.source) || current(request.destination))
+            if (playerAccount(request.source) || playerAccount(request.destination))
                 return {BankTransferOutcome::Unsupported, {}};
         }
         const auto &exports = selected.declaration.exports;
