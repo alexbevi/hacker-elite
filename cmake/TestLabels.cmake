@@ -45,6 +45,7 @@ label_test_domain(missions
     high-security-contract
     high-security-authority-contract
     company-world-contract
+    file-server-factory-contract
     initialized-computers-contract
     password-challenges-contract
     password-authority-contract

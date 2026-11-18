@@ -578,6 +578,12 @@ if(BUILD_TESTING)
     add_test(NAME company-world-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/company_world.py"
         "$<TARGET_FILE:company-world-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(company-world-contract PROPERTIES TIMEOUT 180)
+    add_executable(file-server-factory-contract tests/file_server_factory.cpp)
+    target_link_libraries(file-server-factory-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets file-server-factory-contract)
+    add_test(NAME file-server-factory-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/file_server_factory.py"
+        "$<TARGET_FILE:file-server-factory-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(file-server-factory-contract PROPERTIES TIMEOUT 300)
     add_executable(academic-mission-generation-contract tests/academic_mission_generation.cpp)
     target_link_libraries(academic-mission-generation-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets academic-mission-generation-contract)

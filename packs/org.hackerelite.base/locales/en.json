@@ -2984,6 +2984,13 @@
     "mail.theft.missing-files": "We can't find any of the files on the file server we specified.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
     "mail.theft.encrypted-files": "We can see some files on the fileserver but they appear to be encrypted.  You need to decrypt them before we make payment.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
     "mail.theft.insufficient-data": "You haven't copied very much of the data - we'll need more before we pay you.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
-    "mail.theft.insufficient-encrypted-data": "You haven't recovered very much data and a lot of it is encrypted - please copy more and decrypt all of it.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY."
+    "mail.theft.insufficient-encrypted-data": "You haven't recovered very much data and a lot of it is encrypted - please copy more and decrypt all of it.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+    "world.computer.file-server": {
+      "format": "icu-mf1",
+      "text": "{company} File Server",
+      "arguments": {
+        "company": "string"
+      }
+    }
   }
 }

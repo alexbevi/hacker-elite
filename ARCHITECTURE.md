@@ -466,6 +466,14 @@ ALL theft offers through their existing selected rules and shared assignment
 helper. Older unknown objectives stay unsupported. Default ALL generation
 remains gated. [Contract](docs/content/mail.md#all-theft-completion-mail).
 
+A separate selected world.file-server factory now prepares the delivery-host
+prerequisite. It shares the Lua company location policy and the C++ world-birth
+mechanism. C++ permits immutable captured-name lookup and one new computer/bank;
+Lua owns reuse, placement, fields and RNG. The result owns its whole world and
+address, with known empty logs and no temporary account or committed authority.
+Generic storage already retains it. Type-0 routing and checked live publication
+remain prerequisites for the ALL generator. [Contract](docs/content/world.md#selected-empty-file-servers).
+
 The same selected generator has a distinct money-transfer investigation command.
 Lua owns its admission, terms, priority and RNG order; C++ captures canonical
 actors, receiver and existing numeric source-account credentials. Its private

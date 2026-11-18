@@ -230,3 +230,61 @@ type-2 host UI routing and canonical employer-mail dispatch are implemented.
 Initial ordinary offer generation remains MS3.
 The [evidence](../evidence/ordinary-missions.md#selected-company-population)
 records these differences and the independent arithmetic/name-order vectors.
+
+### Selected empty file servers
+
+`org.hackerelite.base:world.file-server` requires file-server-v1, behaviors-v1,
+API 1/Lua 5.5 and null state_schema. Its sole export is
+`create(company: string) -> string`. It shares company_world.lua's location
+function with company initialization, through a separate selected behavior and
+fresh VM. All default/replacement calls use ContentSet::activate.
+
+[prepareFileServer](../../src/game/company_world.h) requires a valid captured
+world and an existing exact company name. It returns an owned FileServerCreation
+with a complete world candidate and the selected computer address. It does not
+publish a host, grant credentials, create an account or mission, change time or
+navigate a screen. The parent must compose those outcomes and recheck its live
+inputs before publication. This is the delivery-server prerequisite for ALL
+theft, not an enabled generation branch or live type-0 route.
+
+Its invocation-only hosts are computer_named(name: string) -> string, random,
+random31, land, occupied, computer and bank. The last six use the declarations
+and numeric/map contracts above. The extended-math/binary32 helpers retain their
+invocation-local handles. No world/company/person/system/account/resource,
+financial, mailbox or navigation host exists. Module-time reads/declarations
+reject. computer_named searches only captured raw computer names, exactly and
+without locale lookup, trimming or case folding; it returns an empty string
+when no match exists. Lookup names must be nonempty, NUL-free and at most 127
+bytes. Lookup does not read the map or consume RNG.
+
+A command can return a captured computer without changing it, or declare one
+new computer and an empty FileBank and return that exact address. A new computer
+must belong to the requested company. bank may operate only on that new computer
+and may run once. Existing accounts, files, flags, logs and unknown fields cannot
+be reset. Extra births, an unavailable/different return address, missing bank,
+invalid fields/text, exhausted bounds, provider errors or cancellation return no
+candidate. There is no default fallback. The map callback is borrowed only during
+this synchronous call, loaded lazily once, validated at 594x315 and read through
+its red channel. Reuse therefore works without a map source. Failures redact
+private provider/source payloads and preserve typed script failures.
+
+The default composes the raw identity `company + " File Server"` and first reuses
+an exact name match, regardless of its existing kind or contents. Otherwise it
+uses the native 33-attempt occupied-position rule, land retries and four reversed
+0..999 address draws. It declares an unlisted, undisplayed, untargetable type-0
+computer with trace speed 0, action 1, login difficulty 1, running/open true,
+empty records/systems/paired logs and capacity 100. It consumes no password draw.
+The later mission generator owns temporary accounts and any required enlargement.
+Raw names retain the native 63-byte limit independently of the English
+world.computer.file-server/world.company.name display recipes. Overlong names
+and address collisions fail explicitly rather than truncating or rerolling.
+
+Replacements may choose lookup/name/location, supported field values, capacity
+and RNG policy within that scope. They cannot mutate another computer or add
+another world domain. The existing generic computer/file-bank/log storage already
+retains the candidate; no record-format change or Lua state is added. Inspection
+and codec round trips do not run the factory. Preparation emits no committed
+tracing success. [Native recovery](../evidence/file-servers.md) and
+[default/custom, reuse, rollback and saved-candidate checks](../../tests/file_server_factory.py)
+cover this API. Live publication/routing and ALL theft generation remain separate
+work.

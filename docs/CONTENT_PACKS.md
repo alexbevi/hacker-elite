@@ -546,6 +546,8 @@ defines selected criminal/bank setup and three-kind review through high-security
 <a id="selected-company-generation"></a>
 [Selected company generation](content/world.md#selected-company-generation)
 
+[Selected empty file servers](content/world.md#selected-empty-file-servers)
+
 <a id="implemented-m9d-session-clock"></a>
 [Implemented M9d session clock](content/sessions.md#implemented-m9d-session-clock)
 

@@ -6,6 +6,7 @@
 
 namespace HackerElite {
 inline constexpr std::string_view companyWorldTarget = "org.hackerelite.base:world.companies";
+inline constexpr std::string_view fileServerFactoryTarget = "org.hackerelite.base:world.file-server";
 // Borrowed callbacks run synchronously only for an unknown world. The caller
 // chooses the mounted dataset; Lua chooses keys within its data/ resources.
 struct CompanyWorldSource {
@@ -16,4 +17,14 @@ struct CompanyWorldSource {
 // empty world, never activate generation or read its source again.
 SessionState prepareCompanyWorld(const ContentSet &content, const SessionState &state,
                                 const CompanyWorldSource &source, ScriptCancellation cancellation = {});
+struct FileServerCreation {
+    SessionState state;
+    std::string address;
+};
+// The source and content outlive synchronous preparation. Reuse preserves the
+// existing computer; creation and RNG remain private until the parent publishes.
+// Contract: docs/content/world.md#selected-empty-file-servers.
+FileServerCreation prepareFileServer(const ContentSet &content, const SessionState &state,
+                                    std::string_view company, const CompanyWorldSource &source,
+                                    ScriptCancellation cancellation = {});
 } // namespace HackerElite

@@ -310,3 +310,8 @@ Fresh-process continuation compares complete world records with uninterrupted
 execution; tracing off/on agrees and saved bytes/mtimes stay fixed during restore.
 Default ALL generation, NPC completion, physical-input/audio behavior and native
 runtime parity remain unverified by these synthetic checks.
+
+The [selected empty-server factory](file-servers.md) now prepares the delivery
+computer as a private candidate with native reuse/placement/defaults. The ALL
+generator must still compose its temporary account, source files, objective,
+text, host routing and checked live publication before enabling that branch.

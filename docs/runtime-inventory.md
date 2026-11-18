@@ -2,9 +2,9 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.247.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v232`, 77 Lua providers, 71 scripts and 153 exports.
-The English catalogue has 1697 messages. All state schemas are null. Every VM
+The base manifest is 0.248.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v233`, 78 Lua providers, 71 scripts and 154 exports.
+The English catalogue has 1698 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 51
 stores canonical company/computer facts, ordered world-event deadlines and
@@ -144,6 +144,7 @@ none owns a screen, input focus, animation or UI audio.
 | world.company-admin-replacement | replace, repair | Selected nonzero-status name matching and invalid-owner repair in reverse company preorder. C++ stages the requested canonical status and exact factory effects with names/RNG. Restored opening queries repair after missing metadata; new opening skips it. [Contract](content/records.md#selected-status-and-administrator-replacement), [check](../tests/company_admin_replacement.py). |
 | world.criminal | initialize | Independent criminal metadata/accounts, password sources/draws, cohort/order, selected ordinary/registered records and known legacy history copying. Returns a checked world/RNG candidate during normal new/missing-state opening; known roles/history stay intact. |
 | world.population | initialize, social_security | Human names/pools, devices, Government/academic declarations and selected qualifications; independent social computer/accounts, captured cohort selection and selected social records. |
+| world.file-server | create | Private exact-name reuse or scoped empty-server birth with selected placement, fields and RNG; no accounts, mission or live publication. [Contract](content/world.md#selected-empty-file-servers), [checks](../tests/file_server_factory.py). |
 | world.companies | initialize | Company names/pools, population, ownership/mailbox/target facts, security and credentials. |
 
 ## Host capabilities
@@ -216,6 +217,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [GatewayCatalogue](../src/game/gateway_catalogue.cpp) | count, name, description, value, offer |
 | [BankLoanInterest](../src/game/bank_loan_interest.cpp) | annual_rate, schedule, charge. initialize uses a separate host-free activation. |
 | [Access-log writes](../src/game/access_log_rule.cpp) | computer_count/address, known/capture_empty, route_count/address/computer, now, count/present, visible date/type/source/owner, append, set_data, mark_suspicious and catalog-backed login_text/password_text. Selected preparation and connection/login/password/disconnect decisions edit private canonical bank candidates; C++ limits writable scope and publishes alongside session actions. [Contract](content/logs.md#selected-access-log-writes). |
+| [File-server creation](../src/game/company_world.cpp) | computer_named plus scoped computer/bank, random/random31, land/occupied and extended math. One captured-company birth or immutable existing result; no resource/account/world/person/financial/navigation hosts. |
 | [Financial preparation](../src/game/company_world.cpp) | Common company-world hosts plus company_count, company_name, person_count, person_id, person_name, current_bank, reference_current, financial_bank, financial_count, financial_host, financial_text, financial_flag, financial_previous, financial_has, financial_accounts, financial_number, financial_owner, financial_value, financial_account, financial_person, financial_log, world_date, date, advance_date. Candidate-only canonical accounts/credentials/references/history; current player money/logs remain read-only. |
 | [Company-world preparation](../src/game/company_world.cpp) | world, resource, random, random31, land, occupied, company, computer, system, account, bank. All declarations are candidate-only. |
 

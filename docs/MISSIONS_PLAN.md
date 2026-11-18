@@ -363,7 +363,10 @@ now prepares native theft news and the following investigation together.
 notices, common completion and checked mail publication for typed assignments.
 Automatic/Contact admission now preserves known typed theft objectives and
 shares native advances/link/code grants with other supported jobs. Older unknown
-objectives stay unsupported. Default ALL generation remains gated.
+objectives stay unsupported. A selected [empty delivery-server factory](content/world.md#selected-empty-file-servers)
+now prepares native reuse/birth and RNG as a private candidate. Default ALL
+generation still requires account/file/objective composition, type-0 routing and
+checked live publication.
 
 MS5a implements prior-event recurrence, strict due-prefix dispatch, equal-date
 insertion order, the conditional second pass and native next-event clock mutation

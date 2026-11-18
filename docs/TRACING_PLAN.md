@@ -50,7 +50,11 @@ names alone do not prove the rule.
    news/investigation consequence through checked publication, with default/custom,
    stale/failure, logging and fresh-process checks. Automatic/Contact admission
    now accepts known typed theft offers through the shared checked assignment
-   path; older unknown objectives stay unsupported. Default ALL generation remains.
+   path; older unknown objectives stay unsupported. The selected private
+   [delivery-server factory](content/world.md#selected-empty-file-servers) now
+   preserves native name reuse, location/default fields and RNG in one owned
+   candidate. Account/file/objective composition, type-0 routing and checked live
+   publication remain before enabling default ALL generation.
    [Mail contract](content/mail.md#all-theft-completion-mail).
    ALL deletion claims use selected type/address news evidence and a separate
    completion factory, with rewards, removal, pending jobs, temporary accounts

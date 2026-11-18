@@ -28,6 +28,7 @@
     "bank-loan-interest-v2",
     "debug-log-v1",
     "company-world-v1",
+    "file-server-v1",
     "mission-generation-v14",
     "mission-expiry-v1",
     "mission-contact-facts-v1",
@@ -86,7 +87,7 @@
     "bank-robbery-admission-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.247.0",
+  "version": "0.248.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -102,6 +103,13 @@
   "dependencies": {},
   "replacements": {},
   "behaviors": {
+    "world.file-server": {
+      "script": "scripts/company_world.lua",
+      "exports": {
+        "create": {"function": "file_server", "arguments": ["string"], "result": "string"}
+      },
+      "state_schema": null
+    },
     "session.start-date": {
       "script": "scripts/session_start_date.lua",
       "exports": {
