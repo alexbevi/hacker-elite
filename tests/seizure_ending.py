@@ -35,6 +35,21 @@ if __name__ == '__main__':
             manifest['replacements']={'org.hackerelite.base:world.gateway-seizure':'seizure'}
             write_json(folder/'manifest.json',manifest)
             (folder/'scripts/flow.lua').write_text(source)
+        mail_source=(base/'scripts/world_mail.lua').read_text()
+        for name,command in {
+            'custom':'host.ratings(77,-9,6,4,11);return "processed"',
+            'error':'host.ratings(77,-9,6,4,11);error("private-seizure-error")',
+            'v8':'error("private-seizure-error")',
+        }.items():
+            folder=root/('escape-mail-'+name);manifest=gameplay_pack(folder)
+            manifest['dependencies']={'org.hackerelite.base':model['version']}
+            manifest['requires'].append('world-mail-v8' if name=='v8' else 'world-mail-v9')
+            declaration=copy.deepcopy(model['behaviors']['world.mail']);declaration['script']='scripts/flow.lua'
+            manifest['behaviors']={'mail':declaration};manifest['replacements']={'org.hackerelite.base:world.mail':'mail'}
+            write_json(folder/'manifest.json',manifest)
+            source=mail_source.replace('    if event == "gateway-escape" then',
+                '    if event == "gateway-escape" then do '+command+' end',1)
+            (folder/'scripts/flow.lua').write_text(source)
         result=subprocess.run([str(binary),str(root),str(data),str(base),
             str(Path(__file__).parent.resolve()/'fixtures/calendar-fallback.ttf')],
             capture_output=True,text=True,cwd=root,timeout=300,env=os.environ.copy())

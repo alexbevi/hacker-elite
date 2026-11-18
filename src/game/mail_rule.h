@@ -28,11 +28,15 @@ struct MailResponse {
     std::string sender;
     MailText from, subject, body;
 };
+struct MailRatingDelta {
+    std::int32_t uplink, neuromancer;
+};
 struct MailInput {
     std::string agent;
     std::uint32_t date = 0;
     std::int32_t balance = 0;
     MailRatings ratings;
+    std::optional<MailRatingDelta> ratingDelta;
     bool connectionAnalysis = false;
     std::size_t messageCount = 0, logCount = 0;
     MailSubmission submission;
@@ -40,7 +44,7 @@ struct MailInput {
     // One owned snapshot per completion computer, captured at delivery.
     std::map<std::string, RecordBank, std::less<>> recordBanks{};
 };
-enum class MailEvent { Recipient, Bounce, Abandon };
+enum class MailEvent { Recipient, Bounce, Abandon, GatewayEscape };
 struct MailEvaluation {
     std::int32_t balance;
     MailRatings ratings;
@@ -89,6 +93,6 @@ class MailRule {
     std::vector<std::string> _mailboxes;
     Phase _phase = Phase::Idle;
     MailEvent _event = MailEvent::Recipient;
-    bool _failed = false, _initialized = false;
+    bool _failed = false, _initialized = false, _gatewayEscape = false;
 };
 } // namespace HackerElite

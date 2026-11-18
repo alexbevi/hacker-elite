@@ -2,6 +2,8 @@
   "format_version": 1,
   "locale": "en",
   "messages": {
+    "mail.gateway_seizure.subject": "Gateway seizure",
+    "mail.gateway_seizure.body": "Your old gateway was recently seized by federal agents, shortly after you blew it up.\nIt seems that no evidence remains of the crime that you didn't commit.\n\nA very lucky escape, if you ask us.\n",
     "seizure.disavowed.reason": {
       "format": "icu-mf1",
       "text": "Disavowed by Uplink Corporation at {date}\nFor {reason}\n",

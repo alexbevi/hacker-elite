@@ -9,7 +9,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | --- | --- |
 | Ownership and recovery | [content/overview.md](content/overview.md) |
 | Lua execution and replacement | [content/runtime.md](content/runtime.md) |
-| Mail routing and results | [content/mail.md](content/mail.md) |
+| Mail routing, mission results and gateway escape effects | [content/mail.md](content/mail.md) |
 | Mission failure and contacts | [content/mission-contact.md](content/mission-contact.md) |
 | Mission generation, investigations and offers | [content/missions.md](content/missions.md) |
 | File tools and file missions | [content/file-tools.md](content/file-tools.md) |

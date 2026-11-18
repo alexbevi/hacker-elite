@@ -373,8 +373,10 @@ bool SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBre
                     if (!resolved) throw std::runtime_error("Seizure person is unavailable");
                     GatewaySeizureRule rule(*_content,_cancellation);
                     const auto outcome = rule.resolve({payload.name == "PLAYER",payload.gatewayId,after.gateway.instanceId});
-                    if (outcome.kind == GatewaySeizureKind::Escaped || outcome.uplinkDelta || outcome.neuromancerDelta)
-                        throw std::runtime_error("Gateway escape rating consequences are unavailable");
+                    if (outcome.kind != GatewaySeizureKind::Escaped && (outcome.uplinkDelta || outcome.neuromancerDelta))
+                        throw std::runtime_error("Non-escape seizure rating effects are unavailable");
+                    if (outcome.kind == GatewaySeizureKind::Escaped)
+                        after = _mail.prepareGatewayEscape(after, {outcome.uplinkDelta, outcome.neuromancerDelta});
                     if (outcome.kind == GatewaySeizureKind::Disavowed) {
                         SessionText reason{"org.hackerelite.base:world.gateway-seizure",
                             "org.hackerelite.base:seizure.disavowed.reason",

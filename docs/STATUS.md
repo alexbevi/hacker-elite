@@ -37,7 +37,8 @@ a live session or save rewrite. C++ canonical terminal capture now assembles kno
 current facts through selected balance/calculation rules without publishing them.
 Supported pending Player seizures now save the complete fatal candidate before
 Desktop retirement and the timed Disavowed interstitial. Return opens Login; later
-loads use the frozen report. Caught-event admission, escape rating/mail effects
+loads use the frozen report. Pending changed-ID escapes now publish selected
+mail/rating consequences atomically in the same event pass. Caught-event admission
 and other ending variants remain unfinished.
 [Report scope](evidence/obituary-ui.md).
 

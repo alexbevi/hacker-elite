@@ -152,10 +152,85 @@ void deletionClaims(const ContentSet &content, const IcuData &icu, const std::fi
     rejects([&] { cancelled.evaluate(mission, draft, claim, false); });
     require(!cancelled.checkActive(), "Cancelled deletion provider remained active");
 }
+void gatewayEscape(const ContentSet &content, const IcuData &icu, const std::filesystem::path &base,
+                   const std::filesystem::path &root) {
+    MailInput in;
+    in.agent="O'Connor{agent}%s"; in.date=1251392400; in.balance=3000;
+    in.ratingDelta=MailRatingDelta{-30,150};
+    struct Row { MailRatings before, after; std::vector<std::string> subjects; };
+    for (const auto &row : std::vector<Row>{
+        {{35,0,5,5,9},{5,150,2,7,9},{"Gateway seizure","Neuromancer rating change","Uplink WARNING"}},
+        {{2,0,2,5,9},{2,150,2,7,9},{"Gateway seizure","Neuromancer rating change"}},
+        {{90,100,7,7,9},{60,250,6,7,9},{"Gateway seizure","Uplink WARNING"}},
+        {{INT32_MIN,INT32_MAX,5,10,9},{INT32_MAX-29,INT32_MIN+149,16,0,16},
+            {"Gateway seizure","Neuromancer rating change","Congratulations"}},
+        {{INT32_MAX,0,16,5,16},{INT32_MAX-30,150,16,7,16},{"Gateway seizure","Neuromancer rating change"}},
+        {{1,-1024,1,0,0},{1,-874,1,0,0},{"Gateway seizure"}},
+        {{90,0,5,5,4},{60,150,6,7,6},
+            {"Gateway seizure","Neuromancer rating change","Information for Skilled Agents","Congratulations"}},
+    }) {
+        in.ratings=row.before;
+        MailRule rule(content);
+        const auto result=rule.process(MailEvent::GatewayEscape,in);
+        require(result && result->ratings==row.after && result->balance==in.balance && result->logs.empty() &&
+                result->completed.empty() && result->failed.empty() && result->hidden.empty(),"Escape ratings or forbidden effects differ");
+        std::vector<std::string> subjects;
+        for(const auto &response:result->responses) subjects.push_back(formatMailText(content,"en",response.subject));
+        require(subjects==row.subjects,"Seizure, Neuromancer and Uplink notices lost native order or conditional admission");
+        require(result->responses.front().sender=="Uplink Corporation" &&
+            formatMailText(content,"en",result->responses.front().from)=="Uplink Corporation" &&
+            body(content,result->responses.front())=="Your old gateway was recently seized by federal agents, shortly after you blew it up.\n"
+                "It seems that no evidence remains of the crime that you didn't commit.\n\nA very lucky escape, if you ask us.\n",
+            "Seizure notice differs from recovered message");
+    }
+    // A replacement seizure rule supplies the deltas; mail owns rating effects.
+    in.ratings={35,0,5,5,9}; in.ratingDelta=MailRatingDelta{25,-5};
+    MailRule selectedDeltas(content);
+    const auto changed=selectedDeltas.process(MailEvent::GatewayEscape,in);
+    require(changed && changed->ratings==MailRatings{60,-5,6,4,9},"Captured custom deltas were replaced with native defaults");
+    in.ratingDelta=MailRatingDelta{-30,150};
+    for (const auto variant:{"custom","unsupported","v8"}) {
+        const auto selected=ContentSet::load({base,root/(std::string("escape-")+variant)},&icu);
+        MailRule rule(selected);
+        const auto result=rule.process(MailEvent::GatewayEscape,in);
+        if(std::string_view(variant)=="custom")
+            require(result && result->ratings==MailRatings{77,-9,6,4,11} && result->responses.empty(),"Custom escape mail fell back");
+        else require(!result && rule.checkActive(),"Unsupported escape invoked provider or fell back");
+    }
+    for (const auto variant:{"error","budget","heap","calls","pay","key","rank"}) {
+        const auto selected=ContentSet::load({base,root/(std::string("escape-")+variant)},&icu);
+        MailRule rule(selected);
+        if (std::string_view(variant)=="budget" || std::string_view(variant)=="heap" || std::string_view(variant)=="calls") {
+            try { rule.process(MailEvent::GatewayEscape,in); throw std::runtime_error(std::string("Expected typed limit failure: ")+variant); }
+            catch(const ScriptError &error) {
+                require(error.reason==(std::string_view(variant)=="budget"?ScriptFailure::Instructions:
+                    std::string_view(variant)=="heap"?ScriptFailure::Heap:ScriptFailure::HostCalls),"Escape limit reason was lost");
+            }
+        } else rejects([&]{rule.process(MailEvent::GatewayEscape,in);});
+        require(!rule.checkActive() && in.ratings==MailRatings{35,0,5,5,9},"Escape failure published partial candidate");
+    }
+    const auto phaseContent=ContentSet::load({base,root/"escape-phase"},&icu);
+    MailRule phase(phaseContent); rejects([&]{phase.route("PLAYER",in.agent);});
+    rejects([&]{const auto selected=ContentSet::load({base,root/"escape-module"},&icu);MailRule module(selected);});
+    auto rewardInput=input(content,{INT32_MAX,0,16,5,16});
+    MailRule overflowingReward(content);
+    const auto reward=overflowingReward.process(MailEvent::Recipient,rewardInput);
+    require(reward && reward->ratings==MailRatings{2,0,2,5,16},"Positive mission score overflow did not share native wrapping");
+    auto token=std::make_shared<std::atomic_bool>(false);
+    MailRule cancelled(content,token);token->store(true);
+    rejects([&]{cancelled.process(MailEvent::GatewayEscape,in);});
+    MailRule bounded(content);
+    in.messageCount=255;
+    rejects([&]{bounded.process(MailEvent::GatewayEscape,in);});
+    MailRule badInput(content);in.messageCount=0;in.ratingDelta.reset();
+    rejects([&]{badInput.process(MailEvent::GatewayEscape,in);});
+    require(badInput.checkActive(),"Invalid caller retired healthy escape rule");
+}
 void run(const std::filesystem::path &data, const std::filesystem::path &base, const std::filesystem::path &root,
          const std::filesystem::path &example) {
     const IcuData icu(data);
     const auto content = ContentSet::load({base}, &icu);
+    gatewayEscape(content,icu,base,root);
     {
         auto in = input(content,{35,0,5,5,10});
         auto &m = in.missions.front().mission;

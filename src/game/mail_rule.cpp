@@ -57,7 +57,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    require(selected.requirements.contains("world-mail-v8") && !selected.declaration.stateSchema &&
+    _gatewayEscape = selected.requirements.contains("world-mail-v9");
+    require((_gatewayEscape || selected.requirements.contains("world-mail-v8")) && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == exports.size());
     for (const auto &[name, expected] : exports) {
         const auto found = selected.declaration.exports.find(name);
@@ -176,6 +177,16 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
              if (key == "credit") return std::int64_t(r.credit);
              throw std::runtime_error("Unknown mail rating field");
          }});
+    if (_gatewayEscape)
+        hosts.push_back({"rating_delta", {ScriptKind::String}, ScriptKind::Integer,
+                         [this](std::span<const ScriptValue> a) -> ScriptValue {
+                             active();
+                             require(_event == MailEvent::GatewayEscape && _input->ratingDelta);
+                             const auto &key = string(a[0]);
+                             if (key == "uplink") return std::int64_t(_input->ratingDelta->uplink);
+                             if (key == "neuromancer") return std::int64_t(_input->ratingDelta->neuromancer);
+                             throw std::runtime_error("Unknown mail rating delta");
+                         }});
     hosts.push_back({"ratings", std::vector(5, ScriptKind::Integer), ScriptKind::Nil,
                      [this](std::span<const ScriptValue> a) -> ScriptValue {
                          require(_pending && (_phase == Phase::Initialize || _phase == Phase::Process));
@@ -189,7 +200,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                      ScriptKind::Nil,
                      [this](std::span<const ScriptValue> a) -> ScriptValue {
                          active();
-                         require(_input->logCount + _pending->logs.size() < 256);
+                         require(_event != MailEvent::GatewayEscape && _input->logCount + _pending->logs.size() < 256);
                          const auto amount = signed32(a[0]);
                          const auto balance = std::int64_t(_pending->balance) + amount;
                          require(balance >= INT32_MIN && balance <= INT32_MAX);
@@ -398,7 +409,7 @@ std::optional<bool> MailRule::targetable(std::string_view address) {
 }
 std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput &input) {
     require(_phase == Phase::Idle && (event == MailEvent::Recipient || event == MailEvent::Bounce ||
-                                     event == MailEvent::Abandon) && input.date &&
+                                     event == MailEvent::Abandon || event == MailEvent::GatewayEscape) && input.date &&
             input.messageCount <= 256 && input.logCount <= 256 && input.missions.size() <= 256 &&
             input.submission.draft.claims.size() <= 256);
     text(input.agent, 63);
@@ -413,6 +424,10 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
     if (draft.attachment) draft.attachment->validate();
     ratings(input.ratings);
     require(event != MailEvent::Abandon || (input.missions.size() == 1 && draft.claims.empty() && !draft.attachment));
+    require((event == MailEvent::GatewayEscape) == input.ratingDelta.has_value());
+    require(event != MailEvent::GatewayEscape || (input.missions.empty() && input.recordBanks.empty() &&
+            draft.claims.empty() && !draft.attachment && input.submission.sender.empty() &&
+            input.submission.mailbox.empty() && draft.to.empty() && draft.subject.empty() && draft.body.empty()));
     std::set<std::uint32_t> ids;
     for (const auto &c : input.submission.draft.claims) {
         require(c.mission && ids.emplace(c.mission).second);
@@ -437,6 +452,7 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
         }
     }
     if (!checkActive()) throw std::runtime_error("Mail rule is inactive");
+    if (event == MailEvent::GatewayEscape && !_gatewayEscape) return {};
     std::vector<std::size_t> remaining(input.missions.size());
     for (std::size_t i = 0; i < remaining.size(); ++i)
         remaining[i] = i;
@@ -447,19 +463,25 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
     _input = &input;
     try {
         const std::array<ScriptValue, 1> args{std::string(event == MailEvent::Recipient ? "recipient" :
-                                                       event == MailEvent::Bounce ? "bounce" : "abandon")};
+                                                       event == MailEvent::Bounce ? "bounce" :
+                                                       event == MailEvent::Abandon ? "abandon" : "gateway-escape")};
         const auto outcome = std::get<std::string>(_instance->invoke("process", args, _cancellation));
         require((outcome == "processed" || outcome == "unsupported") && checkActive());
         if (outcome == "unsupported") {
             idle();
             return {};
         }
+        require(event != MailEvent::GatewayEscape || (_pending->balance == input.balance &&
+                _pending->logs.empty() && _pending->hidden.empty() && _pending->completed.empty() && _pending->failed.empty()));
         for (const auto &response : _pending->responses)
             for (const auto *value : {&response.from, &response.subject, &response.body})
                 (void)formatMailText(*_content, "en", *value);
         auto result = std::move(*_pending);
         idle();
         return result;
+    } catch (const ScriptError &error) {
+        fail();
+        throw ScriptError(error.reason, "Mail processing failed: " + _instance->provider());
     } catch (...) {
         fail();
         throw std::runtime_error("Mail processing failed: " + _instance->provider());

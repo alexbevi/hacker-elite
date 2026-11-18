@@ -161,6 +161,22 @@ MailDispatch SessionMail::prepare(const SessionState &state) {
         throw;
     }
 }
+SessionState SessionMail::prepareGatewayEscape(const SessionState &state, MailRatingDelta delta) {
+    state.validate(*_content);
+    if (!state.mail || !_rule.checkActive())
+        throw std::runtime_error("Gateway escape requires initialized active mail rules");
+    try {
+        auto input = mailInput(state, {}, MailEvent::GatewayEscape);
+        input.ratingDelta = delta;
+        auto result = _rule.process(MailEvent::GatewayEscape, input);
+        if (!result) throw std::runtime_error("Selected gateway escape mail outcome is unsupported");
+        auto after = state;
+        applyMail(after, std::move(*result));
+        after.validate(*_content);
+        if (!_rule.checkActive()) throw std::runtime_error("Gateway escape mail is inactive");
+        return after;
+    } catch (...) { _rule.cancel(); throw; }
+}
 MailSendResult SessionMail::prepareAbandonment(const SessionState &state, std::uint32_t id) {
     state.validate(*_content);
     const auto mission = std::ranges::find(state.missions, id, &SessionMission::id);

@@ -89,11 +89,14 @@ call replaces reason/statistics; ordinary queue continuation does not reevaluate
 that result. The final candidate has speed zero. Any later failure discards the
 whole private update, including earlier warnings and terminal capture.
 
-Escape outcomes and nonzero score effects remain explicit unavailable operations
-until rating/mail consequences can publish together. Missing ID/proximity/financial
-or progress history is never inferred. The default rule still owns ID equality;
-custom providers can decline or request disavowal under different conditions.
-C++ does not recheck the default equality after a valid selected outcome.
+Escape outcomes call the selected world.mail gateway-escape event with both
+captured score deltas. Mail, ratings and event removal remain in the complete
+private update and publish together through the existing Desktop preflight.
+[The mail contract](mail.md#gateway-escape-consequences) owns response and rating
+semantics. Non-escape score deltas remain unavailable. Missing ID/proximity/mail,
+financial or progress history is never inferred. The selected seizure rule owns
+ID policy; custom providers can decline, escape or disavow under different
+conditions. C++ does not recheck default equality after a valid selected outcome.
 
 Ordinary commitSecurity rejects terminal candidates. Desktop delegates them to
 Frontend, which prepares Disavowed text/images and the first frame before calling
@@ -118,9 +121,10 @@ Return opens Login. A later load opens the frozen obituary through its existing
 read-only route. [Presentation and native mapping](../evidence/obituary-ui.md),
 [focused publication/UI check](../../tests/seizure_ending.py).
 
-This enables execution of existing pending events. Caught-hack admission, escape
-rating/mail consequences, gateway ID advance and other legal outcomes remain
-unfinished. No Lua host, provider, state schema or runtime-contract change is added.
+This enables execution of existing pending warnings, fatal seizures and escapes.
+Caught-hack admission, gateway ID advance and other legal outcomes remain
+unfinished. Escape adds world-mail-v9/rating_delta under runtime v202; provider
+count, exports and body 39 remain unchanged.
 
 ## Obituary calculation candidates
 
@@ -168,7 +172,7 @@ errors, budgets and cancellation discard the private result without fallback.
 Script failure categories survive diagnostic redaction. There is no RNG,
 resource, world-write or UI host. The base budget is 1 MiB, 10000 instructions
 and 64 host calls. The behavior has no persistent state schema; the current
-runtime contract is v201.
+runtime contract is v202.
 
 [Native evidence](../evidence/gateway-seizure.md#terminal-calculation) and the
 [independent check](../../tests/obituary.py) cover cap/division/overflow boundaries,
@@ -207,7 +211,7 @@ points remain separate work.
 
 Explicit capture is distinct from reading a saved report. Codec, slot inspection
 and obituary UI keep the frozen result without calling either rule. This adds no
-Lua host, provider or persistent field and keeps body 39/runtime v201. The
+Lua host, provider or persistent field and keeps body 39/runtime v202. The
 pending-event executor above publishes supported ordinary terminal requests.
 [Native mapping](../evidence/gateway-seizure.md#terminal-calculation),
 [focused check](../../tests/obituary_capture.py).

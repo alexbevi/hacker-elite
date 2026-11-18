@@ -209,7 +209,7 @@ void unsupportedNpcEvents(const ContentSet &content, const fs::path &root) {
         std::erase_if(s.state()->worldSchedule->events, [&](const auto &event) { return event.kind == kind; });
     }
     for (const auto kind : {WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning}) {
-        GatewaySeizureEventData payload{"PLAYER", -1, s.state()->missions.front().description};
+        GatewaySeizureEventData payload{"Missing seizure person", -1, s.state()->missions.front().description};
         if (kind == WorldEventKind::GatewaySeizureWarning) payload.wrappedDate = now + 1;
         const auto proximity = s.state()->gateway.proximity;
         if (kind == WorldEventKind::GatewaySeizureWarning) s.state()->gateway.proximity.reset();

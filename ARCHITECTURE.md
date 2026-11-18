@@ -155,9 +155,13 @@ and session use; catalog validation/rendering remain with the session/content ow
 Pure decoding initializes nothing. Gameplay opening rejects known terminal state;
 Frontend separately prepares a frozen report without a live GameSession. It checks
 original saved bytes after preparing the report and before replacing Login.
+Pending changed-ID escapes stage selected world.mail rating/message effects with
+their event removal in the same private update. Shared Lua helpers own the rating
+thresholds and notices; C++ permits only those bounded effects. Later same-pass
+work preserves a frozen terminal result until another explicit fatal call.
 Supported pending fatal seizures now save the complete candidate before Desktop
 retirement and the timed Disavowed screen. The source model stays alive through
-view teardown. Escape effects and admission of caught events remain unfinished.
+view teardown. Admission of caught events remains unfinished.
 [Report presentation](docs/evidence/obituary-ui.md).
 [Storage contract](docs/content/sessions.md#saved-seizures-and-terminal-results).
 Selected prepareObituary calculates a private terminal result from explicit captured

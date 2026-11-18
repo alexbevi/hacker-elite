@@ -98,7 +98,7 @@ def fixtures(root, base):
         write_json(folder / "manifest.json", selected)
         code = source
         if name == "deletion-reward":
-            code = code.replace("neuro_score + 5 +", "neuro_score + 17 +")
+            code = code.replace("kind == 2 and 5", "kind == 2 and 17")
         if name.startswith("abandon-"):
             if name == "abandon-custom":
                 code = code.replace('-2 * host.mission(0, "difficulty")', '-host.mission(0, "difficulty")')
@@ -145,6 +145,32 @@ def fixtures(root, base):
         if name == "module":
             code = "host.agent();" + code
         (folder / "scripts/flow.lua").write_text(code)
+    for name, command in {
+        "custom": 'host.ratings(77,-9,6,4,11);return "processed"',
+        "unsupported": 'return "unsupported"',
+        "error": 'host.ratings(77,-9,6,4,11);error("mail-private-marker")',
+        "budget": 'while true do end',
+        "heap": 'local t={};while true do t[#t+1]=string.rep("x",1000000) end',
+        "calls": 'for i=1,40000 do host.rating_delta("uplink") end;return "processed"',
+        "pay": 'host.pay(0,"org.hackerelite.base:mail.payment.description");return "processed"',
+        "key": 'host.rating_delta("invented");return "processed"',
+        "rank": 'host.ratings(0,0,-1,5,5);return "processed"',
+        "phase": 'return "processed"',
+        "module": 'return "processed"',
+        "v8": 'error("mail-private-marker")',
+    }.items():
+        folder=root/("escape-"+name)
+        selected=gameplay_pack(folder)
+        selected["dependencies"]={"org.hackerelite.base":manifest["version"]}
+        selected["requires"].append("world-mail-v8" if name=="v8" else "world-mail-v9")
+        contract=copy.deepcopy(declaration);contract["script"]="scripts/flow.lua"
+        selected["behaviors"]={"mail":contract}
+        selected["replacements"]={"org.hackerelite.base:world.mail":"mail"}
+        write_json(folder/"manifest.json",selected)
+        code=source.replace('  process = function(event)\n','  process = function(event)\n    do '+command+' end\n',1)
+        if name=="phase": code=code.replace('  route = function(recipient, agent)\n','  route = function(recipient, agent)\n    host.rating_delta("uplink")\n')
+        if name=="module": code='host.rating_delta("uplink");'+code
+        (folder/"scripts/flow.lua").write_text(code)
     selected, _ = translation_fixture(
         root / "translation",
         namespace="org.hackerelite.base",

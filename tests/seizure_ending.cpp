@@ -127,6 +127,67 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
     const auto declined=selected("declined"); exercise(declined,root/"kernel-custom",Scenario::Declined);
     const auto failed=selected("failure"); exercise(failed,root/"kernel-failure",Scenario::Failure);
     const auto forced=selected("forced"); exercise(forced,root/"kernel-forced",Scenario::Forced);
+    struct EscapeScenario { bool terminal=false, custom=false, failure=false; };
+    const auto escape=[&](const ContentSet &rules,const fs::path &home,EscapeScenario scenario) {
+        const auto [terminal,custom,failure]=scenario;
+        stage=home.filename().string();
+        OnboardingProfile profile{{"Agent","ending-private-key"},{3,true},
+            OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(rules)};
+        checkpoint(home,profile);
+        auto seed=createSession(rules,profile,{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
+        Test::addFinancialWorld(seed);seed.companyWorld->companies.front().administrator="";
+        seed.gateway.instanceId=7;seed.gateway.proximity=0;seed.gateway.definitionValue=15000;
+        seed.progress=SessionProgress{3,4,5};seed.bootComplete=true;seed.speed=1;
+        SessionStorage storage(home);storage.save(seed,rules);
+        auto opening=prepareSession(storage,rules,profile,{});GameSession game;game.publish(opening,rules);
+        auto &state=*game.state();
+        state.uplinkRating=5;state.neuromancerRating=5;state.creditRating=9;
+        state.mail->uplinkScore=35;state.mail->neuromancerScore=0;
+        state.worldSchedule->events.clear();state.loanInterestNext=state.date+1000;
+        state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
+        GatewaySeizureEventData fatal{"PLAYER",7,state.missions.front().description};
+        auto escaped=fatal;escaped.gatewayId=6;
+        if(terminal) state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-2,fatal);
+        state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-1,escaped);
+        state.worldNextUpdate=0;
+        const auto before=encodeSessionRecord(state,rules);const auto disk=files(home);
+        if(failure) {
+            rejects([&]{game.prepareWorldUpdate();});
+            require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Failed escape published scores, mail, ending or removed event");
+            return;
+        }
+        auto change=game.prepareWorldUpdate();const auto &after=change.state();
+        require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Escape preparation published early");
+        require(after.mail->uplinkScore==(custom?77:5) && after.mail->neuromancerScore==(custom?-9:150) &&
+            after.uplinkRating==(custom?6u:2u) && after.neuromancerRating==(custom?4u:7u) &&
+            after.creditRating==(custom?11u:9u),"Escape ignored selected mail policy or score order");
+        require(after.messages.size()==state.messages.size()+(custom?0u:3u) && after.account==state.account &&
+            after.missions==state.missions && after.gateway==state.gateway && after.randomSeed==state.randomSeed,
+            "Escape changed unrelated world state or omitted notices");
+        if(terminal) {
+            require(after.obituary && after.obituary->uplink==5 && after.obituary->neuromancer==5,
+                "Escape reevaluated an already frozen obituary");
+            auto repeated=fatal;repeated.reason={"org.hackerelite.base:session.initialize","org.hackerelite.base:session.mail.welcome.from",{}};
+            state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-1,repeated);
+            auto final=game.prepareWorldUpdate();
+            require(final.state().obituary && final.state().obituary->uplink==2 && final.state().obituary->neuromancer==7,
+                "Later explicit fatal call did not recapture escaped scores");
+            game.completeTerminal(final,storage,rules);
+        } else {
+            state.account.balance+=1;rejects([&]{game.commitSecurity(change);});state.account.balance-=1;
+            game.commitSecurity(change);storage.save(state,rules);
+        }
+        const auto saved=storage.load(profile,rules);
+        require(saved && saved->state.mail->uplinkScore==(custom?77:5) &&
+            saved->state.mail->neuromancerScore==(custom?-9:150) && saved->state.messages==state.messages,
+            "Escape ratings or ordered notices were not saved");
+    };
+    escape(content,root/"escape-live",{});
+    escape(content,root/"escape-terminal",{.terminal=true});
+    const auto customMail=selected("escape-mail-custom");escape(customMail,root/"escape-custom-live",{.custom=true});
+    const auto failedMail=selected("escape-mail-error");escape(failedMail,root/"escape-failed-live",{.terminal=true,.failure=true});
+    const auto oldMail=selected("escape-mail-v8");escape(oldMail,root/"escape-old-live",{.failure=true});
+
 }
 void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &fallback) {
     require(SDL_Init(SDL_INIT_VIDEO),"SDL startup failed");

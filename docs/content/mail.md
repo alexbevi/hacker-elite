@@ -5,7 +5,7 @@
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current provider requires world-mail-v8, behaviors-v1 and
+The current provider requires world-mail-v9, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
@@ -36,6 +36,43 @@ SessionCompanyWorld company mailboxes. No parsing, case folding, suffix matching
 or trimming occurs. Removing a job does not remove its employer mailbox. Other
 native people and plot hooks remain outside this supported population; selected
 replacements can define additional known IDs.
+
+### Gateway escape consequences
+
+world-mail-v9 adds the gateway-escape process event and
+`host.rating_delta(field: string) -> integer`. The host exists only for v9
+providers and is available only during this event. Fields uplink and neuromancer
+read the signed-int32 deltas captured from the selected world.gateway-seizure
+outcome. Module loading, initialize, route and other process events cannot read
+them. The four exports and null schema are unchanged. A world-mail-v8 provider
+continues to handle existing events; escape returns explicitly unsupported
+without invoking it. There is no default fallback.
+
+The snapshot contains known current mail scores/ranks/credit, registered handle,
+date, balance, inbox/log counts and connection-analyser ownership. It contains
+no submission, missions, claims, attachment or record banks. C++ permits only
+ratings and response messages. pay is forbidden even for zero; completion,
+failure and link effects have no valid mission indices. Final validation also
+rejects money, logs, hidden links or removed missions. Responses retain selected
+provider text authority and normal inbox/identity limits.
+
+The default sends mail.gateway_seizure.subject/body from raw Uplink Corporation,
+then changes Neuromancer score, then Uplink score. It shares rating thresholds,
+notices and credit high-water behavior with mission rewards. Both raw additions
+wrap at signed 32 bits. A negative Uplink delta is ignored below rank 3;
+otherwise the wrapped negative result is clamped to at least 2. Rank changes
+emit their native notices, including the skilled-agent notice before an upward
+rank notice when eligible. Credit rises only with an upward Uplink rank.
+
+SessionMail::prepareGatewayEscape returns a private complete candidate to the
+existing due-event executor. It does not initialize missing scores or save.
+The surrounding world command publishes event removal, ratings and ordered
+inbox entries together after view preparation. Errors, limit exhaustion,
+cancellation or stale world authority publish nothing. ScriptError reasons
+survive redaction. A later escape in an already fatal detached pass changes
+current mail/ratings without reevaluating the frozen obituary; a further explicit
+fatal call captures the updated values. [Native evidence](../evidence/gateway-seizure.md#escape-rating-and-mail-order).
+Runtime v202 accounts for the new host; body 39 is unchanged.
 
 ### Canonical employer routing
 
@@ -73,7 +110,7 @@ is a standalone ordering adaptation, not native preorder parity. Per-recipient
 head/mission-scan/removal order retains the recovered behavior. See the
 [delivery evidence](../evidence/ordinary-missions.md#employer-mail-delivery).
 
-Process receives recipient, bounce or abandon and a copied/bounded C++ snapshot:
+Process receives recipient, bounce, abandon or gateway-escape and a copied/bounded C++ snapshot:
 
 - Agent identity, date, current balance/ratings, current message/log counts.
 - Sender, canonical mailbox, raw To/Subject/body, owned Data and captured claims.

@@ -360,7 +360,7 @@ The native makers icon reports unavailable until its separate credits screen exi
 
 Text uses the English obituary.* catalog entries and the existing status rating
 labels. This is a C++ UI contract with no new Lua behavior, host, provider schema or
-runtime version. Current storage remains body 39/runtime v201. Live ordinary
+runtime version. Current storage remains body 39/runtime v202. Live ordinary
 game-over first saves its complete candidate and uses the separate timed
 Disavowed interstitial; its Return opens Login. A later load opens this report.
 [Native mapping and limits](../evidence/obituary-ui.md).

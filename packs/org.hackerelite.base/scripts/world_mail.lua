@@ -26,8 +26,7 @@ local function change_uplink(delta)
   local score, old = host.rating("uplink_score"), host.rating("uplink")
   local current, credit = old, host.rating("credit")
   if delta == 0 or (delta < 0 and old < 3) then return score, current, credit end
-  score = score + delta
-  assert(score >= -2147483648 and score <= 2147483647)
+  score = ((score + delta + 0x80000000) & 0xffffffff) - 0x80000000
   if delta < 0 then score = math.max(2, score) end
   current = rank(score, uplink)
   if score < 2 then score, current = 2, 2 end
@@ -41,6 +40,14 @@ local function change_uplink(delta)
     rating_message("uplink", current, "uplink.down")
   end
   return score, current, credit
+end
+local function change_neuromancer(delta)
+  local neuro_score, old_neuro = host.rating("neuromancer_score"), host.rating("neuromancer")
+  neuro_score = ((neuro_score + delta + 0x80000000) & 0xffffffff) - 0x80000000
+  local neuro = rank(neuro_score, neuromancer)
+  if neuro > old_neuro then rating_message("neuromancer", neuro, "neuromancer.up") end
+  if neuro < old_neuro then rating_message("neuromancer", neuro, "neuromancer.down") end
+  return neuro_score, neuro
 end
 local function award(index)
   local payment, status = host.mission(index, "payment"), host.mission(index, "payment_status")
@@ -61,16 +68,8 @@ local function award(index)
 
   local difficulty = host.mission(index, "difficulty")
   local score, current, credit = change_uplink(difficulty)
-  local neuro_score, old_neuro = host.rating("neuromancer_score"), host.rating("neuromancer")
-  if host.mission(index, "type") == 2 then
-    -- The native score field wraps at 32 bits instead of clamping.
-    neuro_score = ((neuro_score + 5 + 0x80000000) & 0xffffffff) - 0x80000000
-  elseif host.mission(index, "type") == 4 then
-    neuro_score = ((neuro_score - 5 + 0x80000000) & 0xffffffff) - 0x80000000
-  end
-  local neuro = rank(neuro_score, neuromancer)
-  if neuro > old_neuro then rating_message("neuromancer", neuro, "neuromancer.up") end
-  if neuro < old_neuro then rating_message("neuromancer", neuro, "neuromancer.down") end
+  local kind = host.mission(index, "type")
+  local neuro_score, neuro = change_neuromancer(kind == 2 and 5 or kind == 4 and -5 or 0)
   host.ratings(score, neuro_score, current, neuro, credit)
   host.hide_links(index)
   host.complete(index)
@@ -110,6 +109,13 @@ return {
     return ""
   end,
   process = function(event)
+    if event == "gateway-escape" then
+      reply("Uplink Corporation", "gateway_seizure.subject", "gateway_seizure.body")
+      local neuro_score, neuro = change_neuromancer(host.rating_delta("neuromancer"))
+      local score, current, credit = change_uplink(host.rating_delta("uplink"))
+      host.ratings(score, neuro_score, current, neuro, credit)
+      return "processed"
+    end
     if event == "abandon" then return abandon() end
     if event == "bounce" then
       if host.sender() ~= "PLAYER" then return "unsupported" end

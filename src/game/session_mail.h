@@ -41,6 +41,7 @@ class SessionMail {
   public:
     explicit SessionMail(const ContentSet &content, ScriptCancellation cancellation = {});
     MailDispatch prepare(const SessionState &state);
+    SessionState prepareGatewayEscape(const SessionState &state, MailRatingDelta delta);
     MailSendResult prepareAbandonment(const SessionState &state, std::uint32_t id);
     MailSendResult prepareSend(const SessionState &state, SessionDraft draft, std::string_view locale);
     MailSendResult prepareDocument(const SessionState &state, const SessionHost &source, std::string_view subjectKey,

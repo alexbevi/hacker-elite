@@ -163,7 +163,7 @@ query does not grant purchases, transfers or UI access.
 [Canonical terminal capture](security.md#canonical-obituary-capture) now uses this
 query. Supported pending fatal seizures now use the
 [checked handoff](security.md#pending-seizure-execution-and-ordinary-endings).
-The save schema remains body 39 and the host surface uses runtime v201. [Native mapping](../evidence/player-financial-policy.md).
+The save schema remains body 39 and the host surface uses runtime v202. [Native mapping](../evidence/player-financial-policy.md).
 
 ### Selected financial world preparation
 

@@ -13,8 +13,8 @@ Body 34 stores only the optional current gateway identity. Selected gateway-seiz
 policy prepares private schedule/warning/outcome candidates. Body 36 now preserves
 pending captures, proximity and terminal snapshots. Supported pending fatal
 seizures now use the [ordinary terminal handoff](obituary-ui.md#live-ordinary-handoff).
-Caught-event admission, escape consequences and gateway replacement/destruction
-remain separate. Saved obituary presentation keeps its independent read-only route.
+Caught-event admission and gateway replacement/destruction remain separate.
+Pending escapes now use the selected mail policy described below. Saved obituary presentation keeps its independent read-only route.
 
 ## Native gateway identity
 
@@ -51,8 +51,57 @@ captured/current IDs construct the disavowal reason from the current world date
 and captured reason, then call Game::GameOver with that string. Different IDs send
 the Player a Gateway seizure message about the old gateway, then change Neuromancer score by +150 and Uplink score by
 -30. The escaped branch performs no game-over call. The warning method contains
-no matching-ID guard. A later executor must preserve that ordering and must not
+no matching-ID guard. The executor preserves that ordering and must not
 invent gateway, account or inventory confiscation in the empty consequence hook.
+
+## Escape rating and mail order
+
+Read-only follow-up at the same binary and revision inspected
+SeizeGatewayEvent::Run (`0x0816e210`), Rating::ChangeNeuromancerScore
+(`0x08166b60`) and Rating::ChangeUplinkScore (`0x08166e00`). Disassembly confirms
+32-bit ADD/store instructions and signed comparisons for score updates.
+
+The different-ID Player branch sends from Uplink Corporation with subject
+Gateway seizure and body:
+
+```text
+Your old gateway was recently seized by federal agents, shortly after you blew it up.
+It seems that no evidence remains of the crime that you didn't commit.
+
+A very lucky escape, if you ask us.
+```
+
+The body ends with a newline. Message::Send precedes ChangeNeuromancerScore(+150),
+which precedes ChangeUplinkScore(-30). No gateway reset, account confiscation,
+status change or GameOver occurs in this branch.
+
+Neuromancer stores the wrapping raw sum and recomputes rank using the eleven
+existing thresholds, including explicit low/high bounds. A changed rank sends
+Neuromancer rating change from internal@Uplink.net. The upward body substitutes
+the registered Player handle; the downward body uses only the new rating.
+Uplink ignores a negative delta when the old rank is below 3 and ignores zero.
+Otherwise it stores the wrapping sum, clamps negative-delta results below 2,
+then recomputes rank. An eligible rise to exactly rank 6 emits Information for
+Skilled Agents before Congratulations. Falling ranks emit Uplink WARNING;
+credit is raised only after an upward rank notice and never reduced.
+
+The standalone mapping keeps deltas in world.gateway-seizure and all shared
+rating/mail policy in world.mail. C++ MailRule exposes the copied deltas only
+for world-mail-v9 gateway-escape; SessionMail stages the selected result in the
+same candidate as due-event removal. The two new English entries are
+mail.gateway_seizure.subject/body, using the existing sender template and
+rating messages. Provider exports and body 39 remain unchanged; runtime v202
+records the new host. Older v8 replacement providers remain usable for their
+existing events and explicitly do not support escape. Custom rules may change
+valid deltas, ratings or notices; those are extension choices, not native claims.
+
+[world-mail-contract](../../tests/world_mail.py) compares independent score/rank
+and ordered-message cases, low-rank immunity, wrapping, selected deltas,
+replacement/refusal, forbidden effects/phases, failures, limits and cancellation.
+[seizure-ending-contract](../../tests/seizure_ending.py) checks live atomic
+publication, stale authority, saved notices/ratings, old-provider rejection and
+same-pass fatal/escape/repeated-fatal capture. Synthetic local checks do not
+prove a retail gameplay or pixel comparison.
 
 ## Warning wrapper and scheduler
 
