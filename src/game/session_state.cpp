@@ -253,7 +253,8 @@ void SessionState::validate(const ContentSet &content) const {
                     company.mailbox != "PLAYER" && company.mailbox != profile.registration.name &&
                     company.type >= 0 && company.size >= 0 && text(company.publicHost, 23) &&
                     (company.publicHost.empty() || findHost(company.publicHost)) &&
-                    (!company.administrator || text(*company.administrator, 127)));
+                    (!company.administrator || text(*company.administrator, 127)) &&
+                    (!company.managingDirector || text(*company.managingDirector, 127)));
         }
         for (const auto &computer : companyWorld->computers) {
             const auto *host = findHost(computer.address);

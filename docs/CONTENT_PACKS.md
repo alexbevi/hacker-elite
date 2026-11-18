@@ -506,7 +506,7 @@ defines selected criminal/bank setup and three-kind review through high-security
 [Selected person and agent creation](content/records.md#selected-person-and-agent-creation)
 
 <a id="selected-company-administrators"></a>
-[Selected company administrators](content/records.md#selected-company-administrators)
+[Selected company administrators and director capture](content/records.md#selected-company-administrators)
 
 <a id="selected-status-and-administrator-replacement"></a>
 [Selected status and administrator replacement](content/records.md#selected-status-and-administrator-replacement)

@@ -24,12 +24,13 @@ template<class F> void rejects(F operation) {
 }
 Image mask() { return {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; }
 Json observation(const SessionState &state) {
-    Json names = Json::array();
+    Json names = Json::array(), directors = Json::array();
     for (const auto &company : state.companyWorld->companies) {
         require(company.administrator.has_value(), "Preparation left an administrator unknown");
         names.push_back({company.name, *company.administrator});
+        directors.push_back({company.name, company.managingDirector ? Json(*company.managingDirector) : Json(nullptr)});
     }
-    return {{"after", state.randomSeed}, {"administrators", names}};
+    return {{"after", state.randomSeed}, {"administrators", names}, {"directors", directors}};
 }
 void checkpoint(const fs::path &root, OnboardingProfile profile) {
     fs::create_directory(root); profile.stage = OnboardingProfile::Stage::GatewaySelected;
@@ -46,7 +47,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         [](std::string_view) -> std::vector<std::uint8_t> { throw std::runtime_error("Unexpected administrator resource access"); }};
     const auto changed = selected("module-error");
     if (restart) {
-        for (const auto name : {"default", "custom", "fallback", "nested-custom"}) {
+        for (const auto name : {"default", "custom", "fallback", "nested-custom", "legacy"}) {
             SessionStorage storage(root / "saved" / name); const auto saved = storage.load(profile, changed);
             require(saved.has_value(), "Fresh process lost administrator state");
             require(encodeSessionRecord(prepareCompanyAdministrators(changed, saved->state, unavailable), changed) == saved->record,
@@ -56,17 +57,21 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     }
     auto state = createSession(content, profile, mask(), SessionRandom(12345));
     Test::addAdministratorWorld(state);
+    state.companyWorld->companies[7].managingDirector = "Captured director";
     state.validate(content);
     const auto retains = [&](const SessionState &before, SessionState after, const ContentSet &rules) {
         require(after.companyWorld->companies.size() == before.companyWorld->companies.size(), "Selection created an unexpected company");
-        for (std::size_t i = 0; i < before.companyWorld->companies.size(); ++i)
+        for (std::size_t i = 0; i < before.companyWorld->companies.size(); ++i) {
             after.companyWorld->companies[i].administrator = before.companyWorld->companies[i].administrator;
+            after.companyWorld->companies[i].managingDirector = before.companyWorld->companies[i].managingDirector;
+        }
         after.randomSeed = before.randomSeed;
         require(encodeSessionRecord(after, rules) == encodeSessionRecord(before, rules), "Administrator selection altered unrelated facts");
     };
     Json vectors; std::ifstream(root / "vectors.json") >> vectors; Json actual = Json::array();
     for (const auto &v : vectors) {
         auto input = state; input.randomSeed = v.at("seed").get<std::uint32_t>();
+        if (v.at("director").get<bool>()) input.companyWorld->companies[0].managingDirector = "Retained director";
         input.population->people[3].targetable = v.at("ada").get<bool>();
         input.npcWorld->people[1].status = v.at("other_status").get<std::int32_t>();
         input.companyWorld->companies[0].mailboxTargetable = v.at("mailbox").get<bool>();
@@ -83,9 +88,17 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     require(custom.companyWorld->companies[0].administrator == "Lua unresolved 0" &&
             custom.companyWorld->companies[2].administrator == "Lua unresolved 2" && custom.randomSeed == state.randomSeed,
             "Custom administrator decisions were replaced");
+    require(custom.companyWorld->companies[0].managingDirector == "Lua director 0" &&
+            custom.companyWorld->companies[7].managingDirector == "Captured director",
+            "Custom director capture or known-value preservation changed");
+    auto legacy = standard;
+    for (auto &company : legacy.companyWorld->companies) company.managingDirector.reset();
+    require(encodeSessionRecord(prepareCompanyAdministrators(changed, legacy, unavailable), changed) == encodeSessionRecord(legacy, changed),
+            "Known historical administrators reran director selection");
     retains(state, custom, customRules);
     for (const auto name : {"module-error", "module-host", "missing", "double", "known", "outside", "negative",
-             "large", "nul", "utf8", "status-index", "status-unknown", "late-error", "budget", "feature", "signature", "schema"}) {
+             "large", "nul", "utf8", "missing-director", "director-double", "director-known", "director-outside",
+             "director-large", "director-nul", "director-utf8", "status-index", "status-unknown", "late-error", "budget", "feature", "signature", "schema"}) {
         rejects([&] { const auto rules = selected(name); prepareCompanyAdministrators(rules, state, unavailable); });
         require(encodeSessionRecord(state, content) == baseline, "Rejected administrator rule changed input");
     }
@@ -161,11 +174,16 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     retains(maximum, bounded, content);
     auto matching = bounded;
     const auto &owner = matching.population->people.front();
-    for (auto &company : matching.companyWorld->companies) company.administrator = owner.name;
+    for (auto &company : matching.companyWorld->companies) {
+        company.administrator = owner.name;
+        company.managingDirector = owner.name;
+    }
     const auto replaced = preparePersonStatus(content, matching, unavailable, PersonActor{owner.id}, 1);
     require(replaced.npcWorld->people.front().status == 1 &&
             std::ranges::all_of(replaced.companyWorld->companies, [&](const auto &company) { return company.administrator != owner.name; }),
             "Complete-bound status replacement omitted companies or selected the invalid actor");
+    require(std::ranges::all_of(replaced.companyWorld->companies, [&](const auto &company) { return company.managingDirector == owner.name; }),
+            "Administrator status replacement also replaced managing directors");
     auto restoredStatus = replaced; restoredStatus.npcWorld->people.front().status = matching.npcWorld->people.front().status;
     retains(matching, restoredStatus, content);
     auto invalid = matching; invalid.npcWorld->people.front().status = 1;
@@ -173,7 +191,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             "Complete-bound repair differs from native status replacement");
     fs::create_directory(root / "saved");
     for (const auto &[name, value] : std::vector<std::pair<std::string, SessionState>>{
-            {"default", standard}, {"custom", custom}, {"fallback", fallback}, {"nested-custom", nested}}) {
+            {"default", standard}, {"custom", custom}, {"fallback", fallback}, {"nested-custom", nested}, {"legacy", legacy}}) {
         checkpoint(root / "saved" / name, profile); SessionStorage storage(root / "saved" / name);
         auto saved = value; saved.generation = 0;
         storage.save(saved, name == "custom" ? customRules : name == "nested-custom" ? nestedRules : content);

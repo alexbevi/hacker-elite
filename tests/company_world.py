@@ -21,7 +21,7 @@ if __name__ == "__main__":
         closed = gameplay_pack(root / 'closed-admin')
         closed['id'] = 'org.example.company-only-administrators'
         closed['dependencies'] = {'org.hackerelite.base': model['version']}
-        closed['requires'].append('company-administrators-v1')
+        closed['requires'].append('company-administrators-v2')
         declaration = copy.deepcopy(model['behaviors']['world.company-administrators'])
         declaration['script'] = 'scripts/flow.lua'
         closed['behaviors'] = {'administrators': declaration}
@@ -29,7 +29,10 @@ if __name__ == "__main__":
         write_json(root / 'closed-admin/manifest.json', closed)
         (root / 'closed-admin/scripts/flow.lua').write_text('''return {initialize=function()
 for i=0,host.company_count()-1 do
- if not host.administrator_known(i) then host.capture_administrator(i,'Company-only fixture') end
+ if not host.administrator_known(i) then
+  if not host.managing_director_known(i) then host.capture_managing_director(i,'Company-only director') end
+  host.capture_administrator(i,'Company-only fixture')
+ end
 end
 return nil end}''')
         shutil.copyfile(Path(__file__).resolve().parent / "fixtures/company-world-vectors.json", root / "vectors.json")

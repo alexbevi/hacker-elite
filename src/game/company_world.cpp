@@ -343,6 +343,13 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
                                 !found->administrator, "Created company administrator is unavailable or already captured");
                     found->administrator = string(a[1]); return {};
                 }});
+            declarations.push_back({"company_managing_director", {ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue> a) -> ScriptValue {
+                    writing(); const auto found = std::ranges::find(world.companies, string(a[0]), &SessionCompany::name);
+                    require(found != world.companies.end() && std::size_t(found - world.companies.begin()) >= state.companyWorld->companies.size() &&
+                                !found->managingDirector, "Created company managing director is unavailable or already captured");
+                    found->managingDirector = string(a[1]); return {};
+                }});
             declarations.push_back({"person_status", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
                 [&, person](std::span<const ScriptValue> a) -> ScriptValue {
                     const auto id = person(a[0]).id;

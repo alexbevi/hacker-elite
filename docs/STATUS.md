@@ -98,8 +98,12 @@ administration also requires native voice/cypher parent review. Body 33 now
 preserves company administrator names independently of login accounts, including
 unknown, known-empty and unresolved names. Codec/storage run no assignment or
 replacement rule. Selected opening now fills missing administrators through native
-selection/boss-draw order and an atomic ordinary-person factory fallback. Known
-empty or unresolved names survive changed-provider initialization. Selected raw
+selection/boss-draw order and an atomic ordinary-person factory fallback. Body 44
+also retains the first director selection independently, with no additional draw.
+Known directors survive missing-administrator preparation and administrator
+replacement. All-known administrators leave historical directors unknown; decoding
+never invents that identity. Default dynamic companies capture constructor
+Unlisted for both names. Known empty or unresolved names survive changed-provider initialization. Selected raw
 status application now stages administrator replacement atomically; restored
 opening repairs resolved nonzero administrators through the separate current rule.
 Unresolved names remain unchanged by default. The selected voice-identification

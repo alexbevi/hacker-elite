@@ -143,22 +143,40 @@ tooltip Add this phone number to your contact list. Creation requires a resolved
 administrator Person and a phone string absent from the player's saved links.
 It does not reject the single-space phone sentinel until the click handler.
 
+The full Create branch resolves both people before formatting contacts. If either
+lookup fails, both email and telephone captions become Unlisted; the raw name
+captions remain separate. Each Add button is nevertheless tested independently
+against that role's resolved Person and HasLink result. An unavailable director
+therefore does not by itself remove a resolved administrator's Add control.
+This is relevant to old standalone worlds with an unknown director. When both
+resolve, getNameEmail 0x0808ed00 replaces each space, period and apostrophe with
+an underscore, preserving case and other bytes. Create formats each role as
+sanitized-person@sanitized-company.net and the phone caption as tel. plus the raw
+phone. It does not use the company's mailbox identity for those displayed emails.
+
+Agent::GiveLink at 0x08100cf0 prepends only a missing link, bounds the identity to
+23 bytes and always reveals the resolved shared location, even for an existing
+link. Its Player Links refresh is conditional on being at the gateway on the
+Links screen. The contact action itself does not connect. A standalone adapter
+must stage link/reveal and affected views together and reject stale source facts
+before checked publication.
+
 AdminAddClick at 0x0808f910 resolves the current computer's company and its current
 administrator Person, then reads the phone string at Person+0xc0. If the person
 exists and that string differs from the literal single-space sentinel, it calls
 Agent::GiveLink with the phone identity. It then removes the clicked control,
 including the no-person/no-link path. It does not connect or run IP Lookup.
 The player can subsequently use the saved link through the implemented phone
-controller. Recover GiveLink publication, the complete contact view and stale
-source handling before implementing that action.
+controller. The contact controller and checked stale-source publication remain
+unimplemented.
 
-The standalone currently retains the administrator, but not the managing-director
-identity. Administrator initialization performs the native boss choice first and
-retains its RNG/person-creation effects, then stores the administrator choice.
-[Current storage boundary](../content/records.md#selected-company-administrators).
-Capture the first identity without another selection draw before implementing
-the full contact page. Define unknown historical director metadata explicitly;
-do not infer it from the company mailbox or rerun administrator selection.
+The standalone now retains the first director identity through selected
+administrator initialization without another selection draw or factory call.
+[Current storage boundary](../content/records.md#selected-company-administrators)
+preserves known raw values and leaves unknown historical directors unknown when
+all administrators are known. Director storage is independent of the company
+mailbox and administrator replacement. The contact controller must handle that
+unknown state explicitly; it must not invent a name or rerun selection.
 This corrects the next dependency in the tracing plan. Company contact discovery,
 Voice Analyser and the bank voice return remain unfinished; IP Lookup is an
 independent unreimplemented tool rather than a prerequisite for this path.

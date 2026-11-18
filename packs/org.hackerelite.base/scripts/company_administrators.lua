@@ -42,9 +42,12 @@ return {initialize=function()
         if not host.administrator_known(i) then
             local name = host.company_name(i)
             if name == "Government" or name == "Uplink" or name == "Player" then
+                if not host.managing_director_known(i) then host.capture_managing_director(i, "Unlisted") end
                 host.capture_administrator(i, "Unlisted")
             else
-                person()
+                if not host.managing_director_known(i) then
+                    host.capture_managing_director(i, host.person_name(person()))
+                end
                 host.capture_administrator(i, host.person_name(person()))
             end
         end

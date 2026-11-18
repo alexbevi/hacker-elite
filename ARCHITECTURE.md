@@ -83,17 +83,21 @@ before publishing the password grant/log; PublicServicePage and LogScreenPage ow
 administration/Logs return navigation. Bank parent integration remains separate. [The contract](docs/content/records.md#password-only-challenge-storage)
 keeps persistence separate from missing preparation and live authorization.
 
-Companies separately own an optional raw administrator name. Storage retains known
-and unknown facts without resolving people, choosing defaults or running native
+Companies separately own optional raw administrator and managing-director names.
+Storage retains known and unknown facts without resolving people, choosing defaults or running native
 replacement policy. Selected missing assignment now stages administrator names
 and any ordinary-person factory fallback with the same world/RNG candidate. Lua
 owns selection and draw order; C++ resolves the complete actor cohort and restricts
-writes to missing names. Opening prepares this phase after initial offers and
-before Contact/schedule facts. Known names skip initialization. A separate selected
+writes to missing names. The v2 initializer retains the first native selection as
+the director before selecting an administrator, without another RNG draw. Dynamic
+company creation captures the default constructor director Unlisted. Known
+administrators skip this phase even when historical directors are unknown.
+Opening prepares this phase after initial offers and before Contact/schedule facts. Known names skip initialization. A separate selected
 policy now handles reverse-order administrator replacement after an explicit raw
 status request and repairs resolved nonzero administrators during restored opening.
 C++ stages the requested canonical status; Lua owns its administrator consequences.
-Status, names, factory effects and RNG remain one candidate. Bank voice/parent
+Status, administrator names, factory effects and RNG remain one candidate.
+Status replacement and restored repair preserve director names. Bank voice/parent
 review and live legal-event callers remain separate.
 [Contract](docs/content/records.md#selected-company-administrators).
 

@@ -13,6 +13,7 @@ from person_factory import reference as birth
 
 COMPANIES = ['Fixture Company', 'KCompany', 'ACompany', 'ZCompany', 'Government', 'Uplink', 'Player', 'ExistingCorp']
 KNOWN = {'KCompany': '', 'ExistingCorp': 'Unresolved captured name'}
+DIRECTORS = {'ExistingCorp': 'Captured director'}
 EXCLUDED = {'Government', 'Uplink', 'Player'}
 
 
@@ -32,7 +33,7 @@ def preorder(names):
     return visit(root)
 
 
-def reference(seed, mailbox, ada, other_status):
+def reference(seed, mailbox, ada, other_status, director=False):
     state = seed
     actors = ['internal@Fixture Company.net', 'Saved owner é', 'PLAYER', 'Other owner', 'Zed', 'Ada']
     statuses = {'Saved owner é': 0, 'Other owner': other_status, 'Zed': 0, 'Ada': 0, 'internal@Fixture Company.net': 0}
@@ -46,20 +47,28 @@ def reference(seed, mailbox, ada, other_status):
         state ^= state >> 11
         return ((state * 0xDEADBF03) & 0xffffffff) % count
     result = dict(KNOWN)
+    directors = dict(DIRECTORS)
+    if director: directors[COMPANIES[0]] = "Retained director"
     for company in preorder(COMPANIES):
         if company in KNOWN: continue
-        if company in EXCLUDED: result[company] = 'Unlisted'
+        if company in EXCLUDED:
+            result[company] = 'Unlisted'
+            directors.setdefault(company, 'Unlisted')
         else:
-            draw(len(eligible))
+            if company not in directors: directors[company] = eligible[draw(len(eligible))]
             result[company] = eligible[draw(len(eligible))]
-    return dict(after=state, administrators=[[name, result[name]] for name in COMPANIES])
+    return dict(after=state, administrators=[[name, result[name]] for name in COMPANIES],
+                directors=[[name, directors.get(name)] for name in COMPANIES])
 
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     custom = '''return {initialize=function()
 for i=0,host.company_count()-1 do
- if not host.administrator_known(i) then host.capture_administrator(i,'Lua unresolved '..tostring(i)) end
+ if not host.administrator_known(i) then
+  if not host.managing_director_known(i) then host.capture_managing_director(i,'Lua director '..tostring(i)) end
+  host.capture_administrator(i,'Lua unresolved '..tostring(i))
+ end
 end
 return nil end}'''
     variants = {
@@ -79,11 +88,21 @@ return nil end}'''
         'late-error': custom.replace('return nil', 'host.random(1,1);error("administrator-private-marker")'),
         'budget': custom.replace('return nil', 'while true do end'),
     }
+    variants['missing-director'] = custom.replace("if not host.managing_director_known(i) then host.capture_managing_director(i,'Lua director '..tostring(i)) end", '')
+    for name, call in {
+        'director-double': "host.capture_managing_director(0,'first');host.capture_managing_director(0,'second')",
+        'director-known': "host.capture_managing_director(7,'changed')",
+        'director-outside': "host.capture_managing_director(999,'bad')",
+        'director-large': "host.capture_managing_director(0,string.rep('x',128))",
+        'director-nul': "host.capture_managing_director(0,string.char(0))",
+        'director-utf8': "host.capture_managing_director(0,string.char(255))",
+    }.items():
+        variants[name] = custom.replace('for i=0,', call+';for i=0,')
     for name in ['feature', 'signature', 'schema']: variants[name] = custom
     for name, source in variants.items():
         folder = root / name; manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        if name != 'feature': manifest['requires'].append('company-administrators-v1')
+        if name != 'feature': manifest['requires'].append('company-administrators-v2')
         declaration = copy.deepcopy(model['behaviors']['world.company-administrators']); declaration['script'] = 'scripts/flow.lua'
         if name == 'signature': declaration['exports']['initialize']['arguments'] = ['integer']
         if name == 'schema': declaration['state_schema'] = 1
@@ -112,8 +131,8 @@ if __name__ == '__main__':
     binary, data, base = [Path(arg).resolve() for arg in sys.argv[1:4]]
     with tempfile.TemporaryDirectory(prefix='hacker élite administrators ') as directory:
         root = Path(directory); fixtures(root, base)
-        vectors = [dict(seed=seed, mailbox=mailbox, ada=ada, other_status=status)
-                   for seed in [1, 12345, 0xffffffff] for mailbox in [False, True] for ada in [False, True] for status in [0, -4]]
+        vectors = [dict(seed=seed, mailbox=mailbox, ada=ada, other_status=status, director=director)
+                   for seed in [1, 12345, 0xffffffff] for mailbox in [False, True] for ada in [False, True] for status in [0, -4] for director in [False, True]]
         write_json(root / 'vectors.json', vectors)
         for suffix in [[], ['restart']]:
             before = {str(p): (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / 'saved').rglob('*') if p.is_file()}
@@ -132,5 +151,7 @@ if __name__ == '__main__':
                 fallback = json.loads((root / 'fallback.json').read_text())
                 expected = [[name, KNOWN.get(name, 'Unlisted' if name in EXCLUDED else born['name'])] for name in COMPANIES]
                 expected.append([born['name'], 'Unlisted'])
-                assert fallback == {'name': born['name'], 'observation': {'after': state, 'administrators': expected}}, fallback
-                print('48 independent administrator/preorder/RNG vectors and direct factory fallback matched', flush=True)
+                directors = [[name, DIRECTORS.get(name, None if name in KNOWN else 'Unlisted' if name in EXCLUDED else born['name'])] for name in COMPANIES]
+                directors.append([born['name'], 'Unlisted'])
+                assert fallback == {'name': born['name'], 'observation': {'after': state, 'administrators': expected, 'directors': directors}}, fallback
+                print('96 independent leadership/preorder/RNG vectors and direct factory fallback matched', flush=True)

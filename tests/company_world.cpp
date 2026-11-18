@@ -214,7 +214,10 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     oldStorage.save(older, content);
     const auto oldRecord = oldStorage.load(profile, content)->record;
     auto prepared = prepareComputerLogs(content, generated);
-    for (auto &company : prepared.companyWorld->companies) company.administrator = "Company-only fixture";
+    for (auto &company : prepared.companyWorld->companies) {
+        company.administrator = "Company-only fixture";
+        company.managingDirector = "Company-only director";
+    }
     auto oldOpening = prepareSession(oldStorage, content, profile, {}, {}, &source);
     require(oldOpening.state()->companyWorld == prepared.companyWorld &&
                 oldOpening.state()->missions == legacy.missions && oldOpening.state()->links == legacy.links &&

@@ -97,8 +97,11 @@ host.person_status(id,-7)
 host.capture_naming_pools('Lua','','')
 host.random(7,7)
 return id end}'''
+    director = custom.replace('host.world()', "host.world();host.company('Lua firm','','',0,0,0,0,false);host.company_managing_director('Lua firm','Lua director')")
     variants = {
         'custom': custom,
+        'director': director,
+        'double-director': director.replace("host.company_managing_director('Lua firm','Lua director')", "host.company_managing_director('Lua firm','Lua director');host.company_managing_director('Lua firm','second')"),
         'module-error': 'error("factory-private-marker")',
         'module-host': 'host.world();' + custom,
         'missing-world': custom.replace('host.world()', ''),
@@ -111,6 +114,7 @@ return id end}'''
         'double-status': custom.replace('host.person_status(id,-7)', 'host.person_status(id,-7);host.person_status(id,0)'),
         'missing-pools': custom.replace("host.capture_naming_pools('Lua','','')", ''),
         'double-pools': custom.replace("host.capture_naming_pools('Lua','','')", "host.capture_naming_pools('Lua','','');host.capture_naming_pools('','','')"),
+        'foreign-director': custom.replace('host.world()', "host.world();host.company_managing_director('Fixture Company','other')"),
         'foreign-admin': custom.replace('host.world()', "host.world();host.company_administrator('Fixture Company','other')"),
         'old-account': custom.replace('host.world()', "host.world();host.account('10.20.30.41','new','x',1)"),
         'academic-role': custom.replace('host.world()', "host.world();host.academic('academic')"),

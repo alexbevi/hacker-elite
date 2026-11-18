@@ -46,7 +46,7 @@ Json observation(const SessionState &s, PersonId id) {
                            c.security.speed, c.security.action, c.loginDifficulty});
     }
     const auto &company = s.companyWorld->companies.back();
-    require(company.name == p.name && company.administrator == "Unlisted" && company.mailbox.empty() &&
+    require(company.name == p.name && company.administrator == "Unlisted" && company.managingDirector == "Unlisted" && company.mailbox.empty() &&
             company.publicHost.empty(), "New personal company constructor facts differ");
     Json records = Json::array();
     for (const auto &role : {s.socialSecurity->host, s.criminal->host, s.population->academicHost}) {
@@ -146,6 +146,13 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             custom.npcWorld->people.back().status == -7 && custom.financial == state.financial &&
             custom.personNames == SessionPersonNames{"Lua", "", ""}, "Custom factory outcomes were replaced");
     retained(state, custom, customRules);
+    const auto directorRules = selected("director");
+    const auto director = preparePersonCreation(directorRules, state, source, PersonKind::Ordinary).state;
+    require(director.companyWorld->companies.back().name == "Lua firm" &&
+            director.companyWorld->companies.back().managingDirector == "Lua director" &&
+            !director.companyWorld->companies.back().administrator,
+            "Custom factory director was replaced or inferred an administrator");
+    retained(state, director, directorRules);
     const auto nestedRules = selected("nested-custom");
     const auto nested = preparePersonCreation(nestedRules, state, source, PersonKind::Ordinary).state;
     require(nested.population->people.back().ratings.credit == 99 &&
@@ -154,7 +161,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     retained(state, nested, nestedRules);
     for (const auto name : {"module-error", "module-host", "missing-world", "double-world", "wrong-id", "wrong-kind",
              "double-person", "foreign-person", "missing-status", "double-status", "missing-pools", "double-pools",
-             "foreign-admin", "old-account", "academic-role", "registered", "late-error", "budget", "feature", "signature", "schema"}) {
+             "foreign-admin", "foreign-director", "double-director", "old-account", "academic-role", "registered", "late-error", "budget", "feature", "signature", "schema"}) {
         rejects([&] { const auto rules = selected(name); preparePersonCreation(rules, state, source, PersonKind::Ordinary); });
         require(encodeSessionRecord(state, content) == baseline, "Rejected factory changed input");
     }

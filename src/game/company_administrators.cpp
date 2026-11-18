@@ -42,7 +42,7 @@ SessionState prepareAdministrators(Mode mode, const ContentSet &content, const S
     const auto target = initialize ? companyAdministratorsTarget : companyAdminReplacementTarget;
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
-    if (initialize) require(selected.requirements.contains("company-administrators-v1") && !selected.declaration.stateSchema &&
+    if (initialize) require(selected.requirements.contains("company-administrators-v2") && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("initialize") && exports.at("initialize").arguments.empty() &&
             exports.at("initialize").result == ScriptKind::Nil);
     else require(selected.requirements.contains("company-admin-replacement-v1") && !selected.declaration.stateSchema &&
@@ -90,7 +90,7 @@ SessionState prepareAdministrators(Mode mode, const ContentSet &content, const S
         auto bytes = source.read(key); require(bytes.size() <= 65536);
         return resources.emplace(std::string(key), std::move(bytes)).first->second;
     }};
-    std::set<std::size_t> captured;
+    std::set<std::size_t> captured, directors;
     std::vector<ScriptHostFunction> hosts{
         {"company_count", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
             active(); return std::int64_t(companies.size());
@@ -154,6 +154,19 @@ SessionState prepareAdministrators(Mode mode, const ContentSet &content, const S
                 active(); return std::int64_t(random.draw(integer(a[0]), integer(a[1])));
             }}
     };
+    if (initialize) {
+        hosts.push_back({"managing_director_known", {ScriptKind::Integer}, ScriptKind::Boolean,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                return companies[companyIndex(a[0])].managingDirector.has_value();
+            }});
+        hosts.push_back({"capture_managing_director", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto i = companyIndex(a[0]);
+                require(!companies[i].managingDirector && directors.emplace(i).second);
+                auto &value = company(i); require(!value.managingDirector);
+                value.managingDirector = std::get<std::string>(a[1]); return {};
+            }});
+    }
     if (!initialize) {
         std::erase_if(hosts, [](const auto &host) { return host.name == "capture_administrator"; });
         hosts.push_back({"administrator_name", {ScriptKind::Integer}, ScriptKind::String,
@@ -186,6 +199,8 @@ SessionState prepareAdministrators(Mode mode, const ContentSet &content, const S
         } else (void)instance->invoke(initialize ? "initialize" : "repair", {}, cancellation);
         running = false; stopped();
         for (const auto &company : candidate.companyWorld->companies) require(company.administrator.has_value());
+        if (initialize) for (std::size_t i = 0; i < companies.size(); ++i)
+            if (!companies[i].administrator) require(company(i).managingDirector.has_value());
         candidate.randomSeed = random.state(); candidate.validate(content); stopped(); return candidate;
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Company-administrator preparation failed: " + selected.provider);

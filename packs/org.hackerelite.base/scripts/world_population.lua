@@ -83,7 +83,10 @@ local function creation_context(dynamic)
     local function devices(person_name)
         local home, hx, hy = location()
         host.company(person_name, "", "", 0, 0, 0, 0, false)
-        if dynamic then host.company_administrator(person_name, "Unlisted") end
+        if dynamic then
+            host.company_administrator(person_name, "Unlisted")
+            host.company_managing_director(person_name, "Unlisted")
+        end
         computer(home, person_name .. "'s Personal Computer", person_name, hx, hy, false, false, 16, 0, 1, 0)
         local fx, fy = position()
         local digits = {}

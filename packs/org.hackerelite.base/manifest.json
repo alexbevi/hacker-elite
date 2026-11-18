@@ -59,7 +59,7 @@
     "financial-record-v1",
     "person-factory-v1",
     "obituary-v1",
-    "company-administrators-v1",
+    "company-administrators-v2",
     "player-runtime-v1",
     "company-admin-replacement-v1",
     "voice-identification-v1",
@@ -69,7 +69,7 @@
     "incoming-mail-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.217.0",
+  "version": "0.218.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

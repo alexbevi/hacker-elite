@@ -43,7 +43,7 @@ return {initialize=f}'''
         manifest['behaviors'] = {'financial': declaration}
         manifest['replacements'] = {'org.hackerelite.base:world.financial': 'financial'}
         if name in ['custom', 'module-error']:
-            manifest['requires'].append('company-administrators-v1')
+            manifest['requires'].append('company-administrators-v2')
             administrators = copy.deepcopy(model['behaviors']['world.company-administrators'])
             administrators['script'] = 'scripts/administrators.lua'
             manifest['behaviors']['administrators'] = administrators
@@ -51,7 +51,10 @@ return {initialize=f}'''
             (folder / 'scripts/administrators.lua').write_text(
                 'error("financial-opening-private-marker")' if name == 'module-error' else '''return {initialize=function()
 for i=0,host.company_count()-1 do
- if not host.administrator_known(i) then host.capture_administrator(i,'Lua administrator') end
+ if not host.administrator_known(i) then
+  if not host.managing_director_known(i) then host.capture_managing_director(i,'Lua director') end
+  host.capture_administrator(i,'Lua administrator')
+ end
 end
 return nil end}''')
         write_json(folder / 'manifest.json', manifest)
@@ -59,7 +62,7 @@ return nil end}''')
 
     folder = root / 'admin-error'; manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].append('company-administrators-v1')
+    manifest['requires'].append('company-administrators-v2')
     declaration = copy.deepcopy(model['behaviors']['world.company-administrators']); declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'administrators': declaration}
     manifest['replacements'] = {'org.hackerelite.base:world.company-administrators': 'administrators'}

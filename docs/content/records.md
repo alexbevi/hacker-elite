@@ -120,25 +120,35 @@ Storage adds no script host or rule activation. Selected assignment and status
 consequences are defined below; voice/parent authorization remains separate. See
 [native identity and callers](../evidence/password-administration.md#company-administrator-identity).
 
+SessionCompany also owns optional `managingDirector`, independently of the
+administrator, mailbox and population. Body 44 stores a known value as
+`managing_director` with the same UTF-8, NUL and 127-byte bounds. Empty, shared
+and unresolved names are valid. Omission or null means unknown; bodies 1..43
+leave it unknown and reject this key. Complete-world comparison includes it.
+Decoding and slot inspection never choose a director or consume RNG.
+
 ### Selected company administrators
 
 `org.hackerelite.base:world.company-administrators` requires
-company-administrators-v1 and behaviors-v1, API 1/Lua 5.5 and null state_schema.
-It exports exactly `initialize() -> nil`. Base 0.203.0/runtime v197 uses
-company_administrators.lua; existing initializer and person-factory shapes remain
-unchanged. The English catalog retains 1533 messages and body 37 is unchanged.
+company-administrators-v2 and behaviors-v1, API 1/Lua 5.5 and null state_schema.
+It exports exactly `initialize() -> nil`. Base 0.218.0/runtime v208 uses
+company_administrators.lua and retains director names in body 44. This adds no
+export or English catalog entry.
 
 [prepareCompanyAdministrators](../../src/game/company_administrators.h) returns
 one private world/RNG candidate. Company, population, initialized, social,
 criminal, financial, NPC and actor domains must be known. Incomplete prerequisite
 domains remain unchanged without activation. When every company has a captured
 administrator, the entire provider and its sources are skipped, including under
-a changed or erroring replacement. Known empty and unresolved names stay known.
+a changed or erroring replacement. Unknown historical directors alone do not
+activate this phase. Known empty and unresolved names stay known.
 
 The provider can capture only initially missing names, once per original company.
 Those company indices retain the input declaration order and do not grow during
 factory calls. Every company in the result must have a captured name, including
-companies added by a selected factory. Existing names and all non-administrator
+companies added by a selected factory. Every original company whose administrator
+was initially unknown must also have a captured director in the result. Director
+writes can fill only initially missing values, once per original company. Other
 facts remain read-only apart from selected person creation. New raw names retain
 the storage bound above and may be empty, shared or unresolved.
 
@@ -156,6 +166,8 @@ come from the company. Status comes from the existing NPC/mailbox facts.
 | `company_compare(left, right: integer) -> integer` | Raw-name order, normalized to -1, 0 or 1. |
 | `administrator_known(index: integer) -> boolean` | Whether the input company has captured metadata. |
 | `capture_administrator(index: integer, name: string) -> nil` | Capture one initially missing name. Known, repeated or foreign writes reject. |
+| `managing_director_known(index: integer) -> boolean` | Whether the original company has a captured director. |
+| `capture_managing_director(index: integer, name: string) -> nil` | Capture one initially missing director. Known, repeated or foreign writes reject. |
 | `person_count() -> integer` | Current canonical actor count, bounded to 513. |
 | `person_compare(left, right: integer) -> integer` | Canonical raw-name comparison. |
 | `person_name(index: integer) -> string` | Canonical person, mailbox or PLAYER name. |
@@ -173,12 +185,13 @@ tree shape but do not require known status. The Lua implementation sorts raw
 keys and reconstructs the same insertion tree using creation indices, avoiding
 quadratic host comparisons within the bounded VM budget.
 
-For each missing eligible company, default policy makes the native boss selection
-first, then administrator selection and captures the second name. Boss identity
-is not yet a standalone field; its selection and any resulting person creation
-are retained. Government, Uplink and Player instead capture the native constructor
-value Unlisted without a selection draw. Other captured names are never replaced
-here. Applying this policy only to missing legacy metadata is an explicit
+For each missing eligible company with an unknown director, default policy
+captures the native boss selection first, then selects and captures its
+administrator. Retaining the first result adds no draw or factory call. When a
+director is already known, it is preserved and only the missing administrator is
+selected. Government, Uplink and Player capture missing constructor values Unlisted
+without a selection draw. Other captured names are never replaced here. Applying
+this policy only to missing legacy metadata is an explicit
 standalone migration; it does not replay native initial generation. Initialization
 does not repair captured names. Restored opening uses the separate policy below.
 
@@ -1054,6 +1067,7 @@ hosts are available only during the invocation after world:
 | Host | Contract |
 | --- | --- |
 | `company_administrator(company, name: string) -> nil` | Capture the raw administrator once on a company created in this invocation. Existing companies reject. |
+| `company_managing_director(company, name: string) -> nil` | Optionally capture a raw director once on a company created in this invocation. Existing companies reject. The default captures Unlisted; custom factories may leave the value unknown. |
 | `person_status(person, status: integer) -> nil` | Capture status once for the new person only. Storage retains full signed 32-bit status. |
 | `social_record(person: integer, sort: string) -> nil` | Run selected records.social-security for the new person and insert into the captured social role. |
 | `criminal_record(person: integer, sort: string) -> nil` | Run selected records.criminal with the new person's age and agent rating and insert into the captured criminal role. |

@@ -412,7 +412,13 @@ the eligible array is empty. The returned new person is used directly. Player
 and mailbox nodes remain part of the tree even when they are untargetable.
 GeneratePlayer 0x08155e70 explicitly makes PLAYER untargetable.
 
-Company constructors 0x081030d0/0x081031f0 set administrator Unlisted.
+Company constructors 0x081030d0/0x081031f0 set both director at +0x78 and
+administrator at +0xf8 to Unlisted. Re-read Company::SetBoss 0x08102f00 bounds
+the director to 127 bytes before copying its 128-byte buffer. Company::Save
+0x08102960 and Load 0x08102ad0 store/load both buffers independently. Loading
+neither resolves a person nor chooses a name. Person::SetStatus 0x08164a20 writes
+status and invokes ReplaceAdminCompanies for nonzero status, without replacing
+the director. Story/LAN SetBoss callers remain outside this mapping.
 GenerateCompanyGovernment 0x0815adf0 delegates to GenerateCompany 0x0815a770,
 which does not change administrator metadata. CompanyUplink constructor
 0x08103ca0 calls the second Company constructor and sets only its company name;
@@ -429,15 +435,22 @@ captured names skip assignment, including empty/unresolved values and saved name
 under an erroring replacement. Person creation merges its complete records, actor,
 NPC and RNG state and supplies its exact returned index without another draw.
 
-Standalone adaptation is explicit: company boss identity is not stored, though
-its selection draw and any factory side effects are retained. Missing metadata
-uses captured standalone company/actor creation order, whose supported cohort
-and initial generation order remain documented adaptations. The initializer
-preserves captured values. Separate selected status replacement and restored
-repair are defined below. Custom providers may author empty/shared/unresolved
+The selected v2 initializer now retains the first chosen identity as the optional
+company managing director. Both missing names use the same two selections and
+factory effects as before. A known director skips its selection while a missing
+administrator is prepared; this partial-preparation path is a standalone adaptation.
+All-known administrators skip the initializer even when historical directors are
+unknown. Body 44 stores directors independently; earlier bodies retain unknown
+without Lua or RNG. The default dynamic person factory also captures constructor
+Unlisted for its new company, without selecting a director.
+
+Missing metadata uses captured standalone company/actor creation order, whose
+supported cohort and initial generation order remain documented adaptations.
+The initializer preserves captured values. Separate selected status replacement
+and restored repair are defined below. Custom providers may author empty/shared/unresolved
 names or use a different selection policy. Failed child rules never fall back to base behavior.
 
-The owner compares 48 default selection/preorder/RNG vectors against independent
+The owner compares 96 default selection/preorder/RNG vectors against independent
 pointer insertion trees, checks the first native factory fallback and subsequent
 draws, and separately replaces both assignment and creation. Full 256-company,
 256-person, 256-mailbox and Player bounds use the same selected API and VM budget.

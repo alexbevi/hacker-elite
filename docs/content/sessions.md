@@ -489,8 +489,11 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..42 and normal saves emit body 43. Bodies 9/10 require
+conversion accepts bodies 1..43 and normal saves emit body 44. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 44 adds optional raw company managing-director names. Earlier bodies retain
+unknown directors without selection or RNG. [Company identity storage](records.md#company-administrator-storage)
+defines bounds and preparation separately from decoding.
 Body 41 gives population/mailbox people canonical nullable rating fields and moves
 retained old agent ranks/financial credits without deriving missing history.
 [Canonical ratings](npc.md#canonical-non-player-ratings) owns the strict field shapes.
