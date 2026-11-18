@@ -68,6 +68,9 @@ complete fallback births, news and RNG together without moving borrowed world
 owners. Selected Lua now prepares independent ordinary/fast Player/NPC requests,
 including copied warnings and native request/insertion order. These private
 candidates leave status/RNG unchanged; complete caught admission remains unfinished.
+Selected security reset now also prepares scoped direct code changes for caught
+warning/fine callers, without a sweep, log scan, route reset or committed trace
+record. Complete warning/fine/caught composition remains unfinished.
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
 

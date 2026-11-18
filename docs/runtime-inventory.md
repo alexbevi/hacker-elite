@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.230.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v215`, 68 Lua providers, 62 scripts and 138 exports.
+The base manifest is 0.231.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v216`, 68 Lua providers, 62 scripts and 139 exports.
 The English catalogue has 1675 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 46
@@ -76,7 +76,7 @@ none owns a screen, input focus, animation or UI audio.
 | tasks.decrypter | required, advance | Decryption work and level/outcome policy. C++ owns the task/window and checked encryption-field publication. |
 | tasks.decypher | target, advance | Required work/variance and trace candidates, work/completion and monotonic locked-count candidates. C++ validates copied RNG, signed/count bounds and phases. C++ coordinates the purchased task, current page, staged cells, trace and window publication. |
 | tasks.proxy-disable | required, advance | Two-stage work, trace requests and captured-system disable candidates. C++ publishes flags with derived security/authentication consistency; ProxyDisableTask/Window implement canonical connected targets and the known local gateway without a remote connection; unknown read-only adapters reject mutation. |
-| world.security-reset | sweep, check, disconnect, next_deadline | Account/password selection, per-computer breach scanning, paired suspicion, investigation requests, exposed-route order and breach cadence. Checked C++ publication handles saved recurring sweeps and disconnect/redial/caught/logoff. |
+| world.security-reset | sweep, check, disconnect, change_codes, next_deadline | Account/password selection, per-computer breach scanning, paired suspicion, investigation requests, exposed-route order and breach cadence. Scoped direct code-change candidates reuse the same Lua account/password policy without log or route authority. Checked C++ publication handles saved recurring sweeps and disconnect/redial/caught/logoff. |
 | tasks.file-deleter | required, advance | Deletion work cost and progress/delete candidates. C++ owns the task/window and checked removal. |
 | tasks.log-deleter | target, advance | Physical-slot admission, work, versioned evidence edits/compaction and semantic work samples. C++ owns scoped targeting, checked publication and the shared tool window. |
 | world.log-trace | step, attempt, attribute | Physical log matching, skill gates, original recovery, target suspicion clearing and full-cohort person attribution. C++ captures all canonical actors in saved order and collects private chain/attempt candidates without repeat queries or live publication. |

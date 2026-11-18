@@ -22,7 +22,7 @@ def computer(index=0, **values):
     return result
 
 
-def reference(computers, seed, route=None, cursor=0, words=WORDS):
+def reference(computers, seed, route=None, cursor=0, words=WORDS, target=None):
     state = seed
     passwords, enabled, lost = [], [], []
     pool = words.split()
@@ -66,7 +66,9 @@ def reference(computers, seed, route=None, cursor=0, words=WORDS):
                 enabled.append([index, s])
         return bool(names)
 
-    if route is not None:
+    if target is not None:
+        reset(target)
+    elif route is not None:
         for counter in range(cursor-(len(route)-1)//2, -1, -1):
             c, account = route[len(route)-counter-1]
             if account != -1:
@@ -105,9 +107,9 @@ def reference(computers, seed, route=None, cursor=0, words=WORDS):
 def vectors():
     result = []
 
-    def add(computers, seed, route=None, cursor=0, words=WORDS):
+    def add(computers, seed, route=None, cursor=0, words=WORDS, target=None):
         result.append({'computers': computers, 'seed': seed, 'route': route, 'cursor': cursor,
-                       'words': words.decode('ascii'), 'expected': reference(computers, seed, route, cursor, words)})
+                       'words': words.decode('ascii'), 'target': target, 'expected': reference(computers, seed, route, cursor, words, target)})
 
     for seed in [*range(1, 257), 0x80000000, 0xffffffff]:
         add([computer()], seed)
@@ -123,6 +125,16 @@ def vectors():
             for valid in [False, True]:
                 route = [[None, -1]] + [[i, i % 3 if valid else -1] for i in range(size-1)]
                 add(cs, 12345, route, cursor)
+    for kind in [0, 2, 4, 8]:
+        for seed in [1, 12345, 0xffffffff]:
+            for running in [False, True]:
+                cs = [computer(), computer(1, type=kind, running=running,
+                      systems=[[1, 2, True, True], [4, 1, False, False]])]
+                add(cs, seed, target=1)
+    for address in ['653.76.235.432', '785.234.87.124', '443.65.765.2']:
+        add([computer(type=0, address=address)], 12345, target=0)
+    add([computer(systems=[[1, 2, True, True]])], 12345, target=0)
+    add([computer(i) for i in range(256)], 0xffffffff, target=255)
     add([], 12345)
     add([computer(type=8, accounts=[])], 12345)
     add([computer(type=0, name='', systems=[[4, 1, True, False]], writable=False, accounts=[])], 12345,
@@ -144,13 +156,13 @@ def fixtures(root, base):
     default = (base / 'scripts/security_reset.lua').read_text()
     custom = '''local function change()
 host.password(0,host.account_index(0,"reader"),"Lua β");host.enable(0,2);host.random(7,7);return nil end
-return {check=function(i)return nil end,sweep=change,disconnect=function(c) host.lost_login(0);return change() end,
+return {change_codes=change,check=function(i)return nil end,sweep=change,disconnect=function(c) host.lost_login(0);return change() end,
 next_deadline=function(d,i) return i and d+3 or d+7 end}'''
     scripts = {
         'custom': custom,
         'paths': default.replace('data/wordlist.txt', 'data/lua-reset.txt'),
         'empty': 'return {check=function(i)return nil end,sweep=function()return nil end,disconnect=function(c)return nil end,next_deadline=function(d,i)return d+1 end}',
-        'fresh': 'local n=0;local function f() n=n+1;host.password(0,0,tostring(n));return nil end;return {check=function(i)return nil end,sweep=f,disconnect=f,next_deadline=function(d,i)n=n+1;return d+n end}',
+        'fresh': 'local n=0;local function f() n=n+1;host.password(0,0,tostring(n));return nil end;return {change_codes=f,check=function(i)return nil end,sweep=f,disconnect=f,next_deadline=function(d,i)n=n+1;return d+n end}',
         'module-host': 'host.computer_count();' + default,
     }
     for name, body in {
@@ -185,12 +197,24 @@ next_deadline=function(d,i) return i and d+3 or d+7 end}'''
     for name, body in {'deadline-zero': 'return 0', 'deadline-equal': 'return d', 'deadline-overflow': 'return 4294967296',
                        'deadline-host': 'host.random(0,1);return d+1'}.items():
         scripts[name] = 'return {check=function(i)return nil end,sweep=function()return nil end,disconnect=function(c)return nil end,next_deadline=function(d,i) '+body+' end}'
-    for name in ['feature', 'schema', 'signature', 'extra-export', 'no-gameplay']:
+    for name, body in {
+        'codes-other': 'host.password(i,0,"private");host.enable_all(1-i)',
+        'codes-logs': 'host.log_extent(i)',
+        'codes-route': 'host.route_count()',
+        'codes-lost': 'host.lost_login(i)',
+        'codes-late': 'reset(i);error("reset-private-marker")',
+        'codes-budget': 'reset(i);while true do end',
+        'codes-return': 'return true',
+    }.items():
+        scripts[name] = default.replace('reset(i); return nil', body + (';return nil' if not body.startswith('return') else ''))
+    for name in ['feature', 'old-feature', 'schema', 'signature', 'extra-export', 'no-gameplay']:
         scripts[name] = default
     for name, source in scripts.items():
+        if 'change_codes' not in source:
+            source = source.replace('return {check=', 'return {change_codes=function(i)return nil end,check=')
         folder = root / name
         manifest = gameplay_pack(folder)
-        if name != 'feature': manifest['requires'].append('security-reset-v2')
+        if name != 'feature': manifest['requires'].append('security-reset-v2' if name == 'old-feature' else 'security-reset-v3')
         if name == 'no-gameplay': manifest['requires'].remove('behaviors-v1')
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         d = copy.deepcopy(model['behaviors']['world.security-reset']); d['script'] = 'scripts/flow.lua'

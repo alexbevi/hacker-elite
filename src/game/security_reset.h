@@ -99,13 +99,16 @@ class SecurityResetRule {
     SecurityResetCandidate disconnect(std::span<const SecurityResetComputer> computers,
         std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed,
         const SecurityResetSource &source = {});
+    SecurityResetCandidate changeCodes(std::span<const SecurityResetComputer> computers,
+        std::size_t computer, std::uint32_t seed, const SecurityResetSource &source = {});
     std::uint32_t nextDeadline(std::uint32_t date, bool initial = false);
     bool checkActive();
     void cancel() noexcept { _failed = true; }
     const std::string &provider() const { return _provider; }
 
   private:
-    SecurityResetCandidate prepare(bool disconnect, std::span<const SecurityResetComputer> computers,
+    enum class Operation { Sweep, Disconnect, ChangeCodes };
+    SecurityResetCandidate prepare(Operation operation, std::span<const SecurityResetComputer> computers,
         std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed,
         const SecurityResetSource &source, std::span<const SecurityResetMission> missions = {},
         const SecurityBreachCallback &breach = {});

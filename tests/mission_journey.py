@@ -185,6 +185,7 @@ def prepare(root, base, academic=False, reset_schedule=False, initialized=False,
                 '"Uplink"', '"Lua Uplink"')
         elif target == 'world.security-reset' and initialized:
             original = '''return {
+change_codes=function(i)return nil end,check=function(i)return nil end,
 sweep=function()
  for i=0,host.computer_count()-1 do
   local role=host.computer_role(i)
@@ -197,6 +198,7 @@ disconnect=function(cursor)return nil end,
 next_deadline=function(date,initial)return date+(initial and 3600 or 14400)end}'''
         elif target == 'world.security-reset':
             original = '''return {
+change_codes=function(i)return nil end,check=function(i)return nil end,
 sweep=function()
  for i=0,host.computer_count()-1 do
   if host.computer_type(i)==2 then
@@ -286,9 +288,9 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         write_json(folder/'locales/en.json', {'format_version': 1, 'locale': 'en',
             'messages': {'missions.social.details': SOCIAL_DETAILS}})
     if reset_schedule:
-        custom['requires'].append('security-reset-v2')
+        custom['requires'].append('security-reset-v3')
     if initialized:
-        custom['requires'] = ['catalogs-v1', 'behaviors-v1', 'initialized-computers-v3', 'security-reset-v2']
+        custom['requires'] = ['catalogs-v1', 'behaviors-v1', 'initialized-computers-v3', 'security-reset-v3']
     (folder / 'manifest.json').write_text(json.dumps(custom))
     if financial:
         prepare_financial(root, base)
@@ -383,7 +385,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         folder = root / 'changed-reset'
         changed = gameplay_pack(folder)
         changed['id'] = 'org.example.changed-reset'
-        changed['requires'].append('security-reset-v2')
+        changed['requires'].append('security-reset-v3')
         changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
         declaration = copy.deepcopy(manifest['behaviors']['world.security-reset'])
         declaration['script'] = 'scripts/flow.lua'
@@ -391,6 +393,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         changed['replacements'] = {'org.hackerelite.base:world.security-reset': 'rule'}
         write_json(folder / 'manifest.json', changed)
         (folder / 'scripts/flow.lua').write_text('''return {
+change_codes=function(i)return nil end,check=function(i)return nil end,
 sweep=function()
  for i=0,host.computer_count()-1 do
   if host.computer_role(i)=="player-bank" then host.enable_all(i) end

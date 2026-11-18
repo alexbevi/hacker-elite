@@ -315,6 +315,37 @@ caught/NPC/type-7 publication remain separate. [Authoring contract](../content/s
 [rating operation](../content/npc.md#selected-rating-changes),
 [independent default/custom checks](../../tests/caught_immediate.py).
 
+## Direct caught security-code changes
+
+Read-only follow-up on 2026-11-18 reused the pinned Linux identity and revision
+above. CaughtHacking at 0x08122ff0 sends the bit-2 warning before calling
+Computer::ChangeSecurityCodes at 0x0810ac40. Bit 4 calls it again after the
+Player-only fine branch; NPCs also receive that second rotation. Both bits can
+therefore rotate the same computer twice. Disconnect precedes these branches and
+legal scheduling follows them. No log scan, investigation admission, running-state
+check or disabled-system predicate guards these direct calls.
+
+ChangeSecurityCodes uses the already recovered TYPE-2/4 admin and three literal
+TYPE-0 database-account choices. It rotates even when every system is enabled.
+Other kinds still enable each nonnull system without password draws. It preserves
+bypass flags and returns whether the password branch ran. The caller does not
+interpret that return in either caught branch. The native enabled-system loop and
+password selection match the shared security_reset.lua helper.
+
+SecurityResetRule::changeCodes now activates selected world.security-reset
+change_codes in a fresh VM scoped to one writable captured computer. Lua reuses
+the existing helper; C++ validates password/system candidates and staged RNG.
+No route/log/investigation authority or lost-login result is provided. Existing
+role mapping and atomic candidate/failure bounds remain deliberate standalone
+contracts. This is a new scripting operation defined from the caught use case,
+not a recovered native API. It changes no saved shape or live world and emits no
+committed tracing success. Warning/fine/complete caught composition is still pending.
+[The contract](../content/security.md#selected-security-reset-candidates) owns the
+API; [independent vectors](../../tests/security_reset.py) cover exact passwords,
+account/draw order, all-enabled/offline targets, the highest captured index,
+custom replacement, missing hosts, scope violations and late failure.
+No native executable or physical UI parity was checked.
+
 ## Caught disconnect connection facts
 
 Further read-only recovery at the same binary/revision follows the bit-1 branch

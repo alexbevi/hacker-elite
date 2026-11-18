@@ -29,7 +29,8 @@ def providers(root, base):
         'security-roles': ('world.security', 'world-security-v9', security.replace(
             'host.trace_speed(), host.trace_action())',
             'host.trace_speed() + (host.initialized_known() and host.computer_role() == "uplink-internal" and 11 or 0), host.trace_action())', 1)),
-        'reset-roles': ('world.security-reset', 'security-reset-v2', '''return {
+        'reset-roles': ('world.security-reset', 'security-reset-v3', '''return {
+change_codes=function(i)return nil end,
  check=function(i)return nil end,
  sweep=function()
   local seen={}

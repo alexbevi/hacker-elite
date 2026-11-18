@@ -89,6 +89,9 @@ names alone do not prove the rule.
    queue head after evidence changes. Bank action 9 also requires its delayed,
    gateway-ID-bound caught consequences. Preserve these gates when splitting
    actor storage, attempt publication, legal mechanisms and live dispatch.
+   Direct scoped security-code candidates now reuse the existing selected reset
+   helper. Compose them with warning/fine delivery after disconnect and before
+   legal requests; neither a private candidate nor a published job proves a hop.
 4. Verify the combined default/custom journey. Bounce through real hosts, leave
    logs, disconnect before an active trace completes, and let a due investigation
    follow them. Compare recoverable deletion with a broken chain. Save/reload

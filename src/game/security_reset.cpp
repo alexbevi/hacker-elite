@@ -28,12 +28,12 @@ std::int32_t integer(const ScriptValue &value) {
     const auto result = std::get<std::int64_t>(value);
     require(result >= INT32_MIN && result <= INT32_MAX); return static_cast<std::int32_t>(result);
 }
-void validate(std::span<const SecurityResetComputer> computers, bool disconnect) {
+void validate(std::span<const SecurityResetComputer> computers, bool allowUnknownName) {
     require(computers.size() <= 256);
     std::set<std::string_view> addresses;
     for (const auto &c : computers) {
         require(!c.address.empty() && text(c.address,23) && addresses.emplace(c.address).second &&
-            (!c.name.empty() || (disconnect && !c.writable)) && text(c.name,63) && text(c.role,63) && c.type >= 0 &&
+            (!c.name.empty() || (allowUnknownName && !c.writable)) && text(c.name,63) && text(c.role,63) && c.type >= 0 &&
             c.systems.size() <= WorldSecurity::maxSystems && c.accounts.size() <= 256);
         for (const auto &s : c.systems) require(s.type >= 0 && s.level >= 0);
         if (c.logs) c.logs->validate();
@@ -51,7 +51,8 @@ SecurityResetRule::SecurityResetRule(const ContentSet &content, ScriptCancellati
         const auto found = exports.find(std::string(name));
         return found != exports.end() && found->second.arguments == args && found->second.result == result;
     };
-    require(selected.requirements.contains("security-reset-v2") && !selected.declaration.stateSchema && exports.size() == 4 &&
+    require(selected.requirements.contains("security-reset-v3") && !selected.declaration.stateSchema && exports.size() == 5 &&
+        matches("change_codes", {ScriptKind::Integer}, ScriptKind::Nil) &&
         matches("check", {ScriptKind::Integer}, ScriptKind::Nil) && matches("sweep", {}, ScriptKind::Nil) && matches("disconnect", {ScriptKind::Integer}, ScriptKind::Nil) &&
         matches("next_deadline", {ScriptKind::Integer,ScriptKind::Boolean}, ScriptKind::Integer));
 }
@@ -74,7 +75,7 @@ std::uint32_t SecurityResetRule::nextDeadline(std::uint32_t date, bool initial) 
 }
 SecurityResetCandidate SecurityResetRule::sweep(std::span<const SecurityResetComputer> computers, std::uint32_t seed,
     const SecurityResetSource &source, std::span<const SecurityResetMission> missions, const SecurityBreachCallback &breach) {
-    return prepare(false, computers, {}, 0, seed, source, missions, breach);
+    return prepare(Operation::Sweep, computers, {}, 0, seed, source, missions, breach);
 }
 SecurityResetCandidate SecurityResetRule::disconnect(std::span<const SecurityResetComputer> computers,
     std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed, const SecurityResetSource &source) {
@@ -82,12 +83,19 @@ SecurityResetCandidate SecurityResetRule::disconnect(std::span<const SecurityRes
     std::set<std::size_t> seen;
     for (const auto &hop : route)
         require(hop.account >= -1 && (!hop.computer || (*hop.computer < computers.size() && seen.insert(*hop.computer).second)));
-    return prepare(true, computers, route, cursor, seed, source);
+    return prepare(Operation::Disconnect, computers, route, cursor, seed, source);
 }
-SecurityResetCandidate SecurityResetRule::prepare(bool disconnect, std::span<const SecurityResetComputer> computers,
+SecurityResetCandidate SecurityResetRule::changeCodes(std::span<const SecurityResetComputer> computers,
+    std::size_t computer, std::uint32_t seed, const SecurityResetSource &source) {
+    require(computer < computers.size() && computer < 256 && computers[computer].writable);
+    return prepare(Operation::ChangeCodes, computers, {}, std::int32_t(computer), seed, source);
+}
+SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span<const SecurityResetComputer> computers,
     std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed, const SecurityResetSource &source,
     std::span<const SecurityResetMission> missions, const SecurityBreachCallback &breach) {
-    validate(computers,disconnect); require(seed != 0 && missions.size() <= 256);
+    const bool disconnect = operation == Operation::Disconnect;
+    const bool changeCodes = operation == Operation::ChangeCodes;
+    validate(computers,operation != Operation::Sweep); require(seed != 0 && missions.size() <= 256);
     for (const auto &mission : missions) require(text(mission.target, 23));
     if (!checkActive()) throw std::runtime_error("Security reset rule is inactive");
     try {
@@ -96,6 +104,7 @@ SecurityResetCandidate SecurityResetRule::prepare(bool disconnect, std::span<con
         std::exception_ptr nestedError;
         const auto active = [&] { require(running && checkActive()); };
         std::optional<std::size_t> checking;
+        if (changeCodes) checking = std::size_t(cursor);
         const auto at = [&](const ScriptValue &value) {
             active(); const auto c = index(value, computers.size()); require(!checking || c == *checking); return c;
         };
@@ -185,12 +194,13 @@ SecurityResetCandidate SecurityResetRule::prepare(bool disconnect, std::span<con
         field("system_enabled",ScriptKind::Boolean,[](const auto &s)->ScriptValue{return s.enabled;});
         field("system_bypassed",ScriptKind::Boolean,[](const auto &s)->ScriptValue{return s.bypassed;});
         std::vector<std::vector<AccessLogPair>> banks;
-        for (const auto &c : computers) banks.push_back(c.logs ? c.logs->entries() : std::vector<AccessLogPair>{});
+        if (operation == Operation::Sweep)
+            for (const auto &c : computers) banks.push_back(c.logs ? c.logs->entries() : std::vector<AccessLogPair>{});
         std::set<std::size_t> changedLogs, unavailableLogs;
         std::set<std::pair<std::size_t,std::size_t>> incidents;
         std::vector<ScriptHostFunction> computerHosts;
         std::set<std::size_t> checked;
-        if (!disconnect) {
+        if (operation == Operation::Sweep) {
             const auto logSlot = [&](std::span<const ScriptValue> a, bool visible) {
                 const auto c = at(a[0]); require(computers[c].logs.has_value());
                 const auto slot = index(a[1], banks[c].size());
@@ -277,7 +287,8 @@ SecurityResetCandidate SecurityResetRule::prepare(bool disconnect, std::span<con
         auto instance=_content->activate(target,std::move(hosts),_cancellation);running=true;
         const std::array<ScriptValue,1> args{std::int64_t(cursor)};
         try {
-            (void)instance->invoke(disconnect ? "disconnect" : "sweep",disconnect ? std::span<const ScriptValue>(args) : std::span<const ScriptValue>{},_cancellation);
+            (void)instance->invoke(changeCodes ? "change_codes" : disconnect ? "disconnect" : "sweep",
+                operation == Operation::Sweep ? std::span<const ScriptValue>{} : std::span<const ScriptValue>(args),_cancellation);
         } catch (...) { if (nestedError) std::rethrow_exception(nestedError); throw; }
         running=false;require(checkActive());candidate.randomSeed=random.state();
         for (const auto c : changedLogs) {

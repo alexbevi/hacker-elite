@@ -623,12 +623,13 @@ record the supported scope.
 
 ### Selected security reset candidates
 
-`org.hackerelite.base:world.security-reset` requires security-reset-v2 and
-behaviors-v1, with API 1/Lua 5.5 and null state_schema. Its four exports are:
+`org.hackerelite.base:world.security-reset` requires security-reset-v3 and
+behaviors-v1, with API 1/Lua 5.5 and null state_schema. Its five exports are:
 
 ```text
 sweep() -> nil
 check(computer: integer) -> nil
+change_codes(computer: integer) -> nil
 disconnect(cursor: integer) -> nil
 next_deadline(date: integer, initial: boolean) -> integer
 ```
@@ -671,10 +672,10 @@ read-only facts. The default applies native paired 1→2 and 2→3 transitions a
 clears only visible suspicion for the held-player-type-6 exemption. A newly detected
 1 cannot be admitted during the same scan. Only newly detected evidence or disabled
 systems requests credential reset. The native 480-minute saved event remains the
-only breach clock. Offline recovery, deleted-file news and hacked-computer news
-remain explicitly unsupported.
+only breach clock. Offline recovery remains unsupported. Hacked-computer news
+belongs to selected investigation admission and its checked publisher below.
 
-The sweep/disconnect hosts use zero-based captured indices:
+Sweep, disconnect and change_codes use these zero-based captured indices:
 
 ```text
 computer_count() -> integer
@@ -695,13 +696,13 @@ lost_login(i: integer) -> nil
 
 Only disconnect additionally registers route_count() -> integer,
 route_computer(hop: integer) -> integer and route_account(hop: integer) -> integer.
-lost_login rejects during sweep. No domain host is available to next_deadline,
+lost_login rejects outside disconnect. No domain host is available to next_deadline,
 and module initialization cannot use these hosts. Shared host.debug retains its
 existing contract; there is no UI, bank, filesystem or live-mutation host.
 
 Captured computers are in creation order, at most 256, with unique nonempty
 addresses of at most 23 UTF-8 bytes. Known raw names are nonempty and at most
-63 bytes; equal names are allowed. Read-only disconnect adapters may have an
+63 bytes; equal names are allowed. Read-only adapters outside sweep may have an
 unknown raw name, represented by an empty captured field. computer_name and
 name_compare reject an unknown observation; sweep still requires known names.
 Role is at most 63 bytes. Runtime publication now supplies the six initialized
@@ -722,6 +723,21 @@ facts and rejecting duplicate actual changes. Already-enabled systems are
 confirmed no-ops, including on read-only initialized adapters. Bypass flags are
 untouched. lost_login stages a unique computer index as a semantic outcome,
 independently of presentation and remembered-code deletion.
+
+change_codes prepares one explicit writable computer, independently of disabled
+systems, running state and suspicious logs. Every indexed read/write is restricted
+to that captured index; other computers cannot be inspected or changed. It exposes
+no route, log or investigation hosts and produces no lost-login outcome. The
+default calls the same account-selection/password/system helper used by check and
+disconnect. All-enabled systems still permit password rotation. Non-password
+computer kinds enable disabled systems without reading resources or drawing RNG.
+Role-based database mapping remains the existing standalone extension.
+
+This operation supplies the ChangeSecurityCodes mechanism needed by caught warning
+and fine branches. A caller must compose it after disconnect and before legal
+requests, preserving separate calls when both native bits require rotation.
+It remains a private candidate and emits no successful tracing record. Warning
+mail, fine missions and complete caught publication remain separate work.
 
 A disconnect captures 2..256 hops, cursor 0..size-1, and account values >=-1.
 Each known computer index must be in range and occur only once; -1 account means

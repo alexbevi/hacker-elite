@@ -99,7 +99,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
             ++reads;return bytes(v.at("words").get<std::string>());
         };
         SecurityResetCandidate result;
-        if (v.at("route").is_null()) result=rule.sweep(cs,v.at("seed").get<std::uint32_t>(),source);
+        if (!v.at("target").is_null()) result=rule.changeCodes(cs,v.at("target").get<std::size_t>(),v.at("seed").get<std::uint32_t>(),source);
+        else if (v.at("route").is_null()) result=rule.sweep(cs,v.at("seed").get<std::uint32_t>(),source);
         else {
             std::vector<SecurityResetHop> route;
             for (const auto &hop : v.at("route"))
@@ -134,6 +135,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     SessionRandom draw(12345);(void)draw.draw(7,7);
     const SecurityResetCandidate expected{{{0,900,"Lua β"}},{{0,2}},{},draw.state()};
     require(selected.sweep(cs,12345)==expected,"Custom policy used default accounts, systems or RNG");
+    require(selected.changeCodes(cs,0,12345)==expected,"Direct code change repeated native account policy after replacement");
     auto disconnected=expected;disconnected.lostLogins={0};
     require(selected.disconnect(cs,route,0,12345)==disconnected && selected.nextDeadline(100,true)==103 &&
             selected.nextDeadline(100)==107,"Custom disconnect/cadence fell back to native policy");
@@ -149,6 +151,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     for (int i=0;i<3;++i)
         require(freshRule.sweep(cs,12345).passwords==std::vector<SecurityPasswordChange>{{0,900,"1"}} &&
                 freshRule.disconnect(cs,route,0,12345).passwords==std::vector<SecurityPasswordChange>{{0,900,"1"}} &&
+                freshRule.changeCodes(cs,0,12345).passwords==std::vector<SecurityPasswordChange>{{0,900,"1"}} &&
                 freshRule.nextDeadline(100)==101,"Reset exports retained a Lua heap between calls");
 
     // Role-based custom addresses are a standalone extension, not native address evidence.
@@ -195,6 +198,21 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     badRoute=route;badRoute[1].computer=1;
     rejects([&]{rule.disconnect(cs,badRoute,0,12345,source);});
     require(rule.checkActive(),"Invalid caller route retired healthy rule");
+    rejects([&]{rule.changeCodes(cs,cs.size(),12345,source);});
+    rejects([&]{rule.changeCodes(readOnly,0,12345,source);});
+    require(rule.checkActive(),"Invalid direct target retired a healthy rule");
+    auto scoped=cs;auto other=cs.front();other.address="other-host";other.name="Other";scoped.push_back(other);
+    const AccessLog evidence{100,"relay","PLAYER",2,2,{}};
+    scoped[0].logs=AccessLogBank::restore({{evidence,evidence}});
+    const auto original=*scoped[0].logs;
+    const auto direct=rule.changeCodes(scoped,0,12345,source);
+    require(direct.logs.empty()&&direct.observations.empty()&&direct.lostLogins.empty()&&*scoped[0].logs==original,
+            "Direct rotation scanned evidence, admitted an investigation or invalidated a remembered login");
+    for(const auto name:{"codes-other","codes-logs","codes-route","codes-lost","codes-late","codes-budget","codes-return"}) {
+        const auto bad=variant(name);SecurityResetRule failed(bad);
+        rejects([&]{failed.changeCodes(scoped,0,12345,source);});
+        require(!failed.checkActive()&&*scoped[0].logs==original,"Failed code change retained its owner or changed input evidence");
+    }
     auto unknownName=cs;unknownName[0].name="";unknownName[0].writable=false;unknownName[0].type=0;
     for(auto &s:unknownName[0].systems)s.enabled=true;
     rejects([&]{rule.sweep(unknownName,12345);});
@@ -206,7 +224,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         require(!failed.checkActive(),"Unknown raw-name observation was fabricated or ignored");
     }
 
-    for (const auto name : {"feature","schema","signature","extra-export","no-gameplay"})
+    for (const auto name : {"feature","old-feature","schema","signature","extra-export","no-gameplay"})
         rejects([&]{const auto bad=variant(name);SecurityResetRule r(bad);});
     for (const auto name : {"module-host","bad-computer","bad-account","bad-system","duplicate-password",
         "duplicate-enable","empty-password","large-password","nul-password","utf8-password","sweep-route","sweep-lost",

@@ -115,4 +115,5 @@ local function disconnect(cursor)
     return nil
 end
 return {sweep=sweep, check=check, disconnect=disconnect,
+    change_codes=function(i) reset(i); return nil end,
     next_deadline=function(date, initial) return initial and date or date + 480 * 60 end}
