@@ -227,3 +227,30 @@ fixture checks the resulting draws and fields. The old unknown-rank record
 observation remains a documented compatibility adapter, not a source of captured
 rating history. [Constructor and preparation mapping](../content/npc.md#selected-construction-and-missing-rating-history)
 records API ownership, extension choices, checks and remaining limits.
+
+### Caught rating notices and recipient queues
+
+Read-only follow-up at the same binary identity and saved revision traced
+Rating::ChangeUplinkScore (`0x08166e00`),
+Rating::ChangeNeuromancerScore (`0x08166b60`) and Message::Send
+(`0x08163620`). The rating setters send their notices to the raw rating owner's
+name. Those sends are not restricted to Player. Send stamps the current world
+date and resolves the recipient before invoking virtual GiveMessage.
+
+Person::GiveMessage (`0x081645f0`) appends to Person+0xd8. Agent::GiveMessage
+(`0x081019e0`) first appends through Person, then imports links and codes.
+Player::GiveMessage (`0x081661d0`) additionally copies attached Data into its
+DataBank. Person::Update (`0x08163a20`) returns immediately for Player, but
+consumes at most the first queued message for every other person. Only a raw
+PLAYER sender reaches the mission scan; other notices still occupy and consume
+that update's queue head. Person::Save/Load (`0x08163d60`, `0x08163f10`) preserve
+that ordered list. [The mail recovery](mission-mail.md#saved-state-and-standalone-mapping)
+separately records attached Data's omission from Message saves.
+
+The standalone population/mailbox owners currently retain canonical ratings,
+but have no corresponding incoming-message list. SessionMail's pending Player
+submissions are a different owner and cannot represent a rating notice delivered
+to an NPC. Complete caught publication must preserve notice delivery and its
+recipient queue position alongside the rating/criminal/event candidate. Dropping
+NPC notices or consuming them immediately would change the next Person update.
+This remains an implementation prerequisite, not an enabled incoming-mail API.
