@@ -19,8 +19,9 @@ hosts. Retired generation features reject without fallback.
 
 Type-20 fines are not admitted by these exports. The
 [native fine contract](../evidence/fines.md) records generation, confirmation and
-daily overdue behavior; their storage, selected rules and live callers remain
-unimplemented.
+daily overdue behavior. [Typed fine storage](sessions.md#saved-fine-objectives)
+now preserves the captured objective and offence; selected rules and live callers
+remain unimplemented.
 
 ### Money-transfer investigation candidates
 

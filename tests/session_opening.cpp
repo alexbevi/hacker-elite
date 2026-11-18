@@ -4,6 +4,9 @@
 #include "content/content_set.h"
 #include "debug/log.h"
 #include "seizure_state_fixture.h"
+#include "financial_world_fixture.h"
+#include "npc_world_fixture.h"
+#include "fine_objective_fixture.h"
 #include <array>
 #include <fstream>
 #include <iostream>
@@ -170,6 +173,23 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
             SessionStorage(negativeRoot).load(profile, content)->state.gateway.definitionValue == INT32_MIN &&
             bytes(negativeRoot/"Agent.state0") == savedNegative,
         "Restored value did not use selected native normalization or rewrote the raw slot");
+    for(const auto owner:{"player","offer","npc"}) {
+        const auto fineRoot=newRoot/(std::string("fine-")+owner);fs::create_directory(fineRoot);
+        for(const auto name:{"Agent.usr","Agent.tmp"})fs::copy_file(newRoot/name,fineRoot/name);
+        auto state=negativeValue;state.generation=0;
+        Test::addFinancialWorld(state);Test::addNpcWorld(state);Test::addFineObjectives(state);
+        if(std::string_view(owner)!="player")state.missions.clear();
+        if(std::string_view(owner)!="offer")state.missionBoard->offers.clear();
+        if(std::string_view(owner)!="npc")state.npcWorld->people.front().missions.clear();
+        const SessionStorage fineStorage(fineRoot);fineStorage.save(state,content);
+        const auto original=bytes(fineRoot/"Agent.state0");const auto modified=fs::last_write_time(fineRoot/"Agent.state0");
+        const auto previousCalls=calls;bool rejected=false;
+        try {(void)prepareSession(fineStorage,content,profile,forbidden,{},nullptr,reader);}
+        catch(const std::exception &error){rejected=std::string_view(error.what())=="Fine mission execution is unavailable";}
+        require(rejected&&calls==previousCalls&&!session.state()&&bytes(fineRoot/"Agent.state0")==original&&
+            fs::last_write_time(fineRoot/"Agent.state0")==modified&&fineStorage.load(profile,content)->state.sameWorld(state),
+            "Unsupported fine owner entered gameplay, changed raw facts or rewrote storage");
+    }
 
 }
 }

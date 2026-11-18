@@ -230,6 +230,18 @@ void run(const IcuData &data,const fs::path &base,const fs::path &root,bool resu
                     encodeSessionRecord(*session.state(), content) == saved,
                 "Stored account-change objective enabled Contact, payment or code grants");
     }
+    reset();
+    {
+        auto &mission=session.state()->missionBoard->offers.front().mission;
+        mission.type=20;mission.data.clear();mission.displayFile.clear();
+        mission.fine=FineObjective{{mission.target,INT32_MIN},"Captured payer",INT32_MIN,1,mission.description};
+        const auto saved=encodeSessionRecord(*session.state(),content);
+        auto admission=session.prepareMissionAdmission(2,content);
+        require(admission.outcome()==MissionAdmissionOutcome::Unsupported,"Stored fine enabled automatic admission");
+        session.commitMissionAdmission(admission);
+        require(begin(session,content)==O::Unsupported&&!session.missionContactId()&&
+            encodeSessionRecord(*session.state(),content)==saved,"Stored fine enabled Contact, payment or credential grants");
+    }
     for (const auto kind : {1,2}) {
         reset();
         auto &mission = session.state()->missionBoard->offers.front().mission;

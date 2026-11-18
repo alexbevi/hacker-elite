@@ -75,6 +75,11 @@ Agent and mailbox notices with native rotation order and shared RNG. Unknown/ful
 late failures and unsupported Player fines discard the whole candidate. Default/custom
 and saved continuation are checked. Complete fine/caught publication and
 live NPC attempts remain unfinished.
+Body 47 now preserves typed fine destination/payer/amount/due/offence facts across
+assignments, offers and NPC queues. Codec, read-only inspection and explicit
+resaving preserve raw history; opening, admission and abandonment reject fines
+before unsupported processing. Fine generation, confirmation, daily due and
+live payment remain unfinished. [Storage](content/sessions.md#saved-fine-objectives).
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
 

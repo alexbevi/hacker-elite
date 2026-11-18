@@ -129,6 +129,13 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         origin = SessionOrigin::Created;
     }
     if (state->obituary) throw std::runtime_error("Terminal session presentation is unavailable");
+    const auto fine = [](const SessionMission &mission) { return mission.type == 20; };
+    if (std::ranges::any_of(state->missions, fine) ||
+        (state->missionBoard && std::ranges::any_of(state->missionBoard->offers,
+            [&](const auto &offer) { return fine(offer.mission); })) ||
+        (state->npcWorld && std::ranges::any_of(state->npcWorld->people,
+            [&](const auto &person) { return std::ranges::any_of(person.missions, fine); })))
+        throw std::runtime_error("Fine mission execution is unavailable");
     if (state->financial && state->financial->playerAccounts && state->financial->playerAccounts->size() > 1)
         throw std::runtime_error("Additional Player account gameplay is unavailable");
     GatewayValueSource gatewayValue;

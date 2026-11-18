@@ -70,6 +70,11 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
                 {"amount", change.amount}, {"source_balance", change.sourceBalance},
                 {"destination_balance", change.destinationBalance}};
         }
+        if (mission.fine) {
+            const auto &fine = *mission.fine;
+            value["fine"] = {{"destination", {{"bank", fine.destination.bank}, {"number", fine.destination.number}}},
+                {"payer", fine.payer}, {"amount", fine.amount}, {"due_date", fine.dueDate}, {"offence", text(fine.offence)}};
+        }
         missions.push_back(std::move(value));
     }
     Json initialized = nullptr;

@@ -93,8 +93,11 @@ names alone do not prove the rule.
    helper. Selected warning/code composition now preserves canonical notice
    delivery, double rotation, native RNG and rollback. Default Player fines remain
    unsupported and reject the complete candidate. Finish the
-   [fine objectives, confirmation and due phase](evidence/fines.md) and compose these phases after disconnect and before legal requests; neither
+   [fine confirmation and due phase](evidence/fines.md) and compose these phases after disconnect and before legal requests; neither
    a private candidate nor a published job proves a hop.
+   Body 47 now stores the typed fine objective and offence without executing it.
+   Finish selected generation, payment/confirmation, daily scheduling and legal
+   failure before removing the opening/admission/abandonment gates.
 4. Verify the combined default/custom journey. Bounce through real hosts, leave
    logs, disconnect before an active trace completes, and let a due investigation
    follow them. Compare recoverable deletion with a broken chain. Save/reload

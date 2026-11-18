@@ -388,9 +388,10 @@ SessionMissionAdmission GameSession::prepareMissionAdmission(std::uint32_t id, c
         throw std::invalid_argument("Mission offer is no longer available");
     }
     auto after = *_state;
-    // Persisted type-7 objectives do not supply settlement/investigation mechanisms.
+    // Stored objectives do not supply their missing execution mechanisms.
     const char *unsupported = found->mission.data == "ALL" && found->mission.type != 2 ? "all-files" :
-                              found->mission.type == 7 ? "account-change" : nullptr;
+                              found->mission.type == 7 ? "account-change" :
+                              found->mission.type == 20 ? "fine" : nullptr;
     auto result = unsupported
                       ? MissionAdmission{MissionAdmissionOutcome::Unsupported, {}, {}}
                       : _board->admit(_state->uplinkRating, *found);

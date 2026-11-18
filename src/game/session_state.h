@@ -275,6 +275,16 @@ struct AccountChangeObjective {
     void validate() const;
     bool operator==(const AccountChangeObjective &) const = default;
 };
+struct FineObjective {
+    FinancialAccountReference destination;
+    // Preserve the original completion name after account owners or handles change.
+    std::string payer;
+    std::int32_t amount = 0;
+    std::uint32_t dueDate = 0;
+    SessionText offence;
+    void validate() const;
+    bool operator==(const FineObjective &) const = default;
+};
 struct SessionMission {
     std::uint32_t id = 0, type = 0, difficulty = 0;
     std::int32_t payment = 0;
@@ -292,6 +302,7 @@ struct SessionMission {
     std::optional<AccountChangeObjective> accountChange{};
     // Captured destination owner, independent of later account/person changes.
     std::optional<std::string> traceReceiver{};
+    std::optional<FineObjective> fine{};
     bool operator==(const SessionMission &) const = default;
 };
 struct SessionMissionOffer {

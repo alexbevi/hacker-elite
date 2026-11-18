@@ -225,7 +225,8 @@ SessionContactChange GameSession::prepareMissionContact(std::uint32_t id, const 
     require(found != offers.end(), "Contact offer is no longer available");
     auto rule = std::make_unique<MissionContactRule>(content,std::move(cancellation));
     const char *unsupported = found->mission.data == "ALL" && found->mission.type != 2 ? "all-files" :
-                              found->mission.type == 7 ? "account-change" : nullptr;
+                              found->mission.type == 7 ? "account-change" :
+                              found->mission.type == 20 ? "fine" : nullptr;
     auto eligibility = unsupported ? MissionContactOutcome::Unsupported :
                        rule->eligible(_state->uplinkRating,found->minimumRating,_state->playerCriminalHistory(),
                            found->mission.type,found->mission.traceHacker.value_or(""));

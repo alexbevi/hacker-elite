@@ -246,6 +246,20 @@ void deletionDelivery(const ContentSet &content, const IcuData &icu, const fs::p
             "Deletion abandonment refunded payment, changed Neuromancer score or deleted target data");
     abandoned.session.commitMailSend(failure);
 }
+void fineAbandonment(const ContentSet &content,const fs::path &root) {
+    Fixture fixture(content,root/"fine-abandonment",{},true);
+    auto &state=*fixture.session.state();auto &mission=state.missions.front();const auto original=mission;
+    mission.type=20;mission.data.clear();mission.displayFile.clear();
+    mission.fine=FineObjective{{mission.target,INT32_MIN},"Captured payer",INT32_MIN,1,mission.description};
+    const auto before=encodeSessionRecord(state,content);const auto files=disk(fixture.home);
+    SessionMail mail(content);
+    rejects([&]{mail.prepareAbandonment(state,mission.id);});
+    require(mail.active()&&encodeSessionRecord(state,content)==before&&disk(fixture.home)==files,
+        "Unsupported fine abandonment changed rewards, legal work, storage or healthy mail ownership");
+    mission=original;
+    require(mail.prepareAbandonment(state,mission.id).outcome==MailAdmission::MissionAbandoned,
+        "Unsupported fine abandonment retired ordinary mail policy");
+}
 void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root, bool restart, bool logging) {
     if(logging)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
     Resources assets;assets.load(root/"dataset",ResourceVariant::MacOS);const auto resources=assets.reader();
@@ -1174,6 +1188,7 @@ int main(int argc, char *argv[]) {
         const auto content = ContentSet::load({base}, &icu);
         defaults(content, root);
         deletionDelivery(content, icu, base, root);
+        fineAbandonment(content,root);
         const auto companyTranslation = ContentSet::load({base, root / "company-translation"}, &icu);
         companyDelivery(content, companyTranslation, root);
         failures(content, base, icu, root);

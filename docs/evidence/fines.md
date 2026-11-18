@@ -7,8 +7,9 @@ Read-only recovery on 2026-11-18 uses `/Users/alex/Uplink.gpr`, program
 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
 Responses retain revision `1792877132011:770c9b27:4`, unsaved false. No native
 execution or database mutation was performed. This records the fine prerequisite
-for [complete caught effects](caught-legal-events.md). It introduces no runtime
-API, mission admission, save schema or parity claim.
+for [complete caught effects](caught-legal-events.md). The storage mapping below
+is implemented separately from the native observations; no fine generation,
+mission admission or native parity is claimed.
 
 | Qualified function | Address | Contract |
 | --- | --- | --- |
@@ -182,6 +183,37 @@ MissionFailed is a different path. It first changes Player's Uplink score by
 AbandonClick (`0x0807c890`) uses MissionFailed, so it must not be substituted for the
 direct overdue path or suppressed because its score delta is zero.
 
+## Standalone fine storage
+
+A read-only follow-up at the same pinned identity/revision rechecked
+Generate_PayFine (0x08135b10), Mission::SetDueDate (0x08104cf0) and
+IsMissionComplete_PayFine (0x081300f0). The completion reference/amount/name,
+independently copied due date and short offence are stored facts, distinct from
+full display instructions or current account/name observations.
+
+Body 47 now maps these facts to FineObjective on the common SessionMission owner.
+The destination bank/account is typed; payer preserves the native completion
+name; amount stays signed int32; dueDate stays nonzero uint32; offence is a captured
+SessionText recipe. SessionMission.target remains the destination host to preserve
+the existing standalone host-reference invariant. Native target name therefore
+maps to fine.payer rather than overloading that host field. This is an explicit
+standalone data mapping, not a change to the recovered native predicate.
+
+Player assignments, offers and NPC queues use the same strict codec and value
+equality. Known host references are required, but no current account or payer
+resolution occurs. Past deadlines, signed extremes and captured names that differ
+from the current handle survive read-only inspection and resaving without rules,
+RNG, receipt checks or event creation. Older bodies acquire no fine. Native
+payment/difficulty/grant defaults remain future Lua policy, not schema constants.
+The [save contract](../content/sessions.md#saved-fine-objectives) owns the shape.
+
+Live opening, automatic/Contact admission and explicit abandonment reject stored
+fines until their required generation, confirmation, due and legal paths exist.
+These gates preserve files, accepted state and healthy rule ownership. Checks cover
+strict wire failures, all mission owners, complete-world guards, alternate slots,
+changed-provider inspection with an erroring mail script, and fresh-process
+resaving. No live fine, payment or physical UI parity is claimed.
+
 ## Ownership and remaining implementation
 
 Lua owns amount/deadline calculations, destination selection/order, receipt
@@ -192,8 +224,8 @@ facts, stable assignment IDs, validated bank/log observations, ordered list/queu
 mechanisms, checked complete-world publication and storage. Existing C++ mission,
 mail and Finance controllers retain navigation and presentation ownership.
 
-Before live caught bit 4, implement typed fine assignment/due storage, selected
-generation with empty-pool/empty-account failure, confirmation through the
+Typed fine assignment/due storage is implemented as described above. Before live
+caught bit 4, implement selected generation with empty-pool/empty-account failure, confirmation through the
 existing incoming mail traversal, and a saved daily due phase. Preserve rollback of earlier caught
 effects, RNG, assignments, mail, queue insertion and removals together. Complete
 the live bank-transfer path needed by the instructions and check default/custom

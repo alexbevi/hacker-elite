@@ -119,6 +119,26 @@ def account_change_body(body):
     return body
 
 
+def fine_body(body):
+    body = account_change_body(body)
+    body["version"] = 47
+    state = body["state"]
+    for mission in state["missions"]:
+        mission.pop("account_change")
+        mission.update(type=20, fine={
+            "destination": {"bank": mission["target"], "number": -(2**31)},
+            "payer": "Captured old payer é", "amount": -(2**31), "due_date": 1,
+            "offence": copy.deepcopy(mission["description"])})
+    offered = copy.deepcopy(state["missions"][0])
+    offered["id"] = max(mission["id"] for mission in state["missions"]) + 1
+    offered["fine"].update(payer="Unknown historical payer", amount=0, due_date=2**32-1)
+    offered["fine"]["destination"]["number"] = 2**31-1
+    state["mission_board"] = {"next_mission_id": offered["id"]+1, "offers": [
+        {"mission": offered, "date": state["date"], "public_details": copy.deepcopy(offered["description"]),
+         "minimum_rating": 0, "accept_rating": 0}]}
+    return body
+
+
 def password_challenge_body(body):
     body = account_change_body(body)
     body["version"] = 30
@@ -316,6 +336,30 @@ class SessionRecord(unittest.TestCase):
         if (self.body if body is None else body)["version"] < 21 and raw is None:
             self.assertIsNone(restored["criminal"])
         return restored
+
+    def test_fine_wire_preserves_captured_facts_and_rejects_mixed_shapes(self):
+        body = fine_body(self.body)
+        loaded = self.restore(body=body)
+        expected = body["state"]["missions"][0]["fine"]
+        observed = loaded["missions"][0]["fine"]
+        self.assertEqual({k:v for k,v in observed.items() if k != "offence"},
+                         {k:v for k,v in expected.items() if k != "offence"})
+        self.assertEqual(observed["offence"]["rendered"], loaded["missions"][0]["description"]["rendered"])
+        for key, value in [("amount", 1.0), ("amount", 2**31), ("due_date", 0), ("due_date", -1),
+                           ("due_date", 2**32), ("due_date", "1"), ("payer", ""), ("payer", "é"*32)]:
+            invalid = copy.deepcopy(body)
+            invalid["state"]["missions"][0]["fine"][key] = value
+            self.restore(body=invalid, error="invalid-fields")
+        for key in ["destination", "payer", "amount", "due_date", "offence"]:
+            invalid = copy.deepcopy(body)
+            del invalid["state"]["missions"][0]["fine"][key]
+            self.restore(body=invalid, error="invalid-fields")
+        for kind in [1, 2, 3, 4, 6, 7]:
+            invalid = copy.deepcopy(body)
+            invalid["state"]["missions"][0]["type"] = kind
+            self.restore(body=invalid, error="invalid-fields")
+        invalid = copy.deepcopy(body); invalid["version"] = 46
+        self.restore(body=invalid, error="invalid-fields")
 
     def test_legal_news_wire_preserves_payloads_text_and_unknown_history(self):
         body = legal_news_body(self.body)
@@ -867,7 +911,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 47, "version"),
+            ("version", 48, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -970,7 +1014,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 46
+            assert log_body["version"] == 47
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -986,7 +1030,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 46
+            assert body["version"] == 47
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

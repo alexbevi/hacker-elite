@@ -223,6 +223,8 @@ MailSendResult SessionMail::prepareAbandonment(const SessionState &state, std::u
     const auto mission = std::ranges::find(state.missions, id, &SessionMission::id);
     if (!state.mail || !_rule.checkActive() || mission == state.missions.end())
         throw std::runtime_error("Mission abandonment requires a live assigned identity");
+    if (mission->type == 20)
+        throw std::runtime_error("Fine abandonment consequences are unavailable");
     try {
         auto input = mailInput(state, {"PLAYER", {}, {}}, MailEvent::Abandon);
         input.missions.push_back(failureFacts(state, *mission));

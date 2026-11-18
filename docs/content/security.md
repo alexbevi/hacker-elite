@@ -100,8 +100,9 @@ last only through the synchronous query.
 The default sends caught.warning.subject/body and then changes codes for bit 2.
 Bit 4 changes codes again for non-Player actors. Thus combined bits rotate twice,
 even with all systems enabled, without consuming the warning or losing its queue
-position. Player bit 4 returns unsupported because type-20 fine objectives,
-assignment and completion are not implemented. This fails the whole candidate,
+position. Player bit 4 returns unsupported because fine generation, confirmation
+and daily due processing are not implemented. Typed objectives now use
+[body 47](sessions.md#saved-fine-objectives). This fails the whole candidate,
 including an earlier warning/rotation. It never reports successful fine admission.
 Other bits belong to the surrounding caught phases. Fine implementation follows
 [the recovered generation, confirmation and due contract](../evidence/fines.md).
@@ -113,7 +114,8 @@ or reorder the two operations and explicitly suppress the unsupported default
 branch. These hosts cannot create a fine; C++ does not reapply native action-bit
 decisions. This does not add a
 caught-event publisher. No successful tracing record is emitted for private work.
-Existing body 46 stores its resulting mail/records/RNG without a schema change.
+The warning/code phase adds no saved fields; its mail, records and RNG use their
+existing storage.
 [Native mapping](../evidence/npc-trace-publication.md#caught-warning-and-code-composition),
 [independent/default/custom/saved checks](../../tests/caught_response.py).
 

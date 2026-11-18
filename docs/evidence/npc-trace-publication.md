@@ -362,9 +362,9 @@ The bit-4 branch creates a fine only for raw PLAYER and then calls
 ChangeSecurityCodes for every culprit. Combined bits therefore retain warning,
 first rotation, Player fine if applicable, and second rotation, before bit-8/16
 legal requests. No status filter occurs inside CaughtHacking. Its caller owns
-that eligibility decision. PayFine generation uses type 20; owned fine objectives,
-assignment/claims and their legal consequences remain separate implementation,
-covered by [the fine recovery](fines.md).
+that eligibility decision. PayFine generation uses type 20;
+[the fine contract](fines.md) now maps owned objective storage and retains the
+remaining generation, claims, due and legal dependencies.
 
 Selected world.caught-response now owns the warning/code decisions. C++ captures
 one actor/computer, formats recipes, composes shared canonical notice delivery and

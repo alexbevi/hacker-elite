@@ -488,6 +488,58 @@ after source removal, negative-value restore, fresh-process reselection and
 unchanged saved slots. These are startup and persistence checks, not live seizure
 or terminal UI acceptance.
 
+## Saved fine objectives
+
+Body 47 admits type-20 missions with a required fine object on Player assignments,
+offers and ordered NPC queues. Other families reject that object; bodies 1..46
+reject type 20 and decode their existing missions without inventing fine facts.
+The strict shape is:
+
+```json
+{
+  "destination": {"bank": "captured-host", "number": 50},
+  "payer": "Captured payer",
+  "amount": 1000,
+  "due_date": 12345,
+  "offence": {"behavior": "producer", "key": "catalog-id", "arguments": {}, "references": {}}
+}
+```
+
+FineObjective owns the destination reference, captured payer, signed-int32 amount,
+nonzero uint32 due date and independent SessionText offence. Bank addresses are
+nonempty UTF-8 up to 23 bytes; payer names are nonempty UTF-8 up to 63 bytes, both
+without NUL. Account numbers retain signed int32. Offence recipes use the normal
+producer, argument, reference and catalog validation. Missing/null/extra fields,
+wrong scalar kinds, out-of-range values and mixed objective families reject.
+
+SessionMission.target remains the destination host and must equal fine.destination.bank.
+This is the standalone host-reference contract; the native completion-name field
+maps to fine.payer. The captured name need not resolve to a current actor or equal
+the current Player handle. The bank must remain a known host, while the account
+and financial history may be unresolved. Pure storage performs no account/person
+lookup, receipt scan, time comparison, deadline normalization or Lua/RNG work.
+Zero/negative amounts and past/maximum dates remain raw captured facts. Existing
+mission description and full details retain presentation text; offence stores the
+separate short details needed by confirmation and failure callers. Generic mission
+payment, difficulty, grants and Contact bounds remain unchanged; native generation
+constants are not C++ storage policy.
+
+Codec, complete-world equality, read-only CLI inspection and explicit two-slot
+resaving preserve these fields. CLI assigned-mission output includes the objective
+and rendered offence without credentials. Saved fingerprints remain diagnostic;
+provider reselection does not regenerate fines or daily events. No new Lua API,
+base-pack version or script runtime contract is introduced by this storage change.
+
+Live opening rejects any stored type-20 assignment, offer or NPC queue before
+preparation. Automatic/Contact admission also rejects it, and abandonment fails
+without retiring a healthy mail owner. These gates prevent generic reward/failure
+or clock behavior from standing in for fine execution. Selected generation,
+original-receipt confirmation, daily due processing, explicit failure and live
+payment remain unfinished. [Native mapping](../evidence/fines.md#standalone-fine-storage),
+[codec checks](../../tests/session_record.cpp), [independent wire checks](../../tests/session_record.py),
+[slot/reselection checks](../../tests/session_storage.py), [opening](../../tests/session_opening.cpp),
+[admission](../../tests/mission_contact.cpp), [abandonment](../../tests/session_mail.cpp).
+
 ## Saved person legal events and news
 
 Body 46 extends [WorldSchedule](../../src/game/world_schedule.h) with arrest,
@@ -584,8 +636,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..45 and normal saves emit body 46. Bodies 9/10 require
+conversion accepts bodies 1..46 and normal saves emit body 47. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 47 adds [saved fine objectives](#saved-fine-objectives).
 Body 46 adds [saved person legal events and news](#saved-person-legal-events-and-news).
 Body 45 preserves canonical nullable non-Player connection history independently
 of granted links and local/remote hosts. Raw trace bytes, signed cursors and
