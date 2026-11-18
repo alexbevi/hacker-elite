@@ -558,13 +558,18 @@ propagates failures. Only byte-identical keys share one capture. It does not pub
 events or endings. WorldSchedule now retains captured BankRobberyEventData under
 body 51, sharing raw request validation with the query. Decoding and resaving do
 not activate rules; playable opening and dispatch reject pending robberies until
-outcomes can execute. Live current-account writes and complete Player transfer/theft
+complete outcomes can publish. Live current-account writes and complete Player transfer/theft
 publication remain separate work. [Storage](docs/content/financial-world.md#saved-bank-robbery-events).
 Selected bank.robbery-admission now owns eligibility and delay before settlement.
 C++ binds canonical actor identity, exact Player links and raw submission text,
 then prepares one owned queue candidate without financial effects. Live transfer
-composition and robbery outcomes remain gated.
+composition and robbery dispatch remain gated.
 [Admission](docs/content/financial-world.md#selected-bank-robbery-admission).
+Selected bank.robbery-outcome now chooses a private clear/caught/unsupported
+result. C++ captures exact canonical originals, composes selected Player ratings
+in native order or current obituary facts, and preserves all input on failure.
+Queue consumption, checked publication and terminal presentation remain separate.
+[Outcomes](docs/content/financial-world.md#selected-bank-robbery-outcomes).
 [Contract](docs/content/financial-world.md#selected-bank-robbery-evidence).
 
 ## Scripts and content

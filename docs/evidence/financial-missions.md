@@ -803,9 +803,9 @@ vectors preserve empty/nondecimal/padded/signed/UTF-8 keys, case-sensitive alias
 keys and separately captures decimal equivalents through the unchanged string export.
 Custom outcomes, fresh VMs, module/side/slot/field scope, invalid outcomes,
 late failures, typed resource limits and cancellation exercise the public API.
-These checks do not execute native gameplay. Robbery admission/dispatch, clear
-ratings, caught ending publication and live current-account transfer writes remain
-unfinished; this query grants no live transfer authority.
+These checks do not execute native gameplay. Selected private admission and
+outcomes are implemented below. Live dispatch, caught ending publication and
+current-account transfer writes remain unfinished; this query grants no live transfer authority.
 
 ### Selected bank robbery admission
 
@@ -839,9 +839,53 @@ identity/membership gate, padded and additional account keys, same-name NPCs,
 negative/zero/positive amounts, deferred unavailable history, both native buffer
 bounds, clock/queue limits and complete-world/codec preservation. Replacements
 exercise fresh VMs, suppress/changed eligibility and deadlines, module/side scope,
-late and repeated writes, caught host errors and resource/cancellation failures.
-This remains a private candidate; live settlement composition, dispatch, ratings
-and endings are not enabled. Native gameplay has not been run.
+late and repeated writes, invalid host calls and resource/cancellation failures.
+This remains a private candidate; live settlement composition, dispatch and
+outcome publication are not enabled. Native gameplay has not been run.
+
+### Selected bank robbery outcomes
+
+Read-only reinspection on 2026-11-18 uses /Users/alex/Uplink.gpr,
+/Linux/uplink.bin.x86, x86:LE:32:default/gcc, image base 0x08048000 and imported
+SHA-256 ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d,
+revision 1792877132011:770c9b27:4.
+
+BankRobberyEvent::Run at 0x08168f70 follows either matching original receipt to
+World::GetVLocation for the captured source bank, then VLocation::GetComputer.
+Missing location/computer asserts. The reason concatenates the current World's
+long date and source computer name, with these literal line breaks:
+
+```
+Disavowed by Uplink Corporation at <processing date>
+For attempting to steal money from <source computer name>
+```
+
+The final line also ends in a newline. The saved attempt date does not supply
+the reason date. With no receipt match, Run calls the actual Player
+Rating::ChangeUplinkScore with 150, followed by ChangeNeuromancerScore with 0. The zero call is retained.
+This branch needs no source-computer lookup.
+
+Game::GameOver at 0x0805b5d0 sets terminal game state, allocates a GameObituary
+only if absent, sets its reason and calls Evaluate. It does not reset existing
+demo/warez flags. GameObituary::Evaluate at 0x0805c430 recaptures current handle,
+linked money, ranks, counters, mission mask and gateway value; its existing score
+formula and warez-zero behavior belong to the shared obituary rule.
+
+The selected bank.robbery-outcome parent now owns receipt-result decisions,
+clear deltas and reason identity. C++ composes selected query/rating/balance/
+obituary mechanisms in a private state, defers source lookup, preserves exact
+raw account keys and captures original evidence from each financial owner.
+C++ owns the zero speed and future terminal handoff. The default catalog key is
+org.hackerelite.base:bank.robbery.disavowed.reason. The stateless host API,
+availability distinctions, custom choices and private failure semantics are
+standalone adaptations defined in the [canonical contract](../content/financial-world.md#selected-bank-robbery-outcomes).
+
+[Checks](../../tests/bank_robbery_outcome.py) cover default receipt outcomes
+across current/Owned/additional Player accounts, visible-only/original-only
+history, exact keys, signed extremes, deferred missing context, ordered rating
+calls including zero, replacement parent/children, preserved terminal flags,
+codec round trips, immutable inputs and late child rollback. Native execution
+and live dispatch/terminal publication remain unverified and disabled here.
 
 ### Saved bank robbery events
 

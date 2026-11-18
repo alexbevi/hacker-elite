@@ -486,10 +486,10 @@ Invalid declarations, observations, host indices, outcomes, cancellation or VM
 limits reject without changing the request or evidence.
 
 This is a read-only query, separate from bank.transfer. It schedules no event,
-changes no rating or money, and publishes no ending. Native two-minute admission,
-event dispatch, clear-result ratings, caught terminal publication and
-live current-account transfer writes remain unfinished. Raw history storage is
-implemented [above](#current-account-log-storage). General Player-account transfers
+changes no rating or money, and publishes no ending. Selected private admission
+and outcome candidates are implemented below. Live event dispatch, caught
+terminal publication and current-account transfer writes remain unfinished.
+Raw history storage is implemented [above](#current-account-log-storage). General Player-account transfers
 retain their existing gates. No save schema or persistent Lua VM is introduced.
 Exact keys use the existing string export and hosts; this C++ request change
 does not change the Lua runtime contract or base provider.
@@ -537,15 +537,74 @@ a non-Player actor still creates the same Player-investigation event; this API
 does not add stored actor identities. These are deliberate custom differences.
 There is no default retry or C++ eligibility/delay policy. Invalid hosts/dates,
 repeated scheduling, queue limits, late errors, cancellation and VM limits discard
-the complete candidate, including errors caught through Lua pcall. Declines leave
+the complete candidate. Declines leave
 all state unchanged. Scheduling changes only the existing queue and its cursor;
 money, logs, ratings, actor state, clock and RNG stay unchanged. Accepted payloads
 use [body 51](#saved-bank-robbery-events), with no new saved schema.
 
 This is a private pre-settlement mechanism. Live transfer composition, robbery
-dispatch and outcomes remain unavailable. The existing transfer and opening
-gates remain in place. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-admission),
+dispatch and outcome publication remain unavailable. The existing transfer and
+opening gates remain in place. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-admission),
 [default oracle and replacement checks](../../tests/bank_robbery_admission.py).
+
+### Selected bank robbery outcomes
+
+`org.hackerelite.base:bank.robbery-outcome` requires bank-robbery-outcome-v1
+and behaviors-v1. Its stateless export is resolve() -> nil, with default limits
+of 1 MiB heap, 100,000 instructions and 1,024 host calls.
+
+[prepareBankRobberyOutcome](../../src/game/bank_robbery_outcome.h) accepts a
+captured SessionState and BankRobberyEventData. It returns an owned state plus
+caught, clear or unsupported. The request uses the existing raw-key bounds and
+requires a nonzero attempt date. It neither consumes a queue entry nor publishes
+the candidate. All hosts are resolution-only, including reads.
+
+| Host | Observation or operation |
+| --- | --- |
+| query() -> string | Lazily invokes selected bank.robbery and caches caught/clear/unsupported. Captures exact canonical account originals, including the current-account adapter and additional Player accounts. |
+| bank(side: integer), account(side: integer) -> string | Captured raw source tokens for side 0 or destination tokens for side 1. |
+| amount() -> integer | Captured signed-int32 amount. |
+| now(), attempt_date() -> integer | Processing date and independent original attempt date. |
+| clear(uplink: integer, neuromancer: integer) -> nil | Select clear with signed-int32 score deltas. |
+| caught(reason_id: string) -> nil | Select caught with a producer-authorized catalog key accepting date and computer string arguments. |
+| unsupported() -> nil | Select an unchanged result without child effects. |
+
+Exactly one outcome must be selected. After successful Lua return, C++ composes
+a clear choice through selected world.rating-change for the actual Player,
+Uplink first and Neuromancer second, including zero deltas. The default asks the
+receipt query, selects +150/0 on clear, and selects caught on either receipt.
+No score threshold or obituary calculation is duplicated in this parent.
+
+For caught, C++ resolves the source computer only after selection and captures
+current canonical obituary facts through selected Player balance and obituary
+rules. It stamps the chosen key with this producer and supplies the processing
+date's long text and source computer name. The default English key is
+org.hackerelite.base:bank.robbery.disavowed.reason. Existing demo/warez flags are
+preserved; current facts replace old report statistics. The candidate's speed
+becomes zero. Queue consumption, durable publication and terminal UI remain
+caller responsibilities.
+
+Known missing banks/accounts supply missing evidence; unknown financial history
+supplies unavailable evidence. Account lookup compares the captured string with
+the canonical decimal key exactly, so padded or otherwise noncanonical text
+cannot alias a numeric account. Current catalog entries expose type-1 metadata
+without rendered receipt data. Missing source computers reject only a caught
+choice, matching the native fatal context requirement. Missing rating or
+terminal history rejects only when that child needs it.
+
+Custom parents can skip the query, choose different deltas or reason text, and
+avoid unused history. Selected receipt/rating/balance/obituary children retain
+their own replacement contracts. There is no C++ default outcome or fallback.
+Missing/repeated choices, invalid hosts, late errors, cancellation and VM limits
+discard the complete candidate. Typed receipt-query limit failures retain their
+category across the parent host callback. Unsupported
+preserves the entire world. Money, logs, queue, clock and RNG stay unchanged for
+all outcomes. The existing body-51 codec stores the resulting ratings/notices or
+frozen obituary without reevaluating rules.
+
+This private composition does not remove live transfer, opening or dispatch
+gates. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-outcomes),
+[default/custom and rollback checks](../../tests/bank_robbery_outcome.py).
 
 ### Saved bank robbery events
 

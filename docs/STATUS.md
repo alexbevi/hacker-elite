@@ -108,6 +108,12 @@ Default/custom, rollback and saved queued-mail continuation are checked. Fine
 live admission and current-account raw receipt history remain open.
 [Query](content/missions.md#selected-fine-payment-query),
 [storage](content/sessions.md#saved-fine-objectives).
+
+Selected private robbery outcomes now compose selected receipt queries, ordered
+Player rating changes or current obituary capture, with default/custom, rollback
+and codec checks. Live robbery dispatch/terminal publication and current-account
+transfer writes remain unfinished.
+[Outcome contract](content/financial-world.md#selected-bank-robbery-outcomes).
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
 
