@@ -312,7 +312,8 @@ author supported deletion assignments/offers; the default generator still emits
 its supported theft/deletion subset. Automatic/Contact admission now accepts
 authored or restored type-2 ALL jobs. Default ALL generation and destruction-news
 production remain unsupported; known news can support a restored/authored job.
-The separate ALL theft predicate/objective and its news consequence remain gated.
+The separate ALL theft delivery query is available below. Its persisted objective,
+live claims and news consequence remain gated.
 
 Record body 14 expands the validated mission type domain to 1/2 with no added
 fields. Assigned and available missions retain raw names, Contact terms, payment
@@ -321,6 +322,59 @@ when their remaining fields have a valid legacy shape. Pure decoding invokes no
 rule, fills no bank/terms, consumes no RNG and writes nothing. Active provider
 selection owns subsequent claims/rewards; saved fingerprints remain diagnostic.
 See [native evidence and checks](../evidence/file-deleter.md#ms8a3a-named-file-claims).
+
+## ALL file-theft delivery query
+
+`org.hackerelite.base:missions.all-file-theft` requires `all-file-theft-v1`,
+`behaviors-v1` and null `state_schema`. Its sole export is
+`evaluate(integer count, integer total, integer payment, string category) -> string`.
+[AllFileTheftInput](../../src/game/all_file_theft.h) captures optional raw source
+company name and optional delivery FileBank. Count, total and current total payment
+are signed-32 values. Category/company are UTF-8, NUL-free and at most 63 bytes;
+empty company names retain native substring semantics. Query inputs are immutable.
+
+C++ activates a fresh selected provider per query and supplies invocation-only hosts:
+
+| Host | Contract |
+| --- | --- |
+| `source_known() -> boolean` / `source_company() -> string` | Presence and raw source company name; reading absent data fails. |
+| `delivery_known() -> boolean` | Whether the captured destination bank is available. |
+| `file_count() -> integer` | Physical slot count, including holes; requires known delivery. |
+| `file_exists(integer slot) -> boolean` | Zero-based bounded slot presence. |
+| `file_title(integer slot) -> string` | Raw title of a populated slot. |
+| `file_encrypted(integer slot) -> integer` / `file_size(integer slot) -> integer` | Validated stored values of a populated slot. |
+| `payment(integer amount) -> nil` | Exactly one signed-32 payment result for partial completion only. |
+
+The bounded common extended-math helpers retain binary80 intermediate values.
+Module-time host/math calls, absent-data reads, holes read as files and invalid
+indices fail. There is no RNG, clock, attachment, source-bank, mail, storage or
+live-world host. The default reserves 1 MiB heap, 1,000,000 instructions and 4096
+host calls for the 256-slot bank bound. Replacements declare their own limits.
+
+Outcomes are exactly `completed`, `partial`, `missing-files`, `encrypted-files`,
+`insufficient-data`, `insufficient-encrypted-data`, `source-unavailable`,
+`delivery-unavailable`, `unsupported-category`, `unsupported-count` or
+`indeterminate-index`. Only partial carries payment. C++ validates this shape and
+signed range; it does not impose native eligibility or the native 100-credit
+minimum on replacements. Provider failure, cancellation, bad results or budgets
+return no candidate and never fall back. Diagnostics exclude provider payloads.
+
+The default scans delivery slots in order for a substring built from the first
+four company bytes and category suffix. It counts the first decrypted instance
+of each usable index, ignores attachment/type/version/compression, and preserves
+native last-space decimal parsing. Zero data, encryption and insufficient data
+have distinct results. Nonzero data at or above signed half the captured total
+completes; exact size preserves payment and other accepted sizes calculate partial payment with
+binary80 division/multiplication, signed truncation and the 100-credit minimum.
+The [native evidence](../evidence/all-file-theft.md) records byte-prefix quirks,
+unchecked parsing, masked-invalid arithmetic and explicit unsupported cases.
+
+The caller owns contact/body matching, typed destination/count/size/category
+capture and persistence, payment application, partial notice before common
+completion, news then investigation composition, removal and checked publication.
+This query alone does not enable ALL theft admission or mail claims. Those gates
+remain until the complete candidate can publish atomically. Default vectors and
+custom failure/replacement tests are in [all_file_theft.py](../../tests/all_file_theft.py).
 
 ## Voice Analyser download work
 

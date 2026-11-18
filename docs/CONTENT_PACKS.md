@@ -12,7 +12,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Mail routing, mission results and gateway escape effects | [content/mail.md](content/mail.md) |
 | Mission failure and contacts | [content/mission-contact.md](content/mission-contact.md) |
 | Mission generation, fine factories/assignments, payment/failure queries, investigations and offers | [content/missions.md](content/missions.md), [fine payment](content/missions.md#selected-fine-payment-query), [unpaid-fine requests](content/missions.md#unpaid-fine-legal-requests), [fine expiry](content/missions.md#selected-fine-expiry), [known daily dispatch](content/missions.md#known-daily-phase-dispatch), [saved daily phase](content/sessions.md#saved-mission-due-check-phase) |
-| File tools and file missions | [content/file-tools.md](content/file-tools.md) |
+| File tools, file missions and ALL theft delivery queries | [content/file-tools.md](content/file-tools.md) |
 | Security, caught warning/fine/code and legal request candidates, pending legal publication, gateway seizures and ordinary terminal handoff | [content/security.md](content/security.md) |
 | Software and challenges | [content/software.md](content/software.md) |
 | Remote authentication and permissions | [content/authentication.md](content/authentication.md) |

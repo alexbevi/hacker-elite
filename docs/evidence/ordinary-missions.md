@@ -1316,7 +1316,9 @@ remain separate from ALL: MissionGenerator::IsMissionComplete_StealFile
 0x081323e0 dispatches the marker to IsMissionComplete_StealAllFiles 0x08131cb0,
 which scans the specified delivery computer's bank using title prefixes, indices,
 encryption and accumulated size rather than the mail attachment. Its partial
-payment branches need numeric recovery before implementation.
+payment branches are now recovered and implemented as a selected read-only
+query in [ALL theft evidence](all-file-theft.md). Live objective/claim publication
+remains gated.
 
 ConsequenceGenerator::MissionCompleted_StealFile 0x081226f0 returns for a named
 file. For ALL it calls NewsGenerator::AllFilesStolen 0x08142090, then creates a
@@ -1327,10 +1329,11 @@ location and calls MissionGenerator::Generate_TraceHacker(Computer*,Person*)
 computer, adds a level-3 account/code for a type-2 system, and sets NPC priority
 when the hacker is the player before CompanyUplink::CreateMission.
 
-These dependency findings justify keeping ALL gated after encrypted named-file
-support. News behavior, complete ALL/trace numeric and failure contracts,
+These dependency findings justify keeping live ALL gated after encrypted named-file
+support. The delivery predicate and payment arithmetic are implemented separately.
+Complete news publication and trace failure contracts,
 additional mission fields, account/code publication and NPC-priority consumers
-remain to be recovered and implemented. No tracing/news API or active rule is
-introduced here. Lua must own their choices/outcomes; C++ must validate typed
+remain to be recovered and implemented. The read-only predicate does not enable
+tracing/news publication. Lua owns their choices/outcomes; C++ must validate typed
 identities, storage and atomic cross-owner publication. The broader MS8/MS9 rows
 remain open.

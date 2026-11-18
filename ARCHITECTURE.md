@@ -440,6 +440,13 @@ temporary records, trace offers and RNG through the same checked world boundary;
 [the contract](docs/content/missions.md#all-deletion-investigation-admission) keeps
 this path separate from breach admission.
 
+ALL theft has a separate selected read-only delivery query. Lua owns byte-prefix
+matching, physical duplicate selection, acceptance and partial-payment arithmetic;
+C++ supplies immutable source-company/delivery-bank captures and validates the
+result. Fresh queries have no session, mail, RNG or publication authority. Typed
+objective persistence and the complete news/investigation transaction remain
+prerequisites for live claims. [Contract](docs/content/file-tools.md#all-file-theft-delivery-query).
+
 The same selected generator has a distinct money-transfer investigation command.
 Lua owns its admission, terms, priority and RNG order; C++ captures canonical
 actors, receiver and existing numeric source-account credentials. Its private

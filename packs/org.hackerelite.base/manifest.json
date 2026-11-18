@@ -20,6 +20,7 @@
     "file-copier-v1",
     "file-deleter-v1",
     "file-mission-v1",
+    "all-file-theft-v1",
     "world-mail-v10",
     "mission-board-v6",
     "gateway-catalogue-v1",
@@ -83,7 +84,7 @@
     "fine-expiry-v2"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.241.0",
+  "version": "0.242.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -538,6 +539,27 @@
         "host_calls": 32768
       },
       "state_schema": null
+    },
+    "missions.all-file-theft": {
+      "script": "scripts/all_file_theft.lua",
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "integer",
+            "integer",
+            "integer",
+            "string"
+          ],
+          "result": "string"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 1000000,
+        "host_calls": 4096
+      }
     },
     "missions.file-copy": {
       "script": "scripts/file_mission.lua",

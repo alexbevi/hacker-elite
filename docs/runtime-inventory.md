@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.241.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v226`, 74 Lua providers, 68 scripts and 150 exports.
+The base manifest is 0.242.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v227`, 75 Lua providers, 69 scripts and 151 exports.
 The English catalogue has 1687 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 48
@@ -169,6 +169,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [LogTraceRule](../src/game/log_trace.cpp) | next_visible, integer, equal_original, matches, has_source, restore, reject, publish. One copied computer bank and captured source identities; no RNG, credentials, financial values or live mutation. Original comparisons/recovery and continuation remain selected Lua decisions. |
 | [VoiceTransferRule](../src/game/voice_transfer.cpp) | No domain hosts. Required alone enables bounded extended math/binary32 store; advance uses scalar counts. No UI, bank, identity, clock or RNG. |
 | [FileCopier](../src/game/file_copier.cpp) | target_kind, target_available, target_size, modem, bandwidth_limit, source_available, placement_free, visible, source_bound, source_remote, connected, units, publish |
+| [evaluateAllFileTheft](../src/game/all_file_theft.cpp) | source_known/source_company, delivery_known, file_count/file_exists/file_title/file_encrypted/file_size, payment, extended math |
 | [FileMissionRule](../src/game/file_mission.cpp) | contains |
 | [FileDeleteMissionRule](../src/game/file_delete_mission.cpp) | contains |
 | [Record-change evaluation](../src/game/record_change_mission.cpp) | computer_known, record_exists, field_present, field_value, contains. Read-only captured bank and objective-field scope; fresh VM per query. |
@@ -367,6 +368,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | [tasks.file-deleter](../packs/org.hackerelite.base/scripts/file_deleter.lua) | [file_deleter.cpp](../src/game/file_deleter.cpp), [session-owned task](../src/game/file_deleter_task.cpp) and [C++ window](../src/ui/file_tool_window.h) | [file-deleter-contract](../tests/file_deleter.py), [task/UI/restart](../tests/file_deleter_task.py), [evidence](evidence/file-deleter.md) |
 | [tasks.voice-transfer](../packs/org.hackerelite.base/scripts/voice_transfer.lua) | [voice_transfer.cpp](../src/game/voice_transfer.cpp), [task](../src/game/voice_analyser.cpp) and [window](../src/ui/voice_analyser_window.h) | [voice-transfer-contract](../tests/voice_transfer.py), [task/UI/restart](../tests/voice_analyser.py), [evidence](evidence/voice-analyser.md) |
 | [tasks.file-copier](../packs/org.hackerelite.base/scripts/file_copier.lua) | [file_copier.cpp](../src/game/file_copier.cpp), session-owned task | [file-copier-contract](../tests/file_copier.py), [evidence](evidence/file-copier.md) |
+| [missions.all-file-theft](../packs/org.hackerelite.base/scripts/all_file_theft.lua) | [all_file_theft.cpp](../src/game/all_file_theft.cpp), immutable captured delivery query; live claims gated | [all-file-theft-contract](../tests/all_file_theft.py), [evidence](evidence/all-file-theft.md) |
 | [missions.file-copy](../packs/org.hackerelite.base/scripts/file_mission.lua) | [file_mission.cpp](../src/game/file_mission.cpp), selected query used by checked Send and prepared-world dispatch | [file-mission-contract](../tests/file_mission.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md) |
 | [missions.file-delete](../packs/org.hackerelite.base/scripts/file_delete_mission.lua) | [file_delete_mission.cpp](../src/game/file_delete_mission.cpp), selected predicate over deferred target-bank/news facts | [ALL completion](../tests/all_deletion_completion.py), [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [evidence](evidence/file-deleter.md#ms8a3a-named-file-claims) |
 | [world.incoming-mail](../packs/org.hackerelite.base/scripts/incoming_mail.lua) | [IncomingMailRule](../src/game/incoming_mail.cpp) prepares only unknown queues and selects notice-head consumption; SessionMail stamps canonical notice delivery and preserves its position relative to owned Player submissions. | [incoming-mail-contract](../tests/incoming_mail.py), [session mail](../tests/session_mail.py), [codec](../tests/session_record.cpp), [contract](content/npc.md#selected-incoming-notices-and-update-order). |

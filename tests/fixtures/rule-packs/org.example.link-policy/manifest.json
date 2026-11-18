@@ -11,7 +11,7 @@
   "requires": ["catalogs-v1", "behaviors-v1", "world-link-policy-v1"],
   "default_locale": null,
   "catalogs": {},
-  "dependencies": {"org.hackerelite.base": "0.241.0"},
+  "dependencies": {"org.hackerelite.base": "0.242.0"},
   "script_api": 1,
   "lua": "5.5",
   "behaviors": {
