@@ -108,9 +108,12 @@ replacement omissions say news=skipped. Dropped, stale or failed preparation emi
 no successful admission or evidence transition. There are no per-slot polling records, actor names,
 temporary usernames/passwords or raw evidence payloads.
 
-ALL deletion completion reports its committed investigation at v1, with source
+ALL theft/deletion completion reports its committed investigation at v1, with source
 mission ID, first-link target, outcome, new mission ID, publication date and
-selected generation provider. Declined custom policy stays distinct from created.
+selected generation provider. Committed theft news emits one v2 record with source
+mission ID, publication date and generation provider, before the investigation
+record. Neither message includes news text or captured file-bank contents.
+Declined custom policy stays distinct from created.
 Preparation, stale publication and failed consequences produce no successful
 completion record. These records do not imply that an NPC has accepted the job
 or traced a log. Mail-completion records precede breach-event records from the

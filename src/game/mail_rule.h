@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "game/all_file_theft.h"
 #include "game/file_delete_mission.h"
 #include "game/mail_response.h"
 #include "game/file_mission.h"
@@ -27,6 +28,8 @@ struct MailMission {
     bool targetKnown = false;
     // Borrowed capture, invoked only for a matched fine during process().
     std::function<FinePaymentSource()> fineSource{};
+    // Borrowed delivery-time source, valid through synchronous process().
+    std::function<AllFileTheftInput()> theftSource{};
 };
 struct MailRatingDelta {
     std::int32_t uplink, neuromancer;
@@ -92,6 +95,7 @@ class MailRule {
     const MailInput *_input = nullptr;
     std::optional<MailEvaluation> _pending;
     std::vector<std::size_t> _remaining;
+    std::map<std::uint32_t, AllFileTheftResult> _theftResults;
     std::vector<std::string> _mailboxes;
     Phase _phase = Phase::Idle;
     MailEvent _event = MailEvent::Recipient;

@@ -533,10 +533,11 @@ includes the raw objective. No Lua API, provider state, catalog or base/runtime
 version changes with this storage extension.
 
 Live opening retains its existing behavior. Automatic and Contact admission
-retain their existing unsupported result, and the default named-file claim rule
-returns unsupported for ALL. Complete live claims require
-partial notices, rewards/removal, news and investigation publication together;
-storing the objective or evaluating a private query does not enable that path.
+retain their existing unsupported result. The default named-file query still
+returns unsupported for ALL; world-mail-v12 dispatches typed ALL assignments
+through the selected delivery query instead. [Deferred mail](mail.md#all-theft-completion-mail)
+now publishes partial notices, rewards/removal, news and investigations together.
+Inspection/resaving do not run that live path.
 [Delivery query](file-tools.md#all-file-theft-delivery-query),
 [native mapping](../evidence/all-file-theft.md#saved-objective-mapping),
 [codec and restored-query checks](../../tests/session_record.cpp),

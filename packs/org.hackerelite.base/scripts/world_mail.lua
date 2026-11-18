@@ -49,8 +49,9 @@ local function change_neuromancer(delta)
   if neuro < old_neuro then rating_message("neuromancer", neuro, "neuromancer.down") end
   return neuro_score, neuro
 end
-local function award(index)
-  local payment, status = host.mission(index, "payment"), host.mission(index, "payment_status")
+local function award(index, payment)
+  payment = payment or host.mission(index, "payment")
+  local status = host.mission(index, "payment_status")
   local amount, body = payment, "completed.full"
   if status == 1 then
     amount = payment < 0 and -((-payment) // 2) or payment // 2
@@ -180,9 +181,21 @@ return {
           local outcome
           if kind == 4 then outcome = host.record_result(i)
           elseif kind == 3 then outcome = host.financial_result(i)
+          elseif kind == 1 and host.all_theft and host.all_theft(i) then
+            if host.contains(host.body(), host.claim_description(i)) then outcome = host.theft_result(i)
+            else outcome = "unmatched" end
           else outcome = host.file_result(i) end
-          if outcome == "completed" then
-            if not award(i) then return "unsupported" end
+          if outcome == "completed" or outcome == "partial" then
+            local payment
+            if outcome == "partial" then
+              payment = host.theft_payment(i)
+              reply(host.contact(i), "theft.partial.subject", "theft.partial.body")
+              host.text("body", "payment", tostring(payment))
+            end
+            if not award(i, payment) then return "unsupported" end
+          elseif outcome == "missing-files" or outcome == "encrypted-files" or
+              outcome == "insufficient-data" or outcome == "insufficient-encrypted-data" then
+            reply(host.contact(i), "incomplete.subject", "theft." .. outcome)
           elseif outcome == "missing-file" then
             reply(host.contact(i), "incomplete.subject", "incomplete.missing")
           elseif outcome == "encrypted-file" then
@@ -200,7 +213,7 @@ return {
             reply(host.contact(i), "incomplete.subject", "incomplete.not-responsible")
           elseif outcome == "rejected" then
             reply(host.contact(i), "incomplete.subject", "incomplete.rejected")
-          elseif outcome == "unsupported" then
+          elseif outcome ~= "unmatched" then
             return "unsupported"
           end
         end

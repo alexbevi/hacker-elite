@@ -2972,6 +2972,18 @@
         "occurrence": "string",
         "size": "string"
       }
-    }
+    },
+    "mail.theft.partial.subject": "Your recent mission",
+    "mail.theft.partial.body": {
+      "format": "icu-mf1",
+      "text": "We've reviewed your recent mission to copy data files.\nIt looks like you got most of the files but some are missing.\nWe've decided to reduce your remaining payment to {payment}c.",
+      "arguments": {
+        "payment": "string"
+      }
+    },
+    "mail.theft.missing-files": "We can't find any of the files on the file server we specified.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+    "mail.theft.encrypted-files": "We can see some files on the fileserver but they appear to be encrypted.  You need to decrypt them before we make payment.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+    "mail.theft.insufficient-data": "You haven't copied very much of the data - we'll need more before we pay you.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+    "mail.theft.insufficient-encrypted-data": "You haven't recovered very much data and a lot of it is encrypted - please copy more and decrypt all of it.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY."
   }
 }

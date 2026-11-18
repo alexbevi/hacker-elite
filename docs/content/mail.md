@@ -5,12 +5,13 @@
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current provider requires world-mail-v11, behaviors-v1 and
+The current provider requires world-mail-v12, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
 independently selected missions.file-copy, missions.file-delete, missions.record-change,
-missions.financial-query and missions.fine-payment queries through ContentSet::activate.
+missions.financial-query, missions.fine-payment and missions.all-file-theft queries
+through ContentSet::activate.
 Replacing file acceptance therefore changes the result seen by world.mail.
 There is no default fallback after a provider fails.
 
@@ -36,6 +37,55 @@ SessionCompanyWorld company mailboxes. No parsing, case folding, suffix matching
 or trimming occurs. Removing a job does not remove its employer mailbox. Other
 native people and plot hooks remain outside this supported population; selected
 replacements can define additional known IDs.
+
+### ALL theft completion mail
+
+world-mail-v12 retains the four exports and adds three recipient-process hosts:
+
+| Host | Contract |
+| --- | --- |
+| `all_theft(index: integer) -> boolean` | Whether the captured assignment is type 1 with the exact ALL marker. |
+| `theft_result(index: integer) -> string` | Evaluate the independently selected delivery query over a known typed objective and a lazy delivery-time source. Unknown objectives return unsupported. Cache the result once per mission identity during this process invocation. |
+| `theft_payment(index: integer) -> integer` | Read the selected signed adjusted payment only after that mission returned partial. |
+
+The default requires sender PLAYER, the exact receiving contact, a captured claim
+and its description substring before querying delivery. It ignores attachments
+for ALL. SessionMail supplies the captured count, total, category and payment,
+plus the canonical current source company and destination FileBank. Send does not
+freeze the bank. Unavailable source/destination and unsupported or indeterminate
+query outcomes reject the whole candidate and retain the queued claim.
+
+Missing, encrypted, insufficient and insufficient/encrypted data produce the
+four mail.theft.* retry bodies, with no reward, removal, news or investigation.
+A partial result emits mail.theft.partial.subject/body before common completion,
+using the query's adjusted payment as raw numeric text. Common completion then
+uses that payment under the existing unpaid/half-paid/already-paid policy. The
+captured objective and generic assignment remain unchanged until removal; C++
+does not install a second payment formula. Full results use the captured payment.
+Both paths retain the existing score, credit, link and scan/removal order.
+
+SessionMail captures successful ALL missions before removal. After applying the
+selected mail candidate and consuming the queued submission in its private world,
+it composes the selected file_completed news/investigation factory. SessionSecurity
+rechecks the complete captured world and publishes replies, rewards, logs,
+removal, hidden links, news, temporary accounts, pending offers and RNG together.
+No intermediate result saves or grants authority. Failure, cancellation or stale
+facts publish none of them. A caught child-query error still rejects the parent;
+custom pcall cannot consume the queued request after provider failure.
+
+world-mail-v8 through v11 retain their host sets. The base source checks for the
+new marker host before taking this branch; legacy replacement copies retain the
+existing unsupported ALL file-copy result. Replacements declaring v12 can choose
+mail policy, while the delivery and consequence rules remain independently
+selected. No provider error invokes the default. Body 49 already stores all
+required facts. No record-format change is needed.
+
+Committed tracing diagnostics report actual news and investigation publication,
+including selected provider attribution. Preparation and rejected candidates emit
+no committed success. [Native mapping](../evidence/all-file-theft.md#deferred-mail-publication)
+and [default/custom, retry, stale and fresh-process checks](../../tests/all_theft_completion.py)
+cover this boundary. Automatic/Contact admission, default generation and NPC
+completion remain separate work.
 
 ### Fine confirmation mail
 

@@ -442,7 +442,7 @@ rechecks the full captured state before adopting all effects and emitting ordere
 diagnostics. Appending a temporary account preserves an unchanged connected
 principal; changing or removing existing credentials still revokes it. Pending
 type-6 missions use the ordinary board and save owner. Live NPC dispatch,
-completed-ALL-theft admission, news UI and NPC-triggered legal consequences remain unsupported.
+ALL-theft board admission, news UI and NPC-triggered legal consequences remain unsupported.
 ALL deletion claims now use selected news predicates and a separate selected
 completion factory. C++ captures their mission and publishes rewards, removal,
 temporary records, trace offers and RNG through the same checked world boundary;
@@ -458,8 +458,11 @@ and NPC queues; older history remains unknown. Pure inspection/resaving do not
 run the query. The selected completion factory now prepares theft news before
 its investigation chance, preserving distinct source/first-link identities and
 returning news, temporary accounts, offers and RNG as one private candidate.
-Existing admission/default claim gates remain until the complete mail transaction
-is available. [Contract](docs/content/file-tools.md#all-file-theft-delivery-query).
+world-mail-v12 now composes deferred claims, partial notices and common rewards
+with this consequence through the existing checked world publisher. Its lazy
+source captures delivery-time facts; per-invocation identity caching avoids
+repeating a selected query. Automatic/Contact admission and default ALL generation
+remain gated. [Contract](docs/content/mail.md#all-theft-completion-mail).
 
 The same selected generator has a distinct money-transfer investigation command.
 Lua owns its admission, terms, priority and RNG order; C++ captures canonical

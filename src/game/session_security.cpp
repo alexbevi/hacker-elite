@@ -1286,6 +1286,10 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
     }
     d.logTrace(previous, _security->_connection.get());
     for (const auto &investigation : d.fileInvestigations) {
+        if (investigation.result.newsPublished)
+            HE_DEBUG(2, Debug::Component::Tracing,
+                "File-completion news committed source-mission=%u date=%u provider=%s",
+                investigation.sourceMission, _state->date, _security->_generation.provider().c_str());
         constexpr std::array outcomes{"created", "trace-action", "chance", "duplicate", "declined"};
         const auto outcome = static_cast<std::size_t>(investigation.result.outcome);
         HE_DEBUG(1, Debug::Component::Tracing,

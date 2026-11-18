@@ -87,6 +87,15 @@ MailInput mailInput(const SessionState &after, MailSubmission submission, MailEv
                     facts.financialAccount = FinancialMissionValues{account->balance, account->loan};
             if (mission.type == 20 && mission.fine)
                 facts.fineSource = [&after] { return finePaymentSource(after); };
+            if (mission.type == 1 && mission.data == "ALL" && mission.allFileTheft)
+                facts.theftSource = [&after, captured = mission] {
+                    const auto &objective = *captured.allFileTheft;
+                    AllFileTheftInput result{objective.fileCount, objective.totalSize, captured.payment,
+                        objective.category, {}, {}};
+                    if (const auto *source = after.findComputer(captured.target)) result.sourceCompany = source->company;
+                    if (const auto *delivery = after.findHost(objective.delivery)) result.delivered = delivery->files;
+                    return result;
+                };
             for (const auto &address : mission.links) {
                 const auto *host = after.findHost(address);
                 if (!host || !host->targetable) throw std::runtime_error("Mission link targetability is unsupported");
@@ -203,16 +212,16 @@ MailDispatch SessionMail::prepare(const SessionState &state, const FileCompletio
             auto input = mailInput(after, {queued->sender, queued->mailbox, queued->draft}, MailEvent::Recipient);
             auto result = _rule.process(MailEvent::Recipient, input);
             if (!result) throw std::runtime_error("Selected mail outcome is unsupported");
-            std::vector<SessionMission> allDeletions;
+            std::vector<SessionMission> allCompletions;
             for (const auto id : result->completed) {
                 const auto found = std::ranges::find(after.missions, id, &SessionMission::id);
-                if (found != after.missions.end() && found->type == 2 && found->data == "ALL")
-                    allDeletions.push_back(*found);
+                if (found != after.missions.end() && (found->type == 1 || found->type == 2) && found->data == "ALL")
+                    allCompletions.push_back(*found);
             }
             prepared.completed += applyMail(after, std::move(*result));
             mail.pending.erase(queued);
-            for (const auto &mission : allDeletions) {
-                if (!completion) throw std::runtime_error("ALL deletion completion requires investigation admission");
+            for (const auto &mission : allCompletions) {
+                if (!completion) throw std::runtime_error("ALL completion requires investigation admission");
                 auto admitted = completion(after, mission);
                 prepared.investigations.push_back({mission.id, mission.links.empty() ? std::string{} : mission.links.front(), admitted.result});
                 after = std::move(admitted.state);

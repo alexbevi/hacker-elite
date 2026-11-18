@@ -373,6 +373,142 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
     }
     std::cout<<"ALL deletion news claims, default/custom investigation publication and saved continuation passed\n";
 }
+void allTheft(const IcuData &icu, const fs::path &base, const fs::path &root, bool restart, bool logging) {
+    if(logging) Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
+    Resources assets;assets.load(root/"dataset",ResourceVariant::MacOS);const auto resources=assets.reader();
+    const auto selected=[&](std::string_view name) {
+        return name.starts_with("theft-")?ContentSet::load({base,root/name},&icu):ContentSet::load({base},&icu);
+    };
+    const auto output=[&](std::string_view name,const SessionState &state,const ContentSet &content) {
+        const auto bytes=encodeSessionRecord(state,content);const auto path=root/(std::string(name)+"-continued.bin");
+        if(restart) {
+            std::ifstream input(path,std::ios::binary);const std::vector<std::uint8_t> expected(std::istreambuf_iterator<char>(input),{});
+            require(bytes==expected,"Fresh-process theft completion diverged in world, RNG, queue or rewards");
+        } else {std::ofstream file(path,std::ios::binary);file.write(reinterpret_cast<const char *>(bytes.data()),bytes.size());}
+    };
+    for(const auto name:{"full","half","paid","partial","partial-half","partial-paid","theft-custom","theft-declined"}) {
+        const auto content=selected(name);const std::string_view scenario=name;
+        const bool partial=scenario.starts_with("partial"),custom=scenario=="theft-custom",declined=scenario=="theft-declined";
+        const int status=scenario.ends_with("half")?1:scenario.ends_with("paid")?2:0;
+        const auto home=root/(std::string(name)+"-saved");
+        if(restart) {
+            OnboardingProfile profile;require(OnboardingProfiles(home).load("Agent",profile).succeeded(),"Theft saved profile missing");
+            auto opening=prepareSession(SessionStorage(home),content,profile,{}, {},nullptr,resources);
+            GameSession session;session.publish(opening,content);
+            auto change=session.prepareWorldUpdate();session.commitSecurity(change);output(name,*session.state(),content);continue;
+        }
+        Fixture f(content,home,{},true,[](SessionState &state) {
+            for(auto &computer:state.companyWorld->computers)computer.security.action=0;
+            auto &delivery=*std::ranges::find(state.hosts,Test::companyPublic,&SessionHost::address);
+            delivery.files.emplace(20);
+        },resources);
+        auto &session=f.session;auto &state=*session.state();auto &mission=state.missions.front();
+        mission.type=1;mission.data="ALL";mission.difficulty=2;mission.payment=1001;mission.paymentStatus=status;
+        mission.allFileTheft=AllFileTheftObjective{Test::companyPublic,2,10,"SOFTWARE"};
+        state.mail->uplinkScore=35;state.uplinkRating=5;state.mail->neuromancerScore=0;state.neuromancerRating=5;
+        state.missionBoard=SessionMissionBoard{2,{}};
+        const auto phase=state.worldSchedule->missionDueEnabled;require(phase.has_value(),"Theft fine phase missing");
+        state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=phase;
+        for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
+            state.worldSchedule->insert(kind,state.date+100000);
+        if(*phase)state.worldSchedule->insert(WorldEventKind::MissionDueCheck,state.date+100000);
+        state.loanInterestNext=state.date+100000;
+        state.news=std::vector<SessionNews>{{state.date+100,3,"unrelated"," ",std::string("Retained"),{}}};
+        auto &bank=*std::ranges::find(state.hosts,Test::companyPublic,&SessionHost::address)->files;
+        if(scenario=="full") {
+            const auto cacheContent=selected("theft-cache");
+            MailInput input;input.agent="Agent";input.date=state.date;input.balance=1000;
+            input.ratings={35,0,5,5,5};
+            const auto description=formatSessionText(cacheContent,"en",mission.description);
+            input.submission={"PLAYER",mission.contact,{mission.contact,"Ignored",description,{},{{mission.id,description}}}};
+            MailMission facts{mission,{},{},{}};unsigned reads=0;
+            facts.theftSource=[&] {
+                ++reads;FileBank evidence(20);
+                require(evidence.insert({"Fixt-softw 0.dat",1,6,0,0,1,0}).has_value(),"Cannot build cached theft evidence");
+                if(reads>1)require(evidence.insert({"Fixt-softw 1.dat",1,4,0,0,1,0}).has_value(),"Cannot finish cached evidence");
+                return AllFileTheftInput{2,10,1001,"SOFTWARE",std::string("Fixture Company"),std::move(evidence)};
+            };
+            input.missions.push_back(std::move(facts));MailRule rule(cacheContent);
+            const auto first=rule.process(MailEvent::Recipient,input);
+            require(first&&reads==1&&first->balance==1600,"Repeated theft queries did not share one captured result");
+            const auto second=rule.process(MailEvent::Recipient,input);
+            require(second&&reads==2&&second->balance==2001,"Theft result cache escaped its invocation");
+        }
+        const auto send=[&](bool match=true) {
+            const auto &m=state.missions.front();SessionDraft draft{m.contact,"Ignored",match?formatSessionText(content,"en",m.description):"Unmatched",{}, {}};
+            auto queued=session.prepareMailSend(draft,"en");session.commitMailSend(queued);state.date=state.worldNextUpdate+1;
+        };
+        if(!custom) {
+            send(false);auto unmatched=session.prepareWorldUpdate();
+            require(!unmatched.completedMissions()&&unmatched.state().messages==state.messages&&unmatched.state().news==state.news,
+                "Unmatched ALL theft mail observed or completed the objective");session.commitSecurity(unmatched);
+            const auto retry=[&](std::string_view key) {
+                send();auto change=session.prepareWorldUpdate();
+                require(!change.completedMissions()&&change.state().missions==state.missions&&change.state().account==state.account&&
+                    change.state().news==state.news&&change.state().randomSeed==state.randomSeed&&
+                    change.state().messages.back().body.key=="org.hackerelite.base:mail.theft."+std::string(key),
+                    "Theft retry changed rewards, mission, news or RNG");
+                const std::string expected=key=="missing-files"?"We can't find any of the files on the file server we specified.":
+                    key=="encrypted-files"?"We can see some files on the fileserver but they appear to be encrypted.  You need to decrypt them before we make payment.":
+                    key=="insufficient-data"?"You haven't copied very much of the data - we'll need more before we pay you.":
+                    "You haven't recovered very much data and a lot of it is encrypted - please copy more and decrypt all of it.";
+                require(formatMailText(content,"en",change.state().messages.back().body)==expected+
+                    "\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.","Theft retry lost native text or suffix");
+                session.commitSecurity(change);
+            };
+            retry("missing-files");
+            const auto encrypted=bank.insert({"Fixt-softw 0.dat",1,2,1,0,1,0});require(encrypted.has_value(),"Cannot insert encrypted theft data");
+            retry("encrypted-files");
+            const auto little=bank.insert({"Fixt-softw 1.dat",1,2,0,0,1,0});require(little.has_value(),"Cannot insert theft data");
+            retry("insufficient-encrypted-data");require(bank.erase(*encrypted),"Cannot clear encrypted data");
+            retry("insufficient-data");require(bank.erase(*little),"Cannot clear retry data");
+        }
+        send(); // Evidence is read at deferred delivery, after the original Send.
+        require(bank.insert({"Fixt-softw 0.dat",1,6,0,0,1,0}).has_value(),"Cannot fill theft delivery");
+        if(!partial)require(bank.insert({"Fixt-softw 1.dat",1,4,0,0,1,0}).has_value(),"Cannot finish theft delivery");
+        session.save(SessionStorage(home),content);
+        const auto before=encodeSessionRecord(state,content);const auto files=disk(home);const auto originalBank=bank;
+        auto stale=session.prepareWorldUpdate();require(bank.insert({"Later",1,1,0,0,1,0}).has_value(),"Cannot change stale evidence");
+        const auto changed=encodeSessionRecord(state,content);rejects([&]{session.commitSecurity(stale);});
+        require(encodeSessionRecord(state,content)==changed,"Stale delivery evidence published theft completion");bank=originalBank;
+        const auto account=state.account;const auto news=*state.news;const auto counters=state.findHost(Test::companyInternal)->recentHacks;
+        const auto random=state.randomSeed;auto complete=session.prepareWorldUpdate();const auto &after=complete.state();
+        const auto adjusted=custom?794:partial?600:1001;const auto amount=status==0?adjusted:status==1?adjusted/2:0;
+        require(complete.completedMissions()==1&&after.missions.empty()&&after.mail->pending.empty()&&
+            after.account.balance==account.balance+amount&&after.account.logs.size()==account.logs.size()+(status<2?1:0)&&
+            after.mail->uplinkScore==37&&after.mail->neuromancerScore==0&&after.findHost(Test::companyInternal)->display==0&&
+            after.findHost(Test::companyInternal)->recentHacks==counters&&after.news->size()==(declined?1u:2u)&&
+            after.missionBoard->offers.size()==(declined?0u:1u)&&encodeSessionRecord(state,content)==before&&disk(home)==files,
+            "Theft completion lost atomic rewards, news, investigation or borrowed state");
+        if(partial||custom) {
+            const auto &notice=after.messages[after.messages.size()-2];
+            require(notice.subject.key=="org.hackerelite.base:mail.theft.partial.subject"&&
+                formatMailText(content,"en",notice.body)=="We've reviewed your recent mission to copy data files.\nIt looks like you got most of the files but some are missing.\nWe've decided to reduce your remaining payment to "+std::to_string(adjusted)+"c.",
+                "Partial-payment notice lost exact text, amount or order before completion");
+        }
+        require(after.messages.back().subject.key=="org.hackerelite.base:mail.completed.subject","Theft common reply missing");
+        if(declined)require(after.randomSeed==random&&*after.news==news,"Custom decline fell back to default theft consequences");
+        else require(after.news->front().type==4&&after.news->front().data1==Test::companyInternal&&after.news->front().data2==" "&&
+            after.news->back()==news.front()&&after.randomSeed!=random,"Theft news or native investigation order changed");
+        const auto prepared=encodeSessionRecord(after,content);session.commitSecurity(complete);
+        require(encodeSessionRecord(state,content)==prepared,"Theft publication changed the prepared candidate");output(name,state,content);
+    }
+    if(!restart)for(const auto name:{"theft-error","theft-late","theft-caught-error","unknown-objective","unknown-news"}) {
+        const auto content=selected(name);Fixture f(content,root/(std::string(name)+"-failed"),{},true,{},resources);
+        auto &state=*f.session.state();auto &mission=state.missions.front();mission.type=1;mission.data="ALL";
+        mission.allFileTheft=AllFileTheftObjective{Test::companyInternal,1,2,"SOFTWARE"};
+        auto &bank=*std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files;
+        require(bank.insert({"Fixt-softw 0.dat",1,2,0,0,1,0}).has_value(),"Cannot fill failed theft evidence");
+        if(std::string_view(name)=="unknown-objective")mission.allFileTheft.reset();
+        if(std::string_view(name)=="unknown-news")state.news.reset();
+        const auto description=formatSessionText(content,"en",mission.description);
+        auto send=f.session.prepareMailSend({mission.contact,"Ignored",description,{},{}},"en");f.session.commitMailSend(send);
+        state.date=state.worldNextUpdate+1;const auto before=encodeSessionRecord(state,content);const auto saved=disk(f.home);
+        rejects([&]{f.session.prepareWorldUpdate();});
+        require(encodeSessionRecord(state,content)==before&&disk(f.home)==saved,"Failed theft completion published a partial result");
+    }
+    std::cout<<"ALL theft delivery, partial rewards, news/investigation publication and saved continuation passed\n";
+}
 void companyDelivery(const ContentSet &content, const ContentSet &translated, const fs::path &root) {
     for (const auto status : {0, 1, 2}) {
         Fixture fixture(content, root / ("company-" + std::to_string(status)), {}, true, [](SessionState &state) {
@@ -1191,6 +1327,9 @@ int main(int argc, char *argv[]) {
         const auto base = fs::path(argv[2]), root = fs::path(argv[3]), example = fs::path(argv[4]);
         if(example=="--all"||example=="--all-logged"||example=="--all-restart") {
             allDeletion(icu,base,root,example=="--all-restart",example=="--all-logged");return 0;
+        }
+        if(example=="--theft"||example=="--theft-logged"||example=="--theft-restart") {
+            allTheft(icu,base,root,example=="--theft-restart",example=="--theft-logged");return 0;
         }
         const auto content = ContentSet::load({base}, &icu);
         defaults(content, root);

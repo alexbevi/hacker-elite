@@ -872,6 +872,9 @@ if(BUILD_TESTING)
     add_test(NAME all-deletion-completion-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/all_deletion_completion.py"
         "$<TARGET_FILE:session-mail-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(all-deletion-completion-contract PROPERTIES TIMEOUT 360)
+    add_test(NAME all-theft-completion-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/all_theft_completion.py"
+        "$<TARGET_FILE:session-mail-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(all-theft-completion-contract PROPERTIES TIMEOUT 600)
     add_executable(desktop-world-contract tests/desktop_world.cpp)
     target_link_libraries(desktop-world-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets desktop-world-contract)

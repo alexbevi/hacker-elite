@@ -12,6 +12,8 @@ x87 conversion. No retail executable was run and the database was not mutated.
 
 | Function | Address | Evidence |
 | --- | --- | --- |
+| MissionGenerator::MissionNotCompleted | 0x0812f380 | Retry body suffix, recipient, subject and send. |
+| MissionGenerator::MissionCompleted | 0x0812f480 | Common reply, payment, ratings, consequence, then hidden links/sound. |
 | MissionGenerator::IsMissionComplete_StealFile | 0x081323e0 | Exact ALL marker dispatch precedes attachment lookup. |
 | MissionGenerator::IsMissionComplete_StealAllFiles | 0x08131cb0 | Delivery-bank scan, failure messages, partial payment and common completion. |
 | Computer::SetCompanyName | 0x0810b4b0 | Raw company name at +0x54; strncpy zero-pads short names to 64 bytes. |
@@ -28,10 +30,10 @@ x87 conversion. No retail executable was run and the database was not mutated.
 The standalone query implements the predicate and numeric result only. Its
 [authoring contract](../content/file-tools.md#all-file-theft-delivery-query)
 separates immutable observations from rule policy. Body 49 now preserves the
-optional captured objective. Generation, live admission/claims, replies, payment
-application and live news/investigation publication remain gated. The selected
-completion factory now prepares theft news and its investigation together. The existing named-file rule stays
-independent. This is a prerequisite for the tracing plan's completed-theft caller.
+optional captured objective. Deferred typed claims now compose retry/partial
+notices, common rewards and the selected news/investigation consequence through
+checked publication. Automatic/Contact admission and default generation remain
+gated. The existing named-file rule stays independent. This is a prerequisite for the tracing plan's completed-theft caller.
 
 ## Native observations
 
@@ -214,3 +216,49 @@ arguments, catalogs, budgets, late failure after complete factory staging and
 cancellation. Save round trips retain prepared news/offers/accounts without replay;
 tracing off/on agrees. These are private consequence checks, not live theft mail,
 admission, generation, news UI or native runtime parity.
+
+## Deferred mail publication
+
+Fresh recovery at the same pinned identity/revision confirms
+IsMissionComplete_StealFile dispatches exact ALL before reading message data.
+IsMissionComplete_StealAllFiles sends one of the four exact retry bodies through
+MissionNotCompleted, which appends the common automated-response suffix. A
+partial success first mutates mission payment, then sends Your recent mission
+with the adjusted amount, before entering MissionCompleted. This preliminary
+notice has no automated-response suffix and always targets Player, independently
+of the incoming attachment.
+
+MissionCompleted sends the ordinary completion reply, transfers full or signed
+truncated-half payment for statuses 0/1 and skips payment otherwise. It changes
+Uplink then Neuromancer ratings, invokes the consequence dispatcher for Player,
+and only afterward hides targetable attached locations and plays success audio.
+The recovered theft consequence prepares news before its tracing factory.
+
+world-mail-v12 maps this mixed caller to selected Lua mail policy plus C++
+mechanisms. Lua checks contact/body/claim matching, invokes the selected delivery
+query, chooses retry/partial text and passes an adjusted payment into the existing
+award function. C++ supplies a lazy delivery-time source and caches one query per
+mission identity in that invocation. Its immutable assignment keeps the original
+payment until removal; the adjusted local value drives both notice and reward.
+This replaces the native intermediate mutation without duplicating its formula
+or adding persistent state. Captured news total remains the original objective.
+
+SessionMail applies the mail candidate and removes the assignment/submission
+inside an owned world, then composes the selected theft consequence. As with ALL
+deletion, hidden-link values are already staged at this point. The consequence
+has no display-state host, so this private ordering does not change its native
+default inputs. SessionSecurity adopts the complete world only after preflight;
+the existing C++ caller reports successful completion for presentation/audio.
+No intermediate mail, money, log, news, credential or offer becomes live. This is
+a standalone atomic-publication adaptation, not native transactional storage.
+
+The live synthetic journey checks exact retry keys and partial-notice text/order,
+full/partial amounts under all three payment statuses, per-invocation query caching,
+selected acceptance/payment and consequence decline, late provider failure, caught child-query failure,
+unknown objective/history, stale delivery evidence and unchanged borrowed state.
+Fresh processes compare exact complete-world records and preserve saved bytes and
+mtimes. Tracing off/on agrees; committed news/investigation messages occur only
+after adoption. These checks do not establish automatic/Contact admission,
+default ALL generation, NPC completion, news UI, actual input/audio behavior or
+native runtime parity. The [mail contract](../content/mail.md#all-theft-completion-mail)
+and [focused journey](../../tests/all_theft_completion.py) own the implemented boundary.

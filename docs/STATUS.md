@@ -230,7 +230,10 @@ queues; older history stays unknown and inspection/resaving execute no rule.
 The selected completion factory now stages native theft news before investigation
 chance, with distinct source/first-link targets and shared RNG/account/offer
 ownership. Default/custom, failure and saved-candidate checks cover that path.
-Live admission and default claims stay gated. Full ALL theft mail publication,
+Deferred ALL theft claims now compose native retry/partial notices, common
+rewards and the selected news/investigation consequence through checked world
+publication. Default/custom, stale/failure, logging equality and fresh-process
+continuation checks cover that boundary. Automatic/Contact admission,
 default ALL generation, destruction-news production, NPC
 uptake/attempts, news UI and terminal consequences remain in the tracing plan.
 Selected NPC investigator and board-selection rules now prepare private choices,

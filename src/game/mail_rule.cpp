@@ -48,7 +48,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    _fineAbandonment = selected.requirements.contains("world-mail-v11");
+    const bool allTheft = selected.requirements.contains("world-mail-v12");
+    _fineAbandonment = allTheft || selected.requirements.contains("world-mail-v11");
     const bool fineConfirmation = _fineAbandonment || selected.requirements.contains("world-mail-v10");
     _gatewayEscape = fineConfirmation || selected.requirements.contains("world-mail-v9");
     require((_gatewayEscape || selected.requirements.contains("world-mail-v8")) && !selected.declaration.stateSchema &&
@@ -85,6 +86,37 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
     read("analysis", ScriptKind::Boolean, [this] { return _input->connectionAnalysis; });
     read("mission_count", ScriptKind::Integer, [this] { return std::int64_t(_remaining.size()); });
     read("balance", ScriptKind::Integer, [this] { return std::int64_t(_pending->balance); });
+    if (allTheft) {
+        hosts.push_back({"all_theft", {ScriptKind::Integer}, ScriptKind::Boolean,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &value = mission(a[0]).mission;
+                require(_event == MailEvent::Recipient);
+                return value.type == 1 && value.data == "ALL";
+            }});
+        hosts.push_back({"theft_result", {ScriptKind::Integer}, ScriptKind::String,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &facts = mission(a[0]);
+                require(_event == MailEvent::Recipient && facts.mission.type == 1 && facts.mission.data == "ALL");
+                if (!facts.mission.allFileTheft) return std::string("unsupported");
+                require(bool(facts.theftSource));
+                const auto found = _theftResults.find(facts.mission.id);
+                if (found != _theftResults.end()) return std::string(allFileTheftOutcomeName(found->second.outcome));
+                try {
+                    const auto result = evaluateAllFileTheft(*_content, facts.theftSource(), _cancellation);
+                    _theftResults.emplace(facts.mission.id, result);
+                    return std::string(allFileTheftOutcomeName(result.outcome));
+                } catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
+                catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
+            }});
+        hosts.push_back({"theft_payment", {ScriptKind::Integer}, ScriptKind::Integer,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &facts = mission(a[0]);
+                require(_event == MailEvent::Recipient);
+                const auto found = _theftResults.find(facts.mission.id);
+                require(found != _theftResults.end() && found->second.outcome == AllFileTheftOutcome::Partial && found->second.payment);
+                return std::int64_t(*found->second.payment);
+            }});
+    }
     hosts.push_back({"mission",
                      {ScriptKind::Integer, ScriptKind::String},
                      ScriptKind::Integer,
@@ -320,6 +352,7 @@ void MailRule::idle() noexcept {
     _input = nullptr;
     _pending.reset();
     _remaining.clear();
+    _theftResults.clear();
     _mailboxes.clear();
     _initialized = false;
     _nestedFailure.reset();
@@ -458,6 +491,7 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
                                                        event == MailEvent::Bounce ? "bounce" :
                                                        event == MailEvent::Abandon ? "abandon" : "gateway-escape")};
         const auto outcome = std::get<std::string>(_instance->invoke("process", args, _cancellation));
+        if (_nestedFailure) throw ScriptError(*_nestedFailure, "Nested mail query failed");
         require((outcome == "processed" || outcome == "unsupported") && checkActive());
         if (outcome == "unsupported") {
             idle();

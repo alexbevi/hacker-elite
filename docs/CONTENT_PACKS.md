@@ -48,6 +48,8 @@ page directly.
 <a id="mail-routing-and-result-candidates"></a>
 [Mail routing and result candidates](content/mail.md#mail-routing-and-result-candidates)
 
+[ALL theft completion mail](content/mail.md#all-theft-completion-mail)
+
 <a id="canonical-employer-routing"></a>
 [Canonical employer routing](content/mail.md#canonical-employer-routing)
 

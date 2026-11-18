@@ -358,9 +358,10 @@ mission with NPC priority for a player hacker. The selected [ALL theft delivery 
 now recovers matching and partial-payment arithmetic. Body 49 preserves optional
 typed objectives across mission owners without executing rules. The selected
 [completion factory](content/missions.md#all-theft-news-and-investigation-candidates)
-now prepares native theft news and the following investigation together. Compose
-partial notices, common completion and checked mail publication before enabling
-live theft claims or admission.
+now prepares native theft news and the following investigation together.
+[Deferred claims](content/mail.md#all-theft-completion-mail) now compose partial
+notices, common completion and checked mail publication for typed assignments.
+Automatic/Contact admission and default ALL generation remain gated.
 
 MS5a implements prior-event recurrence, strict due-prefix dispatch, equal-date
 insertion order, the conditional second pass and native next-event clock mutation

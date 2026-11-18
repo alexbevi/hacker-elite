@@ -313,7 +313,8 @@ its supported theft/deletion subset. Automatic/Contact admission now accepts
 authored or restored type-2 ALL jobs. Default ALL generation and destruction-news
 production remain unsupported; known news can support a restored/authored job.
 The separate ALL theft delivery query is available below. Its optional objective
-now persists under body 49; live claims and news consequence remain gated.
+now persists under body 49; [deferred claims](mail.md#all-theft-completion-mail)
+compose rewards, news and investigation through checked publication.
 
 Record body 14 expands the validated mission type domain to 1/2 with no added
 fields. Assigned and available missions retain raw names, Contact terms, payment
@@ -375,8 +376,9 @@ capture, payment application, partial notice before common
 completion, removal and checked publication. The shared
 [completion factory](missions.md#all-theft-news-and-investigation-candidates) now
 prepares news then investigation together as a private candidate.
-This query alone does not enable ALL theft admission or mail claims. Those gates
-remain until the complete candidate can publish atomically. Default vectors and
+The [deferred mail owner](mail.md#all-theft-completion-mail) now composes claims
+and publishes the complete candidate atomically. Automatic/Contact admission
+and default ALL generation remain gated. Default vectors and
 custom failure/replacement tests are in [all_file_theft.py](../../tests/all_file_theft.py).
 
 ## Voice Analyser download work

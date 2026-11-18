@@ -508,8 +508,8 @@ Resources and temporary accounts retain the breach context's bounds; prior offer
 cannot be edited through new-offer setters. Replacements may decline or alter
 policy within these operations; provider failure never invokes the default.
 The v14 completion context also accepts a type-1 ALL mission with its captured
-objective, through the separate theft path below. Live mail currently invokes
-this factory only for ALL deletion; theft claim/admission composition remains gated.
+objective, through the separate theft path below. Live mail composes both ALL
+completion paths through checked publication. Theft board admission remains gated.
 
 SessionMail captures the completed mission before removal and consumes the queued
 submission in its private world before requesting the factory. No presentation or
@@ -576,7 +576,9 @@ there is no save-format change.
 
 [Native mapping](../evidence/all-file-theft.md#news-and-investigation-consequence),
 [default/custom, failure and saved-candidate checks](../../tests/all_theft_consequence.py).
-The existing deletion journey separately verifies its live caller remains intact.
+The [theft mail journey](mail.md#all-theft-completion-mail) now composes this
+private result through live checked publication. The deletion journey separately
+verifies its caller remains intact.
 
 ### Ordinary generation context
 
