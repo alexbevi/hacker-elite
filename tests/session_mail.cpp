@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <source_location>
 
 namespace {
 using namespace HackerElite;
@@ -14,7 +15,7 @@ namespace fs = std::filesystem;
 void require(bool ok, const char *why) {
     if (!ok) throw std::runtime_error(why);
 }
-template <class F> void rejects(F operation) {
+template <class F> void rejects(F operation, std::source_location location = std::source_location::current()) {
     try {
         operation();
     } catch (const std::exception &why) {
@@ -22,7 +23,7 @@ template <class F> void rejects(F operation) {
                 "Mail failure disclosed the composed body");
         return;
     }
-    throw std::runtime_error("Expected world publication rejection");
+    throw std::runtime_error("Expected world publication rejection at line " + std::to_string(location.line()));
 }
 auto disk(const fs::path &root) {
     std::map<fs::path, std::string> files;
@@ -975,15 +976,14 @@ void abandonment(const ContentSet &content, const fs::path &base, const IcuData 
                         formatSessionText(selected, "en", state.missions.front().employer),
                 "Failure sender used the contact mailbox or translated company caption as its identity");
     }
-    for (const auto scenario : {"unknown-employer", "score-overflow", "inbox-full", "message-id"}) {
+    for (const auto scenario : {"unknown-employer", "inbox-full", "message-id"}) {
         Fixture f(content, root / (std::string("abandon-bounds-") + scenario));
         auto &state = *f.session.state();
         state.uplinkRating = 3; state.mail->uplinkScore = 6; state.missions.front().difficulty = 1;
         if (scenario == std::string_view("unknown-employer")) {
             state.missions.front().contact = "unknown@example.net";
             state.missions.front().details.arguments["contact"] = state.missions.front().contact;
-        } else if (scenario == std::string_view("score-overflow")) state.mail->uplinkScore = INT32_MIN;
-        else if (scenario == std::string_view("message-id")) state.mail->nextMessageId = UINT32_MAX;
+        } else if (scenario == std::string_view("message-id")) state.mail->nextMessageId = UINT32_MAX;
         else {
             while (state.messages.size() < 255) {
                 auto message = state.messages.front(); message.id = state.mail->nextMessageId++;
@@ -993,6 +993,24 @@ void abandonment(const ContentSet &content, const fs::path &base, const IcuData 
         const auto before = encodeSessionRecord(state, content);
         rejects([&] { f.session.prepareMissionAbandonment(state.missions.front().id); });
         require(encodeSessionRecord(state, content) == before, "Failure bounds published a partial penalty or notice");
+    }
+    {
+        Fixture overflow(content, root / "abandon-score-wrapping");
+        auto &state = *overflow.session.state();
+        state.uplinkRating = 3; state.mail->uplinkScore = INT32_MIN; state.missions.front().difficulty = 1;
+        const auto before = encodeSessionRecord(state, content);
+        const auto messages = state.messages.size();
+        auto wrapped = overflow.session.prepareMissionAbandonment(state.missions.front().id);
+        require(wrapped.state().mail->uplinkScore == INT32_MAX - 1 && wrapped.state().uplinkRating == 16 &&
+                wrapped.state().creditRating == 16 && wrapped.state().missions.empty() &&
+                wrapped.state().messages.size() == messages + 2 &&
+                wrapped.state().messages[messages].subject.key == "org.hackerelite.base:mail.uplink.subject" &&
+                wrapped.state().messages[messages + 1].subject.key == "org.hackerelite.base:mail.failed.subject" &&
+                encodeSessionRecord(state, content) == before,
+                "Abandonment did not preserve native score wrapping and ordered notices");
+        overflow.session.commitMailSend(wrapped);
+        require(state.mail->uplinkScore == INT32_MAX - 1 && state.uplinkRating == 16 && state.missions.empty(),
+                "Wrapped abandonment was not published atomically");
     }
     for (const auto field : {"mission", "date", "draft", "queue", "account"}) {
         Fixture f(content, root / (std::string("abandon-stale-") + field));

@@ -253,7 +253,17 @@ SessionMail's pending Player submissions are a different owner and cannot repres
 to an NPC. Complete caught publication must preserve notice delivery and its
 recipient queue position alongside the rating/criminal/event candidate. Dropping
 NPC notices or consuming them immediately would change the next Person update.
-Storage preserves the list without delivery, link/code import or consumption.
-Nonempty queues reject live opening while those mechanisms remain unfinished.
+Person::Person (`0x081650b0`) constructs LList<Message*> at Person+0xd8. New
+standalone Person/Agent and new-mailbox construction capture that empty container.
+Old missing inbox history remains distinct and selected preparation may explicitly
+capture empty history. The default preserves unknown old queues.
+
+SessionMail now stages canonical non-Player notice delivery and selected one-head
+consumption. Player submissions retain owned Data/claims in their existing
+pending owner. Body 43 captures each submission's preceding notice ID to preserve
+one combined recipient order without reconstructing it from dates. This is a
+standalone adaptation; native messages occupy one Person list. Unknown mixed
+history and incoming PLAYER evaluation remain unsupported. Notice delivery does
+not expose attachments or grant import. Caught callers remain unfinished.
 [The incoming-mail contract](../content/npc.md#non-player-incoming-mail-storage)
 defines the standalone local IDs, integrity bounds and codec/slot checks.

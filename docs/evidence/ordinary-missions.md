@@ -823,8 +823,11 @@ C++ copies that fact into the failure input. The default Lua initialized-world
 adapter supplies Uplink for internal@Uplink.net. Other unknown relationships are
 explicitly unsupported, rather than inferred from translated captions. The raw
 sender is separate from the producer-authorized displayed employer reference.
-Checked int32 overflow and the existing one-level reply-reference restriction
-also fail explicitly; no native overflow value or nested-text format is invented.
+The shared native rating helper now preserves signed-int32 score wrapping before
+its floor/rank query, including an overflow-induced promotion and credit update.
+The one-level reply-reference restriction still rejects nested text.
+[The rating recovery](gateway-seizure.md#escape-rating-and-mail-order) records
+the common setters; this does not change failure's rating-before-employer order.
 
 SessionMail requires exactly the captured failed ID, without completion/link-hide
 operations. Its move-only SessionMailSend candidate reuses checked mail/lifecycle
@@ -845,7 +848,7 @@ sender from the contact and displayed caption. The session contract also checks
 middle-assignment removal with an available offer retained, dropped/stale/repeated
 commands, default/custom save/reopen, prior claims against a new same-description
 assignment, late provider errors/no fallback, invalid removals, omitted outcomes,
-budgets, owner retirement/cancellation, unknown employer, signed overflow and
+budgets, owner retirement/cancellation, unknown employer, signed score wrapping and
 inbox/message-ID exhaustion. The custom rule applies half the default penalty
 and a 17-credit payment/log, retained on reopen. Existing recipient, completion,
 routing, queue and document-mail regressions pass with the shared owner/helper.

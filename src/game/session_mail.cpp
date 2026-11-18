@@ -2,9 +2,9 @@
 #include "game/session_mail.h"
 #include "debug/log.h"
 #include "game/game_session.h"
+#include "game/incoming_mail.h"
 #include "game/session_creation.h"
 #include <algorithm>
-#include <map>
 #include <set>
 #include <type_traits>
 
@@ -138,15 +138,35 @@ MailDispatch SessionMail::prepare(const SessionState &state) {
         auto &after = prepared.state;
         auto &mail = *after.mail;
         const auto mailboxes = companyMailboxes(after);
-        // One head per mailbox, in raw-key order rather than global arrival order.
-        std::map<std::string, std::uint32_t, std::less<>> heads;
-        for (const auto &queued : mail.pending)
-            heads.try_emplace(queued.mailbox, queued.id);
-        for (const auto &[mailbox, id] : heads) {
+        std::set<std::string, std::less<>> legacyRecipients;
+        for (const auto &queued : mail.pending) legacyRecipients.emplace(queued.mailbox);
+        std::vector<std::pair<std::string, std::optional<SessionActorReference>>> recipients;
+        if (after.actorWorld) for (const auto &actor : after.actorWorld->order) {
+            if (std::holds_alternative<PlayerActor>(actor)) continue;
+            const auto name = std::string(after.actorFacts(actor)->name);
+            recipients.emplace_back(name, actor); legacyRecipients.erase(name);
+        }
+        // Unattributed older submissions retain their existing raw-key traversal.
+        for (const auto &name : legacyRecipients) recipients.emplace_back(name, std::nullopt);
+        std::optional<IncomingMailRule> incomingRule;
+        validateIncomingMailGameplay(after);
+        for (const auto &[mailbox, actor] : recipients) {
+            const auto queued = std::ranges::find(mail.pending, mailbox, &SessionQueuedMail::mailbox);
+            auto *owner = actor ? after.findIncomingMail(*actor) : nullptr;
+            auto *inbox = owner && *owner ? &**owner : nullptr;
+            if (inbox && !inbox->messages.empty()) {
+                const bool noticeFirst = queued == mail.pending.end() ||
+                    (*queued->afterIncoming != 0 && std::ranges::any_of(inbox->messages,
+                        [&](const auto &message) { return message.id == *queued->afterIncoming; }));
+                if (noticeFirst) {
+                    if (!incomingRule) incomingRule.emplace(*_content, _cancellation);
+                    if (incomingRule->consume(incomingMailKind(after, *actor))) inbox->messages.erase(inbox->messages.begin());
+                    continue;
+                }
+            }
+            if (queued == mail.pending.end()) continue;
             if (_rule.route(mailbox, after.profile.registration.name, mailboxes) != mailbox)
                 throw std::runtime_error("Queued mailbox is unavailable in the selected world");
-            const auto queued = std::ranges::find(mail.pending, id, &SessionQueuedMail::id);
-            if (queued == mail.pending.end()) throw std::logic_error("Queued mail head is missing");
             auto input = mailInput(after, {queued->sender, queued->mailbox, queued->draft}, MailEvent::Recipient);
             auto result = _rule.process(MailEvent::Recipient, input);
             if (!result) throw std::runtime_error("Selected mail outcome is unsupported");
@@ -160,6 +180,31 @@ MailDispatch SessionMail::prepare(const SessionState &state) {
         _rule.cancel();
         throw;
     }
+}
+SessionState SessionMail::prepareNotice(const SessionState &state, const SessionActorReference &recipient, MailResponse notice) {
+    state.validate(*_content);
+    if (!_rule.checkActive() || (_cancellation && _cancellation->load()))
+        throw std::runtime_error("Notice delivery is inactive");
+    auto after = state;
+    const auto facts = after.actorFacts(recipient);
+    auto *owner = after.findIncomingMail(recipient);
+    if (!facts || !owner || !*owner || notice.sender.empty() || notice.sender == "PLAYER")
+        throw std::runtime_error("Notice delivery requires a known non-Player inbox and sender");
+    auto &inbox = **owner;
+    if (inbox.messages.size() == 256 || inbox.nextMessageId == UINT32_MAX)
+        throw std::runtime_error("Incoming inbox is full or its identities are exhausted");
+    if (after.mail) for (auto &queued : after.mail->pending) {
+        if (queued.mailbox != facts->name || queued.afterIncoming) continue;
+        if (!inbox.messages.empty()) throw std::runtime_error("Incoming notice and submission order is unknown");
+        // A captured empty inbox proves every existing submission precedes this notice.
+        queued.afterIncoming = 0;
+    }
+    inbox.messages.push_back({inbox.nextMessageId++, after.date, std::string(facts->name),
+        std::move(notice.from), std::move(notice.subject), std::move(notice.body), {}, {}, std::move(notice.sender)});
+    after.validate(*_content);
+    if (!_rule.checkActive() || (_cancellation && _cancellation->load()))
+        throw std::runtime_error("Notice delivery is inactive");
+    return after;
 }
 SessionState SessionMail::prepareGatewayEscape(const SessionState &state, MailRatingDelta delta) {
     state.validate(*_content);
@@ -239,7 +284,11 @@ MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft 
             if (std::ranges::find(draft.claims, mission.id, &MissionClaim::mission) == draft.claims.end())
                 draft.claims.push_back({mission.id, formatSessionText(*_content, locale, mission.description)});
         draft.validate();
-        mail.pending.push_back({mail.nextQueueId++, after.date, "PLAYER", recipient, std::move(draft)});
+        std::optional<std::uint32_t> afterIncoming;
+        if (const auto actor = after.findActor(recipient))
+            if (const auto *owner = after.findIncomingMail(*actor); owner && *owner)
+                afterIncoming = (*owner)->messages.empty() ? 0 : (*owner)->messages.back().id;
+        mail.pending.push_back({mail.nextQueueId++, after.date, "PLAYER", recipient, std::move(draft), afterIncoming});
     }
     after.draft = {};
     after.validate(*_content);

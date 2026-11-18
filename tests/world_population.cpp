@@ -118,6 +118,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
             constexpr std::array<std::int32_t,17> scores{0,1,2,6,15,35,60,90,125,160,220,300,400,600,1000,1500,2500};
             const auto rating=a.agent?e.at("rank").get<std::int32_t>():0;
             require(a.ratings==SessionRatings{rating,0,rating,scores[rating],0},"Population constructor/setter facts differ from native initialization");
+            require(a.incomingMail == SessionIncomingMail{}, "New person did not capture an empty native message list");
             if (a.agent) require(a.agent->handle == e.at("handle").get<std::string>() &&
                                     a.ratings.uplink.value() == e.at("rank"), "Agent alias consumption/rank differ");
         }

@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/incoming_mail.h"
+#include "game/session_mail.h"
+#include "game/session_creation.h"
+#include "game/session_record.h"
+#include "game/game_session.h"
+#include "profiles/onboarding_identity.h"
+#include "profiles/onboarding_profile.h"
+#include "financial_world_fixture.h"
+#include "actor_world_fixture.h"
+#include <array>
+#include <iostream>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
+template<class F> void rejects(F operation) {
+    try { operation(); } catch (const std::exception &error) {
+        require(std::string_view(error.what()).find("incoming-private-marker") == std::string_view::npos,
+                "Incoming provider error exposed private data"); return;
+    }
+    throw std::runtime_error("Expected incoming-mail rejection");
+}
+void run(const fs::path &data, const fs::path &base, const fs::path &root) {
+    const IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
+    const auto selected = [&](std::string_view key) { return ContentSet::load({base, root / key}, &icu); };
+    OnboardingProfile profile{{"Agent", "incoming-private-key"}, {3,true},
+        OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
+    auto state = createSession(content, profile, {594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
+    Test::addFinancialWorld(state); Test::addActorWorld(state); state.generation = 1;
+    state.population->people[0].agent = SessionAgentFacts{"Saved alias"};
+    state.population->people[0].ratings.uplink = 0;
+    const auto original = encodeSessionRecord(state, content);
+    require(prepareIncomingMail(content, state).sameWorld(state), "Default preparation invented old incoming history");
+    const auto custom = selected("custom");
+    auto known = prepareIncomingMail(custom, state);
+    for (const auto &actor : known.actorWorld->order) if (!std::holds_alternative<PlayerActor>(actor))
+        require(known.findIncomingMail(actor) && *known.findIncomingMail(actor) == SessionIncomingMail{},
+                "Selected preparation omitted a missing inbox");
+    const auto broken = selected("module");
+    require(prepareIncomingMail(broken, known).sameWorld(known), "Known empty queues activated a changed provider");
+    auto projection = known;
+    for (auto &person : projection.population->people) person.incomingMail.reset();
+    projection.actorWorld->mailboxes[0].incomingMail.reset();
+    require(projection.sameWorld(state), "Incoming preparation changed other domains or RNG");
+    const SessionActorReference mailbox = MailboxActor{"Fixture Company"};
+    const SessionActorReference agent = PersonActor{7};
+    const auto recipient = known.companyWorld->companies[0].mailbox;
+    const auto notice = [&] {
+        auto message = state.messages.at(0);
+        return MailResponse{"internal@Uplink.net", message.from, message.subject, message.body};
+    };
+    SessionMail mail(content);
+    auto first = mail.prepareNotice(known, mailbox, notice());
+    const auto &inbox = **first.findIncomingMail(mailbox);
+    require(inbox.nextMessageId == 2 && inbox.messages.size() == 1 && inbox.messages[0].id == 1 &&
+            inbox.messages[0].date == first.date && inbox.messages[0].to == recipient &&
+            inbox.messages[0].sender == "internal@Uplink.net", "Notice delivery did not capture canonical identity/date/ID");
+    const auto send = [&](const SessionState &value) {
+        return mail.prepareSend(value, {recipient, "Subject", "No mission claim",
+            FileData{"Owned submission", 1, 2, 0, 0, 1.0f, 0}}, "en").state;
+    };
+    auto mixed = send(first);
+    require(mixed.mail->pending.back().afterIncoming == 1, "Submission did not capture its preceding notice");
+    const auto submitted = mixed.mail->pending.back().draft;
+    mixed = mail.prepareNotice(mixed, mailbox, notice());
+    require(mixed.mail->pending.back().draft == submitted && submitted.attachment,
+            "Notice delivery moved or changed submitted Data/claims");
+    auto tick = mail.prepare(mixed).state;
+    require(tick.mail->pending.size() == 1 && (*tick.findIncomingMail(mailbox))->messages.size() == 1 &&
+            (*tick.findIncomingMail(mailbox))->messages[0].id == 2, "First update consumed a submission ahead of its notice");
+    tick = mail.prepare(tick).state;
+    require(tick.mail->pending.empty() && (*tick.findIncomingMail(mailbox))->messages.size() == 1,
+            "Second update consumed more than the submission head");
+    tick = mail.prepare(tick).state;
+    require((*tick.findIncomingMail(mailbox))->messages.empty() && (*tick.findIncomingMail(mailbox))->nextMessageId == 3,
+            "Later update lost the notice counter or retained the wrong head");
+    auto beforeNotice = send(known);
+    require(beforeNotice.mail->pending.back().afterIncoming == 0, "Known empty queue did not capture zero predecessor");
+    beforeNotice.mail->pending.back().afterIncoming.reset();
+    beforeNotice = mail.prepareNotice(beforeNotice, mailbox, notice());
+    require(beforeNotice.mail->pending.back().afterIncoming == 0, "Delivery lost the proven earlier legacy submission");
+    tick = mail.prepare(beforeNotice).state;
+    require(tick.mail->pending.empty() && (*tick.findIncomingMail(mailbox))->messages.size() == 1,
+            "Later notice bypassed a preceding submission");
+    const auto holdRules = selected("hold");
+    SessionMail held(holdRules);
+    const auto waiting = held.prepare(mixed).state;
+    require(waiting.sameWorld(mixed), "Selected notice retention let a later submission bypass the head");
+    auto resumed = decodeSessionRecord(encodeSessionRecord(waiting, holdRules), profile, content);
+    for (int update = 0; update < 3; ++update) resumed = mail.prepare(resumed).state;
+    require(resumed.mail->pending.empty() && (*resumed.findIncomingMail(mailbox))->messages.empty(),
+            "Changed-rule saved continuation lost combined head order");
+    auto unknownOrder = mixed; unknownOrder.mail->pending[0].afterIncoming.reset();
+    rejects([&] { validateIncomingMailGameplay(unknownOrder); });
+    rejects([&] { mail.prepareNotice(unknownOrder, mailbox, notice()); });
+    require(encodeSessionRecord(state, content) == original, "Private notice/preparation changed its input");
+    rejects([&] { mail.prepareNotice(state, mailbox, notice()); });
+    rejects([&] { mail.prepareNotice(known, PlayerActor{}, notice()); });
+    rejects([&] { mail.prepareNotice(known, PersonActor{999}, notice()); });
+    auto player = notice(); player.sender = "PLAYER";
+    rejects([&] { mail.prepareNotice(known, mailbox, player); });
+    auto full = known; auto &capacity = **full.findIncomingMail(mailbox);
+    capacity.nextMessageId = UINT32_MAX;
+    rejects([&] { mail.prepareNotice(full, mailbox, notice()); });
+    auto several = mail.prepareNotice(first, agent, notice());
+    SessionMail retained(custom);
+    const auto deferred = retained.prepare(several).state;
+    require((*deferred.findIncomingMail(mailbox))->messages.empty() &&
+            (*deferred.findIncomingMail(agent))->messages.size() == 1, "Selected consume decision was replaced");
+    const auto lateRules = selected("late");
+    SessionMail late(lateRules);
+    const auto saved = encodeSessionRecord(several, content);
+    rejects([&] { late.prepare(several); });
+    require(encodeSessionRecord(several, content) == saved, "Late failure published an earlier recipient's consumption");
+    for (const auto name : {"module", "feature", "signature", "schema", "result"})
+        rejects([&] { const auto rules = selected(name); IncomingMailRule(rules).consume("agent"); });
+    for (const auto &[name, reason] : std::array{std::pair{"budget", ScriptFailure::Instructions},
+            std::pair{"heap", ScriptFailure::Heap}, std::pair{"calls", ScriptFailure::HostCalls}}) {
+        const auto rules = selected(name);
+        try { IncomingMailRule(rules).consume("person"); throw std::runtime_error("Expected incoming rule limit"); }
+        catch (const ScriptError &error) { require(error.reason == reason, "Incoming failure category was lost"); }
+    }
+    const auto cancelled = std::make_shared<std::atomic_bool>(true);
+    try { IncomingMailRule(content, cancelled).consume("person"); throw std::runtime_error("Expected cancellation"); }
+    catch (const ScriptError &error) { require(error.reason == ScriptFailure::Cancelled, "Incoming cancellation category changed"); }
+    const auto restored = decodeSessionRecord(encodeSessionRecord(mixed, content), profile, broken);
+    require(restored.sameWorld(mixed) && prepareIncomingMail(broken, restored).sameWorld(mixed),
+            "Saved notice/submission order activated changed preparation or lost facts");
+    fs::create_directories(root / "opening");
+    OnboardingProfiles profiles(root / "opening"); auto checkpoint = profile;
+    checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+    require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(), "Cannot create opening checkpoint");
+    auto fresh = mixed; fresh.generation = 0;
+    auto opening = prepareSession(SessionStorage(root / "opening"), content, profile, [&](ScriptCancellation) { return fresh; });
+    require(opening.state()->actorWorld == mixed.actorWorld && opening.state()->mail->pending == mixed.mail->pending,
+            "Normal opening consumed notices or rebound pending order");
+    GameSession live;
+    live.publish(opening, content); live.state()->bootComplete = true;
+    live.state()->worldNextUpdate = live.state()->date - 1;
+    auto *personOwner = live.state()->findPerson(7);
+    auto *mailboxOwner = &live.state()->actorWorld->mailboxes[0];
+    const auto beforeLive = encodeSessionRecord(*live.state(), content);
+    auto discarded = live.prepareWorldUpdate();
+    auto accepted = live.prepareWorldUpdate();
+    require(encodeSessionRecord(*live.state(), content) == beforeLive &&
+            (*accepted.state().findIncomingMail(mailbox))->messages.size() == 1,
+            "World preparation published incoming consumption early");
+    live.commitSecurity(accepted);
+    require(live.state()->findPerson(7) == personOwner && &live.state()->actorWorld->mailboxes[0] == mailboxOwner &&
+            (*live.state()->findIncomingMail(mailbox))->messages.size() == 1 && live.state()->mail->pending.size() == 1,
+            "World publication lost incoming consumption or moved canonical owners");
+    rejects([&] { live.commitSecurity(discarded); });
+    live.state()->date = live.state()->worldNextUpdate;
+    auto boundary = live.prepareWorldUpdate(); live.commitSecurity(boundary);
+    require((*live.state()->findIncomingMail(mailbox))->messages.size() == 1 && live.state()->mail->pending.size() == 1,
+            "Exact world boundary consumed a queue head");
+    ++live.state()->date;
+    auto submission = live.prepareWorldUpdate(); live.commitSecurity(submission);
+    require(live.state()->mail->pending.empty() && (*live.state()->findIncomingMail(mailbox))->messages.size() == 1,
+            "Live update did not preserve submission-before-later-notice order");
+    live.save(SessionStorage(root / "opening"), content);
+    auto reopened = prepareSession(SessionStorage(root / "opening"), content, profile, {});
+    GameSession continued; continued.publish(reopened, content);
+    continued.state()->date = continued.state()->worldNextUpdate + 1;
+    rejects([&] { continued.prepareSecurity(SecurityEvent::Update); });
+    auto last = continued.updateWorld();
+    require(last.has_value(), "Live notice continuation took the quiescent update path");
+    continued.commitSecurity(*last);
+    require((*continued.state()->findIncomingMail(mailbox))->messages.empty() &&
+            (*continued.state()->findIncomingMail(mailbox))->nextMessageId == 3,
+            "Saved live notice continuation lost its head or counter");
+    std::cout << "Selected missing history/consumption, canonical notice delivery, mixed queue order, rollback and saved opening passed\n";
+}
+}
+#ifdef _WIN32
+int wmain(int argc, wchar_t *argv[]) {
+#else
+int main(int argc, char *argv[]) {
+#endif
+    try { if (argc != 4) return 2; run(argv[1], argv[2], argv[3]); return 0; }
+    catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
+}

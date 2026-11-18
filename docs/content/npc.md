@@ -141,13 +141,79 @@ The total record-size bound still applies.
 
 Full-world guards include null/empty differences, message contents/order and the
 counter through the canonical owner. Codec and slot/restart checks preserve them
-under changed selected rules without running Lua. Nonempty incoming queues
-currently reject live opening before preparation. Read-only inspection, resaving
-and frozen terminal inspection retain them. Selected new/old initialization,
-Agent link/code import, notice delivery and one-head world-update consumption
-remain unfinished; this storage boundary enables none of those operations.
+under changed selected rules without running Lua. New Person/Agent and genuinely
+new mailbox construction capture an empty list as a C++ container mechanism.
+Older missing queues remain unknown until selected preparation described below.
 [Native delivery/order](../evidence/npc-trace-publication.md#caught-rating-notices-and-recipient-queues),
 [codec](../../tests/session_record.cpp), [slots and fresh-process checks](../../tests/session_storage.cpp).
+
+### Selected incoming notices and update order
+
+`org.hackerelite.base:world.incoming-mail` requires incoming-mail-v1 and behaviors-v1,
+with null state_schema and exactly two exports:
+
+```text
+prepare(kind: string) -> boolean
+consume(kind: string) -> boolean
+```
+
+Kinds are person, agent and mailbox. Both queries use fresh selected VMs without
+RNG, time, resources, UI or message-body hosts. prepare is called in canonical
+actor order only for unknown incoming queues. True captures an empty queue;
+false retains unknown history. Known empty/nonempty queues skip activation. The
+default returns false for old history. A custom provider may explicitly choose
+empty missing history. Normal opening runs this phase after actor/rating facts.
+C++ stages the complete candidate; later failure discards earlier preparation.
+
+consume decides whether the current non-Player notice head leaves its inbox on
+this world update. The default returns true, matching native Person::Update for
+a non-PLAYER sender. False retains the head and its position ahead of later
+submissions. The query does not authorize payment, ratings, missions, grants or
+mail creation. Its base budget is 1 MiB, 10000 instructions and 64 host calls.
+Errors/cancellation/limits reject without fallback or partial publication.
+
+SessionMail::prepareNotice accepts a resolved non-Player actor and a MailResponse
+containing raw sender and catalog recipes for From/Subject/Body. C++ requires a
+known inbox, stamps its local ID/current date/canonical raw To, and appends in a
+private world candidate. The type exposes no Data, links or codes. Unknown
+recipients/history, Player recipients/senders, capacity/counter exhaustion and
+invalid text reject before publication. Agent link/code import and incoming
+PLAYER-message evaluation remain outside this notice API.
+
+Player submissions keep their owned Data and captured claims in
+SessionMailState::pending. Body 43 adds required nullable after_incoming to each
+pending entry. Null is unknown relative order. Zero records no preceding notice;
+a positive ID records the last incoming notice ahead of the submission. A known
+value requires that recipient's known canonical inbox, and is below its next ID.
+It may identify an already consumed notice. Bodies 1..42 reject this key and
+retain unknown order when decoded. This reference is a standalone adaptation
+for preserving the existing owned-submission representation alongside notices.
+
+Send captures the inbox's current tail, including zero for an empty known list.
+Notice delivery can capture zero for older pending submissions only when the
+inbox is known empty before appending: every existing submission then precedes
+the new notice. It rejects unknown mixed order for a nonempty inbox. No timestamp
+comparison or guessed sorting repairs old mixed history. Structural decoding
+never supplies an ordering value.
+
+On the existing shared world-update gate, SessionMail visits the captured actor
+cohort in order. If a submission's predecessor is still in its incoming list,
+only the notice head is eligible. Once that predecessor leaves, the submission
+head is eligible before notices that arrived later. Zero gives the submission
+priority over later notices. A recipient processes at most one combined head per
+update. Selected retention cannot let a later submission bypass its notice.
+Unattributed legacy submission recipients keep the existing raw-key traversal;
+new notices require canonical actors. The whole mail/world candidate publishes
+atomically. No missed-update replay or separate notice timer is introduced.
+
+Opening accepts supported non-Player notices with known mixed order without
+consuming them. Incoming PLAYER messages and ambiguous mixed notice/submission
+history reject live opening, while inspection/resaving preserve them literally.
+[Incoming checks](../../tests/incoming_mail.py) cover default/custom retention,
+interleaved order, missing history, failed later recipients, typed limits,
+cancellation, saved rule reselection and opening. Parent mail and codec/slot
+checks cover the affected boundaries. Caught producers and live NPC attempt
+publication remain unfinished.
 
 ### Selected construction and missing rating history
 

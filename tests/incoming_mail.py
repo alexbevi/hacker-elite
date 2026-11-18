@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
+
+
+def fixtures(root, base):
+    model = json.loads((base / 'manifest.json').read_text())
+    for name, consume in {
+        'custom': 'return kind~="agent"', 'hold': 'return false', 'late': 'if kind=="agent" then error("incoming-private-marker") end;return true',
+        'module': 'return true', 'feature': 'return true', 'signature': 'return true', 'schema': 'return true',
+        'result': 'return 1', 'budget': 'while true do end',
+        'heap': 'local t={};while true do t[#t+1]=string.rep("x",1000000) end',
+        'calls': 'for i=1,1000 do host.debug("mission",3,"probe") end;return true',
+    }.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        if name != 'feature': manifest['requires'].append('incoming-mail-v1')
+        rule = copy.deepcopy(model['behaviors']['world.incoming-mail'])
+        rule['script'] = 'scripts/flow.lua'
+        if name == 'signature': rule['exports']['consume']['arguments'] = []
+        if name == 'schema': rule['state_schema'] = 1
+        manifest['behaviors'] = {'incoming': rule}
+        manifest['replacements'] = {'org.hackerelite.base:world.incoming-mail': 'incoming'}
+        write_json(folder / 'manifest.json', manifest)
+        source = 'return {prepare=function(kind)return true end,consume=function(kind) ' + consume + ' end}'
+        if name == 'module': source = 'error("incoming-private-marker");' + source
+        (folder / 'scripts/flow.lua').write_text(source)
+
+
+if __name__ == '__main__':
+    binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])
+    with tempfile.TemporaryDirectory(prefix='he incoming mail ') as directory:
+        root = Path(directory); fixtures(root, base)
+        result = subprocess.run([str(binary), str(data), str(base), str(root)], capture_output=True, text=True, timeout=150)
+        assert 'incoming-private-marker' not in result.stdout + result.stderr
+        print(result.stdout, end='')
+        if result.returncode: raise RuntimeError(result.stderr)

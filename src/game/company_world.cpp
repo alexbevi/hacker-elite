@@ -311,7 +311,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
                 const auto id = population.nextPersonId++;
                 population.people.push_back({id, string(a[0]), string(a[2]), string(a[3]), string(a[4]),
                     integer(a[1], 0, 150), integer(a[5], 0), integer(a[6], 0), std::get<bool>(a[7]), {},
-                    createRatings({ActorRatingKind::Person})});
+                    createRatings({ActorRatingKind::Person}), SessionIncomingMail{}});
                 if (factory) { createdPerson = id; candidate.actorWorld->order.push_back(PersonActor{id}); }
                 return std::int64_t(id);
             }});

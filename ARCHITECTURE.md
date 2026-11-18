@@ -144,8 +144,10 @@ Complete caught admission remains separate.
 Population and mailbox owners also retain optional incoming-message queues,
 separate from the Player inbox and pending submissions. C++ owns ordered storage,
 local IDs and complete-world validation. Older missing queues remain unknown.
-Nonempty queues reject live opening until selected delivery and update policy
-are implemented. [Contract](docs/content/npc.md#non-player-incoming-mail-storage).
+New actors capture empty containers. Selected Lua prepares missing old queues
+and decides notice-head retention; C++ stamps delivery and preserves combined
+order with Player submissions through captured predecessor IDs. Incoming PLAYER
+evaluation and unknown mixed history remain unavailable. [Contract](docs/content/npc.md#non-player-incoming-mail-storage).
 
 SessionState separately owns optional person naming pools. Storage preserves
 their consumed order and exhausted state without resource access or Lua. Saving

@@ -489,14 +489,15 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..41 and normal saves emit body 42. Bodies 9/10 require
+conversion accepts bodies 1..42 and normal saves emit body 43. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 41 gives population/mailbox people canonical nullable rating fields and moves
 retained old agent ranks/financial credits without deriving missing history.
 [Canonical ratings](npc.md#canonical-non-player-ratings) owns the strict field shapes.
 Body 42 preserves independently unknown or ordered population/mailbox incoming
-queues with local message counters. Nonempty queues remain unavailable to live
-opening. [The incoming-mail contract](npc.md#non-player-incoming-mail-storage)
+queues with local message counters. Body 43 captures pending submissions' relative
+notice order without moving their owned Data/claims. Incoming PLAYER evaluation
+and unknown mixed history remain unavailable to live opening. [The incoming-mail contract](npc.md#non-player-incoming-mail-storage)
 defines ownership, bounds and the difference from pending Player submissions.
 Body 11 adds the [ordered event queue](missions.md#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility

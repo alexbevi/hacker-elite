@@ -118,7 +118,7 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root) {
     auto unknown=state;unknown.actorWorld.reset();
     require(prepareActorRatingHistory(broken,unknown).sameWorld(unknown),"Unknown cohort ran a preparation rule");
     const auto born=prepareActorWorld(content,unknown,{}, {.newMailboxes=true});
-    require(born.actorWorld->mailboxes[0].ratings==person && born.population==unknown.population,"New-mailbox context changed old population facts or omitted constructor capture");
+    require(born.actorWorld->mailboxes[0].ratings==person && born.actorWorld->mailboxes[0].incomingMail==SessionIncomingMail{} && born.population==unknown.population,"New-mailbox context changed old population facts or omitted constructor capture");
     rejects([&]{prepareActorWorld(content,born,{}, {.newMailboxes=true});});
     rejects([&]{prepareActorWorld(broken,unknown,{}, {.newMailboxes=true});});
     require(!unknown.actorWorld,"Failed mailbox creation published a cohort");

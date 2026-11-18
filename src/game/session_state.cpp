@@ -428,6 +428,11 @@ void SessionState::validate(const ContentSet &content) const {
                 !queued.sender.empty() && text(queued.sender, 127) && !queued.mailbox.empty() &&
                 queued.mailbox != "PLAYER" && text(queued.mailbox, 127));
             queued.draft.validate();
+            if (queued.afterIncoming) {
+                const auto actor = findActor(queued.mailbox);
+                const auto *inbox = actor ? findIncomingMail(*actor) : nullptr;
+                require(inbox && *inbox && *queued.afterIncoming < (*inbox)->nextMessageId);
+            }
             previous = queued.id;
         }
     }

@@ -13,14 +13,13 @@ The input has exactly one remaining mission, no attachment/claims, current
 ratings/economy/message limits and canonical employer facts. This is a player
 action, independent of the world-event gate; it does not run recipient queues.
 
-The default supports types 1 and 2. It applies ChangeUplinkScore(-2*difficulty): zero
+The default supports types 1..4. It applies ChangeUplinkScore(-2*difficulty): zero
 changes are ignored; negative changes are ignored below rank 3, otherwise the
 score is floored at 2 and the rank is recomputed. The shared Lua rating helper
 also retains promotion/Skilled-information branches for differing saved
 score/rank facts. Rank notifications precede the employer's failure message.
-Neuromancer and historical credit remain unchanged on ordinary demotion. The
-helper rejects an int32-overflowing score calculation rather than inventing a
-native overflow result. There is no default payment/refund, bank log, link hiding,
+Neuromancer and historical credit remain unchanged on ordinary demotion. Score changes wrap at signed 32 bits before the negative floor and rank query,
+including an overflow that raises rank and credit. There is no default payment/refund, bank log, link hiding,
 Data deletion, deadline or RNG draw. Completion retains its existing ordering
 and uses the same rating helper.
 

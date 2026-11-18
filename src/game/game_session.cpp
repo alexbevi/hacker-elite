@@ -10,6 +10,7 @@
 #include "game/npc_mission_dispatch.h"
 #include "game/actor_world.h"
 #include "game/actor_ratings.h"
+#include "game/incoming_mail.h"
 #include "game/initialized_computers.h"
 #include "game/mission_generation.h"
 #include "game/mission_contact_facts.h"
@@ -104,12 +105,6 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     if (state->obituary) throw std::runtime_error("Terminal session presentation is unavailable");
     if (state->financial && state->financial->playerAccounts && state->financial->playerAccounts->size() > 1)
         throw std::runtime_error("Additional Player account gameplay is unavailable");
-    const auto pendingIncoming = [](const auto &person) {
-        return person.incomingMail && !person.incomingMail->messages.empty();
-    };
-    if ((state->population && std::ranges::any_of(state->population->people, pendingIncoming)) ||
-        (state->actorWorld && std::ranges::any_of(state->actorWorld->mailboxes, pendingIncoming)))
-        throw std::runtime_error("NPC incoming-message gameplay is unavailable");
     GatewayValueSource gatewayValue;
     if (runtimeResources.mounted()) gatewayValue = [read = runtimeResources](std::string_view key) {
         GatewayDefinitions definitions;
@@ -136,6 +131,8 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     *state = prepareNpcWorld(content, *state, cancellation);
     *state = prepareActorWorld(content, *state, cancellation, {.newMailboxes = newMailboxes});
     *state = prepareActorRatingHistory(content, *state, cancellation);
+    *state = prepareIncomingMail(content, *state, cancellation);
+    validateIncomingMailGameplay(*state);
     *state = prepareHighSecurityFacts(content, *state, cancellation);
     *state = prepareComputerLogs(content, *state, cancellation);
     *state = prepareMailState(content, *state, cancellation);

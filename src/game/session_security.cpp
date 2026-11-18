@@ -17,6 +17,12 @@
 
 namespace HackerElite {
 namespace {
+bool hasRecipientMail(const SessionState &state) {
+    const auto incoming = [](const auto &owner) { return owner.incomingMail && !owner.incomingMail->messages.empty(); };
+    return (state.mail && !state.mail->pending.empty()) ||
+        (state.population && std::ranges::any_of(state.population->people, incoming)) ||
+        (state.actorWorld && std::ranges::any_of(state.actorWorld->mailboxes, incoming));
+}
 const char *securityEventName(SecurityEvent event) noexcept {
     switch (event) {
     case SecurityEvent::Connect: return "connect";
@@ -464,7 +470,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
         return false;
     if ((d.world || d.computers || !d.logs.empty()) && !_state->sameWorld(*d.before)) return false;
     if (!d.dispatchAllowed && d.event == SecurityEvent::Update &&
-        ((_state->mail && !_state->mail->pending.empty()) ||
+        (hasRecipientMail(*_state) ||
          (_state->worldSchedule && !_state->worldSchedule->events.empty() &&
           _state->date > _state->worldSchedule->events.front().date))) return false;
     for (const auto &address : d.inputs.route)
@@ -891,7 +897,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     if (event == SecurityEvent::Disconnect)
         throw std::invalid_argument("Disconnect security teardown follows connection publication");
     if (!world && event == SecurityEvent::Update &&
-        ((source.mail && !source.mail->pending.empty()) ||
+        (hasRecipientMail(source) ||
          (source.worldSchedule && !source.worldSchedule->events.empty() &&
           source.date > source.worldSchedule->events.front().date)))
         throw std::logic_error("Queued mail or due events require a prepared world update");
@@ -1077,6 +1083,11 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         _state->messages.swap(d.after->messages);
         _state->missions.swap(d.after->missions);
         _state->mail.swap(d.after->mail);
+        static_assert(std::is_nothrow_swappable_v<std::optional<SessionIncomingMail>>);
+        if (_state->population) for (std::size_t i = 0; i < _state->population->people.size(); ++i)
+            _state->population->people[i].incomingMail.swap(d.after->population->people[i].incomingMail);
+        if (_state->actorWorld) for (std::size_t i = 0; i < _state->actorWorld->mailboxes.size(); ++i)
+            _state->actorWorld->mailboxes[i].incomingMail.swap(d.after->actorWorld->mailboxes[i].incomingMail);
         _state->missionBoard.swap(d.after->missionBoard);
         _state->worldSchedule.swap(d.after->worldSchedule);
         _state->loanInterestNext = d.after->loanInterestNext;

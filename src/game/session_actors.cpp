@@ -2,6 +2,7 @@
 #include "game/session_state.h"
 #include <algorithm>
 #include <set>
+#include <utility>
 #include <stdexcept>
 
 namespace HackerElite {
@@ -46,6 +47,27 @@ std::optional<SessionActorFacts> SessionState::actorFacts(const SessionActorRefe
         }
     }
     return result;
+}
+std::optional<SessionActorReference> SessionState::findActor(std::string_view rawName) const {
+    if (actorWorld) for (const auto &actor : actorWorld->order) {
+        const auto facts = actorFacts(actor);
+        if (facts && facts->name == rawName) return actor;
+    }
+    return {};
+}
+const std::optional<SessionIncomingMail> *SessionState::findIncomingMail(const SessionActorReference &actor) const {
+    if (const auto *reference = std::get_if<PersonActor>(&actor)) {
+        const auto *person = findPerson(reference->person);
+        return person ? &person->incomingMail : nullptr;
+    }
+    if (const auto *reference = std::get_if<MailboxActor>(&actor); reference && actorWorld) {
+        const auto found = std::ranges::find(actorWorld->mailboxes, reference->company, &SessionMailboxPerson::company);
+        if (found != actorWorld->mailboxes.end()) return &found->incomingMail;
+    }
+    return nullptr;
+}
+std::optional<SessionIncomingMail> *SessionState::findIncomingMail(const SessionActorReference &actor) {
+    return const_cast<std::optional<SessionIncomingMail> *>(std::as_const(*this).findIncomingMail(actor));
 }
 void SessionActorWorld::validate(const SessionState &state) const {
     const auto require = [](bool value) {

@@ -259,22 +259,25 @@ Json mailJson(const SessionMailState &mail) {
                            {"date", queued.date},
                            {"sender", queued.sender},
                            {"mailbox", queued.mailbox},
-                           {"draft", draftJson(queued.draft)}});
+                           {"draft", draftJson(queued.draft)},
+                           {"after_incoming", queued.afterIncoming ? Json(*queued.afterIncoming) : Json(nullptr)}});
     return {{"uplink_score", mail.uplinkScore},
             {"neuromancer_score", mail.neuromancerScore},
             {"next_queue_id", mail.nextQueueId},
             {"next_message_id", mail.nextMessageId},
             {"pending", std::move(pending)}};
 }
-SessionMailState mailValue(const Json &value) {
+SessionMailState mailValue(const Json &value, unsigned version) {
     fields(value, {"uplink_score", "neuromancer_score", "next_queue_id", "next_message_id", "pending"});
     return {signed32(value.at("uplink_score")), signed32(value.at("neuromancer_score")),
             unsigned32(value.at("next_queue_id")), unsigned32(value.at("next_message_id")),
-            array(value.at("pending"), [](const Json &item) {
-                fields(item, {"id", "date", "sender", "mailbox", "draft"});
+            array(value.at("pending"), [version](const Json &item) {
+                fields(item, {"id", "date", "sender", "mailbox", "draft"}, version >= 43 ? "after_incoming" : nullptr);
                 return SessionQueuedMail{unsigned32(item.at("id")), unsigned32(item.at("date")),
                                          string(item.at("sender")), string(item.at("mailbox")),
-                                         draftValue(item.at("draft"), 7)};
+                                         draftValue(item.at("draft"), 7),
+                                         version >= 43 && !item.at("after_incoming").is_null() ?
+                                             std::optional(unsigned32(item.at("after_incoming"))) : std::nullopt};
             })};
 }
 Json contactJson(const SessionMissionContact &contact) {
@@ -989,7 +992,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     }
     if (version >= 7) {
         result.worldNextUpdate = unsigned32(value.at("world_next_update"));
-        if (!value.at("mail").is_null()) result.mail = mailValue(value.at("mail"));
+        if (!value.at("mail").is_null()) result.mail = mailValue(value.at("mail"), version);
     }
     result.remoteFilesInitialized = version >= 3 && boolean(value.at("remote_files_initialized"));
     result.generation = unsigned32(value.at("generation")); require(result.generation != 0);
@@ -1079,7 +1082,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 42}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 43}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1100,7 +1103,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 42))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 43))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

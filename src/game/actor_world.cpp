@@ -32,7 +32,8 @@ SessionState prepareActorWorld(const ContentSet &content, const SessionState &st
         candidate.actorWorld.emplace();
         for (const auto &company : state.companyWorld->companies)
             if (!company.mailbox.empty()) candidate.actorWorld->mailboxes.push_back({company.name, {}, {}, context.newMailboxes ?
-                createActorRatings(content, {ActorRatingKind::Mailbox}, cancellation) : SessionRatings{}});
+                createActorRatings(content, {ActorRatingKind::Mailbox}, cancellation) : SessionRatings{},
+                context.newMailboxes ? std::optional(SessionIncomingMail{}) : std::nullopt});
     }
     bool running = false;
     std::set<std::size_t> appended;

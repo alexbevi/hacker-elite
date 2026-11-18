@@ -325,6 +325,8 @@ struct SessionQueuedMail {
     std::uint32_t id = 0, date = 0;
     std::string sender, mailbox;
     SessionDraft draft;
+    // Last incoming notice ahead of this submission; zero means none, null is unknown.
+    std::optional<std::uint32_t> afterIncoming{};
     bool operator==(const SessionQueuedMail &) const = default;
 };
 struct SessionMailState {
@@ -409,6 +411,11 @@ struct SessionState {
     SessionPerson *findPerson(PersonId person);
     const SessionPerson *findPerson(PersonId person) const;
     std::optional<SessionActorFacts> actorFacts(const SessionActorReference &actor) const;
+    std::optional<SessionActorReference> findActor(std::string_view rawName) const;
+    // Borrowed until population/actor storage changes. Null pointer is Player/unresolved;
+    // disengaged optional is unknown history.
+    std::optional<SessionIncomingMail> *findIncomingMail(const SessionActorReference &actor);
+    const std::optional<SessionIncomingMail> *findIncomingMail(const SessionActorReference &actor) const;
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;
     // Borrowed until companyWorld changes or this value is replaced.

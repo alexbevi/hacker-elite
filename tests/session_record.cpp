@@ -64,6 +64,8 @@ void stripCriminalStorage(Json &body) {
         for (auto &computer : world["computers"]) computer.erase("cypher_difficulty");
 }
 void stripIncomingMail(Json &body) {
+    auto &mail = body["state"]["mail"];
+    if (mail.is_object()) for (auto &queued : mail["pending"]) queued.erase("after_incoming");
     auto &state = body["state"];
     if (state.contains("population") && state["population"].is_object())
         for (auto &person : state["population"]["people"]) person.erase("incoming_mail");
@@ -96,7 +98,7 @@ void incomingMailRecords(SessionState state, const ContentSet &content, const st
     const auto bytes = encodeSessionRecord(state, content);
     const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
     const auto restored = decodeSessionRecord(bytes, state.profile, content);
-    require(body["version"] == 42 && restored.sameWorld(state) && encodeSessionRecord(restored, content) == bytes,
+    require(body["version"] == 43 && restored.sameWorld(state) && encodeSessionRecord(restored, content) == bytes,
             "Incoming queues lost order, identities, text authority or unknown/empty distinction");
     auto changed = state; changed.population->people[0].incomingMail->messages.erase(
         changed.population->people[0].incomingMail->messages.begin());
@@ -146,16 +148,37 @@ void incomingMailRecords(SessionState state, const ContentSet &content, const st
     SessionStorage storage(home);
     for (bool mailbox : {false, true}) {
         auto fresh = state; fresh.generation = 0;
+        fresh.population->people[0].incomingMail->messages[0].sender = "PLAYER";
         if (mailbox) {
             fresh.population->people[0].incomingMail.reset();
-            auto notice = message; notice.to = fresh.companyWorld->companies[0].mailbox;
+            auto notice = message; notice.to = fresh.companyWorld->companies[0].mailbox; notice.sender = "PLAYER";
             fresh.actorWorld->mailboxes[0].incomingMail = SessionIncomingMail{8, {notice}};
         }
         bool refused = false;
         try { prepareSession(storage, content, fresh.profile, [&](ScriptCancellation) { return fresh; }); }
-        catch (const std::runtime_error &error) { refused = std::string_view(error.what()) == "NPC incoming-message gameplay is unavailable"; }
+        catch (const std::runtime_error &error) { refused = std::string_view(error.what()) == "Incoming Player message evaluation is unavailable"; }
         require(refused && !storage.load(fresh.profile, content), "Opening discarded or admitted unsupported incoming mail");
     }
+    auto ordered = state;
+    auto &mail = *ordered.mail;
+    mail.pending.push_back({mail.nextQueueId++, ordered.date, "PLAYER", ordered.population->people[0].name,
+        {ordered.population->people[0].name, "Subject", "Captured body", {}}, 7});
+    const auto orderedBytes = encodeSessionRecord(ordered, content);
+    auto orderedBody = Json::parse(orderedBytes.begin() + 8, orderedBytes.end() - 4);
+    require(decodeSessionRecord(orderedBytes, ordered.profile, content).sameWorld(ordered),
+            "Submission predecessor was lost on round trip");
+    for (const auto &invalid : std::vector<Json>{false, -1, 1.0, 8, std::uint64_t(UINT32_MAX) + 1}) {
+        auto bad = orderedBody; bad["state"]["mail"]["pending"].back()["after_incoming"] = invalid; reject(bad);
+    }
+    auto invalidOwner = orderedBody;
+    invalidOwner["state"]["population"]["people"][0]["incoming_mail"] = nullptr;
+    reject(invalidOwner);
+    auto priorOrder = orderedBody; priorOrder["version"] = 42;
+    for (auto &queued : priorOrder["state"]["mail"]["pending"]) queued.erase("after_incoming");
+    auto expectedOrder = ordered;
+    for (auto &queued : expectedOrder.mail->pending) queued.afterIncoming.reset();
+    require(decodeSessionRecord(wireFrame(priorOrder), ordered.profile, content).sameWorld(expectedOrder),
+            "Body-42 decoding invented submission/notice order");
     auto older = body; older["version"] = 41; stripIncomingMail(older);
     auto expected = state;
     for (auto &person : expected.population->people) person.incomingMail.reset();
@@ -307,7 +330,7 @@ void playerFinancialRecords(SessionState state, const ContentSet &content) {
     const auto bytes = encodeSessionRecord(state,content);
     const auto body = Json::parse(bytes.begin()+8,bytes.end()-4);
     const auto restored = decodeSessionRecord(bytes,state.profile,content);
-    require(body["version"] == 42 && restored.sameWorld(state) && encodeSessionRecord(restored,content)==bytes,
+    require(body["version"] == 43 && restored.sameWorld(state) && encodeSessionRecord(restored,content)==bytes,
             "Player account references, raw values or paired logs changed on round trip");
     require(restored.financial->playerAccounts == state.financial->playerAccounts &&
             restored.financialAccount({state.account.bank,-17})->balance == INT32_MIN &&
@@ -422,7 +445,7 @@ void financialRecords(SessionState state, const ContentSet &content) {
     rejects([&] { encodeSessionRecord(changed, content); }, SessionRecordCode::InvalidFields);
 
     const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 42 && body["state"]["financial"]["banks"][1]["previous_number"].is_null() &&
+    require(body["version"] == 43 && body["state"]["financial"]["banks"][1]["previous_number"].is_null() &&
                 body["state"]["financial"]["banks"][1]["accounts"][0].size() == 2,
             "Financial fields used an old body or serialized duplicate current-account money");
     auto legacy = body;
@@ -603,7 +626,7 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 42, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 43, "Ordinary world fields were written under an old record version");
     auto accountOnly = state;
     accountOnly.companyWorld->computers[0].records =
         Test::accountRecords({{"admin", "company-private-password", 1}, {"readonly", "second-private-password", 10}});
@@ -830,7 +853,7 @@ void socialSecurityRecords(SessionState state, const ContentSet &content) {
                 encodeSessionRecord(restored, content) == encoded,
             "Social role, canonical bank identity/fields or unrelated world facts changed");
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 42 &&
+    require(body["version"] == 43 &&
                 body["state"]["social_security"] == Json{{"host", Test::companyInternal}},
             "Social role used an old body or duplicate bank representation");
     const auto reject = [&](const Json &value) {
@@ -911,7 +934,7 @@ void initializedWorldRecords(SessionState state, const ContentSet &content) {
                 restored.worldSchedule == state.worldSchedule && encodeSessionRecord(restored, content) == encoded,
             "Initialized roles changed canonical banks, missing Created, identities, flags or existing world data");
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 42 && body["state"]["initialized_world"]["roles"].size() == 6 &&
+    require(body["version"] == 43 && body["state"]["initialized_world"]["roles"].size() == 6 &&
                 body["state"]["initialized_world"]["roles"]["gateway"] == "127.0.0.1",
             "Initialized facts were duplicated or written under an old body");
     const auto reject = [&](const Json &value) {
@@ -986,7 +1009,7 @@ void criminalDatabaseRecords(SessionState state, const ContentSet &content) {
                 restored.playerConvictions == state.playerConvictions && encodeSessionRecord(restored, content) == encoded,
             "Criminal role, distinct difficulties, bank identities or raw history changed on reload");
     auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 42 && body["state"]["criminal"] == Json{{"host", Test::companyInternal}} &&
+    require(body["version"] == 43 && body["state"]["criminal"] == Json{{"host", Test::companyInternal}} &&
                 body["state"]["company_world"]["computers"][0]["cypher_difficulty"].is_null(),
             "Criminal storage used an old body or inferred missing cypher setup");
     const auto reject = [&](const Json &changed) {
@@ -1038,7 +1061,7 @@ void passwordChallengeRecords(SessionState state, const ContentSet &content) {
     const auto original = encodeSessionRecord(state, content);
     auto &computer = state.companyWorld->computers[1];
     auto unknown = Json::parse(original.begin()+8, original.end()-4);
-    require(unknown["version"] == 42 && !unknown["state"]["company_world"]["computers"][1].contains("password_challenge"),
+    require(unknown["version"] == 43 && !unknown["state"]["company_world"]["computers"][1].contains("password_challenge"),
             "Unknown password challenge was captured while encoding");
     for (const auto &password : std::vector<std::string>{"", "word", "quote ' Unicode é", std::string(63,'x')}) {
         for (const auto difficulty : {INT32_MIN, -1, 0, 70, 300, INT32_MAX}) {
@@ -1126,7 +1149,7 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
     computer.highSecurity = {{SecurityChallengeKind::Password, 4}, {SecurityChallengeKind::Cypher, 10}};
     const auto encoded = encodeSessionRecord(state, content);
     auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 42 &&
+    require(body["version"] == 43 &&
                 body["state"]["company_world"]["computers"][0]["high_security"].is_null(),
             "Challenge storage used an old body or inferred missing configuration");
     const auto reject = [&](const Json &value) {
@@ -1190,7 +1213,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 42 && body["state"]["loan_interest_next"].is_null() &&
+    require(body["version"] == 43 && body["state"]["loan_interest_next"].is_null() &&
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     const auto reject = [&](const Json &changed) {
@@ -1227,7 +1250,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     resetState.worldSchedule->insert(WorldEventKind::SecurityReset,*state.loanInterestNext + 8 * 86400);
     const auto resetBytes = encodeSessionRecord(resetState,content);
     auto resetBody = Json::parse(resetBytes.begin()+8,resetBytes.end()-4);
-    require(resetBody["version"] == 42 &&
+    require(resetBody["version"] == 43 &&
                 resetBody["state"]["world_schedule"]["events"][2]["kind"] == "security-reset" &&
                 decodeSessionRecord(resetBytes, state.profile, content).worldSchedule ==
                     resetState.worldSchedule,
@@ -1787,7 +1810,7 @@ void seizureRecords(SessionState state, const ContentSet &content) {
     state.validate(content);
     const auto encoded = encodeSessionRecord(state, content);
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 42 && decodeSessionRecord(encoded, state.profile, content).sameWorld(state),
+    require(body["version"] == 43 && decodeSessionRecord(encoded, state.profile, content).sameWorld(state),
         "Seizure payloads, ordering or terminal snapshot changed on reload");
     const auto &events = state.worldSchedule->events;
     require(events[0].kind == WorldEventKind::GatewaySeizureWarning && events[0].sequence == 3 &&
@@ -1849,7 +1872,7 @@ void personNameRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     const auto encoded = encodeSessionRecord(state, content);
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 42 && !body["state"].contains("person_names"),
+    require(body["version"] == 43 && !body["state"].contains("person_names"),
             "Encoding invented unknown naming pools");
     const auto reject = [&](const Json &changed) {
         rejects([&] { decodeSessionRecord(wireFrame(changed), state.profile, content); }, SessionRecordCode::InvalidFields);
@@ -1902,7 +1925,7 @@ void gatewayInstanceRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     const auto encoded = encodeSessionRecord(state, content);
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 42 && !body["state"]["gateway"].contains("instance_id"),
+    require(body["version"] == 43 && !body["state"]["gateway"].contains("instance_id"),
         "Encoding invented an unknown gateway instance ID");
     for (const auto id : {INT32_MIN, -1, 0, 1, INT32_MAX}) {
         auto known = state; known.gateway.instanceId = id;
@@ -1932,7 +1955,7 @@ void companyAdministrators(SessionState state, const ContentSet &content) {
     Test::addCompanyWorld(state); state.generation = 1;
     const auto encoded = encodeSessionRecord(state, content);
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 42 && !body["state"]["company_world"]["companies"][0].contains("administrator"),
+    require(body["version"] == 43 && !body["state"]["company_world"]["companies"][0].contains("administrator"),
             "Encoding invented an administrator for an uncaptured company");
     const auto reject = [&](const Json &value) {
         rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);

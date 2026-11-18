@@ -46,8 +46,9 @@ Lua construction now supplies native new-actor facts, and explicit missing-histo
 preparation preserves known fields and leaves unknown old history untouched by
 default. Body 42 also preserves unknown/empty/ordered non-Player incoming queues
 and their local counters. Read-only inspection and resaving retain these facts;
-nonempty queues reject live opening until delivery/update consumption is
-implemented. Caught consequences remain unfinished.
+canonical notice delivery and selected head consumption now preserve combined
+order with owned Player submissions under body 43. Incoming PLAYER evaluation
+and unknown mixed history still reject live opening. Caught consequences remain unfinished.
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
 
