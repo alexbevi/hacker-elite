@@ -176,7 +176,18 @@ ShotByFeds instead of using the Player seizure event.
 | WorldGenerator::GenerateAgent | `0x08156780` | Uses Agent construction, then applies the drawn Uplink rank through SetUplinkRating. |
 | Rating::SetUplinkRating | `0x08166720` | Stores rank and its threshold raw score; raises credit to at least that rank. |
 | Rating::SetNeuromancerRating | `0x081666c0` | Stores rank and its threshold raw score. |
+| World::CreatePerson | `0x08170be0` | Calls Person construction, inserts the raw name, then sets name/local/remote host. It performs no rating assignment beyond construction. |
+| WorldGenerator::GenerateCompany / GenerateCompanyUplink | `0x0815a770`, `0x081622c0` | Creates the company mailbox through World::CreatePerson and marks it untargetable. Uplink uses the literal internal@Uplink.net identity at 128.185.0.8. |
+| Person::SetName / Rating::SetOwner | `0x08164d70`, `0x08167330` | Associates the rating with the raw person name; SetOwner copies only its bounded name and terminator. |
 | Rating::Save / Load | `0x081668f0`, `0x081669e0` | Persists raw Uplink score, raw Neuromancer score, Uplink rank, Neuromancer rank and credit as five independent four-byte values after the name. Load checks every required read and never recomputes from rank. |
+
+Mailbox creation was followed through the generic company generator and the
+special Uplink generator at the same saved revision. Bank and Government company
+generators (`0x0815a9a0`, `0x0815adf0`) delegate to generic company creation.
+These paths establish the mailbox's constructor facts at birth. They do not
+justify filling unknown ratings on a restored mailbox that may have received
+later score changes. Selected capture must distinguish the creation boundary
+from preparation of an older cohort.
 
 Constructor rank zero and raw Neuromancer score zero are distinct facts even
 though the score-based threshold query would classify zero differently. Later
