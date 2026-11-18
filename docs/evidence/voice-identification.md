@@ -129,6 +129,40 @@ Metal and the software renderer. Commands and synthetic pixels do not prove audi
 physical-device input or native visual parity. Bank voice and the full tracing
 goal remain unfinished.
 
+## Administrator phone discovery
+
+The same pinned reference establishes a normal acquisition path without IP Lookup.
+WorldGenerator::GeneratePublicBankServer at 0x08157500 sends About Us to page 1,
+with subtitle Company data, GenericScreen type 28 and return page 0.
+RemoteInterface::RunScreen at 0x080ae120 dispatches type 28 to
+CompanyInfoScreenInterface. Its Create at 0x0808ed70 reads the company's managing
+director name at +0x78 and administrator at +0xf8, resolves both through
+World::GetPerson, and presents separate name, email and telephone rows. The
+administrator's add control is companyscreen_adminadd at {285,211,13,13}, with
+tooltip Add this phone number to your contact list. Creation requires a resolved
+administrator Person and a phone string absent from the player's saved links.
+It does not reject the single-space phone sentinel until the click handler.
+
+AdminAddClick at 0x0808f910 resolves the current computer's company and its current
+administrator Person, then reads the phone string at Person+0xc0. If the person
+exists and that string differs from the literal single-space sentinel, it calls
+Agent::GiveLink with the phone identity. It then removes the clicked control,
+including the no-person/no-link path. It does not connect or run IP Lookup.
+The player can subsequently use the saved link through the implemented phone
+controller. Recover GiveLink publication, the complete contact view and stale
+source handling before implementing that action.
+
+The standalone currently retains the administrator, but not the managing-director
+identity. Administrator initialization performs the native boss choice first and
+retains its RNG/person-creation effects, then stores the administrator choice.
+[Current storage boundary](../content/records.md#selected-company-administrators).
+Capture the first identity without another selection draw before implementing
+the full contact page. Define unknown historical director metadata explicitly;
+do not infer it from the company mailbox or rerun administrator selection.
+This corrects the next dependency in the tracing plan. Company contact discovery,
+Voice Analyser and the bank voice return remain unfinished; IP Lookup is an
+independent unreimplemented tool rather than a prerequisite for this path.
+
 ## Standalone mapping
 
 The [voice candidate contract](../content/authentication.md#voice-identification-candidates)

@@ -111,7 +111,7 @@ canonical phone/person and rejects unknown status. Desktop preflights the comple
 transcript before publishing the normal connection and access logs. Hidden controls
 pause observation; disconnect retires the page. Presentation RNG is separate from
 saved gameplay RNG. Phone state is transient and grants no remote authority.
-IP Lookup discovery, recording/playback and bank-child publication remain separate.
+Company contact discovery, recording/playback and bank-child publication remain separate.
 [Contract](docs/content/authentication.md#voice-phone-calls).
 
 Bank customer UserID and administrator verification are distinct entry scopes on

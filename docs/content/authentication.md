@@ -100,8 +100,10 @@ Desktop quick links and map routes recognize canonical phone computers and use
 the existing selected connection/log pipeline. Failed answer or caption preparation
 retains the source page and publishes no connection logs. Global disconnect retires
 the call. Phone calls do not grant authentication. Phone hosts must already be saved
-links; native IP Lookup discovery, Voice Analyser recording/analysis, playback and
-bank-child publication remain unfinished. The controller's phase/facts are transient;
+links. Native bank Company data supplies an administrator-phone Add control;
+that contact page, Voice Analyser recording/analysis, playback and bank-child
+publication remain unfinished. IP Lookup is a separate optional discovery tool.
+The controller's phase/facts are transient;
 reconnecting creates a fresh call.
 [Native mapping](../evidence/voice-identification.md#phone-routing-and-presentation),
 [focused checks](../../tests/voice_phone.py).

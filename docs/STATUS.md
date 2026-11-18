@@ -112,7 +112,7 @@ Saved phone links now enter a C++ voice-phone controller through normal connecti
 and log publication. Selected phone availability uses captured person status;
 ringing/speech/audio, strict accurate-time steps and cancellation belong to C++.
 Unknown person/status and failed catalog preparation reject before connection/log
-publication. IP Lookup discovery, Voice Analyser acquisition/playback and the bank
+publication. Company contact discovery, Voice Analyser acquisition/playback and the bank
 voice return remain unfinished. [Contract](content/authentication.md#voice-phone-calls).
 
 Body 40 now preserves voice as a third requirement kind. Selected opening prepares

@@ -43,8 +43,11 @@ names alone do not prove the rule.
    exact-name child identity candidates without live access. Voice acquisition,
    playback, checked parent integration and live status consequence callers remain.
    Saved phone links now use the C++ native-timed call controller and selected
-   status-based availability through normal connection/log publication. IP Lookup
-   discovery and Voice Analyser recording/analysis remain prerequisites.
+   status-based availability through normal connection/log publication. Native
+   bank About/Company data exposes the administrator-phone Add control directly;
+   IP Lookup is not a prerequisite. Preserve the currently discarded managing-director
+   identity before implementing the contact page, then add Voice Analyser acquisition.
+   [Discovery mapping](evidence/voice-identification.md#administrator-phone-discovery).
    Body 35 stores optional consumed naming pools and selected initial population
    now captures them. Per-person financial records now reuse captured banks through
    a selected rule; the selected person/agent factory now stages complete creation
