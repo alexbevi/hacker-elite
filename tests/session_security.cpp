@@ -67,6 +67,7 @@ struct Fixture {
         session.state()->bootComplete = true;
         session.state()->speed = 1;
         // These direct trace scenarios do not dispatch mission-board events.
+        session.state()->worldSchedule->missionDueEnabled = false;
         std::erase_if(session.state()->worldSchedule->events, [](const auto &event) {
             return event.kind != WorldEventKind::LoanInterest;
         });

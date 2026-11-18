@@ -14,19 +14,22 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory(prefix='he fine phase é ') as directory:
         root=Path(directory);model=json.loads((base/'manifest.json').read_text())
         expiry=(base/'scripts/fine_expiry.lua').read_text();failure=(base/'scripts/fine_failure.lua').read_text()
-        def pack(name,flow=None,failed=None):
+        def pack(name,flow=None,failed=None,**limits):
             path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name;m['dependencies']={'org.hackerelite.base':model['version']}
             m['requires']+=['fine-expiry-v2','fine-failure-v1'];m['behaviors']={};m['replacements']={}
             for key,source in [('missions.fine-expiry',flow),('missions.fine-failure',failed)]:
                 if source is None:continue
-                behavior=key.split('.')[-1];d=copy.deepcopy(model['behaviors'][key]);d['script']='scripts/'+behavior+'.lua'
+                behavior=key.split('.')[-1];d=copy.deepcopy(model['behaviors'][key]);d['script']='scripts/'+behavior+'.lua';d['limits'].update(limits)
                 m['behaviors'][behavior]=d;m['replacements']['org.hackerelite.base:'+key]=behavior
                 (path/d['script']).write_text(source)
             write_json(path/'manifest.json',m);return path
-        def run(mode,path=None,home=None):
+        def run(mode,path=None,home=None,reject=None):
             home=home or root/mode;home.mkdir(exist_ok=True)
             command=[str(binary),str(data),str(base),str(home),mode]+([str(path)] if path else [])
             result=subprocess.run(command,text=True,capture_output=True,timeout=180)
+            if reject:
+                assert result.returncode!=0 and reject in result.stderr,(mode,result.stderr)
+                return
             assert result.returncode==0,(mode,result.stdout,result.stderr)
             assert 'fine-schedule-private' not in result.stdout+result.stderr
             if mode in ['dispatch','custom']:
@@ -35,11 +38,23 @@ if __name__=='__main__':
                 assert 'removed=2 legal-requests=4' in result.stderr,result.stderr
                 assert ('org.example.phase-cadence' if mode=='custom' else 'org.hackerelite.base') in result.stderr
             else:assert 'Fine expiry published' not in result.stderr,result.stderr
-        run('phase')
+        run('phase');run('query')
         run('disabled',pack('phase-disabled',expiry.replace('return new_world and now or now+1440*60','return 0')))
         run('init-error',pack('phase-init-error',expiry.replace('return new_world and now or now+1440*60','error("fine-schedule-private")')))
-        for index,expression in enumerate(['-1','4294967296','now/1','nil','host.mission_count()']):
+        for index,expression in enumerate(['-1','4294967296','now/1','nil','false','"date"','host.mission_count()']):
             run('init-error',pack('phase-invalid-'+str(index),expiry.replace('return new_world and now or now+1440*60','return '+expression)))
+        expression='return new_world and now or now+1440*60'
+        run('fixed-low',pack('phase-low',expiry.replace(expression,'return 1')))
+        run('fixed-high',pack('phase-high',expiry.replace(expression,'return 4294967295')))
+        run('init-instructions',pack('phase-instructions',expiry.replace(expression,'while true do end')))
+        run('init-heap',pack('phase-heap',expiry.replace(expression,'local x=string.rep("x",300000);return now'),heap_bytes=262144))
+        run('init-error',pack('phase-module','host.mission_count();'+expiry))
+        legacy=pack('phase-old-feature',expiry);manifest=json.loads((legacy/'manifest.json').read_text())
+        manifest['requires']=[r.replace('fine-expiry-v2','fine-expiry-v1') for r in manifest['requires']]
+        write_json(legacy/'manifest.json',manifest);run('init-error',legacy,reject='unsupported or duplicate required feature')
+        missing=pack('phase-missing-export',expiry);manifest=json.loads((missing/'manifest.json').read_text())
+        manifest['behaviors']['fine-expiry']['exports'].pop('initialize')
+        write_json(missing/'manifest.json',manifest);run('init-error',missing,reject='incompatible public contract')
         home=root/'saved';run('dispatch',home=home)
         changed=pack('phase-changed',expiry.replace('return new_world and now or now+1440*60','error("fine-schedule-private")'),failure.replace('local terminal','error("fine-schedule-private");local terminal'))
         run('restart',changed,home)

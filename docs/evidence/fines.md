@@ -531,6 +531,8 @@ selected providers during preparation, then report them only after publication.
 No offence, receipt or message content is logged. Empty scans and failed/dropped
 candidates report no successful expiry. [The contract](../content/missions.md#daily-phase-initialization-and-diagnostics)
 and [checks](../../tests/fine_schedule.py) cover default/custom phase order,
-known-state preservation under an erroring initializer, rollback, stale publication,
-logging equality and fresh-process captured legal continuation. No complete fine
-admission, caught/NPC publication or native interactive parity is established.
+known-state preservation under an erroring initializer, initial-date bounds and
+restored overflow, typed instruction/heap/cancellation failures, malformed
+providers, rollback, stale publication, logging equality and fresh-process captured
+legal continuation. No complete fine admission, caught/NPC publication or native
+interactive parity is established.

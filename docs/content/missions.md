@@ -336,8 +336,10 @@ offence, payer, destination, receipt and message text. They do not claim a legal
 outcome or log-led hop. Provider identifiers are captured during preparation so
 publication performs no content lookup. [Checks](../../tests/fine_schedule.py)
 cover native new-world order, explicit restored policy, disabled/preserved phases,
-late rollback, logging equality, bounded catch-up and fresh-process captured legal
-continuation under erroring initializer/request replacements.
+minimum/maximum initial dates, restored-date overflow, instruction/heap/cancellation
+failures and malformed providers, plus late rollback, logging equality, bounded
+catch-up and fresh-process captured legal continuation under erroring
+initializer/request replacements.
 
 ### Money-transfer investigation candidates
 

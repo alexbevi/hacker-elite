@@ -164,6 +164,8 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
         state.bootComplete = true;
         const auto first = state.date;
         state.worldSchedule.emplace();
+        // Keep this isolated recurrence unchanged across restored openings.
+        state.worldSchedule->missionDueEnabled = false;
         state.worldSchedule->insert(WorldEventKind::MissionGeneration, first);
         state.worldSchedule->insert(WorldEventKind::LoanInterest, first);
         state.worldSchedule->insert(WorldEventKind::OfferExpiry, first + 5 * 2592000);

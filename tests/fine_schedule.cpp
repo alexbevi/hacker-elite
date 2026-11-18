@@ -4,6 +4,7 @@
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "game/session_security.h"
+#include "game/fine_expiry.h"
 #include "profiles/onboarding_identity.h"
 #include "debug/log.h"
 #include <algorithm>
@@ -26,11 +27,19 @@ SessionState fixture(const ContentSet &content) {
     state.date=100000;state.loanInterestNext=state.date;state.missionBoard=SessionMissionBoard{2,{}};
     state.bootComplete=true;state.speed=1;state.generation=1;state.validate(content);return state;
 }
-void phase(const ContentSet &content,bool disabled,bool broken) {
-    const auto seed=fixture(content);
+struct PhaseOptions {
+    bool disabled=false, broken=false;
+    std::optional<ScriptFailure> failure{};
+    std::optional<std::uint32_t> initialDate{};
+};
+void phase(const ContentSet &content,PhaseOptions options={}) {
+    const auto seed=fixture(content);const auto source=encodeSessionRecord(seed,content);
     for(const bool fresh:{false,true}) {
-        if(broken) {
-            bool failed=false;try{(void)prepareWorldSchedule(content,seed,fresh);}catch(...){failed=true;}
+        if(options.broken) {
+            bool failed=false;try{(void)prepareWorldSchedule(content,seed,fresh);}
+            catch(const ScriptError &error){require(!options.failure||error.reason==*options.failure,"Wrong initialization failure category");failed=true;}
+            catch(...){require(!options.failure,"Initialization lost typed failure");failed=true;}
+            require(encodeSessionRecord(seed,content)==source,"Failed initialization mutated its source");
             require(failed,"Missing fine phase ignored a broken initializer");
             for(const bool enabled:{false,true}) {
                 auto known=seed;known.worldSchedule.emplace();known.worldSchedule->insert(WorldEventKind::LoanInterest,*known.loanInterestNext);
@@ -43,11 +52,11 @@ void phase(const ContentSet &content,bool disabled,bool broken) {
         }
         auto after=prepareWorldSchedule(content,seed,fresh);
         const auto event=std::ranges::find(after.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind);
-        if(disabled)require(after.worldSchedule->missionDueEnabled==false&&event==after.worldSchedule->events.end(),"Disabled phase was seeded");
+        if(options.disabled)require(after.worldSchedule->missionDueEnabled==false&&event==after.worldSchedule->events.end(),"Disabled phase was seeded");
         else {
             require(after.worldSchedule->missionDueEnabled==true&&event!=after.worldSchedule->events.end()&&
-                event->date==seed.date+(fresh?0:86400),"Default fine opening phase differs");
-            if(fresh) {
+                event->date==options.initialDate.value_or(seed.date+(fresh?0:86400)),"Default fine opening phase differs");
+            if(fresh&&!options.initialDate) {
                 const std::vector<WorldEventKind> expected{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,
                     WorldEventKind::MissionDueCheck,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest};
                 std::vector<WorldEventKind> actual;for(const auto &e:after.worldSchedule->events)actual.push_back(e.kind);
@@ -62,6 +71,18 @@ void phase(const ContentSet &content,bool disabled,bool broken) {
         std::erase_if(unknown.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::MissionDueCheck;});known.worldSchedule->events=unknown.worldSchedule->events;
         require(!unknown.sameWorld(known),"Fine phase escaped complete-world equality");
     }
+}
+void query(const ContentSet &content) {
+    for(const auto now:{1u,UINT32_MAX})
+        require(fineExpiryInitialDeadline(content,now,true)==now,"Initial date was narrowed or normalized");
+    require(fineExpiryInitialDeadline(content,1,false)==86401u,"Restored phase lost selected cadence");
+    bool overflow=false;try{(void)fineExpiryInitialDeadline(content,UINT32_MAX,false);}catch(...){overflow=true;}
+    require(overflow,"Overflowing restored phase was accepted");
+    auto cancelled=std::make_shared<std::atomic_bool>(true);
+    bool stopped=false;
+    try{(void)fineExpiryInitialDeadline(content,1,true,cancelled);}
+    catch(const ScriptError &error){stopped=error.reason==ScriptFailure::Cancelled;}
+    require(stopped,"Cancelled initialization lost its typed failure");
 }
 void open(GameSession &game,const ContentSet &content,const fs::path &home) {
     auto opening=prepareSession(SessionStorage(home),content,profile(content),{});game.publish(opening,content);
@@ -139,7 +160,11 @@ int main(int argc,char **argv) {
         require(argc==5||argc==6,"Expected DATA BASE ROOT MODE [REPLACEMENT]");const IcuData data{fs::path(argv[1])};
         std::vector<fs::path> packs{fs::path(argv[2])};if(argc==6)packs.emplace_back(argv[5]);const auto content=ContentSet::load(packs,&data);
         const auto mode=fs::path(argv[4]).string();
-        if(mode=="phase"||mode=="disabled"||mode=="init-error")phase(content,mode=="disabled",mode=="init-error");
+        if(mode=="query")query(content);
+        else if(mode=="init-instructions"||mode=="init-heap")phase(content,{.broken=true,
+            .failure=mode=="init-instructions"?ScriptFailure::Instructions:ScriptFailure::Heap});
+        else if(mode=="fixed-low"||mode=="fixed-high")phase(content,{.initialDate=mode=="fixed-low"?1u:UINT32_MAX});
+        else if(mode=="phase"||mode=="disabled"||mode=="init-error")phase(content,{.disabled=mode=="disabled",.broken=mode=="init-error"});
         else if(mode=="restart")restart(content,argv[3]);
         else dispatch(content,argv[3],mode=="failure",mode=="custom");
         std::cout<<mode<<" passed\n";return 0;

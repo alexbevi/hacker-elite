@@ -109,8 +109,9 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     const auto schedule = prepareWorldSchedule(content, seeded, true);
     require(schedule.worldSchedule->events == std::vector<WorldEvent>{
                 {WorldEventKind::MissionGeneration, seeded.date, 1}, {WorldEventKind::SecurityReset, seeded.date, 2},
-                {WorldEventKind::OfferExpiry, seeded.date, 3}, {WorldEventKind::LoanInterest, seeded.date, 4}},
-            "Opening event order differs from types 2/3/8/9");
+                {WorldEventKind::MissionDueCheck, seeded.date, 3},
+                {WorldEventKind::OfferExpiry, seeded.date, 4}, {WorldEventKind::LoanInterest, seeded.date, 5}},
+            "Opening event order differs from types 2/3/4/8/9");
     auto older = seeded;
     older.worldSchedule.emplace();
     older.worldSchedule->insert(WorldEventKind::LoanInterest, older.date);
@@ -118,7 +119,9 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     const auto upgraded = prepareWorldSchedule(content, older, false);
     require(upgraded.worldSchedule->events == std::vector<WorldEvent>{
                 {WorldEventKind::LoanInterest, older.date, 1}, {WorldEventKind::MissionGeneration, older.date + 3600, 2},
-                {WorldEventKind::SecurityReset, older.date + 28800, 3}, {WorldEventKind::OfferExpiry, older.date + week, 4}} &&
+                {WorldEventKind::SecurityReset, older.date + 28800, 3},
+                {WorldEventKind::MissionDueCheck, older.date + day, 4},
+                {WorldEventKind::OfferExpiry, older.date + week, 5}} &&
                 upgraded.randomSeed == older.randomSeed &&
                 upgraded.missionBoard == older.missionBoard, "Missing expiry reseeded known events or changed world facts");
 }
@@ -207,6 +210,8 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
         const auto first = state.date + 20;
         std::ofstream phase(facts); phase << first; phase.close();
         state.worldSchedule.emplace();
+        // Keep this isolated recurrence unchanged across restored openings.
+        state.worldSchedule->missionDueEnabled = false;
         state.worldSchedule->insert(WorldEventKind::OfferExpiry, first);
         state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
         state.worldSchedule->insert(WorldEventKind::SecurityReset, first + 100 * week);
