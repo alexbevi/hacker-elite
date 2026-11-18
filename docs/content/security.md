@@ -89,7 +89,9 @@ tokens; dates must be nonzero uint32. Each kind may be emitted at most once.
 The returned vector preserves call order, including equal-date requests. Empty
 output or a single request is a valid custom policy. Past dates are not moved to
 frame time. C++ does not choose the delay or require warning-before-seizure order.
-The default requests seizure at now+10800 seconds, then warning at now+10680.
+The default requests warning at now+10680 seconds, then seizure at now+10800,
+matching native ScheduleWarning before ScheduleEvent. The queue sorts by date
+and retains insertion order for equal dates.
 An unrepresentable default deadline rejects the entire candidate.
 
 warning and resolve instead expose invocation-only immutable observations:

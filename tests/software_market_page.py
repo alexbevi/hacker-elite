@@ -39,12 +39,12 @@ def variants(root, base):
             messages=entries,
             replaces=list(entries),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.222.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.223.0"
         write_json(root / name / "manifest.json", manifest)
     folder = root / "rule-error"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("software-market-v1")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.222.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.223.0"}
     behavior = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"]["software.market"]
     )

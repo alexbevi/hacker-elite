@@ -1,0 +1,148 @@
+# Caught-event legal consequences
+
+## Scope and identity
+
+Read-only recovery on 2026-11-18 uses `/Users/alex/Uplink.gpr`, program
+`/Linux/uplink.bin.x86`, x86:LE:32:default/gcc, base `0x08048000`, imported SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Responses retain revision `1792877132011:770c9b27:4`, unsaved false. No native
+execution or database mutation was performed. This extends
+[the immediate caught prefix](npc-trace-publication.md#immediate-caught-candidates)
+and [Player seizure recovery](gateway-seizure.md).
+
+## Admission and captured payloads
+
+ConsequenceGenerator::CaughtHacking (`0x08122ff0`) performs the counter/criminal/
+rating prefix, then bits 1, 2, 4, 8 and 16 in that order. These are independent
+tests. Bit 8 does not exclude bit 16, and neither tests the person's current status.
+The investigation caller's separate status-zero guard must remain at that caller.
+
+| Bit | Event date | Warning date | PLAYER event | Other person's event |
+| --- | --- | --- | --- | --- |
+| 8 | Current world date +180 minutes | Event date -2 minutes | SeizeGatewayEvent | ArrestEvent |
+| 16 | Current world date +5 minutes | Event date -1 minute | SeizeGatewayEvent | ShotByFedsEvent |
+
+Both Player events capture the current signed gateway ID independently. Each
+reason is `Hacking into the ` + raw computer name + `.\n`. The NPC reasons instead
+start with lowercase `hacking`. Arrest additionally captures the caught computer's
+address; shooting has no address field. All branches capture the person's raw
+protocol name, not an agent handle or a registered Player handle.
+
+ArrestEvent::SetName (`0x08167b40`) and ShotByFedsEvent::SetName (`0x0816eb70`)
+assert names fit 127 bytes and copy into 128-byte buffers. Their SetReason methods
+(`0x08167af0`, `0x0816eb20`) own dynamic copies. ArrestEvent::SetIP
+(`0x08167aa0`) separately owns its dynamic address copy.
+
+Each branch calls EventScheduler::ScheduleWarning (`0x08169ed0`) before
+ScheduleEvent (`0x08169de0`). ScheduleWarning creates and immediately inserts a
+WarningEvent with a separate date and the event pointer. ScheduleEvent inserts
+before the first strictly later date, retaining insertion order for equal dates.
+For both bits the request order is therefore ordinary warning, ordinary event,
+fast warning, fast event. Date sorting subsequently places fast work first.
+
+The existing default world.gateway-seizure ordinary schedule now emits warning
+before seizure. Its public contract still covers only the 180/178-minute pair;
+fast and combined caught admission are not implemented by that query.
+
+## Warning and due execution
+
+| Qualified function | Address | Observed behavior |
+| --- | --- | --- |
+| WarningEvent::Run | `0x0816f1f0` | Returns for a null wrapped event; otherwise invokes virtual slot +0x24. |
+| UplinkEvent::RunWarning | `0x0816ed40` | Returns without effects. |
+| ArrestEvent::Run | `0x08167960` | Resolve the saved name; set status 1; resolve a nonnull saved address to its location/computer; invoke Arrested with the captured reason. |
+| ShotByFedsEvent::Run | `0x0816eaa0` | Resolve the saved name; set status 2; invoke ShotByFeds with the captured reason. |
+| Person::SetStatus | `0x08164a20` | Write the supplied signed status; every nonzero request invokes ReplaceAdminCompanies. |
+| ConsequenceGenerator::Arrested | `0x08122f80` | Assert nonnull person, then call NewsGenerator::Arrested. |
+| ConsequenceGenerator::ShotByFeds | `0x08122200` | Assert nonnull person; otherwise no effects. |
+
+Raw virtual-table reads prove both NPC types use the base no-op warning method:
+slot +0x24 at ArrestEvent table `0x081d3f88` and ShotByFedsEvent table `0x081d53a8`
+contains `0x0816ed40`. They do not increment Player gateway proximity.
+
+Neither event runner checks previous status or suppresses a repeated assignment.
+An already-shot person can later receive status 1 from a pending arrest. The
+default combined-bit schedule therefore shoots at +5 minutes and arrests at
++180 minutes, with status 1 after both execute. Administrator replacement
+precedes arrest's computer lookup and news generation.
+Native asserts on a missing person or on a captured address without a location/
+computer. Arrest with a null address passes a null computer to news generation.
+A standalone failure must discard the entire candidate, including status,
+administrator replacement, any newly created people, RNG and queue removal.
+Reuse [preparePersonStatus](../../src/game/company_administrators.h) and its
+selected replacement policy; do not add a second administrator policy here.
+
+ArrestEvent::Save/Load (`0x08167630`, `0x081676a0`) retain base event date, name,
+reason and nullable address. ShotByFedsEvent::Save/Load (`0x0816e7a0`, `0x0816e810`)
+retain base date, name and reason. Required-read failures fail loading. Warning
+serialization retains its own complete wrapped copy as described in the shared
+seizure record. Do not reconstruct a warning from a still-pending terminal event.
+
+## Arrest news and RNG
+
+NewsGenerator::Arrested (`0x08140ac0`) requires a person and a nonnull reason.
+It reads the current canonical Uplink rank at Person+0x20c after the status change
+and administrator replacement. Disassembly at `0x08140b3c..0x08140b56` confirms
+signed comparisons: exactly zero selects the innocence branch, other ranks below
+3 select amateur, 3..10 experienced, and ranks above 10 select leader. A negative
+nonzero rank follows amateur, not innocence. This is a rank test, not a subclass
+or targetable-person test. Nonzero branches read the alias at Agent+0x260.
+
+Every branch first draws RandomNumber(3) for one of three headlines. Only rank
+zero draws RandomNumber(2) afterward for the final paragraph. Administrator
+replacement may consume RNG before either draw. Preserve that sequence within
+the same private world/RNG candidate; do not independently seed news generation.
+
+| Rank branch | Headline choices in draw order 0, 1, 2 | Detail arguments |
+| --- | --- | --- |
+| Exactly 0 | Man arrested for Computer Crime; Police arrest suspect in Computer fraud crime; Federal agents arrest suspect in dawn raid | Raw person name, captured reason and the second draw's court paragraph. |
+| Other signed values below 3 | Amateur hacker caught and arrested; Federal Agents catch hacker red handed; Part-time hacker brought to justice | Raw person name, alias and captured reason. |
+| 3..10 | Experienced computer hacker finally caught; Federal Agents catch up with underground Hacker; High-ranked Uplink Agent arrested | Raw person name, alias and captured reason. |
+| Above 10 | Hacker ring-leader arrested in dawn raid; Police arrest hacker 'Demi-God'; Federal Agents pleased with arrest of hacker leader | Raw person name, alias and captured reason. |
+
+Details concatenate the opening paragraph containing the reason, two LF bytes,
+the rank-specific identity/history paragraph, two LF bytes and the sentencing
+paragraph. Preserve the reason's existing trailing LF. Disassembly at
+`0x08140e3b..0x08140ea0` resolves the decompiler's unlabeled stream temporaries
+and establishes this order.
+
+News::SetData (`0x08106620`) captures type 2, raw person name in data1 and the
+computer address in data2. A null address becomes one ASCII space, not an empty
+string; both raw data fields have 127-byte bounds. These are saved metadata,
+independent of the visible headline/details. News::News (`0x08106a40`) starts with
+a default Date. CompanyUplink::CreateNews (`0x08103730`) stamps the current world
+date when its year is 1000, then prepends the item to Uplink's news list.
+News::Save/Load (`0x08106420`, `0x081064e0`) preserve date, signed type, headline,
+both data strings and dynamic details. Loading does not regenerate text or RNG.
+CompanyUplink::Save/Load (`0x08103540`, `0x081035c0`) serialize the ordered list
+at +0x1c4 after the company's other three lists; any failed list load fails the
+company load. CompanyUplink::CompanyUplink (`0x08103ca0`) constructs that list
+empty. CompanyUplink::Update (`0x08103310`) returns without aging or expiring it.
+Initial dynamic/plot news producers were not recovered here; an empty constructor
+does not establish that a fully generated native world's news history is empty.
+
+## Standalone implementation boundary
+
+This recovery adds no legal event kinds, news state or live NPC execution.
+WorldSchedule's legal payloads cover seizure/warning, with no arrest or shooting
+kind. SessionState has no canonical news collection. A status-only arrest executor
+would omit saved metadata, news and native RNG consumption.
+
+The next implementation must establish typed arrest/shooting/warning payloads
+and canonical ordered news state, including unknown older history, strict codec,
+full-world comparison and fresh-process preservation. Game rules then choose
+delays, status outcomes, rank branches, RNG draws and semantic news recipes through
+selected Lua providers. C++ validates actor/computer references, retains copied
+payloads, applies shared status/administrator mechanisms and publishes queue,
+news and world changes together. English catalogs own news/reason text. A saved
+recipe must retain its selected variant and captured arguments across reload.
+These are design requirements, not an already exposed Lua API.
+
+Default/custom checks must include both bits together, separate warning copies,
+equal-date insertion, NPC warnings without proximity changes, repeated status
+assignments, nullable arrest addresses, missing references, signed rank boundaries,
+exact RNG continuation and failure after administrator replacement or news work.
+Nonzero custom ranks without a captured alias need an explicit supported policy
+or rejection, not an invented alias. Full caught admission must still compose
+disconnect/reset, warnings, code changes and fines before these legal requests.
+Live NPC investigation and type-7 publication remain subsequent requirements.

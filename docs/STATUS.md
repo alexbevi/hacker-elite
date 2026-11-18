@@ -54,7 +54,11 @@ trace/cursor/route facts survive inspection/resaving and opening without an
 invented NPC trace update. Selected Lua now captures distinct new Person, Agent
 and mailbox connection facts and supplies explicit missing-history preparation.
 Known history skips that rule; default old history stays unknown. Full caught
-consequences remain unfinished.
+consequences remain unfinished. [Legal recovery](evidence/caught-legal-events.md)
+establishes independent ordinary/fast scheduling, no-op NPC warnings and the
+status/administrator/news transaction required by arrest. Canonical legal/news
+storage and selected execution precede live admission; the existing ordinary
+Player schedule now preserves native warning-before-event request order.
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
 

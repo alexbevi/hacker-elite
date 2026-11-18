@@ -267,7 +267,10 @@ Selected [world.gateway-seizure policy](../content/security.md#gateway-seizure-c
 now owns the recovered 180/178-minute requests, unconditional warning increment
 and non-Player/equal-ID/changed-ID outcomes in gateway_seizure.lua. C++ validates
 scoped facts, supported operations, numeric bounds and ordered private results.
-The default emits seizure before warning, even though warning is due earlier.
+The default emits warning before seizure, matching CaughtHacking's
+ScheduleWarning call before ScheduleEvent. ScheduleWarning itself inserts the
+wrapper immediately. Earlier default output reversed these calls; their distinct
+dates still sorted correctly, but the request order differed from native.
 Custom providers can change deadlines/order, warning increments and supported
 Player outcomes. No event, score, mail, ID or UI mutation is authorized by querying
 the rule; terminal publication remains separate.

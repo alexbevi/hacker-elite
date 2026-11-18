@@ -25,7 +25,7 @@ def oracle(test, custom=False):
     if not now:
         schedule = {"error": True, "active": True}
     else:
-        values = [("warning", now+30), ("seizure", now+60)] if custom else [("seizure", now+10800), ("warning", now+10680)]
+        values = [("seizure", now+60), ("warning", now+30)] if custom else [("warning", now+10680), ("seizure", now+10800)]
         schedule = ERROR if any(date > 2**32-1 for _, date in values) else [dict(kind=kind, date=date) for kind, date in values]
     warning = -7 if custom and test["proximity"] < 0 else 17 if custom else 2
     if not test["player"]:
@@ -67,7 +67,7 @@ if __name__ == "__main__":
         custom = '''local calls=0
         local function once() calls=calls+1;if calls~=1 then error("retained VM") end end
         return {
-          schedule=function(now) once();host.schedule("warning",now+30);host.schedule("seizure",now+60);return nil end,
+          schedule=function(now) once();host.schedule("seizure",now+60);host.schedule("warning",now+30);return nil end,
           warning=function(proximity) once();return proximity<0 and -7 or 17 end,
           resolve=function() once();if host.is_player() then host.outcome("escape",4,-9) else host.outcome("none",0,0) end;return nil end}
         '''
@@ -75,7 +75,7 @@ if __name__ == "__main__":
             "custom": custom,
             "module-error": 'error("private-seizure-error")',
             "module-host": 'host.current_id_known()\n'+native,
-            "late-schedule": native.replace('host.schedule("warning", now + 178 * 60)', 'error("private-seizure-error")'),
+            "late-schedule": native.replace('host.schedule("seizure", now + 180 * 60)', 'error("private-seizure-error")'),
             "duplicate-schedule": native.replace('now + 178 * 60', 'now + 180 * 60').replace('"warning", now', '"seizure", now'),
             "invalid-event": native.replace('"warning", now', '"unknown", now'),
             "invalid-date": native.replace('now + 180 * 60', '0'),

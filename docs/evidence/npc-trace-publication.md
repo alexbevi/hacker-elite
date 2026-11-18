@@ -167,6 +167,10 @@ with warning at +178; bit 16 schedules another at +5 with warning at +4. Both
 capture the then-current gateway ID. Non-Player branches request arrest or
 ShotByFeds instead of using the Player seizure event.
 
+[Legal event recovery](caught-legal-events.md) now establishes captured payloads,
+warning-before-event insertion, no-op NPC warnings, status/administrator order
+and arrest news/RNG requirements. These remain prerequisites for live admission.
+
 | Qualified function | Address | Rating initialization |
 | --- | --- | --- |
 | Rating::Rating | `0x08167450`, `0x081674d0` | Clears Uplink rank/raw score, Neuromancer rank/raw score and credit to zero independently. |
