@@ -361,7 +361,9 @@ typed objectives across mission owners without executing rules. The selected
 now prepares native theft news and the following investigation together.
 [Deferred claims](content/mail.md#all-theft-completion-mail) now compose partial
 notices, common completion and checked mail publication for typed assignments.
-Automatic/Contact admission and default ALL generation remain gated.
+Automatic/Contact admission now preserves known typed theft objectives and
+shares native advances/link/code grants with other supported jobs. Older unknown
+objectives stay unsupported. Default ALL generation remains gated.
 
 MS5a implements prior-event recurrence, strict due-prefix dispatch, equal-date
 insertion order, the conditional second pass and native next-event clock mutation

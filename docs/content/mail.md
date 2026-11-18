@@ -84,8 +84,10 @@ Committed tracing diagnostics report actual news and investigation publication,
 including selected provider attribution. Preparation and rejected candidates emit
 no committed success. [Native mapping](../evidence/all-file-theft.md#deferred-mail-publication)
 and [default/custom, retry, stale and fresh-process checks](../../tests/all_theft_completion.py)
-cover this boundary. Automatic/Contact admission, default generation and NPC
-completion remain separate work.
+cover this boundary. Known typed ALL theft offers now use automatic/Contact
+admission and the same checked assignment helper. The journey includes an odd
+half advance, partial remaining payment, captured-objective stale rejection and
+fresh-process continuation. Default generation and NPC completion remain separate work.
 
 ### Fine confirmation mail
 

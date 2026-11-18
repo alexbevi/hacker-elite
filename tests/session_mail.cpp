@@ -383,13 +383,21 @@ void allTheft(const IcuData &icu, const fs::path &base, const fs::path &root, bo
         const auto bytes=encodeSessionRecord(state,content);const auto path=root/(std::string(name)+"-continued.bin");
         if(restart) {
             std::ifstream input(path,std::ios::binary);const std::vector<std::uint8_t> expected(std::istreambuf_iterator<char>(input),{});
+            if(bytes!=expected) {
+                const auto captured=decodeSessionRecord(expected,state.profile,content);
+                require(captured.connected==state.connected&&captured.route==state.route,
+                    "Fresh-process theft completion connection differs");
+            }
             require(bytes==expected,"Fresh-process theft completion diverged in world, RNG, queue or rewards");
         } else {std::ofstream file(path,std::ios::binary);file.write(reinterpret_cast<const char *>(bytes.data()),bytes.size());}
     };
-    for(const auto name:{"full","half","paid","partial","partial-half","partial-paid","theft-custom","theft-declined"}) {
+    for(const auto name:{"full","half","paid","partial","partial-half","partial-paid","theft-custom","theft-declined","auto-half","contact-half","theft-admission"}) {
         const auto content=selected(name);const std::string_view scenario=name;
-        const bool partial=scenario.starts_with("partial"),custom=scenario=="theft-custom",declined=scenario=="theft-declined";
-        const int status=scenario.ends_with("half")?1:scenario.ends_with("paid")?2:0;
+        const bool contacting=scenario=="contact-half",customAdmission=scenario=="theft-admission";
+        const bool admitting=scenario=="auto-half"||contacting||customAdmission;
+        const bool partial=scenario.starts_with("partial")||contacting,custom=scenario=="theft-custom",declined=scenario=="theft-declined";
+        const auto startingScore=contacting?220:35;
+        const int status=customAdmission||scenario.ends_with("half")?1:scenario.ends_with("paid")?2:0;
         const auto home=root/(std::string(name)+"-saved");
         if(restart) {
             OnboardingProfile profile;require(OnboardingProfiles(home).load("Agent",profile).succeeded(),"Theft saved profile missing");
@@ -403,9 +411,9 @@ void allTheft(const IcuData &icu, const fs::path &base, const fs::path &root, bo
             delivery.files.emplace(20);
         },resources);
         auto &session=f.session;auto &state=*session.state();auto &mission=state.missions.front();
-        mission.type=1;mission.data="ALL";mission.difficulty=2;mission.payment=1001;mission.paymentStatus=status;
+        mission.type=1;mission.data="ALL";mission.difficulty=2;mission.payment=1001;mission.paymentStatus=contacting?0:status;
         mission.allFileTheft=AllFileTheftObjective{Test::companyPublic,2,10,"SOFTWARE"};
-        state.mail->uplinkScore=35;state.uplinkRating=5;state.mail->neuromancerScore=0;state.neuromancerRating=5;
+        state.mail->uplinkScore=startingScore;state.uplinkRating=contacting?10:5;state.mail->neuromancerScore=0;state.neuromancerRating=5;
         state.missionBoard=SessionMissionBoard{2,{}};
         const auto phase=state.worldSchedule->missionDueEnabled;require(phase.has_value(),"Theft fine phase missing");
         state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=phase;
@@ -433,6 +441,59 @@ void allTheft(const IcuData &icu, const fs::path &base, const fs::path &root, bo
             require(first&&reads==1&&first->balance==1600,"Repeated theft queries did not share one captured result");
             const auto second=rule.process(MailEvent::Recipient,input);
             require(second&&reads==2&&second->balance==2001,"Theft result cache escaped its invocation");
+        }
+        if(admitting) {
+            auto offer=SessionMissionOffer{mission,state.date,mission.description,2,contacting?-1:2};
+            offer.mission.id=2;offer.mission.links={Test::companyInternal,Test::companyPublic};
+            offer.mission.codes={{Test::companyInternal,"NAME:'handoff', CODE:'theft-private-code'"}};
+            offer.mission.contactTerms=SessionMissionContact{1001,{},{},{}};
+            const auto objective=offer.mission.allFileTheft;
+            state.missions.clear();state.missionBoard=SessionMissionBoard{3,{offer}};
+            for(const auto &address:offer.mission.links) {
+                std::erase(state.links,address);
+                std::ranges::find(state.hosts,address,&SessionHost::address)->display=0;
+            }
+            auto connection=session.prepareConnection({"127.0.0.1","128.185.0.8"},true,content);session.commitConnection(connection);
+            auto authentication=session.prepareAuthentication(state.profile.registration.name,state.profile.registration.password);
+            require(authentication.has_value(),"ALL theft admission authentication failed");session.commitAuthentication(*authentication);
+            const auto account=state.account;const auto random=state.randomSeed;
+            if(contacting) {
+                auto automatic=session.prepareMissionAdmission(2,content);
+                require(automatic.outcome()==MissionAdmissionOutcome::ContactRequired,"Contact-only ALL theft was auto-accepted");
+                session.commitMissionAdmission(automatic);
+                auto opening=session.prepareMissionContact(2,content);
+                require(opening.outcome()==MissionContactOutcome::Eligible,"Known ALL theft objective could not enter Contact");
+                session.commitMissionContact(opening);
+                auto terms=session.prepareMissionContactQuestion(MissionContactQuestion::HalfUpfront);
+                session.commitMissionContact(terms);
+                require(state.missionBoard->offers.front().mission.paymentStatus==1,"ALL theft did not retain negotiated half-upfront terms");
+                auto stale=session.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+                ++state.missionBoard->offers.front().mission.allFileTheft->totalSize;
+                const auto changed=encodeSessionRecord(state,content);rejects([&]{session.commitMissionContact(stale);});
+                require(encodeSessionRecord(state,content)==changed,"Stale Contact objective published assignment or advance");
+                --state.missionBoard->offers.front().mission.allFileTheft->totalSize;
+                auto agreed=session.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+                require(agreed.outcome()==MissionContactOutcome::Agreed,"ALL theft Contact agreement failed");
+                session.commitMissionContact(agreed);rejects([&]{session.commitMissionContact(agreed);});
+            } else {
+                auto stale=session.prepareMissionAdmission(2,content);
+                ++state.missionBoard->offers.front().mission.allFileTheft->totalSize;
+                const auto changed=encodeSessionRecord(state,content);rejects([&]{session.commitMissionAdmission(stale);});
+                require(encodeSessionRecord(state,content)==changed,"Stale automatic objective published assignment or advance");
+                --state.missionBoard->offers.front().mission.allFileTheft->totalSize;
+                auto accepted=session.prepareMissionAdmission(2,content);
+                require(accepted.outcome()==MissionAdmissionOutcome::Accepted,"Known ALL theft objective could not be auto-accepted");
+                session.commitMissionAdmission(accepted);rejects([&]{session.commitMissionAdmission(accepted);});
+            }
+            require(state.missions.size()==1&&state.missions.front().id==2&&state.missions.front().allFileTheft==objective&&
+                state.missions.front().paymentStatus==1&&state.missionBoard->offers.empty()&&
+                state.account.balance==account.balance+(customAdmission?17:500)&&state.account.logs.size()==account.logs.size()+1&&state.randomSeed==random&&
+                std::ranges::find(state.codes,offer.mission.codes.front())!=state.codes.end(),
+                "ALL theft admission lost captured objective, identity, terms, grants or odd half advance");
+            for(const auto &address:offer.mission.links)
+                require(std::ranges::count(state.links,address)==1&&state.findHost(address)->display==1,
+                    "ALL theft admission did not reveal each captured link once");
+            auto disconnect=session.prepareConnection({"127.0.0.1"},false,content);session.commitConnection(disconnect);
         }
         const auto send=[&](bool match=true) {
             const auto &m=state.missions.front();SessionDraft draft{m.contact,"Ignored",match?formatSessionText(content,"en",m.description):"Unmatched",{}, {}};
@@ -476,7 +537,7 @@ void allTheft(const IcuData &icu, const fs::path &base, const fs::path &root, bo
         const auto adjusted=custom?794:partial?600:1001;const auto amount=status==0?adjusted:status==1?adjusted/2:0;
         require(complete.completedMissions()==1&&after.missions.empty()&&after.mail->pending.empty()&&
             after.account.balance==account.balance+amount&&after.account.logs.size()==account.logs.size()+(status<2?1:0)&&
-            after.mail->uplinkScore==37&&after.mail->neuromancerScore==0&&after.findHost(Test::companyInternal)->display==0&&
+            after.mail->uplinkScore==startingScore+2&&after.mail->neuromancerScore==0&&after.findHost(Test::companyInternal)->display==0&&
             after.findHost(Test::companyInternal)->recentHacks==counters&&after.news->size()==(declined?1u:2u)&&
             after.missionBoard->offers.size()==(declined?0u:1u)&&encodeSessionRecord(state,content)==before&&disk(home)==files,
             "Theft completion lost atomic rewards, news, investigation or borrowed state");

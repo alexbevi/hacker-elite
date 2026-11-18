@@ -14,7 +14,9 @@ typed delivery/count/total/category facts with explicit unknown older history.
 Pure inspection/resaving preserve all three mission owners without running the
 selected query. Deferred typed theft claims now compose retries/partial notices,
 common rewards and selected news/investigation consequences through checked
-publication; automatic/Contact admission and default generation remain gated.
+publication. Automatic/Contact admission now preserves known typed objectives
+through checked assignment; older unknown objectives remain unsupported.
+Default ALL generation remains gated.
 [ALL theft storage](content/sessions.md#saved-all-file-theft-objectives).
 Type 20 has a typed destination, captured payer, signed amount, due date and
 independent offence. Codec/inspection/resaving preserve those facts without

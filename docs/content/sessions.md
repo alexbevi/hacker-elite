@@ -532,9 +532,11 @@ rewrite captured facts after provider reselection. CLI assigned-mission output
 includes the raw objective. No Lua API, provider state, catalog or base/runtime
 version changes with this storage extension.
 
-Live opening retains its existing behavior. Automatic and Contact admission
-retain their existing unsupported result. The default named-file query still
-returns unsupported for ALL; world-mail-v12 dispatches typed ALL assignments
+Live opening retains its existing behavior. Automatic and Contact admission now
+accept known typed ALL theft objectives and preserve them with terms/grants in
+the assigned mission. Older offers without this payload remain unsupported.
+The default named-file query still returns unsupported for ALL; world-mail-v12
+dispatches typed ALL assignments
 through the selected delivery query instead. [Deferred mail](mail.md#all-theft-completion-mail)
 now publishes partial notices, rewards/removal, news and investigations together.
 Inspection/resaving do not run that live path.

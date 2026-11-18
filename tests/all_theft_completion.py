@@ -17,7 +17,7 @@ def fixtures(root, base):
     generation = (base / "scripts/mission_generation.lua").read_text()
     first, last = generation.index("    file_completed=function"), generation.index("    money_transferred=money_transferred")
     native = generation[first:last]
-    for name in ["theft-custom", "theft-declined", "theft-error", "theft-late", "theft-caught-error", "theft-cache"]:
+    for name in ["theft-custom", "theft-declined", "theft-error", "theft-late", "theft-caught-error", "theft-cache", "theft-admission"]:
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
@@ -30,7 +30,11 @@ def fixtures(root, base):
             manifest["behaviors"][key] = declaration
             manifest["replacements"]["org.hackerelite.base:" + target] = key
             (folder / declaration["script"]).write_text(script)
-        if name == "theft-cache":
+        if name == "theft-admission":
+            source = (base / "scripts/mission_board.lua").read_text()
+            assert source.count('host.pay(half,') == 1
+            replace("missions.board", "mission-board-v6", source.replace('host.pay(half,', 'host.pay(17,', 1))
+        elif name == "theft-cache":
             source = (base / "scripts/world_mail.lua").read_text()
             source = source.replace('outcome = host.theft_result(i)',
                 'outcome = host.theft_result(i); assert(host.theft_result(i) == outcome)', 1)
@@ -55,7 +59,7 @@ def run(binary, data, base, root, mode):
     result = subprocess.run([str(binary), str(data), str(base), str(root), mode],
         capture_output=True, text=True, timeout=300)
     assert result.returncode == 0, result.stderr
-    for value in ["mail-private-marker", "theft-private-marker", "Fixt-softw", "CODE:'", "NAME:'"]:
+    for value in ["mail-private-marker", "theft-private-marker", "theft-private-code", "Fixt-softw", "CODE:'", "NAME:'"]:
         assert value not in result.stderr, result.stderr
     return result.stderr
 
@@ -70,8 +74,8 @@ if __name__ == "__main__":
             fixtures(root, base)
             diagnostic = run(binary, data, base, root, "--theft-logged" if logging else "--theft")
             if logging:
-                assert diagnostic.count("File-completion investigation committed") == 8, diagnostic
-                assert diagnostic.count("File-completion news committed") == 7, diagnostic
+                assert diagnostic.count("File-completion investigation committed") == 11, diagnostic
+                assert diagnostic.count("File-completion news committed") == 10, diagnostic
                 assert diagnostic.index("File-completion news committed") < diagnostic.index("File-completion investigation committed"), diagnostic
             else:
                 assert not diagnostic, diagnostic

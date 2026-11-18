@@ -12,6 +12,9 @@ x87 conversion. No retail executable was run and the database was not mutated.
 
 | Function | Address | Evidence |
 | --- | --- | --- |
+| BBSScreenInterface::AcceptClick | 0x0808b7f0 | Shared automatic rank/type-6-self gates, with no ALL theft branch. |
+| BBSScreenInterface::ContactClick / ContactScreenInterface::AskQuestion | 0x0808b580 / 0x08094380 | Shared Contact entry and direct GiveMission agreement. |
+| Agent::GiveMission | 0x08101cf0 | Append same mission, pay signed half/full advance by status, then grant links/codes. |
 | MissionGenerator::MissionNotCompleted | 0x0812f380 | Retry body suffix, recipient, subject and send. |
 | MissionGenerator::MissionCompleted | 0x0812f480 | Common reply, payment, ratings, consequence, then hidden links/sound. |
 | MissionGenerator::IsMissionComplete_StealFile | 0x081323e0 | Exact ALL marker dispatch precedes attachment lookup. |
@@ -32,7 +35,8 @@ The standalone query implements the predicate and numeric result only. Its
 separates immutable observations from rule policy. Body 49 now preserves the
 optional captured objective. Deferred typed claims now compose retry/partial
 notices, common rewards and the selected news/investigation consequence through
-checked publication. Automatic/Contact admission and default generation remain
+checked publication. Automatic/Contact admission now supports known typed
+objectives; older unknown offers remain unsupported. Default generation stays
 gated. The existing named-file rule stays independent. This is a prerequisite for the tracing plan's completed-theft caller.
 
 ## Native observations
@@ -258,7 +262,51 @@ selected acceptance/payment and consequence decline, late provider failure, caug
 unknown objective/history, stale delivery evidence and unchanged borrowed state.
 Fresh processes compare exact complete-world records and preserve saved bytes and
 mtimes. Tracing off/on agrees; committed news/investigation messages occur only
-after adoption. These checks do not establish automatic/Contact admission,
-default ALL generation, NPC completion, news UI, actual input/audio behavior or
+after adoption. The admission boundary is described below. These checks do not
+establish default ALL generation, NPC completion, news UI, actual input/audio behavior or
 native runtime parity. The [mail contract](../content/mail.md#all-theft-completion-mail)
 and [focused journey](../../tests/all_theft_completion.py) own the implemented boundary.
+
+## Automatic and Contact admission
+
+Fresh exact-program recovery at the pinned identity/revision confirms the ALL
+marker and theft delivery fields are not examined by either board action.
+AcceptClick checks automatic rating -1, the type-6 PLAYER exclusion and current
+Uplink rank against automatic rating, then calls GiveMission and removes the
+same offer. ContactClick separately checks its configured page, minimum viewing
+rank and type-6 PLAYER exclusion before opening Contact. AskQuestion's agreement
+branch calls GiveMission and removes the offer without rerunning automatic rank
+or Contact-only gates. Existing Convictions/negotiation recovery remains in
+[ordinary mission evidence](ordinary-missions.md#ms7a3-contact-eligibility-and-negotiation).
+
+GiveMission appends the same mission first, then requests a signed truncated-half
+advance for status 1 or full advance for status 2. It next grants attached links
+in order and credentials from the mission's code tree. It does not parse a file
+name, require an attachment, change the captured theft objective or run a
+completion consequence. There is no additional ALL-specific RNG or eligibility.
+
+The standalone now passes validated type-1 ALL offers with a known
+AllFileTheftObjective through the existing selected missions.board and
+missions.contact rules and shared assignMissionOffer mechanism. C++ still rejects
+older ALL theft offers whose destination/count/total/category were never captured.
+That is an explicit unknown-history adaptation, not a native ALL rejection.
+The selected rules retain rank, Contact, criminal facts and upfront policy; no
+rule, VM host, catalog or record field is added here. Existing integrity bounds,
+full-world stale checks, credential/link publication and failure rollback apply.
+
+The focused board/Contact checks retain default/custom policy, native signed
+advances and unknown-objective rejection. The paid theft journey now starts both
+automatic Accept and Contact-only negotiation, grants the captured code/links,
+rejects changed typed objectives, and prevents repeated advance publication.
+A 1001-credit half-upfront job advances 500. Full completion pays another 500;
+the Contact partial-delivery case adjusts the total to 600 and pays another 300.
+A separate selected-board replacement advances 17 and still pays the captured
+500 on full completion, explicitly testing custom policy without default fallback.
+These independent assertions preserve native rounding rather than compensating
+for the odd credit or applying the original remaining half after a reduction.
+Both admission journeys disconnect through the session operation before saving,
+matching the existing restore contract that retires active connections.
+Fresh-process continuation compares complete world records with uninterrupted
+execution; tracing off/on agrees and saved bytes/mtimes stay fixed during restore.
+Default ALL generation, NPC completion, physical-input/audio behavior and native
+runtime parity remain unverified by these synthetic checks.

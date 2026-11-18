@@ -242,21 +242,25 @@ void run(const IcuData &data,const fs::path &base,const fs::path &root,bool resu
         require(begin(session,content)==O::Unsupported&&!session.missionContactId()&&
             encodeSessionRecord(*session.state(),content)==saved,"Stored fine enabled Contact, payment or credential grants");
     }
-    for (const auto kind : {1,2}) {
+    for (const auto objective : {0,1,2}) {
         reset();
+        const auto kind = objective == 2 ? 2 : 1;
         auto &mission = session.state()->missionBoard->offers.front().mission;
         mission.type = kind; mission.data = "ALL";
+        const bool knownTheft = objective == 1;
+        if (knownTheft) mission.allFileTheft = AllFileTheftObjective{session.state()->account.bank,2,10,"SOFTWARE"};
         session.state()->missionBoard->offers.front().acceptRating=0;
         const auto contact = session.prepareMissionContact(2,content);
-        require(contact.outcome() == (kind == 2 ? O::Eligible : O::Unsupported),
-            "ALL Contact did not distinguish supported destruction from theft");
+        require(contact.outcome() == (kind == 2 || knownTheft ? O::Eligible : O::Unsupported),
+            "ALL Contact did not distinguish executable objectives from unknown theft history");
         auto admission = session.prepareMissionAdmission(2,content);
-        require(admission.outcome() == (kind == 2 ? MissionAdmissionOutcome::Accepted : MissionAdmissionOutcome::Unsupported),
-            "ALL admission did not distinguish supported destruction from theft");
-        if(kind==2) {
+        require(admission.outcome() == (kind == 2 || knownTheft ? MissionAdmissionOutcome::Accepted : MissionAdmissionOutcome::Unsupported),
+            "ALL admission did not distinguish executable objectives from unknown theft history");
+        if(kind==2 || knownTheft) {
+            const auto captured=mission;
             session.commitMissionAdmission(admission);
-            require(std::ranges::any_of(session.state()->missions,[](const auto &assigned) {
-                return assigned.id==2&&assigned.type==2&&assigned.data=="ALL";
+            require(std::ranges::any_of(session.state()->missions,[&](const auto &assigned) {
+                return assigned==captured;
             }),"ALL automatic admission did not publish its captured assignment");
         }
     }

@@ -378,7 +378,8 @@ completion, removal and checked publication. The shared
 prepares news then investigation together as a private candidate.
 The [deferred mail owner](mail.md#all-theft-completion-mail) now composes claims
 and publishes the complete candidate atomically. Automatic/Contact admission
-and default ALL generation remain gated. Default vectors and
+accepts known typed ALL theft offers while older unknown objectives remain
+unsupported. Default ALL generation remains gated. Default vectors and
 custom failure/replacement tests are in [all_file_theft.py](../../tests/all_file_theft.py).
 
 ## Voice Analyser download work

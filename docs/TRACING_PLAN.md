@@ -48,8 +48,10 @@ names alone do not prove the rule.
    unknown older history and inspection/resaving without rules. Deferred claims
    now compose retry/partial notices, common rewards and the selected theft
    news/investigation consequence through checked publication, with default/custom,
-   stale/failure, logging and fresh-process checks. Automatic/Contact admission and
-   default ALL generation remain. [Mail contract](content/mail.md#all-theft-completion-mail).
+   stale/failure, logging and fresh-process checks. Automatic/Contact admission
+   now accepts known typed theft offers through the shared checked assignment
+   path; older unknown objectives stay unsupported. Default ALL generation remains.
+   [Mail contract](content/mail.md#all-theft-completion-mail).
    ALL deletion claims use selected type/address news evidence and a separate
    completion factory, with rewards, removal, pending jobs, temporary accounts
    and RNG in one checked world transaction. Automatic/Contact admission accepts

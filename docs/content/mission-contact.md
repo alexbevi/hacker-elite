@@ -158,6 +158,15 @@ do not count. Higher-rank agents pass that criminal-history branch. A replacemen
 can explicitly choose different eligibility using the same known/raw inputs.
 Viewing and automatic-Accept policy remain separate.
 
+Known typed ALL theft offers now use this same selected eligibility/negotiation
+path. C++ preserves the complete delivery/count/total/category objective through
+checked agreement, advances, link/code grants and assignment. Older ALL theft
+offers with no captured objective remain unsupported. No Contact-specific theft
+rule or new question protocol is added. The [admission mapping](../evidence/all-file-theft.md#automatic-and-contact-admission)
+and [paid saved journey](../../tests/all_theft_completion.py) cover automatic
+Accept and negotiated half-upfront completion. Default ALL generation remains
+separate work.
+
 Question protocol values are money-reason/target/security/more-money/half-upfront/
 all-upfront/agree/refuse. Nonterminal questions return answered, denied or
 unsupported; agree returns agreed, denied or unsupported; refuse returns refused.

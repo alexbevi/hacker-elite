@@ -233,8 +233,10 @@ ownership. Default/custom, failure and saved-candidate checks cover that path.
 Deferred ALL theft claims now compose native retry/partial notices, common
 rewards and the selected news/investigation consequence through checked world
 publication. Default/custom, stale/failure, logging equality and fresh-process
-continuation checks cover that boundary. Automatic/Contact admission,
-default ALL generation, destruction-news production, NPC
+continuation checks cover that boundary. Known typed offers now use automatic
+Accept or Contact negotiation, preserving objectives, odd advances and link/code
+grants through checked assignment and saved completion. Older unknown objectives
+stay unsupported. Default ALL generation, destruction-news production, NPC
 uptake/attempts, news UI and terminal consequences remain in the tracing plan.
 Selected NPC investigator and board-selection rules now prepare private choices,
 including explicit missing status, agent-factory requests, priority/age/difficulty

@@ -509,7 +509,8 @@ cannot be edited through new-offer setters. Replacements may decline or alter
 policy within these operations; provider failure never invokes the default.
 The v14 completion context also accepts a type-1 ALL mission with its captured
 objective, through the separate theft path below. Live mail composes both ALL
-completion paths through checked publication. Theft board admission remains gated.
+completion paths through checked publication. Automatic/Contact admission now
+accepts known typed ALL theft objectives; unknown older objectives stay unsupported.
 
 SessionMail captures the completed mission before removal and consumes the queued
 submission in its private world before requesting the factory. No presentation or
@@ -1217,8 +1218,10 @@ MS1 adds the selected admit export. It returns exactly accepted, contact-require
 insufficient-rating, denied or unsupported. The default tests accept_rating=-1
 first, then excludes type 6 whose captured hacker is PLAYER, then compares Uplink rank to
 accept_rating inclusively. Viewing rank is not an admission requirement. The
-default admits supported type-1/2/3/4 payloads, including type-2 ALL; ALL theft and other type-6 targets
-return unsupported. Trace missions are generated through the investigation export,
+default admits supported type-1/2/3/4 payloads, including type-2 ALL and type-1
+ALL with a known captured AllFileTheftObjective. Older ALL theft offers with
+unknown objectives remain unsupported. Other type-6 targets return unsupported.
+Trace missions are generated through the investigation export,
 not the board initializer. Mission-owned codes survive storage and are granted
 through the existing checked automatic/Contact assignment mechanism.
 
