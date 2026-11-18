@@ -10,6 +10,11 @@ namespace {
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid world event schedule");
 }
+void validateText(std::string_view value, std::size_t maximum) {
+    require(value.size() <= maximum && value.find('\0') == value.npos);
+    try { (void)nlohmann::json(value).dump(); }
+    catch (const nlohmann::json::exception &) { require(false); }
+}
 void validateEvent(const WorldEvent &event) {
     switch (event.kind) {
     case WorldEventKind::MissionGeneration:
@@ -17,32 +22,59 @@ void validateEvent(const WorldEvent &event) {
     case WorldEventKind::LoanInterest:
     case WorldEventKind::SecurityReset:
     case WorldEventKind::NpcMissionDispatch:
-        require(!event.agent && !event.seizure);
+        require(!event.agent && !event.seizure && !event.legal);
         break;
     case WorldEventKind::NpcMissionAttempt:
-        require(!event.seizure && event.agent && !event.agent->empty() && event.agent->size() <= 127 &&
-                event.agent->find('\0') == std::string::npos);
-        try { (void)nlohmann::json(*event.agent).dump(); }
-        catch (const nlohmann::json::exception &) { require(false); }
+        require(!event.seizure && !event.legal && event.agent && !event.agent->empty());
+        validateText(*event.agent, 127);
         break;
     case WorldEventKind::GatewaySeizure:
     case WorldEventKind::GatewaySeizureWarning:
-        require(!event.agent && event.seizure && !event.seizure->name.empty() && event.seizure->name.size() <= 127 &&
-                event.seizure->name.find('\0') == std::string::npos);
-        try { (void)nlohmann::json(event.seizure->name).dump(); }
-        catch (const nlohmann::json::exception &) { require(false); }
+        require(!event.agent && !event.legal && event.seizure && !event.seizure->name.empty());
+        validateText(event.seizure->name, 127);
         require(!event.seizure->wrappedDate || (event.kind == WorldEventKind::GatewaySeizureWarning && *event.seizure->wrappedDate));
+        break;
+    case WorldEventKind::Arrest:
+    case WorldEventKind::ArrestWarning:
+    case WorldEventKind::ShotByFeds:
+    case WorldEventKind::ShotByFedsWarning:
+        require(!event.agent && !event.seizure && event.legal && !event.legal->name.empty());
+        validateText(event.legal->name, 127);
+        require(!event.legal->wrappedDate || ((event.kind == WorldEventKind::ArrestWarning ||
+                event.kind == WorldEventKind::ShotByFedsWarning) && *event.legal->wrappedDate));
+        require(!event.legal->address || event.kind == WorldEventKind::Arrest || event.kind == WorldEventKind::ArrestWarning);
+        if (event.legal->address) validateText(*event.legal->address, 23);
         break;
     default: require(false);
     }
     require(event.date && event.sequence);
 }
 }
+std::string_view worldEventKindName(WorldEventKind kind) {
+    switch (kind) {
+    case WorldEventKind::LoanInterest: return "loan-interest";
+    case WorldEventKind::MissionGeneration: return "mission-generation";
+    case WorldEventKind::OfferExpiry: return "offer-expiry";
+    case WorldEventKind::SecurityReset: return "security-reset";
+    case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";
+    case WorldEventKind::NpcMissionAttempt: return "npc-attempt";
+    case WorldEventKind::GatewaySeizure: return "gateway-seizure";
+    case WorldEventKind::GatewaySeizureWarning: return "gateway-seizure-warning";
+    case WorldEventKind::Arrest: return "arrest";
+    case WorldEventKind::ArrestWarning: return "arrest-warning";
+    case WorldEventKind::ShotByFeds: return "shot-by-feds";
+    case WorldEventKind::ShotByFedsWarning: return "shot-by-feds-warning";
+    }
+    return {};
+}
 void WorldSchedule::insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent) {
     insert(WorldEvent{kind, date, nextSequence, std::move(agent)});
 }
 void WorldSchedule::insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data) {
     insert(WorldEvent{kind, date, nextSequence, {}, std::move(data)});
+}
+void WorldSchedule::insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data) {
+    insert(WorldEvent{kind, date, nextSequence, {}, {}, std::move(data)});
 }
 void WorldSchedule::insert(WorldEvent event) {
     require(event.date && events.size() < 256 && nextSequence && nextSequence != UINT64_MAX);

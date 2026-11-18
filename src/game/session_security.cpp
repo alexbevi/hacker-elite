@@ -1078,6 +1078,8 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         _state->financial.swap(d.after->financial);
         static_assert(std::is_nothrow_swappable_v<std::optional<SessionObituary>>);
         _state->obituary.swap(d.after->obituary);
+        static_assert(std::is_nothrow_swappable_v<std::optional<std::vector<SessionNews>>>);
+        _state->news.swap(d.after->news);
         _state->gateway.proximity = d.after->gateway.proximity;
         _state->speed = d.after->speed;
         _state->messages.swap(d.after->messages);

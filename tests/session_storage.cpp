@@ -9,6 +9,7 @@
 #include "account_change_fixture.h"
 #include "actor_world_fixture.h"
 #include "seizure_state_fixture.h"
+#include "legal_news_state_fixture.h"
 #include <fstream>
 #include <iostream>
 #if defined(__unix__) || defined(__APPLE__)
@@ -65,6 +66,7 @@ void run(const ContentSet &content, const fs::path &root) {
     Test::addAccountChangeObjectives(state);
     Test::addActorWorld(state);
     Test::addSeizureState(state);
+    Test::addLegalNewsState(state);
     auto notice = state.messages.at(0);
     notice.id = 7; notice.to = state.population->people[0].name; notice.sender = "internal@Uplink.net";
     state.population->people[0].incomingMail = SessionIncomingMail{8, {notice}};
@@ -92,6 +94,8 @@ void run(const ContentSet &content, const fs::path &root) {
     const auto actors = state.actorWorld;
     const auto population = state.population;
     const auto obituary = state.obituary;
+    const auto news = state.news;
+    const auto schedule = state.worldSchedule;
     const auto progress = state.progress;
     const auto missions = state.missions;
     const auto board = state.missionBoard;
@@ -103,7 +107,7 @@ void run(const ContentSet &content, const fs::path &root) {
     }
     require(state.generation == 0 && state.randomSeed == random && state.date == date && state.gateway.instanceId == INT32_MIN &&
         state.gateway.proximity == INT32_MIN && state.gateway.definitionValue == INT32_MIN &&
-        state.obituary == obituary && state.progress == progress &&
+        state.obituary == obituary && state.news == news && state.worldSchedule == schedule && state.progress == progress &&
         state.socialSecurity && !state.socialSecurity->host && state.initializedWorld &&
         state.initializedWorld->roles.at(InitializedComputerRole::PlayerBank) == state.account.bank
         && state.financial == financial && state.npcWorld == npc && state.missions == missions &&
@@ -140,7 +144,7 @@ void run(const ContentSet &content, const fs::path &root) {
     rejects([&] { storage.save(stale, content); }, SessionStorageCode::Stale);
     require(stale.generation == 1 && bytes(root / "Agent.state1") == secondBytes, "Stale save changed caller/disk state");
     auto restored = storage.load(profile, content);
-    require(restored && restored->slot == 1 && !restored->recovered && restored->state.account.balance == 4567
+    require(restored && restored->state.sameWorld(state) && restored->slot == 1 && !restored->recovered && restored->state.account.balance == 4567
         && restored->state.bootComplete && restored->state.draft.body == state.draft.body &&
         restored->state.gateway.instanceId == state.gateway.instanceId &&
         restored->state.gateway.proximity == state.gateway.proximity && restored->state.obituary == state.obituary &&

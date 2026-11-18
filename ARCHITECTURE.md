@@ -37,6 +37,11 @@ world and views intact. Commit does not rerun Lua or consume more RNG.
 World/security candidates compare their captured canonical values directly in
 memory, ignoring only storage generation. Save encoding and wire-format validation
 belong to persistence, not live stale-state checks.
+WorldSchedule retains copied person legal event payloads independently of warning
+copies. SessionState owns optional ordered news, with raw metadata and literal or
+catalog text. Body 46 persists these facts without running legal/news
+rules; unknown older history stays unknown. Selected legal execution remains
+separate from [the storage contract](docs/content/sessions.md#saved-person-legal-events-and-news).
 Desktop commits ordinary security progress through a scoped frame update without
 copying the world. A selected dispatch or caught effect creates owned world
 snapshots and retains the presentation-preflight/checked-publication boundary.

@@ -20,7 +20,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.hosts, s.links, s.route, s.savedRoute, s.codes, s.messages, s.missions,
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
-                        s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress);
+                        s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress, s.news);
     };
     return facts(*this) == facts(other);
 }
@@ -191,8 +191,25 @@ void SessionState::validate(const ContentSet &content) const {
         require(!value.behavior.empty() && text(value.behavior, 255) && !value.key.empty() && text(value.key, 255));
         (void)formatSessionText(content, "en", value);
     };
-    if (worldSchedule) for (const auto &event : worldSchedule->events)
+    if (worldSchedule) for (const auto &event : worldSchedule->events) {
         if (event.seizure) display(event.seizure->reason);
+        if (event.legal) display(event.legal->reason);
+    }
+    if (news) {
+        require(news->size() <= 4096);
+        const auto newsText = [&](const SessionNewsText &value, std::size_t maximum) {
+            if (const auto *literal = std::get_if<std::string>(&value)) require(text(*literal, maximum));
+            else {
+                const auto &recipe = std::get<SessionText>(value);
+                require(text(formatSessionText(content, "en", recipe), maximum));
+            }
+        };
+        for (const auto &item : *news) {
+            require(item.date && text(item.data1, 127) && text(item.data2, 127));
+            newsText(item.headline, 127);
+            if (item.details) newsText(*item.details, 16383);
+        }
+    }
     if (obituary) {
         require(obituary->date && !obituary->handle.empty() && text(obituary->handle, 127));
         display(obituary->reason);

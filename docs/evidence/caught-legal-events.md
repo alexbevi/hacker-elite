@@ -114,6 +114,14 @@ a default Date. CompanyUplink::CreateNews (`0x08103730`) stamps the current worl
 date when its year is 1000, then prepends the item to Uplink's news list.
 News::Save/Load (`0x08106420`, `0x081064e0`) preserve date, signed type, headline,
 both data strings and dynamic details. Loading does not regenerate text or RNG.
+SaveDynamicString(char*, FILE*) (`0x08056d40`) delegates to the bounded overload
+(`0x08056bd0`) with -1. The latter writes length -1 for a null pointer, or
+strlen+1 including the NUL for allocated text. Its absolute 0x4000-byte limit
+truncates oversize output to 16383 payload bytes plus NUL. LoadDynamicStringInt's
+dynamic-pointer overload (`0x08057050`) restores null on the -1 sentinel and
+rejects lengths above 0x4000. Body 46 retains the null/empty distinction and
+rejects oversize news details instead of truncating UTF-8 bytes. These helper
+responses retain the same binary and revision as the event recovery above.
 CompanyUplink::Save/Load (`0x08103540`, `0x081035c0`) serialize the ordered list
 at +0x1c4 after the company's other three lists; any failed list load fails the
 company load. CompanyUplink::CompanyUplink (`0x08103ca0`) constructs that list
@@ -123,20 +131,26 @@ does not establish that a fully generated native world's news history is empty.
 
 ## Standalone implementation boundary
 
-This recovery adds no legal event kinds, news state or live NPC execution.
-WorldSchedule's legal payloads cover seizure/warning, with no arrest or shooting
-kind. SessionState has no canonical news collection. A status-only arrest executor
-would omit saved metadata, news and native RNG consumption.
+WorldSchedule now retains typed arrest/shooting/warning payloads alongside
+seizure/warning. SessionState owns optional ordered news, preserving unknown
+history independently of known empty state. Body 46 retains raw news type/data,
+date and literal/catalog text with null details preserved. Warning copies remain
+independent of terminal payloads. Codec, comparison and slot/restart checks cover
+this boundary; [the canonical contract](../content/sessions.md#saved-person-legal-events-and-news)
+defines integrity bounds and older-body handling. Catalog recipes are a standalone
+adaptation; native saves retain rendered headline/details bytes. Storage adds no
+Lua behavior, runtime feature or execution-contract change.
 
-The next implementation must establish typed arrest/shooting/warning payloads
-and canonical ordered news state, including unknown older history, strict codec,
-full-world comparison and fresh-process preservation. Game rules then choose
-delays, status outcomes, rank branches, RNG draws and semantic news recipes through
-selected Lua providers. C++ validates actor/computer references, retains copied
+A status-only arrest executor would omit news and native RNG consumption. The
+next implementation must choose delays, status outcomes, rank branches, RNG draws
+and semantic news recipes through selected Lua providers. C++ validates
+actor/computer references, retains copied
 payloads, applies shared status/administrator mechanisms and publishes queue,
 news and world changes together. English catalogs own news/reason text. A saved
 recipe must retain its selected variant and captured arguments across reload.
-These are design requirements, not an already exposed Lua API.
+These are execution requirements, not an already exposed Lua API. Live person
+legal execution, missing-news initialization and complete caught admission remain
+unfinished.
 
 Default/custom checks must include both bits together, separate warning copies,
 equal-date insertion, NPC warnings without proximity changes, repeated status

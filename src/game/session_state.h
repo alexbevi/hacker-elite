@@ -363,6 +363,16 @@ struct SessionObituary {
     bool demo, warez;
     bool operator==(const SessionObituary &) const = default;
 };
+using SessionNewsText = std::variant<std::string, SessionText>;
+struct SessionNews {
+    std::uint32_t date;
+    std::int32_t type;
+    std::string data1, data2;
+    SessionNewsText headline;
+    // Native null details differ from allocated empty text.
+    std::optional<SessionNewsText> details{};
+    bool operator==(const SessionNews &) const = default;
+};
 struct SessionState {
     OnboardingProfile profile;
     std::uint32_t generation = 0, randomSeed = 0, date = 0;
@@ -414,6 +424,8 @@ struct SessionState {
     std::optional<SessionPersonNames> personNames{};
     // Captured terminal results, never derived again from later world facts.
     std::optional<SessionObituary> obituary{};
+    // Uplink news in saved list order. Unknown is distinct from known empty.
+    std::optional<std::vector<SessionNews>> news{};
     // Compare canonical facts without treating a storage-only save as a world change.
     bool sameWorld(const SessionState &other) const;
     // Views borrow canonical owners until this state or those values change.

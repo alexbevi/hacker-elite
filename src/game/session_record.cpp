@@ -19,25 +19,14 @@ using Json = nlohmann::json;
 constexpr std::array<std::uint8_t, 8> magic{'H','E','S','E','S','S','0','1'};
 [[noreturn]] void fail(SessionRecordCode code = SessionRecordCode::InvalidFields) { throw SessionRecordError(code); }
 void require(bool condition) { if (!condition) fail(); }
-void fields(const Json &value, std::initializer_list<const char *> keys, const char *extra = nullptr,
-            const char *secondExtra = nullptr, const char *thirdExtra = nullptr, const char *fourthExtra = nullptr,
-            const char *fifthExtra = nullptr, const char *sixthExtra = nullptr, const char *seventhExtra = nullptr,
-            const char *eighthExtra = nullptr, const char *ninthExtra = nullptr, const char *tenthExtra = nullptr, const char *eleventhExtra = nullptr) {
-    require(value.is_object() && value.size() == keys.size() + (extra ? 1 : 0) + (secondExtra ? 1 : 0) +
-            (thirdExtra ? 1 : 0) + (fourthExtra ? 1 : 0) + (fifthExtra ? 1 : 0) + (sixthExtra ? 1 : 0) +
-            (seventhExtra ? 1 : 0) + (eighthExtra ? 1 : 0) + (ninthExtra ? 1 : 0) + (tenthExtra ? 1 : 0) + (eleventhExtra ? 1 : 0));
-    for (auto key : keys) require(value.contains(key));
-    if (extra) require(value.contains(extra));
-    if (secondExtra) require(value.contains(secondExtra));
-    if (thirdExtra) require(value.contains(thirdExtra));
-    if (fourthExtra) require(value.contains(fourthExtra));
-    if (fifthExtra) require(value.contains(fifthExtra));
-    if (sixthExtra) require(value.contains(sixthExtra));
-    if (seventhExtra) require(value.contains(seventhExtra));
-    if (eighthExtra) require(value.contains(eighthExtra));
-    if (ninthExtra) require(value.contains(ninthExtra));
-    if (tenthExtra) require(value.contains(tenthExtra));
-    if (eleventhExtra) require(value.contains(eleventhExtra));
+template<class... OptionalKeys>
+void fields(const Json &value, std::initializer_list<const char *> keys, OptionalKeys... optionalKeys) {
+    const std::array<const char *, sizeof...(OptionalKeys)> extras{optionalKeys...};
+    require(value.is_object());
+    auto expected = keys.size();
+    for (const auto key : extras) if (key) { ++expected; require(value.contains(key)); }
+    require(value.size() == expected);
+    for (const auto key : keys) require(value.contains(key));
 }
 void rejectNuls(const Json &value) {
     if (value.is_string()) require(value.get_ref<const std::string &>().find('\0') == std::string::npos);
@@ -806,19 +795,6 @@ SessionNpcWorld npcWorldValue(const Json &value, unsigned version) {
             array(item.at("missions"), [version](const Json &mission) { return missionValue(mission, version); })};
     })};
 }
-std::string_view eventKindName(WorldEventKind kind) {
-    switch (kind) {
-    case WorldEventKind::LoanInterest: return "loan-interest";
-    case WorldEventKind::MissionGeneration: return "mission-generation";
-    case WorldEventKind::OfferExpiry: return "offer-expiry";
-    case WorldEventKind::SecurityReset: return "security-reset";
-    case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";
-    case WorldEventKind::NpcMissionAttempt: return "npc-attempt";
-    case WorldEventKind::GatewaySeizure: return "gateway-seizure";
-    case WorldEventKind::GatewaySeizureWarning: return "gateway-seizure-warning";
-    }
-    fail();
-}
 Json seizureJson(const GatewaySeizureEventData &value) {
     Json result{{"name", value.name}, {"gateway_id", value.gatewayId}, {"reason", textJson(value.reason)}};
     if (value.wrappedDate) result["wrapped_date"] = *value.wrappedDate;
@@ -829,6 +805,46 @@ GatewaySeizureEventData seizureValue(const Json &value, unsigned version, bool w
     GatewaySeizureEventData result{string(value.at("name")), signed32(value.at("gateway_id")), text(value.at("reason"), version)};
     if (value.contains("wrapped_date") && !value.at("wrapped_date").is_null()) result.wrappedDate = unsigned32(value.at("wrapped_date"));
     return result;
+}
+Json legalJson(const PersonLegalEventData &value, bool arrest) {
+    Json result{{"name", value.name}, {"reason", textJson(value.reason)}};
+    if (arrest) result["address"] = value.address ? Json(*value.address) : Json(nullptr);
+    if (value.wrappedDate) result["wrapped_date"] = *value.wrappedDate;
+    return result;
+}
+PersonLegalEventData legalValue(const Json &value, unsigned version, bool arrest, bool warning) {
+    fields(value, {"name", "reason"}, arrest ? "address" : nullptr,
+        warning && value.contains("wrapped_date") ? "wrapped_date" : nullptr);
+    PersonLegalEventData result{string(value.at("name")), text(value.at("reason"), version)};
+    if (arrest && !value.at("address").is_null()) result.address = boundedString(value.at("address"), 23);
+    if (value.contains("wrapped_date") && !value.at("wrapped_date").is_null())
+        result.wrappedDate = unsigned32(value.at("wrapped_date"));
+    return result;
+}
+Json newsTextJson(const SessionNewsText &value) {
+    if (const auto *literal = std::get_if<std::string>(&value)) return *literal;
+    return textJson(std::get<SessionText>(value));
+}
+SessionNewsText newsTextValue(const Json &value, unsigned version, std::size_t maximum) {
+    if (value.is_string()) return boundedString(value, maximum);
+    return text(value, version);
+}
+Json newsJson(const std::vector<SessionNews> &news) {
+    auto result = Json::array();
+    for (const auto &item : news)
+        result.push_back({{"date", item.date}, {"type", item.type}, {"data1", item.data1}, {"data2", item.data2},
+            {"headline", newsTextJson(item.headline)}, {"details", item.details ? newsTextJson(*item.details) : Json(nullptr)}});
+    return result;
+}
+std::vector<SessionNews> newsValue(const Json &value, unsigned version) {
+    return array(value, [version](const Json &item) {
+        fields(item, {"date", "type", "data1", "data2", "headline", "details"});
+        SessionNews result{unsigned32(item.at("date")), signed32(item.at("type")),
+            boundedString(item.at("data1"), 127), boundedString(item.at("data2"), 127),
+            newsTextValue(item.at("headline"), version, 127)};
+        if (!item.at("details").is_null()) result.details = newsTextValue(item.at("details"), version, 16383);
+        return result;
+    }, 4096);
 }
 Json obituaryJson(const SessionObituary &value) {
     return {{"handle", value.handle}, {"date", value.date}, {"reason", textJson(value.reason)},
@@ -848,9 +864,11 @@ SessionObituary obituaryValue(const Json &value, unsigned version) {
 Json scheduleJson(const WorldSchedule &schedule) {
     auto events = Json::array();
     for (const auto &event : schedule.events) {
-        Json item{{"kind", eventKindName(event.kind)}, {"date", event.date}, {"sequence", event.sequence}};
+        Json item{{"kind", worldEventKindName(event.kind)}, {"date", event.date}, {"sequence", event.sequence}};
         if (event.agent) item["agent"] = *event.agent;
         if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
+        if (event.legal) item["legal"] = legalJson(*event.legal,
+            event.kind == WorldEventKind::Arrest || event.kind == WorldEventKind::ArrestWarning);
         events.push_back(std::move(item));
     }
     return {{"next_sequence", schedule.nextSequence}, {"events", std::move(events)}};
@@ -863,22 +881,30 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             require(item.is_object() && item.contains("kind"));
             const auto kind = string(item.at("kind"));
             const bool seizure = kind == "gateway-seizure" || kind == "gateway-seizure-warning";
+            const bool arrest = kind == "arrest" || kind == "arrest-warning";
+            const bool shooting = kind == "shot-by-feds" || kind == "shot-by-feds-warning";
+            const bool legal = arrest || shooting;
             fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == "npc-attempt" ? "agent" : nullptr,
-                version >= 36 && seizure ? "seizure" : nullptr);
+                version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr);
             std::optional<WorldEventKind> parsed;
             for (const auto candidate : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
                     WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
                     WorldEventKind::NpcMissionDispatch, WorldEventKind::NpcMissionAttempt,
-                    WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning})
-                if (kind == eventKindName(candidate)) parsed = candidate;
+                    WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
+                    WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
+                    WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning})
+                if (kind == worldEventKindName(candidate)) parsed = candidate;
             require(parsed && (*parsed != WorldEventKind::OfferExpiry || version >= 12) &&
                     (*parsed != WorldEventKind::SecurityReset || version >= 19) &&
                     ((*parsed != WorldEventKind::NpcMissionDispatch && *parsed != WorldEventKind::NpcMissionAttempt) ||
-                     version >= 28) && (!seizure || version >= 36) && item.at("sequence").is_number_unsigned());
+                     version >= 28) && (!seizure || version >= 36) && (!legal || version >= 46) &&
+                    item.at("sequence").is_number_unsigned());
             return WorldEvent{*parsed, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>(),
                 *parsed == WorldEventKind::NpcMissionAttempt ? std::optional(string(item.at("agent"))) : std::nullopt,
                 seizure ? std::optional(seizureValue(item.at("seizure"), version,
-                    *parsed == WorldEventKind::GatewaySeizureWarning)) : std::nullopt};
+                    *parsed == WorldEventKind::GatewaySeizureWarning)) : std::nullopt,
+                legal ? std::optional(legalValue(item.at("legal"), version, arrest,
+                    *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt};
         })};
     result.validate();
     return result;
@@ -934,6 +960,7 @@ Json stateJson(const SessionState &state) {
     if (state.gateway.proximity) result["gateway"]["proximity"] = *state.gateway.proximity;
     if (state.gateway.definitionValue) result["gateway"]["definition_value"] = *state.gateway.definitionValue;
     if (state.obituary) result["obituary"] = obituaryJson(*state.obituary);
+    if (state.news) result["news"] = newsJson(*state.news);
     if (state.progress) result["progress"] = {{"lives_ruined", state.progress->livesRuined},
         {"systems_destroyed", state.progress->systemsDestroyed}, {"special_missions", state.progress->specialMissions}};
     return result;
@@ -952,7 +979,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             version >= 32 && value.contains("actor_world") ? "actor_world" : nullptr,
             version >= 35 && value.contains("person_names") ? "person_names" : nullptr,
             version >= 36 && value.contains("obituary") ? "obituary" : nullptr,
-            version >= 37 && value.contains("progress") ? "progress" : nullptr);
+            version >= 37 && value.contains("progress") ? "progress" : nullptr,
+            version >= 46 && value.contains("news") ? "news" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
@@ -971,6 +999,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft"},
         version >= 3 ? "remote_files_initialized" : nullptr);
     SessionState result;
+    if (version >= 46 && value.contains("news") && !value.at("news").is_null())
+        result.news = newsValue(value.at("news"), version);
     if (version >= 37 && value.contains("progress") && !value.at("progress").is_null()) {
         const auto &progress = value.at("progress");
         fields(progress, {"lives_ruined", "systems_destroyed", "special_missions"});
@@ -1102,7 +1132,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 45}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 46}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1123,7 +1153,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 45))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 46))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

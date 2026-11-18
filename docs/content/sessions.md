@@ -479,6 +479,68 @@ after source removal, negative-value restore, fresh-process reselection and
 unchanged saved slots. These are startup and persistence checks, not live seizure
 or terminal UI acceptance.
 
+## Saved person legal events and news
+
+Body 46 extends [WorldSchedule](../../src/game/world_schedule.h) with arrest,
+arrest-warning, shot-by-feds and shot-by-feds-warning protocol kinds. Each has
+exactly kind/date/sequence/legal fields. The legal payload requires raw name and
+a SessionText reason. Arrest payloads also require address, either null or a raw
+string; shooting payloads reject that field even when null. Warning payloads may
+retain a separate wrapped_date; omitted/null means unknown. Terminal payloads
+reject wrapped_date, including null. A known wrapped date is nonzero uint32.
+
+Names are nonempty, NUL-free UTF-8 up to 127 bytes. Known addresses are NUL-free
+UTF-8 up to 23 bytes; an allocated empty address differs from null. These are
+captured event facts: storage does not resolve the person or computer, infer a
+current name/address or require a matching pending terminal event. Reasons use
+the existing producer-authorized catalog recipe and one-level reference rules.
+The existing queue's 256-event bound, unique insertion sequences, date ordering
+and strict-due semantics apply. Invalid insertLegal calls leave the queue and
+next sequence unchanged. Seizure, agent and person-legal payloads are exclusive.
+
+SessionState separately owns optional ordered news. Omitted/null state.news is
+unknown history; an empty array is known empty. Each item requires exactly:
+
+```text
+date: nonzero uint32
+type: signed int32
+data1, data2: NUL-free UTF-8, at most 127 bytes each
+headline: literal UTF-8 string or SessionText object
+details: null, literal UTF-8 string or SessionText object
+```
+
+The raw metadata is independent of rendered text and need not resolve to a live
+person or host. One ASCII space, empty strings and repeated metadata survive
+unchanged. Null details retain native pointer absence independently of allocated
+empty text. Literal headline/details preserve bytes. Recipes retain producer,
+qualified key, typed arguments and references; subsequent inspection formats
+them through the current selected catalog without rerunning a game rule.
+The selected English headline must fit 127 bytes and details 16383 bytes; literal
+text has the same bounds. Oversize text rejects instead of native byte truncation.
+Native news storage is an unbounded linked list;
+the standalone 4096-item limit and outer 4-MiB record bound are integrity bounds.
+Storage preserves list order, repeated entries, signed types and independent
+dates without sorting, deduplication, expiry or regeneration.
+
+Bodies 1..45 reject the new event kinds and news key, including a null key.
+Older records retain unknown news; encoding writes no fabricated empty list.
+Complete-world comparison includes every payload and news value. Ordinary world
+publication swaps the news value with the checked candidate. Encoding, decoding,
+slot selection, read-only inspection and resaving run no Lua, consume no RNG and
+change no status, administrator or accepted queue. The CLI exposes captured
+legal events and known news for inspection while retaining literal/recipe/null
+distinctions.
+
+No admission rule, news initializer or person-legal executor is enabled here.
+Normal opening preserves these stored facts; encountering a due unsupported
+legal event rejects the world candidate through the existing dispatcher failure
+path. Selected timing/status/news policy and the complete caught transaction
+remain required before live mission callers can create or execute them.
+[Native evidence](../evidence/caught-legal-events.md),
+[codec check](../../tests/session_record.cpp),
+[wire check](../../tests/session_record.py),
+[slot/restart check](../../tests/session_storage.py).
+
 ## Saves and compatibility
 
 Standalone records retain their original gameplay selection, SHA-256 and
@@ -489,8 +551,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..44 and normal saves emit body 45. Bodies 9/10 require
+conversion accepts bodies 1..45 and normal saves emit body 46. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 46 adds [saved person legal events and news](#saved-person-legal-events-and-news).
 Body 45 preserves canonical nullable non-Player connection history independently
 of granted links and local/remote hosts. Raw trace bytes, signed cursors and
 ordered routes survive inspection/resaving and opening without initialization

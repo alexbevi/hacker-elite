@@ -116,6 +116,30 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
             {"systems_destroyed", value.systemsDestroyed}, {"high_security_hacks", value.highSecurityHacks},
             {"score", value.score}, {"demo", value.demo}, {"warez", value.warez}};
     }
+    if (state.news) {
+        const auto newsText = [&](const SessionNewsText &value) -> Json {
+            if (const auto *literal = std::get_if<std::string>(&value)) return *literal;
+            return text(std::get<SessionText>(value));
+        };
+        auto news = Json::array();
+        for (const auto &item : *state.news)
+            news.push_back({{"date", item.date}, {"type", item.type}, {"data1", item.data1}, {"data2", item.data2},
+                {"headline", newsText(item.headline)}, {"details", item.details ? newsText(*item.details) : Json(nullptr)}});
+        result["news"] = std::move(news);
+    }
+    if (state.worldSchedule) {
+        auto events = Json::array();
+        for (const auto &event : state.worldSchedule->events) if (event.legal) {
+            const auto &value = *event.legal;
+            Json payload{{"name", value.name}, {"reason", text(value.reason)}};
+            if (event.kind == WorldEventKind::Arrest || event.kind == WorldEventKind::ArrestWarning)
+                payload["address"] = value.address ? Json(*value.address) : Json(nullptr);
+            if (value.wrappedDate) payload["wrapped_date"] = *value.wrappedDate;
+            events.push_back({{"kind", worldEventKindName(event.kind)}, {"date", event.date},
+                {"sequence", event.sequence}, {"legal", std::move(payload)}});
+        }
+        if (!events.empty()) result["legal_events"] = std::move(events);
+    }
     return result;
 }
 }

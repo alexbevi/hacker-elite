@@ -216,6 +216,32 @@ def gateway_value_body(body):
     return body
 
 
+def legal_news_body(body):
+    body = account_change_body(body)
+    body["version"] = 46
+    state = body["state"]
+    reason = copy.deepcopy(state["missions"][0]["description"])
+    state["loan_interest_next"] = None
+    state["world_schedule"] = {"next_sequence": 7, "events": [
+        dict(kind="arrest-warning", date=state["date"]+4, sequence=2,
+             legal=dict(name="Saved person é", reason=copy.deepcopy(reason), address="missing-host", wrapped_date=state["date"]+9)),
+        dict(kind="shot-by-feds-warning", date=state["date"]+4, sequence=4,
+             legal=dict(name="PLAYER", reason=copy.deepcopy(reason), wrapped_date=state["date"]+5)),
+        dict(kind="shot-by-feds", date=state["date"]+5, sequence=5,
+             legal=dict(name="PLAYER", reason=copy.deepcopy(reason))),
+        dict(kind="arrest", date=state["date"]+9, sequence=3,
+             legal=dict(name="Different captured person", reason=copy.deepcopy(reason), address=None)),
+        dict(kind="arrest", date=state["date"]+10, sequence=6,
+             legal=dict(name="No warning", reason=copy.deepcopy(reason), address="")),
+        dict(kind="loan-interest", date=state["date"]+100, sequence=1)]}
+    state["news"] = [
+        dict(date=state["date"]+1, type=2, data1="Saved person é", data2=" ",
+             headline="Literal é", details=copy.deepcopy(reason)),
+        dict(date=1, type=-(2**31), data1="", data2="missing-host", headline=copy.deepcopy(reason), details=""),
+        dict(date=state["date"]-1, type=2**31-1, data1="x"*127, data2="", headline="", details=None)]
+    return body
+
+
 def custom(root, state_schema=None):
     manifest = fixture.pack(root, custom_values=True)
     manifest["requires"].append("messageformat-v1")
@@ -290,6 +316,42 @@ class SessionRecord(unittest.TestCase):
         if (self.body if body is None else body)["version"] < 21 and raw is None:
             self.assertIsNone(restored["criminal"])
         return restored
+
+    def test_legal_news_wire_preserves_payloads_text_and_unknown_history(self):
+        body = legal_news_body(self.body)
+        loaded = self.restore(body=body)
+        expected = copy.deepcopy(body["state"]["news"])
+        expected[0]["details"] = loaded["missions"][0]["description"]
+        expected[1]["headline"] = loaded["missions"][0]["description"]
+        self.assertEqual(loaded["news"], expected)
+        events = loaded["legal_events"]
+        self.assertEqual([event["kind"] for event in events],
+                         ["arrest-warning", "shot-by-feds-warning", "shot-by-feds", "arrest", "arrest"])
+        self.assertEqual(events[0]["legal"]["address"], "missing-host")
+        self.assertIsNone(events[3]["legal"]["address"])
+        self.assertEqual(events[4]["legal"]["address"], "")
+        self.assertNotIn("address", events[1]["legal"])
+        self.assertEqual(loaded["random_state"], body["state"]["random_state"])
+        for value in (None, []):
+            changed = copy.deepcopy(body)
+            changed["state"]["news"] = value
+            result = self.restore(body=changed)
+            if value is None: self.assertNotIn("news", result)
+            else: self.assertEqual(result["news"], [])
+        for key, value in (("details", []), ("headline", None), ("data1", "x"*128), ("type", 2**31)):
+            invalid = copy.deepcopy(body)
+            invalid["state"]["news"][0][key] = value
+            self.restore(body=invalid, error="invalid-fields")
+        invalid = copy.deepcopy(body)
+        invalid["state"]["world_schedule"]["events"][1]["legal"]["address"] = None
+        self.restore(body=invalid, error="invalid-fields")
+        old = copy.deepcopy(body)
+        old["version"] = 45
+        self.restore(body=old, error="invalid-fields")
+        old["state"].pop("news")
+        self.restore(body=old, error="invalid-fields")
+        old["state"]["world_schedule"]["events"] = old["state"]["world_schedule"]["events"][-1:]
+        self.assertNotIn("news", self.restore(body=old))
 
     def test_gateway_definition_value_is_captured_without_resource_or_rule_lookup(self):
         body = gateway_value_body(self.body)
@@ -805,7 +867,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 46, "version"),
+            ("version", 47, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -907,7 +969,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 45
+            assert log_body["version"] == 46
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -923,7 +985,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 45
+            assert body["version"] == 46
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2
