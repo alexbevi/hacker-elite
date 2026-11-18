@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.246.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v231`, 76 Lua providers, 70 scripts and 152 exports.
+The base manifest is 0.247.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v232`, 77 Lua providers, 71 scripts and 153 exports.
 The English catalogue has 1697 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 51
@@ -196,6 +196,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [Fine generation](../src/game/fine_generation.cpp) | computer_count/compare/type/owner/running/open, account_count, company_name, player_name, random, fine. Read-only captures and one typed mission/RNG result. |
 | [Fine assignment](../src/game/fine_assignment.cpp) | pay during assign only, at most once. Selected generation precedes private assignment/ID/RNG and any bounded current-account advance; no live publisher. |
 | [Bank robbery](../src/game/bank_robbery.cpp) | account_state, log_count/exists/type/data_mask/data, contains. Evaluation-only, lazy owned original evidence for side 0/1; exact captured bank/account strings reach Lua unchanged and only byte-identical keys share one capture. Body 51 retains captured requests/attempt dates in the existing world queue without invoking this query; opening/dispatch remain gated. [Storage](content/financial-world.md#saved-bank-robbery-events). |
+| [Bank robbery admission](../src/game/bank_robbery_admission.cpp) | player_links_known, player_account, actor_player, now, bank, account, amount, schedule. Admission-only raw observations and one private queue insertion; selected Lua owns short-circuit eligibility and deadline. C++ captures the canonical actor, exact Player link text and original attempt. [Contract](content/financial-world.md#selected-bank-robbery-admission), [check](../tests/bank_robbery_admission.py). |
 | [Fine payment](../src/game/fine_payment.cpp) | destination_known, log_count/exists/type/data_mask/data, player_handle_known/player_handle, links_known/linked_count, owner_state/owner. Deferred owned original evidence and ordered raw owners; no mutation. |
 | [Caught warning/fine/code response](../src/game/caught_response.cpp) | warning, fine, change_codes. Canonical actor/computer-scoped notices, selected fine assignment and reset composition; no live publisher. |
 | [Caught legal requests](../src/game/caught_legal.cpp) | event, warning, schedule. Invocation-only captured event handles, canonical actor/computer/ID payloads and candidate-only insertion. No status, RNG, resource or UI hosts. |

@@ -293,7 +293,11 @@ raw-key, signed/boundary, alias, error and resource checks cover the query.
 Body 51 now preserves captured robbery payloads and independent attempt/run
 dates in the existing queue. Codec, strict wire, saved/reselected continuation
 and explicit opening gates cover the [storage boundary](content/financial-world.md#saved-bank-robbery-events).
-Robbery admission/dispatch, ratings and caught ending publication remain unfinished.
+Selected private robbery admission now preserves exact Player-link membership,
+actual actor identity, short-circuit reads and the native two-minute deadline.
+Default/custom queue, codec and failure checks cover the
+[candidate](content/financial-world.md#selected-bank-robbery-admission).
+Live admission/dispatch, ratings and caught ending publication remain unfinished.
 Typed trace objectives retain captured names through saves and selected deferred
 claims, including native ASCII matching and retry responses. Default TraceTransfer
 generation now publishes pre-credit, selected settlement, paired logs, captured

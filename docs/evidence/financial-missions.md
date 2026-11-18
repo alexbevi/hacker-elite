@@ -807,6 +807,42 @@ These checks do not execute native gameplay. Robbery admission/dispatch, clear
 ratings, caught ending publication and live current-account transfer writes remain
 unfinished; this query grants no live transfer authority.
 
+### Selected bank robbery admission
+
+Read-only reinspection on 2026-11-18 uses the pinned project/program, imported
+hash and revision above. BankAccount::TransferMoney at 0x08108360 formats both
+counterpart strings into 128-byte buffers before checking Player membership.
+Player::IsPlayerAccount at 0x08165d70 joins bank/account with one space into a
+64-byte buffer, checks the formatted length and scans the Player's linked text
+with strcmp. It does not resolve an account or parse a submitted number.
+
+TransferMoney calls source membership first; destination membership is evaluated
+only when source is outside the list. The actual Player pointer is compared only
+after destination membership succeeds. Matching a person's displayed name is
+insufficient. It copies current time, calls Date::AdvanceMinute at 0x081212d0
+with 2, captures the original date/request, sets the independent run date and
+schedules before testing missing endpoints, amount below one or source funds.
+No admission branch draws RNG or changes money/logs. Native buffer overflows
+assert rather than silently truncating; the standalone adapter rejects them.
+
+The selected bank.robbery-admission rule now owns short-circuit eligibility and
+the +120-second standalone deadline. C++ captures canonical actor identity and
+exact joined link text, with unavailable history remaining explicit. It stages
+one existing body-51 queue entry and validates the complete private result.
+The existing uint32 clock rejects overflow rather than wrapping. Default facts
+and custom policy use the same public activation/host API, with no C++ fallback.
+The [canonical contract](../content/financial-world.md#selected-bank-robbery-admission)
+defines observations, bounds and deliberate custom differences.
+
+[The independent oracle](../../tests/bank_robbery_admission.py) covers the full
+identity/membership gate, padded and additional account keys, same-name NPCs,
+negative/zero/positive amounts, deferred unavailable history, both native buffer
+bounds, clock/queue limits and complete-world/codec preservation. Replacements
+exercise fresh VMs, suppress/changed eligibility and deadlines, module/side scope,
+late and repeated writes, caught host errors and resource/cancellation failures.
+This remains a private candidate; live settlement composition, dispatch, ratings
+and endings are not enabled. Native gameplay has not been run.
+
 ### Saved bank robbery events
 
 Read-only reinspection on 2026-11-18 uses the pinned project/program, imported

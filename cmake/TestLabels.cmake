@@ -74,6 +74,7 @@ label_test_domain(bank
     bank-transfer-page-contract
     bank-transfer-access-contract
     bank-robbery-contract
+    bank-robbery-admission-contract
     bank-transfer-contract
     financial-customer-contract
     financial-access-contract

@@ -496,6 +496,57 @@ does not change the Lua runtime contract or base provider.
 [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-evidence),
 [default oracle and replacement checks](../../tests/bank_robbery.py).
 
+### Selected bank robbery admission
+
+`org.hackerelite.base:bank.robbery-admission` requires bank-robbery-admission-v1
+and behaviors-v1. Its stateless export is admit() -> nil. The default uses a
+fresh VM with 1 MiB heap, 100,000 instructions and 1,024 host calls.
+
+[prepareBankRobberyAdmission](../../src/game/bank_robbery_admission.h) accepts a
+captured SessionState, canonical SessionActorReference and raw BankRobberyRequest.
+It returns an owned state plus scheduled, without publication or settlement
+authority. The actor must exist. Both bank/account pairs must fit the native
+127-byte counterpart-text bound after joining them with one space. The existing
+raw-key UTF-8/no-NUL validation also applies.
+
+All hosts are admission-only; module initialization cannot read or mutate them.
+Sides are 0 for source and 1 for destination.
+
+| Host | Observation or operation |
+| --- | --- |
+| player_links_known() -> boolean | Whether the captured financial domain has a known Player link list. |
+| player_account(side: integer) -> boolean | Exact joined bank/account membership in that list. The joined text must fit 63 bytes; unknown links reject. Signed linked numbers use their canonical decimal strings, without normalizing submitted keys. |
+| actor_player() -> boolean | Whether the captured actor is the actual Player variant, independent of its displayed name. |
+| now() -> integer | Captured session date. |
+| bank(side: integer), account(side: integer) -> string | Captured raw tokens. |
+| amount() -> integer | Captured signed-int32 amount. |
+| schedule(date: integer) -> nil | Once at most, append a Player robbery event to a known queue at a nonzero uint32 deadline, retaining the raw request and original attempt date. |
+
+The default checks source membership first. Only when the source is outside the
+Player list does it read destination membership; only a Player destination then
+requires the actual Player actor. It schedules now + 120 seconds. It does not
+read account existence, funds or settlement results, so zero/negative amounts,
+missing source accounts and insufficient funds do not suppress eligible attempts.
+Unknown membership history fails instead of guessing primary-account ownership.
+The 63-byte membership bound is checked only when that side is requested.
+Standalone clock overflow rejects without wrapping a deadline.
+
+Custom rules may decline, choose other eligibility or supply another deadline,
+including a past/current date. They may avoid unavailable observations. Admitting
+a non-Player actor still creates the same Player-investigation event; this API
+does not add stored actor identities. These are deliberate custom differences.
+There is no default retry or C++ eligibility/delay policy. Invalid hosts/dates,
+repeated scheduling, queue limits, late errors, cancellation and VM limits discard
+the complete candidate, including errors caught through Lua pcall. Declines leave
+all state unchanged. Scheduling changes only the existing queue and its cursor;
+money, logs, ratings, actor state, clock and RNG stay unchanged. Accepted payloads
+use [body 51](#saved-bank-robbery-events), with no new saved schema.
+
+This is a private pre-settlement mechanism. Live transfer composition, robbery
+dispatch and outcomes remain unavailable. The existing transfer and opening
+gates remain in place. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-admission),
+[default oracle and replacement checks](../../tests/bank_robbery_admission.py).
+
 ### Saved bank robbery events
 
 Body 51 adds bank-robbery to the existing WorldSchedule. Its event object has
