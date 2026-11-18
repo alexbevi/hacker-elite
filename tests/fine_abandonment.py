@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Explicit fine failure stays distinct from daily expiry and ordinary failure."""
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
+
+binary,data,base=map(lambda value:Path(value).resolve(),sys.argv[1:4])
+model=json.loads((base/'manifest.json').read_text())
+mail=(base/'scripts/world_mail.lua').read_text();failure=(base/'scripts/fine_failure.lua').read_text()
+BODY='You have chosen not to pay a fine. As such, legal proceedings will begin against you shortly.\n\nYou are advised to seek legal assistance.'
+
+
+def invoke(root,name,cases,replacements=None,feature='world-mail-v11',**limits):
+    home=root/name;home.mkdir();write_json(home/'cases.json',cases)
+    command=[str(binary),str(data),str(base),str(home)]
+    if replacements:
+        pack=home/'pack';manifest=gameplay_pack(pack);manifest['id']='org.example.'+name
+        manifest['dependencies']={'org.hackerelite.base':model['version']};manifest['requires']+=[feature,'fine-failure-v1']
+        manifest['behaviors']={};manifest['replacements']={}
+        for key,source in replacements.items():
+            declaration=copy.deepcopy(model['behaviors'][key]);declaration['script']='scripts/'+key+'.lua';declaration['limits'].update(limits)
+            manifest['behaviors'][key]=declaration;manifest['replacements']['org.hackerelite.base:'+key]=key
+            (pack/declaration['script']).write_text(source)
+        write_json(pack/'manifest.json',manifest);command.append(str(pack))
+    result=subprocess.run(command,text=True,capture_output=True,timeout=180)
+    assert result.returncode==0 and not result.stderr,result.stderr
+    assert 'fine-abandon-private' not in result.stdout+result.stderr
+    return json.loads(result.stdout)
+
+
+with tempfile.TemporaryDirectory(prefix='he fine abandonment ') as temporary:
+    root=Path(temporary)
+    vectors=[(0,0,10,0,0,1),(1,1,10,1,1,1),(2,1000,10,1000,2,1),(3,6,1,4,2,2),
+             (3,6,0,6,3,1),(3,6,50,2,2,2),(4,16,1,14,3,2),(3,100,1,98,7,2),(3,62,1,60,6,3)]
+    cases=[dict(rank=rank,score=score,difficulty=difficulty,amount=amount,reload=True)
+           for rank,score,difficulty,_,_,_ in vectors for amount in [-2147483648,0,2147483647]]
+    actual=invoke(root,'default',cases)
+    for index,(case,result) in enumerate(zip(cases,actual,strict=True)):
+        rank,score,difficulty,expected,level,count=vectors[index//3]
+        assert not result.get('error'),(case,result)
+        assert (result['score'],result['rank'],result['credit'])==(expected,level,16),(case,result)
+        assert len(result['subjects'])==count and result['subjects'][-1]=='Failure to pay fine',result
+        assert result['sender']=='Uplink' and result['body']==BODY,result
+        assert result['events']==[dict(kind=kind,offset=offset,gateway=0,name='PLAYER',amount=case['amount'])
+            for kind,offset in [('gateway-seizure-warning',10680),('gateway-seizure',10800)]],result
+        if count>1:assert result['subjects'][0]==('Information for Skilled Agents' if count==3 else 'Congratulations' if level>rank else 'Uplink WARNING'),result
+    errors=[dict(**{flag:True}) for flag in ['unknown_gateway','no_schedule','full_queue','full_inbox','last_sequence','last_message','cancelled']]
+    assert all(result.get('error') for result in invoke(root,'bounds',errors))
+    assert invoke(root,'stale',[dict(stale=True)])==[dict(stale=True)]
+    omit=mail.replace('host.refuse_fine(0)','')
+    omitted=invoke(root,'parent-omit',[dict(unknown_gateway=True,no_schedule=True)],{'world.mail':omit})[0]
+    assert not omitted.get('error') and omitted['events']==[] and omitted['body']==BODY,omitted
+    assert invoke(root,'old-feature',[{}],{'world.mail':omit},feature='world-mail-v10')[0].get('error')
+    ordinary=mail.replace('local kind = host.mission(0, "type")','local kind = host.mission(0, "type");host.refuse_fine(0)')
+    assert invoke(root,'ordinary-scope',[dict(ordinary=True)],{'world.mail':ordinary})[0].get('error')
+    child_omit=invoke(root,'child-omit',[dict(unknown_gateway=True)],{'missions.fine-failure':'return {schedule=function() return nil end}'})[0]
+    assert not child_omit.get('error') and child_omit['events']==[],child_omit
+    shifted=failure.replace('now + 180 * 60','now + 181 * 60').replace('now + 178 * 60','now + 179 * 60')
+    shifted_result=invoke(root,'child-shift',[{}],{'missions.fine-failure':shifted})[0]
+    assert [event['offset'] for event in shifted_result['events']]==[10740,10860],shifted_result
+    for name,script in [('duplicate',mail.replace('host.refuse_fine(0)','host.refuse_fine(0);host.refuse_fine(0)')),
+                        ('index',mail.replace('host.refuse_fine(0)','host.refuse_fine(-1)')),
+                        ('late',mail.replace('host.refuse_fine(0)','host.refuse_fine(0);error("private")')),
+                        ('unsupported',mail.replace('host.failure(0)\n  return "processed"','host.failure(0)\n  return "unsupported"'))]:
+        assert invoke(root,name,[{}],{'world.mail':script})[0].get('error'),name
+    limit=mail.replace('host.refuse_fine(0)','host.refuse_fine(0);while true do end')
+    assert invoke(root,'parent-limit',[{}],{'world.mail':limit})[0].get('failure')==1
+    limit=failure.replace('local terminal','while true do end;local terminal')
+    assert invoke(root,'child-limit',[{}],{'missions.fine-failure':limit})[0].get('failure')==1
+    print('Fine failure score guards, notices, legal requests, publication, saved replay, default/custom outcomes and rollback passed')

@@ -170,8 +170,8 @@ has no mutation, clock, RNG, balance or UI hosts. It neither matches confirmatio
 mail, sends a reply nor removes an assignment. The
 [queued mail owner](mail.md#fine-confirmation-mail) now composes those effects with
 deferred canonical observations. Current-account raw receipt history, assignment
-admission and daily due processing remain unfinished; existing fine execution
-gates remain.
+admission remain unfinished. Selected daily due processing is implemented below;
+existing opening/admission gates remain.
 [Native mapping](../evidence/fines.md#selected-payment-predicate),
 [default oracle and replacement checks](../../tests/fine_payment.py).
 
@@ -221,8 +221,9 @@ dispatcher. Default/custom checks and changed-provider saved NPC arrest executio
 are in [fine-failure-contract](../../tests/fine_failure.py).
 
 The [selected expiry candidate](#selected-fine-expiry) now composes due-list
-traversal and removal. Daily notification scheduling, explicit abandonment
-composition and live fine admission remain unfinished.
+traversal and removal through the shared daily dispatcher.
+[Explicit abandonment](mission-contact.md#explicit-fine-abandonment) composes
+the same child with distinct rating/mail effects. Live fine admission remains unfinished.
 [Native mapping](../evidence/fines.md#selected-unpaid-fine-requests).
 
 ### Selected fine expiry
@@ -266,8 +267,9 @@ must be positive uint32 dates; overflow rejects without clamping. Recurrence
 uses the prior event date, independently of late processing time. Replacement
 policy may choose another bounded deadline. This query neither seeds nor persists
 a recurring event. Known saved phases use it through the dispatcher below.
-The initialization policy below now seeds unknown phases. Explicit abandonment
-and live fine admission remain unfinished.
+The initialization policy below now seeds unknown phases.
+[Explicit abandonment](mission-contact.md#explicit-fine-abandonment) uses distinct
+rating/mail effects. Live fine admission remains unfinished.
 
 Existing body-47 mission and legal-event codecs persist the candidate without a
 new schema or saved VM. [Checks](../../tests/fine_expiry.py) compare default order,
@@ -299,8 +301,8 @@ Due removal adds no completed-mission count, so it does not stage the completion
 success cue. Rendered and audible acceptance remains separate from these checks.
 
 Opening retains known phase dates and enabled/disabled history without running
-expiry. The initialization policy below prepares only unknown history. The existing type-20 opening/admission and
-abandonment gates remain until the complete fine lifecycle is available. This
+expiry. The initialization policy below prepares only unknown history. The existing type-20 opening/admission
+gates remain until the complete fine lifecycle is available. This
 executes the saved mechanism without adding a Lua host, feature or schema.
 [Checks](../../tests/fine_due_dispatch.py) cover default/custom due policy and
 cadence, processing-time legal dates, adjacent removals, confirmation before due
@@ -327,7 +329,7 @@ the whole opening candidate without a default fallback.
 The existing [body-48 representation](sessions.md#saved-mission-due-check-phase)
 and [queue-aware dispatcher](#known-daily-phase-dispatch) remain the owners of
 saved state and execution. No second phase field or clock is added. Live fine
-opening/admission/abandonment gates remain until the complete lifecycle exists.
+opening/admission gates remain until the complete lifecycle exists.
 
 Committed tracing v1 reports actual expiry removal/request counts and both
 selected providers; v2 reports removed IDs. Empty scans, preparation, dropped or

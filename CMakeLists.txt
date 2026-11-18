@@ -364,6 +364,13 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:fine-failure-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(fine-failure-contract PROPERTIES TIMEOUT 240)
 
+    add_executable(fine-abandonment-contract tests/fine_abandonment.cpp)
+    target_link_libraries(fine-abandonment-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets fine-abandonment-contract)
+    add_test(NAME fine-abandonment-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fine_abandonment.py"
+        "$<TARGET_FILE:fine-abandonment-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(fine-abandonment-contract PROPERTIES TIMEOUT 300)
+
     add_executable(fine-confirmation-contract tests/fine_confirmation.cpp)
     target_link_libraries(fine-confirmation-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets fine-confirmation-contract)

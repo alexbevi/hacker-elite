@@ -23,7 +23,7 @@ if __name__ == "__main__":
             messages=labels,
             replaces=[],
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.242.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.243.0"
         write_json(root / "manifest.json", manifest)
         env = os.environ.copy()
         if "--native" in sys.argv[4:]:

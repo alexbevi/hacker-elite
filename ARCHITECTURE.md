@@ -231,7 +231,7 @@ host; the payer is an independent captured name. Pure storage and inspection do
 not resolve accounts or seed a daily phase. Selected missions.fine now creates a
 private typed mission/RNG result for a parent to assign atomically. Lua owns bank/account selection and generation
 values; C++ validates captured observations, formats text and returns the value.
-Live opening and mission operations reject fines until the complete
+Live opening and admission reject fines until the complete
 rule/clock/payment path is supported.
 [Storage contract](docs/content/sessions.md#saved-fine-objectives).
 Selected missions.fine-payment now evaluates original receipts with deferred
@@ -240,8 +240,12 @@ observations and validates source failures. This read-only query does not publis
 confirmation mail or assignment removal by itself. world-mail-v10 now composes
 the query with captured claim/body matching, fine replies and assignment removal
 in the existing complete mail candidate. Current statement type-1 metadata is
-observed without converting catalog text into receipts. Daily startup policy and
-live fine admission remain unfinished. [Query contract](docs/content/missions.md#selected-fine-payment-query),
+observed without converting catalog text into receipts. world-mail-v11 adds
+explicit fine abandonment through the selected unpaid-fine child. Lua owns
+score/notices, legal-request decisions and the distinct failure reply; C++
+scopes the captured amount and publishes queue/mail/removal together under the
+existing complete-world guard. [Abandonment contract](docs/content/mission-contact.md#explicit-fine-abandonment).
+Live fine admission remains unfinished. [Query contract](docs/content/missions.md#selected-fine-payment-query),
 [mail contract](docs/content/mail.md#fine-confirmation-mail).
 
 [Contract](docs/content/npc.md#canonical-non-player-ratings).

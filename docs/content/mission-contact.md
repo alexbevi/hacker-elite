@@ -13,14 +13,14 @@ The input has exactly one remaining mission, no attachment/claims, current
 ratings/economy/message limits and canonical employer facts. This is a player
 action, independent of the world-event gate; it does not run recipient queues.
 
-The default supports types 1..4. It applies ChangeUplinkScore(-2*difficulty): zero
-changes are ignored; negative changes are ignored below rank 3, otherwise the
+The default supports types 1..4 and typed type-20 fines. It applies
+ChangeUplinkScore(-2*difficulty): zero changes are ignored; negative changes are ignored below rank 3, otherwise the
 score is floored at 2 and the rank is recomputed. The shared Lua rating helper
 also retains promotion/Skilled-information branches for differing saved
 score/rank facts. Rank notifications precede the employer's failure message.
 Neuromancer and historical credit remain unchanged on ordinary demotion. Score changes wrap at signed 32 bits before the negative floor and rank query,
-including an overflow that raises rank and credit. There is no default payment/refund, bank log, link hiding,
-Data deletion, deadline or RNG draw. Completion retains its existing ordering
+including an overflow that raises rank and credit. Ordinary failure has no default
+payment/refund, bank log, link hiding, Data deletion, deadline or RNG draw. Completion retains its existing ordering
 and uses the same rating helper.
 
 Native failure's raw From is the employer name, distinct from the completion
@@ -29,7 +29,7 @@ C++ supplies the matching name in the captured failure observation. The default
 Lua initialized-world adapter maps internal@Uplink.net to Uplink. An unknown
 employer remains unsupported; no formatted caption or arbitrary mail address is
 parsed into an identity. Additional employer/contact relationships require a
-separate authored mapping. Failure From/subject/body use qualified
+separate authored mapping. Ordinary failure From/subject/body use qualified
 mail.failed.from, mail.failed.subject and mail.failed.abandoned catalog IDs under
 org.hackerelite.base. Employer/description remain producer-authorized references.
 Nested description/employer references are unsupported by the existing reply
@@ -54,10 +54,45 @@ can retry before commit. Preparing/publishing does not itself save.
 world-mail-v3/v4/v5/v6 are retired. v4 added failure, employer_name and mission_description
 hosts; v5 extended file_result to the selected deletion predicate and its copied
 target-bank observation. v6 added record_result for typed record-change objectives
-and delivery-time bank snapshots. Current v7 adds financial_result for delivery-time
+and delivery-time bank snapshots. v7 added financial_result for delivery-time
 Balance/Loan queries. Four exports and null state_schema remain. These mail operations use the current [record layout](sessions.md#saves-and-compatibility).
 Current selected rules own failure effects after reload; saved gameplay identity
 remains diagnostic. See [native mapping](../evidence/ordinary-missions.md#ms6a-assigned-mission-failure).
+
+### Explicit fine abandonment
+
+world-mail-v11 retains the four exports and null schema and adds
+`refuse_fine(index: integer) -> nil`. This host is available only during abandon,
+for the one captured typed fine, at most once. It invokes the independently
+selected missions.fine-failure rule with Player and the captured signed amount.
+Lua cannot substitute an amount or actor. Current physical-index checks apply;
+calling after failure has removed the assignment rejects. Module initialization,
+recipient processing and ordinary missions cannot use it. The synchronous
+callback borrows only the invocation's private candidate.
+
+The default applies the shared Uplink score change and rank notices first, then
+requests unpaid-fine legal events, emits the employer's raw-name message using
+mail.fine.failed.subject/body, and marks the assignment failed. The fixed native
+body does not include its description or generic abandonment reason. Default
+fine difficulty zero still produces the legal requests and failure message.
+There is no payment, refund, receipt consumption, link hiding or RNG draw.
+Daily overdue removal remains a separate path without these rating/mail effects.
+
+SessionMail composes legal requests, ratings, notices, failure mail and removal
+privately. commitMailSend publishes the queue with the existing mail candidate
+under its complete-world guard. Missing required gateway/queue history, capacity
+or identity exhaustion, cancellation, stale authority and any later provider
+failure discard the whole result. Saved consequences resume without repeating
+abandonment; no save schema or persistent Lua VM is added.
+
+Custom v11 mail rules may omit refuse_fine or choose different failure effects;
+custom fine-failure rules may omit or change legal requests. Neither choice
+falls back to the default. Gateway capture is required only when the selected
+child requests it. Legacy v8/v9/v10 mail rules retain their existing scopes and
+reject fine abandonment before invoking process. Full fine opening/admission
+and general Player-account receipt history remain unfinished.
+[Native mapping](../evidence/fines.md#explicit-fine-abandonment),
+[default/custom publication and rollback checks](../../tests/fine_abandonment.py).
 
 ### Abandon confirmation and publication
 
@@ -88,7 +123,7 @@ only its published world consequences persist.
 
 The obsolete desktop.mission.abandon.unavailable.title/body catalog entries are
 retired. The controller adds no VM, behavior, export, schema or saved field.
-Base 0.151.0/runtime v145 remain current. See
+Current execution identities are in the [runtime inventory](../runtime-inventory.md). See
 [controller evidence](../evidence/ordinary-missions.md#ms6b-abandonment-controller).
 
 ## Contact eligibility and negotiation

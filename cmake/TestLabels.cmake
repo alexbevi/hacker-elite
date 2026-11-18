@@ -23,6 +23,7 @@ label_test_domain(missions
     fine-schedule-contract
     fine-expiry-contract
     fine-failure-contract
+    fine-abandonment-contract
     fine-confirmation-contract
     money-transfer-investigation-contract
     financial-mission-generation-contract

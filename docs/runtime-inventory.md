@@ -2,9 +2,9 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.242.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v227`, 75 Lua providers, 69 scripts and 151 exports.
-The English catalogue has 1687 messages. All state schemas are null. Every VM
+The base manifest is 0.243.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v228`, 75 Lua providers, 69 scripts and 151 exports.
+The English catalogue has 1689 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 48
 stores canonical company/computer facts, ordered world-event deadlines and
@@ -12,12 +12,14 @@ optional Contact terms/player-conviction/financial data, non-Player incoming
 queues/connections and type-1/2/3/4/6/7/20 missions.
 Type 20 has a typed destination, captured payer, signed amount, due date and
 independent offence. Codec/inspection/resaving preserve those facts without
-rules; opening, admission and abandonment reject until fine execution exists.
+rules; opening and admission reject until the complete fine lifecycle exists.
+[Explicit abandonment](content/mission-contact.md#explicit-fine-abandonment) now
+publishes selected legal requests, score/notices and failure mail with removal.
 [Fine storage](content/sessions.md#saved-fine-objectives). The independent
 [mission due-check phase](content/sessions.md#saved-mission-due-check-phase) retains
 unknown/disabled/enabled history and an exact queued cursor. Known enabled events
 now compose expiry, legal requests and recurrence through SessionSecurity after
-mail. Startup policy and complete fine admission remain unfinished.
+mail. Selected startup policy is implemented; complete fine admission remains unfinished.
 Type 6 retains its captured hacker and optional captured receiver. Mission-owned codes and NPC priority default
 to empty/false when omitted. Breach sweeps publish selected investigation admission
 with banks, credentials, counters, hacked-computer news and RNG. Selected NPC
@@ -178,7 +180,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [Actor connections](../src/game/actor_connections.cpp) | local_host_known, local_host, host_count, host_address, connection, hop. Fresh actor-scoped creation or missing-only preparation; no RNG, time, resource, other owner or UI writes. |
 | [Caught immediate](../src/game/caught_immediate.cpp) | counters, has_criminal_record, convictions_known, convictions, set_convictions, change_rating. Private source/actor-scoped composition only. |
 | [Rating changes](../src/game/rating_change.cpp) | rating, ratings, agent, analysis, reply, text, integer, reference. Immutable complete input and canonical notice delivery. |
-| [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, record_result, financial_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete, failure, employer_name, mission_description |
+| [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, record_result, financial_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete, failure, employer_name, mission_description, rating_delta, claim_description, contains, fine_result, fine_offence, refuse_fine. The v11 refuse_fine callback composes one captured-amount child only during typed fine abandonment. |
 | [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference, offer_record, offer_financial, offer_financial_trace, offer_contact |
 | [Initialized-computer preparation](../src/game/initialized_computers.cpp) | has_world, agent_name, agent_code, bank_address, account_number, date_part, host_exists, has_computer, has_company, resource, random, random31, company, computer, system, account, account_field, role. Missing-password invocation separately binds password_kind, password, resource, random and random31. Captured facts and scoped candidate declarations only; known values skip activation/resources. |
 | [Company/population preparation](../src/game/company_world.cpp) | world, resource, random, random31, land, occupied, company, computer, system, account, bank. Population initialize adds person, agent, academic, academic_record, registered_record. social_security instead adds company_exists, person_count, person_id, person_name, person_age, social, account_field, social_record, social_registered_record. Queries read captured facts; new-object writes and nested selected record RNG remain candidate-only. |
@@ -377,7 +379,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | [world.rating-change](../src/game/rating_change.cpp) | Selected world_mail.lua transitions reuse native thresholds and notices; C++ stages canonical values and Player/NPC delivery together. | [caught-immediate-contract](../tests/caught_immediate.py), [mail](../tests/world_mail.py), [contract](content/npc.md#selected-rating-changes). |
 | [world.actor-connections](../src/game/actor_connections.cpp) | Population/factory birth finalization and new mailbox context query once after final kind/local host declarations; opening prepares only unknown history. C++ validates bounded raw observations and captured hops without normalizing custom results. | [actor-connections-contract](../tests/actor_connections.py), [population](../tests/world_population.py), [factory](../tests/person_factory.py), [cohort](../tests/actor_world.py), [contract](content/npc.md#selected-connection-creation-and-missing-history). |
 | [world.actor-ratings](../src/game/actor_ratings.cpp) | New person/agent hosts and new mailbox context compose selected construction; normal opening prepares only missing canonical fields and skips Player/complete actors. Default constructor/setter functions share world_mail.lua's thresholds; C++ validates complete births, preserves known old fields and owns atomic candidates. | [actor-ratings-contract](../tests/actor_ratings.py), [population](../tests/world_population.py), [factory](../tests/person_factory.py), [criminal ranks](../tests/criminal_world.py), [opening](../tests/financial_opening.py), [contract](content/npc.md#selected-construction-and-missing-rating-history) |
-| [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | [mail_rule.cpp](../src/game/mail_rule.cpp), [session_mail.cpp](../src/game/session_mail.cpp) and [Desktop](../src/app/desktop.cpp), checked admission/publication, gateway-escape rating/mail candidates and UI preflight | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [desktop-world-contract](../tests/desktop_world.py), [failure UI/restart](../tests/mission_pane.py), [evidence](evidence/mission-mail.md#t10b4c2-composer-send) |
+| [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | [mail_rule.cpp](../src/game/mail_rule.cpp), [session_mail.cpp](../src/game/session_mail.cpp) and [Desktop](../src/app/desktop.cpp), checked admission/publication, gateway-escape rating/mail candidates and UI preflight | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [desktop-world-contract](../tests/desktop_world.py), [failure UI/restart](../tests/mission_pane.py), [fine abandonment](../tests/fine_abandonment.py), [evidence](evidence/mission-mail.md#t10b4c2-composer-send) |
 | [missions.board](../packs/org.hackerelite.base/scripts/mission_board.lua) | [mission_board.cpp](../src/game/mission_board.cpp), selected missing-state preparation and GameSession-owned visibility; [MissionBoardPage](../src/app/mission_board_page.cpp) | [mission-board-contract](../tests/mission_board.py), [mission-board-page-contract](../tests/mission_board_page.py), [evidence](evidence/mission-board.md#t12a1c-authenticated-c-page) |
 | [missions.fine](../packs/org.hackerelite.base/scripts/fine_generation.lua) | [fine_generation.cpp](../src/game/fine_generation.cpp), private mission/RNG result awaiting its parent publisher. | [fine-generation-contract](../tests/fine_generation.py), [contract](content/missions.md#selected-fine-generation), [native mapping](evidence/fines.md#selected-fine-generation). |
 | [missions.fine-assignment](../packs/org.hackerelite.base/scripts/fine_assignment.lua) | [fine_assignment.cpp](../src/game/fine_assignment.cpp), private selected generation/assignment/advance composition. | [fine-assignment-contract](../tests/fine_assignment.py), [contract](content/missions.md#selected-player-fine-assignment), [native mapping](evidence/fines.md#selected-fine-advances). |

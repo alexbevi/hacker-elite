@@ -21,7 +21,7 @@
     "file-deleter-v1",
     "file-mission-v1",
     "all-file-theft-v1",
-    "world-mail-v10",
+    "world-mail-v11",
     "mission-board-v6",
     "gateway-catalogue-v1",
     "bank-loan-interest-v2",
@@ -84,7 +84,7 @@
     "fine-expiry-v2"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.242.0",
+  "version": "0.243.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

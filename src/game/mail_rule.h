@@ -44,6 +44,8 @@ struct MailInput {
     // One owned snapshot per completion computer, captured at delivery.
     std::map<std::string, RecordBank, std::less<>> recordBanks{};
     std::optional<std::vector<FileDeletionNews>> news{};
+    // Invocation-local legal request composition for the captured fine amount.
+    std::function<void(std::int32_t)> refuseFine{};
 };
 enum class MailEvent { Recipient, Bounce, Abandon, GatewayEscape };
 struct MailEvaluation {
@@ -94,6 +96,7 @@ class MailRule {
     Phase _phase = Phase::Idle;
     MailEvent _event = MailEvent::Recipient;
     bool _failed = false, _initialized = false, _gatewayEscape = false;
+    bool _fineAbandonment = false, _fineFailureRequested = false;
     std::optional<ScriptFailure> _nestedFailure;
 };
 } // namespace HackerElite

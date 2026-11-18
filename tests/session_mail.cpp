@@ -253,12 +253,15 @@ void fineAbandonment(const ContentSet &content,const fs::path &root) {
     mission.fine=FineObjective{{mission.target,INT32_MIN},"Captured payer",INT32_MIN,1,mission.description};
     const auto before=encodeSessionRecord(state,content);const auto files=disk(fixture.home);
     SessionMail mail(content);
-    rejects([&]{mail.prepareAbandonment(state,mission.id);});
-    require(mail.active()&&encodeSessionRecord(state,content)==before&&disk(fixture.home)==files,
-        "Unsupported fine abandonment changed rewards, legal work, storage or healthy mail ownership");
+    const auto prepared=mail.prepareAbandonment(state,mission.id);
+    require(mail.active()&&encodeSessionRecord(state,content)==before&&disk(fixture.home)==files&&
+        prepared.state.missions.empty()&&prepared.state.messages.size()==state.messages.size()+1&&
+        prepared.state.worldSchedule->events.size()==state.worldSchedule->events.size()+2&&
+        prepared.state.account==state.account,
+        "Fine abandonment did not stage legal requests, failure mail and removal privately");
     mission=original;
     require(mail.prepareAbandonment(state,mission.id).outcome==MailAdmission::MissionAbandoned,
-        "Unsupported fine abandonment retired ordinary mail policy");
+        "Fine abandonment retired ordinary mail policy");
 }
 void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root, bool restart, bool logging) {
     if(logging)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});

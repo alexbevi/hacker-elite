@@ -2,6 +2,8 @@
   "format_version": 1,
   "locale": "en",
   "messages": {
+    "mail.fine.failed.subject": "Failure to pay fine",
+    "mail.fine.failed.body": "You have chosen not to pay a fine. As such, legal proceedings will begin against you shortly.\n\nYou are advised to seek legal assistance.",
     "mail.fine.paid.subject": "Fine paid",
     "mail.fine.paid.body": {"format": "icu-mf1", "text": "Payment of your fine has been received for the following offence: \n{offence}\n", "arguments": {"offence": "string"}},
     "mail.fine.unpaid.subject": "Outstanding fine still not paid",

@@ -78,15 +78,20 @@ end
 local function abandon()
   if host.mission_count() ~= 1 then return "unsupported" end
   local kind = host.mission(0, "type")
-  if kind ~= 1 and kind ~= 2 and kind ~= 3 and kind ~= 4 then return "unsupported" end
+  if kind ~= 1 and kind ~= 2 and kind ~= 3 and kind ~= 4 and kind ~= 20 then return "unsupported" end
   local employer = host.employer_name(0)
   if employer == "" and host.contact(0) == internal then employer = "Uplink" end
   if employer == "" then return "unsupported" end
   local score, current, credit = change_uplink(-2 * host.mission(0, "difficulty"))
   host.ratings(score, host.rating("neuromancer_score"), current, host.rating("neuromancer"), credit)
-  host.reply(employer, prefix .. "failed.from", prefix .. "failed.subject", prefix .. "failed.abandoned")
+  if kind == 20 then
+    host.refuse_fine(0)
+    host.reply(employer, prefix .. "failed.from", prefix .. "fine.failed.subject", prefix .. "fine.failed.body")
+  else
+    host.reply(employer, prefix .. "failed.from", prefix .. "failed.subject", prefix .. "failed.abandoned")
+  end
   host.employer(0, "from", "employer")
-  host.mission_description(0, "body", "description")
+  if kind ~= 20 then host.mission_description(0, "body", "description") end
   host.failure(0)
   return "processed"
 end

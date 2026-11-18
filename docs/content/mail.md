@@ -5,7 +5,7 @@
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current provider requires world-mail-v10, behaviors-v1 and
+The current provider requires world-mail-v11, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
@@ -64,8 +64,9 @@ Current-account immutable type-1 history exposes raw metadata without formatting
 its catalog descriptions into transfer receipts. Raw current-account transfers
 and editing remain separate work. Failed evaluation discards replies, removals
 and earlier effects from the complete mail candidate. Saved queued mail resumes
-through the same owner without a new record body. Fine assignment, daily due,
-explicit abandonment remain unfinished; live opening/admission gates remain in place.
+through the same owner without a new record body. Selected private assignment,
+daily due dispatch and [explicit abandonment](mission-contact.md#explicit-fine-abandonment)
+are implemented; live opening/admission gates remain in place.
 
 Legacy world-mail-v8/v9 replacements retain their existing host sets and policy;
 v10 provides the new hosts without imposing the default fine predicate on custom
@@ -75,7 +76,7 @@ mail provider, with no default fallback.
 ### Gateway escape consequences
 
 world-mail-v9 adds the gateway-escape process event and
-`host.rating_delta(field: string) -> integer`. The host exists for v9/v10
+`host.rating_delta(field: string) -> integer`. The host exists for v9/v10/v11
 providers and is available only during this event. Fields uplink and neuromancer
 read the signed-int32 deltas captured from the selected world.gateway-seizure
 outcome. Module loading, initialize, route and other process events cannot read

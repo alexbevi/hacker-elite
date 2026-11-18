@@ -48,7 +48,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    const bool fineConfirmation = selected.requirements.contains("world-mail-v10");
+    _fineAbandonment = selected.requirements.contains("world-mail-v11");
+    const bool fineConfirmation = _fineAbandonment || selected.requirements.contains("world-mail-v10");
     _gatewayEscape = fineConfirmation || selected.requirements.contains("world-mail-v9");
     require((_gatewayEscape || selected.requirements.contains("world-mail-v8")) && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == exports.size());
@@ -200,6 +201,16 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                 return formatSessionText(*_content, "en", value.fine->offence);
             }});
     }
+    if (_fineAbandonment)
+        hosts.push_back({"refuse_fine", {ScriptKind::Integer}, ScriptKind::Nil,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &value = mission(a[0]).mission;
+                require(_event == MailEvent::Abandon && value.type == 20 && value.fine &&
+                    _input->refuseFine && !_fineFailureRequested);
+                try { _input->refuseFine(value.fine->amount); }
+                catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
+                _fineFailureRequested = true; return {};
+            }});
     if (_gatewayEscape)
         hosts.push_back({"rating_delta", {ScriptKind::String}, ScriptKind::Integer,
                          [this](std::span<const ScriptValue> a) -> ScriptValue {
@@ -312,6 +323,7 @@ void MailRule::idle() noexcept {
     _mailboxes.clear();
     _initialized = false;
     _nestedFailure.reset();
+    _fineFailureRequested = false;
 }
 void MailRule::fail() noexcept {
     _failed = true;
@@ -432,6 +444,7 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
     }
     if (!checkActive()) throw std::runtime_error("Mail rule is inactive");
     if (event == MailEvent::GatewayEscape && !_gatewayEscape) return {};
+    if (event == MailEvent::Abandon && input.missions.front().mission.type == 20 && !_fineAbandonment) return {};
     std::vector<std::size_t> remaining(input.missions.size());
     for (std::size_t i = 0; i < remaining.size(); ++i)
         remaining[i] = i;

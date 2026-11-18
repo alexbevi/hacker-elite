@@ -80,7 +80,7 @@ and saved continuation are checked. Complete fine/caught publication and
 live NPC attempts remain unfinished.
 Body 47 now preserves typed fine destination/payer/amount/due/offence facts across
 assignments, offers and NPC queues. Codec, read-only inspection and explicit
-resaving preserve raw history; opening, admission and abandonment reject fines
+resaving preserve raw history; opening and admission reject fines
 before unsupported processing. Selected private fine generation now preserves
 native selection and RNG with default/custom and saved-value checks. Private caught
 assignment composition and selected daily startup policy are implemented; live
@@ -97,8 +97,10 @@ with strict due/two-pass order. Default/custom, failure, stale and saved-continu
 checks cover this mechanism. Host-free initialization now selects only unknown
 phases, with explicit restored one-day migration and disabled custom policy.
 Known phases skip initialization, and committed tracing reports actual removals
-and request counts. Explicit abandonment, fine admission and recurring UI acceptance
-remain unfinished. Selected
+and request counts. [Explicit fine abandonment](content/mission-contact.md#explicit-fine-abandonment)
+now composes selected score/notices, legal requests, failure mail and removal
+under the complete-world mail guard, with default/custom, rollback and saved
+continuation checks. Fine admission and recurring UI acceptance remain unfinished. Selected
 fine-payment queries now check original receipts with deferred Player/linked-owner
 fallback, including missing versus unavailable accounts. Queued confirmation
 now composes captured claim/body matching, paid/unpaid replies and assignment removal without ordinary rewards, receipt consumption or RNG.

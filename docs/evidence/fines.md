@@ -228,8 +228,8 @@ RNG, receipt checks or event creation. Older bodies acquire no fine. Native
 payment/difficulty/grant defaults belong to the Lua factory below, not schema constants.
 The [save contract](../content/sessions.md#saved-fine-objectives) owns the shape.
 
-Live opening, automatic/Contact admission and explicit abandonment reject stored
-fines until their required assignment, confirmation, due and legal paths exist.
+Live opening and automatic/Contact admission reject stored fines until the
+complete lifecycle exists. Explicit abandonment is implemented below.
 These gates preserve files, accepted state and healthy rule ownership. Checks cover
 strict wire failures, all mission owners, complete-world guards, alternate slots,
 changed-provider inspection with an erroring mail script, and fresh-process
@@ -316,7 +316,8 @@ the modding API. [Checks](../../tests/fine_payment.py) cover original/visible
 disagreement, nullable fields, exact amount/name tokens, signed extremes, deferred
 missing/unavailable facts, maximum bounds, private rollback, custom outcomes,
 fresh activations, typed resource failures and cancellation. Primary-account raw
-history, due processing and live fine admission remain unfinished. Confirmation
+history and live fine admission remain unfinished. Selected due processing
+is implemented below. Confirmation
 composition is described below. These checks do not establish interactive native parity.
 
 ## Queued fine confirmation
@@ -406,8 +407,8 @@ single-space metadata marker, without inventing a bank/computer reference.
 
 The selected expiry caller below now supplies strict due-list traversal and
 assignment removal. Saved phase storage and known-phase dispatch are described
-below. Startup policy and distinct explicit failure/abandonment effects remain
-unfinished. These private candidates do not
+below. Selected startup policy and explicit abandonment are implemented
+separately. These private candidates do not
 enable live fine admission or establish interactive parity.
 
 ## Selected fine expiry
@@ -433,8 +434,56 @@ assignments, equality/future dates, final IDs, signed amounts, receipt irrelevan
 no generic mail/rating/reward effects, queue/sequence/date failure rollback,
 independent replacements, nested failure categories, cancellation, logging equality
 and saved continuation. Known saved daily phases now compose these candidates
-through the dispatcher below. Startup policy and explicit abandonment remain
-separate. Automated candidates do not establish native execution or interactive parity.
+through the dispatcher below. Selected startup policy and explicit abandonment
+are implemented separately. Automated candidates do not establish native execution or interactive parity.
+
+## Explicit fine abandonment
+
+Read-only reinspection of MissionGenerator::MissionFailed at 0x0812f100 and
+MissionInterface::AbandonClick at 0x0807c890 uses the pinned binary and revision
+above. The first click changes Abandon to ! ABANDON !. The second validates the
+pane's pointer against the current assignment at its captured index, invokes
+MissionFailed with Player, destroys/removes that mission and returns to no local
+screen. The existing C++ MissionPane/Desktop confirmation already owns this flow.
+
+MissionFailed validates both arguments, then changes the world's Player score by
+signed difficulty times -2, even when its person argument is another actor. Its
+type-20 branch calls DidntPayFine for that actor, then sends a message to PLAYER
+from the mission's raw employer. It ignores the generic failure reason and
+mission description. The subject is Failure to pay fine. The body is exactly:
+
+```text
+You have chosen not to pay a fine. As such, legal proceedings will begin against you shortly.
+
+You are advised to seek legal assistance.
+```
+
+There is no trailing newline. Default difficulty zero skips only the score
+change, not legal requests or mail. The distinct Agent::CheckMissionDueDates
+path above directly invokes DidntPayFine and removes the fine without this
+rating/mail prefix.
+
+The default world.mail abandon branch now maps that behavior to shared Lua
+ratings/notices, the independently selected missions.fine-failure child, then
+mail.fine.failed.subject/body and failed-assignment removal. Existing
+mail.failed.from supplies employer formatting. All IDs are qualified under
+org.hackerelite.base. No fine-specific UI behavior or storage field is added.
+SessionMail owns invocation-local captured-amount composition and validates the
+complete candidate; commitMailSend publishes the queue with ratings, messages
+and removal under its existing complete-world guard. The new world-mail-v11
+host and custom-policy meaning are defined in the
+[canonical contract](../content/mission-contact.md#explicit-fine-abandonment).
+
+[Checks](../../tests/fine_abandonment.py) compare score guards/floors/notices,
+zero difficulty, signed fine extremes, exact subject/body/raw sender, native
+178/180-minute captured-gateway requests, unchanged payment/evidence/RNG and
+checked publication/save/reload. Independent parent/child omission and timing
+replacements, legacy feature rejection, invocation/index bounds, duplicate
+requests, capacity/identity exhaustion, cancellation, stale queue authority and
+late parent/child errors exercise rollback without default fallback. These use
+synthetic assigned fines. Earned fine admission, general Player transfer history,
+physical confirmation rendering/audio and full native gameplay parity remain
+unverified.
 
 ## Ownership and remaining implementation
 
@@ -510,7 +559,7 @@ to compare default/custom expiry and cadence, current processing-time requests,
 strict event/mission equality, two-pass backlog, equal-date insertion, selected
 paid-mail removal before expiry, late child/deadline/capacity failure rollback,
 stale publication and saved continuation. Existing private expiry/failure checks
-retain their complete-world APIs. Fine opening/admission/abandonment gates remain;
+retain their complete-world APIs. Fine opening/admission gates remain;
 this does not establish earned live fines or recurring UI/gameplay acceptance.
 The [canonical contract](../content/missions.md#known-daily-phase-dispatch) defines
 this composition without a new Lua host, feature, save schema or runtime version.

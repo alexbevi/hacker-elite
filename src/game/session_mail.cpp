@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_mail.h"
+#include "game/fine_failure.h"
 #include "debug/log.h"
 #include "game/game_session.h"
 #include "game/incoming_mail.h"
@@ -258,15 +259,16 @@ MailSendResult SessionMail::prepareAbandonment(const SessionState &state, std::u
     const auto mission = std::ranges::find(state.missions, id, &SessionMission::id);
     if (!state.mail || !_rule.checkActive() || mission == state.missions.end())
         throw std::runtime_error("Mission abandonment requires a live assigned identity");
-    if (mission->type == 20)
-        throw std::runtime_error("Fine abandonment consequences are unavailable");
     try {
+        MailSendResult prepared{state, MailAdmission::MissionAbandoned};
         auto input = mailInput(state, {"PLAYER", {}, {}}, MailEvent::Abandon);
+        input.refuseFine = [&](std::int32_t amount) {
+            prepared.state = prepareUnpaidFine(*_content, prepared.state, PlayerActor{}, amount, _cancellation);
+        };
         input.missions.push_back(failureFacts(state, *mission));
         auto result = _rule.process(MailEvent::Abandon, input);
         if (!result || result->failed != std::vector<std::uint32_t>{id} || !result->completed.empty() || !result->hidden.empty())
             throw std::runtime_error("Selected abandonment outcome is unsupported");
-        MailSendResult prepared{state, MailAdmission::MissionAbandoned};
         applyMail(prepared.state, std::move(*result));
         prepared.state.validate(*_content);
         if (!_rule.checkActive()) throw std::runtime_error("Mission abandonment is inactive");
@@ -435,6 +437,7 @@ void GameSession::commitMailSend(SessionMailSend &change) {
     swap(_state->account, after.account);
     _state->messages.swap(after.messages);
     _state->missions.swap(after.missions);
+    _state->worldSchedule.swap(after.worldSchedule);
     _state->mail.swap(after.mail);
     _state->uplinkRating = after.uplinkRating;
     _state->neuromancerRating = after.neuromancerRating;

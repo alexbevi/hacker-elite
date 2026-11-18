@@ -76,7 +76,8 @@ page directly.
 [Assigned-mission failure preparation](content/mission-contact.md#assigned-mission-failure-preparation)
 
 <a id="abandon-confirmation-and-publication"></a>
-[Abandon confirmation and publication](content/mission-contact.md#abandon-confirmation-and-publication)
+[Abandon confirmation and publication](content/mission-contact.md#abandon-confirmation-and-publication),
+[explicit fine abandonment](content/mission-contact.md#explicit-fine-abandonment)
 
 <a id="contact-eligibility-and-negotiation"></a>
 [Contact eligibility and negotiation](content/mission-contact.md#contact-eligibility-and-negotiation)
