@@ -62,11 +62,11 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     require(candidate.missionBoard.has_value(), "Mission generation requires a prepared board");
     const auto selected = content.behavior(missionGenerationTarget);
     const auto operation = selected.declaration.exports.find("initialize");
-    require(selected.requirements.contains("mission-generation-v13") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-generation-v14") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 6 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
                 operation->second.result == ScriptKind::Nil,
-            "Mission generation requires mission-generation-v13 and stateless commands");
+            "Mission generation requires mission-generation-v14 and stateless commands");
     TraceAdmissionResult admission;
     auto &board = *candidate.missionBoard;
     const auto firstGeneratedId = board.nextMissionId;
@@ -565,6 +565,14 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
         }
         return *completedComputer;
     };
+    const auto theftComputer = [&]() -> const SessionComputer & {
+        active();
+        require(completed && request.completed && request.completed->type == 1 && request.completed->allFileTheft,
+                "Theft news requires a captured ALL theft objective");
+        const auto *source = candidate.findComputer(request.completed->target);
+        require(source, "Theft news source computer is unavailable");
+        return *source;
+    };
     const auto incidentComputer = [&](const ScriptValue &value) -> SessionComputer & {
         const auto &observed = computer(value);
         require(incident, "Investigation target requires an incident");
@@ -708,6 +716,50 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     }
     if (completed) {
         std::erase_if(domain, [](const auto &binding) { return binding.name.starts_with("hack_"); });
+        domain.push_back({"completed_kind", {}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue>) -> ScriptValue {
+                active(); return std::int64_t(request.completed->type);
+            }});
+        domain.push_back({"theft_source", {}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue>) -> ScriptValue {
+                const auto &source = theftComputer();
+                const auto &computers = candidate.companyWorld->computers;
+                return std::int64_t(&source - computers.data() + 1);
+            }});
+        domain.push_back({"theft_recent", {}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue>) -> ScriptValue {
+                const auto *host = candidate.findHost(theftComputer().address);
+                require(host, "Theft news source host is unavailable");
+                return std::int64_t(host->recentHacks.recent);
+            }});
+        domain.push_back({"theft_total", {}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue>) -> ScriptValue {
+                active(); require(request.completed->type == 1 && request.completed->allFileTheft, "Theft objective is unavailable");
+                return std::int64_t(request.completed->allFileTheft->totalSize);
+            }});
+        domain.push_back({"theft_category", {}, ScriptKind::String,
+            [&](std::span<const ScriptValue>) -> ScriptValue {
+                active(); require(request.completed->type == 1 && request.completed->allFileTheft, "Theft objective is unavailable");
+                return request.completed->allFileTheft->category;
+            }});
+        domain.push_back({"theft_news", {ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &source = theftComputer();
+                require(!news && candidate.news && candidate.news->size() < 4096,
+                        "Theft news history is unavailable or full");
+                news = SessionNews{candidate.date, 4, source.address, " ", text(a[0]), SessionNewsText{text(a[1])}};
+                return {};
+            }});
+        domain.push_back({"theft_news_argument", std::vector(3, ScriptKind::String), ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                active(); require(news && request.completed->type == 1, "Theft news is undeclared");
+                const auto &field = string(a[0]), &key = string(a[1]), &value = string(a[2]);
+                require(field == "headline" || field == "details", "Invalid theft news field");
+                auto &recipe = std::get<SessionText>(field == "headline" ? news->headline : *news->details);
+                argument(recipe, key);
+                require(value.size() <= 32768 && value.find('\0') == value.npos, "Invalid theft news argument");
+                recipe.arguments.emplace(key, value); return {};
+            }});
         domain.push_back({"completed_target", {}, ScriptKind::Integer,
             [&](std::span<const ScriptValue>) -> ScriptValue { return std::int64_t(incidentIndex() + 1); }});
     }
@@ -791,14 +843,14 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
         const auto found = exports.find(key);
         return found != exports.end() && found->second.arguments == args && found->second.result == result;
     };
-    require(selected.requirements.contains("mission-generation-v13") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-generation-v14") && !selected.declaration.stateSchema &&
             exports.size() == 6 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
             matches("generate", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil) &&
             matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer) &&
             matches("computer_hacked", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::String) &&
             matches("money_transferred", {ScriptKind::Integer, ScriptKind::String, ScriptKind::Boolean}, ScriptKind::String) &&
             matches("file_completed", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::String),
-            "Invalid mission-generation-v13 provider");
+            "Invalid mission-generation-v14 provider");
 }
 bool MissionGeneration::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();
@@ -861,8 +913,10 @@ TraceAdmissionCandidate MissionGeneration::fileCompleted(const SessionState &sta
     std::optional<PersonId> person, const MissionGenerationSource &source) {
     try {
         state.validate(*_content);
-        require(checkActive() && mission.id && mission.type == 2 && mission.data == "ALL",
+        require(checkActive() && mission.id && ((mission.type == 2 && !mission.allFileTheft) || (mission.type == 1 && mission.allFileTheft)) &&
+                mission.data == "ALL",
                 "Unsupported or inactive completed-file investigation");
+        if (mission.allFileTheft) mission.allFileTheft->validate();
         std::string hacker = "PLAYER";
         if (person) {
             require(*person && state.population, "File completion actor is unavailable");

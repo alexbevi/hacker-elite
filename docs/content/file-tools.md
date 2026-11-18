@@ -372,7 +372,9 @@ unchecked parsing, masked-invalid arithmetic and explicit unsupported cases.
 The optional [saved objective](sessions.md#saved-all-file-theft-objectives) retains
 destination/count/total/category. The caller owns contact/body matching, objective
 capture, payment application, partial notice before common
-completion, news then investigation composition, removal and checked publication.
+completion, removal and checked publication. The shared
+[completion factory](missions.md#all-theft-news-and-investigation-candidates) now
+prepares news then investigation together as a private candidate.
 This query alone does not enable ALL theft admission or mail claims. Those gates
 remain until the complete candidate can publish atomically. Default vectors and
 custom failure/replacement tests are in [all_file_theft.py](../../tests/all_file_theft.py).

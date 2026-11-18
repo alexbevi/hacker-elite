@@ -199,6 +199,13 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:hacker-elite>")
     set_tests_properties(debug-cli-contract PROPERTIES TIMEOUT 90
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_executable(all-theft-consequence-contract tests/all_theft_consequence.cpp)
+    target_link_libraries(all-theft-consequence-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets all-theft-consequence-contract)
+    add_test(NAME all-theft-consequence-contract COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/all_theft_consequence.py" "$<TARGET_FILE:all-theft-consequence-contract>"
+        "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(all-theft-consequence-contract PROPERTIES TIMEOUT 300)
     add_executable(trace-admission-contract tests/trace_admission.cpp)
     target_link_libraries(trace-admission-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets trace-admission-contract)

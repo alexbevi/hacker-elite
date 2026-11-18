@@ -46,8 +46,10 @@ names alone do not prove the rule.
    now preserves native matching, duplicate/index rules and partial payment without
    mutation. Body 49 now persists optional destination/count/total/category with
    unknown older history and inspection/resaving without rules. Before enabling
-   admission, compose the partial notice, common completion, news and investigation
-   atomically. ALL deletion claims now use selected type/address news evidence and a separate
+   admission, compose the partial notice and common mail completion with the
+   selected theft consequence. That factory now prepares native news and the
+   following investigation together, retaining source/first-link identity and RNG
+   order. Live theft mail publication remains. ALL deletion claims now use selected type/address news evidence and a separate
    completion factory, with rewards, removal, pending jobs, temporary accounts
    and RNG in one checked world transaction. Automatic/Contact admission accepts
    authored/restored ALL deletion jobs. Default ALL generation and destruction-news

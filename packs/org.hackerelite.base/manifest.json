@@ -28,7 +28,7 @@
     "bank-loan-interest-v2",
     "debug-log-v1",
     "company-world-v1",
-    "mission-generation-v13",
+    "mission-generation-v14",
     "mission-expiry-v1",
     "mission-contact-facts-v1",
     "mission-contact-v2",
@@ -85,7 +85,7 @@
     "fine-expiry-v2"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.244.0",
+  "version": "0.245.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

@@ -450,8 +450,11 @@ C++ supplies immutable source-company/delivery-bank captures and validates the
 result. Fresh queries have no session, mail, RNG or publication authority. Body 49
 retains optional typed delivery/count/total/category facts in assignments, offers
 and NPC queues; older history remains unknown. Pure inspection/resaving do not
-run the query. Existing admission and default claim gates remain until the
-complete news/investigation transaction is available. [Contract](docs/content/file-tools.md#all-file-theft-delivery-query).
+run the query. The selected completion factory now prepares theft news before
+its investigation chance, preserving distinct source/first-link identities and
+returning news, temporary accounts, offers and RNG as one private candidate.
+Existing admission/default claim gates remain until the complete mail transaction
+is available. [Contract](docs/content/file-tools.md#all-file-theft-delivery-query).
 
 The same selected generator has a distinct money-transfer investigation command.
 Lua owns its admission, terms, priority and RNG order; C++ captures canonical

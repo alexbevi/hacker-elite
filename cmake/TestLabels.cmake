@@ -114,6 +114,7 @@ label_test_domain(security
     remote-logs-contract
     log-deleter-contract
     log-trace-contract
+    all-theft-consequence-contract
     trace-admission-contract
     computer-hacked-news-contract
     trace-breach-contract

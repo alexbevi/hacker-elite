@@ -1,4 +1,4 @@
-# ALL file-theft delivery predicate
+# ALL file-theft completion
 
 ## Reference and boundary
 
@@ -18,6 +18,10 @@ x87 conversion. No retail executable was run and the database was not mutated.
 | Computer::SetName | 0x0810b400 | Display computer name is a separate field at +0x14. |
 | ConsequenceGenerator::MissionCompleted_StealFile | 0x081226f0 | ALL news precedes Player/unconditional or NPC/30-percent investigation. |
 | NewsGenerator::AllFilesStolen | 0x08142090 | Type 4 news, captured source/category/total and hack-count variants. |
+| Computer::NumRecentHacks | 0x08109a90 | Returns the existing signed counter at +4 without summing periods. |
+| News::SetData | 0x08106620 | A null metadata argument becomes a single-space string. |
+| News::News / Date::Date | 0x08106a40 / 0x08121da0 | New news has the default year-1000 date sentinel. |
+| CompanyUplink::CreateNews | 0x08103730 | Replaces that sentinel with world date and inserts at list start. |
 | Mission::SetCompletion | 0x08104e80 | Five independent completion strings, each limited to 63 bytes. |
 | MissionGenerator::Generate_StealAllFiles | 0x0813dc10 | Captures delivery address, count, size and category; creates the delivery server. |
 
@@ -25,7 +29,8 @@ The standalone query implements the predicate and numeric result only. Its
 [authoring contract](../content/file-tools.md#all-file-theft-delivery-query)
 separates immutable observations from rule policy. Body 49 now preserves the
 optional captured objective. Generation, live admission/claims, replies, payment
-application, news and investigation publication remain gated. The existing named-file rule stays
+application and live news/investigation publication remain gated. The selected
+completion factory now prepares theft news and its investigation together. The existing named-file rule stays
 independent. This is a prerequisite for the tracing plan's completed-theft caller.
 
 ## Native observations
@@ -91,12 +96,13 @@ The common theft consequence returns immediately for named files. ALL publishes
 AllFilesStolen news first, then calls Generate_TraceHacker unconditionally for
 Player or after RandomNumber(100)<30 for another actor. This is the distinct
 completed-mission gate, not breach-action eligibility or deduplication. News
-uses type 4, source address as data1, null data2 and captured total rounded by
+uses type 4, source address as data1, a null SetData argument for data2 and captured total rounded by
 signed `/10*10`. Hack counts 0/1, 2, 3 and all other values select ordinary,
 second, third and repeated wording. SCIENTIFIC/CORPORATE/CUSTOMER/SOFTWARE have
 category text. RESEARCH is accepted by the predicate but has no corresponding
-category-news branch. Do not silently substitute SCIENTIFIC news. Full text,
-recipe IDs and live composition remain separate work.
+category-news branch. Do not silently substitute SCIENTIFIC news. The native
+metadata setter turns that null argument into a single-space string, not empty
+text. The selected consequence below preserves the complete text/metadata.
 
 ## Deliberate adaptations and checks
 
@@ -164,3 +170,47 @@ a replacement that errors at module load proves inspection/resaving do not run
 the rule. Read-only bytes/mtimes and time/RNG stay unchanged, invalid newer slots
 do not fall back. These tests
 do not establish generation, mail, news, investigation or native runtime parity.
+
+## News and investigation consequence
+
+Fresh exact-path recovery retains the identity/revision above. AllFilesStolen
+allocates four streams for headline, incident paragraph, category paragraph and
+response. Assembly 0x08142268..0x081422d5 proves the body order is incident,
+`\n\n`, category, `\n\n`, response. There is no final newline beyond the
+separators when category text is absent. SCIENTIFIC alone has a newline between
+the three-year research sentence and Around. RESEARCH and unrecognized category
+strings leave headline/category/response empty while keeping the incident text.
+The four headline strings and all paragraphs are retained in two English catalog
+messages with named company/category/occurrence/size arguments. Native typos,
+capitalization, repeated spaces and signed numeric text remain unchanged.
+
+NumRecentHacks reads only the existing counter at computer +4; this consequence
+never increments it. AllFilesStolen performs no random draw. SetData writes type 4
+and source address and replaces its null second argument with `" "`. News starts
+with Date's year-1000 sentinel. CreateNews stamps world time for that sentinel and
+uses PutDataAtStart, without sorting existing dates. The caller then reaches
+Generate_TraceHacker for Player or after the NPC R(100)<30 draw. News therefore
+survives a failed NPC chance, while a missing source fails before that draw.
+The first attached trace link is resolved later and may differ from the news
+source in the captured mission target.
+
+mission-generation-v14 extends the existing selected file_completed command,
+not its export signatures. C++ supplies the immutable captured fields, current
+source company/counter, bounded news/trace setters and portable RNG. Lua selects
+wording arguments, signed size rounding, news declaration and the existing chance/
+factory path. The semantic theft-news host stamps canonical metadata/date; it
+cannot write arbitrary world fields. News, account/code, offer and RNG stay in one
+private candidate. News is adopted at command success; no exposed read observes
+it during factory execution. This adaptation supports the standalone checked
+parent transaction without changing native draw or list order.
+
+Default vectors check every category/count branch, signed rounding extremes,
+empty text/separators, exact metadata/date, prior order and unchanged counters.
+A deletion-completion control proves news adds no factory/RNG/grant/offer changes,
+including distinct source/first-link targets and both Player/NPC paths. Existing
+independent trace-factory vectors remain separate checks. Replacement tests cover
+custom text/decline, omitted news/source reads, module/host scope, bad or duplicate
+arguments, catalogs, budgets, late failure after complete factory staging and
+cancellation. Save round trips retain prepared news/offers/accounts without replay;
+tracing off/on agrees. These are private consequence checks, not live theft mail,
+admission, generation, news UI or native runtime parity.

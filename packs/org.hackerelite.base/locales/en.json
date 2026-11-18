@@ -2955,6 +2955,23 @@
       }
     },
     "caught.warning.subject": "You were caught hacking our computer systems",
-    "caught.warning.body": "Our system administrator has informed us that you have been using one of our accounts to gain unauthorised access to our computer systems.\nWe have disconnected your computer from our system and have changed the access codes to this account.  Do not attempt to gain access to our systems again.\nWe will be notifying your employer and the police of this action.  This was a warning - in future, more severe action will be taken."
+    "caught.warning.body": "Our system administrator has informed us that you have been using one of our accounts to gain unauthorised access to our computer systems.\nWe have disconnected your computer from our system and have changed the access codes to this account.  Do not attempt to gain access to our systems again.\nWe will be notifying your employer and the police of this action.  This was a warning - in future, more severe action will be taken.",
+    "missions.theft.news.headline": {
+      "format": "icu-mf1",
+      "text": "{category, select, SCIENTIFIC{Gigaquads of scientific data copied by hacker} CORPORATE{No data is secure - GigaQuads stolen in 'impossible' hack} CUSTOMER{Personal customer data copied by hacker} SOFTWARE{Two years of software development - stolen} other{}}",
+      "arguments": {
+        "category": "string"
+      }
+    },
+    "missions.theft.news.details": {
+      "format": "icu-mf1",
+      "text": "{occurrence, select, first{{company} discovered this morning that a massive quantity of computer data had been stolen from one of their Central Mainframes.} second{A computer hacker entered the Central File Server of {company} today and copied a huge portion of computer data to an unknown location.  This incident comes less than a month after a similar incident where their central mainframe was compromised.} third{{company} are once again reviewing their security procedures after revealing that their central mainframe has been compromised for the third time in a month, with massive amounts of confidential data being transfered away.} other{{company} have suffered yet another embarrassing security breach, today revealing that a massive quantity of private data was stolen from their central mainframe.  This system has been targetted repeatedly in recent times.}}\n\n{category, select, SCIENTIFIC{The stolen files contained data from a massive scientific research program, which {company} had been working on for the past 3 years.\nAround {size} Gigaquads of data was copied before the intruder disconnected.} CORPORATE{It is believed around {size} Gigaquads of confidential corporate data was stolen by this hacker, and it was probably copied to a temporary fileserver somewhere on the web.} CUSTOMER{The computer system stored hundreds of GigaQuads of personal data on all of the corporation's customers.  This data is now in the public domain.  Over {size} Gigaquads of data was stolen.} SOFTWARE{{company} had been working on several advanced software products and this computer system was their primary file server.  Most of their proprietary source code has been copied - over {size} Gigaquads of data, immediately compromising several of their planned security systems.} other{}}\n\n{category, select, SCIENTIFIC{{company} will undoubtedly try to discover the corporation behind this theft.} CORPORATE{{company} have said that they are considering all options to catch this hacker, and the corporation that paid him.} CUSTOMER{{company} tried to reassure the public today, and issued a statement saying they had brought in Federal Agents to try and find the corporation responsible.} SOFTWARE{Federal Agents have been called in to help track down the Corporation and the hacker responsible.} other{}}",
+      "arguments": {
+        "category": "string",
+        "company": "string",
+        "occurrence": "string",
+        "size": "string"
+      }
+    }
   }
 }

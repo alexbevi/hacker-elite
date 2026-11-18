@@ -4,7 +4,7 @@
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v13,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v14,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
@@ -507,8 +507,9 @@ offer/account/resource/text operations. hack_* and financial_* hosts are absent.
 Resources and temporary accounts retain the breach context's bounds; prior offers
 cannot be edited through new-offer setters. Replacements may decline or alter
 policy within these operations; provider failure never invokes the default.
-ALL theft remains unsupported because its destination/count/size/category facts,
-partial-payment predicate and preceding all-files news are not yet captured.
+The v14 completion context also accepts a type-1 ALL mission with its captured
+objective, through the separate theft path below. Live mail currently invokes
+this factory only for ALL deletion; theft claim/admission composition remains gated.
 
 SessionMail captures the completed mission before removal and consumes the queued
 submission in its private world before requesting the factory. No presentation or
@@ -519,6 +520,63 @@ existing body-46 storage. [Live checks](../../tests/all_deletion_completion.py)
 cover both providers, retained duplicate jobs, a distinct first link, stale news,
 late failure, logging equality and fresh-process continuation. NPC execution and
 default generation of ALL jobs/destruction news remain separate work.
+
+### ALL theft news and investigation candidates
+
+`MissionGeneration::fileCompleted` now accepts a type-1 ALL mission with a known
+AllFileTheftObjective as well as type-2 ALL deletion. It borrows the captured
+mission synchronously, copies the supplied world and activates a fresh selected
+`missions.generate:file_completed(date, captured_hacker)` command. This is a
+private consequence API. The caller must already establish completion, preserve
+the partial-payment notice/common rewards order and later publish the complete
+mail/news/investigation candidate together.
+
+mission-generation-v14 retains the six export signatures and adds these
+invocation-only completion hosts:
+
+| Host | Contract |
+| --- | --- |
+| `completed_kind() -> integer` | Captured mission kind, 1 or 2. |
+| `theft_source() -> integer` | One-based canonical computer for the captured mission target. Requires ALL theft and a resolvable source. |
+| `theft_recent() -> integer` | Source host's raw signed recent-hack counter; no increment or period summation. |
+| `theft_total() -> integer` / `theft_category() -> string` | Captured signed total size and raw category. Destination/count are not observed by this consequence. |
+| `theft_news(headline_id, details_id: string) -> nil` | At most one catalog-backed type-4 item, stamped with the processing date, captured source address and a single-space second metadata field. Requires known news history below 4096 entries. |
+| `theft_news_argument(field, argument, value: string) -> nil` | Add one unique string argument to declared headline/details; same 64-argument and 32768-byte value bounds as breach news. |
+
+Theft hosts reject deletion calls, module-time use, absent facts and undeclared
+or duplicate fields/news. The completion context still excludes hack_* and
+financial_* operations. Prior offers/news and caller inputs remain immutable;
+trace account/resource/offer setters keep their existing bounded scope.
+
+The default prepares theft news before the NPC chance draw or first-link lookup.
+It reads the source company and existing recent counter without changing either.
+Counts 0/1, 2, 3 and all other signed values select first, second, third and repeated
+wording. Captured size rounds by signed `/10*10` toward zero. No news step consumes
+RNG. Two `missions.theft.news.*` English messages retain the native headline and
+three-paragraph body. Category selectors preserve SCIENTIFIC/CORPORATE/CUSTOMER/
+SOFTWARE wording. RESEARCH and other categories have an empty headline and empty
+second/third paragraphs, including both separators. Numeric text uses a raw string
+argument to preserve native digits without locale grouping.
+
+After news declaration, Player always enters the existing trace factory; NPC
+completion consumes R(100) and proceeds for 0..29. A declined chance still returns
+the news candidate. The investigation resolves the first attached link only if
+it proceeds; this can differ from the source used by news. No breach-action,
+deduplication or counter mutation is added. The prepared news is prepended with
+old order intact only after the command succeeds. It publishes with any offer,
+temporary account/code and RNG through the later parent transaction.
+
+Replacements can omit news, choose compatible catalog text, decline or alter the
+chance/factory policy within these operations. C++ does not force default news
+or source reads after a custom decline. Bad metadata/results/catalogs, capacity,
+resource/provider failure or cancellation returns no candidate, retires the
+owner and never falls back. No independent news publication or committed-hop
+log is emitted here. Body 49 already preserves the captured objective and news;
+there is no save-format change.
+
+[Native mapping](../evidence/all-file-theft.md#news-and-investigation-consequence),
+[default/custom, failure and saved-candidate checks](../../tests/all_theft_consequence.py).
+The existing deletion journey separately verifies its live caller remains intact.
 
 ### Ordinary generation context
 
@@ -740,9 +798,9 @@ copy, and an encrypted mail submission still gets a retry without payment or
 assignment removal. No generation, task or claim rule is duplicated in C++.
 See [native numeric and content mapping](../evidence/decrypter.md#ms8b3-generated-encrypted-theft).
 
-mission-generation-v13 retains criminal_computer, financial trace construction,
+mission-generation-v14 retains criminal_computer, financial trace construction,
 NPC settlement composition and the ordinary generation exports. Replacements
-must declare v13 explicitly. Retired features reject at load; invalid host calls discard the candidate without
+must declare v14 explicitly. Retired features reject at load; invalid host calls discard the candidate without
 fallback. Known saved offers, Data, IDs, RNG and schedules restore without
 replaying initialization; selected live attempts use the current rules. The
 runtime inventory owns current version/count/schema information.
@@ -952,7 +1010,7 @@ cleanup, NPC competition and assigned-job failure are separate contracts. See
 
 ### Financial generation policy
 
-mission-generation-v13 observes canonical financial banks and stages NPC financial
+mission-generation-v14 observes canonical financial banks and stages NPC financial
 changes in the same private generation candidate as offers and RNG. The existing
 reads and new active-attempt hosts are:
 

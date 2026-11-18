@@ -122,7 +122,7 @@ return {file_completed=function()return "declined" end,money_transferred=functio
         m = gameplay_pack(folder)
         m['id'] = 'org.example.criminal-generation'
         m['dependencies'] = {'org.hackerelite.base': model['version']}
-        m['requires'].append('mission-generation-v6' if name == 'old-feature' else 'mission-generation-v13')
+        m['requires'].append('mission-generation-v6' if name == 'old-feature' else 'mission-generation-v14')
         m['requires'].append('messageformat-v1')
         behavior = copy.deepcopy(model['behaviors']['missions.generate'])
         behavior['script'] = 'scripts/generate.lua'

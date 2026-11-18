@@ -303,9 +303,13 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
         existing.target=existing.links.front();existing.traceHacker="PLAYER";
         state.missionBoard->offers.push_back({existing,state.date,existing.description,0,0});
         const auto oldOffer=state.missionBoard->offers.front();
+        const auto duePhase=state.worldSchedule->missionDueEnabled;
+        require(duePhase.has_value(),"ALL fixture requires the prepared daily fine phase");
         state.worldSchedule=WorldSchedule{};
+        state.worldSchedule->missionDueEnabled=duePhase;
         for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
             state.worldSchedule->insert(kind,state.date+100000);
+        if(*duePhase)state.worldSchedule->insert(WorldEventKind::MissionDueCheck,state.date+100000);
         state.loanInterestNext=state.date+100000;
         state.news=std::vector<SessionNews>{{state.date-1000,3,"other-address",{},std::string("Old"),{}},
             {state.date,1,Test::companyInternal,{},std::string("Unrelated"),{}}};

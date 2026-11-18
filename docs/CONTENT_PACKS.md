@@ -135,6 +135,8 @@ page directly.
 
 [Saved ALL file-theft objectives](content/sessions.md#saved-all-file-theft-objectives)
 
+[ALL theft news and investigation candidates](content/missions.md#all-theft-news-and-investigation-candidates)
+
 <a id="file-copier-rule"></a>
 [File Copier rule](content/file-tools.md#file-copier-rule)
 

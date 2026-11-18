@@ -473,6 +473,22 @@ local function computer_hacked(date, target, hacker)
     trace_hacker(date, target, hacker)
     return "created"
 end
+local function stolen_news()
+    local target = host.theft_source()
+    local recent = host.theft_recent()
+    local occurrence = recent == 2 and "second" or recent == 3 and "third" or
+        (recent >= 0 and recent <= 1) and "first" or "again"
+    local total = host.theft_total()
+    local rounded = total < 0 and -((-total) // 10) * 10 or (total // 10) * 10
+    local category = host.theft_category()
+    local prefix = "org.hackerelite.base:missions.theft.news."
+    host.theft_news(prefix .. "headline", prefix .. "details")
+    host.theft_news_argument("headline", "category", category)
+    host.theft_news_argument("details", "occurrence", occurrence)
+    host.theft_news_argument("details", "category", category)
+    host.theft_news_argument("details", "company", host.computer_text(target, "company"))
+    host.theft_news_argument("details", "size", tostring(rounded))
+end
 local function money_transferred(date, hacker, initial)
     if hacker ~= "PLAYER" and host.random(0, 99) > 29 then return "chance" end
     local target = host.transfer_source()
@@ -517,6 +533,7 @@ return {
     next_deadline=function(date, initial) return initial and date or date + 720 * 60 end,
     computer_hacked=computer_hacked,
     file_completed=function(date, hacker)
+        if host.completed_kind() == 1 then stolen_news() end
         if hacker ~= "PLAYER" and host.random(0, 99) > 29 then return "chance" end
         trace_hacker(date, host.completed_target(), hacker)
         return "created"
