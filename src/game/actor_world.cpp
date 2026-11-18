@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/actor_world.h"
 #include "game/actor_ratings.h"
+#include "game/actor_connections.h"
 #include "content/content_set.h"
 #include <algorithm>
 #include <set>
@@ -108,7 +109,11 @@ SessionState prepareActorWorld(const ContentSet &content, const SessionState &st
         auto instance = content.activate(actorWorldTarget, std::move(hosts), cancellation);
         running = true;
         (void)instance->invoke("prepare", {}, cancellation);
-        running = false; stopped(); candidate.validate(content); stopped();
+        running = false; stopped();
+        if (context.newMailboxes) for (auto &mailbox : candidate.actorWorld->mailboxes)
+            mailbox.connection = createActorConnection(content,candidate,ActorConnectionKind::Mailbox,
+                mailbox.localHost ? std::optional<std::string_view>(*mailbox.localHost) : std::nullopt,cancellation);
+        candidate.validate(content); stopped();
         return candidate;
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Actor-world preparation failed: " + selected.provider);

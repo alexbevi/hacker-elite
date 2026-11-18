@@ -375,8 +375,9 @@ but only GeneratePerson explicitly captures the one-entry route. Later explicit
 Reset again establishes one local-host entry. None of these birth observations
 establish a restored actor's current route. Other special/plot creation paths
 remain outside this recovery. Standalone raw person-name storage currently allows
-127 bytes; Connection::SetOwner's stricter native bound must be addressed explicitly
-when defining the new connection API rather than silently truncating identity.
+127 bytes. The selected API below keeps the canonical containing actor as owner
+instead of copying Connection::SetOwner's separate 63-byte buffer. It grants no
+identity mutation and does not truncate existing names.
 
 ### Connection restoration and standalone storage
 
@@ -410,3 +411,39 @@ inputs when implemented. [Canonical storage contract](../content/npc.md#non-play
 [codec checks](../../tests/session_record.cpp),
 [opening preservation](../../tests/actor_ratings.cpp),
 [slot/restart checks](../../tests/session_storage.py).
+
+
+### Selected connection initialization
+
+Read-only follow-up rechecked GeneratePerson (`0x08156cc0`), GenerateAgent
+(`0x08156780`) and World::CreatePerson(char*, char*) (`0x08170be0`) at revision
+`1792877132011:770c9b27:4`, unsaved false. The distinct Reset/no-Reset paths above
+remain the default contract. No database mutation or native gameplay run was
+performed.
+
+Selected world.actor-connections now maps those birth facts to create/prepare
+in actor_connections.lua. C++ supplies final kind, optional local host and the
+captured world-host inventory. Lua chooses raw trace/cursor and ordered hops;
+C++ validates numeric/host/list bounds and scopes the output to one canonical
+actor. Default Person emits zeroes plus local host; Agent/mailbox emit zeroes
+with empty routes. Default missing-history preparation supplies nothing, rather
+than inferring a constructor state from a restored actor's identity or hosts.
+
+The API is a standalone authoring boundary. Parent population/factory declarations
+first establish final kind, then a single private creation query supplies its
+Connection. No host exposes that unfinished field. This avoids querying both
+Person and Agent birth policy for one new Agent. The default's final facts and
+record/RNG results match the recovered paths; the deferred query itself has no
+RNG, record, clock or resource operations. New mailbox context queries after its
+selected local host is known. Existing cohorts instead take only explicit
+missing-history preparation during opening. Known raw facts skip it entirely.
+
+Body 45 retains the accepted observations without provider state or a copied
+owner-name buffer. Parent failure discards the complete candidate, including
+already-declared actors/records and RNG. The administrator create_person bridge
+also retains the nested ScriptFailure category. Selected replacements are checked
+separately from default/native birth assertions. This enables creation and
+preparation, not caught disconnect/reset, automatic NPC tracing or legal
+scheduling. [Canonical authoring contract](../content/npc.md#selected-connection-creation-and-missing-history),
+[focused checks](../../tests/actor_connections.py), [population oracle](../../tests/world_population.cpp),
+[factory oracle](../../tests/person_factory.cpp).

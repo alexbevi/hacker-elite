@@ -149,6 +149,74 @@ operation; live caught admission remains unfinished.
 [Native mapping](../evidence/npc-trace-publication.md#immediate-caught-candidates),
 [independent checks](../../tests/caught_immediate.py).
 
+### Selected connection creation and missing history
+
+`org.hackerelite.base:world.actor-connections` requires actor-connections-v1 and
+behaviors-v1, API 1/Lua 5.5 and null state_schema. It exports exactly:
+
+```text
+create(kind: string) -> nil
+prepare(kind: string) -> nil
+```
+
+Kinds are person, agent and mailbox. [createActorConnection](../../src/game/actor_connections.h)
+opens a fresh ContentSet activation for a new canonical actor. C++ supplies the
+final kind, an independently optional local host and the captured world-host
+inventory. [prepareActorConnectionHistory](../../src/game/actor_connections.cpp)
+visits unknown connections in canonical cohort order. Known empty or raw
+connections skip activation, as does Player and an unknown cohort. Each query
+gets its own VM; it cannot share locals with another actor or invocation.
+
+Invocation-only hosts are:
+
+```text
+local_host_known() -> boolean
+local_host() -> string
+host_count() -> integer
+host_address(index: integer) -> string
+connection(trace, cursor: integer) -> nil
+hop(address: string) -> nil
+```
+
+Host indices are zero-based and preserve captured world-host order. Reading an
+unknown local host or invalid index fails. connection may run at most once,
+with trace in 0..255 and cursor in signed-int32 range. hop requires that output
+first, accepts only a known captured host and appends in call order, including
+repeated hops, up to 256 entries. C++ does not insert a local hop, normalize raw
+values or deduplicate the route. create must emit a complete Connection; prepare
+may emit nothing to preserve unknown history. A known optional Connection is
+never exposed as writable preparation input.
+
+The default emits trace/cursor zero for every birth. Ordinary person creation
+then appends its local host, matching GeneratePerson's explicit Reset. Agent
+and mailbox creation retain empty routes, matching their distinct native paths.
+The default prepare returns nil without filling old history. A custom provider
+may choose other bounded birth observations or explicitly supply missing history;
+C++ reapplies no default route or zero values after its result.
+
+Population and person-factory parents finalize connection creation after their
+Lua declarations establish the actor's final kind. Thus a newly declared Agent
+receives one connection query, rather than an ordinary-person query followed by
+an Agent query. New mailbox context likewise queries after selected cohort
+preparation has captured its local host. Existing actors never take these birth
+paths. No parent host observes an unfinished connection. This deferred private
+composition is a standalone boundary; default record/RNG order remains unchanged
+because the connection query has no RNG, clock or record host.
+
+Normal opening prepares missing connections after canonical actor/rating facts
+and before incoming mail. Later failure discards the whole candidate. A bad
+module/declaration, missing creation output, duplicate/invalid output, unknown
+hop, late error, budget or cancellation never falls back to a default provider.
+ScriptFailure categories survive parent/query redaction. Base limits are 1 MiB,
+10000 instructions and 1024 host calls. No resource, identity, rating, grant,
+mission, Player connection, live disconnect, timer or UI host is available.
+
+Known facts persist under the existing body 45 schema and pure inspection never
+runs either export. The existing C++ opening preserves raw NPC observations;
+this adds no automatic NPC trace update. [Native mapping](../evidence/npc-trace-publication.md#selected-connection-initialization),
+[default/custom and opening checks](../../tests/actor_connections.py),
+[population oracle](../../tests/world_population.cpp), [factory oracle](../../tests/person_factory.cpp).
+
 ### Non-Player connection storage
 
 SessionPerson::connection and SessionMailboxPerson::connection each own one
@@ -185,11 +253,13 @@ trace/cursor/route combinations outside birth defaults. Person::Update processes
 mail and Agent::Update delegates to it; automatic trace advancement belongs to
 Player::Update. No NPC trace timer or admission restriction is inferred from
 these fields. Caught/disconnect consumers must validate the observations they
-actually use when those operations are implemented. Constructor capture and
-explicit selected missing-history preparation remain unfinished. A loaded empty
-mailbox route must not become an ordinary-person local-host route.
+actually use when those operations are implemented. Selected creation/preparation
+is defined above; its default never turns a loaded empty mailbox route into an
+ordinary-person local-host route.
 
-This storage slice adds no rule, host, provider state or runtime contract change.
+The storage representation adds no provider state. Selected initialization above
+uses its own versioned rule API; current execution identities are in the
+[runtime inventory](../runtime-inventory.md).
 [Native mapping](../evidence/npc-trace-publication.md#caught-disconnect-connection-facts),
 [codec checks](../../tests/session_record.cpp),
 [opening preservation](../../tests/actor_ratings.cpp),

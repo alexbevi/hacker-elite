@@ -174,9 +174,12 @@ Population and mailbox people also own optional connection history. C++ retains
 the raw trace byte, signed cursor and ordered host route under the canonical
 actor, independently of granted links and host metadata. Unknown differs from
 known empty. The codec and normal opening never normalize these observations.
-Native NPC updates process mail; Player owns automatic trace advancement. Caught
-consumers still need selected creation/missing-history policy and checked
-disconnect/reset execution.
+Native NPC updates process mail; Player owns automatic trace advancement.
+Selected world.actor-connections now captures distinct Person/Agent/mailbox
+births and prepares only missing history. C++ queries final actor kinds once,
+validates scoped results and retains them in the parent candidate. The default
+leaves old unknown history untouched. Caught disconnect/reset execution remains
+unfinished.
 [Contract](docs/content/npc.md#non-player-connection-storage).
 
 SessionState separately owns optional person naming pools. Storage preserves

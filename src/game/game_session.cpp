@@ -10,6 +10,7 @@
 #include "game/npc_mission_dispatch.h"
 #include "game/actor_world.h"
 #include "game/actor_ratings.h"
+#include "game/actor_connections.h"
 #include "game/incoming_mail.h"
 #include "game/initialized_computers.h"
 #include "game/mission_generation.h"
@@ -131,6 +132,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     *state = prepareNpcWorld(content, *state, cancellation);
     *state = prepareActorWorld(content, *state, cancellation, {.newMailboxes = newMailboxes});
     *state = prepareActorRatingHistory(content, *state, cancellation);
+    *state = prepareActorConnectionHistory(content, *state, cancellation);
     *state = prepareIncomingMail(content, *state, cancellation);
     validateIncomingMailGameplay(*state);
     *state = prepareHighSecurityFacts(content, *state, cancellation);

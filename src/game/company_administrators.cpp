@@ -65,6 +65,7 @@ SessionState prepareAdministrators(Mode mode, const ContentSet &content, const S
     }
     SessionRandom random(state.randomSeed);
     bool running = false;
+    std::optional<ScriptFailure> creationFailure;
     const auto active = [&] { stopped(); require(running); };
     const auto companyIndex = [&](const ScriptValue &i) { active(); return index(i, companies.size()); };
     const auto company = [&](std::size_t i) -> SessionCompany & {
@@ -143,7 +144,10 @@ SessionState prepareAdministrators(Mode mode, const ContentSet &content, const S
         }},
         {"create_person", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
             active(); auto pending = candidate; pending.randomSeed = random.state();
-            auto created = preparePersonCreation(content, pending, cachedSource, PersonKind::Ordinary, cancellation);
+            auto created = [&] {
+                try { return preparePersonCreation(content, pending, cachedSource, PersonKind::Ordinary, cancellation); }
+                catch (const ScriptError &error) { creationFailure = error.reason; throw; }
+            }();
             candidate = std::move(created.state); random = SessionRandom(candidate.randomSeed);
             const auto found = std::ranges::find(candidate.actorWorld->order, SessionActorReference(PersonActor{created.person}));
             require(found != candidate.actorWorld->order.end());
@@ -203,7 +207,7 @@ SessionState prepareAdministrators(Mode mode, const ContentSet &content, const S
             if (!companies[i].administrator) require(company(i).managingDirector.has_value());
         candidate.randomSeed = random.state(); candidate.validate(content); stopped(); return candidate;
     } catch (const ScriptError &error) {
-        throw ScriptError(error.reason, "Company-administrator preparation failed: " + selected.provider);
+        throw ScriptError(creationFailure.value_or(error.reason), "Company-administrator preparation failed: " + selected.provider);
     } catch (...) { throw std::runtime_error("Company-administrator preparation failed: " + selected.provider); }
 }
 }

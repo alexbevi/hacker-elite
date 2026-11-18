@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/company_world.h"
 #include "game/actor_ratings.h"
+#include "game/actor_connections.h"
 #include "game/world_population.h"
 #include "game/academic_record.h"
 #include "game/social_security_record.h"
@@ -693,6 +694,14 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
                                      "Financial record generator omitted person terms");
         else if (financial) for (const auto &person : candidate.financial->people)
             require(financialPeople.contains(person.person), "Financial initializer omitted person terms");
+        if (people) {
+            const auto first = factory ? state.population->people.size() : 0;
+            for (auto index = first; index < candidate.population->people.size(); ++index) {
+                auto &person = candidate.population->people[index];
+                person.connection = createActorConnection(content,candidate,
+                    person.agent ? ActorConnectionKind::Agent : ActorConnectionKind::Person,person.localHost,cancellation);
+            }
+        }
         candidate.randomSeed = random.state();
         candidate.validate(content);
         require(!criminal || !state.playerConvictions || !candidate.criminal->host ||

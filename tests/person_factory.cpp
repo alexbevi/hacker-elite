@@ -37,6 +37,8 @@ Json observation(const SessionState &s, PersonId id) {
     const auto &npc = s.npcWorld->people.back();
     require(npc.person == id && npc.status == 0 && npc.links.empty() && npc.codes.empty() && npc.missions.empty() &&
             s.actorWorld->order.back() == SessionActorReference(PersonActor{id}) && p.incomingMail == SessionIncomingMail{}, "New constructor facts differ");
+    require(p.connection == (p.agent ? SessionActorConnection{} : SessionActorConnection{0,0,{p.localHost}}),
+            "Native factory connection birth differs for Person and Agent");
     Json devices = Json::array();
     for (const auto &address : {p.localHost, p.phone}) {
         const auto &c = *s.findComputer(address); const auto &h = *s.findHost(address);

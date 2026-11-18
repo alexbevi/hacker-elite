@@ -199,7 +199,9 @@ Normal opening runs this phase after initial offers and existing NPC/actor
 preparation, before Contact facts and the world schedule. The candidate includes
 fallback names, people, devices, records, actor/NPC entries and RNG. Errors,
 missing record roles requested by a factory, cancellation or limits reject the
-whole preparation without a default fallback. Opening adds no inspection write;
+whole preparation without a default fallback. Nested person creation retains its
+ScriptFailure category across the Lua callback before parent diagnostic redaction.
+Opening adds no inspection write;
 new-world first save or explicit later save publishes the facts through existing
 checked session publication. It grants no computer or voice authority.
 

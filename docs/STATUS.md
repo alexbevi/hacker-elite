@@ -51,7 +51,9 @@ order with owned Player submissions under body 43. Incoming PLAYER evaluation
 and unknown mixed history still reject live opening. Body 45 preserves nullable
 canonical NPC connection history separately from grants and host metadata. Raw
 trace/cursor/route facts survive inspection/resaving and opening without an
-invented NPC trace update. Selected constructor capture and full caught
+invented NPC trace update. Selected Lua now captures distinct new Person, Agent
+and mailbox connection facts and supplies explicit missing-history preparation.
+Known history skips that rule; default old history stays unknown. Full caught
 consequences remain unfinished.
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
