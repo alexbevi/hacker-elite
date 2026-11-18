@@ -78,8 +78,9 @@ live NPC attempts remain unfinished.
 Body 47 now preserves typed fine destination/payer/amount/due/offence facts across
 assignments, offers and NPC queues. Codec, read-only inspection and explicit
 resaving preserve raw history; opening, admission and abandonment reject fines
-before unsupported processing. Fine generation, confirmation, daily due and
-live payment remain unfinished. [Storage](content/sessions.md#saved-fine-objectives).
+before unsupported processing. Selected private fine generation now preserves
+native selection and RNG with default/custom and saved-value checks. Assignment
+composition, confirmation, daily due and live payment remain unfinished. [Storage](content/sessions.md#saved-fine-objectives).
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
 

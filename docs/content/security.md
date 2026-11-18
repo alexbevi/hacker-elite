@@ -100,8 +100,10 @@ last only through the synchronous query.
 The default sends caught.warning.subject/body and then changes codes for bit 2.
 Bit 4 changes codes again for non-Player actors. Thus combined bits rotate twice,
 even with all systems enabled, without consuming the warning or losing its queue
-position. Player bit 4 returns unsupported because fine generation, confirmation
-and daily due processing are not implemented. Typed objectives now use
+position. Player bit 4 returns unsupported because fine assignment composition,
+confirmation and daily due processing are not implemented. The
+[selected fine factory](missions.md#selected-fine-generation) returns private
+mission/RNG candidates. Typed objectives now use
 [body 47](sessions.md#saved-fine-objectives). This fails the whole candidate,
 including an earlier warning/rotation. It never reports successful fine admission.
 Other bits belong to the surrounding caught phases. Fine implementation follows

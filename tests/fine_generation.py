@@ -1,0 +1,153 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Fine factory selection, captured facts, discarded draws and replacement scope."""
+from pathlib import Path
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
+
+TARGET = "org.hackerelite.base:missions.fine"
+
+
+def expected(case, before, custom=False):
+    seed = before["random_state"]
+    def draw(low, high):
+        nonlocal seed
+        seed ^= seed >> 13
+        seed ^= (seed << 21) & 0xffffffff
+        seed ^= seed >> 11
+        return low + ((seed * 0xDEADBF03) & 0xffffffff) % (high-low+1)
+    computers = before["company_world"]["computers"]
+    # Independent recursive insertion tree, keyed by raw UTF-8 bytes.
+    def tree(indices):
+        if not indices:
+            return []
+        first, *rest = indices
+        key = computers[first]["name"].encode()
+        return ([first] + tree([i for i in rest if computers[i]["name"].encode() < key])
+                + tree([i for i in rest if computers[i]["name"].encode() > key]))
+    eligible = [i for i in tree(list(range(len(computers))))
+                if computers[i]["security"]["type"] & 8 and computers[i]["running"]
+                and computers[i]["externally_open"] and computers[i]["company"] != "Government"]
+    if any(case.get(k) for k in ["cancelled", "unknown_actor", "unknown_company", "exhausted"]) or not case.get("due", 1):
+        return None
+    if not eligible:
+        return None
+    target = computers[eligible[draw(0,len(eligible)-1)]]
+    bank = next((bank for bank in before["financial"]["banks"] if bank["host"] == target["address"]),None)
+    if bank is None or not bank["accounts"] or case.get("long_payer"):
+        return None
+    account = bank["accounts"][draw(0,len(bank["accounts"])-1)]["number"]
+    draw(0,95); draw(0,59)
+    payer = before["population"]["people"][0]["name"] if case.get("npc") else "Agent"
+    amount = case.get("amount",500) + (17 if custom else 0)
+    due = case.get("due",before["date"]+604800) + (60 if custom else 0)
+    if custom:
+        payer += " custom"
+    return {"seed":seed, "bank":target["address"], "account":account, "amount":amount, "due":due, "payer":payer}
+
+
+def invoke(binary, data, base, root, cases, replacement=None):
+    write_json(root/"cases.json",cases)
+    command=[str(binary),str(data),str(base),str(root)]
+    if replacement:command.append(str(replacement))
+    result=subprocess.run(command,text=True,capture_output=True,timeout=120)
+    assert result.returncode==0,result.stderr
+    assert "fine-private-password" not in result.stderr and "private-fine-error" not in result.stderr
+    assert "[tracing]" not in result.stderr, "Private fine work reported a committed trace"
+    return json.loads(result.stdout)
+
+
+def verify(cases, results, custom=False):
+    destinations=set()
+    for case,result in zip(cases,results,strict=True):
+        before,actual=result["before"],result["actual"]
+        wanted=expected(case,before,custom)
+        if wanted is None:
+            assert actual.get("error"),case
+            continue
+        assert not actual.get("error"),(case,actual)
+        mission=actual["mission"];fine=mission["fine"]
+        assert actual["seed"]==wanted["seed"],case
+        assert fine=={"destination":{"bank":wanted["bank"],"number":wanted["account"]},
+            "payer":wanted["payer"],"amount":wanted["amount"],"due_date":wanted["due"],
+            "offence":before["missions"][0]["description"]},case
+        assert mission["id"]==before["mission_board"]["next_mission_id"] and mission["type"]==20
+        assert mission["target"]==wanted["bank"] and not mission["data"] and not mission["display_file"]
+        assert mission["payment"]==0 and mission["payment_status"]==-1 and mission["difficulty"]==0
+        assert not mission["links"] and not mission.get("codes") and not mission.get("npc_priority")
+        assert mission["contact"]=="internal@Fixture Company.net"
+        assert mission["description"]["behavior"]==TARGET and mission["details"]["behavior"]==TARGET
+        assert actual["description"]==f"Pay a {wanted['amount']}c fine"
+        details=actual["details"]
+        for line in [f"IP : {wanted['bank']}\n",f"ACCNO : {wanted['account']}\n",f"FINE : {wanted['amount']} credits\n",
+                     "Once you have paid this fine, send a mail to internal@Fixture Company.net to confirm receipt.\nEND.",
+                     "Then select 'transfer' from the menu"]:
+            assert line in details,(case,line,details)
+        destinations.add((wanted["bank"],wanted["account"]))
+    return destinations
+
+
+if __name__=="__main__":
+    binary,data,base=map(lambda s:Path(s).resolve(),sys.argv[1:4])
+    with tempfile.TemporaryDirectory(prefix="fine factory é ") as directory:
+        root=Path(directory)
+        cases=[{"seed":seed} for seed in range(1,17)]
+        cases += [{"seed":12345,"npc":True,"amount":amount,"due":due} for amount,due in
+                  [(-(2**31),1),(0,2**32-1),(2**31-1,1)]]
+        cases += [{"seed":seed,"singleton":True} for seed in [1,8]]
+        cases += [{"seed":3,"names":names} for names in
+                  [["Apple","Middle","Zebra"],["Zebra","Middle","Apple"],["é","z","a"]]]
+        cases += [{"seed":3,key:value} for key,value in
+                  [("offline",1),("closed",2),("government",1),("no_banks",True),("empty",True),("unknown_bank",True),
+                   ("cancelled",True),("unknown_actor",True),("unknown_company",True),("full",True),("exhausted",True),("due",0)]]
+        cases += [{"seed":1,"long_payer":True,"npc":True}]
+        cases += [{"seed":12345,"large":True}]
+        results=invoke(binary,data,base,root,cases)
+        destinations=verify(cases,results)
+        assert len(destinations)>=4,destinations
+        model=json.loads((base/"manifest.json").read_text())
+        source=(base/"scripts/fine_generation.lua").read_text()
+        def pack(name,script):
+            path=root/name;manifest=gameplay_pack(path)
+            manifest["id"]="org.example."+name
+            manifest["dependencies"]={"org.hackerelite.base":model["version"]}
+            manifest["requires"].append("fine-mission-v1")
+            declaration=copy.deepcopy(model["behaviors"]["missions.fine"])
+            declaration["script"]="scripts/flow.lua"
+            manifest["behaviors"]={"fine":declaration};manifest["replacements"]={TARGET:"fine"}
+            (path/"scripts/flow.lua").write_text(script);write_json(path/"manifest.json",manifest)
+            return path
+        chosen=[{"seed":8},{"seed":12,"npc":True}]
+        baseline=invoke(binary,data,base,root,chosen)
+        custom=pack("fine-custom",source.replace('host.fine(bank, account, amount, due, payer,',
+                    'host.fine(bank, account, amount+17, due+60, payer .. " custom",'))
+        verify(chosen,invoke(binary,data,base,root,chosen,custom),True)
+        assert invoke(binary,data,base,root,chosen)==baseline
+        saved=invoke(binary,data,base,root,[{"seed":8,"save_candidate":True}])[0]["actual"]
+        snapshot=((root/"candidate.state").read_bytes(),(root/"candidate.state").stat().st_mtime_ns)
+        erroring=pack("fine-inspection-error",'error("private-fine-error")')
+        inspected=invoke(binary,data,base,root,[{"seed":8,"inspect":True}],erroring)[0]["inspected"]
+        assert inspected["missions"][-1]==saved["mission"] and inspected["random_state"]==saved["seed"]
+        assert snapshot==((root/"candidate.state").read_bytes(),(root/"candidate.state").stat().st_mtime_ns)
+        emission=source[source.index('    host.fine('):source.index('\n    return nil')]
+        bad_scripts=[
+            'error("private-fine-error")',
+            'return {generate=function() end}',
+            source.replace('amount, due, payer, "internal@"','2147483648, due, payer, "internal@"'),
+            source.replace('amount, due, payer, "internal@"','amount, 4294967296, payer, "internal@"'),
+            source.replace('local account = host.random(1, accounts)','local account = accounts+1'),
+            source.replace('host.random(0, 95); host.random(0, 59)','error("private-fine-error")'),
+            'host.computer_count(); '+source,
+            source.replace(emission,emission+'\n'+emission),
+            source.replace('"internal@" .. host.company_name() .. ".net"','string.rep("x",128)'),
+            source.replace('"org.hackerelite.base:missions.fine.description"','"org.hackerelite.base:missing.fine"')]
+        for i,script in enumerate(bad_scripts):
+            broken=pack(f"fine-bad-{i}",script)
+            actual=invoke(binary,data,base,root,[{"seed":1,"diagnostics":True}],broken)[0]["actual"]
+            assert actual.get("error"),(i,actual)
+        print("Fine factory native-order/default/custom, raw captures, RNG, cancellation, rollback and saved values passed")

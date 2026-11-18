@@ -2,6 +2,12 @@
   "format_version": 1,
   "locale": "en",
   "messages": {
+    "missions.fine.description": {"format": "icu-mf1", "text": "Pay a {amount,number,::precision-integer group-off}c fine", "arguments": {"amount": "integer"}},
+    "missions.fine.details": {
+        "format": "icu-mf1",
+        "text": "{offence}\n\nAs a result of this action you are legally required to pay a fine to the following account. Failure to pay this fine before the due date could result in imprisonment.\n\nBANK : {bank}\nIP : {address}\nACCNO : {account,number,::precision-integer group-off}\nFINE : {amount,number,::precision-integer group-off} credits\nBEFORE : {due}\n\n\nTo pay this fine, access your financial screen and click on the account you wish to transfer from.\nThis will connect you to that account.\nThen select 'transfer' from the menu and fill in the details as above.\n\nOnce you have paid this fine, send a mail to {contact} to confirm receipt.\nEND.",
+        "arguments": {"offence": "string", "bank": "string", "address": "string", "account": "integer", "amount": "integer", "due": "string", "contact": "string"}
+    },
     "caught.legal.player.reason": {"format": "icu-mf1", "text": "Hacking into the {computer}.\n", "arguments": {"computer": "string"}},
     "caught.legal.person.reason": {"format": "icu-mf1", "text": "hacking into the {computer}.\n", "arguments": {"computer": "string"}},
     "news.arrest.headline.innocent.crime": "Man arrested for Computer Crime",

@@ -204,13 +204,16 @@ criminal-record edits and ordered rating changes in one private candidate. Lua
 owns formulas and notice decisions; C++ validates/scopes operations and delivery.
 world.caught-response composes scoped warning delivery and selected direct code
 changes in one private world, preserving shared RNG and canonical inbox order.
-Default Player fines reject the whole candidate until generation, confirmation
+Default Player fines reject the whole candidate until assignment, confirmation
 and due processing are implemented. Complete caught action bits and live admission remain separate.
 FineObjective now owns the captured payer, destination, signed amount, due date
 and short offence under body 47. The common mission target remains the destination
 host; the payer is an independent captured name. Pure storage and inspection do
-not resolve accounts or seed a daily phase. Live opening and mission operations
-reject fines until the complete rule/clock/payment path is supported.
+not resolve accounts or seed a daily phase. Selected missions.fine now creates a
+private typed mission/RNG result for a parent to assign atomically. Lua owns bank/account selection and generation
+values; C++ validates captured observations, formats text and returns the value.
+Live opening and mission operations reject fines until the complete
+rule/clock/payment path is supported.
 [Storage contract](docs/content/sessions.md#saved-fine-objectives).
 
 [Contract](docs/content/npc.md#canonical-non-player-ratings).

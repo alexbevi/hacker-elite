@@ -1,0 +1,39 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+return {generate=function(amount, due, payer)
+    local count, root = host.computer_count()
+    if count == 0 then error("No captured computers") end
+    for i = 1, count do
+        local node = {index=i}
+        if not root then root = node
+        else
+            local current = root
+            while true do
+                local side = host.computer_compare(i, current.index) < 0 and "left" or "right"
+                if not current[side] then current[side] = node; break end
+                current = current[side]
+            end
+        end
+    end
+    local eligible = {}
+    local function visit(node)
+        if not node then return end
+        local i = node.index
+        if host.computer_type(i) & 8 ~= 0 and host.computer_running(i) and
+            host.computer_open(i) and host.computer_owner(i) ~= "Government" then
+            eligible[#eligible+1] = i
+        end
+        visit(node.left); visit(node.right)
+    end
+    visit(root)
+    if #eligible == 0 then error("No eligible fine bank") end
+    local bank = eligible[host.random(1, #eligible)]
+    local accounts = host.account_count(bank)
+    if accounts == 0 then error("Fine bank has no accounts") end
+    local account = host.random(1, accounts)
+    if payer == "PLAYER" then payer = host.player_name() end
+    host.random(0, 95); host.random(0, 59)
+    host.fine(bank, account, amount, due, payer, "internal@" .. host.company_name() .. ".net", 0, -1, 0,
+        "org.hackerelite.base:world.company.name", "org.hackerelite.base:missions.fine.description",
+        "org.hackerelite.base:missions.fine.details")
+    return nil
+end}

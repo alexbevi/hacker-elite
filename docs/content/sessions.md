@@ -533,8 +533,9 @@ base-pack version or script runtime contract is introduced by this storage chang
 Live opening rejects any stored type-20 assignment, offer or NPC queue before
 preparation. Automatic/Contact admission also rejects it, and abandonment fails
 without retiring a healthy mail owner. These gates prevent generic reward/failure
-or clock behavior from standing in for fine execution. Selected generation,
-original-receipt confirmation, daily due processing, explicit failure and live
+or clock behavior from standing in for fine execution. The
+[selected factory](missions.md#selected-fine-generation) returns a private mission/RNG
+candidate. Assignment composition, original-receipt confirmation, daily due processing, explicit failure and live
 payment remain unfinished. [Native mapping](../evidence/fines.md#standalone-fine-storage),
 [codec checks](../../tests/session_record.cpp), [independent wire checks](../../tests/session_record.py),
 [slot/reselection checks](../../tests/session_storage.py), [opening](../../tests/session_opening.cpp),

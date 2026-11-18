@@ -8,18 +8,21 @@ Read-only recovery on 2026-11-18 uses `/Users/alex/Uplink.gpr`, program
 Responses retain revision `1792877132011:770c9b27:4`, unsaved false. No native
 execution or database mutation was performed. This records the fine prerequisite
 for [complete caught effects](caught-legal-events.md). The storage mapping below
-is implemented separately from the native observations; no fine generation,
-mission admission or native parity is claimed.
+is implemented separately from the native observations. Selected private
+generation is described below; live admission and native parity remain unproven.
 
 | Qualified function | Address | Contract |
 | --- | --- | --- |
 | ConsequenceGenerator::CaughtHacking | `0x08122ff0` | Player-only fine creation under action bit 4, followed by code changes for every actor. |
+| Person::ChangeBalance | `0x08164610` | Player overdraft fine after a negative debit leaves the selected account negative. |
 | MissionGenerator::Generate_PayFine | `0x08135b10` | Type-20 assignment facts, destination selection, display text and creation-date draws. |
 | WorldGenerator::GetRandomComputer | `0x0815a0d0` | Filtered computer selection or dynamic computer generation. |
 | WorldGenerator::GenerateComputer / GeneratePublicBankServer | `0x0815a050` / `0x08157500` | Type-8 fallback creates an empty bank and its screens. |
 | BankComputer::BankComputer / BTree<BankAccount*>::BTree | `0x081096f0` / `0x081097d0` | Empty account tree and constructor RNG draw. |
-| World::CreateComputer | `0x08170b00` | Register the computer and attach its location; no account creation. |
+| World::CreateComputer | `0x08170b00` | Insert by raw computer name and attach its location; no account creation. |
 | BankComputer::GetRandomAccount | `0x08109090` | Account-tree selection, null for an empty bank. |
+| BTree<Computer*>::PutData | `0x08172aa0` | Insert using strcmp, descending left for less-or-equal. |
+| BTree<Computer*>::ConvertIndexToDArray / RecursiveConvertIndexToDArray | `0x081628c0` / `0x08162840` | Root, left, right name-index conversion. |
 | Agent::GiveMission | `0x08101cf0` | Append assignment; conditional advance and mission-owned grants. |
 | LList<Mission*>::PutData | `0x081023d0` | Delegates directly to PutDataAtEnd. |
 | Mission::Mission | `0x08105ae0` | Embedded constructor creation date and empty grant containers. |
@@ -79,6 +82,16 @@ Current standalone assignments do not store an offer creation date. Adding a
 fine must not invent a board offer or a current-date assignment field to account
 for these otherwise-discarded draws.
 
+Person::ChangeBalance is the other recovered caller. It first resolves the
+person's current linked account and applies BankAccount::ChangeBalance. Only a
+negative debit with a negative resulting balance reaches the fine branch, and
+only when the Person pointer equals World::GetPlayer. It resolves the debited
+bank's owner company, constructs the overdraft offence with bank name and account
+number, and supplies amount 500 and current date +10,080 minutes normalized to
+midnight. It gives that fine to Player. This confirms that destination generation
+is shared while amounts and offences belong to the trigger. The overdraft caller
+remains separate financial work; this tracing plan requires the caught caller.
+
 ## Destination order and missing-bank fallback
 
 GetRandomComputer asserts the global computer-name tree is nonempty, converts
@@ -86,6 +99,12 @@ its index to an array, then retains entries whose type bitmask intersects 8,
 running and externally-open flags are true, and raw owner differs exactly from
 Government. It draws once over the retained array and resolves that computer.
 Use the native tree conversion order, not sorted addresses or bank storage order.
+CreateComputer inserts under the raw computer name. PutData uses strcmp with
+less-or-equal descending left. RecursiveConvertIndexToDArray appends the current
+key, recursively visits left and then continues right. Unique standalone names
+remove the equal-key case. CompanyWorld's persisted provider append order supplies
+the standalone insertion sequence; reconstructing its tree is an explicit mapping,
+not a claim that standalone startup created the native world's full cohort/order.
 
 If the filtered array is empty, it calls GetRandomCompany and then
 GenerateComputer(company, 8), returning the new computer. It does not silently
@@ -204,15 +223,42 @@ equality. Known host references are required, but no current account or payer
 resolution occurs. Past deadlines, signed extremes and captured names that differ
 from the current handle survive read-only inspection and resaving without rules,
 RNG, receipt checks or event creation. Older bodies acquire no fine. Native
-payment/difficulty/grant defaults remain future Lua policy, not schema constants.
+payment/difficulty/grant defaults belong to the Lua factory below, not schema constants.
 The [save contract](../content/sessions.md#saved-fine-objectives) owns the shape.
 
 Live opening, automatic/Contact admission and explicit abandonment reject stored
-fines until their required generation, confirmation, due and legal paths exist.
+fines until their required assignment, confirmation, due and legal paths exist.
 These gates preserve files, accepted state and healthy rule ownership. Checks cover
 strict wire failures, all mission owners, complete-world guards, alternate slots,
 changed-provider inspection with an erroring mail script, and fresh-process
 resaving. No live fine, payment or physical UI parity is claimed.
+
+## Selected fine generation
+
+missions.fine now prepares one typed mission and resulting RNG through the same
+ContentSet activation path for default and replacement providers. Its request
+captures a canonical payer, employer company, signed amount, due date and offence.
+The parent owns assignment, nextMissionId and RNG publication together. Generation
+does not create an offer, grant credentials or links, credit money, start a daily
+event or publish a committed trace. Live fine gates remain in place.
+
+The default reconstructs the name tree from the saved computer sequence, then
+filters type bit 8, running, externally open and non-Government ownership. Account
+selection uses FinancialBank's existing decimal-key preorder, including the
+current-account alias. Both singleton selections draw. It maps raw PLAYER to the
+registered handle, retains other names, and consumes the final R(96)/R(60) draws
+without inventing an assigned creation date. It emits payment 0/status -1,
+difficulty 0 and empty grants. Empty eligible pools and selected empty/unknown
+banks fail the whole private query. No fallback account or bank is fabricated.
+
+[The factory contract](../content/missions.md#selected-fine-generation) defines
+the new modding API and its deliberate scope. Independent vectors cover raw-name
+tree order, account preorder, eligibility, singleton/discarded draws, signed amount
+and due extremes, captured Player/NPC payer names, private rollback, cancellation,
+a world at the host limit, custom results and body-47 round trips. Fresh-process
+inspection under an erroring replacement retains the saved mission/RNG and file
+bytes without activating generation. These checks do
+not establish caught composition, fine execution or interactive parity.
 
 ## Ownership and remaining implementation
 
@@ -225,7 +271,8 @@ mechanisms, checked complete-world publication and storage. Existing C++ mission
 mail and Finance controllers retain navigation and presentation ownership.
 
 Typed fine assignment/due storage is implemented as described above. Before live
-caught bit 4, implement selected generation with empty-pool/empty-account failure, confirmation through the
+caught bit 4, compose the selected generation candidate with assignment and RNG,
+then implement confirmation through the
 existing incoming mail traversal, and a saved daily due phase. Preserve rollback of earlier caught
 effects, RNG, assignments, mail, queue insertion and removals together. Complete
 the live bank-transfer path needed by the instructions and check default/custom

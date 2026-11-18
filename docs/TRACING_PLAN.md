@@ -96,7 +96,9 @@ names alone do not prove the rule.
    [fine confirmation and due phase](evidence/fines.md) and compose these phases after disconnect and before legal requests; neither
    a private candidate nor a published job proves a hop.
    Body 47 now stores the typed fine objective and offence without executing it.
-   Finish selected generation, payment/confirmation, daily scheduling and legal
+   Selected private generation now returns the typed mission and RNG without a
+   board offer or committed trace. Compose that result with assignment, then finish
+   payment/confirmation, daily scheduling and legal
    failure before removing the opening/admission/abandonment gates.
 4. Verify the combined default/custom journey. Bounce through real hosts, leave
    logs, disconnect before an active trace completes, and let a due investigation

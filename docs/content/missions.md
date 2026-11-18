@@ -20,8 +20,66 @@ hosts. Retired generation features reject without fallback.
 Type-20 fines are not admitted by these exports. The
 [native fine contract](../evidence/fines.md) records generation, confirmation and
 daily overdue behavior. [Typed fine storage](sessions.md#saved-fine-objectives)
-now preserves the captured objective and offence; selected rules and live callers
+now preserves the captured objective and offence. The selected factory below
+prepares private missions; confirmation, daily due processing and live callers
 remain unimplemented.
+
+### Selected fine generation
+
+org.hackerelite.base:missions.fine requires fine-mission-v1 and behaviors-v1,
+API 1/Lua 5.5 and null state_schema. It exports exactly
+generate(amount: integer, due: integer, raw_payer: string) -> nil.
+[generateFine](../../src/game/fine_generation.h) takes a validated session and a
+request containing the canonical payer actor, raw employer company, signed-int32
+amount, nonzero uint32 due date and captured SessionText offence. It returns one
+SessionMission using the current nextMissionId plus the resulting RNG state.
+
+This is a factory candidate, not an assigned mission or offer. Its parent must
+check the destination assignment owner's capacity, append the result, advance
+nextMissionId and publish RNG in the same checked world transaction. A full Player
+list does not constrain creation of a mission that a different parent may assign.
+The input world stays immutable on success, error or cancellation. Each invocation
+uses a fresh selected activation; provider failures have no default retry.
+
+Hosts use one-based computer/account indices. Computer indices retain the saved
+provider append sequence; account indices retain FinancialBank's decimal-key
+preorder. Raw names are independent of display captions and addresses.
+
+| Host | Result and scope |
+| --- | --- |
+| computer_count() | Captured computer count. |
+| computer_compare(a, b) | Raw-name byte comparison for reconstructing the insertion tree. |
+| computer_type(i), computer_owner(i) | Type bits and raw company. |
+| computer_running(i), computer_open(i) | Captured running and externally-open flags. |
+| account_count(i) | Canonical bank account count; unknown banks reject. |
+| company_name(), player_name() | Captured employer name and current registered handle. |
+| random(low, high) | Shared candidate RNG with inclusive int32 bounds; singleton ranges draw. |
+| fine(bank, account, amount, due, payer, contact, payment, payment_status, difficulty, employer_key, description_key, details_key) | Emit exactly one typed result. |
+
+fine validates captured bank/account indices, signed amount/payment, nonzero uint32
+due date, payer UTF-8 up to 63 bytes, contact UTF-8 up to 127 bytes, status -1..2,
+difficulty 0..65535 and catalog authority. Strings reject NUL. It supplies employer
+argument company, description argument amount, and full-detail arguments offence,
+bank, address, account, amount, due and contact. Offence renders the captured recipe
+for the full instructions; the independent objective retains that original recipe.
+due uses the existing C++ long-date formatter. Other objective families and grants
+cannot be emitted through these hosts. Missing, duplicate or invalid results fail.
+
+The default reconstructs raw-name tree preorder before filtering type bit 8,
+running, externally-open and non-Government computers. It draws a bank and account,
+maps raw PLAYER to the current handle, then consumes the otherwise-discarded
+R(96)/R(60) creation-date draws. It emits payment 0/status -1, difficulty 0 and no
+links/codes. Empty eligible pools and selected empty banks fail without births,
+account fabrication or RNG publication. The assigned record gains no creation date.
+Amount/deadline/offence decisions remain with the caller. Custom providers may
+choose different captured destinations, payer, financial values, text and RNG
+ordering within host bounds; these are authored differences from the default.
+
+English keys are org.hackerelite.base:missions.fine.description and
+org.hackerelite.base:missions.fine.details. Existing
+org.hackerelite.base:world.company.name owns employer display. No successful tracing record is emitted
+for this private work. [Native mapping](../evidence/fines.md#selected-fine-generation),
+[default/custom and saved-value checks](../../tests/fine_generation.py).
 
 ### Money-transfer investigation candidates
 

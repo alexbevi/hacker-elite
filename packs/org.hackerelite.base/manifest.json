@@ -75,10 +75,11 @@
     "caught-legal-v1",
     "caught-response-v1",
     "actor-history-preservation-v1",
-    "optional-exports-v1"
+    "optional-exports-v1",
+    "fine-mission-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.233.0",
+  "version": "0.234.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1938,6 +1939,26 @@
         "instructions": 10000,
         "host_calls": 64
       }
+    },
+    "missions.fine": {
+      "script": "scripts/fine_generation.lua",
+      "exports": {
+        "generate": {
+          "function": "generate",
+          "arguments": [
+            "integer",
+            "integer",
+            "string"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "instructions": 2000000,
+        "host_calls": 65536,
+        "heap_bytes": 8388608
+      },
+      "state_schema": null
     }
   }
 }
