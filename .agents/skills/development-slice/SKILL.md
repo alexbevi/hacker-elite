@@ -31,6 +31,7 @@ documentation and automatic commits. This skill is the execution sequence.
    tracked scope changes. Keep per-change results in Git and the final report.
 8. Stage this slice, inspect `git diff --cached --check` and the staged diff,
    then auto-commit with a short Conventional Commit subject.
-9. The integration owner brings verified commits into the clean main checkout.
+9. Integrate verified commits after checking the main checkout. Follow AGENTS.md's
+   cross-thread policy; integration does not require contacting other sessions.
    Report commit, checks, limits and next work. Stop unless more slices were
    requested. A relevant unresolved failure keeps the slice incomplete.

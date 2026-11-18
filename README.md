@@ -113,8 +113,10 @@ cd ../hacker-elite-TASK
 ```
 
 Configure/build there with the same presets. Each task owns its build directory;
-one integration owner brings verified commits into the main checkout. Keep
-retail data and personal profiles outside task commits.
+integrate verified commits after checking the main checkout. Work independently
+under [the cross-thread policy](AGENTS.md#work-in-slices); shared repository work
+does not require messages between sessions. Keep retail data and personal
+profiles outside task commits.
 
 Ninja/Makefile builds use `ccache` when installed. It is optional and preserves
 explicit compiler launchers. Configure with `-DHACKER_ELITE_COMPILER_CACHE=OFF`

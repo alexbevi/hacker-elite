@@ -33,10 +33,23 @@ integration checkout. Keep generated CMake/Ninja files exclusive to that worktre
 Compiler caches and downloaded archives may be shared; configured build trees
 and writable dependency sources may not.
 
-One owner integrates verified commits into the main checkout and refreshes its
-development build. Check that checkout's status before integrating and preserve
-unrelated work. Parallel Ghidra readers can share the native reference; coordinate
-database mutations and instance switches through one owner.
+Integrate verified commits into the main checkout after checking its status;
+preserve unrelated work and refresh only the build targets the slice needs.
+Integration ownership does not mean managing other sessions. Ghidra readers may
+share the native reference; database mutations and instance switches belong to
+the task authorized to perform them.
+
+Work independently. Do not discover, read, poll or message other Codex threads
+unless the user explicitly requests cross-thread coordination. A shared
+repository, concurrent work or an integration role is not authorization. Use
+local Git status, diffs and history to detect overlap. Report an actual conflict
+or dependency to the user and continue work that is not blocked.
+
+When cross-thread coordination is authorized, send one concise handoff with the
+commit, affected files and required action. Do not broadcast progress, reserve
+versions or integration slots, request acknowledgements, or send reminders while
+waiting. Reply only when a requested result or new blocker requires action;
+receipt alone needs no reply. Stop messaging when the handoff is complete.
 
 Each slice has one observable result and includes its code, relevant docs and
 useful tests. Split a milestone when it contains independently reviewable
