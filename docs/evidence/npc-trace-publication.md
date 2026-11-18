@@ -310,3 +310,69 @@ No save shape changes. Full connection/warning/fine/code/legal branches and live
 caught/NPC/type-7 publication remain separate. [Authoring contract](../content/security.md#immediate-caught-effect-candidates),
 [rating operation](../content/npc.md#selected-rating-changes),
 [independent default/custom checks](../../tests/caught_immediate.py).
+
+## Caught disconnect connection facts
+
+Further read-only recovery at the same binary/revision follows the bit-1 branch
+before legal scheduling. These facts describe an unmet adapter requirement; they
+do not add a live disconnect or a new save/API contract.
+
+| Qualified function | Address | Observed contract |
+| --- | --- | --- |
+| Person::GetConnection | `0x08163850` | Returns the embedded Connection at Person+0x104. |
+| Connection::GetTarget | `0x0811fac0` | Returns the last route entry when index zero exists, otherwise null. It does not test the trace byte or a connected predicate. |
+| Connection::TraceInProgress / Traced | `0x0811fa20`, `0x0811fa50` | Observe Connection+0x58; traced additionally compares the cursor at +0x5c with route size minus one. |
+| Connection::Disconnect | `0x0811fff0` | Resolves the target computer, appends disconnect evidence with the previous route source, applies trace-dependent suspicion, then resets remote host/trace state. The Player branch also ends monitors and rotates exposed-route account codes. |
+| Connection::Reset | `0x08120a40` | Deletes the route entries, adds the owner's local host and clears trace byte/cursor. |
+| Person::Save | `0x08163d60` | Saves its embedded Connection before Rating, independently of local/remote/phone strings and incoming-message lists. |
+| Connection::Save | `0x0811fc00` | Saves the bounded owner name, trace byte, four-byte cursor and ordered route list. |
+
+CaughtHacking tests bit 1, obtains this Connection's target and compares it with
+the caught Computer address. A null or different target skips disconnection.
+A match calls Disconnect then Reset. Only the Player additionally runs the new
+location/disconnected-screen presentation. The comparison is independent of
+whether tracing is active. A reset Connection's remaining local-host route is
+therefore distinct from an absent route.
+
+Disconnect's suspicion path depends on trace active but not yet traced. Its
+ordinary target log uses type 3 and the previous route source. Missing target
+location/computer hit native assertions. The previous-hop lookup also requires
+captured route history; its malformed-route failure path is not established
+here. The existing
+[connection-log contract](access-log-tracing.md#connection-login-and-disconnect-writes)
+owns the detailed paired-evidence scan and selected log/reset mapping.
+
+Standalone NPC links represent Agent's granted-link list at +0x228, as recovered
+in [NPC persistence](access-log-tracing.md#npc-persistence). They are not this
+Connection's route at Person+0x148. Current population/mailbox local/remote facts,
+grants and mission first links cannot reconstruct its current route, trace byte
+or cursor. Player has its existing route/security owners. General caught bit-1
+composition needs independent canonical non-Player connection facts and an
+explicit missing-history policy before using this branch. No live fact is
+inferred from an NPC grant or current remote-host string.
+
+
+### Connection facts at creation
+
+Constructor/setter follow-up at the same revision distinguishes an empty new
+Connection from the later Reset operation:
+
+| Qualified function | Address | Observed contract |
+| --- | --- | --- |
+| Connection::Connection | `0x08120d50` | Constructs an empty route and zero trace byte/cursor. |
+| Person::Person / Agent::Agent | `0x081650b0`, `0x08102110` | Person constructs that Connection; Agent adds its independent granted links/codes/missions without resetting it. |
+| Person::SetName / Connection::SetOwner | `0x08164d70`, `0x08120b20` | SetName sets Connection and Rating owners. Connection copies a name of at most 63 bytes and changes no route or trace state. |
+| Person::SetLocalHost / SetRemoteHost | `0x08164c60`, `0x08164b50` | Copy local/remote hosts of at most 23 bytes and assert location lookup succeeds. Neither resets or populates the route. |
+| World::CreatePerson(Person*) | `0x081709e0` | Inserts the supplied person without connection changes. |
+| World::CreatePerson(char*, char*) | `0x08170be0` | Constructs a Person and sets name/local/remote host, leaving its route empty. This is the recovered mailbox creation path. |
+| WorldGenerator::GeneratePerson | `0x08156cc0` | Sets person/host facts, inserts the person, then explicitly resets its Connection before generating records. The resulting route has its local host. |
+| WorldGenerator::GenerateAgent | `0x08156780` | Sets agent/person/host/rating facts and inserts the agent, without that Reset. Its route remains empty. |
+
+Thus these ordinary-person, Agent and mailbox creation paths cannot share an
+unconditional local-host route default. Their zero trace/cursor values agree,
+but only GeneratePerson explicitly captures the one-entry route. Later explicit
+Reset again establishes one local-host entry. None of these birth observations
+establish a restored actor's current route. Other special/plot creation paths
+remain outside this recovery. Standalone raw person-name storage currently allows
+127 bytes; Connection::SetOwner's stricter native bound must be addressed explicitly
+when defining the new connection API rather than silently truncating identity.
