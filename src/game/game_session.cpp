@@ -133,7 +133,6 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     *state = prepareActorRatingHistory(content, *state, cancellation);
     *state = prepareIncomingMail(content, *state, cancellation);
     validateIncomingMailGameplay(*state);
-    validateActorConnectionsGameplay(*state);
     *state = prepareHighSecurityFacts(content, *state, cancellation);
     *state = prepareComputerLogs(content, *state, cancellation);
     *state = prepareMailState(content, *state, cancellation);

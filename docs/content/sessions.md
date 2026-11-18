@@ -493,8 +493,8 @@ conversion accepts bodies 1..44 and normal saves emit body 45. Bodies 9/10 requi
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 45 preserves canonical nullable non-Player connection history independently
 of granted links and local/remote hosts. Raw trace bytes, signed cursors and
-ordered routes survive inspection/resaving without initialization. Unsupported
-activity rejects live opening. [Connection storage](npc.md#non-player-connection-storage)
+ordered routes survive inspection/resaving and opening without initialization
+or an invented NPC trace update. [Connection storage](npc.md#non-player-connection-storage)
 owns the shape, integrity bounds and admission scope.
 Body 44 adds optional raw company managing-director names. Earlier bodies retain
 unknown directors without selection or RNG. [Company identity storage](records.md#company-administrator-storage)

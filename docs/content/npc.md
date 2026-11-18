@@ -180,18 +180,19 @@ buffer and imposing no new truncation on existing person names. Pure decoding,
 inspection and resaving execute no Lua, RNG, trace update, reset, initialization
 or grant import. Full-world comparison includes every optional/raw field.
 
-Normal live opening currently accepts unknown history and known zero trace/cursor
-with either no hops or exactly the owner's known local host. Other captured
-activity rejects without saving or rewriting its facts. This C++ admission gate
-prevents silently ignoring an unsupported NPC trace or route. Codec/slot
-inspection still preserves those records literally. Constructor capture,
-explicit selected missing-history preparation, non-Player trace updates and
-caught disconnect/reset publication remain unfinished. In particular, a loaded
-empty mailbox route must not become an ordinary-person local-host route.
+Normal live opening also retains these observations literally, including raw
+trace/cursor/route combinations outside birth defaults. Person::Update processes
+mail and Agent::Update delegates to it; automatic trace advancement belongs to
+Player::Update. No NPC trace timer or admission restriction is inferred from
+these fields. Caught/disconnect consumers must validate the observations they
+actually use when those operations are implemented. Constructor capture and
+explicit selected missing-history preparation remain unfinished. A loaded empty
+mailbox route must not become an ordinary-person local-host route.
 
 This storage slice adds no rule, host, provider state or runtime contract change.
 [Native mapping](../evidence/npc-trace-publication.md#caught-disconnect-connection-facts),
-[codec/opening checks](../../tests/session_record.cpp),
+[codec checks](../../tests/session_record.cpp),
+[opening preservation](../../tests/actor_ratings.cpp),
 [slot and fresh-process checks](../../tests/session_storage.py).
 
 ### Non-Player incoming mail storage

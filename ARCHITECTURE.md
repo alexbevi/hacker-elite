@@ -173,10 +173,10 @@ evaluation and unknown mixed history remain unavailable. [Contract](docs/content
 Population and mailbox people also own optional connection history. C++ retains
 the raw trace byte, signed cursor and ordered host route under the canonical
 actor, independently of granted links and host metadata. Unknown differs from
-known empty. The codec never normalizes this state. Until non-Player connection
-execution exists, opening admits only unknown or known idle birth/reset shapes
-and rejects other activity without changing saved records. Selected constructor
-capture and missing-history policy remain separate.
+known empty. The codec and normal opening never normalize these observations.
+Native NPC updates process mail; Player owns automatic trace advancement. Caught
+consumers still need selected creation/missing-history policy and checked
+disconnect/reset execution.
 [Contract](docs/content/npc.md#non-player-connection-storage).
 
 SessionState separately owns optional person naming pools. Storage preserves

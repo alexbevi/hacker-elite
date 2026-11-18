@@ -398,9 +398,15 @@ honor the distinct generation paths recovered above; no storage conversion
 selects one of them.
 
 Pure codec/slot inspection and resaving execute no rule or connection action.
-Until the non-Player connection executor exists, live opening rejects known
-activity beyond zero trace/cursor with empty or one-local-host routes. Unknown
-old history remains accepted under the existing bounded live scope. This gate
-adds no successful caught effect or trace simulation. [Canonical storage contract](../content/npc.md#non-player-connection-storage),
-[codec/opening checks](../../tests/session_record.cpp),
+Normal opening likewise retains raw NPC connections. Follow-up of Person::Update
+(`0x08163a20`) shows mail-head processing without connection trace advancement;
+Agent::Update (`0x080ff800`) only delegates to Person::Update. Player::Update
+(`0x08165760`) separately tests IsConnected, updates monitors and advances its
+Connection trace. Person::IsConnected (`0x081639f0`) compares local/remote host
+strings, independently of Connection route/trace fields. An NPC trace executor
+or opening restriction is therefore not inferred from saved nonzero trace or
+cursor values. Caught/disconnect execution must validate its actual captured
+inputs when implemented. [Canonical storage contract](../content/npc.md#non-player-connection-storage),
+[codec checks](../../tests/session_record.cpp),
+[opening preservation](../../tests/actor_ratings.cpp),
 [slot/restart checks](../../tests/session_storage.py).

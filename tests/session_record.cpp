@@ -13,7 +13,6 @@
 #include "game/account_change_mission.h"
 #include "game/session_record.h"
 #include "game/game_session.h"
-#include "game/actor_world.h"
 #include "profiles/onboarding_profile.h"
 #include "game/session_creation.h"
 #include "content/content_set.h"
@@ -97,7 +96,7 @@ void legacyRatings(Json &body) {
     if (state.contains("actor_world") && state["actor_world"].is_object())
         for (auto &mailbox : state["actor_world"]["mailboxes"]) mailbox.erase("ratings");
 }
-void actorConnectionRecords(SessionState state, const ContentSet &content, const std::filesystem::path &home) {
+void actorConnectionRecords(SessionState state, const ContentSet &content) {
     Test::addFinancialWorld(state); Test::addActorWorld(state); state.generation = 1;
     const auto unknown = encodeSessionRecord(state, content);
     require(!decodeSessionRecord(unknown, state.profile, content).population->people[0].connection,
@@ -151,42 +150,8 @@ void actorConnectionRecords(SessionState state, const ContentSet &content, const
     auto maximum = state; maximum.population->people[0].connection->route.assign(256,Test::companyPublic);
     require(decodeSessionRecord(encodeSessionRecord(maximum,content),state.profile,content).sameWorld(maximum),
             "Bounded repeated-hop route changed on restoration");
-    auto idle = expected;
-    idle.population->people[0].connection = SessionActorConnection{};
-    idle.population->people[1].connection = SessionActorConnection{0,0,{idle.population->people[1].localHost}};
-    idle.actorWorld->mailboxes[0].connection = SessionActorConnection{};
-    validateActorConnectionsGameplay(idle);
-    std::filesystem::create_directories(home);
-    OnboardingProfiles profiles(home); auto checkpoint = state.profile;
-    checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
-    require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),"Cannot create connection opening checkpoint");
-    SessionStorage storage(home);
-    for (bool mailbox : {false,true}) for (const auto &connection : std::vector<SessionActorConnection>{
-        {1,0,{}},{0,-1,{}},{0,0,{Test::companyPublic,Test::companyInternal}},{0,0,{"127.0.0.1"}}}) {
-        auto fresh = idle; fresh.generation = 0;
-        if (mailbox) fresh.actorWorld->mailboxes[0].connection = connection;
-        else fresh.population->people[0].connection = connection;
-        bool refused = false;
-        try { prepareSession(storage,content,fresh.profile,[&](ScriptCancellation){return fresh;}); }
-        catch (const std::runtime_error &error) { refused = std::string_view(error.what()) == "Non-Player connection activity is unavailable"; }
-        require(refused && !storage.load(fresh.profile,content),"Opening admitted or rewrote unsupported NPC connection activity");
-    }
-    for (bool mailbox : {false,true}) {
-        auto saved = idle;
-        const auto existing = storage.load(saved.profile,content);
-        saved.generation = existing ? existing->state.generation : 0;
-        if (mailbox) saved.actorWorld->mailboxes[0].connection = SessionActorConnection{1,0,{}};
-        else saved.population->people[0].connection = SessionActorConnection{1,0,{}};
-        storage.save(saved,content);
-        const auto published = storage.load(saved.profile,content)->record;
-        bool refused = false;
-        try { prepareSession(storage,content,saved.profile,{}); }
-        catch (const std::runtime_error &error) { refused = std::string_view(error.what()) == "Non-Player connection activity is unavailable"; }
-        require(refused && storage.load(saved.profile,content)->record == published,
-                "Restored opening admitted or rewrote unsupported connection activity");
-    }
-    require(encodeSessionRecord(state,content) == bytes,"Connection inspection or failed opening changed captured facts");
-    std::cout << "Connection unknown/empty/raw trace/cursor/repeated route, strict body-45 codec and live gates passed\n";
+    require(encodeSessionRecord(state,content) == bytes,"Connection inspection changed captured facts");
+    std::cout << "Connection unknown/empty/raw trace/cursor/repeated route, strict body-45 codec and old history passed\n";
 }
 void incomingMailRecords(SessionState state, const ContentSet &content, const std::filesystem::path &home) {
     Test::addFinancialWorld(state); Test::addActorWorld(state); state.generation = 1;
@@ -2348,7 +2313,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     auto state = createSession(content, agent, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
     // Legacy conversion cases start with uncaptured totals; known scores have their own vectors.
     state.highSecurityHacks.reset();
-    actorConnectionRecords(state, content, destination.parent_path() / "connection-opening");
+    actorConnectionRecords(state, content);
     incomingMailRecords(state, content, destination.parent_path() / "incoming-opening");
     ratingRecords(state, content);
     scheduleRecords(state, content);

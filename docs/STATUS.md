@@ -50,8 +50,8 @@ canonical notice delivery and selected head consumption now preserve combined
 order with owned Player submissions under body 43. Incoming PLAYER evaluation
 and unknown mixed history still reject live opening. Body 45 preserves nullable
 canonical NPC connection history separately from grants and host metadata. Raw
-trace/cursor/route facts survive pure inspection/resaving; unsupported connection
-activity rejects live opening. Selected constructor capture and full caught
+trace/cursor/route facts survive inspection/resaving and opening without an
+invented NPC trace update. Selected constructor capture and full caught
 consequences remain unfinished.
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).

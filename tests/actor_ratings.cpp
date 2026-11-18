@@ -57,6 +57,9 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root) {
     OnboardingProfile profile{{"Agent","actor-rating-private-key"},{3,true},OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(content)};
     auto state=createSession(content,profile,{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
     Test::addFinancialWorld(state);Test::addActorWorld(state);state.generation=1;
+    state.population->people[0].connection=SessionActorConnection{255,INT32_MIN,{Test::companyInternal,Test::companyPublic,Test::companyInternal}};
+    state.population->people[1].connection=SessionActorConnection{};
+    state.actorWorld->mailboxes[0].connection=SessionActorConnection{0,INT32_MAX,{}};
     state.population->people[0].agent=SessionAgentFacts{"Legacy agent"};state.population->people[0].ratings.uplink=42;
     require(prepareActorRatingHistory(content,state).sameWorld(state),"Default restore inferred constructor scores or reevaluated old agent rank");
     const auto before=encodeSessionRecord(state,content);
