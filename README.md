@@ -117,11 +117,16 @@ under [the cross-thread policy](AGENTS.md#work-in-slices); shared repository wor
 does not require messages between sessions. Keep retail data and personal
 profiles outside task commits.
 
-Ninja/Makefile builds use `ccache` when installed. It is optional and preserves
-explicit compiler launchers. Configure with `-DHACKER_ELITE_COMPILER_CACHE=OFF`
-to disable automatic selection. Use `ccache --show-stats` to check reuse; a changed
-header still invalidates its dependent compilations. Task worktrees share the
-user's compiler cache, while keeping their generated build files separate.
+Ninja/Makefile builds use `ccache` when installed. Clang and GCC worktrees using
+the same preset can reuse C and C++ objects through the shared cache. Use the
+real checkout path and keep the build at the same relative location in each
+worktree, such as `build/dev`. Run `cmake --preset dev` to reconfigure an existing
+build. The first build may need to repopulate the cache.
+Compare `ccache --show-stats` before and after a build to check reuse.
+
+Debug source paths are relative to the build directory. Start the debugger from
+that directory for source lookup. Explicit compiler launchers take precedence.
+Configure with `-DHACKER_ELITE_COMPILER_CACHE=OFF` to disable automatic selection.
 
 Read [AGENTS.md](AGENTS.md) and use the
 [development-slice workflow](.agents/skills/development-slice/SKILL.md): one

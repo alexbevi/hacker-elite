@@ -510,11 +510,12 @@ remain available for acceptance fixtures alongside normal data discovery.
 ## Build and dependencies
 
 Ninja/Makefile builds optionally select ccache through CMake's C/C++ compiler
-launchers before dependency targets are created. Explicit launchers take
-precedence, and HACKER_ELITE_COMPILER_CACHE=OFF disables automatic selection.
-The cache is a developer tool, not a runtime or required build dependency. Each
-task retains its own build directory; cache hits are verified separately from
-genuine source/header invalidations.
+launchers before dependency targets are created. For GCC and Clang builds under
+the checkout, the launcher sets `CCACHE_BASEDIR` to that checkout and the compiler
+maps its debug directory to `.`. Matching worktree layouts can share cached
+objects and depend on their own source and header files. Explicit launchers take
+precedence, and `HACKER_ELITE_COMPILER_CACHE=OFF` disables automatic selection.
+The configuration applies to the build without editing the user's ccache settings.
 
 [CMake](CMakeLists.txt) defines targets around resource, UI, content, script,
 profile, session, audio and frontend dependencies. Private headers stay private
