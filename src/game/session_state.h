@@ -11,6 +11,7 @@
 #include "game/mission_claim.h"
 #include "game/world_security.h"
 #include "game/session_text.h"
+#include "game/session_account.h"
 #include "profiles/onboarding_profile.h"
 #include <map>
 #include <variant>
@@ -234,22 +235,6 @@ struct SessionGateway {
     std::optional<std::int32_t> proximity = {};
     std::optional<std::int32_t> definitionValue = {};
     bool operator==(const SessionGateway &) const = default;
-};
-// Immutable purchase-log subset. Native ChangeBalance leaves data2/data3 null;
-// without editing, the original log is identical to this visible value.
-struct SessionAccountLog {
-    std::uint32_t date;
-    std::string source, owner;
-    std::int32_t type, suspicious;
-    SessionText description;
-    bool operator==(const SessionAccountLog &) const = default;
-};
-struct SessionAccount {
-    std::string bank;
-    std::uint32_t number = 0;
-    std::int32_t balance = 0, loan = 0;
-    std::vector<SessionAccountLog> logs;
-    bool operator==(const SessionAccount &) const = default;
 };
 struct SessionMissionContact {
     std::int32_t maximumPayment = 0;

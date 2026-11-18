@@ -214,6 +214,7 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     auto legacy = body(encodeSessionRecord(claimed, content));
     require(legacy["state"]["mission_board"].is_null(), "Absent mission bank became empty");
     legacy["version"] = 8; Test::stripContactFacts(legacy);
+    for (auto &submission : legacy["state"]["mail"]["pending"]) submission.erase("after_incoming");
     legacy["state"].erase("population");
     legacy["state"].erase("social_security");
     legacy["state"].erase("initialized_world");
@@ -347,7 +348,7 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
         *admissions.state() = baseline;
         if (fullLogs)
             while (admissions.state()->account.logs.size() < 256)
-                admissions.state()->account.logs.push_back({baseline.date, "unknown", profile.registration.name, 1, 0,
+                admissions.state()->account.logs.append({baseline.date, "unknown", profile.registration.name, 1, 0,
                     {std::string(missionBoardTarget), "org.hackerelite.base:mail.payment.description", {}}});
         else admissions.state()->account.balance = INT32_MAX;
         const auto before = encodeSessionRecord(*admissions.state(), content);

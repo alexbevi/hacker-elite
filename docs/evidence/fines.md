@@ -335,12 +335,14 @@ existing selected missions.fine-payment predicate. The mail provider decides
 matching, replies and removal. Provider failure or unsupported evidence discards
 the complete private mail candidate; no native policy is reapplied in C++.
 
-Current statement storage is an immutable type-1 balance-change subset. Native
+Current statement storage now retains independent catalog/raw visible and original
+values through [body 50](financial-missions.md#current-account-paired-storage). Native
 ChangeBalance constructs an AccessLog, sets type 1 and only fills data1. The
 constructor clears all three data pointers; SetProperties does not fill them.
 The adapter can therefore expose this subset's raw metadata with null data fields
-without rendering descriptions or inventing incoming transfers. This query-only
-projection does not authorize raw current-account editing or transfer writes.
+without rendering descriptions or inventing incoming transfers. Raw original
+receipts now pass through unchanged; visible-only receipt edits cannot satisfy
+the query. This projection does not authorize current-account editing or transfer writes.
 
 [Focused checks](../../tests/fine_confirmation.py) cover body/contact/sender/claim
 gates, original evidence, malformed/unknown observations, lazy linked fallback,

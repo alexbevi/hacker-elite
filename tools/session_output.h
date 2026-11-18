@@ -29,9 +29,21 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         return Json{{"entries",std::move(entries)},{"memory",bank.memory()},{"formatted",bank.formatted()},{"next_id",bank.nextId()}};
     };
     auto hosts=Json::array(),entries=Json::array(),messages=Json::array(),missions=Json::array(),logs=Json::array();
-    for (const auto &log : state.account.logs)
-        logs.push_back({{"date",log.date},{"source",log.source},{"owner",log.owner},{"type",log.type},
-            {"suspicious",log.suspicious},{"description",text(log.description)}});
+    const auto accountLog = [&](const SessionAccountLogValue &value) -> Json {
+        if (const auto *log = std::get_if<SessionAccountLog>(&value))
+            return {{"date",log->date},{"source",log->source},{"owner",log->owner},{"type",log->type},
+                {"suspicious",log->suspicious},{"description",text(log->description)}};
+        const auto &raw = std::get<AccessLog>(value); auto data = Json::array();
+        for (const auto &field : raw.data) data.push_back(field ? Json(*field) : Json(nullptr));
+        return {{"date",raw.date},{"source",raw.source},{"owner",raw.owner},{"type",raw.type},
+            {"suspicious",raw.suspicious},{"data",std::move(data)}};
+    };
+    for (const auto &pair : state.account.logs.entries()) {
+        if (pair.visible && pair.visible == pair.original && std::holds_alternative<SessionAccountLog>(*pair.visible))
+            logs.push_back(accountLog(*pair.visible));
+        else logs.push_back({{"visible",pair.visible ? accountLog(*pair.visible) : Json(nullptr)},
+                             {"original",pair.original ? accountLog(*pair.original) : Json(nullptr)}});
+    }
     for(const auto &host:state.hosts)hosts.push_back({{"address",host.address},{"name",text(host.name)},{"owner",text(host.owner)},
         {"x",host.location.x},{"y",host.location.y},{"listed",host.listed},{"display",host.display},
         {"files",host.files ? bankJson(*host.files) : Json(nullptr)},

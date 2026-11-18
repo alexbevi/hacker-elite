@@ -33,15 +33,7 @@ FinePaymentSource finePaymentSource(const SessionState &state) {
             if (!account) return {};
             if (const auto *owned = std::get_if<OwnedFinancialAccount>(&account->value)) return owned->logs;
             if (const auto *player = std::get_if<PlayerFinancialAccount>(&account->value)) return player->logs;
-            // Current statements retain only immutable type-1 history. Observe
-            // its raw fields without converting catalog descriptions to receipts.
-            std::vector<AccessLogPair> logs;
-            for (const auto &value : state.account.logs) {
-                if (value.type != 1) throw std::runtime_error("Current-account receipt history is unavailable");
-                AccessLog log{value.date, value.source, value.owner, value.type, value.suspicious, {}};
-                logs.push_back({log, std::move(log)});
-            }
-            return AccessLogBank::restore(std::move(logs));
+            return state.account.logs.originalEvidence();
         },
         [&state]() -> std::optional<std::string> { return state.profile.registration.name; },
         [&state]() -> std::optional<std::size_t> {
@@ -113,7 +105,7 @@ std::uint32_t applyMail(SessionState &after, MailEvaluation result) {
     after.neuromancerRating = result.ratings.neuromancer;
     after.creditRating = result.ratings.credit;
     for (auto &description : result.logs)
-        after.account.logs.push_back(
+        after.account.logs.append(
             {after.date, "unknown", after.profile.registration.name, 1, 0, std::move(description)});
     for (const auto &address : result.hidden) {
         const auto host = std::ranges::find(after.hosts, address, &SessionHost::address);

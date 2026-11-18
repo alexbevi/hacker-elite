@@ -301,6 +301,20 @@ def custom(root, state_schema=None):
         write_json(path, catalog)
 
 
+def current_account_body(body):
+    body = account_change_body(body)
+    body['version'] = 50
+    state = body['state']
+    catalog = dict(date=state['date'], source='unknown', owner='Agent', type=1, suspicious=0,
+                   description=copy.deepcopy(state['missions'][0]['description']))
+    raw = dict(date=2**32-1, source='23-byte-source-address!', owner='Captured owner é', type=7,
+               suspicious=-(2**31), data=['', None, 'Captured payer'])
+    visible = copy.deepcopy(raw); visible['data'] = ['visible counterpart', '500', None]
+    state['account']['logs'] = [catalog, dict(visible=visible, original=raw),
+        dict(visible=None, original=copy.deepcopy(raw)), dict(visible=None, original=None)]
+    return body
+
+
 class SessionRecord(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="hacker élite records ")
@@ -970,6 +984,34 @@ class SessionRecord(unittest.TestCase):
         body["state"]["remote_files_initialized"] = 1
         self.restore(body=body, error="invalid-fields")
 
+    def test_current_account_paired_wire_and_legacy_boundaries(self):
+        body = current_account_body(self.body)
+        restored = self.restore(body=body)
+        self.assertEqual(restored['account']['logs'][1:], body['state']['account']['logs'][1:])
+        self.assertEqual(restored['account']['logs'][0]['description']['rendered'], self.output['missions'][0]['description']['rendered'])
+        for version in [6, 49]:
+            legacy = copy.deepcopy(self.body) if version == 6 else account_change_body(self.body)
+            legacy['version'] = version
+            legacy['state']['account']['logs'] = [dict(date=legacy['state']['date'], source='unknown', owner='Agent',
+                type=1, suspicious=0, description=copy.deepcopy(legacy['state']['missions'][0]['description']))]
+            self.restore(body=legacy)
+            legacy['state']['account']['logs'].append(body['state']['account']['logs'][1])
+            self.restore(body=legacy, error='invalid-fields')
+        raw = body['state']['account']['logs'][1]['original']
+        for value in [dict(visible=raw, original=None), dict(original=raw), dict(visible=None),
+                      dict(visible=raw, original=raw, extra=True), raw,
+                      dict(visible={**raw, 'data': []}, original=raw),
+                      dict(visible=None, original={**raw, 'date': 0}),
+                      dict(visible=None, original={**raw, 'data': [None, 42, None]}),
+                      dict(visible=None, original={**raw, 'data': ['x'*32769, None, None]}),
+                      dict(visible=None, original={**raw, 'type': True})]:
+            invalid = copy.deepcopy(body); invalid['state']['account']['logs'][1] = value
+            self.restore(body=invalid, error='invalid-fields')
+        full = copy.deepcopy(body); full['state']['account']['logs'] = [dict(visible=None, original=None)] * 256
+        self.assertEqual(len(self.restore(body=full)['account']['logs']), 256)
+        full['state']['account']['logs'].append(dict(visible=None, original=None))
+        self.restore(body=full, error='invalid-fields')
+
     def test_older_account_records_gain_empty_logs_without_history(self):
         for version in (2, 3):
             body = copy.deepcopy(self.body)
@@ -1004,7 +1046,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 50, "version"),
+            ("version", 51, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -1108,7 +1150,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 49
+            assert log_body["version"] == 50
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -1124,7 +1166,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 49
+            assert body["version"] == 50
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

@@ -337,7 +337,7 @@ void assignMissionOffer(SessionState &state, std::uint32_t id, std::optional<std
         require(balance >= 0 && balance <= INT32_MAX && state.account.logs.size() < 256,
                 "Mission payment exceeds supported account bounds");
         state.account.balance = static_cast<std::int32_t>(balance);
-        state.account.logs.push_back({state.date, "unknown", state.profile.registration.name, 1, 0,
+        state.account.logs.append({state.date, "unknown", state.profile.registration.name, 1, 0,
                                      std::move(paymentDescription)});
     }
     for (const auto &address : found->mission.links) {

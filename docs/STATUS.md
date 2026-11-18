@@ -275,7 +275,12 @@ three complete-world/RNG projections and original/reselected rule/catalog
 continuation pass locally. Default/custom retail-asset account, Finance, Status,
 reply and recurring mission views also pass without profile writes. Selected NPC
 transfer candidates retain wrapping money and paired logs through atomic validation.
-Current-account raw writes and general Player-account transfer/legal paths remain unavailable.
+Body 50 now preserves one paired current-account bank with catalog-backed
+purchases, raw receipts, independent originals and physical holes. Statements
+render visible recipes/raw rows; fine confirmation reads original evidence.
+Codec, slot/reselection, statement and existing-writer checks cover the boundary.
+[Current log storage](content/financial-world.md#current-account-log-storage).
+Live current-account transfer writes and general Player-account transfer/legal paths remain unavailable.
 The selected [bank robbery evidence query](content/financial-world.md#selected-bank-robbery-evidence)
 now preserves source-first original matching, missing/unavailable distinctions
 and deferred immutable capture. Default/custom, signed/boundary, alias, error and

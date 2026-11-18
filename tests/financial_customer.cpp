@@ -75,7 +75,7 @@ struct Fixture {
                 state.account.number = 50;
                 state.codes.clear();
                 Test::addFinancialWorld(state);
-                state.account.logs.push_back({state.date, "unknown", "Agent", 1, 0,
+                state.account.logs.append({state.date, "unknown", "Agent", 1, 0,
                     {"org.hackerelite.base:software.market", "org.hackerelite.base:software.market.charge.description", {}}});
                 state.financial.reset();
                 state = prepareFinancialWorld(*shared->content, state, source, true, token);
@@ -277,7 +277,19 @@ void statement(Tour &t, const std::string &name) {
                     !t.desktop.buttons().get("scrolldown logscreen_scroll"),
                 "Current statement discarded its catalog recipe or fabricated raw entries");
         t.capture("current-statement");
-        f.session.state()->account.logs.clear(); expected = f.record(); t.frame();
+        auto current = f.session.state()->account.logs.entries();
+        AccessLog receipt{f.session.state()->date,"77.8.9.12","Hidden actor",7,91,
+            {std::string("77.8.9.12 700"),std::string("500"),std::string("Hidden payer")}};
+        current.push_back({{}, {}}); current.push_back({{}, SessionAccountLogValue(receipt)});
+        current.push_back({SessionAccountLogValue(receipt), SessionAccountLogValue(receipt)});
+        f.session.state()->account.logs = SessionAccountLogBank::restore(std::move(current));
+        expected = f.record(); t.frame();
+        require(t.button("logscreen_log 0")->caption.ends_with("500c deposited from IP 77.8.9.12, acc no. 700") &&
+                    t.button("logscreen_log 1")->caption.empty() && t.button("logscreen_log 2")->caption.empty() &&
+                    t.button("logscreen_log 3")->caption.ends_with("From unknown : Saved purchase é") &&
+                    f.record() == expected,
+                "Current statement lost raw receipts, physical holes, catalog recipes or immutable evidence");
+        f.session.state()->account.logs = {}; expected = f.record(); t.frame();
         require(row->caption.empty(), "Current statement cached deleted fixture recipes");
     } else {
         require(row->caption.ends_with("000500c transfered to IP 77.8.9.12, acc no. 700") &&

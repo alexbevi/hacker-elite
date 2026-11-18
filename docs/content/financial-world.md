@@ -53,8 +53,8 @@ accounts use the body-39 extension below.
 An owned account's logs use the [shared access-log value and bank](logs.md#computer-access-log-storage).
 Its account-specific JSON fields and authority are unchanged. Historical source/data
 strings do not grant access or require a still-existing counterpart account. The
-current player's existing catalog-backed purchase logs remain in SessionAccount
-and are not guessed into raw logs. No log editing, transfer or investigation rule
+current player's catalog-backed purchases and raw evidence remain in the single
+[current log bank](#current-account-log-storage); catalog text is not guessed into receipts. No log editing, transfer or investigation rule
 is introduced by this representation.
 
 SessionState owns this domain and includes all fields in sameWorld comparisons,
@@ -64,6 +64,54 @@ limit and two-slot publication. This representation adds no provider-state schem
 or serialized locals. Known financial values survive selection changes without
 initialization. Type-3 objectives remain unsupported.
 See [native findings and checks](../evidence/financial-missions.md#financial-world-and-records).
+
+### Current-account log storage
+
+SessionAccount owns one SessionAccountLogBank, alongside its existing balance
+and loan. Financial current tags remain value-free aliases; no financial bank
+contains a second current-account log owner. The bank retains at most 256 physical
+slots, preserving the existing standalone current-history bound. It distinguishes
+visible and original values, original-only slots and empty holes. A visible entry
+requires an original. Append adds a slot at the array extent, copies the original
+independently and does not reuse holes. Invalid values/capacity reject without
+changing the bank.
+
+Each value is either a catalog-backed SessionAccountLog or a raw AccessLog.
+Catalog values retain the existing date, unknown source, nonempty owner,
+type 1, suspicious 0 and producer-authorized SessionText description. Raw values
+retain a nonzero uint32 date, UTF-8 source up to 23 bytes, owner up to 127 bytes,
+signed-int32 type/suspicious and three independent nullable UTF-8 fields of up to
+32,768 bytes each. Empty strings differ from null. Historical counterpart names,
+addresses and signed decimal amounts are raw evidence, not live references or
+catalog recipes. Existing complete-record size limits still apply.
+
+Body 50 stores each nontrivial slot as exactly visible/original, each null or a
+value. Catalog values have exactly date/source/owner/type/suspicious/description;
+raw values have exactly date/source/owner/type/suspicious/data, with three data
+fields. Mixing description and data rejects. Identical occupied catalog copies
+use the existing compact flat catalog object. That shorthand decodes to two
+independent copies in the same bank. It does not introduce another log owner.
+Bodies 4..49 accept only their original flat catalog shape and convert it
+structurally; bodies 1..3 retain their existing empty-history conversion. Older
+bodies reject pair/raw shapes. No decoding step runs Lua, looks up accounts,
+formats raw evidence or writes profile/slot files. Both copies participate in
+complete-world equality, checked publication and ordinary two-slot saving.
+
+originalEvidence returns an owned original-only AccessLogBank with the same
+physical extent. Raw originals remain byte-exact. Catalog originals expose
+only their type-1 metadata and null raw data, so a translated purchase caption
+cannot become a receipt. SessionMail uses this projection for selected fine
+payment. Rendered statements use visible values, formatting catalog descriptions
+at read time and raw logs through the existing action formatter. Original-only
+slots do not enlarge the visible span; interior holes remain blank rows. Current
+log targeting/editing still returns the existing unsupported result.
+
+Purchases, advances and rewards append catalog-backed pairs through the same
+bank. Raw storage does not enable live transfers, overdraft fine generation or
+robbery events. No Lua host, feature, provider, pack version or runtime contract
+changes here. [Native mapping](../evidence/financial-missions.md#current-account-paired-storage),
+[codec/wire checks](../../tests/session_record.py), [slot/restart checks](../../tests/session_storage.py),
+[statement checks](../../tests/financial_customer.py), [fine confirmation](../../tests/fine_confirmation.py).
 
 ### Player account storage
 
@@ -362,7 +410,7 @@ Data1 is the counterpart bank/account, data2 is the signed decimal amount and
 data3 is the counterpart owner. Each append retains independent visible/original
 copies at the array extent. Loans, order, allocation cursors, credit, other accounts,
 queued events, date and RNG remain unchanged. Current SessionAccount logs keep
-their existing owner and cannot receive these raw writes.
+their existing owner; this transfer candidate still rejects current-account writes.
 
 All bank copies remain private until the complete candidate validates. A second
 append/capacity failure, cancellation, bad provider/signature/schema/outcome or
@@ -436,7 +484,8 @@ limits reject without changing the request or evidence.
 This is a read-only query, separate from bank.transfer. It schedules no event,
 changes no rating or money, and publishes no ending. Native two-minute admission,
 saved robbery events, clear-result ratings, caught terminal publication and
-current-account raw history remain unfinished. General Player-account transfers
+live current-account transfer writes remain unfinished. Raw history storage is
+implemented [above](#current-account-log-storage). General Player-account transfers
 retain their existing gates. No save schema or persistent Lua VM is introduced.
 [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-evidence),
 [default oracle and replacement checks](../../tests/bank_robbery.py).

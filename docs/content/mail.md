@@ -60,8 +60,10 @@ provider errors retain typed script failures while redacting private payloads.
 
 SessionMail supplies the captured world's original bank logs and lazy Player/
 linked-owner observations. Missing linked accounts differ from unavailable banks.
-Current-account immutable type-1 history exposes raw metadata without formatting
-its catalog descriptions into transfer receipts. Raw current-account transfers
+The [current-account bank](financial-world.md#current-account-log-storage) now
+exposes raw originals, preserving holes and independent visible edits. Its
+catalog-backed type-1 entries expose metadata without formatting descriptions
+into transfer receipts. Raw current-account transfers
 and editing remain separate work. Failed evaluation discards replies, removals
 and earlier effects from the complete mail candidate. Saved queued mail resumes
 through the same owner without a new record body. Selected private assignment,

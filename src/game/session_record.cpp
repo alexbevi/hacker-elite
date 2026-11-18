@@ -477,6 +477,43 @@ AccessLogBank accessLogBankValue(const Json &value) {
     }, AccessLogBank::maxSlots);
     return AccessLogBank::restore(std::move(logs));
 }
+Json accountLogJson(const SessionAccountLogValue &value) {
+    if (const auto *log = std::get_if<SessionAccountLog>(&value))
+        return {{"date", log->date}, {"source", log->source}, {"owner", log->owner}, {"type", log->type},
+            {"suspicious", log->suspicious}, {"description", textJson(log->description)}};
+    return accessLogJson(std::get<AccessLog>(value));
+}
+SessionAccountLogValue accountLogValue(const Json &value, unsigned version) {
+    if (!value.contains("description")) { require(version >= 50); return accessLogValue(value); }
+    fields(value, {"date", "source", "owner", "type", "suspicious", "description"});
+    return SessionAccountLog{unsigned32(value.at("date")), string(value.at("source")), string(value.at("owner")),
+        signed32(value.at("type")), signed32(value.at("suspicious")), text(value.at("description"), version)};
+}
+Json accountLogsJson(const SessionAccountLogBank &bank) {
+    auto result = Json::array();
+    for (const auto &pair : bank.entries()) {
+        // Keep the existing compact form for identical catalog-backed copies.
+        if (pair.visible && pair.visible == pair.original && std::holds_alternative<SessionAccountLog>(*pair.visible))
+            result.push_back(accountLogJson(*pair.visible));
+        else result.push_back({{"visible", pair.visible ? accountLogJson(*pair.visible) : Json(nullptr)},
+                               {"original", pair.original ? accountLogJson(*pair.original) : Json(nullptr)}});
+    }
+    return result;
+}
+SessionAccountLogBank accountLogsValue(const Json &value, unsigned version) {
+    auto logs = array(value, [version](const Json &entry) {
+        if (version >= 50 && entry.contains("visible")) {
+            fields(entry, {"visible", "original"});
+            return SessionAccountLogPair{
+                entry.at("visible").is_null() ? std::nullopt : std::optional(accountLogValue(entry.at("visible"), version)),
+                entry.at("original").is_null() ? std::nullopt : std::optional(accountLogValue(entry.at("original"), version))};
+        }
+        require(entry.contains("description"));
+        auto log = accountLogValue(entry, version);
+        return SessionAccountLogPair{log, std::move(log)};
+    }, SessionAccountLogBank::maxSlots);
+    return SessionAccountLogBank::restore(std::move(logs));
+}
 Json companyWorldJson(const SessionCompanyWorld &world) {
     auto companies = Json::array(), computers = Json::array();
     for (const auto &company : world.companies) {
@@ -941,10 +978,8 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
     return result;
 }
 Json stateJson(const SessionState &state) {
-    auto hosts = Json::array(), messages = Json::array(), missions = Json::array(), logs = Json::array();
-    for (const auto &log : state.account.logs)
-        logs.push_back({{"date", log.date}, {"source", log.source}, {"owner", log.owner}, {"type", log.type},
-            {"suspicious", log.suspicious}, {"description", textJson(log.description)}});
+    auto hosts = Json::array(), messages = Json::array(), missions = Json::array();
+    auto logs = accountLogsJson(state.account.logs);
     for (const auto &host : state.hosts)
         hosts.push_back({{"address", host.address},
                          {"targetable", host.targetable ? Json(*host.targetable) : Json(nullptr)},
@@ -1099,11 +1134,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         result.gateway.definitionValue = signed32(gateway.at("definition_value"));
     const auto &account = value.at("account"); fields(account, {"bank", "number", "balance", "loan"}, version >= 4 ? "logs" : nullptr);
     result.account = {string(account.at("bank")), unsigned32(account.at("number")), signed32(account.at("balance")), signed32(account.at("loan")), {}};
-    if (version >= 4) result.account.logs = array(account.at("logs"), [version](const Json &item) {
-        fields(item, {"date", "source", "owner", "type", "suspicious", "description"});
-        return SessionAccountLog{unsigned32(item.at("date")), string(item.at("source")), string(item.at("owner")),
-            signed32(item.at("type")), signed32(item.at("suspicious")), text(item.at("description"), version)};
-    });
+    if (version >= 4) result.account.logs = accountLogsValue(account.at("logs"), version);
     result.hosts = array(value.at("hosts"), [&](const Json &item) {
         if (version >= 6)
             fields(item, {"address", "name", "owner", "x", "y", "listed", "display", "files", "recent_hacks"},
@@ -1163,7 +1194,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 49}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 50}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1184,7 +1215,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 49))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 50))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

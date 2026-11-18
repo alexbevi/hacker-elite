@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/access_log_rows.h"
+#include "game/session_account.h"
 #include <utility>
 
 namespace HackerElite {
-AccessLogSpan accessLogSpan(const AccessLogBank &bank) {
+namespace {
+template<class Bank> AccessLogSpan visibleSpan(const Bank &bank) {
     AccessLogSpan span;
     for (int i = 0; i < static_cast<int>(bank.entries().size()); ++i) {
         if (!bank.entries()[i].visible) continue;
@@ -12,6 +14,9 @@ AccessLogSpan accessLogSpan(const AccessLogBank &bank) {
     }
     return span;
 }
+}
+AccessLogSpan accessLogSpan(const AccessLogBank &bank) { return visibleSpan(bank); }
+AccessLogSpan accessLogSpan(const SessionAccountLogBank &bank) { return visibleSpan(bank); }
 CatalogSelection accessLogDescription(const CatalogSet &catalogs, std::string_view locale, const AccessLog &log) {
     const std::string prefix = "org.hackerelite.base:remote.logs.action.";
     const auto plain = [&](const char *key) { return catalogs.lookup(locale, prefix + key); };

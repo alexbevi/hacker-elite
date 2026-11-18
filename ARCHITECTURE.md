@@ -383,7 +383,12 @@ and management grants, the connected source bank and selected transfer-access
 policy. It checks the full world, session/access/security epochs, registry and
 cancellation before swapping the financial domain. Lua owns Proxy/access and
 funds decisions; C++ keeps publication and actor identity consistent. Current-account
-recipes retain their existing owner. Raw current-account writes, theft/legal
+catalog recipes and raw evidence now share one paired SessionAccountLogBank
+under body 50. Statements format visible recipes/raw rows; fine payment reads
+owned originals without converting catalog text to receipts. Old flat catalog
+entries gain identical copies through structural decoding, with no Lua or new
+script interface. [Storage](docs/content/financial-world.md#current-account-log-storage).
+Live current-account transfer writes and theft/legal
 events remain separate. BankTransferPage owns customer form/result flow and
 catalogs. It parses exact protocol prefixes, presents selected decisions and
 preflights result controls before session publication. Missing exact account keys

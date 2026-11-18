@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "session_account_fixture.h"
 #include "content/sha256.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
@@ -137,7 +138,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
                 state.gateway.files.find(*breakerId)->data == FileData{"Password_Breaker", 2, 2, 0, 0, 1, 4} &&
                 state.gateway.files.find(*trackerId)->data == FileData{"Trace_Tracker", 2, 1, 0, 0, 2, 3},
             "Tutorial purchase state differs");
-    const auto &log = state.account.logs.front();
+    const auto &log = Test::catalogAccountLog(state.account.logs, 0);
     require(log.date == state.date && log.source == "unknown" && log.owner == "Agent" && log.type == 1 &&
                 log.suspicious == 0 &&
                 formatSessionText(content, "en", log.description) == "Uplink Corporation Software sales" &&
@@ -205,10 +206,12 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     require(replay.state()->gateway.files == bank && replay.state()->account == account && !replay.remotePrincipal(),
             "Purchase state did not survive a rule-free decode/session restart");
     auto invalidLog = *replay.state();
-    invalidLog.account.logs[0].type = 2;
-    rejects([&] { encodeSessionRecord(invalidLog, content); });
-    invalidLog = *replay.state();
-    invalidLog.account.logs[0].description.key = "unowned:missing";
+    auto invalidEntries = invalidLog.account.logs.entries();
+    std::get<SessionAccountLog>(*invalidEntries[0].visible).type = 2;
+    rejects([&] { SessionAccountLogBank::restore(invalidEntries); });
+    invalidEntries = invalidLog.account.logs.entries();
+    std::get<SessionAccountLog>(*invalidEntries[0].visible).description.key = "unowned:missing";
+    invalidLog.account.logs = SessionAccountLogBank::restore(std::move(invalidEntries));
     rejects([&] { encodeSessionRecord(invalidLog, content); });
 
     const auto custom = ContentSet::load({base, example}, &data);
@@ -223,11 +226,11 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     GameSession customReload;
     customReload.publish(customOpening, custom);
     require(customReload.state()->account == changed.session.state()->account, "Custom debit/log did not persist");
-    require(formatSessionText(custom, "en", customReload.state()->account.logs[0].description) ==
+    require(formatSessionText(custom, "en", Test::catalogAccountLog(customReload.state()->account.logs, 0).description) ==
                 "Custom software purchase",
             "Custom producer-owned log text did not survive restart");
     const auto priorLogs = state.account.logs;
-    state.account.logs.assign(256, priorLogs.front());
+    state.account.logs = SessionAccountLogBank::restore(std::vector<SessionAccountLogPair>(256, priorLogs.entries().front()));
     const auto fullLog = encodeSessionRecord(state, content);
     rejects([&] { live.prepare("file-copier"); });
     require(encodeSessionRecord(state, content) == fullLog, "Full log partially charged or installed");

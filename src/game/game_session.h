@@ -48,7 +48,7 @@ struct RemoteBankAccount {
 struct RemoteBankStatement {
     FinancialAccountReference reference;
     std::string company;
-    std::variant<AccessLogBank, std::vector<SessionAccountLog>> logs;
+    std::variant<AccessLogBank, SessionAccountLogBank> logs;
     bool operator==(const RemoteBankStatement &) const = default;
 };
 // A copied observation of the current authenticated computer. It grants no edit

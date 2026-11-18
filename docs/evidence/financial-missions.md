@@ -479,6 +479,46 @@ catalog recipe and wrap it with the generic source description without creating
 a second raw bank, balance or log owner. The immutable current-account subset
 must not acquire fake successful log editing.
 
+### Current-account paired storage
+
+Read-only reinspection on 2026-11-18 uses the pinned project/program, imported
+hash and revision above. LogBank::AddLog at 0x0811b7b0 appends at the visible
+array extent for index -1, then constructs a separate original at that index.
+AccessLog::SetProperties(AccessLog*) at 0x0811b000 copies metadata and all three
+data fields through their setters. LogBank::Save at 0x0811bbb0 retains physical
+occupancy and modification information, writing changed originals separately;
+Load at 0x0811b450 rebuilds unmodified originals or loads the retained original.
+This is not a visible-only statement list. BankAccount::ChangeBalance at
+0x08107ff0 emits type 1 with description in data1, while TransferMoney at
+0x08108360 emits raw type-6/type-7 pairs directly, bypassing ChangeBalance.
+
+SessionAccountLogBank now owns one mixed catalog/raw paired bank under standalone
+body 50. Financial current tags still carry no money or logs. Catalog-backed
+purchase descriptions remain SessionText recipes and raw evidence remains
+AccessLog. Both visible/original copies validate and participate in complete-world
+authority. Existing appenders use the same bank; raw append/restore remain C++
+mechanisms, with no new script interface or live transfer admission.
+
+The standalone representation keeps the existing 256-slot current-history bound,
+which is not a recovered native game rule. Identical catalog pairs retain the
+old compact flat wire form; raw/different/empty slots use explicit pairs. Older
+standalone bodies convert flat catalogs without running Lua or fabricating
+receipts. This is structural compatibility, not retail save import. Original
+receipt projection does not format catalog data1. The existing statement
+controller formats visible catalog/raw rows and preserves physical holes;
+current editing remains unsupported. The
+[canonical contract](../content/financial-world.md#current-account-log-storage)
+defines shapes, bounds and ownership.
+
+[Record and independent wire checks](../../tests/session_record.py),
+[slot/reselected-rule checks](../../tests/session_storage.py),
+[customer statements](../../tests/financial_customer.py),
+[queued fine confirmation](../../tests/fine_confirmation.py) and existing
+purchase/advance/reward checks cover mixed values, original-only changes,
+null/empty fields, bounds, malformed pairs, legacy conversion, private reads
+and saved continuation. Native execution, physical input/audio and earned
+Player transfers/fines remain unverified.
+
 ### Settlement arithmetic and original evidence
 
 BankAccount::TransferMoney `0x08108360` has no same-account exclusion. Disassembly
@@ -712,7 +752,7 @@ match it applies +150 Uplink and zero Neuromancer score. Clearing only visible
 statement rows does not remove this evidence.
 
 The selected evidence query below now implements the event's receipt decision.
-General Player transfers remain gated on current-account raw logs, original-log
+General Player transfers remain gated on live current-account writes, original-log
 editing, persisted event details, selected score/consequence publication and
 terminal-session presentation. Dialog parsing is implemented separately.
 The generated NPC trace job excludes both player references and uses the source
@@ -749,7 +789,7 @@ ignored metadata, deferred errors, alias capture and immutable inputs. Full
 custom outcomes, fresh VMs, module/side/slot/field scope, invalid outcomes,
 late failures, typed resource limits and cancellation exercise the public API.
 These checks do not execute native gameplay. Robbery scheduling/storage, clear
-ratings, caught ending publication and current-account transfer history remain
+ratings, caught ending publication and live current-account transfer writes remain
 unfinished; this query grants no live transfer authority.
 
 ### Implementation boundary

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "session_account_fixture.h"
 #include "financial_world_fixture.h"
 #include "password_child_fixture.h"
 #include "game/game_session.h"
@@ -36,7 +37,7 @@ struct Fixture {
             state.account.number = 50;
             state.codes.clear();
             Test::addFinancialWorld(state);
-            state.account.logs.push_back({state.date, "unknown", "Agent", 1, 0,
+            state.account.logs.append({state.date, "unknown", "Agent", 1, 0,
                 {"org.hackerelite.base:software.market", "org.hackerelite.base:software.market.charge.description", {}}});
             auto &computer = state.companyWorld->computers[1];
             if (administrator) {
@@ -176,15 +177,17 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                 {finance.bank, 50}, "Fixture Company", finance.logs}),
             "Current statement duplicated raw log storage or discarded catalog recipes");
     ordinary.game.state()->account.balance += 123;
-    ordinary.game.state()->account.logs.front().source = "changed";
+    auto changedLogs = ordinary.game.state()->account.logs.entries();
+    std::get<SessionAccountLog>(*changedLogs.front().visible).owner = "changed";
+    ordinary.game.state()->account.logs = SessionAccountLogBank::restore(std::move(changedLogs));
     require(ordinary.game.remoteBankAccount()->balance == finance.balance + 123,
             "Current account tag duplicated live money");
-    require(std::get<std::vector<SessionAccountLog>>(ordinary.game.remoteBankStatement()->logs).front().source == "changed" &&
-                std::get<std::vector<SessionAccountLog>>(currentStatement->logs).front().source == "unknown",
+    require(Test::catalogAccountLog(std::get<SessionAccountLogBank>(ordinary.game.remoteBankStatement()->logs), 0).owner == "changed" &&
+                Test::catalogAccountLog(std::get<SessionAccountLogBank>(currentStatement->logs), 0).owner == "Agent",
             "Current statement cached live recipes or returned a borrowed purchase-log entry");
-    ordinary.game.state()->account.logs.clear();
+    ordinary.game.state()->account.logs = {};
     const auto emptyCurrent = ordinary.game.remoteBankStatement();
-    require(emptyCurrent && std::get<std::vector<SessionAccountLog>>(emptyCurrent->logs).empty(),
+    require(emptyCurrent && std::get<SessionAccountLogBank>(emptyCurrent->logs).empty(),
             "Known-empty current statement was confused with unavailable data");
     ordinary.game.state()->route.back() = Test::companyInternal;
     require(!ordinary.game.remoteBankAccount() && !ordinary.game.remoteBankStatement(),

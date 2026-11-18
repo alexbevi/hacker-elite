@@ -43,7 +43,7 @@ SessionState fixture(const ContentSet &content,const Json &test) {
     }
     if(test.value("no_bank",false))for(auto &c:state.companyWorld->computers)if(c.security.type&8)c.running=false;
     if(test.value("full_inbox",false))while(state.messages.size()<256){auto m=state.messages.back();m.id=state.mail->nextMessageId++;state.messages.push_back(std::move(m));}
-    if(test.value("full_logs",false))while(state.account.logs.size()<256)state.account.logs.push_back({state.date,"unknown","Agent",1,0,state.missions.front().description});
+    if(test.value("full_logs",false))while(state.account.logs.size()<256)state.account.logs.append({state.date,"unknown","Agent",1,0,state.missions.front().description});
     state.validate(content);return state;
 }
 Json run(const ContentSet &content,const fs::path &root) {

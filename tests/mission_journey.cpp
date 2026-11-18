@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "session_account_fixture.h"
 #include "app/desktop.h"
 #include "game/company_world.h"
 #include "game/session_creation.h"
@@ -633,7 +634,7 @@ void verify(const SessionState &state, const Json &expected) {
         require(state.account.loan==expected.at("loan"),"Reload lost scheduled interest consequences");
     }
     for (std::size_t i = 1; i < state.account.logs.size(); ++i) {
-        const auto &log = state.account.logs[i];
+        const auto &log = Test::catalogAccountLog(state.account.logs, i);
         require(log.source == "unknown" && log.owner == "Agent" && log.type == 1 && log.suspicious == 0,
                 "Mission payment bank-log metadata differs");
     }
@@ -1195,7 +1196,7 @@ void financialJourney(Tour &t, const fs::path &home, bool restart, const std::st
                     state.findHost(job.mission.target)->display == 0 &&
                     std::ranges::none_of(state.missionBoard->offers, [&](const auto &o) { return o.mission.id == job.mission.id; }),
                 "Paid financial outcome changed the target accounts or lost native rewards/removal");
-        const auto &log = state.account.logs.back();
+        const auto &log = Test::catalogAccountLog(state.account.logs, state.account.logs.size() - 1);
         require(log.source == "unknown" && log.owner == "Agent" && log.type == 1 && !log.suspicious,
                 "Financial reward lost its player-account payment log");
         t.views(expected, "financial-paid-");

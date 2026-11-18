@@ -347,12 +347,11 @@ void SessionState::validate(const ContentSet &content) const {
     gateway.files.validate();
     if (financial) financial->validate(*this);
     require(findHost(account.bank) && account.number <= 2147483647 && account.loan >= 0);
-    require(account.logs.size() <= 256);
-    for (const auto &log : account.logs) {
-        require(log.date && log.source == "unknown" && !log.owner.empty() && text(log.owner, 127)
-            && log.type == 1 && log.suspicious == 0);
-        display(log.description);
-    }
+    account.logs.validate();
+    for (const auto &pair : account.logs.entries())
+        for (const auto *value : {&pair.visible, &pair.original})
+            if (*value)
+                if (const auto *catalog = std::get_if<SessionAccountLog>(&**value)) display(catalog->description);
     addresses(links); addresses(route); addresses(savedRoute); accessCodes(codes, true);
     require(!route.empty() && route.front() == "127.0.0.1" && (!connected || route.size() >= 2)
         && (savedRoute.empty() || savedRoute.front() == "127.0.0.1"));

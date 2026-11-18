@@ -15,7 +15,7 @@ namespace HackerElite {
 namespace {
 constexpr int visibleRows = 15;
 constexpr std::string_view prefix = "org.hackerelite.base:remote.logs.";
-using LogData = std::variant<AccessLogBank, std::vector<SessionAccountLog>>;
+using LogData = std::variant<AccessLogBank, SessionAccountLogBank>;
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 struct LogPage {
     LogData logs;
@@ -163,19 +163,19 @@ struct LogScreenPage::State {
         if (slot < 0) return {};
         if (const auto *bank = std::get_if<AccessLogBank>(&data))
             return slot < static_cast<int>(bank->entries().size()) ? bank->entries()[slot].visible : std::nullopt;
-        const auto &recipes = std::get<std::vector<SessionAccountLog>>(data);
-        if (slot >= static_cast<int>(recipes.size())) return {};
-        const auto &value = recipes[slot];
+        const auto &entries = std::get<SessionAccountLogBank>(data).entries();
+        if (slot >= static_cast<int>(entries.size()) || !entries[slot].visible) return {};
+        const auto &value = *entries[slot].visible;
+        if (const auto *raw = std::get_if<AccessLog>(&value)) return *raw;
+        const auto &recipe = std::get<SessionAccountLog>(value);
         // The saved recipe supplies data1; the shared row adds the From wrapper.
-        return AccessLog{value.date, value.source, value.owner, value.type, value.suspicious,
-                         {formatSessionText(*shared->content, shared->locale, value.description), {}, {}}};
+        return AccessLog{recipe.date, recipe.source, recipe.owner, recipe.type, recipe.suspicious,
+                         {formatSessionText(*shared->content, shared->locale, recipe.description), {}, {}}};
     }
     std::unique_ptr<LogPage> prepare(LogData data, std::optional<int> selected) const {
         auto next = std::make_unique<LogPage>();
         next->logs = std::move(data);
-        if (const auto *bank = std::get_if<AccessLogBank>(&next->logs)) next->span = accessLogSpan(*bank);
-        else if (const auto count = std::get<std::vector<SessionAccountLog>>(next->logs).size())
-            next->span = {0, static_cast<int>(count) - 1};
+        next->span = std::visit([](const auto &bank) { return accessLogSpan(bank); }, next->logs);
         const int maximum = std::max(0, next->span.count() - visibleRows);
         if (selected) {
             next->index = std::clamp(*selected, 0, maximum); next->base = next->span.last - next->index;

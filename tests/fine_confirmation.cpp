@@ -56,13 +56,23 @@ void sessionChecks(const ContentSet &content) {
         require(admitted.outcome==MailAdmission::Queued,"Fine confirmation did not use queued mail");
         return admitted.state;
     };
-    for(int kind=0;kind<6;++kind) {
+    for(int kind=0;kind<10;++kind) {
         auto state=world();evidence(state,std::min(kind,3));
         if(kind==4) {
             auto &mission=state.missions.front();mission.target=state.account.bank;
             mission.fine->destination={state.account.bank,std::int32_t(state.account.number)};
-            state.account.logs.push_back({state.date,"unknown","Agent",1,0,
+            state.account.logs.append({state.date,"unknown","Agent",1,0,
                 {std::string(mailRuleTarget),"org.hackerelite.base:mail.authored",{{"value",std::string("500 Agent incoming transfer")}}}});
+        }
+        if(kind>=6) {
+            auto &mission=state.missions.front();mission.target=state.account.bank;
+            mission.fine->destination={state.account.bank,std::int32_t(state.account.number)};
+            AccessLog paid{state.date,"captured-source","Ignored actor",7,-1,
+                {std::string("77.8.9.12 700"),std::string("500"),std::string("Agent")}};
+            auto original=paid;if(kind==7)original.data[1]="250";
+            if(kind==9)original.data[2].reset();
+            state.account.logs=SessionAccountLogBank::restore({
+                {kind==8?std::nullopt:std::optional(SessionAccountLogValue(paid)),SessionAccountLogValue(original)}});
         }
         if(kind==5) {
             state.missions.front().fine->destination.number=-999;
@@ -70,12 +80,12 @@ void sessionChecks(const ContentSet &content) {
         }
         state=queued(std::move(state));const auto before=encodeSessionRecord(state,content);
         SessionMail mail(content);
-        if(kind==3||kind==5) {
+        if(kind==3||kind==5||kind==9) {
             bool rejected=false;try{(void)mail.prepare(state);}catch(const std::exception &){rejected=true;}
             require(rejected&&!mail.active()&&encodeSessionRecord(state,content)==before,"Malformed fine admitted partial mail/state");
             continue;
         }
-        const auto result=mail.prepare(state);const bool paid=kind==0;
+        const auto result=mail.prepare(state);const bool paid=kind==0||kind==6||kind==8;
         require(result.completed==(paid?1U:0U)&&result.state.missions.size()==(paid?0U:1U)&&
             result.state.mail->pending.empty()&&result.state.messages.size()==state.messages.size()+1&&
             result.state.account==state.account&&result.state.financial==state.financial&&result.state.links==state.links&&

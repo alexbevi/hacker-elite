@@ -133,7 +133,7 @@ Json observe(const ContentSet &content,const SessionState &before,const SessionS
     const auto advance=test.value("advance",0);
     require(after.account.loan==before.account.loan && after.account.balance==before.account.balance+advance &&
         after.account.logs.size()==before.account.logs.size()+std::size_t(test.contains("advance")),"Caught fine lost its selected advance");
-    require(std::equal(before.account.logs.begin(),before.account.logs.end(),after.account.logs.begin()),
+    require(std::equal(before.account.logs.entries().begin(),before.account.logs.entries().end(),after.account.logs.entries().begin()),
         "Caught fine changed earlier account history");
     if(!test.contains("advance"))require(after.account==before.account,"Caught response changed an unrelated account");
     isolated.account=before.account;

@@ -41,7 +41,7 @@ SessionState prepareFineAssignment(const ContentSet &content, const SessionState
                 SessionText description{std::string(fineAssignmentTarget), std::get<std::string>(a[1]), {}};
                 (void)formatSessionText(content, "en", description);
                 after.account.balance = std::int32_t(balance);
-                after.account.logs.push_back({after.date, "unknown", after.profile.registration.name, 1, 0,
+                after.account.logs.append({after.date, "unknown", after.profile.registration.name, 1, 0,
                     std::move(description)});
                 paid = true; return {};
             }}

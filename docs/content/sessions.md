@@ -732,8 +732,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..48 and normal saves emit body 49. Bodies 9/10 require
+conversion accepts bodies 1..49 and normal saves emit body 50. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 50 adds [paired current-account log storage](financial-world.md#current-account-log-storage).
 Body 49 adds [saved ALL file-theft objectives](#saved-all-file-theft-objectives).
 Body 48 adds the [saved mission due-check phase](#saved-mission-due-check-phase).
 Body 47 adds [saved fine objectives](#saved-fine-objectives).

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "session_account_fixture.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -326,7 +327,7 @@ void futureTour(Tour &t, bool checkHelpCategory) {
 
 void rewardViews(Tour &t, std::string_view checkpoint) {
     require(t.session.state()->account.logs.size() == 3 &&
-                t.session.state()->account.logs.back().description.key == "org.example.mail:payment" &&
+                Test::catalogAccountLog(t.session.state()->account.logs, t.session.state()->account.logs.size() - 1).description.key == "org.example.mail:payment" &&
                 t.session.state()->mail->pending.empty(),
             "Custom payment log or consumed submission did not survive");
     const auto capture = [&](std::string_view view) {

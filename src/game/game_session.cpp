@@ -588,7 +588,7 @@ SessionSoftwarePurchase GameSession::prepareSoftwarePurchase(std::string_view of
                 throw std::runtime_error("Purchased software cannot be placed");
         } else if (!owns(product.upgrade)) after->gateway.upgrades.push_back(product.upgrade);
         after->account.balance -= selected.cost;
-        after->account.logs.push_back({before->date, "unknown", before->profile.registration.name, 1, 0,
+        after->account.logs.append({before->date, "unknown", before->profile.registration.name, 1, 0,
             {std::string(softwareMarketTarget), _market->chargeDescription(), {}}});
     }
     after->validate(content);
