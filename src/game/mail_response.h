@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/session_state.h"
+#include "content/content_set.h"
+#include <functional>
+
+namespace HackerElite {
+using MailText = SessionText;
+struct MailResponse {
+    std::string sender;
+    MailText from, subject, body;
+};
+// Callbacks borrow their owner until the VM closes. responses/occupied are read
+// only after active succeeds, so a retained VM cannot access an idle candidate.
+struct MailReplyContext {
+    const ContentSet *content;
+    std::string producer;
+    std::function<void()> active;
+    std::function<std::vector<MailResponse> &()> responses;
+    std::function<std::size_t()> occupied;
+};
+bool mailReplyArgument(std::string_view name);
+MailText &mailReplyText(std::vector<MailResponse> &responses, std::string_view slot);
+std::vector<ScriptHostFunction> mailReplyHosts(MailReplyContext context);
+std::string formatMailText(const ContentSet &content, std::string_view locale, const MailText &text);
+}

@@ -182,29 +182,8 @@ MailDispatch SessionMail::prepare(const SessionState &state) {
     }
 }
 SessionState SessionMail::prepareNotice(const SessionState &state, const SessionActorReference &recipient, MailResponse notice) {
-    state.validate(*_content);
-    if (!_rule.checkActive() || (_cancellation && _cancellation->load()))
-        throw std::runtime_error("Notice delivery is inactive");
-    auto after = state;
-    const auto facts = after.actorFacts(recipient);
-    auto *owner = after.findIncomingMail(recipient);
-    if (!facts || !owner || !*owner || notice.sender.empty() || notice.sender == "PLAYER")
-        throw std::runtime_error("Notice delivery requires a known non-Player inbox and sender");
-    auto &inbox = **owner;
-    if (inbox.messages.size() == 256 || inbox.nextMessageId == UINT32_MAX)
-        throw std::runtime_error("Incoming inbox is full or its identities are exhausted");
-    if (after.mail) for (auto &queued : after.mail->pending) {
-        if (queued.mailbox != facts->name || queued.afterIncoming) continue;
-        if (!inbox.messages.empty()) throw std::runtime_error("Incoming notice and submission order is unknown");
-        // A captured empty inbox proves every existing submission precedes this notice.
-        queued.afterIncoming = 0;
-    }
-    inbox.messages.push_back({inbox.nextMessageId++, after.date, std::string(facts->name),
-        std::move(notice.from), std::move(notice.subject), std::move(notice.body), {}, {}, std::move(notice.sender)});
-    after.validate(*_content);
-    if (!_rule.checkActive() || (_cancellation && _cancellation->load()))
-        throw std::runtime_error("Notice delivery is inactive");
-    return after;
+    if (!_rule.checkActive()) throw std::runtime_error("Notice delivery is inactive");
+    return prepareActorNotice(*_content, state, recipient, std::move(notice), _cancellation);
 }
 SessionState SessionMail::prepareGatewayEscape(const SessionState &state, MailRatingDelta delta) {
     state.validate(*_content);

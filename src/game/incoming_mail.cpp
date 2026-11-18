@@ -48,6 +48,40 @@ std::string incomingMailKind(const SessionState &state, const SessionActorRefere
     require(std::holds_alternative<MailboxActor>(actor) && state.actorFacts(actor).has_value());
     return "mailbox";
 }
+SessionState prepareActorNotice(const ContentSet &content, const SessionState &state,
+    const SessionActorReference &recipient, MailResponse notice, ScriptCancellation cancellation) {
+    stopped(cancellation); state.validate(content);
+    if (notice.sender.empty() || notice.sender == "PLAYER")
+        throw std::runtime_error("Notice delivery requires a non-Player sender");
+    if (std::holds_alternative<PlayerActor>(recipient)) {
+        if (!state.mail) throw std::runtime_error("Player notice delivery requires initialized mail");
+        auto after = state;
+        if (after.messages.size() == 256 || after.mail->nextMessageId == UINT32_MAX)
+            throw std::runtime_error("Player inbox is full or its identities are exhausted");
+        after.messages.push_back({after.mail->nextMessageId++, after.date, "PLAYER", std::move(notice.from),
+            std::move(notice.subject), std::move(notice.body), {}, {}, std::move(notice.sender)});
+        after.validate(content); stopped(cancellation); return after;
+    }
+    auto after = state;
+    const auto facts = after.actorFacts(recipient);
+    auto *owner = after.findIncomingMail(recipient);
+    if (!facts || !owner || !*owner || notice.sender.empty() || notice.sender == "PLAYER")
+        throw std::runtime_error("Notice delivery requires a known non-Player inbox and sender");
+    auto &inbox = **owner;
+    if (inbox.messages.size() == 256 || inbox.nextMessageId == UINT32_MAX)
+        throw std::runtime_error("Incoming inbox is full or its identities are exhausted");
+    if (after.mail) for (auto &queued : after.mail->pending) {
+        if (queued.mailbox != facts->name || queued.afterIncoming) continue;
+        if (!inbox.messages.empty()) throw std::runtime_error("Incoming notice and submission order is unknown");
+        // A captured empty inbox proves every existing submission precedes this notice.
+        queued.afterIncoming = 0;
+    }
+    inbox.messages.push_back({inbox.nextMessageId++, after.date, std::string(facts->name),
+        std::move(notice.from), std::move(notice.subject), std::move(notice.body), {}, {}, std::move(notice.sender)});
+    after.validate(content);
+    stopped(cancellation);
+    return after;
+}
 void validateIncomingMailGameplay(const SessionState &state) {
     const auto check = [&](const auto &owner, std::string_view name) {
         if (!owner.incomingMail || owner.incomingMail->messages.empty()) return;

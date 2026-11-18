@@ -22,7 +22,7 @@ local function rating_message(kind, value, body)
   local names = kind == "uplink" and uplink_names or neuromancer_names
   host.reference("body", "rating", "org.hackerelite.base:desktop.status.rating." .. kind .. "." .. names[value + 1])
 end
-local function change_uplink(delta)
+local function change_uplink(delta, player)
   local score, old = host.rating("uplink_score"), host.rating("uplink")
   local current, credit = old, host.rating("credit")
   if delta == 0 or (delta < 0 and old < 3) then return score, current, credit end
@@ -30,7 +30,7 @@ local function change_uplink(delta)
   if delta < 0 then score = math.max(2, score) end
   current = rank(score, uplink)
   if score < 2 then score, current = 2, 2 end
-  if current == 6 and old < 6 and not host.analysis() then
+  if player ~= false and current == 6 and old < 6 and not host.analysis() then
     host.reply("Uplink Corporation", prefix .. "skilled.from", prefix .. "skilled.subject", prefix .. "skilled.body")
   end
   if current > old then
@@ -109,7 +109,19 @@ local function actor_ratings_prepare(kind)
   assert(kind == "person" or kind == "agent" or kind == "mailbox")
   return nil
 end
+local function rating_change(field, delta, player)
+  if field == "uplink" then
+    local score, current, credit = change_uplink(delta, player)
+    host.ratings(score, host.rating("neuromancer_score"), current, host.rating("neuromancer"), credit)
+  else
+    assert(field == "neuromancer")
+    local score, current = change_neuromancer(delta)
+    host.ratings(host.rating("uplink_score"), score, host.rating("uplink"), current, host.rating("credit"))
+  end
+  return nil
+end
 return {
+  rating_change = rating_change,
   actor_ratings_create = actor_ratings_create,
   actor_ratings_prepare = actor_ratings_prepare,
   targetable = function(address)

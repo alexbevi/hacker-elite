@@ -66,10 +66,12 @@
     "voice-phone-v1",
     "player-financial-v1",
     "actor-ratings-v1",
-    "incoming-mail-v1"
+    "incoming-mail-v1",
+    "rating-change-v1",
+    "caught-immediate-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.218.0",
+  "version": "0.219.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1736,6 +1738,48 @@
       "limits": {
         "heap_bytes": 1048576,
         "instructions": 10000,
+        "host_calls": 64
+      }
+    },
+    "world.rating-change": {
+      "script": "scripts/world_mail.lua",
+      "exports": {
+        "change": {
+          "function": "rating_change",
+          "arguments": [
+            "string",
+            "integer",
+            "boolean"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 10000,
+        "host_calls": 256
+      }
+    },
+    "world.caught-immediate": {
+      "script": "scripts/world_security.lua",
+      "exports": {
+        "prepare": {
+          "function": "caught_immediate",
+          "arguments": [
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 1000000,
         "host_calls": 64
       }
     }

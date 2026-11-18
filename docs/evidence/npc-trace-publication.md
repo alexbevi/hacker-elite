@@ -213,9 +213,9 @@ rule. C++ stages validated candidates and exposes only captured scalar fields.
 Explicit missing-history preparation preserves known facts; the default leaves
 unknown old values untouched. The rule has no RNG, resource or UI authority.
 Constructor rank zero and raw Neuromancer score zero remain independent before
-the first score change. Caught penalties, criminal edits, rating transitions and
-legal scheduling
-must compose through selected rules before general passive publication. NPC
+the first score change. Private caught penalties, criminal edits and rating
+notices now compose through selected rules. Complete action bits and legal
+scheduling must join that same candidate before general passive publication. NPC
 execution and type-7 completion remain gated. No native gameplay execution was
 performed in this recovery.
 
@@ -267,3 +267,46 @@ history and incoming PLAYER evaluation remain unsupported. Notice delivery does
 not expose attachments or grant import. Caught callers remain unfinished.
 [The incoming-mail contract](../content/npc.md#non-player-incoming-mail-storage)
 defines the standalone local IDs, integrity bounds and codec/slot checks.
+
+## Immediate caught candidates
+
+Read-only follow-up at revision `1792877132011:770c9b27:4` rechecked
+ConsequenceGenerator::CaughtHacking (`0x08122ff0`), Rating::ChangeUplinkScore
+(`0x08166e00`) and Rating::ChangeNeuromancerScore (`0x08166b60`) in the imported
+Linux reference identified above. No database mutation or native execution was
+performed. The counter/criminal/score order and signed company-size formula are
+the prefix before any action-bit branch. Missing criminal records skip only
+Convictions. Missing criminal-database authority is a native assertion, not an
+empty-record success case.
+
+ChangeUplinkScore ignores delta zero and negative deltas below old rank three.
+It wraps the raw addition, floors negative changes at two, selects a threshold
+rank, then floors a remaining score below two to score/rank two. Credit rises
+only on promotion. The Player-only Skilled information message precedes its
+promotion message and requires exactly new rank six, old rank below six and no
+connection analyser. Ordinary Person/Agent/mailbox owners receive their own raw
+name, while canonical PLAYER uses the registered handle in message text.
+ChangeNeuromancerScore wraps and recomputes even for delta zero. Constructor
+rank zero/raw zero can therefore emit a notice on its first score update.
+Its up/down text uses a 256-byte snprintf buffer with failure on overflow. The
+supported 127-byte raw names and default English recipes fit that bound; the
+focused check includes the longest name. Custom catalog text retains standalone
+message bounds instead of gaining a native buffer-sized host/API.
+
+Selected world.caught-immediate now owns this private prefix in world_security.lua;
+its wrapped-counter helper is also used by the existing bounded world.security
+caught adapter. Selected world.rating-change uses world_mail.lua's existing
+threshold/transition helpers. C++ scopes the canonical source/actor/record,
+requires complete rating history and composes ordered notices through the shared
+recipe/delivery mechanisms. No default policy is reapplied after replacement.
+All edits remain in one private candidate, including a late nested notice error.
+
+The API is a standalone boundary, not a recovered native scripting interface.
+Saved company size remains nonnegative and security action remains 0..31. The
+native signed comparison/division is preserved within that supported domain;
+this slice does not widen storage. Existing canonical Convictions bytes retain
+the case-sensitive None test and trailing newline without catalog substitution.
+No save shape changes. Full connection/warning/fine/code/legal branches and live
+caught/NPC/type-7 publication remain separate. [Authoring contract](../content/security.md#immediate-caught-effect-candidates),
+[rating operation](../content/npc.md#selected-rating-changes),
+[independent default/custom checks](../../tests/caught_immediate.py).

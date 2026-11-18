@@ -211,7 +211,10 @@ Player/NPC admission. Live completion still needs its full consequence transacti
 Selected opening now prepares missing canonical Player/population/mailbox actor
 order and mailbox host/status facts. Default/custom policies preserve known facts
 and save round trips. Canonical capture now includes the full cohort for private
-selected attempts; checked passive consequences remain unfinished.
+selected attempts. Selected immediate caught candidates now compose wrapped
+counters, canonical criminal edits, company-size penalties and ordered Player/NPC
+rating notices atomically. Full action-bit/legal scheduling and checked passive
+publication remain unfinished.
 Current-account transfers and complete deferred consequences remain
 MS8f9 work; live type-7 jobs are unavailable.
 Release signing, notarization,

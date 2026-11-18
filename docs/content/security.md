@@ -2,6 +2,64 @@
 
 [All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
 
+## Immediate caught-effect candidates
+
+`org.hackerelite.base:world.caught-immediate` requires caught-immediate-v1 and
+behaviors-v1, with null state_schema and exactly one export:
+
+```text
+prepare(action, company_size, recent, current_period, previous_period: integer) -> nil
+```
+
+[prepareCaughtImmediate](../../src/game/caught_immediate.h) resolves a captured
+Player, population or mailbox actor, the actual computer, its host counters and
+owning company. Inputs come from validated canonical facts. Existing storage
+admits nonnegative company sizes and action masks 0..31; this API does not widen
+those domains. Every query activates the selected provider through ContentSet.
+Its invocation-only hosts are:
+
+```text
+counters(recent, current_period, previous_period: integer) -> nil
+has_criminal_record() -> boolean
+convictions_known() -> boolean
+convictions() -> string
+set_convictions(value: string) -> nil
+change_rating(field: string, delta: integer) -> nil
+```
+
+Counters must be emitted exactly once as signed int32 values. Criminal hosts
+resolve the captured actor's raw criminal name in the canonical criminal bank;
+Player uses the registered handle. Missing database authority rejects a record
+query. A missing record returns false; a missing Convictions field differs from
+known empty. Reading unknown text fails. set_convictions writes only that
+existing record's field, at most once, under the record bank's UTF-8/size bounds.
+change_rating accepts uplink or neuromancer and signed-int32 deltas. It composes
+the [selected rating-change candidate](npc.md#selected-rating-changes) over the
+current private result, including canonical notices, without default fallback.
+
+The default first increments recent/current counters with signed-int32 wrapping,
+leaving previous unchanged. For signed action >=4 it edits an existing criminal
+record, then changes Uplink score and Neuromancer score in that order. It preserves
+old Convictions plus one newline only when the field exists and contains no
+case-sensitive None substring, then appends `Unauthorised systems access` plus a
+newline. These bytes are canonical record data. A missing record skips only that
+edit. Each score delta is the negative of company_size/10+1, with integer division
+toward zero. The old world.security caught adapter shares the default counter
+helper and retains its existing supported actions 0/1.
+
+C++ returns one validated private world copy. It offers no money, access, code,
+status, event, clock, RNG or UI hosts. A later record/rating/notice failure,
+invalid declaration/output, budget or cancellation discards all earlier effects;
+nested ScriptFailure categories survive redaction. Base limits are 1 MiB,
+one million instructions and 64 host calls, including bounded old-text scanning.
+No provider state or new save field is added.
+
+This is the prefix before caught action bits, not a live caught-event admission
+API. Connection matching/disconnect, warning/code rotation, fines and independent
+bit-8/16 legal scheduling still need composition before NPC/type-7 publication.
+[Native evidence](../evidence/npc-trace-publication.md#immediate-caught-candidates),
+[focused check](../../tests/caught_immediate.py).
+
 ## Gateway seizure candidates
 
 `org.hackerelite.base:world.gateway-seizure` requires gateway-seizure-v1 and

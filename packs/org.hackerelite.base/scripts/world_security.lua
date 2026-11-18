@@ -112,11 +112,35 @@ local function evaluate(event, now, name, active, cursor, deadline, monitor, ind
     host.publish(active, cursor, deadline, monitor, index, scan_due, flagged, next_update, caught, remaining)
     return nil
 end
+local function caught_counts(recent, current, previous)
+    return ((recent + 1 + 0x80000000) & 0xffffffff) - 0x80000000,
+        ((current + 1 + 0x80000000) & 0xffffffff) - 0x80000000, previous
+end
+local function caught_immediate(action, size, recent, current, previous)
+    host.counters(caught_counts(recent, current, previous))
+    if action >= 4 then
+        if host.has_criminal_record() then
+            local old = ""
+            if host.convictions_known() then
+                local value = host.convictions()
+                local none = false
+                for i = 1, #value - 3 do
+                    if string.sub(value, i, i + 3) == "None" then none = true; break end
+                end
+                if not none then old = value .. "\n" end
+            end
+            host.set_convictions(old .. "Unauthorised systems access\n")
+        end
+        local penalty = (size < 0 and -((-size) // 10) or size // 10) + 1
+        host.change_rating("uplink", -penalty)
+        host.change_rating("neuromancer", -penalty)
+    end
+    return nil
+end
 local function caught(action, recent, current, previous)
     if action == 0 or action == 1 then
-        host.caught(((recent + 1 + 0x80000000) & 0xffffffff) - 0x80000000,
-            ((current + 1 + 0x80000000) & 0xffffffff) - 0x80000000,
-            previous, action == 1 and "disconnect" or "none")
+        local r, c, p = caught_counts(recent, current, previous)
+        host.caught(r, c, p, action == 1 and "disconnect" or "none")
     else host.caught(recent, current, previous, "unsupported") end
     return nil
 end
@@ -126,5 +150,5 @@ end
 local function log_target_allowed()
     return not running_system(1, host.system_count())
 end
-return {describe=describe, evaluate=evaluate, caught=caught, idle=idle,
+return {describe=describe, evaluate=evaluate, caught=caught, idle=idle, caught_immediate=caught_immediate,
     file_target_allowed=file_target_allowed, log_target_allowed=log_target_allowed}

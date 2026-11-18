@@ -97,7 +97,10 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     rejects([&] { mail.prepareNotice(unknownOrder, mailbox, notice()); });
     require(encodeSessionRecord(state, content) == original, "Private notice/preparation changed its input");
     rejects([&] { mail.prepareNotice(state, mailbox, notice()); });
-    rejects([&] { mail.prepareNotice(known, PlayerActor{}, notice()); });
+    const auto playerNotice = mail.prepareNotice(known, PlayerActor{}, notice());
+    require(playerNotice.messages.size() == known.messages.size() + 1 && playerNotice.population == known.population &&
+            playerNotice.actorWorld == known.actorWorld && playerNotice.messages.back().to == "PLAYER",
+            "Player notice delivery changed an NPC owner or lost its canonical recipient");
     rejects([&] { mail.prepareNotice(known, PersonActor{999}, notice()); });
     auto player = notice(); player.sender = "PLAYER";
     rejects([&] { mail.prepareNotice(known, mailbox, player); });

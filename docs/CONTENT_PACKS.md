@@ -13,7 +13,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Mission failure and contacts | [content/mission-contact.md](content/mission-contact.md) |
 | Mission generation, investigations and offers | [content/missions.md](content/missions.md) |
 | File tools and file missions | [content/file-tools.md](content/file-tools.md) |
-| Security, gateway seizures and ordinary terminal handoff | [content/security.md](content/security.md) |
+| Security, immediate caught effects, gateway seizures and ordinary terminal handoff | [content/security.md](content/security.md) |
 | Software and challenges | [content/software.md](content/software.md) |
 | Remote authentication and permissions | [content/authentication.md](content/authentication.md) |
 | File banks | [content/files.md](content/files.md) |
@@ -23,7 +23,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Pack manifests | [content/manifest.md](content/manifest.md) |
 | Catalogs and text | [content/catalogs.md](content/catalogs.md) |
 | Session lifecycle, player facts, terminal reports and saves | [content/sessions.md](content/sessions.md) |
-| Canonical actors, ratings, incoming notices, NPC storage and dispatch | [content/npc.md](content/npc.md) |
+| Canonical actors, rating changes, incoming notices, NPC storage and dispatch | [content/npc.md](content/npc.md) |
 | Computer logs, canonical attempts and deletion | [content/logs.md](content/logs.md) |
 | Financial world, Player accounts, records and transfers | [content/financial-world.md](content/financial-world.md) |
 | Computer records and permissions | [content/records.md](content/records.md) |

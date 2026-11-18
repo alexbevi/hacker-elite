@@ -33,11 +33,6 @@ std::uint32_t rank(const ScriptValue &value) {
 void ratings(const MailRatings &value) {
     require(value.uplink <= 65535 && value.neuromancer <= 65535 && value.credit <= 65535);
 }
-bool argument(std::string_view name) {
-    return !name.empty() && name.size() <= 64 && std::ranges::all_of(name, [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
-    });
-}
 void validateReference(const SessionText &value, const ContentSet &content) {
     text(value.behavior, 255);
     text(value.key, 255);
@@ -45,10 +40,6 @@ void validateReference(const SessionText &value, const ContentSet &content) {
     (void)formatSessionText(content, "en", value);
 }
 } // namespace
-std::string formatMailText(const ContentSet &content, std::string_view locale, const MailText &value) {
-    require(value.arguments.size() + value.references.size() <= 32);
-    return formatSessionText(content, locale, value);
-}
 MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(mailRuleTarget);
@@ -210,50 +201,10 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                          _pending->balance = static_cast<std::int32_t>(balance);
                          return {};
                      }});
-    hosts.push_back({"reply", std::vector(4, ScriptKind::String), ScriptKind::Nil,
-                     [this](std::span<const ScriptValue> a) -> ScriptValue {
-                         active();
-                         require(_input->messageCount + _pending->responses.size() < 256);
-                         text(string(a[0]), 127);
-                         require(!string(a[0]).empty());
-                         for (unsigned i = 1; i < 4; ++i) {
-                             text(string(a[i]), 255);
-                         }
-                         _pending->responses.push_back({string(a[0]),
-                                                        {std::string(mailRuleTarget), string(a[1]), {}},
-                                                        {std::string(mailRuleTarget), string(a[2]), {}},
-                                                        {std::string(mailRuleTarget), string(a[3]), {}}});
-                         return {};
-                     }});
-    const auto add = [this](std::string_view slot, const std::string &name, MessageArgument value) {
-        auto &target = messageText(slot);
-        require(argument(name) && target.arguments.size() + target.references.size() < 32 &&
-                !target.references.contains(name) && target.arguments.emplace(name, std::move(value)).second);
-    };
-    hosts.push_back({"text", std::vector(3, ScriptKind::String), ScriptKind::Nil,
-                     [add](std::span<const ScriptValue> a) -> ScriptValue {
-                         text(string(a[2]), 32768);
-                         add(string(a[0]), string(a[1]), string(a[2]));
-                         return {};
-                     }});
-    hosts.push_back({"integer",
-                     {ScriptKind::String, ScriptKind::String, ScriptKind::Integer},
-                     ScriptKind::Nil,
-                     [add](std::span<const ScriptValue> a) -> ScriptValue {
-                         add(string(a[0]), string(a[1]), integer(a[2]));
-                         return {};
-                     }});
-    hosts.push_back({"reference", std::vector(3, ScriptKind::String), ScriptKind::Nil,
-                     [this](std::span<const ScriptValue> a) -> ScriptValue {
-                         auto &target = messageText(string(a[0]));
-                         const auto &name = string(a[1]);
-                         require(argument(name) && target.references.size() + target.arguments.size() < 32 &&
-                                 !target.arguments.contains(name));
-                         SessionText ref{std::string(mailRuleTarget), string(a[2]), {}};
-                         validateReference(ref, *_content);
-                         require(target.references.emplace(name, std::move(ref)).second);
-                         return {};
-                     }});
+    auto replies = mailReplyHosts({_content, std::string(mailRuleTarget), [this] { active(); },
+        [this]() -> std::vector<MailResponse> & { return _pending->responses; },
+        [this] { return _input->messageCount; }});
+    for (auto &binding : replies) hosts.push_back(std::move(binding));
     hosts.push_back({"employer",
                      {ScriptKind::Integer, ScriptKind::String, ScriptKind::String},
                      ScriptKind::Nil,
@@ -261,7 +212,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                          const auto &m = mission(a[0]);
                          auto &target = messageText(string(a[1]));
                          const auto &name = string(a[2]);
-                         require(argument(name) && target.references.size() + target.arguments.size() < 32 &&
+                         require(mailReplyArgument(name) && target.references.size() + target.arguments.size() < 32 &&
                                  !target.arguments.contains(name));
                          validateReference(m.mission.employer, *_content);
                          require(target.references.emplace(name, m.mission.employer).second);
@@ -302,7 +253,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                          const auto &value = mission(a[0]).mission.description;
                          auto &target = messageText(string(a[1]));
                          const auto &name = string(a[2]);
-                         require(argument(name) && target.references.size() + target.arguments.size() < 32 &&
+                         require(mailReplyArgument(name) && target.references.size() + target.arguments.size() < 32 &&
                                  !target.arguments.contains(name));
                          validateReference(value, *_content);
                          require(target.references.emplace(name, value).second);
@@ -319,12 +270,7 @@ const MailMission &MailRule::mission(const ScriptValue &index) const {
 }
 MailText &MailRule::messageText(std::string_view slot) {
     active();
-    require(!_pending->responses.empty());
-    auto &r = _pending->responses.back();
-    if (slot == "from") return r.from;
-    if (slot == "subject") return r.subject;
-    require(slot == "body");
-    return r.body;
+    return mailReplyText(_pending->responses, slot);
 }
 void MailRule::idle() noexcept {
     _phase = Phase::Idle;

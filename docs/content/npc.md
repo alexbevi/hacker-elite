@@ -109,6 +109,46 @@ changed-provider inspection and fresh-process resaving preserve the distinction
 between unknown and known without activating rules. [Native evidence](../evidence/npc-trace-publication.md#rating-facts-required-by-caught-admission),
 [codec](../../tests/session_record.cpp), [storage](../../tests/session_storage.py).
 
+### Selected rating changes
+
+`org.hackerelite.base:world.rating-change` requires rating-change-v1 and
+behaviors-v1, null state_schema and exactly `change(field: string, delta: integer,
+player: boolean) -> nil`. [prepareRatingChange](../../src/game/rating_change.h)
+resolves a canonical actor and requires all five captured rating observations.
+Each query creates a fresh selected ContentSet activation. No unknown raw score
+is inferred from rank. field is uplink or neuromancer; delta fits signed int32.
+player is a captured identity fact, not provider-controlled routing.
+
+Invocation-only hosts are rating(field), agent(), analysis(), ratings(raw_u,
+raw_n, rank_u, rank_n, credit), and the existing reply/text/integer/reference
+[mail recipe hosts](mail.md#mail-routing-and-result-candidates). rating reads immutable input using the
+five canonical field names. agent returns the Player handle or NPC raw name;
+analysis is Player-only and observes HUD_ConnectionAnalysis. ratings must emit
+exactly once, with five signed-int32 values. Player displayed ranks/credit retain
+their existing 0..65535 bounds; NPC values retain canonical storage validation.
+Reply recipes are authorized by this behavior's selected provider.
+
+The default shares world_mail.lua's thresholds and transition helpers with mail
+rewards and constructor setters. Uplink ignores zero deltas and negative deltas
+when old rank <3. Otherwise addition wraps signed int32, negative changes floor
+raw score at two, thresholds choose rank, and a post-addition score below two
+becomes score/rank two. Credit rises only on promotion. Neuromancer wraps and
+recomputes rank even for delta zero. Notices appear only for rank changes. Player
+crossing to exactly Skilled without its analyser receives information before the
+promotion notice. NPCs receive their raw-name notices without that Player-only
+message. C++ appends notices to the canonical inbox in call order.
+
+Missing required history, duplicate/missing/out-of-range output, invalid recipes,
+full/exhausted/unknown inboxes when a notice is emitted, late errors, limits and
+cancellation discard the whole candidate. No fallback, RNG, time, payment,
+mission, grant or UI host is present. Base limits are 1 MiB, 10000 instructions
+and 256 host calls. Existing save fields retain the accepted values/messages;
+inspection and restoration never rerun transitions. The private
+[caught prefix](security.md#immediate-caught-effect-candidates) composes this
+operation; live caught admission remains unfinished.
+[Native mapping](../evidence/npc-trace-publication.md#immediate-caught-candidates),
+[independent checks](../../tests/caught_immediate.py).
+
 ### Non-Player incoming mail storage
 
 SessionPerson::incomingMail and SessionMailboxPerson::incomingMail own each
@@ -172,12 +212,14 @@ submissions. The query does not authorize payment, ratings, missions, grants or
 mail creation. Its base budget is 1 MiB, 10000 instructions and 64 host calls.
 Errors/cancellation/limits reject without fallback or partial publication.
 
-SessionMail::prepareNotice accepts a resolved non-Player actor and a MailResponse
-containing raw sender and catalog recipes for From/Subject/Body. C++ requires a
-known inbox, stamps its local ID/current date/canonical raw To, and appends in a
-private world candidate. The type exposes no Data, links or codes. Unknown
-recipients/history, Player recipients/senders, capacity/counter exhaustion and
-invalid text reject before publication. Agent link/code import and incoming
+prepareActorNotice accepts a resolved actor and a MailResponse containing raw
+sender and catalog recipes for From/Subject/Body. SessionMail::prepareNotice
+delegates after checking its parent lifetime. C++ requires a known inbox, stamps
+its local ID/current date/canonical raw To, and appends in a private world
+candidate. Player delivery uses its existing message vector/counter and raw
+PLAYER recipient, without changing NPC queues. The type exposes no Data, links
+or codes. Unknown recipients/history, Player senders, capacity/counter exhaustion
+and invalid text reject before publication. Agent link/code import and incoming
 PLAYER-message evaluation remain outside this notice API.
 
 Player submissions keep their owned Data and captured claims in
@@ -212,8 +254,8 @@ history reject live opening, while inspection/resaving preserve them literally.
 [Incoming checks](../../tests/incoming_mail.py) cover default/custom retention,
 interleaved order, missing history, failed later recipients, typed limits,
 cancellation, saved rule reselection and opening. Parent mail and codec/slot
-checks cover the affected boundaries. Caught producers and live NPC attempt
-publication remain unfinished.
+checks cover the affected boundaries. Private caught/rating candidates now compose
+this delivery; live caught callers and NPC attempt publication remain unfinished.
 
 ### Selected construction and missing rating history
 

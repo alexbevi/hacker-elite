@@ -2,6 +2,7 @@
 #pragma once
 #include "game/session_state.h"
 #include "content/content_set.h"
+#include "game/mail_response.h"
 
 namespace HackerElite {
 inline constexpr std::string_view incomingMailTarget = "org.hackerelite.base:world.incoming-mail";
@@ -16,6 +17,8 @@ private:
     const ContentSet *_content;
     ScriptCancellation _cancellation;
 };
+SessionState prepareActorNotice(const ContentSet &content, const SessionState &state,
+    const SessionActorReference &recipient, MailResponse notice, ScriptCancellation cancellation = {});
 void validateIncomingMailGameplay(const SessionState &state);
 std::string incomingMailKind(const SessionState &state, const SessionActorReference &actor);
 // Selected policy may capture an empty missing queue; known queues never activate it.

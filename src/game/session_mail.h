@@ -41,7 +41,7 @@ class SessionMail {
   public:
     explicit SessionMail(const ContentSet &content, ScriptCancellation cancellation = {});
     MailDispatch prepare(const SessionState &state);
-    // Non-Player notice without attachments/grants. Canonical delivery stamps IDs/date/recipient.
+    // Notice without attachments/grants. Canonical delivery stamps IDs/date/recipient.
     SessionState prepareNotice(const SessionState &state, const SessionActorReference &recipient, MailResponse notice);
     SessionState prepareGatewayEscape(const SessionState &state, MailRatingDelta delta);
     MailSendResult prepareAbandonment(const SessionState &state, std::uint32_t id);
