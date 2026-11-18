@@ -9,7 +9,7 @@ weight; partial work earns no credit. This measures delivered capabilities, not
 effort, function coverage or full native parity. Keep the checklist stable;
 record scope changes when adding, splitting or removing rows.
 
-19 Done, 14 Partial, 9 Open. Done means the stated scope is implemented with
+19 Done, 15 Partial, 8 Open. Done means the stated scope is implemented with
 recorded checks; Partial means a usable subset; Open means no usable implementation.
 
 | # | Capability | Status | Delivered scope / remaining work |
@@ -49,7 +49,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 33 | LAN systems and tools | Open | Topology, navigation, protection and LAN tools. |
 | 34 | Voice systems | Open | Selected private voice-identity candidates now preserve raw administrator comparison; phone, recording/analysis, playback and live voice authentication remain unavailable. |
 | 35 | Record databases | Partial | Academic/social/criminal banks, authentication, specialized search/edit UIs and direct Logs; generic Records, Security/admin and Arrest remain unavailable. |
-| 36 | Full banking | Partial | Canonical multiple/person-owned accounts, scoped customer account/statement pages and NPC-account log deletion. Selected NPC settlement candidates preserve wrapping balances and paired logs atomically; current-account editing, player transfers, account creation, borrowing and repayment remain unavailable. |
+| 36 | Full banking | Partial | Canonical multiple/person-owned accounts, scoped customer account/statement pages and NPC-account log deletion. Additional Player-owned account values and ordered links survive storage/inspection; their live opening remains gated until balance policy and consumers are wired. Selected NPC settlement candidates preserve wrapping balances and paired logs atomically; current-account editing, player transfers, account creation, borrowing and repayment remain unavailable. |
 | 37 | Stock market | Open | Prices, holdings and trading. |
 | 38 | Gateway/hardware purchasing | Open | Exchange, installation, capacity and delivery effects. |
 | 39 | Legal consequences and endings | Partial | Saved obituary reporting opens without live gameplay or save changes. Arrest, fines, seizure, gateway nuke, live game-over and campaign endings remain open. |

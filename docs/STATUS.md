@@ -26,6 +26,10 @@ Arrest and Security remain unavailable.
 Session startup admits the bounded password resource size. Rule-limit failures
 retain explicit Retry and identify the limit through the scripts log and dialog;
 failed preparation publishes no partial session.
+Player-owned additional accounts and ordered references are preserved by saves and
+read-only inspection. Live opening with those additional accounts remains gated
+until linked-balance policy and its consumers are implemented.
+[Storage scope](content/financial-world.md#player-account-storage).
 Saved dead profiles open the frozen obituary report and return to Login without
 a live session or save rewrite. Live game-over/seizure publication and its timed
 interstitial remain unfinished. [Report scope](evidence/obituary-ui.md).
