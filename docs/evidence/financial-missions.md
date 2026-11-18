@@ -11,7 +11,8 @@ Default/custom paid trace-job and recurring save/reload/UI acceptance use the
 Type-7 account-change generation, completion and required investigations are
 [recovered separately](account-change-missions.md); their read-only query and typed
 objective persistence and scoped NPC-account transfer controls are implemented.
-Live type-7 admission, completion and investigations remain unavailable. Bank robbery investigations, account creation/closure UI,
+Live type-7 admission, completion and investigations remain unavailable. General
+Player transfer/robbery admission, account creation/closure UI,
 loan mutations and bank administration remain separate implementation work.
 
 Read-only MCP project, metadata, Program Information, analysis and function calls
@@ -753,8 +754,9 @@ statement rows does not remove this evidence.
 
 The selected evidence query below now implements the event's receipt decision.
 General Player transfers remain gated on live current-account writes, original-log
-editing, event admission/dispatch, selected score/consequence publication and
-terminal-session presentation. Dialog parsing is implemented separately.
+editing and transfer/admission composition. Captured robbery events now use
+selected outcomes and checked terminal publication below. Dialog parsing is
+implemented separately.
 The generated NPC trace job excludes both player references and uses the source
 Person; its settlement does not require enabling this player-theft path.
 
@@ -804,8 +806,8 @@ keys and separately captures decimal equivalents through the unchanged string ex
 Custom outcomes, fresh VMs, module/side/slot/field scope, invalid outcomes,
 late failures, typed resource limits and cancellation exercise the public API.
 These checks do not execute native gameplay. Selected private admission and
-outcomes are implemented below. Live dispatch, caught ending publication and
-current-account transfer writes remain unfinished; this query grants no live transfer authority.
+outcomes and dispatch are implemented below. Current-account transfer writes
+remain unfinished; this query grants no live transfer authority.
 
 ### Selected bank robbery admission
 
@@ -840,8 +842,8 @@ negative/zero/positive amounts, deferred unavailable history, both native buffer
 bounds, clock/queue limits and complete-world/codec preservation. Replacements
 exercise fresh VMs, suppress/changed eligibility and deadlines, module/side scope,
 late and repeated writes, invalid host calls and resource/cancellation failures.
-This remains a private candidate; live settlement composition, dispatch and
-outcome publication are not enabled. Native gameplay has not been run.
+This remains a private candidate; live settlement composition is not enabled.
+Saved event dispatch and outcome publication use the separate integration below. Native gameplay has not been run.
 
 ### Selected bank robbery outcomes
 
@@ -884,8 +886,35 @@ standalone adaptations defined in the [canonical contract](../content/financial-
 across current/Owned/additional Player accounts, visible-only/original-only
 history, exact keys, signed extremes, deferred missing context, ordered rating
 calls including zero, replacement parent/children, preserved terminal flags,
-codec round trips, immutable inputs and late child rollback. Native execution
-and live dispatch/terminal publication remain unverified and disabled here.
+codec round trips, immutable inputs and late child rollback. These private checks do not run native gameplay. Live dispatch and terminal
+publication use the separate integration below.
+
+### Live bank robbery dispatch
+
+Read-only reinspection on 2026-11-18 reuses the pinned identity and revision
+above. EventScheduler::UpdateProcessEvents at 0x08169b70 detaches the strictly
+due prefix, calls each event's Run in order and destroys that event. It does
+not check GameOver between callbacks. Its return compares the post-detach
+remaining count with the final pending count. EventScheduler::Update at
+0x08169ce0 stops when that result is false and otherwise permits one more pass.
+BankRobberyEvent::Run at 0x08168f70 retains the receipt, rating and GameOver
+branches recovered above. No database mutation or native execution was used.
+
+SessionSecurity now composes selected robbery outcomes in that shared mail-first
+scheduler. Unsupported outcomes reject the private world rather than consuming
+the event. Opening permits captured pending events; additional-account and
+general transfer gates remain. The existing completeTerminal save-before-publish
+mechanism and Frontend Disavowed/report route own durable terminal publication.
+[The canonical contract](../content/financial-world.md#live-bank-robbery-dispatch)
+defines ordering, atomic failure and the unchanged script/storage boundary.
+
+[Dispatch checks](../../tests/bank_robbery_dispatch.cpp) cover saved opening,
+strict due boundaries, ordered repeated/fatal/clear outcomes, mail-first effects,
+changed rule selection, unsupported/late failures, stale publication, failed
+terminal saves and frozen continuation. [UI checks](../../tests/seizure_ending.cpp)
+exercise both seizures and robberies through presentation/save rollback,
+Disavowed, Return and report reload under failing live rules. These local
+synthetic checks do not establish physical input, audible or native pixel parity.
 
 ### Saved bank robbery events
 
@@ -912,10 +941,10 @@ owns exact shapes and bounds.
 extremes, ordered repeated attempts, original-world comparison and failed insertion.
 [Wire/slot checks](../../tests/session_storage.py) cover strict fields/types,
 127/128-byte keys, absent/extra payloads, legacy/future bodies, queue bounds,
-read-only inspection, changed-rule resaving, corrupt newest-slot rejection and
-opening gates without Lua or file mutation. Live opening and dispatch reject
-pending robberies. Scheduling policy, event outcomes, ratings and terminal
-publication remain unfinished; no native gameplay was run.
+read-only inspection, changed-rule resaving and corrupt newest-slot rejection
+without Lua or file mutation. Saved live opening and dispatch now use the
+separate integration above. General Player-account transfers remain gated;
+no native gameplay was run.
 
 ### Implementation boundary
 

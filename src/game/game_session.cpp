@@ -129,9 +129,6 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         origin = SessionOrigin::Created;
     }
     if (state->obituary) throw std::runtime_error("Terminal session presentation is unavailable");
-    if (state->worldSchedule && std::ranges::any_of(state->worldSchedule->events,
-            [](const auto &event) { return event.kind == WorldEventKind::BankRobbery; }))
-        throw std::runtime_error("Bank robbery event execution is unavailable");
     const auto fine = [](const SessionMission &mission) { return mission.type == 20; };
     if (std::ranges::any_of(state->missions, fine) ||
         (state->missionBoard && std::ranges::any_of(state->missionBoard->offers,

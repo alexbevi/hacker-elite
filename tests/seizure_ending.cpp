@@ -55,7 +55,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         auto opening=prepareSession(storage,rules,profile,{});
         GameSession game; game.publish(opening,rules);
         auto &state=*game.state();
-        state.worldSchedule->events.clear(); state.loanInterestNext=state.date+1000;
+        state.worldSchedule->events.clear();state.worldSchedule->missionDueEnabled=false; state.loanInterestNext=state.date+1000;
         state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
         const auto payload=[&](std::string name,std::int32_t id) {
             return GatewaySeizureEventData{std::move(name),id,state.missions.front().description};
@@ -143,7 +143,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         auto &state=*game.state();
         state.uplinkRating=5;state.neuromancerRating=5;state.creditRating=9;
         state.mail->uplinkScore=35;state.mail->neuromancerScore=0;
-        state.worldSchedule->events.clear();state.loanInterestNext=state.date+1000;
+        state.worldSchedule->events.clear();state.worldSchedule->missionDueEnabled=false;state.loanInterestNext=state.date+1000;
         state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
         GatewaySeizureEventData fatal{"PLAYER",7,state.missions.front().description};
         auto escaped=fatal;escaped.gatewayId=6;
@@ -214,78 +214,100 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(picture && SDL_SaveBMP(picture.get(),(root/"disavowed-ready.bmp").string().c_str()),"Interstitial capture failed");
         screen.cancel(); require(!screen.animating() && !screen.takeReturnRequest(),"Cancelled interstitial retained work");
     }
-    stage="live setup";
-    OnboardingProfile profile{{"EndingAgent","ending-private-key"},{3,true},
-        OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(*shared->content)};
-    auto temporary=profile; temporary.stage=OnboardingProfile::Stage::GatewaySelected;
-    require(shared->onboarding->create(temporary).succeeded() && shared->onboarding->complete(temporary).succeeded(),"Live ending checkpoint failed");
-    const auto read=shared->resources->reader();
-    const CompanyWorldSource source{[&]{return loadSessionMask(*shared->resources,true);},[&](std::string_view key){return read.read(key);}};
-    auto opening=prepareSession(*shared->sessions,*shared->content,profile,[&](auto cancellation){
-        return createSession(*shared->content,profile,source.mask(),SessionRandom(12345),cancellation,SessionCreationFacts::PendingWorld);
-    },{},&source,read);
-    GameSession seed; seed.publish(opening,*shared->content);
-    seed.state()->bootComplete=true; seed.state()->speed=1; seed.state()->worldNextUpdate=0;
-    const auto legalPerson = seed.state()->population->people.front().id;
-    seed.state()->worldSchedule->insertLegal(WorldEventKind::ShotByFeds,seed.state()->date-2,
-        {seed.state()->population->people.front().name,seed.state()->missions.front().description,{},{}});
-    seed.state()->worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.state()->date-1,
-        {"PLAYER",*seed.state()->gateway.instanceId,seed.state()->missions.front().description});
-    seed.save(*shared->sessions,*shared->content); seed.reset();
-    const auto login=[&](Frontend &front) {
-        require(front.login()->input.replace("userid_name","EndingAgent") && front.login()->input.replace("userid_code","irrelevant"),"Login fields failed");
-        SDL_Event event{}; event.type=SDL_EVENT_KEY_DOWN; event.key.key=SDLK_RETURN; event.key.windowID=SDL_GetWindowID(window.get()); front.event(event,100);
-    };
-    {
-        Frontend front(*window,*renderer,*shared,0); login(front);
-        require(front.desktop() && front.session(),"Ending fixture did not restore Desktop");
-        const auto old=files(root/"active");
-        const auto npcBefore=front.session()->npcWorld;
-        const auto pendingBefore=front.session()->worldSchedule;
-        const auto icon=root/"graphics/mainmenu/exitgame_c.tif", heldIcon=root/"exitgame_c.held";
-        fs::rename(icon,heldIcon);
-        front.update(100);
-        require(front.desktop() && front.session() && !front.session()->obituary && front.session()->npcWorld==npcBefore &&
-                front.session()->worldSchedule==pendingBefore && files(root/"active")==old,
-                "Failed ending presentation retired Desktop or changed slots");
-        fs::rename(heldIcon,icon);
-        const auto slot=root/"active/EndingAgent.state0", held=root/"active/EndingAgent.held";
-        fs::rename(slot,held); fs::create_directory(slot);
-        const auto blocked=files(root/"active");
-        front.update(100);
-        require(front.desktop() && front.session() && !front.session()->obituary && front.session()->npcWorld==npcBefore &&
-                front.session()->worldSchedule==pendingBefore && files(root/"active")==blocked,
-                "Failed ending save retired Desktop or changed slots");
-        fs::remove(slot); fs::rename(held,slot);
-        require(files(root/"active")==old,"Terminal save failure altered protected slots");
-    }
-    const auto old=files(root/"active");
-    SessionObituary captured{};
-    {
-        Frontend front(*window,*renderer,*shared,0); login(front); front.update(100);
-        require(front.disavowed() && !front.desktop() && !front.session() && !front.obituary(),"Live seizure did not retire to Disavowed");
-        const auto stored=shared->sessions->load(profile,*shared->content);
-        require(stored && stored->state.obituary && files(root/"active")!=old,"Live ending was not saved before presentation");
-        require(stored->state.actorFacts(PersonActor{legalPerson})->status==2,
-                "Terminal publication omitted the earlier legal status");
-        captured=*stored->state.obituary;
-        const auto saved=files(root/"active");
-        front.update(100000); front.update(105000); front.draw(0);
-        auto button=front.disavowed()->buttons.get("disavowed_mainmenu"); require(bool(button),"Live Return is missing");
-        float x,y; SDL_RenderCoordinatesToWindow(renderer.get(),float(button->bounds.x+2),float(button->bounds.y+2),&x,&y);
-        for(auto type:{SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_EVENT_MOUSE_BUTTON_UP}) {
-            SDL_Event event{};event.type=type;event.button.windowID=SDL_GetWindowID(window.get());event.button.button=SDL_BUTTON_LEFT;event.button.x=x;event.button.y=y;front.event(event,105001);
+    for (const bool robbery : {false, true}) {
+        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data));
+        stage=robbery?"live robbery setup":"live seizure setup";
+        OnboardingProfile profile{{robbery?"RobberyAgent":"EndingAgent","ending-private-key"},{3,true},
+            OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(*shared->content)};
+        auto temporary=profile; temporary.stage=OnboardingProfile::Stage::GatewaySelected;
+        require(shared->onboarding->create(temporary).succeeded() && shared->onboarding->complete(temporary).succeeded(),"Live ending checkpoint failed");
+        const auto read=shared->resources->reader();
+        const CompanyWorldSource source{[&]{return loadSessionMask(*shared->resources,true);},[&](std::string_view key){return read.read(key);}};
+        auto opening=prepareSession(*shared->sessions,*shared->content,profile,[&](auto cancellation){
+            return createSession(*shared->content,profile,source.mask(),SessionRandom(12345),cancellation,SessionCreationFacts::PendingWorld);
+        },{},&source,read);
+        GameSession seed; seed.publish(opening,*shared->content);
+        seed.state()->bootComplete=true; seed.state()->speed=1; seed.state()->worldNextUpdate=0;
+        const auto legalPerson = seed.state()->population->people.front().id;
+        seed.state()->worldSchedule->insertLegal(WorldEventKind::ShotByFeds,seed.state()->date-2,
+            {seed.state()->population->people.front().name,seed.state()->missions.front().description,{},{}});
+        if (robbery) {
+            auto &state=*seed.state();
+            bool found=false;
+            for (auto &bank:state.financial->banks) {
+                for (const auto &account:bank.accounts.entries()) if(std::holds_alternative<OwnedFinancialAccount>(account.value)) {
+                    const BankRobberyRequest request{{bank.host,std::to_string(account.number)},
+                        {state.account.bank,std::to_string(state.account.number)},500};
+                    bank.accounts.appendLog(account.number,{state.date-100,"unknown","Captured actor",6,0,
+                        {request.destination.bank+" "+request.destination.account,"500",{}}});
+                    state.worldSchedule->insertBankRobbery(state.date-1,{request,state.date-120});
+                    found=true; break;
+                }
+                if(found) break;
+            }
+            require(found,"Live robbery fixture has no source account");
+        } else {
+            seed.state()->worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.state()->date-1,
+                {"PLAYER",*seed.state()->gateway.instanceId,seed.state()->missions.front().description});
         }
-        require(front.login() && !front.disavowed() && !front.session() && files(root/"active")==saved,"Return opened report automatically or rewrote the terminal slot");
+        seed.save(*shared->sessions,*shared->content); seed.reset();
+        const auto login=[&](Frontend &front) {
+            require(front.login()->input.replace("userid_name",profile.registration.name) && front.login()->input.replace("userid_code","irrelevant"),"Login fields failed");
+            SDL_Event event{}; event.type=SDL_EVENT_KEY_DOWN; event.key.key=SDLK_RETURN; event.key.windowID=SDL_GetWindowID(window.get()); front.event(event,100);
+        };
+        {
+            Frontend front(*window,*renderer,*shared,0); login(front);
+            require(front.desktop() && front.session(),"Ending fixture did not restore Desktop");
+            const auto old=files(root/"active");
+            const auto npcBefore=front.session()->npcWorld;
+            const auto pendingBefore=front.session()->worldSchedule;
+            const auto icon=root/"graphics/mainmenu/exitgame_c.tif", heldIcon=root/"exitgame_c.held";
+            fs::rename(icon,heldIcon);
+            front.update(100);
+            require(front.desktop() && front.session() && !front.session()->obituary && front.session()->npcWorld==npcBefore &&
+                    front.session()->worldSchedule==pendingBefore && files(root/"active")==old,
+                    "Failed ending presentation retired Desktop or changed slots");
+            fs::rename(heldIcon,icon);
+            const auto slot=root/("active/"+profile.registration.name+".state0"), held=root/("active/"+profile.registration.name+".held");
+            fs::rename(slot,held); fs::create_directory(slot);
+            const auto blocked=files(root/"active");
+            front.update(100);
+            require(front.desktop() && front.session() && !front.session()->obituary && front.session()->npcWorld==npcBefore &&
+                    front.session()->worldSchedule==pendingBefore && files(root/"active")==blocked,
+                    "Failed ending save retired Desktop or changed slots");
+            fs::remove(slot); fs::rename(held,slot);
+            require(files(root/"active")==old,"Terminal save failure altered protected slots");
+        }
+        const auto old=files(root/"active");
+        SessionObituary captured{};
+        {
+            Frontend front(*window,*renderer,*shared,0); login(front); front.update(100);
+            require(front.disavowed() && !front.desktop() && !front.session() && !front.obituary(),"Live seizure did not retire to Disavowed");
+            const auto stored=shared->sessions->load(profile,*shared->content);
+            require(stored && stored->state.obituary && files(root/"active")!=old,"Live ending was not saved before presentation");
+            require(stored->state.actorFacts(PersonActor{legalPerson})->status==2,
+                    "Terminal publication omitted the earlier legal status");
+            captured=*stored->state.obituary;
+            if(robbery) require(captured.reason.key=="org.hackerelite.base:bank.robbery.disavowed.reason",
+                    "Live robbery used another terminal reason");
+            const auto saved=files(root/"active");
+            front.update(100000); front.update(105000); front.draw(0);
+            auto button=front.disavowed()->buttons.get("disavowed_mainmenu"); require(bool(button),"Live Return is missing");
+            float x,y; SDL_RenderCoordinatesToWindow(renderer.get(),float(button->bounds.x+2),float(button->bounds.y+2),&x,&y);
+            for(auto type:{SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_EVENT_MOUSE_BUTTON_UP}) {
+                SDL_Event event{};event.type=type;event.button.windowID=SDL_GetWindowID(window.get());event.button.button=SDL_BUTTON_LEFT;event.button.x=x;event.button.y=y;front.event(event,105001);
+            }
+            require(front.login() && !front.disavowed() && !front.session() && files(root/"active")==saved,"Return opened report automatically or rewrote the terminal slot");
+        }
+        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"failed-rules"},&shared->data));
+        {
+            const auto saved=files(root/"active");
+            Frontend front(*window,*renderer,*shared,0); login(front);
+            require(front.obituary() && !front.session() && !front.disavowed() && files(root/"active")==saved,"Reloaded ending activated gameplay or entered the live interstitial");
+            require(prepareTerminalSession(*shared->sessions,*shared->content,profile)->obituary()==captured,"Saved statistics changed under failing providers");
+        }
     }
-    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"failed-rules"},&shared->data));
-    {
-        const auto saved=files(root/"active");
-        Frontend front(*window,*renderer,*shared,0); login(front);
-        require(front.obituary() && !front.session() && !front.disavowed() && files(root/"active")==saved,"Reloaded ending activated gameplay or entered the live interstitial");
-        require(prepareTerminalSession(*shared->sessions,*shared->content,profile)->obituary()==captured,"Saved statistics changed under failing providers");
-    }
-    std::cout<<"Default/custom seizure publication, warning order, save rollback, Disavowed timing and frozen reload passed\n";
+    std::cout<<"Default/custom seizure and robbery publication, warning order, save rollback, Disavowed timing and frozen reload passed\n";
 }
 }
 int main(int argc,char **argv) {

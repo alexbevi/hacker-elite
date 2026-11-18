@@ -487,8 +487,9 @@ limits reject without changing the request or evidence.
 
 This is a read-only query, separate from bank.transfer. It schedules no event,
 changes no rating or money, and publishes no ending. Selected private admission
-and outcome candidates are implemented below. Live event dispatch, caught
-terminal publication and current-account transfer writes remain unfinished.
+and outcome candidates are implemented below. Saved events now execute through
+the [live dispatcher](#live-bank-robbery-dispatch).
+Current-account transfer writes remain unfinished.
 Raw history storage is implemented [above](#current-account-log-storage). General Player-account transfers
 retain their existing gates. No save schema or persistent Lua VM is introduced.
 Exact keys use the existing string export and hosts; this C++ request change
@@ -542,9 +543,9 @@ all state unchanged. Scheduling changes only the existing queue and its cursor;
 money, logs, ratings, actor state, clock and RNG stay unchanged. Accepted payloads
 use [body 51](#saved-bank-robbery-events), with no new saved schema.
 
-This is a private pre-settlement mechanism. Live transfer composition, robbery
-dispatch and outcome publication remain unavailable. The existing transfer and
-opening gates remain in place. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-admission),
+This is a private pre-settlement mechanism. Live transfer composition remains
+unavailable; captured events use the [live dispatcher](#live-bank-robbery-dispatch).
+The general transfer and additional-account opening gates remain in place. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-admission),
 [default oracle and replacement checks](../../tests/bank_robbery_admission.py).
 
 ### Selected bank robbery outcomes
@@ -602,9 +603,45 @@ preserves the entire world. Money, logs, queue, clock and RNG stay unchanged for
 all outcomes. The existing body-51 codec stores the resulting ratings/notices or
 frozen obituary without reevaluating rules.
 
-This private composition does not remove live transfer, opening or dispatch
-gates. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-outcomes),
+This private composition grants no transfer authority. Captured events use the
+[live dispatcher](#live-bank-robbery-dispatch); additional-account opening and
+general Player-account transfers remain gated. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-outcomes),
 [default/custom and rollback checks](../../tests/bank_robbery_outcome.py).
+
+### Live bank robbery dispatch
+
+Playable opening retains pending BankRobbery events and prepares normal missing
+history without executing the outcome. SessionSecurity then invokes selected
+bank.robbery-outcome for each strictly due event, after queued recipient mail.
+The existing scheduler detaches the due prefix, preserves equal-date insertion
+order and runs at most two passes. Exact-date and future entries stay pending.
+
+The queue remains a private scheduler value during callbacks. Clear/caught
+outcomes compose into the current candidate and consume only their due entries.
+Unsupported or failed outcomes reject the entire world update, preserving the
+live queue, cursor, mail, ratings, RNG and other effects from earlier callbacks.
+No error is converted to a consumed or successful event.
+
+Fatal processing continues through later permitted due events. Each explicit
+caught outcome captures an obituary at its own call point; a later clear event
+can change ratings without rewriting that frozen report. A later caught event
+captures current facts again and replaces the reason. A later unsupported event
+rejects the complete candidate, including earlier terminal captures.
+
+Nonterminal candidates use the existing complete-world stale guard and checked
+security publication. Terminal candidates require GameSession::completeTerminal:
+the complete world and remaining queue must save successfully before live
+publication and Desktop retirement. Direct commitSecurity rejects terminal
+candidates. The C++ Frontend then owns the existing timed Disavowed screen,
+Return to Login and frozen-report reload. Presentation or save failure leaves
+Desktop, the live world and accepted slots intact.
+
+This C++ integration changes no Lua host API, runtime contract, catalog or save
+schema. General Player-account transfer composition, current-account writes and
+additional-account opening remain unsupported.
+[Native order](../evidence/financial-missions.md#live-bank-robbery-dispatch),
+[dispatch/publication checks](../../tests/bank_robbery_dispatch.cpp),
+[terminal UI checks](../../tests/seizure_ending.cpp).
 
 ### Saved bank robbery events
 
@@ -633,13 +670,13 @@ step. Inspection emits owned robbery_events with the complete captured payload. 
 change while those saved facts remain intact. Invalid newest slots retain the
 normal strict failure behavior.
 
-Playable opening rejects any pending robbery before preparing live rules, and
-the dispatcher explicitly rejects robbery execution. This storage does not
-schedule attempts or enable transfers, ratings or endings. Native admission
-timing and result publication remain separate work. No provider, catalog,
-feature or Lua runtime contract changes. [Native storage](../evidence/financial-missions.md#saved-bank-robbery-events),
+Pure storage does not schedule attempts or execute outcomes. Selected private
+admission supplies the native deadline, and the [live dispatcher](#live-bank-robbery-dispatch)
+now opens and processes captured events through checked publication. General
+Player-account transfers remain gated. Storage itself changes no provider,
+catalog, feature or Lua runtime contract. [Native storage](../evidence/financial-missions.md#saved-bank-robbery-events),
 [codec/authority checks](../../tests/session_record.cpp),
-[wire, slot, reselection and opening checks](../../tests/session_storage.py).
+[wire, slot and reselection checks](../../tests/session_storage.py).
 
 ### Player bank transfer authority
 

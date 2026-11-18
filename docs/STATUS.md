@@ -111,8 +111,10 @@ live admission and current-account raw receipt history remain open.
 
 Selected private robbery outcomes now compose selected receipt queries, ordered
 Player rating changes or current obituary capture, with default/custom, rollback
-and codec checks. Live robbery dispatch/terminal publication and current-account
-transfer writes remain unfinished.
+and codec checks. Saved robbery events now open and dispatch through the shared
+mail-first scheduler and checked world/terminal publication. Due boundaries,
+ordered captures, failure rollback and the synthetic Disavowed/report route are
+checked; current-account transfer writes remain unfinished.
 [Outcome contract](content/financial-world.md#selected-bank-robbery-outcomes).
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
@@ -303,13 +305,17 @@ now preserves exact captured bank/account strings, source-first original matchin
 missing/unavailable distinctions and deferred immutable capture. Default/custom,
 raw-key, signed/boundary, alias, error and resource checks cover the query.
 Body 51 now preserves captured robbery payloads and independent attempt/run
-dates in the existing queue. Codec, strict wire, saved/reselected continuation
-and explicit opening gates cover the [storage boundary](content/financial-world.md#saved-bank-robbery-events).
+dates in the existing queue. Codec, strict wire and saved/reselected continuation
+checks cover the [storage boundary](content/financial-world.md#saved-bank-robbery-events).
 Selected private robbery admission now preserves exact Player-link membership,
 actual actor identity, short-circuit reads and the native two-minute deadline.
 Default/custom queue, codec and failure checks cover the
 [candidate](content/financial-world.md#selected-bank-robbery-admission).
-Live admission/dispatch, ratings and caught ending publication remain unfinished.
+Saved robbery dispatch now publishes selected ratings or terminal captures, with
+strict due/order, stale/failure and saved-continuation checks. The existing
+Disavowed/report path covers synthetic live UI and save/presentation rollback.
+Live transfer admission and current-account writes remain unfinished.
+[Dispatch](content/financial-world.md#live-bank-robbery-dispatch).
 Typed trace objectives retain captured names through saves and selected deferred
 claims, including native ASCII matching and retry responses. Default TraceTransfer
 generation now publishes pre-credit, selected settlement, paired logs, captured

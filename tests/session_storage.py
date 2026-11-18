@@ -1326,8 +1326,6 @@ class SessionStorage(unittest.TestCase):
             self.assertEqual(wire, {**body, 'state': {**state, 'generation': generation}})
             before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.profiles.iterdir()}
             self.assertEqual(self.invoke(packs=selection, readonly=True), saved)
-            self.invoke('--open', self.mask, 12345, packs=selection,
-                        error='Bank robbery event execution is unavailable')
             self.assertEqual({p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.profiles.iterdir()}, before)
             if generation == 18: self.assertEqual((self.profiles / 'Agent.state0').read_bytes(), original)
         invalid = copy.deepcopy(wire); invalid['state']['world_schedule']['events'][0]['robbery']['attempt_date'] = 0

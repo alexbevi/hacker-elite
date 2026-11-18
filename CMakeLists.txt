@@ -362,6 +362,14 @@ if(BUILD_TESTING)
         "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(bank-robbery-outcome-contract PROPERTIES TIMEOUT 300)
 
+    add_executable(bank-robbery-dispatch-contract tests/bank_robbery_dispatch.cpp)
+    target_link_libraries(bank-robbery-dispatch-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets bank-robbery-dispatch-contract)
+    add_test(NAME bank-robbery-dispatch-contract COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/bank_robbery_dispatch.py" "$<TARGET_FILE:bank-robbery-dispatch-contract>"
+        "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(bank-robbery-dispatch-contract PROPERTIES TIMEOUT 240)
+
     add_executable(fine-payment-contract tests/fine_payment.cpp)
     target_link_libraries(fine-payment-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets fine-payment-contract)

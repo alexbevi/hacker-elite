@@ -7,6 +7,7 @@
 #include "game/high_security.h"
 #include "game/gateway_seizure.h"
 #include "game/obituary.h"
+#include "game/bank_robbery_outcome.h"
 #include "game/person_legal.h"
 #include "game/fine_expiry.h"
 #include "game/company_world.h"
@@ -406,12 +407,15 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
         const auto oldCount = schedule.events.size();
         const auto due = schedule.detachDue(after.date);
         for (const auto &event : due) {
-            if (event.kind == WorldEventKind::BankRobbery)
-                throw std::runtime_error("Bank robbery event execution is unavailable");
             if (event.kind == WorldEventKind::NpcMissionDispatch || event.kind == WorldEventKind::NpcMissionAttempt)
                 throw std::runtime_error("NPC event execution is unavailable");
             try {
-                if (event.legal) {
+                if (event.kind == WorldEventKind::BankRobbery) {
+                    auto resolved = prepareBankRobberyOutcome(*_content, after, *event.robbery, _cancellation);
+                    if (resolved.outcome == BankRobberyOutcome::Unsupported)
+                        throw std::runtime_error("Bank robbery outcome is unavailable");
+                    after = std::move(resolved.state);
+                } else if (event.legal) {
                     after = preparePersonLegal(*_content, after, source, event.kind, *event.legal, _cancellation);
                     effects.legal = true;
                 } else if (event.kind == WorldEventKind::GatewaySeizureWarning) {
