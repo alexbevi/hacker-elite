@@ -65,6 +65,11 @@ void run(const ContentSet &content, const fs::path &root) {
     Test::addAccountChangeObjectives(state);
     Test::addActorWorld(state);
     Test::addSeizureState(state);
+    auto notice = state.messages.at(0);
+    notice.id = 7; notice.to = state.population->people[0].name; notice.sender = "internal@Uplink.net";
+    state.population->people[0].incomingMail = SessionIncomingMail{8, {notice}};
+    state.population->people[1].incomingMail.emplace();
+    state.actorWorld->mailboxes[0].incomingMail.emplace();
     state.population->people[0].ratings={7,0,-4,INT32_MIN,0};
     state.actorWorld->mailboxes[0].ratings={INT32_MAX,{},0,INT32_MIN,INT32_MAX};
     state.progress = SessionProgress{INT32_MIN, 17, INT32_MAX};
@@ -82,6 +87,7 @@ void run(const ContentSet &content, const fs::path &root) {
     const auto financial = state.financial;
     const auto npc = state.npcWorld;
     const auto actors = state.actorWorld;
+    const auto population = state.population;
     const auto obituary = state.obituary;
     const auto progress = state.progress;
     const auto missions = state.missions;
@@ -98,7 +104,7 @@ void run(const ContentSet &content, const fs::path &root) {
         state.socialSecurity && !state.socialSecurity->host && state.initializedWorld &&
         state.initializedWorld->roles.at(InitializedComputerRole::PlayerBank) == state.account.bank
         && state.financial == financial && state.npcWorld == npc && state.missions == missions &&
-        state.missionBoard == board && state.companyWorld == computers && state.actorWorld == actors &&
+        state.missionBoard == board && state.companyWorld == computers && state.actorWorld == actors && state.population == population &&
         state.personNames == names && !storage.load(profile, content),
         "Failed first save changed or published the candidate");
 #endif
@@ -111,6 +117,8 @@ void run(const ContentSet &content, const fs::path &root) {
     state.missions.front().accountChange->destinationBalance = INT32_MIN;
     state.npcWorld->people[0].missions[1].traceReceiver = "Saved receiver é";
     state.actorWorld->mailboxes[0].status = INT32_MAX;
+    auto secondNotice = notice; secondNotice.id = 3; secondNotice.date -= 1;
+    state.population->people[0].incomingMail->messages.push_back(secondNotice);
     state.companyWorld->computers[0].passwordChallenge->password = "saved-gate-private-marker";
     state.companyWorld->companies.front().administrator = "Saved administrator é";
     state.gateway.instanceId = INT32_MAX;
@@ -136,7 +144,7 @@ void run(const ContentSet &content, const fs::path &root) {
         restored->state.gateway.definitionValue == state.gateway.definitionValue &&
         restored->state.progress == state.progress &&
         restored->state.socialSecurity == state.socialSecurity && restored->state.initializedWorld == state.initializedWorld &&
-        restored->state.financial == state.financial && restored->state.npcWorld == state.npcWorld && restored->state.actorWorld == state.actorWorld &&
+        restored->state.population == state.population && restored->state.financial == state.financial && restored->state.npcWorld == state.npcWorld && restored->state.actorWorld == state.actorWorld &&
         restored->state.missions == state.missions && restored->state.missionBoard == state.missionBoard &&
         restored->state.worldSchedule == state.worldSchedule && restored->state.companyWorld == state.companyWorld &&
         restored->state.financialAccount({state.account.bank, std::int32_t(state.account.number)})->balance == 4567,
@@ -223,6 +231,14 @@ void inspectLogs(const ContentSet &content, const fs::path &root) {
                            event.agent == state.population->people[0].name;
                 }) == 2,
             "Fresh-process inspection lost NPC status, reordered queues or rebound attempt events");
+    require(state.population->people[0].incomingMail &&
+            state.population->people[0].incomingMail->nextMessageId == 8 &&
+            state.population->people[0].incomingMail->messages.size() == 2 &&
+            state.population->people[0].incomingMail->messages[0].id == 7 &&
+            state.population->people[0].incomingMail->messages[1].id == 3 &&
+            state.population->people[1].incomingMail == SessionIncomingMail{} &&
+            state.actorWorld->mailboxes[0].incomingMail == SessionIncomingMail{},
+            "Fresh-process inspection lost incoming message order or known-empty queues");
     std::cout << "Fresh-process computer log storage inspection passed\n";
 }
 }

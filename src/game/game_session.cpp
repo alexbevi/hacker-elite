@@ -104,6 +104,12 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     if (state->obituary) throw std::runtime_error("Terminal session presentation is unavailable");
     if (state->financial && state->financial->playerAccounts && state->financial->playerAccounts->size() > 1)
         throw std::runtime_error("Additional Player account gameplay is unavailable");
+    const auto pendingIncoming = [](const auto &person) {
+        return person.incomingMail && !person.incomingMail->messages.empty();
+    };
+    if ((state->population && std::ranges::any_of(state->population->people, pendingIncoming)) ||
+        (state->actorWorld && std::ranges::any_of(state->actorWorld->mailboxes, pendingIncoming)))
+        throw std::runtime_error("NPC incoming-message gameplay is unavailable");
     GatewayValueSource gatewayValue;
     if (runtimeResources.mounted()) gatewayValue = [read = runtimeResources](std::string_view key) {
         GatewayDefinitions definitions;

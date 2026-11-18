@@ -31,8 +31,8 @@ missing/duplicate references, invented tags or extra fields reject atomically.
 
 `mailboxes` contains exactly one object per nonempty company mailbox, with
 `company`, nullable `local_host`, nullable signed-int32 `status` and the body-41
-`ratings` object described below. Known hosts
-must resolve the saved host table. Null differs from an empty/invalid host and
+`ratings` object and nullable body-42 `incoming_mail` queue described below.
+Known hosts must resolve the saved host table. Null differs from an empty/invalid host and
 from status zero. These facts are owned here; mailbox names/targetability still
 come from the company. No public-server address or native constructor default is
 used to fill an unknown value. Entry order is retained; `order` alone defines
@@ -95,7 +95,7 @@ unknown; mailbox ratings in bodies 32..40 are wholly unknown. Body 41 requires
 all five nullable fields and rejects the retired agent uplink_rating and
 financial-person credit_rating keys. Older bodies reject ratings objects.
 Pure decoding runs no provider, threshold query, initialization, RNG or write.
-Normal encoding emits only the canonical owners under body 41.
+Normal encoding emits only the canonical owners under the current save body.
 
 Existing agent/financial generation hosts retain their signatures. Agent
 construction composes the selected rating rule below; financial_person stores
@@ -108,6 +108,46 @@ Full-world comparison includes every optional field. Codec, slot publication,
 changed-provider inspection and fresh-process resaving preserve the distinction
 between unknown and known without activating rules. [Native evidence](../evidence/npc-trace-publication.md#rating-facts-required-by-caught-admission),
 [codec](../../tests/session_record.cpp), [storage](../../tests/session_storage.py).
+
+### Non-Player incoming mail storage
+
+SessionPerson::incomingMail and SessionMailboxPerson::incomingMail own each
+non-Player's optional incoming queue. The Player keeps SessionState::messages and
+SessionMailState::nextMessageId. SessionMailState::pending still owns submitted
+Player mail awaiting recipient evaluation; it is not an NPC inbox.
+
+Body 42 requires incoming_mail on every saved population/mailbox person. Null
+means unknown history. A known object has exactly next_message_id and messages;
+an empty messages array is known empty. Bodies 1..41 reject this field and decode
+without an incoming queue. Pure decoding never supplies an empty queue, runs a
+provider, imports links/codes, consumes a message or changes RNG/time. Encoding
+preserves vector order, including order that differs from dates or numeric IDs.
+
+Each message uses the existing SessionMessage wire shape: id, date, to, sender,
+from, subject, body, links and codes. Raw sender must be nonempty; raw to must
+match this canonical person's name or the company's mailbox identity. Sender
+need not resolve a current actor. Display recipes retain producer catalog
+authority and their existing bounded typed arguments/references. Saved links and
+codes retain their existing host/reference validation. No attached Data field is
+accepted, matching native Message::Save's omission of Data.
+
+The C++ integrity bounds are 256 messages per known inbox, nonzero uint32 dates,
+distinct nonzero inbox-local IDs, and a nonzero uint32 next_message_id greater
+than every retained ID. IDs may overlap across inboxes or the Player inbox.
+The counter survives an empty queue and UINT32_MAX is retained as exhaustion;
+removing a message cannot authorize reusing its ID. These local identities and
+bounds are standalone storage choices, not recovered native list limits.
+The total record-size bound still applies.
+
+Full-world guards include null/empty differences, message contents/order and the
+counter through the canonical owner. Codec and slot/restart checks preserve them
+under changed selected rules without running Lua. Nonempty incoming queues
+currently reject live opening before preparation. Read-only inspection, resaving
+and frozen terminal inspection retain them. Selected new/old initialization,
+Agent link/code import, notice delivery and one-head world-update consumption
+remain unfinished; this storage boundary enables none of those operations.
+[Native delivery/order](../evidence/npc-trace-publication.md#caught-rating-notices-and-recipient-queues),
+[codec](../../tests/session_record.cpp), [slots and fresh-process checks](../../tests/session_storage.cpp).
 
 ### Selected construction and missing rating history
 

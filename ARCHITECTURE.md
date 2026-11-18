@@ -132,6 +132,12 @@ C++ validates the scoped result and publishes it with the parent world candidate
 Complete caught admission remains separate.
 [Contract](docs/content/npc.md#canonical-non-player-ratings).
 
+Population and mailbox owners also retain optional incoming-message queues,
+separate from the Player inbox and pending submissions. C++ owns ordered storage,
+local IDs and complete-world validation. Older missing queues remain unknown.
+Nonempty queues reject live opening until selected delivery and update policy
+are implemented. [Contract](docs/content/npc.md#non-player-incoming-mail-storage).
+
 SessionState separately owns optional person naming pools. Storage preserves
 their consumed order and exhausted state without resource access or Lua. Saving
 these native global lists is an explicit adaptation for deterministic standalone

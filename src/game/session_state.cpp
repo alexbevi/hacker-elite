@@ -321,12 +321,29 @@ void SessionState::validate(const ContentSet &content) const {
     require(!route.empty() && route.front() == "127.0.0.1" && (!connected || route.size() >= 2)
         && (savedRoute.empty() || savedRoute.front() == "127.0.0.1"));
     require(messages.size() <= 256 && missions.size() <= 256);
-    std::set<std::uint32_t> ids;
-    for (const auto &message : messages) {
-        require(message.id && message.date && ids.emplace(message.id).second && text(message.to, 127) && text(message.sender, 127));
+    const auto messageFields = [&](const SessionMessage &message) {
+        require(message.id && message.date && text(message.to, 127) && text(message.sender, 127));
         display(message.from); display(message.subject); display(message.body);
         addresses(message.links); accessCodes(message.codes, false);
+    };
+    std::set<std::uint32_t> ids;
+    for (const auto &message : messages) {
+        require(ids.emplace(message.id).second);
+        messageFields(message);
     }
+    const auto incoming = [&](const std::optional<SessionIncomingMail> &inbox, std::string_view owner) {
+        if (!inbox) return;
+        require(inbox->nextMessageId && inbox->messages.size() <= 256);
+        std::set<std::uint32_t> localIds;
+        for (const auto &message : inbox->messages) {
+            messageFields(message);
+            require(message.id < inbox->nextMessageId && localIds.emplace(message.id).second &&
+                    message.to == owner && !message.sender.empty());
+        }
+    };
+    if (population) for (const auto &person : population->people) incoming(person.incomingMail, person.name);
+    if (actorWorld) for (const auto &mailbox : actorWorld->mailboxes)
+        incoming(mailbox.incomingMail, actorFacts(MailboxActor{mailbox.company})->name);
     ids.clear();
     const auto missionFields = [&](const SessionMission &mission) {
         require(mission.id &&

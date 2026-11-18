@@ -94,6 +94,26 @@ struct SessionInitializedWorld {
     std::optional<InitializedComputerRole> role(std::string_view address) const;
     bool operator==(const SessionInitializedWorld &) const = default;
 };
+struct SessionCode {
+    std::string address, value;
+    bool operator==(const SessionCode &) const = default;
+};
+struct SessionMessage {
+    std::uint32_t id = 0, date = 0;
+    std::string to;
+    SessionText from, subject, body;
+    std::vector<std::string> links;
+    std::vector<SessionCode> codes;
+    // Empty means the original display-only message did not retain this fact.
+    std::string sender{};
+    bool operator==(const SessionMessage &) const = default;
+};
+struct SessionIncomingMail {
+    // IDs are local to this inbox and never reused after a message is consumed.
+    std::uint32_t nextMessageId = 1;
+    std::vector<SessionMessage> messages;
+    bool operator==(const SessionIncomingMail &) const = default;
+};
 using PersonId = std::uint32_t;
 struct SessionRatings {
     std::optional<std::int32_t> uplink, neuromancer, credit, uplinkScore, neuromancerScore;
@@ -110,6 +130,7 @@ struct SessionPerson {
     bool targetable = false;
     std::optional<SessionAgentFacts> agent;
     SessionRatings ratings{};
+    std::optional<SessionIncomingMail> incomingMail{};
     bool operator==(const SessionPerson &) const = default;
 };
 // Generated human identities. The registered player and employer-mail adapters
@@ -137,6 +158,7 @@ struct SessionMailboxPerson {
     std::optional<std::string> localHost;
     std::optional<std::int32_t> status;
     SessionRatings ratings{};
+    std::optional<SessionIncomingMail> incomingMail{};
     bool operator==(const SessionMailboxPerson &) const = default;
 };
 struct SessionActorWorld {
@@ -193,10 +215,6 @@ struct SessionCriminalDatabase {
     std::optional<std::string> host;
     bool operator==(const SessionCriminalDatabase &) const = default;
 };
-struct SessionCode {
-    std::string address, value;
-    bool operator==(const SessionCode &) const = default;
-};
 struct SessionGateway {
     std::string definition;
     std::vector<std::uint32_t> cpus;
@@ -223,16 +241,6 @@ struct SessionAccount {
     std::int32_t balance = 0, loan = 0;
     std::vector<SessionAccountLog> logs;
     bool operator==(const SessionAccount &) const = default;
-};
-struct SessionMessage {
-    std::uint32_t id = 0, date = 0;
-    std::string to;
-    SessionText from, subject, body;
-    std::vector<std::string> links;
-    std::vector<SessionCode> codes;
-    // Empty means the original display-only message did not retain this fact.
-    std::string sender{};
-    bool operator==(const SessionMessage &) const = default;
 };
 struct SessionMissionContact {
     std::int32_t maximumPayment = 0;

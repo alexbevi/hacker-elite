@@ -247,10 +247,13 @@ that update's queue head. Person::Save/Load (`0x08163d60`, `0x08163f10`) preserv
 that ordered list. [The mail recovery](mission-mail.md#saved-state-and-standalone-mapping)
 separately records attached Data's omission from Message saves.
 
-The standalone population/mailbox owners currently retain canonical ratings,
-but have no corresponding incoming-message list. SessionMail's pending Player
-submissions are a different owner and cannot represent a rating notice delivered
+The standalone population/mailbox owners now retain optional incoming queues
+alongside canonical ratings under body 42. Older missing queues stay unknown.
+SessionMail's pending Player submissions are a different owner and cannot represent a rating notice delivered
 to an NPC. Complete caught publication must preserve notice delivery and its
 recipient queue position alongside the rating/criminal/event candidate. Dropping
 NPC notices or consuming them immediately would change the next Person update.
-This remains an implementation prerequisite, not an enabled incoming-mail API.
+Storage preserves the list without delivery, link/code import or consumption.
+Nonempty queues reject live opening while those mechanisms remain unfinished.
+[The incoming-mail contract](../content/npc.md#non-player-incoming-mail-storage)
+defines the standalone local IDs, integrity bounds and codec/slot checks.

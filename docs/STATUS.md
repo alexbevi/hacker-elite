@@ -44,7 +44,10 @@ known NPC raw scores/ranks/credit under canonical person/mailbox owners. Older
 agent rank and financial credit move without inferring missing history. Selected
 Lua construction now supplies native new-actor facts, and explicit missing-history
 preparation preserves known fields and leaves unknown old history untouched by
-default. Caught consequences remain unfinished.
+default. Body 42 also preserves unknown/empty/ordered non-Player incoming queues
+and their local counters. Read-only inspection and resaving retain these facts;
+nonempty queues reject live opening until delivery/update consumption is
+implemented. Caught consequences remain unfinished.
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
 
