@@ -30,7 +30,8 @@ A population/mailbox name collision rejects the known cohort. Unknown owners,
 missing/duplicate references, invented tags or extra fields reject atomically.
 
 `mailboxes` contains exactly one object per nonempty company mailbox, with
-`company`, nullable `local_host` and nullable signed-int32 `status`. Known hosts
+`company`, nullable `local_host`, nullable signed-int32 `status` and the body-41
+`ratings` object described below. Known hosts
 must resolve the saved host table. Null differs from an empty/invalid host and
 from status zero. These facts are owned here; mailbox names/targetability still
 come from the company. No public-server address or native constructor default is
@@ -59,8 +60,57 @@ cohort unknown without Lua, resource reads, RNG, current-owner guessing or write
 Selected missing-state preparation is defined below. Canonical capture feeds
 [private log attempts](logs.md#target-bank-attempts); checked live publication
 remains unfinished. Pure storage adds no Lua host/export/runtime contract.
-Connection/rating facts and delayed gateway identities required by caught effects
-remain separate work. [Native boundary](../evidence/npc-trace-publication.md).
+Canonical rating storage is described below; pending gateway captures use the
+[seizure contract](security.md#pending-seizure-execution-and-ordinary-endings).
+Connection facts and new caught admission remain separate work. [Native boundary](../evidence/npc-trace-publication.md).
+
+### Canonical non-Player ratings
+
+Body 41 gives each population person and company mailbox person one ratings
+object with exactly these fields:
+
+```text
+uplink, neuromancer, credit, uplink_score, neuromancer_score: int32 | null
+```
+
+SessionPerson::ratings and SessionMailboxPerson::ratings own these facts.
+Each null is independently unknown. Known zero, signed extremes and inconsistent
+rank/score pairs are retained literally. A population agent still requires a
+known nonnegative signed-int32 Uplink rank, preserving its existing supported
+contract. Other raw fields are not clamped or derived from thresholds.
+
+Agent facts now contain only the raw handle. Financial-person facts own account
+references/current selection, with credit owned by the population person's
+ratings. There is no second rank in agent facts or credit in financial facts.
+The Player keeps its existing displayed ranks/credit and mail raw-score owners.
+SessionState::actorFacts returns copied rating observations from the canonical
+owner for Player, population and mailboxes. Missing Player mail leaves its raw
+scores unknown. findPerson returns a borrowed canonical person until population
+storage changes; it creates no person or defaults.
+
+Decoding bodies 16..40 moves the saved agent Uplink rank to the person, and
+bodies 23..40 move each saved financial-person credit to that same person.
+These are structural moves of retained values. Other scores/ranks/credit remain
+unknown; mailbox ratings in bodies 32..40 are wholly unknown. Body 41 requires
+all five nullable fields and rejects the retired agent uplink_rating and
+financial-person credit_rating keys. Older bodies reject ratings objects.
+Pure decoding runs no provider, threshold query, initialization, RNG or write.
+Normal encoding emits only the canonical owners under body 41.
+
+Existing agent/financial generation hosts retain their signatures and numeric
+behavior. agent stores the selected Uplink rank on the new person;
+financial_person stores the selected credit on the scoped person. The current
+person_rating construction query keeps its established agent-rank/ordinary-zero
+projection; it does not make an unknown rating fact known. Runtime v204 records
+the binding ownership change. No host, behavior, export or catalog entry is added.
+Selected capture of native constructor/raw-score values and explicit preparation
+of missing old history remain separate, followed by complete caught admission.
+No NPC execution or type-7 completion is enabled by this storage boundary.
+
+Full-world comparison includes every optional field. Codec, slot publication,
+changed-provider inspection and fresh-process resaving preserve the distinction
+between unknown and known without activating rules. [Native evidence](../evidence/npc-trace-publication.md#rating-facts-required-by-caught-admission),
+[codec](../../tests/session_record.cpp), [storage](../../tests/session_storage.py).
 
 ### Selected actor preparation
 

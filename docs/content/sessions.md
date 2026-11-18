@@ -360,8 +360,8 @@ The native makers icon reports unavailable until its separate credits screen exi
 
 Text uses the English obituary.* catalog entries and the existing status rating
 labels. This is a C++ UI contract with no new Lua behavior, host, provider schema or
-runtime version. Current storage remains body 39/runtime v202. Live ordinary
-game-over first saves its complete candidate and uses the separate timed
+runtime version. Current save and execution identities are in the
+[runtime inventory](../runtime-inventory.md). Live ordinary game-over first saves its complete candidate and uses the separate timed
 Disavowed interstitial; its Return opens Login. A later load opens this report.
 [Native mapping and limits](../evidence/obituary-ui.md).
 
@@ -489,8 +489,11 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..39 and normal saves emit body 40. Bodies 9/10 require
+conversion accepts bodies 1..40 and normal saves emit body 41. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 41 gives population/mailbox people canonical nullable rating fields and moves
+retained old agent ranks/financial credits without deriving missing history.
+[Canonical ratings](npc.md#canonical-non-player-ratings) owns the strict field shapes.
 Body 11 adds the [ordered event queue](missions.md#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
 field as null and derive it from the canonical interest event on decode. Body 12

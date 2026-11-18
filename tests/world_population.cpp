@@ -115,7 +115,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
                         a.photo == e.at("photo") && a.voice == e.at("voice") && a.targetable &&
                         bool(a.agent) == !e.at("handle").is_null(), "Person identities, device references or numeric order differ");
             if (a.agent) require(a.agent->handle == e.at("handle").get<std::string>() &&
-                                    a.agent->uplinkRating == e.at("rank"), "Agent alias consumption/rank differ");
+                                    a.ratings.uplink.value() == e.at("rank"), "Agent alias consumption/rank differ");
         }
         for (std::size_t i = 0; i < 163; ++i) {
             const auto &a = result.companyWorld->computers[state.companyWorld->computers.size() + i];
@@ -173,7 +173,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
     const auto &p = custom.population->people.at(0);
     SessionRandom random(state.randomSeed); random.draw(7, 7); random.draw(7, 7);
     require(custom.population->people.size() == 1 && p.name == "Scripted Learner" && p.age == 88 &&
-                p.agent == SessionAgentFacts{"LuaHandle",42} && custom.randomSeed == random.state() && !custom.personNames,
+                p.agent == SessionAgentFacts{"LuaHandle"} && p.ratings.uplink == 42 && custom.randomSeed == random.state() && !custom.personNames,
             "C++ overrode Lua cohort, attributes or selected qualification RNG");
     const auto &customBank = custom.findComputer("lua-1")->records;
     require(customBank.entries().size() == 2 && customBank.first("Name", "Agent")->fields ==

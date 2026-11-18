@@ -176,6 +176,7 @@ ShotByFeds instead of using the Player seizure event.
 | WorldGenerator::GenerateAgent | `0x08156780` | Uses Agent construction, then applies the drawn Uplink rank through SetUplinkRating. |
 | Rating::SetUplinkRating | `0x08166720` | Stores rank and its threshold raw score; raises credit to at least that rank. |
 | Rating::SetNeuromancerRating | `0x081666c0` | Stores rank and its threshold raw score. |
+| Rating::Save / Load | `0x081668f0`, `0x081669e0` | Persists raw Uplink score, raw Neuromancer score, Uplink rank, Neuromancer rank and credit as five independent four-byte values after the name. Load checks every required read and never recomputes from rank. |
 
 Constructor rank zero and raw Neuromancer score zero are distinct facts even
 though the score-based threshold query would classify zero differently. Later
@@ -184,15 +185,20 @@ an NPC's current raw scores from its displayed agent rank would therefore lose
 native state.
 
 Current standalone Player mail state retains the complete rating observations.
-Population agents retain only their displayed Uplink rank; ordinary people and
-mailbox actors do not yet retain complete raw ratings. Before enabling general
-passive caught publication, persist the missing canonical facts with one owner
-for each rank, distinguish unknown old history, and capture constructor/setter
-values during selected new-actor creation. A Lua preparation policy for old
-missing history must be explicit; decoding must not infer it. C++ owns complete
-candidate integrity and publication. Lua owns penalties, criminal-history edits,
-rating transitions and legal schedule decisions. The existing selected seizure
-and mail APIs must compose with those effects without a second active rule.
-Runtime bindings, exact persistent shape and old-world preparation remain to be
-implemented and checked. This recovery does not enable NPC execution or type-7
-completion.
+Body 41 now owns five independently nullable signed-int32 rating fields on
+population/mailbox people. Agent identity no longer duplicates Uplink rank and
+financial-person references no longer duplicate credit. Decoding older bodies
+moves only their retained values, preserving all other history as unknown.
+Existing generation hosts keep their signatures/numeric behavior while storing
+rank and credit on the canonical person; runtime v204 records that change.
+[The canonical contract](../content/npc.md#canonical-non-player-ratings) defines
+shapes, bounds and checks. C++ owns integrity and persistence; pure decoding
+runs no game rules or threshold queries.
+
+Selected new-actor capture of native constructor/setter scores and explicit Lua
+preparation of missing old history remain unfinished. Constructor rank zero and
+raw Neuromancer score zero must remain independent even before the first score
+change. Caught penalties, criminal edits, rating transitions and legal scheduling
+must compose through selected rules before general passive publication. NPC
+execution and type-7 completion remain gated. No native gameplay execution was
+performed in this recovery.

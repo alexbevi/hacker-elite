@@ -552,6 +552,19 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
             return result;
         })};
 }
+Json personRatingsJson(const SessionRatings &ratings) {
+    const auto value = [](const auto &field) { return field ? Json(*field) : Json(nullptr); };
+    return {{"uplink", value(ratings.uplink)}, {"neuromancer", value(ratings.neuromancer)},
+            {"credit", value(ratings.credit)}, {"uplink_score", value(ratings.uplinkScore)},
+            {"neuromancer_score", value(ratings.neuromancerScore)}};
+}
+SessionRatings personRatingsValue(const Json &ratings) {
+    fields(ratings, {"uplink", "neuromancer", "credit", "uplink_score", "neuromancer_score"});
+    const auto value = [&](const char *key) -> std::optional<std::int32_t> {
+        return ratings.at(key).is_null() ? std::nullopt : std::optional(signed32(ratings.at(key)));
+    };
+    return {value("uplink"), value("neuromancer"), value("credit"), value("uplink_score"), value("neuromancer_score")};
+}
 Json actorWorldJson(const SessionActorWorld &world) {
     Json order = Json::array(), mailboxes = Json::array();
     for (const auto &reference : world.order)
@@ -564,10 +577,10 @@ Json actorWorldJson(const SessionActorWorld &world) {
     for (const auto &mailbox : world.mailboxes)
         mailboxes.push_back({{"company", mailbox.company},
             {"local_host", mailbox.localHost ? Json(*mailbox.localHost) : Json(nullptr)},
-            {"status", mailbox.status ? Json(*mailbox.status) : Json(nullptr)}});
+            {"status", mailbox.status ? Json(*mailbox.status) : Json(nullptr)}, {"ratings", personRatingsJson(mailbox.ratings)}});
     return {{"order", std::move(order)}, {"mailboxes", std::move(mailboxes)}};
 }
-SessionActorWorld actorWorldValue(const Json &value) {
+SessionActorWorld actorWorldValue(const Json &value, unsigned version) {
     fields(value, {"order", "mailboxes"});
     return {array(value.at("order"), [](const Json &reference) -> SessionActorReference {
         const auto kind = string(reference.at("kind"));
@@ -575,11 +588,13 @@ SessionActorWorld actorWorldValue(const Json &value) {
         if (kind == "person") { fields(reference, {"kind", "person"}); return PersonActor{unsigned32(reference.at("person"))}; }
         require(kind == "mailbox"); fields(reference, {"kind", "company"});
         return MailboxActor{string(reference.at("company"))};
-    }, SessionActorWorld::maxActors), array(value.at("mailboxes"), [](const Json &mailbox) {
-        fields(mailbox, {"company", "local_host", "status"});
+    }, SessionActorWorld::maxActors), array(value.at("mailboxes"), [version](const Json &mailbox) {
+        if (version >= 41) fields(mailbox, {"company", "local_host", "status", "ratings"});
+        else fields(mailbox, {"company", "local_host", "status"});
         return SessionMailboxPerson{string(mailbox.at("company")),
             mailbox.at("local_host").is_null() ? std::nullopt : std::optional(string(mailbox.at("local_host"))),
-            mailbox.at("status").is_null() ? std::nullopt : std::optional(signed32(mailbox.at("status")))};
+            mailbox.at("status").is_null() ? std::nullopt : std::optional(signed32(mailbox.at("status"))),
+            version >= 41 ? personRatingsValue(mailbox.at("ratings")) : SessionRatings{}};
     })};
 }
 Json populationJson(const SessionPopulation &population) {
@@ -588,23 +603,29 @@ Json populationJson(const SessionPopulation &population) {
         people.push_back({{"id", person.id}, {"name", person.name}, {"local_host", person.localHost},
             {"remote_host", person.remoteHost}, {"phone", person.phone}, {"age", person.age},
             {"photo", person.photo}, {"voice", person.voice}, {"targetable", person.targetable},
-            {"agent", person.agent ? Json{{"handle", person.agent->handle}, {"uplink_rating", person.agent->uplinkRating}}
-                                   : Json(nullptr)}});
+            {"agent", person.agent ? Json{{"handle", person.agent->handle}} : Json(nullptr)},
+            {"ratings", personRatingsJson(person.ratings)}});
     return {{"next_person_id", population.nextPersonId}, {"people", std::move(people)},
             {"academic_host", population.academicHost ? Json(*population.academicHost) : Json(nullptr)}};
 }
-SessionPopulation populationValue(const Json &value) {
+SessionPopulation populationValue(const Json &value, unsigned version) {
     fields(value, {"next_person_id", "people", "academic_host"});
-    return {unsigned32(value.at("next_person_id")), array(value.at("people"), [](const Json &person) {
-        fields(person, {"id", "name", "local_host", "remote_host", "phone", "age", "photo", "voice", "targetable", "agent"});
-        std::optional<SessionAgentFacts> agent;
-        if (!person.at("agent").is_null()) {
-            fields(person.at("agent"), {"handle", "uplink_rating"});
-            agent = SessionAgentFacts{string(person.at("agent").at("handle")), signed32(person.at("agent").at("uplink_rating"))};
-        }
-        return SessionPerson{unsigned32(person.at("id")), string(person.at("name")), string(person.at("local_host")),
+    return {unsigned32(value.at("next_person_id")), array(value.at("people"), [version](const Json &person) {
+        if (version >= 41)
+            fields(person, {"id", "name", "local_host", "remote_host", "phone", "age", "photo", "voice", "targetable", "agent", "ratings"});
+        else fields(person, {"id", "name", "local_host", "remote_host", "phone", "age", "photo", "voice", "targetable", "agent"});
+        SessionPerson result{unsigned32(person.at("id")), string(person.at("name")), string(person.at("local_host")),
             string(person.at("remote_host")), string(person.at("phone")), signed32(person.at("age")),
-            signed32(person.at("photo")), signed32(person.at("voice")), boolean(person.at("targetable")), std::move(agent)};
+            signed32(person.at("photo")), signed32(person.at("voice")), boolean(person.at("targetable")), {}};
+        if (version >= 41) result.ratings = personRatingsValue(person.at("ratings"));
+        if (!person.at("agent").is_null()) {
+            const auto &agent = person.at("agent");
+            if (version >= 41) fields(agent, {"handle"});
+            else fields(agent, {"handle", "uplink_rating"});
+            result.agent = SessionAgentFacts{string(agent.at("handle"))};
+            if (version < 41) result.ratings.uplink = signed32(agent.at("uplink_rating"));
+        }
+        return result;
     }), value.at("academic_host").is_null() ? std::nullopt : std::optional(string(value.at("academic_host")))};
 }
 SessionSocialSecurity socialSecurityValue(const Json &value) {
@@ -641,7 +662,7 @@ Json financialJson(const SessionFinancialWorld &world) {
         auto accounts = Json::array();
         for (const auto &reference : person.accounts)
             accounts.push_back(accountReferenceJson(reference));
-        people.push_back({{"person", person.person}, {"credit_rating", person.creditRating},
+        people.push_back({{"person", person.person},
                           {"current_account", person.currentAccount ? Json(*person.currentAccount) : Json(nullptr)},
                           {"accounts", std::move(accounts)}});
     }
@@ -653,7 +674,7 @@ Json financialJson(const SessionFinancialWorld &world) {
     }
     return result;
 }
-SessionFinancialWorld financialValue(const Json &value, unsigned version) {
+SessionFinancialWorld financialValue(const Json &value, unsigned version, SessionState &state) {
     fields(value, {"banks", "people"}, version >= 39 && value.contains("player_accounts") ? "player_accounts" : nullptr);
     SessionFinancialWorld result{array(value.at("banks"), [version](const Json &bank) {
         fields(bank, {"host", "previous_number", "accounts"});
@@ -678,9 +699,15 @@ SessionFinancialWorld financialValue(const Json &value, unsigned version) {
         }, FinancialBank::maxAccounts);
         return SessionFinancialBank{string(bank.at("host")), FinancialBank::restore(std::move(accounts),
             bank.at("previous_number").is_null() ? std::nullopt : std::optional(signed32(bank.at("previous_number"))))};
-    }), array(value.at("people"), [](const Json &person) {
-        fields(person, {"person", "credit_rating", "current_account", "accounts"});
-        return SessionPersonFinancial{unsigned32(person.at("person")), signed32(person.at("credit_rating")),
+    }), array(value.at("people"), [version, &state](const Json &person) {
+        if (version >= 41) fields(person, {"person", "current_account", "accounts"});
+        else fields(person, {"person", "credit_rating", "current_account", "accounts"});
+        const auto id = unsigned32(person.at("person"));
+        if (version < 41) {
+            auto *owner = state.findPerson(id); require(owner);
+            owner->ratings.credit = signed32(person.at("credit_rating"));
+        }
+        return SessionPersonFinancial{id,
             person.at("current_account").is_null() ? std::nullopt : std::optional(unsigned32(person.at("current_account"))),
             array(person.at("accounts"), [](const Json &reference) {
                 return accountReferenceValue(reference);
@@ -911,16 +938,16 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             boundedString(names.at("surnames"), 65536), boundedString(names.at("aliases"), 65536)};
     }
     if (version >= 32 && value.contains("actor_world") && !value.at("actor_world").is_null())
-        result.actorWorld = actorWorldValue(value.at("actor_world"));
+        result.actorWorld = actorWorldValue(value.at("actor_world"), version);
     if (version >= 28 && value.contains("npc_world") && !value.at("npc_world").is_null())
         result.npcWorld = npcWorldValue(value.at("npc_world"), version);
-    if (version >= 23 && !value.at("financial").is_null()) result.financial = financialValue(value.at("financial"), version);
+    if (version >= 16 && !value.at("population").is_null()) result.population = populationValue(value.at("population"), version);
+    if (version >= 23 && !value.at("financial").is_null()) result.financial = financialValue(value.at("financial"), version, result);
     if (version >= 22 && !value.at("high_security_hacks").is_null()) result.highSecurityHacks = signed32(value.at("high_security_hacks"));
     if (version >= 21 && !value.at("criminal").is_null()) result.criminal = criminalDatabaseValue(value.at("criminal"));
     if (version >= 20 && !value.at("initialized_world").is_null())
         result.initializedWorld = initializedWorldValue(value.at("initialized_world"));
     if (version >= 18 && !value.at("social_security").is_null()) result.socialSecurity = socialSecurityValue(value.at("social_security"));
-    if (version >= 16 && !value.at("population").is_null()) result.population = populationValue(value.at("population"));
     if (version >= 13 && !value.at("player_convictions").is_null()) result.playerConvictions = string(value.at("player_convictions"));
     if (version >= 10 && !value.at("company_world").is_null())
         result.companyWorld = companyWorldValue(value.at("company_world"), version);
@@ -1030,7 +1057,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 40}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 41}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1051,7 +1078,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 40))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 41))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

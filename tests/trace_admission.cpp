@@ -31,7 +31,7 @@ SessionState world(const ContentSet &content) {
     auto state = createSession(content,profile,{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
     Test::addCompanyWorld(state);
     state.population = SessionPopulation{3,{
-        {1,std::string(npc),Test::companyPublic,Test::companyPublic,Test::companyPublic,30,0,0,true,SessionAgentFacts{"Npc",7}},
+        {1,std::string(npc),Test::companyPublic,Test::companyPublic,Test::companyPublic,30,0,0,true,SessionAgentFacts{"Npc"}, {.uplink=7}},
         {2,"Agent",Test::companyPublic,Test::companyPublic,Test::companyPublic,30,0,0,true,{}}}, {}};
     state.missionBoard = SessionMissionBoard{2,{}};
     for (auto &c : state.companyWorld->computers) c.logs.emplace();

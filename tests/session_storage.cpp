@@ -65,6 +65,8 @@ void run(const ContentSet &content, const fs::path &root) {
     Test::addAccountChangeObjectives(state);
     Test::addActorWorld(state);
     Test::addSeizureState(state);
+    state.population->people[0].ratings={7,0,-4,INT32_MIN,0};
+    state.actorWorld->mailboxes[0].ratings={INT32_MAX,{},0,INT32_MIN,INT32_MAX};
     state.progress = SessionProgress{INT32_MIN, 17, INT32_MAX};
     state.gateway.definitionValue = INT32_MIN;
     state.npcWorld->people[0].missions[1].traceReceiver = "Captured Élodie";
@@ -105,7 +107,7 @@ void run(const ContentSet &content, const fs::path &root) {
     const auto firstBytes = bytes(root / "Agent.state0");
     auto stale = state;
     state.account.balance = 4567; state.bootComplete = true; state.draft.body = "Pending Unicode draft 👩🏽‍💻";
-    state.financial->people[0].creditRating = -13;
+    state.findPerson(state.financial->people[0].person)->ratings.credit = -13;
     state.missions.front().accountChange->destinationBalance = INT32_MIN;
     state.npcWorld->people[0].missions[1].traceReceiver = "Saved receiver é";
     state.actorWorld->mailboxes[0].status = INT32_MAX;

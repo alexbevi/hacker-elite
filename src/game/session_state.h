@@ -95,9 +95,12 @@ struct SessionInitializedWorld {
     bool operator==(const SessionInitializedWorld &) const = default;
 };
 using PersonId = std::uint32_t;
+struct SessionRatings {
+    std::optional<std::int32_t> uplink, neuromancer, credit, uplinkScore, neuromancerScore;
+    bool operator==(const SessionRatings &) const = default;
+};
 struct SessionAgentFacts {
     std::string handle;
-    std::int32_t uplinkRating = 0;
     bool operator==(const SessionAgentFacts &) const = default;
 };
 struct SessionPerson {
@@ -106,6 +109,7 @@ struct SessionPerson {
     std::int32_t age = 0, photo = 0, voice = 0;
     bool targetable = false;
     std::optional<SessionAgentFacts> agent;
+    SessionRatings ratings{};
     bool operator==(const SessionPerson &) const = default;
 };
 // Generated human identities. The registered player and employer-mail adapters
@@ -132,6 +136,7 @@ struct SessionMailboxPerson {
     std::string company;
     std::optional<std::string> localHost;
     std::optional<std::int32_t> status;
+    SessionRatings ratings{};
     bool operator==(const SessionMailboxPerson &) const = default;
 };
 struct SessionActorWorld {
@@ -145,6 +150,7 @@ struct SessionActorFacts {
     std::string_view name;
     std::optional<std::string_view> localHost;
     std::optional<std::int32_t> status;
+    SessionRatings ratings{};
 };
 struct FinancialAccountReference {
     std::string bank;
@@ -158,7 +164,6 @@ struct SessionFinancialBank {
 };
 struct SessionPersonFinancial {
     PersonId person = 0;
-    std::int32_t creditRating = 0;
     std::optional<std::uint32_t> currentAccount;
     std::vector<FinancialAccountReference> accounts;
     bool operator==(const SessionPersonFinancial &) const = default;
@@ -393,6 +398,8 @@ struct SessionState {
     // Compare canonical facts without treating a storage-only save as a world change.
     bool sameWorld(const SessionState &other) const;
     // Views borrow canonical owners until this state or those values change.
+    SessionPerson *findPerson(PersonId person);
+    const SessionPerson *findPerson(PersonId person) const;
     std::optional<SessionActorFacts> actorFacts(const SessionActorReference &actor) const;
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;

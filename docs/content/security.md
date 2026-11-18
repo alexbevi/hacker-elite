@@ -123,8 +123,9 @@ read-only route. [Presentation and native mapping](../evidence/obituary-ui.md),
 
 This enables execution of existing pending warnings, fatal seizures and escapes.
 Caught-hack admission, gateway ID advance and other legal outcomes remain
-unfinished. Escape adds world-mail-v9/rating_delta under runtime v202; provider
-count, exports and body 39 remain unchanged.
+unfinished. Escape uses world-mail-v9/rating_delta. Provider count and exports
+are unchanged; current save and execution identities are in the
+[runtime inventory](../runtime-inventory.md).
 
 ## Obituary calculation candidates
 

@@ -307,7 +307,8 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
             [&, person](std::span<const ScriptValue> a) -> ScriptValue {
                 auto &value = person(a[0]);
                 require(!value.agent, "Agent facts were already declared");
-                value.agent = SessionAgentFacts{string(a[1]), integer(a[2], 0)};
+                value.agent = SessionAgentFacts{string(a[1])};
+                value.ratings.uplink = integer(a[2], 0);
                 return {};
             }});
         declarations.push_back({"academic", {ScriptKind::String}, ScriptKind::Nil,
@@ -346,7 +347,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
                         const auto result = [&] {
                             if (criminalRecord) {
                                 if (!criminalRecords) criminalRecords = std::make_unique<CriminalRecordRule>(content, cancellation);
-                                return criminalRecords->generate(value.name, value.age, value.agent ? value.agent->uplinkRating : 0, random.state());
+                                return criminalRecords->generate(value.name, value.age, value.agent ? value.ratings.uplink.value() : 0, random.state());
                             }
                             if (!socialRecords) socialRecords = std::make_unique<SocialSecurityRecordRule>(content, cancellation);
                             return socialRecords->generate(value.name, value.age, random.state());
@@ -387,7 +388,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
                     if (!criminalRecords) criminalRecords = std::make_unique<CriminalRecordRule>(content, cancellation);
                     if (!id) return criminalRecords->registered(candidate.profile.registration.name, random.state());
                     const auto &value = person(ScriptValue(std::int64_t(*id)));
-                    return criminalRecords->generate(value.name, value.age, value.agent ? value.agent->uplinkRating : 0, random.state());
+                    return criminalRecords->generate(value.name, value.age, value.agent ? value.ratings.uplink.value() : 0, random.state());
                 }
                 if (!socialRecords) socialRecords = std::make_unique<SocialSecurityRecordRule>(content, cancellation);
                 if (!id) return socialRecords->registered(candidate.profile.registration.name, random.state());
@@ -438,7 +439,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
         } else {
             declarations.push_back({"person_rating", {ScriptKind::Integer}, ScriptKind::Integer,
                 [person](std::span<const ScriptValue> a) -> ScriptValue {
-                    const auto &value = person(a[0]); return std::int64_t(value.agent ? value.agent->uplinkRating : 0);
+                    const auto &value = person(a[0]); return std::int64_t(value.agent ? value.ratings.uplink.value() : 0);
                 }});
             declarations.push_back({"cypher", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a) -> ScriptValue {
@@ -589,7 +590,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
                                       {"Account Number", key}}, "Name");
                 auto &people = candidate.financial->people;
                 const auto found = std::ranges::find(people, id, &SessionPersonFinancial::person);
-                auto facts = found == people.end() ? SessionPersonFinancial{id, 0, {}, {}} : *found;
+                auto facts = found == people.end() ? SessionPersonFinancial{id, {}, {}} : *found;
                 require(facts.accounts.size() < 256, "Financial person account limit exceeded");
                 facts.accounts.push_back({string(a[0]), number});
                 if (found == people.end()) people.push_back(std::move(facts)); else *found = std::move(facts);
@@ -601,8 +602,8 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
                 require(financialPeople.emplace(id).second, "Financial person terms were already declared");
                 auto &people = candidate.financial->people;
                 auto found = std::ranges::find(people, id, &SessionPersonFinancial::person);
-                if (found == people.end()) { people.push_back({id, 0, {}, {}}); found = std::prev(people.end()); }
-                found->creditRating = credit;
+                if (found == people.end()) { people.push_back({id, {}, {}}); found = std::prev(people.end()); }
+                candidate.findPerson(id)->ratings.credit = credit;
                 found->currentAccount = index < 0 ? std::nullopt : std::optional(std::uint32_t(index)); return {};
             }});
         declarations.push_back({"financial_log", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,

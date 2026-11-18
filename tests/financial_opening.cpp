@@ -73,7 +73,7 @@ void verify(const SessionState &state, bool custom, bool initial) {
                     expectedBalance += amount;
                 }
             }
-            require(person.creditRating == (initial ? 13 : 17) && reference.bank == "lua-opening-bank" &&
+            require(state.findPerson(person.person)->ratings.credit == (initial ? 13 : 17) && reference.bank == "lua-opening-bank" &&
                         owned.balance == expectedBalance && owned.loan == 100,
                     "Custom financial preparation or generated receiver credits differ");
         }
@@ -259,9 +259,11 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         const auto stored = storage.load(profile, rules)->record;
         auto opening = prepareSession(storage, rules, profile, {}, {}, &source);
         verify(*opening.state(), std::string_view(name) == "custom", false);
+        auto people = opening.state()->population;
+        for (auto &person : people->people) person.ratings.credit = legacy.findPerson(person.id)->ratings.credit;
         require(opening.state()->account == legacy.account &&
                     opening.state()->initializedWorld == legacy.initializedWorld &&
-                    opening.state()->population == legacy.population &&
+                    people == legacy.population &&
                     opening.state()->criminal == legacy.criminal &&
                     storage.load(profile, rules)->record == stored,
                 "Legacy preparation changed known owners or wrote storage");

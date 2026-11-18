@@ -5,9 +5,22 @@
 #include <stdexcept>
 
 namespace HackerElite {
+SessionPerson *SessionState::findPerson(PersonId id) {
+    if (!population) return nullptr;
+    const auto found = std::ranges::find(population->people, id, &SessionPerson::id);
+    return found == population->people.end() ? nullptr : &*found;
+}
+const SessionPerson *SessionState::findPerson(PersonId id) const {
+    if (!population) return nullptr;
+    const auto found = std::ranges::find(population->people, id, &SessionPerson::id);
+    return found == population->people.end() ? nullptr : &*found;
+}
 std::optional<SessionActorFacts> SessionState::actorFacts(const SessionActorReference &actor) const {
-    if (std::holds_alternative<PlayerActor>(actor))
-        return SessionActorFacts{"PLAYER", "127.0.0.1", npcWorld ? std::optional(npcWorld->playerStatus) : std::nullopt};
+    if (std::holds_alternative<PlayerActor>(actor)) {
+        SessionRatings ratings{std::int32_t(uplinkRating), std::int32_t(neuromancerRating), std::int32_t(creditRating), {}, {}};
+        if (mail) { ratings.uplinkScore = mail->uplinkScore; ratings.neuromancerScore = mail->neuromancerScore; }
+        return SessionActorFacts{"PLAYER", "127.0.0.1", npcWorld ? std::optional(npcWorld->playerStatus) : std::nullopt, ratings};
+    }
     if (const auto *reference = std::get_if<PersonActor>(&actor)) {
         if (!population) return {};
         const auto person = std::ranges::find(population->people, reference->person, &SessionPerson::id);
@@ -17,7 +30,7 @@ std::optional<SessionActorFacts> SessionState::actorFacts(const SessionActorRefe
             const auto npc = std::ranges::find(npcWorld->people, reference->person, &SessionNpcPerson::person);
             if (npc != npcWorld->people.end()) status = npc->status;
         }
-        return SessionActorFacts{person->name, person->localHost, status};
+        return SessionActorFacts{person->name, person->localHost, status, person->ratings};
     }
     if (!companyWorld) return {};
     const auto &reference = std::get<MailboxActor>(actor);
@@ -29,6 +42,7 @@ std::optional<SessionActorFacts> SessionState::actorFacts(const SessionActorRefe
         if (mailbox != actorWorld->mailboxes.end()) {
             if (mailbox->localHost) result.localHost = *mailbox->localHost;
             result.status = mailbox->status;
+            result.ratings = mailbox->ratings;
         }
     }
     return result;

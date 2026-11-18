@@ -60,7 +60,7 @@ Json observation(const SessionState &state, std::size_t firstComputer, std::size
         Json references = Json::array();
         for (const auto &ref : person.accounts)
             references.push_back({ref.bank, ref.number});
-        people.push_back({person.person, person.creditRating,
+        people.push_back({person.person, *state.findPerson(person.person)->ratings.credit,
                           person.currentAccount ? Json(*person.currentAccount) : Json(nullptr), references});
     }
     for (std::size_t i = firstComputer; i < state.companyWorld->computers.size(); ++i) {
@@ -148,6 +148,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         after.companyWorld->companies.resize(before.companyWorld->companies.size());
         after.financial = before.financial;
         after.randomSeed = before.randomSeed;
+        for (const auto &person : before.population->people) after.findPerson(person.id)->ratings.credit = person.ratings.credit;
         require(encodeSessionRecord(after, rules) == encodeSessionRecord(before, rules),
                 "Financial candidate altered original people, player money, credentials or world facts");
     };
@@ -167,6 +168,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             target->records = before.findComputer(bank.host)->records;
         }
         after.financial = before.financial; after.randomSeed = before.randomSeed;
+        for (const auto &person : before.population->people) after.findPerson(person.id)->ratings.credit = person.ratings.credit;
         require(encodeSessionRecord(after, rules) == encodeSessionRecord(before, rules),
                 "Per-person financial generation changed facts outside banks, credentials and RNG");
     };
@@ -207,7 +209,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     const auto customRecord = prepareFinancialRecord(recordContent, pendingRecord, unavailable, 10, false);
     const auto &newFacts = customRecord.financial->people.back();
     SessionRandom recordRandom(pendingRecord.randomSeed); recordRandom.draw(7, 7);
-    require(newFacts.person == 10 && newFacts.creditRating == 47 && newFacts.currentAccount == 0 &&
+    require(newFacts.person == 10 && customRecord.findPerson(10)->ratings.credit == 47 && newFacts.currentAccount == 0 &&
                 newFacts.accounts.size() == 1 && newFacts.accounts.front().number == 13 &&
                 customRecord.financialAccount(newFacts.accounts.front())->balance == -200 &&
                 customRecord.financialAccount(newFacts.accounts.front())->loan == 3000 &&
@@ -217,7 +219,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     const auto delegated = prepareFinancialWorld(recordContent, state, source, false);
     require(delegated.financial->people.size() == 2 &&
                 std::ranges::all_of(delegated.financial->people, [&](const auto &person) {
-                    return person.creditRating == 47 && person.accounts.size() == 1 &&
+                    return delegated.findPerson(person.person)->ratings.credit == 47 && person.accounts.size() == 1 &&
                         delegated.financialAccount(person.accounts.front())->balance == -200;
                 }), "World initialization bypassed the selected per-person financial provider");
     const auto originalWorld = encodeSessionRecord(state, content);
@@ -249,7 +251,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     require(bank.entries()[0].number == 50 && bank.entries()[1].number == 3 &&
                 bank.entries()[2].number == 6 && bank.previousNumber() == 6 &&
                 custom.financial->people.at(0).currentAccount == 1 &&
-                custom.financial->people.at(0).creditRating == -4 &&
+                custom.findPerson(custom.financial->people.at(0).person)->ratings.credit == -4 &&
                 custom.findComputer("lua-bank")->records.entries().at(0).fields.at("Name") == "3" &&
                 custom.financialAccount({"lua-bank", 50})->balance == -200,
             "Custom account preorder, decimal credentials, selection or raw negative values differ");

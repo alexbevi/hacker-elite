@@ -118,6 +118,15 @@ one private cohort candidate; Lua owns order, levels and missing difficulty.
 Raw password/voice parent integration and live bank navigation remain separate work.
 [Native boundary](docs/evidence/password-administration.md#bank-parent-scope-and-state).
 
+Population and mailbox people own nullable raw ratings independently of status
+and identity. Population agent facts own the handle; financial facts own account
+references. Their retained rank and credit move structurally into the canonical
+person rating owner when decoding older records. Unknown fields remain unknown.
+Player observations continue using its existing displayed/mail owners. Generation
+hosts preserve their numeric contracts while writing the canonical person.
+Constructor-score capture and complete caught admission remain separate.
+[Contract](docs/content/npc.md#canonical-non-player-ratings).
+
 SessionState separately owns optional person naming pools. Storage preserves
 their consumed order and exhausted state without resource access or Lua. Saving
 these native global lists is an explicit adaptation for deterministic standalone

@@ -39,8 +39,12 @@ Supported pending Player seizures now save the complete fatal candidate before
 Desktop retirement and the timed Disavowed interstitial. Return opens Login; later
 loads use the frozen report. Pending changed-ID escapes now publish selected
 mail/rating consequences atomically in the same event pass. Caught-event admission
-and other ending variants remain unfinished.
-[Report scope](evidence/obituary-ui.md).
+and other ending variants remain unfinished. Body 41 now retains independently
+known NPC raw scores/ranks/credit under canonical person/mailbox owners. Older
+agent rank and financial credit move without inferring missing history; selected
+constructor-score capture remains separate.
+[Report scope](evidence/obituary-ui.md),
+[rating storage](content/npc.md#canonical-non-player-ratings).
 
 ## Open acceptance and reported defects
 

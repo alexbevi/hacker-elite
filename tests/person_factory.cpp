@@ -62,8 +62,8 @@ Json observation(const SessionState &s, PersonId id) {
     require(account.person == id && account.logs.entries().empty(), "Unexpected live-date financial history");
     return {{"after", s.randomSeed}, {"name", p.name}, {"age", p.age}, {"photo", p.photo}, {"voice", p.voice},
             {"handle", p.agent ? Json(p.agent->handle) : Json(nullptr)},
-            {"rank", p.agent ? Json(p.agent->uplinkRating) : Json(nullptr)}, {"devices", devices}, {"records", records},
-            {"finance", {finance.creditRating, ref.number, account.balance, account.loan}},
+            {"rank", p.agent ? Json(p.ratings.uplink.value()) : Json(nullptr)}, {"devices", devices}, {"records", records},
+            {"finance", {p.ratings.credit.value(), ref.number, account.balance, account.loan}},
             {"pools", {s.personNames->forenames, s.personNames->surnames, s.personNames->aliases}}};
 }
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool restart) {
@@ -147,7 +147,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     retained(state, custom, customRules);
     const auto nestedRules = selected("nested-custom");
     const auto nested = preparePersonCreation(nestedRules, state, source, PersonKind::Ordinary).state;
-    require(nested.financial->people.back().creditRating == 99 &&
+    require(nested.population->people.back().ratings.credit == 99 &&
             nested.financial->people.back().accounts.front().number == 110,
             "Factory ignored selected nested financial provider");
     retained(state, nested, nestedRules);

@@ -36,9 +36,11 @@ services or academic/social/criminal roles. A company's public_host may referenc
 TYPE 8 only when that computer is a canonical financial bank; TYPE alone does not
 grant that capability. Customer/admin UI and permissions remain separate mechanisms.
 
-Each people entry has exactly person, credit_rating, current_account and accounts.
-person must exist once in the population and occur once in this array.
-credit_rating is signed-32 raw data, separate from the player's existing rating.
+Each body-41 people entry has exactly person, current_account and accounts.
+person must exist once in the population and occur once in this array. Credit
+now belongs to that canonical person's nullable signed-32 ratings.credit.
+[The rating contract](npc.md#canonical-non-player-ratings) defines structural
+movement of retained credit_rating from bodies 23..40 without filling other facts.
 accounts is an ordered array of exactly bank/number objects, bounded to 256.
 Every reference resolves to an owned account belonging to that same person;
 duplicates, foreign ownership and orphan owned accounts reject. A nonempty list
@@ -242,8 +244,9 @@ with owned balance/loan, canonical person reference and sorted decimal Name/
 Account Number/Password/Security credentials. It appends the person's reference
 and advances the bank cursor only on success. Security is nonnegative signed-32;
 credit, money and loan retain signed-32 values. Each declared person requires
-exactly one financial_person call. current_index is -1 for an empty list or an
-in-range list index. Terms may be declared before or after account creation;
+exactly one financial_person call. Its credit is stored on the canonical
+population person, independently of account/reference ownership. current_index
+is -1 for an empty list or an in-range list index. Terms may be declared before or after account creation;
 complete validation rejects absent terms, orphan accounts and foreign references.
 
 financial_log appends an independent visible/original pair to an owned account

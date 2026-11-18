@@ -510,7 +510,8 @@ id: uint32
 name, local_host, remote_host, phone: string
 age, photo, voice: int32
 targetable: boolean
-agent: {handle: string, uplink_rating: int32} | null
+agent: {handle: string} | null
+ratings: {uplink, neuromancer, credit, uplink_score, neuromancer_score: int32 | null}
 ```
 
 IDs are nonzero, unique and below nonzero uint32 next_person_id. Order, retired
@@ -523,7 +524,9 @@ may differ, and a phone identifier is not parsed as an IPv4 address. The existin
 host bounds provide their 23-byte UTF-8/NUL limits. A known agent has a nonempty
 UTF-8/NUL-free handle of at most 63 bytes. Aliases are facts, not stable IDs; C++
 does not require distinct handles. Null agent denotes an ordinary generated
-person, without inventing an alias or rank.
+person, without inventing an alias or rank. Body 41 uses the
+[canonical rating owner](npc.md#canonical-non-player-ratings); older retained
+agent ranks move structurally without deriving raw scores.
 
 Standalone integrity bounds are 256 generated people, age 0..150 and nonnegative
 photo, voice and agent rank within int32. These are supported storage limits,

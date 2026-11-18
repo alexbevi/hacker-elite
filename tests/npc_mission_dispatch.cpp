@@ -110,7 +110,7 @@ void initialization(const IcuData &data,const fs::path &base,const fs::path &roo
         for(unsigned i=0;i<count;++i)require(initialized.people[i]==SessionNpcPerson{i+1,0,{},{},{}},
             "Native preparation invented grants/queues or changed person order");
     }
-    SessionPopulation population{10,{{7,"Saved owner é","","","",30,0,0,false,SessionAgentFacts{"Handle",14}},
+    SessionPopulation population{10,{{7,"Saved owner é","","","",30,0,0,false,SessionAgentFacts{"Handle"}, {.uplink=14}},
         {9,"Other owner","","","",40,0,0,true,{}}},{}};
     const auto custom=selected("init-custom");NpcMissionDispatchRule customRule(custom);
     require(customRule.initialize(population)==SessionNpcWorld{INT32_MIN,{{7,7,{},{},{}},{9,-9,{},{},{}}}},

@@ -289,7 +289,7 @@ void SessionState::validate(const ContentSet &content) const {
                     names.emplace(person.name).second && findHost(person.localHost) && findHost(person.remoteHost) &&
                     findHost(person.phone) && person.age >= 0 && person.age <= 150 && person.photo >= 0 && person.voice >= 0);
             if (person.agent)
-                require(!person.agent->handle.empty() && text(person.agent->handle, 63) && person.agent->uplinkRating >= 0);
+                require(!person.agent->handle.empty() && text(person.agent->handle, 63) && person.ratings.uplink && *person.ratings.uplink >= 0);
         }
     }
     if (actorWorld) actorWorld->validate(*this);

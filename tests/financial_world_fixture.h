@@ -10,6 +10,8 @@ inline void addFinancialWorld(SessionState &state) {
         {{7, "Saved owner é", companyPublic, companyInternal, companyPublic, 33, 1, 2, true, {}},
          {9, "Other owner", companyInternal, companyPublic, companyPublic, 44, 3, 4, true, {}}},
         {}};
+    state.population->people[0].ratings.credit = -4;
+    state.population->people[1].ratings.credit = 20;
     auto &ordinary = state.companyWorld->computers[1];
     ordinary.security.type = 8;
     ordinary.loginDifficulty = 100;
@@ -55,6 +57,6 @@ inline void addFinancialWorld(SessionState &state) {
         {{companyInternal, std::move(accounts)},
          {state.account.bank,
           FinancialBank::restore({{std::int32_t(state.account.number), CurrentFinancialAccount{}}}, {})}},
-        {{7, -4, 1, {{companyInternal, 6}, {companyInternal, 50}}}, {9, 20, 0, {{companyInternal, 3}}}}};
+        {{7, 1, {{companyInternal, 6}, {companyInternal, 50}}}, {9, 0, {{companyInternal, 3}}}}};
 }
 } // namespace HackerElite::Test

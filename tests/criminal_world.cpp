@@ -66,8 +66,8 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool res
     state.companyWorld->companies.push_back({"Government","","",1,5,10,-20,false});
     state.population=SessionPopulation{31,{
         {9,"Zed Human",Test::companyInternal,Test::companyInternal,Test::companyPublic,0,0,0,true,{}},
-        {2,"Ada Human",Test::companyInternal,Test::companyInternal,Test::companyPublic,21,1,1,true,SessionAgentFacts{"Ada alias",16}},
-        {17,"Zoë Human",Test::companyInternal,Test::companyInternal,Test::companyPublic,150,2,2,false,SessionAgentFacts{"Zoë alias",1}}},Test::companyInternal};
+        {2,"Ada Human",Test::companyInternal,Test::companyInternal,Test::companyPublic,21,1,1,true,SessionAgentFacts{"Ada alias"}, {.uplink=16}},
+        {17,"Zoë Human",Test::companyInternal,Test::companyInternal,Test::companyPublic,150,2,2,false,SessionAgentFacts{"Zoë alias"}, {.uplink=1}}},Test::companyInternal};
     state.socialSecurity.emplace();state.initializedWorld.emplace();
     state.companyWorld->computers[1].cypherDifficulty=91;
     auto &existing=state.companyWorld->computers[1].records;
