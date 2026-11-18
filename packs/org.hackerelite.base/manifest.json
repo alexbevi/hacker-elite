@@ -68,10 +68,11 @@
     "actor-ratings-v1",
     "incoming-mail-v1",
     "rating-change-v1",
-    "caught-immediate-v1"
+    "caught-immediate-v1",
+    "voice-transfer-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.220.0",
+  "version": "0.221.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1782,6 +1783,30 @@
         "instructions": 1000000,
         "host_calls": 64
       }
+    },
+    "tasks.voice-transfer": {
+      "script": "scripts/voice_transfer.lua",
+      "exports": {
+        "required": {
+          "function": "required",
+          "arguments": [
+            "integer",
+            "integer",
+            "integer"
+          ],
+          "result": "integer"
+        },
+        "advance": {
+          "function": "advance",
+          "arguments": [
+            "integer",
+            "integer",
+            "integer"
+          ],
+          "result": "integer"
+        }
+      },
+      "state_schema": null
     }
   }
 }

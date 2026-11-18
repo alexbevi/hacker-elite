@@ -294,6 +294,50 @@ rule, fills no bank/terms, consumes no RNG and writes nothing. Active provider
 selection owns subsequent claims/rewards; saved fingerprints remain diagnostic.
 See [native evidence and checks](../evidence/file-deleter.md#ms8a3a-named-file-claims).
 
+## Voice Analyser download work
+
+`org.hackerelite.base:tasks.voice-transfer` requires `voice-transfer-v1`,
+`behaviors-v1` and null `state_schema`. Base 0.221.0/runtime v210 adds the
+selected [VoiceTransferRule](../../src/game/voice_transfer.h) and default
+[scripts/voice_transfer.lua](../../packs/org.hackerelite.base/scripts/voice_transfer.lua).
+[Native recovery](../evidence/voice-analyser.md#version-2-file-loading-and-storage)
+establishes this version-2 work calculation separately from the C++ analyser UI.
+
+```text
+required(size, modem, bandwidth_limit: integer) -> integer
+advance(required, completed, units: integer) -> integer
+```
+
+Inputs are signed-32 integers. Size is 0..65536, modem 1..100000 and bandwidth
+limit positive. Required work is 0..INT32_MAX. Advance takes a pending transfer:
+completed is nonnegative and strictly below max(required, 1); units is nonnegative.
+It returns completed work between the incoming completed count and
+max(required, 1). Invalid caller facts reject before invoking the provider and
+do not retire it. Custom providers may change work or complete on zero units
+within these bounds; C++ must not silently substitute the default.
+
+Default required stores size as binary32, divides by min(modem, bandwidth_limit)
+in binary80, multiplies the live quotient by 45 and truncates. Native's
+non-popping binary32 quotient store does not round that live value. Default
+advance matches increment-then-test work, stops at completion, and preserves
+zero required work until its first positive unit. The C++ caller derives completion
+from the accepted count and owns when that pending transfer is observed.
+
+Only required enables the existing bounded extended-math hosts, including
+ext_store_float; scratch handles expire at export return. Advance has no usable
+domain hosts. Both exports use normal ContentSet activation, budget/type checking
+and cancellation. Invalid returns, script errors and expired/forbidden host use
+retire the selected instance without fallback. Diagnostics name the provider and
+omit private script error text. Candidate queries expose no source identity,
+file title, bank, UI phase, visibility, timing, RNG or publication authority.
+
+This API is candidate-only. The native C++ analyser controller, version/admission
+gates, checked source binding/storage and bank voice page remain unimplemented.
+A completed work candidate does not create a recording or authenticate a child.
+No saved fields or Lua state schema change; transient task state is not saved.
+The [focused check](../../tests/voice_transfer.py) compares native arithmetic,
+custom replacements and failure boundaries without retail resources.
+
 ## File Copier rule
 
 T9b1 implements org.hackerelite.base:tasks.file-copier under file-copier-v1,

@@ -62,8 +62,9 @@ loading and storage through a DataBank. Loading extracts the title's first token
 resolves a VLocation and requires its computer type 32; the sample name comes
 from that computer's company field. It sets download work from file size and
 gateway bandwidth. Storing constructs a one-unit Data entry titled from phone IP
-and sample name. File targeting, download numeric conversions and placement
-publication remain outside this slice. Native waveform updates consume RNG;
+and sample name. The [analyser evidence](voice-analyser.md) now records download numeric conversions,
+stored file details and interface lifetime. Selected download work candidates are
+implemented; file targeting and placement publication remain unsupported. Native waveform updates consume RNG;
 standalone presentation must use its presentation RNG under the ownership contract.
 
 ## Phone routing and presentation

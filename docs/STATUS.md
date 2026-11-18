@@ -125,8 +125,10 @@ publication. Bank About now opens the Company data page with both captured raw r
 native coupled Unlisted fallback and independent phone Add controls. Link prepend
 and location reveal publish only after view preflight and complete-world/connection
 checks, without a new login or RNG draw. Unknown non-population phone facts remain
-unavailable. Voice Analyser acquisition/playback and the bank voice return remain
-unfinished. [Contract](content/authentication.md#voice-phone-calls).
+unavailable. Selected Voice Analyser download work candidates now preserve
+native numeric stores and zero-work completion; they publish no recording.
+Voice Analyser acquisition/playback, file targeting/storage and the bank voice
+return remain unfinished. [Contract](content/authentication.md#voice-phone-calls).
 
 Body 40 now preserves voice as a third requirement kind. Selected opening prepares
 missing bank requirements in native password/voice/cypher order and missing cypher

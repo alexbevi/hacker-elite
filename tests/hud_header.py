@@ -30,14 +30,14 @@ def fixtures(root, base):
         pack=root/("hud-"+name);pack.mkdir()
         manifest,_,_=catalog_fixture(pack)
         manifest.update({"id":"org.example.hud-text","requires":["catalogs-v1","translations-v1"],
-            "default_locale":None,"catalogs":{},"dependencies":{"org.hackerelite.base":"0.220.0"},
+            "default_locale":None,"catalogs":{},"dependencies":{"org.hackerelite.base":"0.221.0"},
             "translations":[{"namespace":"org.hackerelite.base","locale":locale,"path":f"locales/{locale}.json",
                              "replaces":list(entries) if locale=="en" else []}]})
         write_json(pack/"manifest.json",manifest)
         write_json(pack/f"locales/{locale}.json",{"format_version":1,"locale":locale,"messages":{k:message(v) for k,v in entries.items()}})
     for name,feature in [("feature",True),("target",False)]:
         pack=root/("hud-retired-"+name);manifest=gameplay_pack(pack)
-        manifest["dependencies"]={"org.hackerelite.base":"0.220.0"}
+        manifest["dependencies"]={"org.hackerelite.base":"0.221.0"}
         if feature:manifest["requires"].append("desktop-header-v1")
         manifest["behaviors"]={"old.header":{"script":"scripts/flow.lua","state_schema":None,
             "exports":{name:{"function":name,"arguments":["integer"] if name=="select" else [],"result":"nil"} for name in ["select","resume","logoff"]}}}

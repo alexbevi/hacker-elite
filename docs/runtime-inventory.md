@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.220.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v209`, 64 Lua providers, 58 scripts and 130 exports.
+The base manifest is 0.221.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v210`, 65 Lua providers, 59 scripts and 132 exports.
 The English catalogue has 1586 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 45
@@ -81,6 +81,7 @@ none owns a screen, input focus, animation or UI audio.
 | tasks.log-deleter | target, advance | Physical-slot admission, work, versioned evidence edits/compaction and semantic work samples. C++ owns scoped targeting, checked publication and the shared tool window. |
 | world.log-trace | step, attempt, attribute | Physical log matching, skill gates, original recovery, target suspicion clearing and full-cohort person attribution. C++ captures all canonical actors in saved order and collects private chain/attempt candidates without repeat queries or live publication. |
 | world.access-logs | prepare, connect, login, password, disconnect | Missing-bank capture and connection/login/password/disconnect evidence and suspicion decisions. C++ stages scoped bank candidates with each session action. |
+| tasks.voice-transfer | required, advance | Candidate-only analyser download work and completion counts; no live task or file publication. |
 | tasks.file-copier | evaluate | Copy work, phases and attach/store/reset outcomes. |
 | missions.file-copy | evaluate | Claim/body/file acceptance and completion outcome. |
 | missions.file-delete | evaluate | Named deletion claim predicate over copied target-bank existence. |
@@ -149,6 +150,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [FileDeleterRule](../src/game/file_deleter.cpp) | publish. One progress/delete candidate during advance; required has no domain hosts. |
 | [LogDeleterRule](../src/game/log_deleter.cpp) | work, count, present, date, source, replace, copy, set_data, clear, shift, resize, location_count, location, random, file_access_text, sample, publish. One copied bank/work/RNG scope; edits, samples and RNG are advance-only. No originals, other owners or financial-value access. |
 | [LogTraceRule](../src/game/log_trace.cpp) | next_visible, integer, equal_original, matches, has_source, restore, reject, publish. One copied computer bank and captured source identities; no RNG, credentials, financial values or live mutation. Original comparisons/recovery and continuation remain selected Lua decisions. |
+| [VoiceTransferRule](../src/game/voice_transfer.cpp) | No domain hosts. Required alone enables bounded extended math/binary32 store; advance uses scalar counts. No UI, bank, identity, clock or RNG. |
 | [FileCopier](../src/game/file_copier.cpp) | target_kind, target_available, target_size, modem, bandwidth_limit, source_available, placement_free, visible, source_bound, source_remote, connected, units, publish |
 | [FileMissionRule](../src/game/file_mission.cpp) | contains |
 | [FileDeleteMissionRule](../src/game/file_delete_mission.cpp) | contains |
@@ -187,10 +189,10 @@ view renders actual registry tasks beneath the meter; a missing row is a display
 failure to investigate, not permission to invent a tutorial-only task list.
 
 [ScriptExtendedMath](../src/scripts/extended_math.cpp) supplies ten hosts to
-TaskCpuPolicy, PasswordBreaker, WorldSecurity, FileCopier, BankLoanInterest and
+TaskCpuPolicy, PasswordBreaker, WorldSecurity, FileCopier, VoiceTransferRule, BankLoanInterest and
 company/mission generation, academic record generation and Contact fact preparation:
 ext_number, ext_integer, ext_add, ext_sub, ext_mul, ext_div, ext_neg, ext_compare,
-ext_store and ext_truncate. PasswordBreaker, WorldSecurity, FileCopier, company
+ext_store and ext_truncate. PasswordBreaker, WorldSecurity, FileCopier, VoiceTransferRule, company
 generation, academic records and mission generation also receive ext_store_float. These implement
 recovered binary80/binary32 stores
 where ordinary Lua arithmetic differs. Handles last one invocation and cannot be
@@ -335,6 +337,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | [tasks.decrypter](../packs/org.hackerelite.base/scripts/decrypter.lua) | [decrypter.cpp](../src/game/decrypter.cpp), [task](../src/game/decrypter_task.cpp) and shared C++ file-tool window | [decrypter-contract](../tests/decrypter.py), [task/UI/restart](../tests/decrypter_task.py), [evidence](evidence/decrypter.md) |
 | [tasks.decypher](../packs/org.hackerelite.base/scripts/decypher.lua) | [decypher.cpp](../src/game/decypher.cpp), [task coordinator](../src/game/decypher_task.cpp), [window](../src/ui/decypher_window.cpp) and [page grid](../src/app/high_security_page.cpp) | [decypher-contract](../tests/decypher.py), [decypher-task-contract](../tests/decypher_task.py), [API](content/software.md#decypher-work-candidates), [evidence](evidence/criminal-authentication.md#selected-decypher-candidates) |
 | [tasks.file-deleter](../packs/org.hackerelite.base/scripts/file_deleter.lua) | [file_deleter.cpp](../src/game/file_deleter.cpp), [session-owned task](../src/game/file_deleter_task.cpp) and [C++ window](../src/ui/file_tool_window.h) | [file-deleter-contract](../tests/file_deleter.py), [task/UI/restart](../tests/file_deleter_task.py), [evidence](evidence/file-deleter.md) |
+| [tasks.voice-transfer](../packs/org.hackerelite.base/scripts/voice_transfer.lua) | [voice_transfer.cpp](../src/game/voice_transfer.cpp), candidate only | [voice-transfer-contract](../tests/voice_transfer.py), [evidence](evidence/voice-analyser.md) |
 | [tasks.file-copier](../packs/org.hackerelite.base/scripts/file_copier.lua) | [file_copier.cpp](../src/game/file_copier.cpp), session-owned task | [file-copier-contract](../tests/file_copier.py), [evidence](evidence/file-copier.md) |
 | [missions.file-copy](../packs/org.hackerelite.base/scripts/file_mission.lua) | [file_mission.cpp](../src/game/file_mission.cpp), selected query used by checked Send and prepared-world dispatch | [file-mission-contract](../tests/file_mission.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md) |
 | [missions.file-delete](../packs/org.hackerelite.base/scripts/file_delete_mission.lua) | [file_delete_mission.cpp](../src/game/file_delete_mission.cpp), selected predicate over deferred target-bank facts | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [evidence](evidence/file-deleter.md#ms8a3a-named-file-claims) |

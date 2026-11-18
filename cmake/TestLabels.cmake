@@ -121,6 +121,7 @@ label_test_domain(security
     test-machine-contract)
 
 label_test_domain(files
+    voice-transfer-contract
     ordinary-target-contract
     file-server-rows-contract
     file-deleter-task-contract

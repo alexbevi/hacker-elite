@@ -48,7 +48,10 @@ names alone do not prove the rule.
    IP Lookup is not a prerequisite. Body 44 now retains the first managing-director
    selection without an extra draw; historical unknown directors remain unknown.
    Bank About now exposes the contact page with explicit unknown handling and both
-   checked phone Add controls. Implement Voice Analyser acquisition next.
+   checked phone Add controls. Selected Voice Analyser download work now preserves
+   native extended arithmetic and positive-unit completion separately from UX.
+   Implement the C++ acquisition/analysis/playback controller and checked version-2
+   file targeting/storage next. [Analyser recovery](evidence/voice-analyser.md).
    [Discovery mapping](evidence/voice-identification.md#administrator-phone-discovery).
    Body 35 stores optional consumed naming pools and selected initial population
    now captures them. Per-person financial records now reuse captured banks through

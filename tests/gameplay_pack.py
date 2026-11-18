@@ -152,6 +152,8 @@ class GameplayPack(unittest.TestCase):
             (lambda m: m.update(script_api=2), "script_api"),
             (lambda m: m.update(lua="5.4"), "Lua language"),
             (lambda m: m["requires"].remove("behaviors-v1"), "behaviors-v1"),
+            (lambda m: (m["requires"].append("voice-transfer-v1"), m["requires"].remove("behaviors-v1")),
+             "voice-transfer-v1 requires behaviors-v1"),
             (lambda m: (m["requires"].append("world-population-v3"), m["requires"].remove("behaviors-v1")),
              "world-population-v3 requires behaviors-v1"),
             (lambda m: (m["requires"].append("criminal-world-v1"), m["requires"].remove("behaviors-v1")),

@@ -226,6 +226,9 @@ defines selected criminal/bank setup and three-kind review through high-security
 <a id="company-contact-discovery"></a>
 [Company contact discovery](content/authentication.md#company-contact-discovery)
 
+<a id="voice-analyser-download-work"></a>
+[Voice Analyser download work](content/file-tools.md#voice-analyser-download-work)
+
 <a id="voice-identification-candidates"></a>
 [Voice identification candidates](content/authentication.md#voice-identification-candidates)
 
