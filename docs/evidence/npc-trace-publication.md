@@ -132,14 +132,16 @@ PLAYER, CaughtHacking therefore requests the current gateway's seizure at curren
 date plus 180 minutes, with a warning two minutes before it. It captures the
 gateway ID when constructing the event. [Seizure recovery](gateway-seizure.md)
 now establishes the warning, same-ID game-over and changed-ID escape branches.
-Their executor, scheduler warning state and terminal presentation still require
-implementation. Current active-security support for none/disconnect cannot
-silently stand in for this path.
+Pending warning/fatal/escape execution, saved captures and terminal presentation
+are now implemented through the linked seizure contract. Caught admission still
+needs the complete immediate effects before it can schedule those events. Current
+active-security support for none/disconnect cannot silently stand in for this path.
 
 SessionGateway now preserves an optional raw instance ID under body 34, independently
 of hardware/files and its definition key. Unknown historical identity stays unknown;
-pure storage performs no initialization or advance. Captured delayed-event identity
-and checked live effects remain separate. A definition name alone does not establish
+pure storage performs no initialization or advance. Pending events preserve the
+captured ID and checked effects; new caught admission and ID advance remain
+separate. A definition name alone does not establish
 whether the delayed event still targets the same gateway.
 
 Native exhausted/nonzero-status cases and custom alternatives must be checked
@@ -147,3 +149,50 @@ separately from caught effects. Unsupported warnings, code rotation, connection
 facts or legal work must preserve the whole accepted candidate, including its
 evidence and queue. Only after these effects and the canonical cohort are owned
 can scheduled attempts and type-7 completion publish their full transactions.
+
+## Rating facts required by caught admission
+
+Read-only follow-up uses the same imported binary with revision
+`1792877132011:770c9b27:4`, unsaved false. CaughtHacking (`0x08122ff0`)
+computes `company_size / 10 + 1` with signed integer division. Company::SetSize
+(`0x08102660`) establishes that the observed field is Company+0x178. For signed
+raw action values at least 4, it updates an existing criminal record's
+Convictions before applying the negative amount to Uplink and then Neuromancer.
+It preserves old conviction text with an additional newline only when the field
+exists and contains no case-sensitive None substring; it then appends
+Unauthorised systems access and a newline. A missing criminal record skips only the record edit, not ratings.
+These immediate effects precede disconnect, warning, fine and legal-event bits.
+Bits 8 and 16 are independent: Player bit 8 schedules seizure at +180 minutes
+with warning at +178; bit 16 schedules another at +5 with warning at +4. Both
+capture the then-current gateway ID. Non-Player branches request arrest or
+ShotByFeds instead of using the Player seizure event.
+
+| Qualified function | Address | Rating initialization |
+| --- | --- | --- |
+| Rating::Rating | `0x08167450`, `0x081674d0` | Clears Uplink rank/raw score, Neuromancer rank/raw score and credit to zero independently. |
+| Person::Person | `0x081650b0` | Constructs that Rating as part of the Person. |
+| Agent::Agent | `0x08102110`, `0x08102160` | Calls Person construction without changing its ratings. |
+| WorldGenerator::GeneratePerson | `0x08156cc0` | Uses Person construction and does not call a rating setter. |
+| WorldGenerator::GenerateAgent | `0x08156780` | Uses Agent construction, then applies the drawn Uplink rank through SetUplinkRating. |
+| Rating::SetUplinkRating | `0x08166720` | Stores rank and its threshold raw score; raises credit to at least that rank. |
+| Rating::SetNeuromancerRating | `0x081666c0` | Stores rank and its threshold raw score. |
+
+Constructor rank zero and raw Neuromancer score zero are distinct facts even
+though the score-based threshold query would classify zero differently. Later
+score changes also separate raw values from displayed rank and credit. Deriving
+an NPC's current raw scores from its displayed agent rank would therefore lose
+native state.
+
+Current standalone Player mail state retains the complete rating observations.
+Population agents retain only their displayed Uplink rank; ordinary people and
+mailbox actors do not yet retain complete raw ratings. Before enabling general
+passive caught publication, persist the missing canonical facts with one owner
+for each rank, distinguish unknown old history, and capture constructor/setter
+values during selected new-actor creation. A Lua preparation policy for old
+missing history must be explicit; decoding must not infer it. C++ owns complete
+candidate integrity and publication. Lua owns penalties, criminal-history edits,
+rating transitions and legal schedule decisions. The existing selected seizure
+and mail APIs must compose with those effects without a second active rule.
+Runtime bindings, exact persistent shape and old-world preparation remain to be
+implemented and checked. This recovery does not enable NPC execution or type-7
+completion.
