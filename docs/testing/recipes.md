@@ -162,6 +162,11 @@ elapsed time alone are not reasons to delete assertions.
 
 ## Session fixture lifetime
 
+`session-autosave-contract` owns scheduler, worker and failure coverage. For
+draft capture, build `desktop-contract` and pass `--autosave` to its Python
+driver with the registered arguments and SDL environment. That scenario checks
+the two persisted drafts without running the other Desktop journeys.
+
 The record and creation CLI suites prepare their default mask/profile bytes once
 per Python invocation. Record cases also reuse the initial world's JSON bytes.
 Each case writes its own temporary files and decodes fresh objects. Keep custom

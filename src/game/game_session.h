@@ -346,6 +346,8 @@ public:
     bool autosaveRunning() const { return _state && _autosave && _autosave->running(); }
     bool autosaveDue(std::uint32_t now) { return _state && _autosave && _autosave->due(now); }
     void autosaveAttempted(std::uint32_t now) noexcept { if (_autosave) _autosave->attempted(now); }
+    // Collect an already published autosave before another save or session replacement.
+    void acknowledgeAutosave(std::uint32_t generation);
     // In-session save advances generation only; live views retain their revision.
     SessionPublication save(const SessionStorage &storage, const ContentSet &content);
     // Before interface updates; boot-incomplete state never invokes the rule.

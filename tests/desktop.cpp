@@ -92,7 +92,7 @@ private:
     Signal signal;
 };
 #endif
-enum class DesktopCase { All, Frontend, Direct };
+enum class DesktopCase { All, Frontend, Direct, Autosave };
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,DesktopCase selected) {
     const Sdl sdl;
     check(SDL_Init(SDL_INIT_VIDEO));
@@ -182,6 +182,44 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frontend.draw(0);
         check(SDL_RenderPresent(renderer.get()));
     };
+    const auto saveDraft = [&] {
+        auto [shared, profiles] = sharedData();
+        const auto started = SDL_GetTicks();
+        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
+        enter(frontend);
+        links(frontend);
+        frontend.desktop()->buttons().activate("hud_sendmail");
+        frontend.update(1133);
+        frontend.desktop()->buttons().highlight(frontend.desktop()->buttons().get("sendmail_body box"));
+        SDL_Event typed{};
+        typed.type = SDL_EVENT_TEXT_INPUT;
+        typed.text.windowID = SDL_GetWindowID(window.get());
+        typed.text.text = "Autosave draft";
+        frontend.event(typed, 1134);
+        const auto profile = frontend.session()->profile;
+        // Session publication includes measured startup time in the fixture's clock.
+        const auto due = 65000 + static_cast<std::uint32_t>(SDL_GetTicks() - started);
+        frontend.update(due);
+        require(frontend.autosavePending(), "Desktop did not dispatch autosave");
+        typed.text.text = " and exit";
+        frontend.event(typed, due + 1);
+        SDL_Event quit{};
+        quit.type = SDL_EVENT_QUIT;
+        frontend.event(quit, due + 2);
+        const auto autosave = decodeSessionRecord(Detail::readFile(profiles / "Agent.state0", maxSessionRecordBytes),
+                                                  profile, *shared->content);
+        require(autosave.generation == 3 && autosave.draft.body == "Autosave draft",
+                "Autosave omitted visible composer fields or captured them after dispatch");
+        const auto saved = shared->sessions->load(profile, *shared->content);
+        require(frontend.closeRequested() && saved && saved->state.generation == 4 &&
+                    saved->state.draft.body == "Autosave draft and exit",
+                "Exit save omitted visible composer fields");
+    };
+    if (selected == DesktopCase::Autosave) {
+        saveDraft();
+        std::cout << "Desktop autosave and exit captured their own drafts\n";
+        return;
+    }
     if (selected!=DesktopCase::Direct) {
         auto [shared, profiles] = sharedData();
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
@@ -455,23 +493,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     shared->sessions->load(profile, *shared->content)->state.draft.body == "Logoff draft retry",
                 "Explicit logoff retry failed");
     }
-    if (selected!=DesktopCase::Direct) {
-        auto [shared, profiles] = sharedData();
-        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0)))); enter(frontend); links(frontend);
-        frontend.desktop()->buttons().activate("hud_sendmail"); frontend.update(1133);
-        frontend.desktop()->buttons().highlight(frontend.desktop()->buttons().get("sendmail_body box"));
-        SDL_Event typed{}; typed.type=SDL_EVENT_TEXT_INPUT; typed.text.windowID=SDL_GetWindowID(window.get()); typed.text.text="Autosave draft";
-        frontend.event(typed,1134); const auto profile=frontend.session()->profile;
-        frontend.update(65000);
-        auto saved=shared->sessions->load(profile,*shared->content);
-        require(saved && saved->state.generation==3 && saved->state.draft.body=="Autosave draft",
-                "Autosave omitted visible composer fields");
-        typed.text.text=" and exit"; frontend.event(typed,65001);
-        SDL_Event quit{}; quit.type=SDL_EVENT_QUIT; frontend.event(quit,65002);
-        saved=shared->sessions->load(profile,*shared->content);
-        require(saved && saved->state.generation==4 && saved->state.draft.body=="Autosave draft and exit",
-                "Exit save omitted visible composer fields");
-    }
+    if (selected != DesktopCase::Direct) saveDraft();
     if (selected!=DesktopCase::Direct)for (const std::string_view variant : {"custom", "bad-setup", "bad-tip", "bad-tutorial", "control-conflict"}) {
         auto [shared, profiles] = sharedData(variant == "control-conflict" || variant == "bad-tutorial" ? "" : variant);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
@@ -746,14 +768,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 } // namespace
 int main(int argc, char **argv) {
     try {
-        if (argc != 5 && !(argc==6 && (std::string_view(argv[5])=="--frontend" || std::string_view(argv[5])=="--direct")))
-            return 2;
+        if (argc != 5 && argc != 6) return 2;
+        auto selected = DesktopCase::All;
+        if (argc == 6) {
+            const std::string_view option(argv[5]);
+            if (option == "--frontend") selected = DesktopCase::Frontend;
+            else if (option == "--direct") selected = DesktopCase::Direct;
+            else if (option == "--autosave") selected = DesktopCase::Autosave;
+            else return 2;
+        }
         const auto path = [](const char *x) {
             std::string_view s(x);
             return fs::path(std::u8string(s.begin(), s.end()));
         };
-        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]),
-            argc==5?DesktopCase::All:std::string_view(argv[5])=="--frontend"?DesktopCase::Frontend:DesktopCase::Direct);
+        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), selected);
         return 0;
     } catch (const std::exception &why) {
         std::cerr << why.what() << '\n';

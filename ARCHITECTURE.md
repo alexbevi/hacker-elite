@@ -239,6 +239,14 @@ known saved facts are preserved. Gameplay fingerprints are diagnostic: current
 pack selection owns live rules. Native retail save import and arbitrary
 serialized provider state remain unsupported. Exact versions and conversion
 rules live in [Saves and compatibility](docs/content/sessions.md#saves-and-compatibility).
+
+Frontend captures the Desktop draft and an owned session snapshot on the main
+thread. One background autosave job runs checked storage on that snapshot using
+the immutable content selection. The main thread collects the result and updates
+only the save generation, scheduler and notices. Explicit saves and session
+replacement collect any pending job first. See the
+[autosave contract](docs/content/sessions.md#background-autosave).
+
 SessionGateway also owns an optional raw instance counter, independently of its
 definition and hardware. Unknown identity remains unknown during decoding;
 complete-world guards and slot publication preserve known IDs. Selected player-runtime

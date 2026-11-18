@@ -4,8 +4,11 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <chrono>
+#include <future>
 #include <iostream>
 #include <map>
+#include <thread>
 #ifndef _WIN32
 #include <csignal>
 #include <sys/resource.h>
@@ -76,7 +79,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     unsigned serial = 0;
-    const auto sharedData = [&](std::string_view variant = {}) {
+    const auto sharedData = [&] {
         const auto profiles = root / ("autosave-active-" + std::to_string(++serial));
         fs::create_directory(profiles);
         std::vector<std::string> args{"test",     "--login",    "macos",        utf8(root),   utf8(data),
@@ -85,10 +88,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (auto &s : args)
             argv.push_back(s.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
-        std::vector<fs::path> packs{base};
-        if (!variant.empty())
-            packs.push_back(root / ("autosave-" + std::string(variant)));
-        shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         return std::pair{std::move(shared), profiles};
     };
     const auto put = [&](const CatalogLoginData &shared, bool booted = true) {
@@ -101,6 +100,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         auto state =
             createSession(*shared.content, profile, loadSessionMask(*shared.resources, true), SessionRandom(12345));
+        // These cases exercise save scheduling and publication with a prepared world.
+        state.companyWorld.emplace();
+        state.population.emplace();
+        state.initializedWorld.emplace();
+        state.socialSecurity.emplace();
+        state.criminal.emplace();
+        state.financial.emplace();
         state.bootComplete = booted;
         state.speed = 0;
         state.account.balance = 4567;
@@ -117,6 +123,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         e.key.key = SDLK_RETURN;
         frontend.event(e, now);
         return now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
+    };
+    const auto collect = [](Frontend &frontend, std::uint32_t now) {
+        const auto deadline = SDL_GetTicks() + 20000;
+        while (frontend.autosavePending() && SDL_GetTicks() < deadline) {
+            SDL_Delay(1);
+            frontend.update(now);
+        }
+        require(!frontend.autosavePending(), "Autosave did not finish");
     };
     {
         SessionAutosave timer;
@@ -145,7 +159,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         auto [shared, profiles] = sharedData();
         const auto profile = put(*shared);
-        auto expected = shared->sessions->load(profile, *shared->content)->state;
         Files once;
         {
             Frontend frontend(*window, *renderer, *shared, 0);
@@ -156,7 +169,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(snapshot(profiles) == before && !frontend.animating() && frontend.waitTimeout(60000) == 16 &&
                         frontend.waitTimeout(60550) == 16,
                     "Paused scheduler lost audio wake or saved early");
+            auto expected = *frontend.session();
             frontend.update(entered + 62000);
+            require(frontend.autosavePending() && frontend.session()->generation == 1,
+                    "Autosave completed on its dispatch update");
+            collect(frontend, entered + 62000);
             expected.generation++;
             require(encodeSessionRecord(*frontend.session(), *shared->content) ==
                         encodeSessionRecord(expected, *shared->content),
@@ -167,17 +184,53 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             frontend.update(entered + 120000);
             require(snapshot(profiles) == saved, "Autosave repeated before its interval");
             frontend.update(entered + 125000);
+            collect(frontend, entered + 125000);
             require(frontend.session()->generation == 3, "Late update did not save once");
             once = snapshot(profiles);
             frontend.update(entered + 125001);
             require(snapshot(profiles) == once, "Autosave caught up multiple intervals");
         }
-        Frontend restarted(*window, *renderer, *shared, 0);
+        std::promise<void> started, release;
+        auto workerStarted = started.get_future();
+        auto mayWrite = release.get_future();
+        const auto mainThread = std::this_thread::get_id();
+        Frontend restarted(*window, *renderer, *shared, 0,
+            [&](const SessionStorage &storage, SessionState &captured, const ContentSet &content) {
+                require(std::this_thread::get_id() != mainThread, "Save ran on the application thread");
+                started.set_value();
+                require(mayWrite.wait_for(std::chrono::seconds(20)) == std::future_status::ready,
+                        "Test did not release the autosave worker");
+                require(captured.speed == 0 && captured.generation == 3, "Worker lost its captured state");
+                return storage.save(captured, content);
+            });
         const auto resumed = open(restarted, 200000);
         restarted.update(resumed + 59000);
         require(snapshot(profiles) == once, "Restored autosave reused an old transient boundary");
         restarted.update(resumed + 62000);
-        require(restarted.session()->generation == 4, "Restored autosave did not restart its interval");
+        require(workerStarted.wait_for(std::chrono::seconds(20)) == std::future_status::ready &&
+                    restarted.autosavePending() && restarted.session()->generation == 3,
+                "Restored autosave did not start a background write at its interval");
+        restarted.update(resumed + 124000);
+        require(restarted.autosavePending() && snapshot(profiles) == once,
+                "Overdue update wrote or collected an autosave still in flight");
+
+        auto speed = restarted.desktop()->buttons().get("hud_speed 1");
+        require(bool(speed), "Missing normal speed control");
+        SDL_Event click{};
+        click.button.windowID = SDL_GetWindowID(window.get());
+        click.button.button = SDL_BUTTON_LEFT;
+        check(SDL_RenderCoordinatesToWindow(renderer.get(), speed->bounds.x + 1.f, speed->bounds.y + 1.f,
+                                            &click.button.x, &click.button.y));
+        click.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+        restarted.event(click, resumed + 124001);
+        click.type = SDL_EVENT_MOUSE_BUTTON_UP;
+        restarted.event(click, resumed + 124001);
+        require(restarted.session()->speed == 1, "Input did not update the live state during autosave");
+        release.set_value();
+        restarted.requestClose(resumed + 124002);
+        const auto final = shared->sessions->load(profile, *shared->content);
+        require(restarted.closeRequested() && final && final->state.generation == 5 && final->state.speed == 1,
+                "Exit did not collect the autosave and publish the newer live state");
     }
     {
         auto [shared, profiles] = sharedData();
@@ -194,6 +247,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::create_directory(profiles / "Agent.state1");
         const auto due = entered + 62000;
         frontend.update(due);
+        collect(frontend, due);
         require(frontend.desktop()->buttons().get("msgbox_title") == title && snapshot(profiles) == before &&
                     encodeSessionRecord(*frontend.session(), *shared->content) == model,
                 "Failed autosave replaced a modal, damaged files or changed live state");
@@ -209,6 +263,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frontend.update(due + 59000);
         require(snapshot(profiles) == before, "Failed autosave did not defer its next attempt");
         frontend.update(due + 63000);
+        collect(frontend, due + 63000);
         require(frontend.session()->generation == 2, "Deferred autosave did not retry successfully");
     }
     {
@@ -222,8 +277,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                       entered);
         fs::create_directory(profiles / "Agent.state1");
         frontend.update(entered + 62000);
+        collect(frontend, entered + 62000);
         fs::remove(profiles / "Agent.state1");
         frontend.update(entered + 126000);
+        collect(frontend, entered + 126000);
         require(frontend.session()->generation == 2 && messages.visible(),
                 "Successful deferred retry replaced the unrelated modal");
         messages.close();
@@ -240,12 +297,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         {
             const WriteLimit limit;
             frontend.update(entered + 62000);
+            collect(frontend, entered + 62000);
         }
         require(frontend.session()->generation == 1 && snapshot(profiles) == before &&
                     frontend.desktop()->messages().visible(),
                 "Partial autosave damaged its selected record or hid failure");
         frontend.desktop()->messages().close();
         frontend.update(entered + 126000);
+        collect(frontend, entered + 126000);
         require(frontend.session()->generation == 2, "Partial autosave could not retry");
     }
 #endif
@@ -256,6 +315,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto entered = open(frontend);
         require(frontend.boot() && !frontend.session()->bootComplete, "Unfinished fixture skipped boot");
         frontend.update(entered + 62000);
+        collect(frontend, entered + 62000);
         require(frontend.boot() && frontend.session()->generation == 2 && !frontend.session()->bootComplete,
                 "Autosave incorrectly required completed boot");
     }

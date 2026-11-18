@@ -6,6 +6,7 @@
 #include "game/session_creation.h"
 #include "game/terminal_session.h"
 #include "game/company_world.h"
+#include <chrono>
 #include <cstdio>
 #include <utility>
 
@@ -21,11 +22,13 @@ bool sameCheckpoint(const OnboardingProfile &left, const OnboardingProfile &righ
         && left.identity && right.identity && left.identity->sameSavedGameplay(*right.identity);
 }
 }
-Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now)
+Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now,
+                   AutosaveWriter autosaveWriter)
     : _window(&window), _renderer(&renderer), _shared(&shared),
       _music(frontendResources(shared), _audio),
       _click(frontendResources(shared), _audio),
       _sounds(frontendResources(shared), _audio),
+      _writeAutosave(std::move(autosaveWriter)),
       _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {
     chooseStartup(now);
     if (_click.availability() == ClickAvailability::Unavailable)
@@ -182,6 +185,7 @@ void Frontend::enterLoading(std::uint32_t now) {
             throw std::runtime_error("Initial loading start failed");
         auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme,
                                                           next.get());
+        finishAutosave();
         _opening.reset();
         _restoreProfile.reset();
         _session.reset();
@@ -205,6 +209,7 @@ void Frontend::enterLoading(std::uint32_t now) {
 void Frontend::enterLogin(std::uint32_t now) {
     _musicRequest = true;
     try {
+        finishAutosave();
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
         _obituary.reset();
         _disavowed.reset();
@@ -461,6 +466,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
     const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
     const char *failure = "org.hackerelite.base:session.open.failed";
     try {
+        finishAutosave();
         if (!_shared->sessions) {
             failure = "org.hackerelite.base:session.open.unavailable";
             throw std::runtime_error("Session storage is not selected");
@@ -639,6 +645,7 @@ void Frontend::enterDesktop(std::uint32_t now) {
                 Desktop::Entry::Booted, [] { return static_cast<std::uint32_t>(SDL_GetTicks()); });
         bindTerminalPublication(*_pendingDesktop);
         _pendingDesktop->draw();
+        finishAutosave();
         const auto result = _session.complete(*_completion, *_shared->sessions, *_shared->content);
         if (_autosaveNotice == std::string_view("org.hackerelite.base:session.autosave.failed"))
             _autosaveNotice.reset();
@@ -676,6 +683,7 @@ void Frontend::bindTerminalPublication(Desktop &desktop) {
         const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
         auto next=std::make_unique<DisavowedScreen>(*_renderer,*_shared,now);
         next->draw();
+        finishAutosave();
         const auto result=_session.completeTerminal(change,*_shared->sessions,*_shared->content);
         next->start(now+static_cast<std::uint32_t>(SDL_GetTicks()-started));
         _pendingDisavowed=std::move(next);
@@ -703,6 +711,7 @@ void Frontend::consumeDesktop(std::uint32_t now) {
     try {
         if (!_shared->sessions)
             throw std::runtime_error("Logoff requires session storage");
+        finishAutosave();
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
         next->draw(0);
         _desktop->storeState();
@@ -725,6 +734,12 @@ void Frontend::consumeDesktop(std::uint32_t now) {
 }
 
 void Frontend::serviceAutosave(std::uint32_t now) {
+    if (autosavePending()) {
+        if (_autosave.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+            finishAutosave();
+        serviceSaveNotices(now);
+        return;
+    }
     bool due = false;
     try {
         due = _session.autosaveDue(now);
@@ -740,20 +755,42 @@ void Frontend::serviceAutosave(std::uint32_t now) {
             if (!_shared->sessions)
                 throw std::runtime_error("Autosave requires session storage");
             if (_desktop) _desktop->storeState();
-            const auto result = _session.save(*_shared->sessions, *_shared->content);
-            _autosaveNotice.reset();
-            HE_DEBUG(1, Debug::Component::SaveLoad, "Autosave published cleanup-error=%d", result.cleanup.value());
-            if (result.cleanup)
-                std::fputs("Hacker Elite: Autosave published; staging cleanup needs attention\n", stderr);
+            _autosave = std::async(std::launch::async,
+                [snapshot = *_session.state(), storage = &*_shared->sessions, content = _shared->content.get(),
+                 write = _writeAutosave, now, started]() mutable {
+                    std::optional<SessionPublication> publication;
+                    try { publication = write(*storage, snapshot, *content); }
+                    catch (...) { /* Report the failure on the main thread. */ }
+                    return AutosaveResult{publication, snapshot.generation,
+                        now + static_cast<std::uint32_t>(SDL_GetTicks() - started)};
+                });
         } catch (const std::exception &) {
-            _failed = true;
-            _autosaveNotice = "org.hackerelite.base:session.autosave.failed";
-            HE_DEBUG(1, Debug::Component::SaveLoad, "Autosave failed; live state retained");
-            std::fputs("Hacker Elite: Autosave failed; live state retained\n", stderr);
+            reportAutosaveFailure(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
         }
-        _session.autosaveAttempted(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
     }
     serviceSaveNotices(now);
+}
+void Frontend::finishAutosave() {
+    if (!autosavePending()) return;
+    // The frame loop only collects ready jobs. Explicit saves drain before checking generation.
+    const auto result = _autosave.get();
+    if (!result.publication) {
+        reportAutosaveFailure(result.completed);
+        return;
+    }
+    _session.acknowledgeAutosave(result.generation);
+    _session.autosaveAttempted(result.completed);
+    _autosaveNotice.reset();
+    HE_DEBUG(1, Debug::Component::SaveLoad, "Autosave published cleanup-error=%d", result.publication->cleanup.value());
+    if (result.publication->cleanup)
+        std::fputs("Hacker Elite: Autosave published; staging cleanup needs attention\n", stderr);
+}
+void Frontend::reportAutosaveFailure(std::uint32_t completed) {
+    _session.autosaveAttempted(completed);
+    _failed = true;
+    _autosaveNotice = "org.hackerelite.base:session.autosave.failed";
+    HE_DEBUG(1, Debug::Component::SaveLoad, "Autosave failed; live state retained");
+    std::fputs("Hacker Elite: Autosave failed; live state retained\n", stderr);
 }
 void Frontend::serviceSaveNotices(std::uint32_t now) {
     if (_close || (!_desktop && !_boot) || activeMessages().visible())
@@ -774,6 +811,7 @@ void Frontend::requestClose(std::uint32_t now) {
     if (_close)
         return;
     try {
+        finishAutosave();
         if (_session.state()) {
             if (!_shared->sessions)
                 throw std::runtime_error("Exit requires session storage");
@@ -795,7 +833,7 @@ void Frontend::requestClose(std::uint32_t now) {
     }
 }
 std::optional<int> Frontend::waitTimeout(std::uint32_t now) const {
-    if (animating() || _music.active())
+    if (autosavePending() || animating() || _music.active())
         return 16;
     if (_session.autosaveRunning())
         return static_cast<int>(1000 - now % 1000);

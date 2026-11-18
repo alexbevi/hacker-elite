@@ -624,6 +624,11 @@ SessionPublication GameSession::save(const SessionStorage &storage, const Conten
     if (!_state) throw std::logic_error("Save requires an active session");
     return storage.save(*_state, content);
 }
+void GameSession::acknowledgeAutosave(std::uint32_t generation) {
+    if (!_state || generation == 0 || _state->generation != generation - 1)
+        throw std::logic_error("Autosave completion does not match the live save generation");
+    _state->generation = generation;
+}
 SessionPublication GameSession::logoff(const SessionStorage &storage, const ContentSet &content,
                                         ScriptCancellation cancellation) {
     checkCancellation(cancellation);

@@ -556,6 +556,24 @@ mission callers can publish those requests.
 [wire check](../../tests/session_record.py),
 [slot/restart check](../../tests/session_storage.py).
 
+## Background autosave
+
+Autosave starts after session publication, including during pause and unfinished
+boot. The timer waits until the elapsed whole seconds are greater than 60 and
+rebases on completion of each attempt, including failures. A pending job prevents
+another dispatch. The event loop checks for completion without waiting on disk.
+
+Frontend captures the draft and session snapshot. The worker validates, encodes
+and publishes it through the normal generation-checked two-slot transaction.
+The main thread collects success or failure. Success advances only the live save
+generation, preserving gameplay changes since capture. Failures retain the live
+state and defer their notice if a dialog is already open.
+
+Close, logoff, boot completion and terminal saves collect a pending autosave
+before writing the newer state. These explicit boundaries can wait for storage.
+Session replacement collects the job before changing profiles. There is no save
+format or content API change. See [native cadence](../evidence/session-autosave.md#native-and-source-evidence).
+
 ## Saves and compatibility
 
 Standalone records retain their original gameplay selection, SHA-256 and

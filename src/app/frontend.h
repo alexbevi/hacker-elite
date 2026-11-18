@@ -19,19 +19,24 @@
 #include "ui/public_server_about.h"
 #include "ui/public_server_menu.h"
 #include "ui/public_server_membership.h"
+#include <functional>
+#include <future>
 
 namespace HackerElite {
 class Frontend {
 public:
+    using AutosaveWriter = std::function<SessionPublication(const SessionStorage &, SessionState &, const ContentSet &)>;
     // Main thread, with the app's 1024x768 logical canvas. Window/renderer and
-    // shared startup services outlive its concrete screens.
-    Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now);
+    // shared startup services outlive the screens and autosave job.
+    Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now,
+             AutosaveWriter autosaveWriter = &SessionStorage::save);
     void event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
     void draw(std::int64_t unixSeconds);
     bool animating() const;
-    // UI motion and live audio wake at 16ms; idle autosave polls at whole-second boundaries.
+    // UI, audio and pending saves wake at 16ms. Idle autosave wakes on whole seconds.
     std::optional<int> waitTimeout(std::uint32_t now) const;
+    bool autosavePending() const { return _autosave.valid(); }
     // Platform and selected Exit requests share checked save-before-close.
     void requestClose(std::uint32_t now);
     bool closeRequested() const { return _close; }
@@ -80,6 +85,8 @@ private:
     void consumeDesktop(std::uint32_t now);
     void bindTerminalPublication(Desktop &desktop);
     void serviceAutosave(std::uint32_t now);
+    void finishAutosave();
+    void reportAutosaveFailure(std::uint32_t completed);
     void serviceSaveNotices(std::uint32_t now);
     void enterRegistration(std::uint32_t now);
     void consumeRegistration(std::uint32_t now);
@@ -104,6 +111,13 @@ private:
     bool _audioPreferencesReady = false;
     bool _musicRequest = true;
     GameSession _session;
+    struct AutosaveResult {
+        std::optional<SessionPublication> publication;
+        std::uint32_t generation, completed;
+    };
+    AutosaveWriter _writeAutosave;
+    // The async future joins on destruction, before the caller releases shared storage and content.
+    std::future<AutosaveResult> _autosave;
     std::optional<bool> _pendingPreferenceValue;
     bool _preferenceNotice = false, _startupNotice = false, _retryPreference = false, _retryStartup = false;
     std::optional<std::string_view> _autosaveNotice;

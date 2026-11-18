@@ -131,7 +131,7 @@ if __name__ == "__main__":
                 data,
                 base,
                 str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf"),
-                *([flag for flag in ['--frontend', '--direct'] if flag in sys.argv]),
+                *([flag for flag in ['--frontend', '--direct', '--autosave'] if flag in sys.argv]),
             ],
             cwd=temp,
             capture_output=True,

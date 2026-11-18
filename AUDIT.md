@@ -17,7 +17,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 1 | Retail resources | Done | Archives, loose-file precedence and asset decoding. |
 | 2 | Display, audio and input mechanisms | Done | Fonts, catalogs, controls, text input, sound/music decoding and playback. |
 | 3 | Profiles and onboarding | Done | Registration, login, retirement and boot. |
-| 4 | Standalone saves | Done | Profiles, save/load, autosave and logoff. |
+| 4 | Standalone saves | Done | Profiles, save/load, background autosave and checked logoff. |
 | 5 | Desktop and inspection | Done | HUD, launcher, Hardware, Memory, Status and Finance. |
 | 6 | Map and connections | Done | Links, routes, bounces, dialling and disconnect. |
 | 7 | Session clock and tasks | Done | Clock, RNG, CPU allocation and task scheduling. |
