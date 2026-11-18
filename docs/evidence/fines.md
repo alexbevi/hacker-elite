@@ -322,6 +322,33 @@ rollback, custom predicate replacement, typed failures and saved queued-mail
 continuation. They do not establish assignment admission, daily expiry, live
 payment, interactive UI or native execution parity.
 
+## Caught fine assignment candidates
+
+A read-only follow-up at the pinned identity/revision above rechecked
+CaughtHacking (0x08122ff0), Generate_PayFine (0x08135b10) and Agent::GiveMission
+(0x08101cf0). The fine follows bit 2's warning/code change and precedes bit 4's
+unconditional code change. GiveMission appends the generated object before its
+conditional advance-payment and grant loops. The default fine's status -1 and
+empty grants make those loops inert. IMUL EAX at 0x0812378b multiplies by 1000
+and retains the low signed 32 bits; the default Lua amount preserves that wrap.
+
+Selected world.caught-response now owns amount/deadline/offence decisions and
+the fine call's position among warnings and rotations. C++ invokes the selected
+fine factory against the staged world, appends its result and advances the shared
+mission ID and RNG together. Later factory/reset/provider failures discard all
+earlier effects. This remains a private candidate, without live caught admission,
+disconnect, legal scheduling, confirmation, due checks or committed tracing output.
+
+The [response contract](../content/security.md#caught-warning-and-code-change-candidates)
+defines Player scope, catalog arguments and limits. Replacement factories with
+payment status 1/2 reject because their GiveMission advance would require the
+unfinished Player-account transaction; those terms are not silently dropped.
+The uint32 date bound is a standalone representation limit. Tests compare default
+amount/deadline/destination/RNG and double-rotation order independently, then check
+custom response/factory changes, multiple assignments, final/exhausted IDs, capacity,
+missing banks, late failure, nested resource categories and fresh-process replay.
+No native gameplay or interactive parity is established.
+
 ## Ownership and remaining implementation
 
 Lua owns amount/deadline calculations, destination selection/order, receipt
@@ -332,10 +359,9 @@ facts, stable assignment IDs, validated bank/log observations, ordered list/queu
 mechanisms, checked complete-world publication and storage. Existing C++ mission,
 mail and Finance controllers retain navigation and presentation ownership.
 
-Typed fine assignment/due storage is implemented as described above. Before live
-caught bit 4, compose the selected generation candidate with assignment and RNG,
-and implement a saved daily due phase alongside the selected confirmation
-composition above. Preserve rollback of earlier caught
+Typed fine storage and private caught assignment composition are implemented as
+described above. Before live caught bit 4, add a saved daily due phase beside queued confirmation, then compose the complete
+disconnect/response/legal candidate. Preserve rollback of earlier caught
 effects, RNG, assignments, mail, queue insertion and removals together. Complete
 the live bank-transfer path needed by the instructions and check default/custom
 transfer, confirmation, rejection, expiry, abandonment and changed-provider reload.

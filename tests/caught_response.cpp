@@ -46,6 +46,19 @@ void configure(SessionState &state,const Json &test) {
     auto &computer=state.companyWorld->computers.back();
     computer.security.action=test.value("action",2);computer.security.type=test.value("type",2);
     computer.running=!test.value("offline",false);state.randomSeed=test.value("seed",12345u);
+    state.date=test.value("now",state.date);state.companyWorld->companies.front().size=test.value("size",3);
+    if(test.value("no_banks",false))for(auto &value:state.companyWorld->computers)
+        if(value.security.type&8)value.running=false;
+    if(test.value("empty_bank",false)) {
+        state.financial->people.clear();state.companyWorld->computers[2].running=false;
+        state.financial->banks[0].accounts=FinancialBank{};state.companyWorld->computers[1].records={};
+    }
+    if(test.value("full_missions",false))while(state.missions.size()<256) {
+        auto mission=state.missions.front();mission.id=std::uint32_t(state.missionBoard->nextMissionId++);
+        state.missions.push_back(std::move(mission));
+    }
+    if(test.value("mission_exhausted",false))state.missionBoard->nextMissionId=std::uint64_t(UINT32_MAX)+1;
+    if(test.value("last_identity",false))state.missionBoard->nextMissionId=UINT32_MAX;
     if(test.value("enabled",false))for(auto &system:computer.security.systems)system.enabled=true;
     if(test.value("database",false))state.criminal=SessionCriminalDatabase{target};
     if(test.value("agent",false)) {
@@ -75,7 +88,7 @@ void configure(SessionState &state,const Json &test) {
 Json observe(const ContentSet &content,const SessionState &before,const SessionState &after,const Json &test) {
     const auto recipient=actor(test.value("actor","person"));
     const auto *old=before.findComputer(target);const auto *computer=after.findComputer(target);
-    Json passwords=Json::object(),systems=Json::array(),messages=Json::array();
+    Json passwords=Json::object(),systems=Json::array(),messages=Json::array(),fines=Json::array();
     for(const auto &account:computer->accounts())passwords[account.name]=account.password;
     for(const auto &system:computer->security.systems)systems.push_back({system.enabled,system.bypassed});
     const std::vector<SessionMessage> empty;
@@ -99,19 +112,45 @@ Json observe(const ContentSet &content,const SessionState &before,const SessionS
             {"subject",formatMailText(content,"en",message.subject)},{"body",formatMailText(content,"en",message.body)}});
     }
     require(next==nextFor(after),"Caught notice lost its next identity");
+    require(after.missions.size()>=before.missions.size()&&std::equal(before.missions.begin(),before.missions.end(),after.missions.begin()),
+        "Caught fine changed an earlier assignment");
+    auto board=before.missionBoard;
+    for(std::size_t i=before.missions.size();i<after.missions.size();++i) {
+        const auto &mission=after.missions[i];
+        require(std::holds_alternative<PlayerActor>(recipient)&&mission.type==20&&mission.fine&&mission.id==board->nextMissionId++&&
+            mission.links.empty()&&mission.codes.empty(),"Caught fine lost Player assignment, shared identity or grant scope");
+        const auto &fine=*mission.fine;
+        fines.push_back({{"id",mission.id},{"bank",fine.destination.bank},{"account",fine.destination.number},
+            {"amount",fine.amount},{"due",fine.dueDate},{"payer",fine.payer},{"offence",formatSessionText(content,"en",fine.offence)},
+            {"offence_behavior",fine.offence.behavior},{"offence_key",fine.offence.key},
+            {"payment",mission.payment},{"payment_status",mission.paymentStatus},{"difficulty",mission.difficulty}});
+    }
+    require(after.missionBoard==board,"Caught fine changed offers or lost its next identity");
     auto isolated=after;auto changed=std::ranges::find(isolated.companyWorld->computers,target,&SessionComputer::address);
     changed->records=old->records;changed->security.systems=old->security.systems;
     isolated.randomSeed=before.randomSeed;isolated.mail=before.mail;
+    isolated.missions=before.missions;isolated.missionBoard=before.missionBoard;
     if(std::holds_alternative<PlayerActor>(recipient))isolated.messages=before.messages;
     else *isolated.findIncomingMail(recipient)=*before.findIncomingMail(recipient);
-    require(isolated.sameWorld(before)&&isolated.generation==before.generation,"Caught response changed logs, counters, grants, scores, missions, events or another host");
+    require(isolated.sameWorld(before)&&isolated.generation==before.generation,"Caught response changed logs, counters, grants, scores, events or another host");
     Json position=nullptr;
     if(!after.mail->pending.empty()&&after.mail->pending.front().afterIncoming)position=*after.mail->pending.front().afterIncoming;
-    return {{"passwords",passwords},{"systems",systems},{"seed",after.randomSeed},{"messages",messages},{"position",position}};
+    return {{"passwords",passwords},{"systems",systems},{"seed",after.randomSeed},{"messages",messages},{"position",position},
+        {"fines",fines},{"next",after.missionBoard->nextMissionId}};
 }
 void run(const ContentSet &content,const fs::path &root,const std::string &variant,const std::string &mode) {
     Json cases;std::ifstream(root/"cases.json")>>cases;
     stage="fixture";const auto seed=fixture(content);Json result=Json::array();
+    std::ofstream(root/"facts.json")<<Json{{"date",seed.date},{"current_bank",seed.account.bank},
+        {"current_account",seed.account.number},{"next",seed.missionBoard->nextMissionId}};
+    if(mode=="inspect") {
+        std::ifstream file(root/cases.front().at("candidate").get<std::string>(),std::ios::binary);
+        const std::vector<std::uint8_t> bytes(std::istreambuf_iterator<char>(file),{});
+        const auto restored=decodeSessionRecord(bytes,seed.profile,content);
+        require(std::ranges::any_of(restored.missions,[](const auto &mission){return mission.type==20;}),"Captured response lost its fine");
+        require(encodeSessionRecord(restored,content)==bytes,"Inspection rewrote fine assignments, identity or RNG");
+        return;
+    }
     const auto sourceFor=[&](const Json &test,unsigned &reads,const std::shared_ptr<std::atomic_bool> &token) {
         return SecurityResetSource([&,test,token](std::string_view key) {
             require(key=="data/wordlist.txt","Caught code changes escaped their selected resource scope");++reads;
@@ -121,7 +160,7 @@ void run(const ContentSet &content,const fs::path &root,const std::string &varia
         });
     };
     if(mode!="vectors") {
-        const auto home=root/(variant+"-saved");SessionStorage storage(home);const auto p=profile(content);
+        const auto home=root/(variant+"-"+cases.front().value("actor","person")+"-saved");SessionStorage storage(home);const auto p=profile(content);
         auto state=seed;configure(state,cases.front());
         const auto expected=root/(variant+"-expected.bin");
         if(mode=="save") {
@@ -148,11 +187,13 @@ void run(const ContentSet &content,const fs::path &root,const std::string &varia
             const auto record=encodeSessionRecord(after,content);
             require(decodeSessionRecord(record,after.profile,content).sameWorld(after),"Response record round trip changed the candidate");
         } catch(const ScriptError &error) {
+            require(!test.contains("failure")||test["failure"]==int(error.reason),"Nested fine failure lost its category");
             require(!token->load()||error.reason==ScriptFailure::Cancelled,"Nested response lost its cancellation category");
             require(!test.value("unsupported",false),"Expected explicit unsupported outcome, not a provider failure");
             require(std::string_view(error.what()).find("response-private-marker")==std::string_view::npos,"Private caught response text escaped");
             value={{"error",true}};
         } catch(const std::exception &error) {
+            require(!test.contains("failure"),"Nested fine failure lost its typed error");
             require(!token->load(),"Nested response lost its cancellation category");
             require(!test.value("unsupported",false)||std::string_view(error.what()).find("Selected caught response is unsupported:")!=std::string_view::npos,
                 "Unsupported fine was reported as an unrelated failure");
@@ -167,8 +208,9 @@ void run(const ContentSet &content,const fs::path &root,const std::string &varia
 }
 int main(int argc,char **argv) {
     try {
-        require(argc==6,"Expected DATA BASE ROOT VARIANT MODE");const IcuData data{fs::path(argv[1])};
+        require(argc==6||argc==7,"Expected DATA BASE ROOT VARIANT MODE [EXTRA]");const IcuData data{fs::path(argv[1])};
         std::vector<fs::path> packs{fs::path(argv[2])};if(std::string_view(argv[4])!="default")packs.push_back(fs::path(argv[3])/argv[4]);
+        if(argc==7)packs.emplace_back(argv[6]);
         const auto content=ContentSet::load(packs,&data);run(content,argv[3],argv[4],argv[5]);return 0;
     } catch(const std::exception &error){std::cerr<<stage<<": "<<error.what()<<'\n';return 1;}
 }

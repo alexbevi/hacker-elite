@@ -363,18 +363,19 @@ ChangeSecurityCodes for every culprit. Combined bits therefore retain warning,
 first rotation, Player fine if applicable, and second rotation, before bit-8/16
 legal requests. No status filter occurs inside CaughtHacking. Its caller owns
 that eligibility decision. PayFine generation uses type 20;
-[the fine contract](fines.md) now maps owned objective storage and retains the
-remaining generation, claims, due and legal dependencies.
+[the fine contract](fines.md) maps storage, private generation/assignment and queued
+confirmation, with remaining live admission, recurring due and legal dependencies.
 
-Selected world.caught-response now owns the warning/code decisions. C++ captures
-one actor/computer, formats recipes, composes shared canonical notice delivery and
-the selected direct code operation in one private world. It applies no second
-native rule after replacement. Staged notices precede the first rotation; a full
+Selected world.caught-response now owns warning/fine/code decisions. C++ captures
+one actor/computer, formats recipes, composes canonical notice delivery, selected
+fine generation/assignment and direct code changes in one private world. It applies
+no second native rule after replacement. Staged notices precede the first rotation; a full
 or unknown recipient queue fails before password work. A late reset/provider
-failure discards the earlier notice and all record/RNG effects. Native NPC bit-4
-rotation is supported; default Player bit 4 explicitly rejects the whole candidate
-until fine support exists. No fine success is synthesized. Catalog recipes,
-scoped immutable inputs and candidate rollback are standalone adaptations.
+failure discards the earlier notice and all assignment/ID/record/RNG effects.
+Native NPC bit-4 rotation and private Player fine assignment are supported;
+live fine and complete caught publication remain unfinished.
+[Fine mapping](fines.md#caught-fine-assignment-candidates). Catalog recipes, scoped
+immutable inputs and candidate rollback are standalone adaptations.
 
 [The authoring contract](../content/security.md#caught-warning-and-code-change-candidates)
 defines this new API independently of the executable. The

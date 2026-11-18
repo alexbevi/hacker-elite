@@ -2942,6 +2942,7 @@
         "occurred": "string"
       }
     },
+    "caught.fine.offence": {"format": "icu-mf1", "text": "Our system security agents have caught you making unauthorised access to our computer system {computer}.", "arguments": {"computer": "string"}},
     "caught.warning.from": {
       "text": "{company}",
       "format": "icu-mf1",

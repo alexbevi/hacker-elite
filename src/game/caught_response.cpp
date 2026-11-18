@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/caught_response.h"
+#include "game/fine_generation.h"
 #include "game/incoming_mail.h"
 #include <algorithm>
 #include <array>
@@ -47,11 +48,13 @@ SessionState prepareCaughtResponse(const ContentSet &content, const SessionState
     stopped(); state.validate(content);
     const auto *computer = state.findComputer(address);
     require(state.actorFacts(actor).has_value() && computer && state.findHost(address));
+    const auto company = std::ranges::find(state.companyWorld->companies, computer->company, &SessionCompany::name);
+    require(company != state.companyWorld->companies.end());
     const auto selected = content.behavior(caughtResponseTarget);
     const auto entry = selected.declaration.exports.find("respond");
-    require(selected.requirements.contains("caught-response-v1") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("caught-response-v2") && !selected.declaration.stateSchema &&
         selected.declaration.exports.size() == 1 && entry != selected.declaration.exports.end() &&
-        entry->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Boolean} &&
+        entry->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Integer, ScriptKind::Integer} &&
         entry->second.result == ScriptKind::String);
     auto after = state;
     bool running = false;
@@ -72,6 +75,25 @@ SessionState prepareCaughtResponse(const ContentSet &content, const SessionState
                 catch (const ScriptError &error) { nestedFailure = error.reason; throw; }
                 return {};
             }},
+        {"fine", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> args) -> ScriptValue {
+                active(); require(std::holds_alternative<PlayerActor>(actor) && after.missions.size() < 256);
+                const auto amount = std::get<std::int64_t>(args[0]), due = std::get<std::int64_t>(args[1]);
+                require(amount >= INT32_MIN && amount <= INT32_MAX && due > 0 && due <= UINT32_MAX);
+                SessionText offence{std::string(caughtResponseTarget), std::get<std::string>(args[2]), {{"computer", computer->name}}};
+                require(formatSessionText(content, "en", offence).size() <= 191);
+                try {
+                    auto generated = generateFine(content, after,
+                        {actor, computer->company, std::int32_t(amount), std::uint32_t(due), std::move(offence)}, cancellation);
+                    // Advance-payment effects require a separate financial transaction.
+                    require(generated.mission.paymentStatus != 1 && generated.mission.paymentStatus != 2);
+                    after.missions.push_back(std::move(generated.mission));
+                    ++after.missionBoard->nextMissionId;
+                    after.randomSeed = generated.randomSeed;
+                    after.validate(content);
+                } catch (const ScriptError &error) { nestedFailure = error.reason; throw; }
+                return {};
+            }},
         {"change_codes", {}, ScriptKind::Nil, [&](std::span<const ScriptValue>) -> ScriptValue {
             active();
             try { after = changeCodes(content, after, address, source, cancellation); }
@@ -82,7 +104,8 @@ SessionState prepareCaughtResponse(const ContentSet &content, const SessionState
     try {
         auto instance = content.activate(caughtResponseTarget, std::move(hosts), cancellation);
         running = true;
-        const std::array<ScriptValue, 2> args{std::int64_t(computer->security.action), std::holds_alternative<PlayerActor>(actor)};
+        const std::array<ScriptValue, 4> args{std::int64_t(computer->security.action), std::holds_alternative<PlayerActor>(actor),
+            std::int64_t(state.date), std::int64_t(company->size)};
         result = std::get<std::string>(instance->invoke("respond", args, cancellation));
         running = false; stopped(); require(result == "prepared" || result == "unsupported");
         after.validate(content); stopped();

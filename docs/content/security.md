@@ -62,19 +62,20 @@ bit-8/16 legal scheduling still need composition before NPC/type-7 publication.
 
 ## Caught warning and code-change candidates
 
-[prepareCaughtResponse](../../src/game/caught_response.h) composes the warning and
-credential phase after disconnect and before legal requests. Selected
-org.hackerelite.base:world.caught-response requires caught-response-v1,
+[prepareCaughtResponse](../../src/game/caught_response.h) composes warnings, fine
+assignments and credential changes after disconnect and before legal requests. Selected
+org.hackerelite.base:world.caught-response requires caught-response-v2,
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Its export is:
 
 ```text
-respond(action: integer, player: boolean) -> string
+respond(action: integer, player: boolean, now: integer, company_size: integer) -> string
 ```
 
 The invocation-only hosts are:
 
 ```text
 warning(subject_key, body_key: string) -> nil
+fine(amount: integer, due: integer, offence_key: string) -> nil
 change_codes() -> nil
 ```
 
@@ -93,32 +94,43 @@ systems, native type/address and existing canonical role mapping. It invokes the
 selected security-reset change_codes command and applies its validated record,
 enabled-system and RNG candidate to the same private world. Every invocation is
 fresh; successive calls observe the previous staged systems and RNG. There are no
-log, route, score, counter, fine, legal, UI or raw-password observation hosts.
+log, route, score, counter, legal, UI or raw-password observation hosts.
 Resource ownership and bounds follow the reset contract below. Borrowed sources
 last only through the synchronous query.
 
-The default sends caught.warning.subject/body and then changes codes for bit 2.
-Bit 4 changes codes again for non-Player actors. Thus combined bits rotate twice,
-even with all systems enabled, without consuming the warning or losing its queue
-position. Player bit 4 returns unsupported because fine assignment composition
-and daily due processing are not implemented. [Queued confirmation](mail.md#fine-confirmation-mail)
-is implemented separately. The
-[selected fine factory](missions.md#selected-fine-generation) returns private
-mission/RNG candidates. Typed objectives now use
-[body 47](sessions.md#saved-fine-objectives). This fails the whole candidate,
-including an earlier warning/rotation. It never reports successful fine admission.
-Other bits belong to the surrounding caught phases. Fine implementation follows
-[the recovered generation, confirmation and due contract](../evidence/fines.md).
+fine is scoped to Player. It accepts signed-int32 amount, nonzero uint32 due and
+an authorized catalog recipe with captured argument computer equal to the caught
+computer's raw name. The rendered offence is bounded to 191 UTF-8 bytes. C++ invokes
+the [selected fine factory](missions.md#selected-fine-generation) against the staged
+world, appends its typed mission, advances the shared nextMissionId and retains its
+RNG together. Earlier assignments and offers are preserved. Full assignment lists,
+exhausted IDs, factory failures and unsupported advance-payment terms reject the
+whole candidate. Factory payment status 1/2 requires a separate Player-account
+financial transaction and is not silently ignored. Other factory terms are retained.
+
+The default sends caught.warning.subject/body then changes codes for bit 2. Bit 4
+creates a Player fine and then changes codes for every actor. Combined bits retain
+both rotations with fine-generation draws between them. Lua computes the amount
+as signed-32 wrapping (company_size / 10 + 1) * 1000 and the due date as now plus
+10,080 minutes rounded down to the resulting day's midnight. Dates outside the
+standalone uint32 range reject at the host boundary. The offence key is
+org.hackerelite.base:caught.fine.offence. NPC bit 4 creates no fine. Other action
+bits belong to surrounding caught phases. Fine storage remains
+[body 47](sessions.md#saved-fine-objectives); no recurring phase is created here.
 
 Only prepared returns a candidate; unsupported, other results, provider/resource
 errors, host/budget failures and cancellation discard it without fallback. Nested
 ScriptFailure categories survive the host bridge. Replacements may omit, repeat
-or reorder the two operations and explicitly suppress the unsupported default
-branch. These hosts cannot create a fine; C++ does not reapply native action-bit
-decisions. This does not add a
+or reorder these operations, choose other fine terms and catalog text, or omit
+fines. C++ does not reapply native action-bit decisions. The retired v1 feature
+rejects at pack load. This does not add a
 caught-event publisher. No successful tracing record is emitted for private work.
-The warning/code phase adds no saved fields; its mail, records and RNG use their
-existing storage.
+The phase adds no saved fields; mail, records, fine assignments and RNG use their
+existing storage. [Queued confirmation](mail.md#fine-confirmation-mail) is implemented
+separately. Daily deadlines, Player-account transfers and complete caught publication
+remain unfinished. Live fine execution gates remain.
+Replacing the fine factory does not replace the response pack that owns a saved
+custom offence recipe; inspection still needs that pack's catalog.
 [Native mapping](../evidence/npc-trace-publication.md#caught-warning-and-code-composition),
 [independent/default/custom/saved checks](../../tests/caught_response.py).
 

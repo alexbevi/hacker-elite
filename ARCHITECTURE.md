@@ -202,10 +202,11 @@ Selected world.rating-change now composes signed score transitions and canonical
 notices for all actor kinds. world.caught-immediate composes counters, existing
 criminal-record edits and ordered rating changes in one private candidate. Lua
 owns formulas and notice decisions; C++ validates/scopes operations and delivery.
-world.caught-response composes scoped warning delivery and selected direct code
-changes in one private world, preserving shared RNG and canonical inbox order.
-Default Player fines reject the whole candidate until assignment
-and due processing are implemented. Complete caught action bits and live admission remain separate.
+world.caught-response composes scoped warnings, selected fine assignments and
+direct code changes in one private world, preserving shared IDs/RNG and canonical
+inbox order. Lua owns company-size fine amounts, deadline rounding and call order;
+C++ composes the selected factory with assignment and RNG. Daily due processing
+remains unfinished. Complete caught action bits and live admission remain separate.
 FineObjective now owns the captured payer, destination, signed amount, due date
 and short offence under body 47. The common mission target remains the destination
 host; the payer is an independent captured name. Pure storage and inspection do

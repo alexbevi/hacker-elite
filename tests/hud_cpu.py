@@ -25,7 +25,7 @@ def fixtures(root, base):
             messages=values,
             replaces=list(values),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.236.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.237.0"
         write_json(target / "manifest.json", manifest)
     for variant, caption in [("localized", "école"), ("multiline", "Bad\ncaption")]:
         target = root / ("cpu-task-" + variant)
@@ -33,7 +33,7 @@ def fixtures(root, base):
         manifest, _ = translation_fixture(
             target, namespace="org.hackerelite.base", locale="en", messages=values, replaces=list(values)
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.236.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.237.0"
         write_json(target / "manifest.json", manifest)
 
 

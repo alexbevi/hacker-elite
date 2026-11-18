@@ -71,16 +71,19 @@ candidates leave status/RNG unchanged; complete caught admission remains unfinis
 Selected security reset now also prepares scoped direct code changes for caught
 warning/fine callers, without a sweep, log scan, route reset or committed trace
 record. Selected warning/code candidates now compose canonical Player, Person,
-Agent and mailbox notices with native rotation order and shared RNG. Unknown/full inboxes,
-late failures and unsupported Player fines discard the whole candidate. Default/custom
+Agent and mailbox notices with native rotation order and shared RNG. Unknown or
+full inboxes and late failures reject the whole candidate. Selected Player fine assignment now
+composes the factory, shared ID and RNG between native code rotations, with Lua
+amount/deadline/offence policy. Default/custom
 and saved continuation are checked. Complete fine/caught publication and
 live NPC attempts remain unfinished.
 Body 47 now preserves typed fine destination/payer/amount/due/offence facts across
 assignments, offers and NPC queues. Codec, read-only inspection and explicit
 resaving preserve raw history; opening, admission and abandonment reject fines
 before unsupported processing. Selected private fine generation now preserves
-native selection and RNG with default/custom and saved-value checks. Assignment
-composition, daily due and live payment remain unfinished. Selected
+native selection and RNG with default/custom and saved-value checks. Private caught
+assignment composition is implemented; daily due and live payment
+remain unfinished. Selected
 fine-payment queries now check original receipts with deferred Player/linked-owner
 fallback, including missing versus unavailable accounts. Queued confirmation
 now composes captured claim/body matching, paid/unpaid replies and assignment removal without ordinary rewards, receipt consumption or RNG.
