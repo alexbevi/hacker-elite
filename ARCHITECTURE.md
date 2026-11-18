@@ -204,7 +204,7 @@ criminal-record edits and ordered rating changes in one private candidate. Lua
 owns formulas and notice decisions; C++ validates/scopes operations and delivery.
 world.caught-response composes scoped warning delivery and selected direct code
 changes in one private world, preserving shared RNG and canonical inbox order.
-Default Player fines reject the whole candidate until assignment, confirmation
+Default Player fines reject the whole candidate until assignment
 and due processing are implemented. Complete caught action bits and live admission remain separate.
 FineObjective now owns the captured payer, destination, signed amount, due date
 and short offence under body 47. The common mission target remains the destination
@@ -218,7 +218,12 @@ rule/clock/payment path is supported.
 Selected missions.fine-payment now evaluates original receipts with deferred
 Player/linked-owner fallback. Lua owns the predicate; C++ captures immutable
 observations and validates source failures. This read-only query does not publish
-confirmation mail or assignment removal. [Query contract](docs/content/missions.md#selected-fine-payment-query).
+confirmation mail or assignment removal by itself. world-mail-v10 now composes
+the query with captured claim/body matching, fine replies and assignment removal
+in the existing complete mail candidate. Current statement type-1 metadata is
+observed without converting catalog text into receipts. Daily due processing and
+live admission remain gated. [Query contract](docs/content/missions.md#selected-fine-payment-query),
+[mail contract](docs/content/mail.md#fine-confirmation-mail).
 
 [Contract](docs/content/npc.md#canonical-non-player-ratings).
 

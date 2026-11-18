@@ -2,6 +2,10 @@
   "format_version": 1,
   "locale": "en",
   "messages": {
+    "mail.fine.paid.subject": "Fine paid",
+    "mail.fine.paid.body": {"format": "icu-mf1", "text": "Payment of your fine has been received for the following offence: \n{offence}\n", "arguments": {"offence": "string"}},
+    "mail.fine.unpaid.subject": "Outstanding fine still not paid",
+    "mail.fine.unpaid.body": {"format": "icu-mf1", "text": "We have still not received payment for the following fine: \n{offence}\n\nPlease ensure this payment reaches us soon to avoid further action.", "arguments": {"offence": "string"}},
     "missions.fine.description": {"format": "icu-mf1", "text": "Pay a {amount,number,::precision-integer group-off}c fine", "arguments": {"amount": "integer"}},
     "missions.fine.details": {
         "format": "icu-mf1",

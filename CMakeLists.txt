@@ -332,6 +332,13 @@ if(BUILD_TESTING)
     add_test(NAME fine-payment-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fine_payment.py"
         "$<TARGET_FILE:fine-payment-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(fine-payment-contract PROPERTIES TIMEOUT 300)
+    add_executable(fine-confirmation-contract tests/fine_confirmation.cpp)
+    target_link_libraries(fine-confirmation-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets fine-confirmation-contract)
+    add_test(NAME fine-confirmation-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fine_confirmation.py"
+        "$<TARGET_FILE:fine-confirmation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(fine-confirmation-contract PROPERTIES TIMEOUT 240)
+
     add_executable(money-transfer-investigation-contract tests/money_transfer_investigation.cpp)
     target_link_libraries(money-transfer-investigation-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets money-transfer-investigation-contract)

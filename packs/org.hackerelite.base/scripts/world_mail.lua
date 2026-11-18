@@ -162,32 +162,42 @@ return {
     while i < host.mission_count() do
       if host.contact(i) == host.mailbox() and host.has_claim(i) then
         local kind = host.mission(i, "type")
-        if kind ~= 1 and kind ~= 2 and kind ~= 3 and kind ~= 4 then return "unsupported" end
-        local outcome
-        if kind == 4 then outcome = host.record_result(i)
-        elseif kind == 3 then outcome = host.financial_result(i)
-        else outcome = host.file_result(i) end
-        if outcome == "completed" then
-          if not award(i) then return "unsupported" end
-        elseif outcome == "missing-file" then
-          reply(host.contact(i), "incomplete.subject", "incomplete.missing")
-        elseif outcome == "encrypted-file" then
-          reply(host.contact(i), "incomplete.subject", "incomplete.encrypted")
-          host.integer("body", "level", host.encryption())
-        elseif outcome == "file-present" then
-          reply(host.contact(i), "incomplete.subject", "incomplete.not-deleted")
-        elseif outcome == "awaiting-news" then
-          reply(host.contact(i), "incomplete.subject", "incomplete.damage")
-        elseif outcome == "unchanged" then
-          reply(host.contact(i), "incomplete.subject", "incomplete.not-changed")
-        elseif outcome == "inaccurate" then
-          reply(host.contact(i), "incomplete.subject", "incomplete.inaccurate")
-        elseif outcome == "not-responsible" then
-          reply(host.contact(i), "incomplete.subject", "incomplete.not-responsible")
-        elseif outcome == "rejected" then
-          reply(host.contact(i), "incomplete.subject", "incomplete.rejected")
-        elseif outcome == "unsupported" then
-          return "unsupported"
+        if kind == 20 then
+          if host.contains(host.body(), host.claim_description(i)) then
+            local fine = host.fine_result(i)
+            if fine ~= "paid" and fine ~= "unpaid" then return "unsupported" end
+            reply(host.contact(i), "fine." .. fine .. ".subject", "fine." .. fine .. ".body")
+            host.text("body", "offence", host.fine_offence(i))
+            if fine == "paid" then host.complete(i) end
+          end
+        else
+          if kind ~= 1 and kind ~= 2 and kind ~= 3 and kind ~= 4 then return "unsupported" end
+          local outcome
+          if kind == 4 then outcome = host.record_result(i)
+          elseif kind == 3 then outcome = host.financial_result(i)
+          else outcome = host.file_result(i) end
+          if outcome == "completed" then
+            if not award(i) then return "unsupported" end
+          elseif outcome == "missing-file" then
+            reply(host.contact(i), "incomplete.subject", "incomplete.missing")
+          elseif outcome == "encrypted-file" then
+            reply(host.contact(i), "incomplete.subject", "incomplete.encrypted")
+            host.integer("body", "level", host.encryption())
+          elseif outcome == "file-present" then
+            reply(host.contact(i), "incomplete.subject", "incomplete.not-deleted")
+          elseif outcome == "awaiting-news" then
+            reply(host.contact(i), "incomplete.subject", "incomplete.damage")
+          elseif outcome == "unchanged" then
+            reply(host.contact(i), "incomplete.subject", "incomplete.not-changed")
+          elseif outcome == "inaccurate" then
+            reply(host.contact(i), "incomplete.subject", "incomplete.inaccurate")
+          elseif outcome == "not-responsible" then
+            reply(host.contact(i), "incomplete.subject", "incomplete.not-responsible")
+          elseif outcome == "rejected" then
+            reply(host.contact(i), "incomplete.subject", "incomplete.rejected")
+          elseif outcome == "unsupported" then
+            return "unsupported"
+          end
         end
       end
       i = i + 1

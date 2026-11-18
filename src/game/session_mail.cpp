@@ -24,6 +24,39 @@ MailMission failureFacts(const SessionState &state, const SessionMission &missio
             if (company.mailbox == mission.contact) result.employerName = company.name;
     return result;
 }
+FinePaymentSource finePaymentSource(const SessionState &state) {
+    return {
+        [&state](const FinancialAccountReference &destination) -> std::optional<AccessLogBank> {
+            const auto *bank = state.findFinancialBank(destination.bank);
+            const auto *account = bank ? bank->find(destination.number) : nullptr;
+            if (!account) return {};
+            if (const auto *owned = std::get_if<OwnedFinancialAccount>(&account->value)) return owned->logs;
+            if (const auto *player = std::get_if<PlayerFinancialAccount>(&account->value)) return player->logs;
+            // Current statements retain only immutable type-1 history. Observe
+            // its raw fields without converting catalog descriptions to receipts.
+            std::vector<AccessLogPair> logs;
+            for (const auto &value : state.account.logs) {
+                if (value.type != 1) throw std::runtime_error("Current-account receipt history is unavailable");
+                AccessLog log{value.date, value.source, value.owner, value.type, value.suspicious, {}};
+                logs.push_back({log, std::move(log)});
+            }
+            return AccessLogBank::restore(std::move(logs));
+        },
+        [&state]() -> std::optional<std::string> { return state.profile.registration.name; },
+        [&state]() -> std::optional<std::size_t> {
+            if (!state.financial || !state.financial->playerAccounts) return {};
+            return state.financial->playerAccounts->size();
+        },
+        [&state](std::size_t index) -> FinePaymentOwner {
+            if (!state.financial || !state.financial->playerAccounts || index >= state.financial->playerAccounts->size())
+                throw std::runtime_error("Fine linked-account observation is invalid");
+            const auto &reference = (*state.financial->playerAccounts)[index];
+            if (!state.findFinancialBank(reference.bank)) return {};
+            const auto account = state.financialAccount(reference);
+            return account ? FinePaymentOwner{FinePaymentOwner::State::Known, std::string(account->owner)} :
+                FinePaymentOwner{FinePaymentOwner::State::Missing, {}};
+        }};
+}
 MailInput mailInput(const SessionState &after, MailSubmission submission, MailEvent event) {
     MailInput input;
     const auto &mail = *after.mail;
@@ -59,6 +92,8 @@ MailInput mailInput(const SessionState &after, MailSubmission submission, MailEv
                 if (const auto account =
                         after.financialAccount({mission.target, mission.financialQuery->account}))
                     facts.financialAccount = FinancialMissionValues{account->balance, account->loan};
+            if (mission.type == 20 && mission.fine)
+                facts.fineSource = [&after] { return finePaymentSource(after); };
             for (const auto &address : mission.links) {
                 const auto *host = after.findHost(address);
                 if (!host || !host->targetable) throw std::runtime_error("Mission link targetability is unsupported");

@@ -21,8 +21,9 @@ Type-20 fines are not admitted by these exports. The
 [native fine contract](../evidence/fines.md) records generation, confirmation and
 daily overdue behavior. [Typed fine storage](sessions.md#saved-fine-objectives)
 now preserves the captured objective and offence. The selected factory below
-prepares private missions; confirmation, daily due processing and live callers
-remain unimplemented.
+prepares private missions. [Queued confirmation](mail.md#fine-confirmation-mail)
+now composes selected payment queries with replies/removal; assignment composition,
+daily due processing and live callers remain unimplemented.
 
 ### Selected fine generation
 
@@ -127,8 +128,11 @@ this preserves outcomes and observation order at the maximum log/link bounds.
 
 Custom providers may select another outcome from these observations. The query
 has no mutation, clock, RNG, balance or UI hosts. It neither matches confirmation
-mail, sends a reply nor removes an assignment. Live adapters and current-account
-raw receipt history remain unfinished; existing fine execution gates remain.
+mail, sends a reply nor removes an assignment. The
+[queued mail owner](mail.md#fine-confirmation-mail) now composes those effects with
+deferred canonical observations. Current-account raw receipt history, assignment
+admission and daily due processing remain unfinished; existing fine execution
+gates remain.
 [Native mapping](../evidence/fines.md#selected-payment-predicate),
 [default oracle and replacement checks](../../tests/fine_payment.py).
 

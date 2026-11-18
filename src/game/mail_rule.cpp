@@ -48,7 +48,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    _gatewayEscape = selected.requirements.contains("world-mail-v9");
+    const bool fineConfirmation = selected.requirements.contains("world-mail-v10");
+    _gatewayEscape = fineConfirmation || selected.requirements.contains("world-mail-v9");
     require((_gatewayEscape || selected.requirements.contains("world-mail-v8")) && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == exports.size());
     for (const auto &[name, expected] : exports) {
@@ -169,6 +170,36 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
              if (key == "credit") return std::int64_t(r.credit);
              throw std::runtime_error("Unknown mail rating field");
          }});
+    if (fineConfirmation) {
+        hosts.push_back({"claim_description", {ScriptKind::Integer}, ScriptKind::String,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto id = mission(a[0]).mission.id;
+                const auto &claims = _input->submission.draft.claims;
+                const auto found = std::ranges::find(claims, id, &MissionClaim::mission);
+                require(found != claims.end()); return found->description;
+            }});
+        hosts.push_back({"contains", {ScriptKind::String, ScriptKind::String}, ScriptKind::Boolean,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                active(); text(string(a[0]), 32768); text(string(a[1]), 32768);
+                return string(a[0]).find(string(a[1])) != std::string::npos;
+            }});
+        hosts.push_back({"fine_result", {ScriptKind::Integer}, ScriptKind::String,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &facts = mission(a[0]);
+                require(_event == MailEvent::Recipient && facts.mission.type == 20 && facts.mission.fine && facts.fineSource);
+                constexpr std::array outcomes{"paid", "unpaid", "unsupported"};
+                try {
+                    return std::string(outcomes[static_cast<unsigned>(evaluateFinePayment(
+                        *_content, *facts.mission.fine, facts.fineSource(), _cancellation))]);
+                } catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
+            }});
+        hosts.push_back({"fine_offence", {ScriptKind::Integer}, ScriptKind::String,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &value = mission(a[0]).mission;
+                require(_event == MailEvent::Recipient && value.type == 20 && value.fine);
+                return formatSessionText(*_content, "en", value.fine->offence);
+            }});
+    }
     if (_gatewayEscape)
         hosts.push_back({"rating_delta", {ScriptKind::String}, ScriptKind::Integer,
                          [this](std::span<const ScriptValue> a) -> ScriptValue {
@@ -280,6 +311,7 @@ void MailRule::idle() noexcept {
     _remaining.clear();
     _mailboxes.clear();
     _initialized = false;
+    _nestedFailure.reset();
 }
 void MailRule::fail() noexcept {
     _failed = true;
@@ -427,8 +459,9 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
         idle();
         return result;
     } catch (const ScriptError &error) {
+        const auto reason = _nestedFailure.value_or(error.reason);
         fail();
-        throw ScriptError(error.reason, "Mail processing failed: " + _instance->provider());
+        throw ScriptError(reason, "Mail processing failed: " + _instance->provider());
     } catch (...) {
         fail();
         throw std::runtime_error("Mail processing failed: " + _instance->provider());

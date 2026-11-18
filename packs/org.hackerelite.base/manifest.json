@@ -20,7 +20,7 @@
     "file-copier-v1",
     "file-deleter-v1",
     "file-mission-v1",
-    "world-mail-v9",
+    "world-mail-v10",
     "mission-board-v6",
     "gateway-catalogue-v1",
     "bank-loan-interest-v2",
@@ -80,7 +80,7 @@
     "fine-payment-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.235.0",
+  "version": "0.236.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

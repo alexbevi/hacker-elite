@@ -29,6 +29,7 @@ generation is described below; live admission and native parity remain unproven.
 | Mission::SetCreateDate / SetDueDate | `0x08104d60` / `0x08104cf0` | Copy creation date / allocate and copy optional due date. |
 | MissionGenerator::IsMissionComplete_PayFine | `0x081300f0` | Receipt predicate, linked-account fallback and confirmation reply. |
 | BankAccount::HasTransferOccured(char*, int) | `0x08107e30` | Original incoming receipt scan by exact amount/name. |
+| BankAccount::ChangeBalance / AccessLog::AccessLog / SetProperties | `0x08107ff0` / `0x0811b2b0` / `0x0811aef0` | Current balance-change logs have type 1 and null data2/data3; only data1 receives the description. |
 | MissionGenerator::IsMissionComplete | `0x081325e0` | Type-20 dispatch to the fine evaluator. |
 | Person::Update | `0x08163a20` | Incoming Player confirmation, assignment scan and completed-assignment removal. |
 | NotificationEvent::ScheduleStartingEvents | `0x0816b5a0` | Initial due-check notification phase. |
@@ -289,8 +290,37 @@ the modding API. [Checks](../../tests/fine_payment.py) cover original/visible
 disagreement, nullable fields, exact amount/name tokens, signed extremes, deferred
 missing/unavailable facts, maximum bounds, private rollback, custom outcomes,
 fresh activations, typed resource failures and cancellation. Primary-account raw
-history, confirmation replies/removal, due processing and live fine admission
-remain unfinished. These checks do not establish interactive native parity.
+history, due processing and live fine admission remain unfinished. Confirmation
+composition is described below. These checks do not establish interactive native parity.
+
+## Queued fine confirmation
+
+Read-only reinspection at the same identity/revision refreshed Person::Update,
+IsMissionComplete_PayFine and the constructor/balance-change functions above.
+The receiving person matches a PLAYER submission and description before querying
+receipts. Paid/unpaid replies contain the short offence; successful removal has
+no ordinary mission reward. The caller advances its index after removal, skipping
+the adjacent shifted assignment. A receipt can satisfy a later confirmation again.
+
+The [mail contract](../content/mail.md#fine-confirmation-mail) maps this flow to
+world-mail-v10. C++ supplies deferred canonical bank/owner observations to the
+existing selected missions.fine-payment predicate. The mail provider decides
+matching, replies and removal. Provider failure or unsupported evidence discards
+the complete private mail candidate; no native policy is reapplied in C++.
+
+Current statement storage is an immutable type-1 balance-change subset. Native
+ChangeBalance constructs an AccessLog, sets type 1 and only fills data1. The
+constructor clears all three data pointers; SetProperties does not fill them.
+The adapter can therefore expose this subset's raw metadata with null data fields
+without rendering descriptions or inventing incoming transfers. This query-only
+projection does not authorize raw current-account editing or transfer writes.
+
+[Focused checks](../../tests/fine_confirmation.py) cover body/contact/sender/claim
+gates, original evidence, malformed/unknown observations, lazy linked fallback,
+paid/unpaid wording, no ordinary effects, adjacent removal, receipt reuse,
+rollback, custom predicate replacement, typed failures and saved queued-mail
+continuation. They do not establish assignment admission, daily expiry, live
+payment, interactive UI or native execution parity.
 
 ## Ownership and remaining implementation
 
@@ -304,10 +334,10 @@ mail and Finance controllers retain navigation and presentation ownership.
 
 Typed fine assignment/due storage is implemented as described above. Before live
 caught bit 4, compose the selected generation candidate with assignment and RNG,
-then implement confirmation through the
-existing incoming mail traversal, and a saved daily due phase. Preserve rollback of earlier caught
+and implement a saved daily due phase alongside the selected confirmation
+composition above. Preserve rollback of earlier caught
 effects, RNG, assignments, mail, queue insertion and removals together. Complete
 the live bank-transfer path needed by the instructions and check default/custom
 transfer, confirmation, rejection, expiry, abandonment and changed-provider reload.
-No new behavior ID or host API is defined by this evidence record; those contracts
-must be specified from these observable boundaries when implemented.
+The linked mission and mail contracts define the public APIs. Native evidence
+establishes default behavior, not the meaning of the new modding interfaces.

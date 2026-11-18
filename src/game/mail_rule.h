@@ -4,6 +4,7 @@
 #include "game/mail_response.h"
 #include "game/file_mission.h"
 #include "game/financial_mission.h"
+#include "game/fine_payment.h"
 #include "game/record_change_mission.h"
 
 namespace HackerElite {
@@ -24,6 +25,8 @@ struct MailMission {
     std::optional<bool> targetFilePresent;
     std::optional<FinancialMissionValues> financialAccount{};
     bool targetKnown = false;
+    // Borrowed capture, invoked only for a matched fine during process().
+    std::function<FinePaymentSource()> fineSource{};
 };
 struct MailRatingDelta {
     std::int32_t uplink, neuromancer;
@@ -91,5 +94,6 @@ class MailRule {
     Phase _phase = Phase::Idle;
     MailEvent _event = MailEvent::Recipient;
     bool _failed = false, _initialized = false, _gatewayEscape = false;
+    std::optional<ScriptFailure> _nestedFailure;
 };
 } // namespace HackerElite

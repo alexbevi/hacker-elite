@@ -5,12 +5,12 @@
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current provider requires world-mail-v9, behaviors-v1 and
+The current provider requires world-mail-v10, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
-independently selected missions.file-copy, missions.file-delete, missions.record-change
-and missions.financial-query queries through ContentSet::activate.
+independently selected missions.file-copy, missions.file-delete, missions.record-change,
+missions.financial-query and missions.fine-payment queries through ContentSet::activate.
 Replacing file acceptance therefore changes the result seen by world.mail.
 There is no default fallback after a provider fails.
 
@@ -37,10 +37,45 @@ or trimming occurs. Removing a job does not remove its employer mailbox. Other
 native people and plot hooks remain outside this supported population; selected
 replacements can define additional known IDs.
 
+### Fine confirmation mail
+
+world-mail-v10 retains the four exports and null schema. It adds four process
+hosts: claim_description(index: integer) -> string reads the saved claim snapshot;
+contains(text, fragment: string) -> boolean performs exact substring search;
+fine_result(index: integer) -> string invokes the independently selected
+[receipt query](missions.md#selected-fine-payment-query); and
+fine_offence(index: integer) -> string formats the captured offence recipe.
+The fine hosts require a type-20 objective during recipient processing. Claim
+lookup requires a captured claim; no account lookup occurs while capturing mail
+inputs. Borrowed sources last only through synchronous evaluation.
+
+The default requires sender PLAYER, exact contact/mailbox equality, a captured
+claim and its description substring in the body before querying payment. Paid
+and unpaid send mail.fine.paid.* or mail.fine.unpaid.* from the receiving contact,
+with the captured offence. Paid removes the assignment. Neither branch uses
+ordinary rewards, balance logs, ratings or link hiding. The scan advances its
+index after removal, preserving the native skip of the newly shifted assignment.
+Receipts are not consumed. Unknown or malformed evidence returns unsupported;
+provider errors retain typed script failures while redacting private payloads.
+
+SessionMail supplies the captured world's original bank logs and lazy Player/
+linked-owner observations. Missing linked accounts differ from unavailable banks.
+Current-account immutable type-1 history exposes raw metadata without formatting
+its catalog descriptions into transfer receipts. Raw current-account transfers
+and editing remain separate work. Failed evaluation discards replies, removals
+and earlier effects from the complete mail candidate. Saved queued mail resumes
+through the same owner without a new record body. Fine assignment, daily due,
+explicit abandonment remain unfinished; live opening/admission gates remain in place.
+
+Legacy world-mail-v8/v9 replacements retain their existing host sets and policy;
+v10 provides the new hosts without imposing the default fine predicate on custom
+mail rules. Replacing missions.fine-payment changes the result seen by the default
+mail provider, with no default fallback.
+
 ### Gateway escape consequences
 
 world-mail-v9 adds the gateway-escape process event and
-`host.rating_delta(field: string) -> integer`. The host exists only for v9
+`host.rating_delta(field: string) -> integer`. The host exists for v9/v10
 providers and is available only during this event. Fields uplink and neuromancer
 read the signed-int32 deltas captured from the selected world.gateway-seizure
 outcome. Module loading, initialize, route and other process events cannot read

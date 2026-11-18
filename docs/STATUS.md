@@ -80,10 +80,12 @@ assignments, offers and NPC queues. Codec, read-only inspection and explicit
 resaving preserve raw history; opening, admission and abandonment reject fines
 before unsupported processing. Selected private fine generation now preserves
 native selection and RNG with default/custom and saved-value checks. Assignment
-composition, confirmation, daily due and live payment remain unfinished. Selected
+composition, daily due and live payment remain unfinished. Selected
 fine-payment queries now check original receipts with deferred Player/linked-owner
-fallback, including missing versus unavailable accounts. Confirmation publication
-and current-account raw receipt history remain open.
+fallback, including missing versus unavailable accounts. Queued confirmation
+now composes captured claim/body matching, paid/unpaid replies and assignment removal without ordinary rewards, receipt consumption or RNG.
+Default/custom, rollback and saved queued-mail continuation are checked. Fine
+assignment/due/live admission and current-account raw receipt history remain open.
 [Query](content/missions.md#selected-fine-payment-query),
 [storage](content/sessions.md#saved-fine-objectives).
 [Report scope](evidence/obituary-ui.md),
