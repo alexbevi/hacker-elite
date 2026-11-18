@@ -19,6 +19,7 @@ label_test_domain(missions
     fine-generation-contract
     fine-assignment-contract
     fine-payment-contract
+    fine-failure-contract
     fine-confirmation-contract
     money-transfer-investigation-contract
     financial-mission-generation-contract

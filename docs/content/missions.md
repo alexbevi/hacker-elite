@@ -21,9 +21,10 @@ Type-20 fines are not admitted by these exports. The
 [native fine contract](../evidence/fines.md) records generation, confirmation and
 daily overdue behavior. [Typed fine storage](sessions.md#saved-fine-objectives)
 now preserves the captured objective and offence. The selected factory below
-prepares private missions. [Queued confirmation](mail.md#fine-confirmation-mail)
-now composes selected payment queries with replies/removal; assignment composition,
-daily due processing and live callers remain unimplemented.
+prepares private missions and [caught response](security.md#caught-warning-and-code-change-candidates)
+composes private Player assignment. [Queued confirmation](mail.md#fine-confirmation-mail)
+composes payment queries with replies/removal. Unpaid-fine legal requests are
+described below; daily due processing and live callers remain unimplemented.
 
 ### Selected fine generation
 
@@ -173,6 +174,54 @@ admission and daily due processing remain unfinished; existing fine execution
 gates remain.
 [Native mapping](../evidence/fines.md#selected-payment-predicate),
 [default oracle and replacement checks](../../tests/fine_payment.py).
+
+### Unpaid-fine legal requests
+
+`org.hackerelite.base:missions.fine-failure` requires `fine-failure-v1` and
+`behaviors-v1`, API 1/Lua 5.5 and null `state_schema`. Its sole export is
+`schedule(now: integer, amount: integer, player: boolean) -> nil`.
+[`prepareUnpaidFine`](../../src/game/fine_failure.h) captures the current session
+date, signed-int32 fine amount and canonical actor. It returns a private world
+candidate with legal requests only. The actor and event queue must be known.
+The caller owns identifying the fine, strict due checks, assignment removal and
+any explicit failure rating/mail effects. No destination, payer, offence or receipt
+lookup participates in this request policy.
+
+| Host | Result and scope |
+| --- | --- |
+| seizure(run_date, amount, reason_key) | Capture a gateway seizure for the scoped actor and current Player gateway ID; return an invocation-local integer handle. Unknown gateway history rejects only when requested. The reason receives integer amount. |
+| arrest(run_date, amount, years, reason_key) | Capture an arrest for the scoped actor with a null address; return a handle. The reason receives integer amount and years. |
+| warning(handle, run_date) | Insert one independent warning copy with the terminal's original date retained in wrappedDate. |
+| schedule(handle) | Insert the captured terminal at most once. |
+
+Dates are nonzero uint32; amounts and years are signed int32. Handles are zero-based
+and local to one activation, with at most 256 captures. Unscheduled captures do
+not allocate queue sequences. C++ validates catalog authority and uses
+[`LegalEventRequests`](../../src/game/world_schedule.h) for owned warning copies,
+queue limits, stable equal-date insertion and sequence allocation. Caught legal
+requests use the same mechanism with their existing public contract. Duplicate
+warnings/schedules and invalid handles reject. The queued records retain their
+existing body-47 storage; no new recurring phase or saved VM state is added.
+
+The default requests a warning at processing time +178 minutes, then a terminal
+at +180 minutes. Player uses seizure and `missions.fine-failure.player.reason`.
+Other actors use arrest and `missions.fine-failure.person.reason`, with jail years
+equal to amount / 1000 truncated toward zero. These catalog IDs have prefix
+`org.hackerelite.base:`. The fine's old deadline does not supply these request dates.
+NPC arrest retains a null computer address. This path queries no receipts and
+sends no generic failure mail or rating change.
+
+Replacements may omit requests, change dates, reason keys, amounts/years or call
+order within the host bounds. They may insert a terminal before its warning or
+create only one of the pair. Each invocation is fresh. Provider/resource failures,
+queue exhaustion and cancellation discard the complete candidate without retrying
+the default rule; typed script failure reasons survive. Pending requests preserve
+their captured values under rule replacement and execute through the existing legal
+dispatcher. Default/custom checks and changed-provider saved NPC arrest execution
+are in [fine-failure-contract](../../tests/fine_failure.py).
+
+Daily notification scheduling, due-list traversal, explicit abandonment composition
+and live fine admission remain unfinished. [Native mapping](../evidence/fines.md#selected-unpaid-fine-requests).
 
 ### Money-transfer investigation candidates
 

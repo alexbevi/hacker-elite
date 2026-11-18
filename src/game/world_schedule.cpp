@@ -104,4 +104,35 @@ void WorldSchedule::validate() const {
         }
     }
 }
+std::int64_t LegalEventRequests::create(WorldEvent value) {
+    require(_events.size() < 256 && (value.kind == WorldEventKind::GatewaySeizure ||
+        value.kind == WorldEventKind::Arrest || value.kind == WorldEventKind::ShotByFeds));
+    // Captures have no queue identity; use a placeholder for payload validation.
+    value.sequence = 1;
+    validateEvent(value);
+    value.sequence = 0;
+    _events.push_back({std::move(value)});
+    return std::int64_t(_events.size() - 1);
+}
+LegalEventRequests::CapturedEvent &LegalEventRequests::event(std::int64_t handle) {
+    require(handle >= 0 && std::uint64_t(handle) < _events.size());
+    return _events[std::size_t(handle)];
+}
+void LegalEventRequests::insert(const WorldEvent &value) {
+    if (value.seizure) _schedule.insertSeizure(value.kind, value.date, *value.seizure);
+    else _schedule.insertLegal(value.kind, value.date, *value.legal);
+}
+void LegalEventRequests::warning(std::int64_t handle, std::uint32_t date) {
+    auto &captured = event(handle); require(!captured.warned);
+    auto warning = captured.value;
+    warning.kind = warning.kind == WorldEventKind::GatewaySeizure ? WorldEventKind::GatewaySeizureWarning :
+        warning.kind == WorldEventKind::Arrest ? WorldEventKind::ArrestWarning : WorldEventKind::ShotByFedsWarning;
+    if (warning.seizure) warning.seizure->wrappedDate = captured.value.date;
+    else warning.legal->wrappedDate = captured.value.date;
+    warning.date = date; insert(warning); captured.warned = true;
+}
+void LegalEventRequests::schedule(std::int64_t handle) {
+    auto &captured = event(handle); require(!captured.scheduled);
+    insert(captured.value); captured.scheduled = true;
+}
 } // namespace HackerElite

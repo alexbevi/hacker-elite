@@ -76,7 +76,7 @@ def fixtures(root, base):
     for name, source in sources.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.238.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.239.0"}
         if name != "feature":
             manifest["requires"].append("bank-loan-interest-v2")
         if name == "requires-behavior":
@@ -102,7 +102,7 @@ def fixtures(root, base):
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.238.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.239.0"}
         manifest["requires"].append("bank-loan-terms-v1")
         behavior = copy.deepcopy(terms)
         behavior["script"] = "scripts/flow.lua"
@@ -128,7 +128,7 @@ def fixtures(root, base):
         ["loan-interest.body"],
     )
     manifest["requires"].append("messageformat-v1")
-    manifest["dependencies"]["org.hackerelite.base"] = "0.238.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.239.0"
     write_json(folder / "manifest.json", manifest)
 
 

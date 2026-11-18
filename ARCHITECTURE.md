@@ -209,6 +209,10 @@ C++ composes the selected factory with assignment and RNG. Independently selecte
 missions.fine-assignment supplies optional upfront policy; its account balance/log
 effects share the assignment candidate. Daily due processing
 remains unfinished. Complete caught action bits and live admission remain separate.
+Selected missions.fine-failure now prepares unpaid-fine legal requests. Lua owns
+178/180-minute timing, seizure/arrest choice and signed jail-year terms; C++ shares
+owned warning copies and insertion handles with caught legal requests. The caller
+still owns fine removal and publication. [Contract](docs/content/missions.md#unpaid-fine-legal-requests).
 FineObjective now owns the captured payer, destination, signed amount, due date
 and short offence under body 47. The common mission target remains the destination
 host; the payer is an independent captured name. Pure storage and inspection do

@@ -374,6 +374,39 @@ custom response/factory changes, multiple assignments, final/exhausted IDs, capa
 missing banks, late failure, nested resource categories and fresh-process replay.
 No native gameplay or interactive parity is established.
 
+## Selected unpaid-fine requests
+
+A read-only follow-up at the pinned identity/revision rechecked DidntPayFine
+(0x08122b80), Agent::CheckMissionDueDates (0x08100be0) and
+NotificationEvent::CheckMissionDueDates (0x0816c4c0). The due scan calls DidntPayFine
+directly for type 20 before destroying/removing the assignment. It corrects the
+index after removal. The notification schedules its successor from the previous
+notification date, while DidntPayFine derives 178/180-minute requests from current
+processing time. No receipt or account lookup occurs in that consequence function.
+
+Selected missions.fine-failure now owns seizure/arrest choice, request dates,
+reason keys and signed jail-year calculation. C++ captures canonical actor names
+and the current gateway ID, validates typed values/catalog authority and prepares
+only a private queue candidate. The arrest captures no address. Warning copies,
+local handles and queue insertion share LegalEventRequests with caught legal
+requests; this is a C++ mechanism, with no second rule after replacement.
+
+The [authoring contract](../content/missions.md#unpaid-fine-legal-requests) defines
+the new API. The default preserves the exact refusal/jail wording, signed values,
+warning-before-terminal allocation and current processing-time deadlines. uint32
+date overflow fails preparation without clamping or partial publication.
+[Checks](../../tests/fine_failure.py) compare Player, Person, Agent and mailbox
+requests, signed/truncation boundaries, null address, captured gateway extremes,
+independent copies, equal-date custom ordering, late/budget/cancellation failures
+and fresh-process NPC arrest execution under an erroring replacement request rule.
+The latter proves that saved requests execute from captured payloads without
+rerunning scheduling. The existing arrest-news rule maps an absent address to its
+single-space metadata marker, without inventing a bank/computer reference.
+
+The caller still must supply saved daily phase policy, strict due-list traversal,
+assignment removal and distinct explicit failure/abandonment effects. This request
+candidate does not enable live fine admission or establish interactive parity.
+
 ## Ownership and remaining implementation
 
 Lua owns amount/deadline calculations, destination selection/order, receipt

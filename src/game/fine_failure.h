@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "content/content_set.h"
+#include "game/session_state.h"
+
+namespace HackerElite {
+inline constexpr std::string_view fineFailureTarget = "org.hackerelite.base:missions.fine-failure";
+// Prepares legal requests only. The parent owns due checks, assignment removal,
+// explicit failure effects and complete-world publication.
+SessionState prepareUnpaidFine(const ContentSet &content, const SessionState &state,
+    const SessionActorReference &actor, std::int32_t amount, ScriptCancellation cancellation = {});
+}

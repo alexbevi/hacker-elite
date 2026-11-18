@@ -100,7 +100,9 @@ names alone do not prove the rule.
    Selected private generation now returns the typed mission and RNG without a
    board offer or committed trace. Queued confirmation now composes the selected
    payment predicate, replies and removal with rollback and saved continuation.
-   Finish daily scheduling and legal
+   Selected unpaid-fine requests now prepare seizure/arrest warnings and terminals
+   through the existing legal queue/executor, with captured values and saved replay.
+   [Contract](content/missions.md#unpaid-fine-legal-requests). Finish daily scheduling and explicit
    failure before removing the opening/admission/abandonment gates.
 4. Verify the combined default/custom journey. Bounce through real hosts, leave
    logs, disconnect before an active trace completes, and let a due investigation

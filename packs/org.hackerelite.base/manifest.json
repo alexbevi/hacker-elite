@@ -78,10 +78,11 @@
     "optional-exports-v1",
     "fine-mission-v1",
     "fine-payment-v1",
-    "fine-assignment-v1"
+    "fine-assignment-v1",
+    "fine-failure-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.238.0",
+  "version": "0.239.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -2000,6 +2001,26 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 16
+      }
+    },
+    "missions.fine-failure": {
+      "script": "scripts/fine_failure.lua",
+      "exports": {
+        "schedule": {
+          "function": "schedule",
+          "arguments": [
+            "integer",
+            "integer",
+            "boolean"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 20000,
+        "host_calls": 1024
       }
     }
   }

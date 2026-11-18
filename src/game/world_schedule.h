@@ -51,4 +51,21 @@ struct WorldSchedule {
 private:
     void insert(WorldEvent event);
 };
+// Invocation-local handles for owned terminal events and independent warnings.
+// The borrowed schedule must outlive this builder.
+class LegalEventRequests {
+public:
+    explicit LegalEventRequests(WorldSchedule &schedule) : _schedule(schedule) {}
+    LegalEventRequests(const LegalEventRequests &) = delete;
+    LegalEventRequests &operator=(const LegalEventRequests &) = delete;
+    std::int64_t create(WorldEvent event);
+    void warning(std::int64_t handle, std::uint32_t date);
+    void schedule(std::int64_t handle);
+private:
+    struct CapturedEvent { WorldEvent value; bool warned = false, scheduled = false; };
+    WorldSchedule &_schedule;
+    std::vector<CapturedEvent> _events;
+    CapturedEvent &event(std::int64_t handle);
+    void insert(const WorldEvent &value);
+};
 } // namespace HackerElite

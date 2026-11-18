@@ -11,10 +11,6 @@ std::uint32_t date(const ScriptValue &value) {
     const auto n = std::get<std::int64_t>(value);
     require(n > 0 && std::uint64_t(n) <= UINT32_MAX); return std::uint32_t(n);
 }
-struct CapturedEvent {
-    WorldEvent value;
-    bool warned = false, scheduled = false;
-};
 }
 SessionState prepareCaughtLegal(const ContentSet &content, const SessionState &state,
         const SessionActorReference &actor, std::string_view address, ScriptCancellation cancellation) {
@@ -33,21 +29,13 @@ SessionState prepareCaughtLegal(const ContentSet &content, const SessionState &s
         exports.at("schedule").arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean} &&
         exports.at("schedule").result == ScriptKind::Nil);
     auto after = state;
-    std::vector<CapturedEvent> events;
+    LegalEventRequests events(*after.worldSchedule);
     bool running = false;
     const auto active = [&] { stopped(); require(running); };
-    const auto event = [&](const ScriptValue &value) -> CapturedEvent & {
-        active(); const auto i = std::get<std::int64_t>(value);
-        require(i >= 0 && std::uint64_t(i) < events.size()); return events[std::size_t(i)];
-    };
-    const auto insert = [&](const WorldEvent &value) {
-        if (value.seizure) after.worldSchedule->insertSeizure(value.kind, value.date, *value.seizure);
-        else after.worldSchedule->insertLegal(value.kind, value.date, *value.legal);
-    };
     std::vector<ScriptHostFunction> hosts{
         {"event", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> args) -> ScriptValue {
-                active(); require(events.size() < 256);
+                active();
                 const auto &kind = std::get<std::string>(args[0]);
                 require(kind == "gateway-seizure" || kind == "arrest" || kind == "shot-by-feds");
                 SessionText reason{std::string(caughtLegalTarget), std::get<std::string>(args[2]), {{"computer", computer->name}}};
@@ -61,22 +49,15 @@ SessionState prepareCaughtLegal(const ContentSet &content, const SessionState &s
                     value.legal = PersonLegalEventData{std::string(facts->name), std::move(reason),
                         kind == "arrest" ? std::optional(computer->address) : std::nullopt};
                 }
-                events.push_back({std::move(value)}); return std::int64_t(events.size()-1);
+                return events.create(std::move(value));
             }},
         {"warning", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> args) -> ScriptValue {
-                auto &captured = event(args[0]); require(!captured.warned);
-                auto warning = captured.value;
-                warning.kind = warning.kind == WorldEventKind::GatewaySeizure ? WorldEventKind::GatewaySeizureWarning :
-                    warning.kind == WorldEventKind::Arrest ? WorldEventKind::ArrestWarning : WorldEventKind::ShotByFedsWarning;
-                if (warning.seizure) warning.seizure->wrappedDate = captured.value.date;
-                else warning.legal->wrappedDate = captured.value.date;
-                warning.date = date(args[1]); insert(warning); captured.warned = true; return {};
+                active(); events.warning(std::get<std::int64_t>(args[0]), date(args[1])); return {};
             }},
         {"schedule", {ScriptKind::Integer}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> args) -> ScriptValue {
-                auto &captured = event(args[0]); require(!captured.scheduled);
-                insert(captured.value); captured.scheduled = true; return {};
+                active(); events.schedule(std::get<std::int64_t>(args[0])); return {};
             }}
     };
     try {

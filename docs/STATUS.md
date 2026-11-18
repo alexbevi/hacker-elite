@@ -85,6 +85,10 @@ before unsupported processing. Selected private fine generation now preserves
 native selection and RNG with default/custom and saved-value checks. Private caught
 assignment composition is implemented; daily due and live payment
 remain unfinished. Selected
+unpaid-fine requests now prepare native-timed seizure/arrest pairs with signed
+jail terms, captured gateway IDs and null arrest addresses. Shared C++ warning
+copies/queue insertion preserve private rollback and saved legal execution;
+the daily scan and explicit abandonment still need composition. Selected
 fine-payment queries now check original receipts with deferred Player/linked-owner
 fallback, including missing versus unavailable accounts. Queued confirmation
 now composes captured claim/body matching, paid/unpaid replies and assignment removal without ordinary rewards, receipt consumption or RNG.
