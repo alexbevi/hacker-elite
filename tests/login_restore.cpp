@@ -99,6 +99,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         return shared;
     };
+    std::optional<SessionState> preparedFixture;
+    std::string fixtureGameplay;
     const auto put = [&](const CatalogLoginData &shared, std::string name, bool connected = false, bool session = false,
                          bool booted = false) {
         OnboardingProfile profile{{std::move(name), "restore-private-key"},
@@ -111,17 +113,24 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             profile.stage = OnboardingProfile::Stage::GatewayConnected;
         }
         if (session) {
-            const auto map = loadSessionMask(*shared.resources, true);
-            const CompanyWorldSource source{[&] { return map; },
-                [&](std::string_view key) { return shared.resources->read(key); }};
-            auto opening = prepareSession(*shared.sessions, *shared.content, profile,
-                [&](ScriptCancellation stop) {
-                    return createSession(*shared.content, profile, map, SessionRandom(12345),
-                                         std::move(stop), SessionCreationFacts::PendingWorld);
-                }, {}, &source, shared.resources->reader());
-            // Missing-fact upgrades have separate coverage. Restore a complete
-            // prepared world when asserting no resource reads or state changes.
-            auto state = *opening.state();
+            if (!preparedFixture || fixtureGameplay != shared.content->sha256()) {
+                const auto map = loadSessionMask(*shared.resources, true);
+                const CompanyWorldSource source{[&] { return map; },
+                    [&](std::string_view key) { return shared.resources->read(key); }};
+                auto opening = prepareSession(*shared.sessions, *shared.content, profile,
+                    [&](ScriptCancellation stop) {
+                        return createSession(*shared.content, profile, map, SessionRandom(12345),
+                                             std::move(stop), SessionCreationFacts::PendingWorld);
+                    }, {}, &source, shared.resources->reader());
+                preparedFixture = *opening.state();
+                fixtureGameplay = shared.content->sha256();
+            }
+            // Restore scenarios share a synthetic complete world, then bind their
+            // own checkpoint and observed Player fields. Generation and missing
+            // upgrades have separate contracts. The Frontend new-session handoff
+            // remains exercised separately.
+            auto state = *preparedFixture;
+            state.profile = profile;
             state.age = 123;
             state.account.balance = 4567;
             state.bootComplete = booted;

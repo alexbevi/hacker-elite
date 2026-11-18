@@ -77,10 +77,10 @@ public:
 private:
     friend class GameSession;
 
-    friend SessionOpening prepareSession(const SessionStorage &, const ContentSet &,
-        const OnboardingProfile &, const NewSessionFactory &, ScriptCancellation, const CompanyWorldSource *, Resources::Reader);
+    friend SessionOpening prepareLoadedSession(const SessionStorage &, const ContentSet &,
+        const OnboardingProfile &, std::optional<StoredSession>, const NewSessionFactory &, ScriptCancellation, const CompanyWorldSource *, Resources::Reader);
     SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
-                   SessionOrigin origin, std::vector<std::uint8_t> original, std::string gameplayFingerprint,
+                   SessionOrigin origin, std::optional<StoredSession> stored, std::string gameplayFingerprint,
                    std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
                    std::unique_ptr<WorldLinkPolicy> linkPolicy,
                    std::shared_ptr<TaskRegistry> tasks, std::unique_ptr<WorldAuthentication> authentication,
@@ -89,7 +89,7 @@ private:
     SessionStorage _storage;
     std::unique_ptr<SessionState> _state;
     SessionOrigin _origin;
-    std::vector<std::uint8_t> _original;
+    std::optional<StoredSession> _stored;
     std::string _gameplayFingerprint;
     std::unique_ptr<SessionClock> _clock;
     std::unique_ptr<SessionAutosave> _autosave;
@@ -111,6 +111,12 @@ private:
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation = {},
     const CompanyWorldSource *worldSource = nullptr, Resources::Reader runtimeResources = {});
+// Consume the snapshot already inspected for terminal presentation. The snapshot
+// must come from this storage/profile/content selection; no second load is made.
+SessionOpening prepareLoadedSession(const SessionStorage &storage, const ContentSet &content,
+    const OnboardingProfile &profile, std::optional<StoredSession> stored, const NewSessionFactory &makeNew,
+    ScriptCancellation cancellation = {}, const CompanyWorldSource *worldSource = nullptr,
+    Resources::Reader runtimeResources = {});
 class SessionCompletion {
 public:
     SessionCompletion(const SessionCompletion &) = delete;

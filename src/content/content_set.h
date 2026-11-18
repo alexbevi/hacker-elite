@@ -39,6 +39,9 @@ public:
     // Discovery/resolution only. Activation is explicit and never falls back to another provider.
     static ContentSet load(const std::vector<std::filesystem::path> &directories, const IcuData *data = nullptr);
     const CatalogSet &catalogs() const { return _catalogs; }
+    // Copies share the complete immutable selection, including catalogs. The
+    // retained token lets storage reuse validation without borrowing this object.
+    std::shared_ptr<const void> selectionIdentity() const { return _selectionIdentity; }
     // Qualified target -> qualified selected provider; borrowed until selection destruction/replacement.
     const std::map<std::string, std::string, std::less<>> &providers() const { return _providers; }
     const std::string &canonical() const { return _canonical; }
@@ -56,6 +59,7 @@ private:
     const ContentPack &providerPack(std::string_view target) const;
     void authorizeCatalog(std::string_view target, std::string_view qualifiedId) const;
     explicit ContentSet(CatalogSet catalogs) : _catalogs(std::move(catalogs)) {}
+    std::shared_ptr<const void> _selectionIdentity = std::make_shared<const char>(0);
     CatalogSet _catalogs;
     std::map<std::string, std::string, std::less<>> _providers;
     std::string _canonical, _sha256;

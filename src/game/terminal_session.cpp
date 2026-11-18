@@ -4,24 +4,27 @@
 
 namespace HackerElite {
 TerminalSessionOpening::TerminalSessionOpening(SessionStorage storage, OnboardingProfile profile,
-                                               SessionObituary obituary, std::vector<std::uint8_t> record,
-                                               std::string fingerprint, bool recovered)
+                                               SessionObituary obituary, StoredSession stored,
+                                               std::string fingerprint)
     : _storage(std::move(storage)), _profile(std::move(profile)), _obituary(std::move(obituary)),
-      _record(std::move(record)), _fingerprint(std::move(fingerprint)), _recovered(recovered) {
+      _stored(std::move(stored)), _fingerprint(std::move(fingerprint)) {
 }
 std::optional<TerminalSessionOpening> prepareTerminalSession(const SessionStorage &storage, const ContentSet &content,
                                                              const OnboardingProfile &profile) {
     auto stored = storage.load(profile, content);
-    if (!stored || !stored->state.obituary)
-        return {};
-    return TerminalSessionOpening(storage, profile, std::move(*stored->state.obituary), std::move(stored->record),
-                                  content.sha256(), stored->recovered);
+    if (!stored) return {};
+    return prepareTerminalSession(storage, content, profile, std::move(*stored));
+}
+std::optional<TerminalSessionOpening> prepareTerminalSession(const SessionStorage &storage, const ContentSet &content,
+    const OnboardingProfile &profile, StoredSession stored) {
+    if (!stored.state.obituary) return {};
+    auto obituary = std::move(*stored.state.obituary);
+    stored.state = SessionState();
+    return TerminalSessionOpening(storage, profile, std::move(obituary), std::move(stored), content.sha256());
 }
 void TerminalSessionOpening::verifyCurrent(const ContentSet &content) const {
     if (content.sha256() != _fingerprint)
         throw std::logic_error("Terminal report was prepared with different gameplay content");
-    const auto stored = _storage.load(_profile, content);
-    if (!stored || stored->record != _record)
-        throw SessionStorageError(SessionStorageCode::Stale);
+    (void)_storage.verifyCurrent(_profile, content, _stored);
 }
 } // namespace HackerElite

@@ -3,6 +3,7 @@
 #include "game/session_record.h"
 #include <filesystem>
 #include <optional>
+#include <memory>
 #include <system_error>
 
 namespace HackerElite {
@@ -18,12 +19,16 @@ public:
 private:
     SessionStorageCode _code;
 };
+struct SessionStorageSnapshot;
 struct StoredSession {
     SessionState state;
     unsigned slot;
     bool recovered;
     // Exact private selected bytes for read-only preparation/publication checks.
     std::vector<std::uint8_t> record;
+private:
+    friend class SessionStorage;
+    std::shared_ptr<const SessionStorageSnapshot> _snapshot;
 };
 struct SessionPublication {
     unsigned slot;
@@ -38,6 +43,12 @@ public:
     // Fresh connected-checkpoint check, then read-only slot selection. Only two
     // absent slots mean no state. Never creates a world or runs Lua.
     std::optional<StoredSession> load(const OnboardingProfile &expected, const ContentSet &content) const;
+    // Only the same immutable content selection can reuse cached validation.
+    // A newly loaded selection revalidates both slots through decoding.
+    // Re-read both slots, decoding only changed bytes. Reject a different
+    // selected record; retain normal slot validation and recovery errors.
+    bool verifyCurrent(const OnboardingProfile &expected, const ContentSet &content,
+                       const StoredSession &baseline) const;
     // Publish to the other slot. Advances only generation, after success.
     // Failure preserves the caller and the last selected record for retry.
     SessionPublication save(SessionState &state, const ContentSet &content) const;

@@ -228,7 +228,9 @@ remain subsequent slices; the developer probe alone does not activate a session.
 
 ## Implemented M9c1 session opening
 
-prepareSession first loads compatible storage. It invokes a synchronous engine-owned
+Frontend loads one compatible storage snapshot for terminal/live routing and passes
+it into prepareLoadedSession. Other callers can ask prepareSession to load its own
+snapshot. It invokes a synchronous engine-owned
 creation factory only for absent slots, not on corruption/incompatibility. Existing
 state needs no mask, seed acquisition or initialization/date/delivery execution.
 New factory output must have generation zero, boot incomplete and the requested
@@ -242,7 +244,14 @@ replace live state. The frontend can inspect its const candidate to prepare a
 complete destination and retain the same preparation across explicit save retry.
 
 GameSession publication rechecks a restored canonical snapshot or saves a new
-candidate before transferring live ownership. Restore rejects changed saved state,
+candidate before transferring live ownership. The captured snapshot retains both
+slots' validated bytes, generations and damage status. Publication re-reads both
+files and decodes only changed bytes; unchanged timestamps alone never establish
+freshness. Changed peers still undergo normal compatibility, conflict and recovery
+checks. A retained immutable selection token binds cached validation to gameplay
+and catalogs without borrowing the ContentSet lifetime. A newly loaded selection
+decodes both slots again. Terminal
+report publication uses the same recheck. Restore rejects changed saved state,
 including same-generation field edits, and performs no writes. New publication
 advances generation through storage only. Failure preserves pending and old live
 state; success consumes the preparation once. No allocation or validation follows

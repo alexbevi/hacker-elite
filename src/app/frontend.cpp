@@ -466,7 +466,9 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             throw std::runtime_error("Session storage is not selected");
         }
         if (!_opening) {
-            if (auto terminal = prepareTerminalSession(*_shared->sessions, *_shared->content, profile)) {
+            auto stored = _shared->sessions->load(profile, *_shared->content);
+            if (stored && stored->state.obituary) {
+                auto terminal = prepareTerminalSession(*_shared->sessions, *_shared->content, profile, std::move(*stored));
                 std::optional<OnboardingProfile> preparedProfile{profile};
                 auto report = std::make_unique<ObituaryScreen>(*_renderer, *_shared, terminal->obituary(), now);
                 report->draw();
@@ -506,7 +508,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
                 return createSession(*_shared->content, profile, map, acquireSessionRandom(),
                                      std::move(cancellation), SessionCreationFacts::PendingWorld);
             };
-            _opening.emplace(prepareSession(*_shared->sessions, *_shared->content, profile, makeNew, {}, &worldSource,
+            _opening.emplace(prepareLoadedSession(*_shared->sessions, *_shared->content, profile, std::move(stored), makeNew, {}, &worldSource,
                                             frontendResources(*_shared).reader()));
         }
         std::unique_ptr<Desktop> desktop;

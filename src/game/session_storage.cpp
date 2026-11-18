@@ -47,12 +47,14 @@ struct Slot {
     fs::file_time_type modified{};
     std::vector<std::uint8_t> bytes;
     std::optional<SessionState> state;
+    std::optional<std::uint32_t> generation;
+    bool decoded = false;
     std::optional<SessionRecordCode> damage;
     bool sameFile(const Slot &other) const {
         return present == other.present && size == other.size && modified == other.modified && bytes == other.bytes;
     }
 };
-Slot readSlot(const fs::path &path, const OnboardingProfile &profile, const ContentSet &content) {
+Slot readSlot(const fs::path &path, const OnboardingProfile &profile, const ContentSet &content, const Slot *cached = nullptr) {
     std::error_code error;
     const auto info = fs::symlink_status(path, error);
     if (info.type() == fs::file_type::not_found) return {};
@@ -80,12 +82,21 @@ Slot readSlot(const fs::path &path, const OnboardingProfile &profile, const Cont
     }
     errno = 0; input.close();
     if (input.fail()) fail(SessionStorageCode::Io, ioError());
+    if (cached && result.present == cached->present && result.size == cached->size && result.bytes == cached->bytes) {
+        result.generation = cached->generation;
+        result.damage = cached->damage;
+        return result;
+    }
     const bool recognized = result.bytes.size() >= magic.size() && std::equal(magic.begin(), magic.end(), result.bytes.begin());
     if (recognized && (result.size > maxSessionRecordBytes || result.size < 14)) {
         result.damage = result.size > maxSessionRecordBytes ? SessionRecordCode::SizeLimit : SessionRecordCode::InvalidFields;
         return result;
     }
-    try { result.state = decodeSessionRecord(result.bytes, profile, content); }
+    result.decoded = true;
+    try {
+        result.state = decodeSessionRecord(result.bytes, profile, content);
+        result.generation = result.state->generation;
+    }
     catch (const SessionRecordError &failure) {
         if (recognized && failure.code() == SessionRecordCode::Checksum) result.damage = failure.code();
         else throw;
@@ -98,7 +109,7 @@ struct Snapshot {
     bool recovered() const { return slots[0].damage.has_value() || slots[1].damage.has_value(); }
     bool sameFiles(const Snapshot &other) const { return slots[0].sameFile(other.slots[0]) && slots[1].sameFile(other.slots[1]); }
 };
-Snapshot readSlots(const fs::path &root, const OnboardingProfile &profile, const ContentSet &content) {
+Snapshot readSlots(const fs::path &root, const OnboardingProfile &profile, const ContentSet &content, const Snapshot *cached = nullptr) {
     const auto name = profile.registration.name;
     // Reject case aliases consistently even on a case-sensitive host. The profile
     // supplies canonical spelling; do not hide an opaque extra slot by OS lookup.
@@ -112,11 +123,11 @@ Snapshot readSlots(const fs::path &root, const OnboardingProfile &profile, const
     }
     Snapshot result;
     for (unsigned i = 0; i < 2; ++i) {
-        result.slots[i] = readSlot(root / filename(name, i), profile, content);
-        if (result.slots[i].state) {
-            if (result.selected && result.slots[i].state->generation == result.slots[*result.selected].state->generation)
+        result.slots[i] = readSlot(root / filename(name, i), profile, content, cached ? &cached->slots[i] : nullptr);
+        if (result.slots[i].generation) {
+            if (result.selected && *result.slots[i].generation == *result.slots[*result.selected].generation)
                 fail(SessionStorageCode::Conflict);
-            if (!result.selected || result.slots[i].state->generation > result.slots[*result.selected].state->generation) result.selected = i;
+            if (!result.selected || *result.slots[i].generation > *result.slots[*result.selected].generation) result.selected = i;
         }
     }
     if (!result.selected && result.recovered()) {
@@ -162,6 +173,13 @@ struct Staging {
     }
 };
 }
+struct SessionStorageSnapshot {
+    std::filesystem::path root;
+    OnboardingProfile profile;
+    std::string fingerprint;
+    std::shared_ptr<const void> selection;
+    Snapshot files;
+};
 const char *sessionStorageCode(SessionStorageCode code) {
     switch (code) {
         case SessionStorageCode::Io: return "io";
@@ -194,7 +212,35 @@ std::optional<StoredSession> SessionStorage::load(const OnboardingProfile &expec
         auto &slot = snapshot.slots[*snapshot.selected];
         HE_DEBUG(1, Debug::Component::SaveLoad, "Session loaded slot=%u generation=%u recovered=%u",
                  *snapshot.selected, slot.state->generation, static_cast<unsigned>(snapshot.recovered()));
-        return StoredSession{std::move(*slot.state), *snapshot.selected, snapshot.recovered(), std::move(slot.bytes)};
+        StoredSession result;
+        result.state = std::move(*slot.state);
+        result.slot = *snapshot.selected;
+        result.recovered = snapshot.recovered();
+        result.record = slot.bytes;
+        for (auto &entry : snapshot.slots) entry.state.reset();
+        result._snapshot = std::make_shared<SessionStorageSnapshot>(root, expected, content.sha256(), content.selectionIdentity(), std::move(snapshot));
+        return result;
+    } catch (const SessionStorageError &) { throw; }
+    catch (const SessionRecordError &error) { throw SessionStorageError(SessionStorageCode::Record, {}, error.code()); }
+    catch (const fs::filesystem_error &error) { throw SessionStorageError(SessionStorageCode::Io, error.code()); }
+}
+bool SessionStorage::verifyCurrent(const OnboardingProfile &expected, const ContentSet &content,
+                                   const StoredSession &baseline) const {
+    try {
+        const auto root = fs::canonical(_directory);
+        checkCheckpoint(root, expected, content);
+        const auto &saved = baseline._snapshot;
+        if (!saved || saved->root != root || saved->profile.registration != expected.registration ||
+            saved->profile.gateway != expected.gateway || saved->profile.stage != expected.stage ||
+            saved->fingerprint != content.sha256())
+            fail(SessionStorageCode::Stale);
+        const auto current = readSlots(root, expected, content, saved->selection == content.selectionIdentity() ? &saved->files : nullptr);
+        if (!current.selected || current.slots[*current.selected].bytes != baseline.record)
+            fail(SessionStorageCode::Stale);
+        HE_DEBUG(2, Debug::Component::SaveLoad, "Session snapshot verified decoded-slots=%zu recovered=%u",
+                 static_cast<std::size_t>(std::ranges::count_if(current.slots, &Slot::decoded)),
+                 static_cast<unsigned>(current.recovered()));
+        return current.recovered();
     } catch (const SessionStorageError &) { throw; }
     catch (const SessionRecordError &error) { throw SessionStorageError(SessionStorageCode::Record, {}, error.code()); }
     catch (const fs::filesystem_error &error) { throw SessionStorageError(SessionStorageCode::Io, error.code()); }

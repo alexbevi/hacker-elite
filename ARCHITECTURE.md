@@ -63,6 +63,9 @@ Authentication reuses validated account authority when record banks match by
 value; changed banks still validate and compare their account projections.
 
 Tasks, connection grants, tool windows and tutorial cursors are transient.
+Restore shares one decoded storage snapshot between terminal/live routing and
+session preparation. Publication re-reads slot bytes and decodes only changed
+records, retaining generation, recovery and same-generation edit checks.
 Restore rebuilds these owners rather than serializing widgets or VM memory.
 Callback retirement follows the owner lifetime; closed/replaced views cannot
 publish through old callbacks. C++ owns navigation and presentation clocks;

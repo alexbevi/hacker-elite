@@ -93,13 +93,13 @@ void GameSession::reset() {
     ++_revision;
 }
 SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state, SessionOrigin origin,
-                               std::vector<std::uint8_t> original, std::string gameplayFingerprint,
+                               std::optional<StoredSession> stored, std::string gameplayFingerprint,
                                std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
                                std::unique_ptr<WorldLinkPolicy> linkPolicy,
                                std::shared_ptr<TaskRegistry> tasks, std::unique_ptr<WorldAuthentication> authentication,
                                std::unique_ptr<SoftwareMarket> market, std::shared_ptr<SessionSecurity> security,
                                std::unique_ptr<MissionBoardRule> board)
-    : _storage(std::move(storage)), _state(std::move(state)), _origin(origin), _original(std::move(original)),
+    : _storage(std::move(storage)), _state(std::move(state)), _origin(origin), _stored(std::move(stored)),
       _gameplayFingerprint(std::move(gameplayFingerprint)), _clock(std::move(clock)), _autosave(std::move(autosave)),
       _linkPolicy(std::move(linkPolicy)), _tasks(std::move(tasks)),
       _authentication(std::move(authentication)), _market(std::move(market)), _board(std::move(board)), _security(std::move(security)) {}
@@ -107,14 +107,17 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation,
     const CompanyWorldSource *worldSource, Resources::Reader runtimeResources) {
     checkCancellation(cancellation);
-    auto stored = storage.load(profile, content);
+    return prepareLoadedSession(storage, content, profile, storage.load(profile, content), makeNew,
+                          std::move(cancellation), worldSource, std::move(runtimeResources));
+}
+SessionOpening prepareLoadedSession(const SessionStorage &storage, const ContentSet &content,
+    const OnboardingProfile &profile, std::optional<StoredSession> stored, const NewSessionFactory &makeNew,
+    ScriptCancellation cancellation, const CompanyWorldSource *worldSource, Resources::Reader runtimeResources) {
     checkCancellation(cancellation);
     auto state = std::make_unique<SessionState>();
     auto origin = SessionOrigin::Restored;
-    std::vector<std::uint8_t> original;
     if (stored) {
         *state = std::move(stored->state);
-        original = std::move(stored->record);
     } else {
         if (!makeNew) throw std::logic_error("New session preparation requires a factory");
         *state = makeNew(cancellation);
@@ -183,7 +186,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     auto security = std::make_shared<SessionSecurity>(content, *state, cancellation, std::move(runtimeResources));
     auto board = std::make_unique<MissionBoardRule>(content, cancellation);
     checkCancellation(cancellation);
-    return SessionOpening(storage, std::move(state), origin, std::move(original), content.sha256(), std::move(clock),
+    return SessionOpening(storage, std::move(state), origin, std::move(stored), content.sha256(), std::move(clock),
                           std::move(autosave), std::move(linkPolicy), std::move(tasks),
                           std::move(authentication), std::move(market), std::move(security), std::move(board));
 }
@@ -195,10 +198,7 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     opening._state->validate(content);
     SessionOpenResult result{opening._origin, false, {}};
     if (opening._origin == SessionOrigin::Restored) {
-        const auto current = opening._storage.load(opening._state->profile, content);
-        if (!current || current->record != opening._original)
-            throw SessionStorageError(SessionStorageCode::Stale);
-        result.recovered = current->recovered;
+        result.recovered = opening._storage.verifyCurrent(opening._state->profile, content, *opening._stored);
         checkCancellation(cancellation);
     } else {
         checkCancellation(cancellation);

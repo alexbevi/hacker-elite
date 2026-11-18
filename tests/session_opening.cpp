@@ -2,7 +2,9 @@
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "content/content_set.h"
+#include "debug/log.h"
 #include "seizure_state_fixture.h"
+#include <array>
 #include <fstream>
 #include <iostream>
 
@@ -29,7 +31,7 @@ void write(const fs::path &path, const char *data, std::size_t size) {
     output.write(data, static_cast<std::streamsize>(size)); output.close();
     require(!output.fail(), "Cannot edit fixture slot");
 }
-void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &newRoot) {
+void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &newRoot, const IcuData &data, const fs::path &base) {
     OnboardingProfile profile;
     require(OnboardingProfiles(liveRoot).load("Agent", profile).succeeded(), "Cannot read connected fixture");
     const SessionStorage storage(liveRoot);
@@ -74,7 +76,8 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
     storage.save(*active, content);
     const auto first = bytes(liveRoot/"Agent.state0"), second = bytes(liveRoot/"Agent.state1");
     const NewSessionFactory forbidden = [&](ScriptCancellation)->SessionState { ++calls; throw std::runtime_error("Restore called the factory"); };
-    auto restoring = prepareSession(storage, content, profile, forbidden, {}, nullptr, reader);
+    auto loaded = storage.load(profile, content);
+    auto restoring = prepareLoadedSession(storage, content, profile, std::move(loaded), forbidden, {}, nullptr, reader);
     require(session.state() == active && active->connected && !restoring.state()->connected
         && restoring.state()->route == std::vector<std::string>{"127.0.0.1"} && restoring.state()->savedRoute == active->savedRoute,
         "Preparation reset the live connection or discarded the saved route");
@@ -85,10 +88,24 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
     const auto updated0 = bytes(liveRoot/"Agent.state0"), updated1 = bytes(liveRoot/"Agent.state1");
     auto edited = changed; edited.account.balance = 1001;
     const auto editedBytes = encodeSessionRecord(edited, content);
+    const auto originalTime = fs::last_write_time(liveRoot/"Agent.state0");
     write(liveRoot/"Agent.state0", reinterpret_cast<const char *>(editedBytes.data()), editedBytes.size());
+    fs::last_write_time(liveRoot/"Agent.state0", originalTime);
     storageRejects([&] { session.publish(fresh, content); }, SessionStorageCode::Stale);
     require(session.state() == active && fresh.state(), "Same-generation edit replaced live or prepared state");
     write(liveRoot/"Agent.state0", updated0.data(), updated0.size());
+    const auto baseline = storage.load(profile, content);
+    require(!storage.verifyCurrent(profile, content, *baseline), "Unchanged snapshot became recovered");
+    const auto reselected = ContentSet::load({base}, &data);
+    require(!storage.verifyCurrent(profile, reselected, *baseline), "Reselected content changed the saved snapshot");
+    auto damaged = updated1; damaged.back() ^= 1;
+    write(liveRoot/"Agent.state1", damaged.data(), damaged.size());
+    require(storage.verifyCurrent(profile, content, *baseline), "Changed peer damage was not reported");
+    write(liveRoot/"Agent.state1", reinterpret_cast<const char *>(editedBytes.data()), editedBytes.size());
+    storageRejects([&] { storage.verifyCurrent(profile, content, *baseline); }, SessionStorageCode::Conflict);
+    write(liveRoot/"Agent.state1", "bad", 3);
+    storageRejects([&] { storage.verifyCurrent(profile, content, *baseline); }, SessionStorageCode::Record);
+    write(liveRoot/"Agent.state1", updated1.data(), updated1.size());
     const auto restored = session.publish(fresh, content);
     require(restored.origin == SessionOrigin::Restored && !fresh.state() && session.state()->generation == 3
         && session.state()->bootComplete && !session.state()->connected && session.state()->account.balance == 999
@@ -165,6 +182,8 @@ int main(int argc, char *argv[]) {
         if (argc != 5) return 2;
         const IcuData data{std::filesystem::path(argv[1])};
         const auto content = ContentSet::load({std::filesystem::path(argv[2])}, &data);
-        run(content, std::filesystem::path(argv[3]), std::filesystem::path(argv[4])); return 0;
+        const std::array<std::string, 3> debug{"session-opening-contract", "-vv", "--debug=saveload"};
+        Debug::configure(Debug::parseArguments(debug).configuration);
+        run(content, std::filesystem::path(argv[3]), std::filesystem::path(argv[4]), data, std::filesystem::path(argv[2])); return 0;
     } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }

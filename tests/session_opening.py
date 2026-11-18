@@ -297,11 +297,14 @@ if __name__ == "__main__":
                 for directory in [live, new]
                 for p in directory.iterdir()
             }
-            subprocess.run(
+            result = subprocess.run(
                 [str(binary), str(DATA), str(BASE), str(live), str(new)],
-                check=True,
-                timeout=90,
+                capture_output=True, text=True, timeout=90,
             )
+            assert result.returncode == 0, result.stdout + result.stderr
+            assert "Session snapshot verified decoded-slots=0 recovered=0" in result.stderr
+            assert "Session snapshot verified decoded-slots=1 recovered=1" in result.stderr
+            assert "Session snapshot verified decoded-slots=2 recovered=0" in result.stderr
             for path, payload in before.items():
                 assert path.read_bytes() == payload
     else:
