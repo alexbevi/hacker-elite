@@ -59,6 +59,7 @@ label_test_domain(missions
     mission-pane-contract)
 
 label_test_domain(bank
+    company-contact-contract
     bank-transfer-page-contract
     bank-transfer-access-contract
     bank-transfer-contract

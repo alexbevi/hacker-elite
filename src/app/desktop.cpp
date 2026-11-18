@@ -169,6 +169,7 @@ Desktop::~Desktop() {
     _market.reset();
     _computer.reset();
     _highSecurity.reset();
+    _companyContacts.reset();
     _phone.reset();
     _service.reset();
     _passwordScreen.reset();
@@ -240,6 +241,7 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
             owner._nextHighSecurity.reset();
             owner._nextRemoteAccess.reset();
             owner._nextServiceAccess.reset();
+            owner._nextCompanyPhone.reset();
             owner._passwordAttempt.reset();
         }
     } call(*this);
@@ -262,12 +264,13 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
         if (_candidate)
             throw;
         if (source == "remote-computer" || source == "high-security" || source == "software-market" ||
-            source == "public-service" || source == "password-screen" || (source == "bank" && _bankCustomer)) {
+            source == "public-service" || source == "company-contact" || source == "password-screen" || (source == "bank" && _bankCustomer)) {
             // Failed view preparation keeps the current page and connection.
             record(owner, source == "password-screen" ? "Password destination preparation failed" : why.what());
             const auto title=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title");
             const auto body=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body");
-            if(source=="public-service" && _service)_service->showMessage(title,body,now);
+            if(source=="company-contact" && _companyContacts)_companyContacts->showError(now);
+            else if(source=="public-service" && _service)_service->showMessage(title,body,now);
             else if (source == "bank" && _bank)
                 _bank->showMessage(title, body, now);
             else if (source == "bank" && _account)
@@ -480,6 +483,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 throw std::runtime_error("InterNIC log permission changed");
             _effect=Effect::Logs;
         }
+        else if (action == "about" && _service->kind() == PublicServiceKind::Bank &&
+                 !_service->isWelcome() && !_service->isAdministration()) _effect = Effect::CompanyContacts;
         else if (action == "manage" && _service->kind() == PublicServiceKind::Bank &&
                  remoteComputerKind(*_session->state(), _session->state()->route.back()) ==
                      RemoteComputerKind::Bank)
@@ -488,6 +493,14 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             stageMessage(_service->kind() == PublicServiceKind::Bank ? "desktop.bank.unavailable"
                                                                      : "desktop.destination.unavailable");
         else throw std::logic_error("Unsupported public service navigation");
+    } else if (source == "company-contact") {
+        if (!_companyContacts || !_companyContacts->current())
+            throw std::runtime_error("Company contact source retired");
+        if (action == "back") _effect = Effect::PublicService;
+        else if (action == "director" || action == "administrator") {
+            _nextCompanyPhone = action == "director" ? CompanyContactRole::ManagingDirector : CompanyContactRole::Administrator;
+            _effect = Effect::CompanyPhoneAdd;
+        } else throw std::logic_error("Unknown company contact action");
     } else if (source == "password-screen") {
         if (!_passwordScreen || !_passwordScreen->current() || action!="authenticate" || !_passwordAttempt)
             throw std::logic_error("Password publication requires its current field");
@@ -1134,6 +1147,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_computer)
         return _computer->registrations();
     if (_highSecurity) return _highSecurity->registrations();
+    if (_companyContacts) return _companyContacts->registrations();
     if (_phone) return _phone->registrations();
     if (_passwordScreen) return _passwordScreen->registrations();
     if (_service)
@@ -1156,6 +1170,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     return _gateway ? _gateway->controls : std::vector<std::shared_ptr<Button>>{};
 }
 void Desktop::clearRemote() {
+    _companyContacts.reset();
     _phone.reset();
     _service.reset();
     _passwordScreen.reset();
@@ -1181,6 +1196,23 @@ void Desktop::clearRemote() {
     _linksView.reset();
     _links.reset();
     _public.reset();
+}
+void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role) {
+    if (!live() || (role ? !_companyContacts || !_companyContacts->current() :
+        !_service || _service->kind() != PublicServiceKind::Bank || _service->isWelcome() || _service->isAdministration()))
+        throw std::logic_error("Company contact publication requires its current source");
+    std::optional<SessionCompanyPhoneLink> change;
+    std::optional<CompanyContactPage::AddButtons> retained;
+    if (role) {
+        change.emplace(_session->prepareCompanyPhoneLink(_companyContacts->contacts(), *role, *_shared->content));
+        retained = _companyContacts->afterAdding(*role);
+    }
+    ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+    auto next = std::make_unique<CompanyContactPage>(*_renderer, *_shared, _buttons, _messages, *_session,
+        change ? change->state() : *_session->state(), now, retained);
+    next->draw();
+    if (change) _session->commitCompanyPhoneLink(*change, *_shared->content);
+    clearRemote(); _companyContacts = std::move(next); _companyContacts->start(); replacement.commit();
 }
 void Desktop::installVoicePhone(Connection &connection) {
     if (!live()) throw std::logic_error("Voice phone publication requires a live Desktop");
@@ -1230,7 +1262,7 @@ void Desktop::installPasswordScreen(std::uint32_t now) {
 }
 void Desktop::installPublicService(std::uint32_t now, Connection *connection, PublicServicePage::Entry entry) {
     if (!live() ||
-        (!connection && !_passwordScreen && !_logs &&
+        (!connection && !_companyContacts && !_passwordScreen && !_logs &&
          (!_service || (!_service->isWelcome() && !_service->isAdministration())) && !(_bankCustomer && bankAvailable())))
         throw std::logic_error("Public service publication requires its current source page");
     auto removed=remoteRegistrations();
@@ -1973,6 +2005,8 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect == Effect::Remote) { installComputer(now); return; }
     if (_effect == Effect::PublicService) {installPublicService(now);return;}
+    if (_effect == Effect::CompanyContacts) {installCompanyContacts(now);return;}
+    if (_effect == Effect::CompanyPhoneAdd) {installCompanyContacts(now,_nextCompanyPhone);return;}
     if (_effect == Effect::PasswordScreen) {installPasswordScreen(now);return;}
     if (_effect == Effect::PublicAdministration) {
         installPublicService(now,nullptr,PublicServicePage::Entry::Administration);return;
@@ -2214,6 +2248,9 @@ void Desktop::drawGateway(const Gateway &page) {
     }
 }
 void Desktop::consume(std::uint32_t now) {
+    if (_companyContacts) if (auto request = _companyContacts->takeRequest())
+        this->request("company-contact", *request == CompanyContactPage::Request::Back ? "back" :
+            *request == CompanyContactPage::Request::DirectorPhone ? "director" : "administrator", now);
     if (_passwordScreen) {
         if (auto error=_passwordScreen->takeError()) record("desktop.password-screen",*error);
         if (auto attempt=_passwordScreen->takeAttempt()) {
@@ -2226,7 +2263,8 @@ void Desktop::consume(std::uint32_t now) {
         if (auto error=_service->takeError()) record("desktop.public-service",*error);
         if (auto request = _service->takeRequest())
             this->request("public-service",
-                          *request == PublicServiceRequest::Menu     ? "menu"
+                          *request == PublicServiceRequest::About    ? "about"
+                          : *request == PublicServiceRequest::Menu     ? "menu"
                           : *request == PublicServiceRequest::Manage ? "manage"
                           : *request == PublicServiceRequest::Password ? "password"
                           : *request == PublicServiceRequest::Logs ? "logs" : "unavailable",
@@ -2492,6 +2530,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     for (const auto &tool : _fileTools) tool->setEventTime(now);
     if (_criminalRecords && _criminalRecords->event(event,now)) { consume(now); serviceTasks(now); serviceErrors(now); return; }
     if (_records && _records->event(event,now)) { consume(now); serviceErrors(now); return; }
+    if (_companyContacts && _companyContacts->event(event, now)) { consume(now); serviceErrors(now); return; }
     if (_transfer && _transfer->event(event, now)) { consume(now); serviceErrors(now); return; }
     if (_logs && _logs->event(event, now)) { consume(now); serviceErrors(now); return; }
     if (_files && _files->event(event, now)) {
@@ -2595,6 +2634,7 @@ void Desktop::update(std::uint32_t now) {
     if (_computer)
         _computer->update(now);
     if (_highSecurity) _highSecurity->update(now);
+    if (_companyContacts) _companyContacts->update(now);
     if (_phone) _phone->update();
     if (_passwordScreen) _passwordScreen->update(now);
     if (_service)
@@ -2874,6 +2914,7 @@ void Desktop::draw() {
     else if (_computer)
         _computer->draw();
     else if (_highSecurity) _highSecurity->draw();
+    else if (_companyContacts) _companyContacts->draw();
     else if (_phone) _phone->draw();
     else if (_passwordScreen) _passwordScreen->draw();
     else if (_service)

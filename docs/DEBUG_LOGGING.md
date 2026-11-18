@@ -67,6 +67,11 @@ hop before caught teardown. Repeated unchanged requests and ticks stay quiet.
 Closing or hiding Trace Tracker does not stop diagnostics. Session replacement,
 restore and reset report retirement of a live trace once.
 
+Company contact actions report committed phone availability, actual link insertion,
+location reveal and resulting link count under connections v2. Stale or consumed
+publication reports a safe v1 reason. Prepared/discarded actions emit no success,
+and no role name, phone caption or credential is included.
+
 Trace triggers name the actual security input, not an inferred Lua reason.
 Failed Desktop world/security updates identify the evaluation, presentation or
 publication stage once until an update succeeds. Provider diagnostics under

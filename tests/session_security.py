@@ -17,7 +17,7 @@ def rule(root, base, target, feature, source, identifier="org.example.flow"):
     manifest = gameplay_pack(root)
     manifest["id"] = identifier
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.219.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.220.0"}
     declaration = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"][target]
     )

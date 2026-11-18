@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "game/company_contacts.h"
 #include "game/session_storage.h"
 #include "game/academic_access.h"
 #include "game/bank_transfer_access.h"
@@ -501,6 +502,9 @@ public:
     // Recheck owner/revision/full saved list before one no-throw swap. Stale,
     // consumed or cancelled preparations cannot change live links.
     void commitLinkRemoval(SessionLinkRemoval &removal);
+    SessionCompanyPhoneLink prepareCompanyPhoneLink(const CompanyContacts &source, CompanyContactRole role,
+                                                   const ContentSet &content);
+    void commitCompanyPhoneLink(SessionCompanyPhoneLink &change, const ContentSet &content);
     // Recheck restored state or save the prepared new state before replacing
     // live ownership. Failure retains both old live state and the preparation.
     // Cancellation is checked before commit; successful storage is not cancelled.

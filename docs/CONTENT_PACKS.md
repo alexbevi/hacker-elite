@@ -223,6 +223,9 @@ defines selected criminal/bank setup and three-kind review through high-security
 <a id="voice-phone-calls"></a>
 [Voice phone calls](content/authentication.md#voice-phone-calls)
 
+<a id="company-contact-discovery"></a>
+[Company contact discovery](content/authentication.md#company-contact-discovery)
+
 <a id="voice-identification-candidates"></a>
 [Voice identification candidates](content/authentication.md#voice-identification-candidates)
 

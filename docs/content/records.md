@@ -131,7 +131,7 @@ Decoding and slot inspection never choose a director or consume RNG.
 
 `org.hackerelite.base:world.company-administrators` requires
 company-administrators-v2 and behaviors-v1, API 1/Lua 5.5 and null state_schema.
-It exports exactly `initialize() -> nil`. Base 0.218.0/runtime v208 uses
+It exports exactly `initialize() -> nil`. Base 0.220.0/runtime v209 uses
 company_administrators.lua and retains director names in body 44. This adds no
 export or English catalog entry.
 

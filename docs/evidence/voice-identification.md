@@ -131,6 +131,9 @@ goal remain unfinished.
 
 ## Administrator phone discovery
 
+The contact callbacks and text helpers were re-read on 2026-11-18 using the same
+pinned program and revision above. No database or executable changes were made.
+
 The same pinned reference establishes a normal acquisition path without IP Lookup.
 WorldGenerator::GeneratePublicBankServer at 0x08157500 sends About Us to page 1,
 with subtitle Company data, GenericScreen type 28 and return page 0.
@@ -157,9 +160,9 @@ phone. It does not use the company's mailbox identity for those displayed emails
 Agent::GiveLink at 0x08100cf0 prepends only a missing link, bounds the identity to
 23 bytes and always reveals the resolved shared location, even for an existing
 link. Its Player Links refresh is conditional on being at the gateway on the
-Links screen. The contact action itself does not connect. A standalone adapter
-must stage link/reveal and affected views together and reject stale source facts
-before checked publication.
+Links screen. The contact action itself does not connect.
+VLocation::SetDisplayed 0x0816f680 writes the visibility byte at +0x65. Standalone link/reveal publication uses the
+existing display representation, retaining special visible markers.
 
 AdminAddClick at 0x0808f910 resolves the current computer's company and its current
 administrator Person, then reads the phone string at Person+0xc0. If the person
@@ -167,19 +170,41 @@ exists and that string differs from the literal single-space sentinel, it calls
 Agent::GiveLink with the phone identity. It then removes the clicked control,
 including the no-person/no-link path. It does not connect or run IP Lookup.
 The player can subsequently use the saved link through the implemented phone
-controller. The contact controller and checked stale-source publication remain
-unimplemented.
+controller. MdAddClick 0x0808fa90 performs the same action using director +0x78.
+BackClick 0x0808f850 follows the GenericScreen next-page field, and
+EscapeKeyPressed 0x0808f8f0 invokes BackClick. The bank's captured next page is 0.
+Remove 0x0808ec40 retires every named control. textbutton_draw 0x080554b0 invokes
+text_draw 0x08054f10, which clips to the control rectangle and draws wrapped
+lines at x+10/y+10 with 15-pixel leading.
 
 The standalone now retains the first director identity through selected
 administrator initialization without another selection draw or factory call.
 [Current storage boundary](../content/records.md#selected-company-administrators)
 preserves known raw values and leaves unknown historical directors unknown when
 all administrators are known. Director storage is independent of the company
-mailbox and administrator replacement. The contact controller must handle that
-unknown state explicitly; it must not invent a name or rerun selection.
-This corrects the next dependency in the tracing plan. Company contact discovery,
-Voice Analyser and the bank voice return remain unfinished; IP Lookup is an
-independent unreimplemented tool rather than a prerequisite for this path.
+mailbox and administrator replacement. CompanyContactPage now presents that
+unknown state explicitly without inventing a name or rerunning selection. Desktop wires bank About to this C++ owner and
+preflights each Add before GameSession checks the captured complete world,
+revision and connection epoch. It preserves the unclicked role's Add visibility
+even when both roles share a phone. Back/Escape returns to the bank menu.
+The operation does not activate Lua or consume gameplay RNG. New English IDs
+live under remote.company-contact; the VM and body 44 schema remain unchanged.
+
+Standalone differences are explicit: the current actor model has phone facts only
+for ordinary population owners, so Player/mailbox phones remain unavailable.
+Unknown historical directors use the same coupled contact fallback as an
+unresolved native director. Captions use owned UTF-8 storage and clip to native
+rows instead of copying through native temporary buffers. Changed captured role/phone facts reject
+a pending Add instead of using a newly selected owner behind stale text. Failed
+preflight retains the old source; committed changes retain the other button's
+visibility, while old C++ callback owners retire.
+[The contact contract](../content/authentication.md#company-contact-discovery) owns
+the API and scope. Synthetic macOS checks cover formatting/bounds, independent
+buttons, unknown directors, link/reveal/RNG publication, failure rollback, stale
+worlds and connection epochs, fresh-process storage and saved-link calling.
+Native visual/audio or physical-input parity is not established. Voice Analyser
+and the bank voice return remain unfinished; IP Lookup is an independent
+unimplemented tool rather than a prerequisite for this path.
 
 ## Standalone mapping
 

@@ -85,8 +85,8 @@ phone reference. It captures the voice index and requires known NPC status. Miss
 people, unknown status and unsupported non-population voice sources reject rather
 than inventing a person or status. The query changes no world, game date or RNG.
 The existing six-entry authentication and voice-identity APIs remain unchanged.
-Runtime v206 records this added query; the base pack is 0.216.0. No saved field,
-body version or provider-state schema changes.
+The query adds no saved field or provider-state schema. The
+[runtime inventory](../runtime-inventory.md) records the current execution contract.
 
 C++ [VoicePhonePage](../../src/app/voice_phone_page.h) owns the call transcript,
 accurate-time deadlines, ring/speech counts, audio commands and control lifetime.
@@ -100,13 +100,55 @@ Desktop quick links and map routes recognize canonical phone computers and use
 the existing selected connection/log pipeline. Failed answer or caption preparation
 retains the source page and publishes no connection logs. Global disconnect retires
 the call. Phone calls do not grant authentication. Phone hosts must already be saved
-links. Native bank Company data supplies an administrator-phone Add control;
-that contact page, Voice Analyser recording/analysis, playback and bank-child
-publication remain unfinished. IP Lookup is a separate optional discovery tool.
+links. The bank Company data page now supplies both native phone Add controls
+through the [company contact action](#company-contact-discovery). Voice Analyser
+recording/analysis, playback and bank-child publication remain unfinished.
+IP Lookup is a separate optional discovery tool.
 The controller's phase/facts are transient;
 reconnecting creates a fresh call.
 [Native mapping](../evidence/voice-identification.md#phone-routing-and-presentation),
 [focused checks](../../tests/voice_phone.py).
+
+### Company contact discovery
+
+C++ [CompanyContactPage](../../src/app/company_contact_page.h) owns bank About Us,
+the native Company data layout, Back/Escape, icon feedback and callback lifetime.
+It reads the connected computer's raw company and independently captured director
+and administrator names. remote.company-contact.* supplies 12 English catalog IDs.
+Names remain raw identity values. Email presentation replaces spaces, periods and
+apostrophes with underscores, preserving case, then joins person@company.net.
+Phone captions add tel. to the raw phone. Text is UTF-8 and clipped to native rows.
+
+If either role lacks available person/phone facts, both email and telephone
+captions show Unlisted. Raw name captions remain independent. Add controls are
+independent too: each known population phone with no saved link gets its own
+button, including the native single-space sentinel. Missing historical directors
+therefore do not hide a known administrator's Add action. Non-population phone
+facts are not captured by the current actor model and remain unavailable; the
+page does not infer them from mailbox identities or Player.
+
+[GameSession's contact action](../../src/game/session_company_contacts.cpp)
+captures the complete before/after world, session revision and connection epoch.
+A valid phone is prepended only when missing, and its location is revealed even
+when the link already exists. A single-space phone or unresolved person is a no-op.
+Invalid candidate state rejects the whole operation. Desktop preflights replacement
+controls, images, catalogs and rendering before checked publication. Failure
+retains the source page, link list, map visibility and RNG. Publication swaps only
+the prepared links and target visibility; it creates no login, access log or
+authentication grant. Save generation can advance without invalidating the world.
+
+The clicked Add control disappears after successful publication, including a
+no-op. The other role retains its original Add visibility when both share one
+phone. Reopening recalculates both controls from current facts. Replaced,
+disconnected or retired page callbacks cannot act. Changed role/phone facts reject
+a captured Add request instead of granting a different phone behind stale text.
+That source check is a standalone integrity adaptation. Back remains available.
+
+This is a C++ mechanism/UI slice, with no Lua behavior, VM surface, gameplay timing,
+RNG or save-field change. Body 44 retains the existing identity/link/host facts.
+The base pack is 0.220.0; runtime v209 and provider/export counts are unchanged.
+[Native mapping](../evidence/voice-identification.md#administrator-phone-discovery),
+[default/catalog, failure, restart and saved-phone checks](../../tests/company_contact.py).
 
 ### Voice identification candidates
 
@@ -543,9 +585,10 @@ welcome/menu captions, login subtitle and tooltips. C++ owns reveal,
 row motion, icon hover art, Return/OK navigation and callback/dialog lifetime.
 Connection and page publication preflight text/images/rendering before retiring
 the old view. Manage opens customer UserID for a declared financial bank. Without
-that declaration, Manage remains unavailable. Bank About/Create/Admin and InterNIC
-Browse give explicit unavailable feedback and retain the public page. InterNIC
-Admin opens PasswordScreenPage for a known canonical challenge. Finance
+that declaration, Manage remains unavailable. Bank About opens CompanyContactPage
+for a canonical company. Missing canonical company ownership rejects before navigation.
+Bank Create/Admin and InterNIC Browse give explicit unavailable feedback and
+retain the public page. InterNIC Admin opens PasswordScreenPage for a known canonical challenge. Finance
 retains its separate current-account route. Full bank/InterNIC task/reset/reopen acceptance
 now passes through the preceding initialized-service checks.
 

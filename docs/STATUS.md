@@ -117,8 +117,12 @@ Saved phone links now enter a C++ voice-phone controller through normal connecti
 and log publication. Selected phone availability uses captured person status;
 ringing/speech/audio, strict accurate-time steps and cancellation belong to C++.
 Unknown person/status and failed catalog preparation reject before connection/log
-publication. Company contact discovery, Voice Analyser acquisition/playback and the bank
-voice return remain unfinished. [Contract](content/authentication.md#voice-phone-calls).
+publication. Bank About now opens the Company data page with both captured raw role names,
+native coupled Unlisted fallback and independent phone Add controls. Link prepend
+and location reveal publish only after view preflight and complete-world/connection
+checks, without a new login or RNG draw. Unknown non-population phone facts remain
+unavailable. Voice Analyser acquisition/playback and the bank voice return remain
+unfinished. [Contract](content/authentication.md#voice-phone-calls).
 
 Body 40 now preserves voice as a third requirement kind. Selected opening prepares
 missing bank requirements in native password/voice/cypher order and missing cypher

@@ -51,6 +51,12 @@ struct Fixture {
             state.population.emplace();state.socialSecurity.emplace();
             // This public-entry fixture excludes criminal and customer-account preparation.
             state.criminal.emplace();state.financial.emplace();
+            if (name == "unknown") {
+                // Keep fixed company identities known while testing unknown computer roles.
+                state.companyWorld->companies.push_back({"Player", {}, {}, 0, 0, 0, 0, false});
+                state.companyWorld->companies.push_back({"Government", {}, {}, 0, 0, 0, 0, false});
+                state.companyWorld->companies.push_back({"Uplink", "internal@Uplink.net", {}, 0, 0, 0, 0, false});
+            }
             if(name=="empty")state.initializedWorld.emplace();
             else if(name!="unknown")state=prepareInitializedComputers(*shared->content,state,
                 [](auto){return std::vector<std::uint8_t>{'a','b','c','\n'};},true,token);
@@ -71,6 +77,8 @@ struct Fixture {
                 relay.location={30+int(i)*10,30+int(i%8)*25};relay.files.reset();
                 state.links.push_back(relay.address);state.hosts.push_back(std::move(relay));
             }
+            // Public entry does not exercise administrator selection or person creation.
+            for (auto &company : state.companyWorld->companies) company.administrator = "Unlisted";
             require(state.gateway.files.insert({"Proxy_Disable",2,2,0,0,5,3}).has_value(),"Cannot install public service tool fixture");
             return state;
         },{},restore && (name=="empty" || prepareUnknown)?&source:nullptr,shared->resources->reader());

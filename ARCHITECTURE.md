@@ -115,7 +115,11 @@ canonical phone/person and rejects unknown status. Desktop preflights the comple
 transcript before publishing the normal connection and access logs. Hidden controls
 pause observation; disconnect retires the page. Presentation RNG is separate from
 saved gameplay RNG. Phone state is transient and grants no remote authority.
-Company contact discovery, recording/playback and bank-child publication remain separate.
+CompanyContactPage now owns the bank's contact directory and phone Add controls.
+GameSession prepares raw-name phone-link/reveal candidates without Lua, RNG or
+authority changes. Desktop preflights the view and publishes under complete-world
+and connection guards; the page owns Back/Escape and callback retirement.
+Recording/playback and bank-child publication remain separate.
 [Contract](docs/content/authentication.md#voice-phone-calls).
 
 Bank customer UserID and administrator verification are distinct entry scopes on

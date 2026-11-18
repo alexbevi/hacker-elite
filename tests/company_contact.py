@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Company contacts, checked phone discovery and saved-link continuation."""
+from pathlib import Path
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from public_service_entry import prepare
+from catalog_fixture import message, write_json
+from catalog_selection_fixture import translation_fixture
+from tiff_probe import tiff
+
+if __name__ == '__main__':
+    binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])
+    font = Path(__file__).resolve().parent / 'fixtures/calendar-fallback.ttf'
+    with tempfile.TemporaryDirectory(prefix='hacker élite contacts ') as temporary:
+        root = Path(temporary); prepare(root, base)
+        for i, name in enumerate(['add', 'add_h', 'add_c']):
+            (root / f'graphics/{name}.tif').write_bytes(tiff(13, 13, 3, bytes([50, 80 + 50*i, 30])*169))
+        model = json.loads((base / 'manifest.json').read_text())
+        for name, text in [('custom', 'Directory é'), ('bad', 'invalid\nsubtitle')]:
+            manifest, _ = translation_fixture(root / name, identity='org.example.contact-text',
+                namespace='org.hackerelite.base', locale='en',
+                messages={'remote.company-contact.subtitle': message(text)},
+                replaces=['remote.company-contact.subtitle'])
+            manifest['dependencies']['org.hackerelite.base'] = model['version']
+            write_json(root / name / 'manifest.json', manifest)
+        command = [str(binary), str(root), str(data), str(base), str(font)]
+        for suffix in [[], ['restore']]:
+            before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.rglob('*-profiles/*') if p.is_file()}
+            result = subprocess.run([*command, *suffix], capture_output=True, text=True, timeout=180)
+            print(result.stdout, end='', flush=True)
+            assert 'contact-private-marker' not in result.stdout + result.stderr
+            assert result.returncode == 0, result.stderr
+            if suffix: assert before == {p:(p.read_bytes(),p.stat().st_mtime_ns) for p in before}, 'Restore rewrote contact state'
+        if '--capture' in sys.argv:
+            target = Path(sys.argv[sys.argv.index('--capture') + 1]).resolve();target.mkdir(parents=True,exist_ok=True)
+            for p in root.glob('*.bmp'):shutil.copy2(p,target/p.name)

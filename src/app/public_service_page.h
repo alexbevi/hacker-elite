@@ -7,7 +7,7 @@
 namespace HackerElite {
 enum class PublicServiceKind { InterNic, Bank };
 std::optional<PublicServiceKind> publicServiceKind(const SessionState &state, std::string_view address);
-enum class PublicServiceRequest { Menu, Manage, Password, Logs, Unavailable };
+enum class PublicServiceRequest { Menu, About, Manage, Password, Logs, Unavailable };
 class PublicServicePage {
 public:
     enum class Entry { Initial, Menu, Administration };
