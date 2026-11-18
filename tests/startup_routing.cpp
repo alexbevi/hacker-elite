@@ -62,14 +62,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::unique_ptr<CatalogLoginData> shared;
         fs::path active, config;
     };
-    const auto load = [&](const fs::path &active, const fs::path &config, bool direct, std::string_view variant) {
+    const auto load = [&](const fs::path &active, const fs::path &config, bool returningAgent, std::string_view variant) {
         std::vector<std::string> args{"test",          "--login",    "macos",      utf8(root),
                                       utf8(data),      utf8(base),   "--profiles", utf8(active),
                                       "--preferences", utf8(config), "--fallback", utf8(font)};
-        if (direct) {
-            args.push_back("--startup");
-            args.push_back("login");
-        }
+        if (returningAgent) Preferences(config).setFirstTime(false);
         std::vector<char *> argv;
         for (auto &s : args)
             argv.push_back(s.data());
@@ -80,12 +77,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         return shared;
     };
-    const auto fixture = [&](bool direct = false, std::string_view variant = {}) {
+    const auto fixture = [&](bool returningAgent = false, std::string_view variant = {}) {
         const auto suffix = std::to_string(++serial);
         auto active = root / ("startup-active-" + suffix), config = root / ("startup-config-" + suffix);
         fs::create_directory(active);
         fs::create_directory(config);
-        return Fixture{load(active, config, direct, variant), active, config};
+        return Fixture{load(active, config, returningAgent, variant), active, config};
     };
     const auto click = [&](Frontend &frontend, const ButtonManager &buttons, const char *name, std::uint32_t now) {
         const auto b = buttons.get(name);
@@ -242,6 +239,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         f.shared->locale = "fr";
         f.shared->localized = true;
         Frontend frontend(*window, *renderer, *f.shared, 0);
+        fs::remove(f.config / "preferences.json");
         fs::create_directory(f.config / "preferences.json");
         click(frontend, frontend.login()->controls.buttons, "newgame", 100);
         auto *owner = frontend.loading();
@@ -271,6 +269,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         f.shared->content =
             std::make_unique<const ContentSet>(ContentSet::load({root / "bad-feedback-base"}, &f.shared->data));
         Frontend frontend(*window, *renderer, *f.shared, 0);
+        fs::remove(f.config / "preferences.json");
         fs::create_directory(f.config / "preferences.json");
         click(frontend, frontend.login()->controls.buttons, "newgame", 100);
         require(frontend.loading() && frontend.failed(),
@@ -350,7 +349,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
-    std::cout << "C++ startup, restart/override, transition flags and retained preference retry passed\n";
+    std::cout << "C++ startup, restart/preferences, transition flags and retained preference retry passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

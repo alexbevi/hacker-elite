@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 """Check C++ composer editing, prefill and failure publication."""
 import copy
 import json
 import subprocess
 import sys
 import tempfile
+from login_fixture import returning_agent_command
 from pathlib import Path
 
 from catalog_fixture import replace_text, write_json
@@ -69,12 +71,12 @@ def app_checks(app, root, data, base):
     preferences = root / "composer-app-preferences"
     preferences.mkdir()
     args = [app, "--smoke-test", "--login", "macos", str(root), data, base,
-            "--startup", "login", "--profiles", str(profiles), "--preferences", str(preferences),
+            "--profiles", str(profiles), "--preferences", str(preferences),
             "--fallback", str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")]
-    result = subprocess.run(args, cwd=root, capture_output=True, encoding="utf-8", timeout=40)
+    result = subprocess.run(returning_agent_command(args), cwd=root, capture_output=True, encoding="utf-8", timeout=40)
     assert result.returncode == 0 and not result.stderr, result.stderr
     for name, expected in [("feature", "desktop-compose-v1"), ("target", "desktop.compose")]:
-        result = subprocess.run(args + ["--pack", str(root / ("composer-retired-" + name))],
+        result = subprocess.run(returning_agent_command(args + ["--pack", str(root / ("composer-retired-" + name))]),
                                 cwd=root, capture_output=True, encoding="utf-8", timeout=40)
         assert result.returncode == 1 and expected in result.stderr, result.stderr
     assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}

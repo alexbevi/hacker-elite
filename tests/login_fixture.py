@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+from pathlib import Path
+
 from archive_probe import archive
 from effect_voices import wav
 from font_fixture import font_bytes
@@ -65,3 +67,19 @@ def login_dataset(root, font=None, *, pointer_images=True):
                     )
                 )
     (root / "graphics.dat").write_bytes(archive(members))
+
+
+def returning_agent_command(arguments):
+    """Prepare ordinary saved startup state for a bounded login-window check."""
+    arguments = list(arguments)
+    if "--profiles" in arguments and "--preferences" not in arguments:
+        active = Path(arguments[arguments.index("--profiles") + 1])
+        directory = active.parent / "login-preferences"
+        directory.mkdir(exist_ok=True)
+        arguments.extend(["--preferences", str(directory)])
+    if "--preferences" in arguments:
+        directory = Path(arguments[arguments.index("--preferences") + 1])
+        record = directory / "preferences.json"
+        if directory.is_dir() and not record.exists() and not record.is_symlink():
+            record.write_text('{"format":"hacker-elite.preferences.v1","game_firsttime":false}')
+    return arguments

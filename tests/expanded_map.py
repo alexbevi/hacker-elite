@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 import subprocess
 import sys
 import tempfile
+from login_fixture import returning_agent_command
 from pathlib import Path
 
 from catalog_fixture import catalog_fixture, message, write_json
@@ -72,13 +74,13 @@ def app_checks(app, root, data, base):
     preferences.mkdir()
     before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
     args = [app, "--smoke-test", "--login", "macos", str(root), data, base,
-            "--startup", "login", "--profiles", str(profiles), "--preferences", str(preferences),
+            "--profiles", str(profiles), "--preferences", str(preferences),
             "--fallback", str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")]
-    result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=40)
+    result = subprocess.run(returning_agent_command(args), cwd=root, capture_output=True, text=True, timeout=40)
     assert result.returncode == 0 and not result.stderr, result.stderr
     for name, expected in [("feature", "desktop-expanded-map-v1"), ("snapshot", "desktop-route-snapshot-v1"),
                            ("edit", "desktop-route-edit-v1"), ("target", "desktop.expanded-map")]:
-        result = subprocess.run(args + ["--pack", str(root / ("expanded-retired-" + name))],
+        result = subprocess.run(returning_agent_command(args + ["--pack", str(root / ("expanded-retired-" + name))]),
                                 cwd=root, capture_output=True, text=True, timeout=40)
         assert result.returncode == 1 and expected in result.stderr, result.stderr
     assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}

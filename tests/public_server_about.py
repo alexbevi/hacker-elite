@@ -12,7 +12,7 @@ from pathlib import Path
 from catalog_fixture import catalog_fixture, message, write_json
 from gameplay_pack_fixture import gameplay_pack
 from initial_loading import dialler_images, scene_images
-from login_fixture import login_dataset
+from login_fixture import login_dataset, returning_agent_command
 from public_server_menu_fixture import menu_images
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -74,8 +74,8 @@ class AboutWindow(unittest.TestCase):
             for name, feature, expected in [("feature", True, "public-server-about-v1"), ("target", False, "onboarding.public-server-about")]:
                 path = root / name
                 retired_about(path, feature)
-                result = subprocess.run([APP, "--smoke-test", "--login", "macos", str(root), DATA, BASE,
-                    "--startup", "login", "--pack", str(path), "--fallback", str(FIXTURES / "pseudo-fallback.ttf")],
+                result = subprocess.run(returning_agent_command([APP, "--smoke-test", "--login", "macos", str(root), DATA, BASE,
+                    "--pack", str(path), "--fallback", str(FIXTURES / "pseudo-fallback.ttf")]),
                     cwd=root, capture_output=True, encoding="utf-8", timeout=40, check=False)
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(expected, result.stderr)

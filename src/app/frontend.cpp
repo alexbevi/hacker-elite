@@ -26,7 +26,6 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
       _music(frontendResources(shared), _audio),
       _click(frontendResources(shared), _audio),
       _sounds(frontendResources(shared), _audio),
-      _runTutorialPending(shared.runTutorial),
       _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {
     chooseStartup(now);
     if (_click.availability() == ClickAvailability::Unavailable)
@@ -64,7 +63,7 @@ void Frontend::chooseStartup(std::uint32_t now) {
     }
     applyAudioPreferences(settings.audio);
     _startupNotice = false;
-    if (!_shared->preferences || _shared->startupLogin)
+    if (!_shared->preferences)
         return;
     try {
         const auto saved = settings.firstTime;
@@ -535,7 +534,6 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             desktop->start(entered);
             _desktop = std::move(desktop);
             HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=desktop-restored");
-            runRequestedTutorial(entered);
         } else {
             boot->rebaseClock(entered);
             _boot = std::move(boot);
@@ -640,7 +638,6 @@ void Frontend::enterDesktop(std::uint32_t now) {
         _pendingDesktop->start(entered);
         _desktop = std::move(_pendingDesktop);
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=desktop");
-        runRequestedTutorial(entered);
         _completion.reset();
         _retryDesktop = false;
         _bootView.reset();
@@ -662,12 +659,6 @@ void Frontend::enterDesktop(std::uint32_t now) {
                 _retryDesktop = true;
             },
             [this] { _boot->messages.close(); });
-    }
-}
-void Frontend::runRequestedTutorial(std::uint32_t now) {
-    if (_desktop && std::exchange(_runTutorialPending, false)) {
-        HE_DEBUG(1, Debug::Component::Tutorial, "Command-line tutorial replay requested");
-        _desktop->runTutorial(now);
     }
 }
 void Frontend::consumeDesktop(std::uint32_t now) {

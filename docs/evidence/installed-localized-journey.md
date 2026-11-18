@@ -1,10 +1,13 @@
 # Installed localized onboarding and chapter one
 
+Historical acceptance record. Its command-line startup/tutorial overrides are
+retired; current launches use saved startup preferences and in-game controls.
+
 ## Checkpoint, 2026-11-13
 
 The installed Linux application completes onboarding and tutorial chapter one
 with both supported retail resource layouts. Each agent then survives a fresh
-process/login, and a third process exercises the actual --run-tutorial option.
+process/login, and a third process exercises tutorial replay.
 This is generated X11 input through the application event loop, not physical
 input or execution of a retail executable.
 
@@ -32,20 +35,11 @@ disposable private inputs outside Git. The first windows-linux process explicitl
 sets SDL_FRAMEBUFFER_ACCELERATION=0 during the preceding display comparison;
 subsequent processes and the macos-layout journey use the default hint.
 
-For each table row, the launch has this form:
+The historical launch supplied explicit retail, ICU, pack and state directories,
+authored locale text and fallback fonts. The recorded startup override is now
+retired; use the [current launch instructions](../../README.md#run).
 
-```sh
-DISPLAY=:105 SDL_VIDEO_DRIVER=x11 SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy \
-  /opt/hacker-elite-current/bin/hacker-elite --login VARIANT RETAIL_DIRECTORY \
-  /opt/hacker-elite-current/share/hacker-elite/icu/icudt79l.dat \
-  /opt/hacker-elite-current/share/hacker-elite/packs/org.hackerelite.base \
-  --startup login --locale en-xa --localized \
-  --fallback /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf --world-map MAP \
-  --profiles AGENT_DIRECTORY/active --retired-profiles AGENT_DIRECTORY/retired \
-  --preferences AGENT_DIRECTORY/settings
-```
-
-The third launch appends --run-tutorial. It reuses the saved agent and logs in
+The third launch requested a fresh Tutorial. It reuses the saved agent and logs in
 through the roster/password/Proceed controls. F12 exits each process successfully.
 All six application stdout/stderr logs are empty. No source tree is mounted in
 the runtime container.
@@ -75,7 +69,7 @@ The inspected generation remains 6 for windows-linux and 4 for macos. Advancing
 wall/game time is not compared as an immutable fact.
 
 The restored second-process window has no task-row pixels, preserving native
-transient task lifetime. The third process with --run-tutorial creates the real
+transient task lifetime. The third replay process creates the real
 Tutorial view and restores the same 78 name/922 allocation pixels in both layouts.
 It does not rely on a retained view from the preceding process.
 

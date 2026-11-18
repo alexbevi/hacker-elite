@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 """Check the fixed Desktop keypad without connecting or retail data."""
 
 import subprocess
@@ -9,7 +10,7 @@ from pathlib import Path
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 from initial_loading import dialler_images
-from login_fixture import login_dataset
+from login_fixture import login_dataset, returning_agent_command
 
 
 def fixtures(root, base):
@@ -43,11 +44,11 @@ def app_checks(app, root, data, base):
     preferences = root / "dialler-app-preferences"
     preferences.mkdir()
     args = [app, "--smoke-test", "--login", "macos", str(root), data, base,
-            "--startup", "login", "--profiles", str(profiles), "--preferences", str(preferences)]
-    result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=40)
+            "--profiles", str(profiles), "--preferences", str(preferences)]
+    result = subprocess.run(returning_agent_command(args), cwd=root, capture_output=True, text=True, timeout=40)
     assert result.returncode == 0 and not result.stderr, result.stderr
     for name, expected in [("feature", "desktop-dialler-v1"), ("target", "desktop.dialler")]:
-        result = subprocess.run(args + ["--pack", str(root / ("dialler-retired-" + name))],
+        result = subprocess.run(returning_agent_command(args + ["--pack", str(root / ("dialler-retired-" + name))]),
                                 cwd=root, capture_output=True, text=True, timeout=40)
         assert result.returncode == 1 and expected in result.stderr, result.stderr
     assert before == (sentinel.read_bytes(), sentinel.stat().st_mtime_ns)

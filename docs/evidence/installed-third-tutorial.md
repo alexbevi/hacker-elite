@@ -1,5 +1,8 @@
 # Installed third tutorial
 
+Historical acceptance record. Its command-line startup/tutorial overrides are
+retired; current launches use saved startup preferences and in-game controls.
+
 ## Checkpoint, 2026-11-13
 
 L4b4e completes chapter three through the installed application with both retail
@@ -20,8 +23,8 @@ the reimplementation; it does not execute the retail binary.
 
 ## Setup and observed sequence
 
-Use the [installed launch](installed-localized-journey.md#environment-and-launch)
-with --run-tutorial, en-xa, localized layout and explicit DejaVuSans.ttf. The
+The historical [installed launch](installed-localized-journey.md#environment-and-launch)
+used tutorial replay, en-xa, localized layout and explicit DejaVuSans.ttf. The
 separate runtime uses Xvfb :105 at 1024x768x24, SDL X11/software/dummy audio and
 the installed executable from /tmp as ubuntu, without a source mount.
 Generated pointer/key events operate the application window; OCR assists with

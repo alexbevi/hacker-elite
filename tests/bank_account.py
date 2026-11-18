@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 """Selected loan terms and C++ account presentation/lifetime contracts."""
 
 import copy
@@ -7,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from login_fixture import returning_agent_command
 from pathlib import Path
 
 from bank import fixtures as bank_fixtures
@@ -104,10 +106,10 @@ if __name__ == "__main__":
             profiles = root / "active"
             before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.rglob("*") if p.is_file()}
             command = [app, "--smoke-test", "--login", "macos", directory, data, base,
-                       "--profiles", str(profiles), "--preferences", str(preferences), "--startup", "login"]
+                       "--profiles", str(profiles), "--preferences", str(preferences), ]
             for name, expected in [(None, None), ("feature", "desktop-bank-account-v1"),
                                    ("target", "desktop.bank-account")]:
-                result = subprocess.run(command + (["--pack", str(root / ("account-retired-" + name))] if name else []),
+                result = subprocess.run(returning_agent_command(command + (["--pack", str(root / ("account-retired-" + name))] if name else [])),
                                         cwd=root, capture_output=True, encoding="utf-8", timeout=40)
                 assert result.returncode == (1 if name else 0), result.stderr
                 if expected:

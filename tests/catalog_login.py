@@ -9,7 +9,7 @@ import unittest
 
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
-from login_fixture import login_dataset
+from login_fixture import login_dataset, returning_agent_command
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -47,12 +47,11 @@ class CatalogLogin(unittest.TestCase):
             str(self.root),
             DATA,
             str(self.pack),
-            "--startup", "login",
         ]
 
     def invoke(self, *options):
         return subprocess.run(
-            [*self.command, *map(str, options)],
+            returning_agent_command([*self.command, *map(str, options)]),
             cwd=self.root,
             capture_output=True,
             encoding="utf-8",
@@ -134,7 +133,7 @@ if __name__ == "__main__":
             custom = root / "custom"
             custom_pack(custom)
             subprocess.run(
-                [
+                returning_agent_command([
                     str(executable),
                     str(root),
                     "macos",
@@ -142,7 +141,7 @@ if __name__ == "__main__":
                     PACK,
                     str(FIXTURES / "pseudo-fallback.ttf"),
                     str(custom),
-                ],
+                ]),
                 check=True,
                 timeout=30,
             )

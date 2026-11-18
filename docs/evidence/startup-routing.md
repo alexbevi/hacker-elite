@@ -41,14 +41,11 @@ native bootstrap/saved selection and the source's transition mapping. Custom rul
 use the same APIs; errors never fall back. Exact signatures and events are in the
 [content guide](../script-boundary.md#accepted-ownership).
 
-Main selects SDL_GetPrefPath("HackerElite", "HackerElite") for configured live
-launches with --profiles. SDL's [official contract](https://wiki.libsdl.org/SDL3/SDL_GetPrefPath)
-returns an application/user-specific UTF-8 directory, creates it when needed and
-requires SDL_free. --preferences DIRECTORY overrides it with an existing isolated
-directory. --startup login skips selection and default-directory discovery; if an
-explicit store exists, later navigation still updates it. Unconfigured developer
-login, static previews and the asset-free shell do not discover/write preferences.
-There is no retail options-file, version or patch conversion.
+Normal launch selects SDL_GetPrefPath("HackerElite", "HackerElite") for its
+application settings and profile directories. Configured developer login uses
+its supplied settings directory or the application default. The saved first-time
+preference and roster choose startup; there is no CLI selection override.
+The asset-free smoke window never discovers or writes preferences.
 
 Frontend prepares login before selection. An unset flag triggers a fresh bootstrap
 scan; a saved flag needs no bootstrap scan. Login preparation separately scans its

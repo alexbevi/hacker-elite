@@ -1,5 +1,8 @@
 # Installed custom gameplay
 
+Historical acceptance record. Its command-line startup/tutorial overrides are
+retired; current launches use saved startup preferences and in-game controls.
+
 ## Checkpoint, 2026-11-13
 
 L4b4f checks the installed org.example.mail replacement through the application
@@ -20,7 +23,8 @@ differences. This run does not execute the retail binary.
 
 Use the [installed launch](installed-localized-journey.md#environment-and-launch)
 with --pack /opt/hacker-elite-current/share/hacker-elite/examples/packs/org.example.mail.
-The initial process also uses --run-tutorial; the restore process omits that flag.
+The initial process requested a fresh Tutorial; the restore process omitted
+that request.
 Both run as ubuntu from /tmp in a separate runtime container without a source
 mount. Assets are windows-linux with the defcon map; SDL uses X11/software/dummy
 audio, Xvfb :105 at 1024x768, en-xa, localized layout and explicit DejaVuSans.ttf.

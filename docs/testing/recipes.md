@@ -253,6 +253,12 @@ window checks run the live login path; `catalog-login-rendering`, `image-renderi
 Preview-only application checks are removed. Asset/font/shaping probes retain
 their own inspection options and validation.
 
+Login smoke fixtures prepare a saved returning-agent preference before launching
+with an explicit settings directory. Startup routing checks retain empty/new-agent
+cases separately. Tutorial controls are checked through the in-game launch paths.
+The default-launch Python driver accepts `--cli-only` after its three executable/pack
+arguments to check help and retired flags without repeating launch scenarios.
+
 criminal-entry-contract exercises canonical-role welcome/parent/UserID/cypher/menu
 controls, selected status and permissions, preparation rollback, retired scopes,
 fresh same-ID grids, task reveal and separate-process disconnected restore.

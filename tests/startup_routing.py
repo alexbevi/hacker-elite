@@ -123,22 +123,7 @@ if __name__ == "__main__":
             json.loads((settings / "preferences.json").read_text())["game_firsttime"]
             is True
         )
-        before = {
-            p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in settings.iterdir()
-        }
-        result = subprocess.run(
-            [*args, "--startup", "login"],
-            cwd=temp,
-            capture_output=True,
-            encoding="utf-8",
-            timeout=30,
-            check=False,
-        )
-        assert result.returncode == 0, result.stderr
-        assert before == {
-            p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in settings.iterdir()
-        }
         assert not list(profiles.iterdir())
         print(
-            "Application startup persists first-time; explicit login override preserves it"
+            "Application startup persists first-time"
         )

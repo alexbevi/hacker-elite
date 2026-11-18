@@ -1,5 +1,8 @@
 # Passive CPU display
 
+Historical acceptance record. Its command-line startup/tutorial overrides are
+retired; current launches use saved startup preferences and in-game controls.
+
 M11a2c adds the recovered title/scale as a prepared desktop component. Task
 execution, utilization values and real desktop entry remain separate work.
 
@@ -104,10 +107,10 @@ the existing geometry and unconditional task-name drawing, even at zero width.
 The native lesson refers to this task list.
 
 The replay contract now checks final-frame pixels for both the white task name
-and the blue allocation bar at 335,23,100x10. It checks restored --run-tutorial
-through two fresh Frontend instances, direct launch, Gateway Yes, custom Software
-launch and the actual CPU lesson with Finance open. Previously it checked control
-registration and the hint halo without proving the row survived drawing.
+and the blue allocation bar at 335,23,100x10. Earlier checks used the retired
+replay override through two fresh Frontend instances. The retained contract checks direct launch, Gateway Yes, custom
+Software launch and the actual CPU lesson with Finance open. Previously it
+checked control registration and the hint halo without proving the row survived drawing.
 
 The new checks pass with synthetic software rendering and with both retail
 resource layouts on Intel macOS/Cocoa/Metal using installed base/examples. An
@@ -168,8 +171,8 @@ checks are recorded in [historical slice log](../STATUS.md#historical-checks). T
 report and full platform/input/listening acceptance remain open.
 
 The installed Linux/X11 application also reopens a previous body-9 agent with
-the new en-xa caption and a private catalog-only Guide replacement. Both actual
---run-tutorial launches create the view/row and exit zero with empty logs. Raw
+the new en-xa caption and a private catalog-only Guide replacement. Both historical
+replay launches created the view/row and exited zero with empty logs. Raw
 window crops distinguish the old name mask, new pseudo caption and custom caption;
 read-only probes retain twelve canonical saved-fact groups. Base/default/custom
 gameplay digests still match. This checks the presentation extension, not a

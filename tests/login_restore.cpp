@@ -498,7 +498,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         shared.reset();
         auto changed = sharedData("changed");
         require(changed->content->sha256() != profile.identity->sha256, "Fixture did not change selected gameplay");
-        changed->runTutorial = true;
         Frontend frontend(*window, *renderer, *changed, 0);
         const auto files = snapshot(root / "active");
         proceed(frontend, "EarlierBuild", 100);
@@ -506,8 +505,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     frontend.session()->profile == profile && frontend.session()->age == 123 &&
                     frontend.session()->account.balance == 4567,
                 "Changed gameplay prevented restoring saved agent state");
-        require(frontend.desktop()->buttons().get("tutorial_title 1") && snapshot(root / "active") == files,
-                "Restoring older gameplay failed to start the requested tutorial or rewrote saves");
+        require(snapshot(root / "active") == files,
+                "Restoring older gameplay rewrote saves");
         removeAgent("EarlierBuild");
     }
     require(snapshot(root / "active") == original, "Restoration changed unrelated agent data");

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from catalog_fixture import catalog_fixture, message, write_json
 from gameplay_pack_fixture import gameplay_pack
-from login_fixture import login_dataset
+from login_fixture import login_dataset, returning_agent_command
 from login_text_fixture import quiet_help
 from onboarding_profile import record
 
@@ -81,7 +81,7 @@ class LoadingWindow(unittest.TestCase):
 
     def invoke(self, extra=()):
         return subprocess.run(
-            [
+            returning_agent_command([
                 APP,
                 "--smoke-test",
                 "--login",
@@ -93,12 +93,10 @@ class LoadingWindow(unittest.TestCase):
                 str(self.root / "quiet"),
                 "--fallback",
                 str(FIXTURES / "pseudo-fallback.ttf"),
-                "--startup",
-                "login",
                 "--profiles",
                 str(self.active),
                 *extra,
-            ],
+            ]),
             cwd=self.root,
             capture_output=True,
             encoding="utf-8",

@@ -92,14 +92,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     unsigned serial = 0;
-    const auto sharedData = [&](const fs::path &config, bool overrideStartup = true) {
+    const auto sharedData = [&](const fs::path &config) {
         std::vector<std::string> args{"test",          "--login",    "macos",      utf8(root),
                                       utf8(data),      utf8(base),   "--profiles", utf8(root / "active"),
                                       "--preferences", utf8(config), "--pack",     utf8(root / "quiet-help")};
-        if (overrideStartup) {
-            args.push_back("--startup");
-            args.push_back("login");
-        }
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
@@ -113,13 +109,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     {
         const auto directory = config(), path = directory / "preferences.json";
         Preferences prefs(directory);
-        prefs.setFirstTime(true);
+        prefs.setFirstTime(false);
         const auto legacy = Detail::readFile(path, 4096);
         Tap tap;
         auto shared = sharedData(directory);
         Frontend f(*window, *renderer, *shared, 0);
         require(f.login() && !f.loading() && Detail::readFile(path, 4096) == legacy,
-                "Login override skipped audio or rewrote legacy preferences");
+                "Login startup skipped audio or rewrote legacy preferences");
         check(SDL_SetAudioPostmixCallback(f.audioOutput().deviceId(), Tap::observe, &tap));
         f.audioOutput().loadEffect("tone", shared->resources->read("sounds/tone.wav"));
         auto settings = prefs.values().audio;
@@ -180,7 +176,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         f.setAudioPreferences(quieter);
         require(f.menuMusic().selection() && f.menuMusic().selection()->resource == "music/bluevalley.uni",
                 "Music re-enable did not reset the default playlist");
-        require(prefs.firstTime() == true, "Audio writes changed first-time state");
+        require(prefs.firstTime() == false, "Audio writes changed first-time state");
         f.requestClose(100);
         rejects<std::logic_error>([&] { f.setAudioPreferences(quieter); });
     }
@@ -188,7 +184,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         const auto directory = config();
         Preferences prefs(directory);
         prefs.setAudio({.musicVolume = 256, .effectsVolume = 64, .musicEnabled = false});
-        prefs.setFirstTime(true);
+        prefs.setFirstTime(false);
         const auto before = Detail::readFile(directory / "preferences.json", 4096);
         std::ofstream(song, std::ios::binary) << "unreadable music";
         auto shared = sharedData(directory);
@@ -209,7 +205,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         fs::remove(path);
         Preferences prefs(directory);
         prefs.setAudio({.musicVolume = 128, .effectsVolume = 64});
-        prefs.setFirstTime(true);
+        prefs.setFirstTime(false);
         f.update(100);
         require(!f.menuMusic().selection(), "Repair retried settings automatically");
         const auto button = f.login()->controls.buttons.get("msgbox_yes");
@@ -222,15 +218,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
                                             &event.button.x, &event.button.y));
         f.event(event, 101);
         f.update(102);
-        require(f.login() && !f.loading() && f.menuMusic().selection() && prefs.firstTime() == true,
-                "Audio read retry ignored login override or failed to apply repaired settings");
+        require(f.login() && !f.loading() && f.menuMusic().selection() && prefs.firstTime() == false,
+                "Audio read retry ignored saved login preference or failed to apply repaired settings");
     }
     {
         const auto directory = config();
         Preferences prefs(directory);
         const AudioPreferences audio{.musicVolume = 32, .effectsVolume = 64, .muted = true, .musicEnabled = false};
         prefs.setAudio(audio);
-        auto shared = sharedData(directory, false);
+        auto shared = sharedData(directory);
         Frontend f(*window, *renderer, *shared, 0);
         require(f.loading() && prefs.firstTime() == true && prefs.values().audio == audio && !f.menuMusic().selection(),
                 "Unset first-time bootstrap changed saved audio or skipped selected startup");

@@ -76,7 +76,6 @@ private:
     void consumeBoot(std::uint32_t now);
     void enterDesktop(std::uint32_t now);
     void consumeDesktop(std::uint32_t now);
-    void runRequestedTutorial(std::uint32_t now);
     void serviceAutosave(std::uint32_t now);
     void serviceSaveNotices(std::uint32_t now);
     void enterRegistration(std::uint32_t now);
@@ -111,7 +110,6 @@ private:
     std::unique_ptr<Desktop> _pendingDesktop, _desktop;
     std::unique_ptr<ObituaryScreen> _obituary;
     bool _retryDesktop = false;
-    bool _runTutorialPending = false;
     std::optional<OnboardingProfile> _restoreProfile;
     std::unique_ptr<GatewayBoot> _boot;
     std::unique_ptr<GatewayBootView> _bootView;

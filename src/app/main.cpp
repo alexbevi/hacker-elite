@@ -35,18 +35,16 @@ int runApp(int argc, char *argv[]) {
     const bool loginMode = remaining >= 5 && std::string_view(argv[first]) == "--login"
         && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
     if (!loginMode && remaining != 0) {
-        std::fputs("Usage: hacker-elite [--run-tutorial | --play [OPTIONS]]\n"
+        std::fputs("Usage: hacker-elite [--play [OPTIONS]]\n"
                    "\nOptions:\n"
                    "  --pack DIRECTORY              Add a content pack, repeatable\n"
                    "  --profiles DIRECTORY          Use a separate save directory\n"
                    "  --retired-profiles DIRECTORY  Use a separate retired-agent directory\n"
                    "  --preferences DIRECTORY       Use a separate settings directory\n"
-                   "  --startup login               Skip the intro\n"
                    "  --world-map defcon|original    Select world-map artwork\n"
                    "  --locale LOCALE               Select catalog locale, default en\n"
                    "  --fallback FONT_FILE          Add a fallback font, repeatable\n"
                    "  --localized                   Force measured text layout\n"
-                   "  --run-tutorial                Start a fresh Tutorial task\n"
                    "\nDevelopment:\n"
                    "  --login windows-linux|macos DATA_DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [OPTIONS]\n"
                    "  --smoke-test                  Present and close, without assets when used alone\n"
@@ -80,7 +78,7 @@ int runApp(int argc, char *argv[]) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set game canvas");
         HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Logical canvas=1024x768 presentation=letterbox");
-        if (login->profiles && !login->preferences && !login->startupLogin) {
+        if (login->profiles && !login->preferences) {
             std::unique_ptr<char, decltype(&SDL_free)> directory(SDL_GetPrefPath("HackerElite", "HackerElite"), SDL_free);
             if (!directory) return fail("Select preferences directory");
             const std::string_view encoded(directory.get());
@@ -163,7 +161,7 @@ int runApp(int argc, char *argv[]) {
 static int launchApp(int argc, char *argv[]) {
     const bool smoke = argc > 1 && std::string_view(argv[1]) == "--smoke-test";
     const int first = smoke ? 2 : 1;
-    const bool play = argc == 1 || (first < argc && (std::string_view(argv[first]) == "--play" || std::string_view(argv[first]) == "--run-tutorial"));
+    const bool play = argc == 1 || (first < argc && std::string_view(argv[first]) == "--play");
     HE_DEBUG(1, HackerElite::Debug::Component::General, "Starting application play=%d smoke=%d", play, smoke);
     try {
         if (play) {

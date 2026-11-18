@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 import json
 import struct
 import subprocess
 import sys
 import tempfile
+from login_fixture import returning_agent_command
 from pathlib import Path
 
 from catalog_fixture import message, write_json
@@ -104,12 +106,12 @@ def app_checks(app, root, data, base):
     preferences = root / "desktop-app-preferences"
     preferences.mkdir()
     args = [app, "--smoke-test", "--login", "macos", str(root), data, base,
-            "--startup", "login", "--profiles", str(profiles), "--preferences", str(preferences),
+            "--profiles", str(profiles), "--preferences", str(preferences),
             "--fallback", str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf")]
-    result = subprocess.run(args, cwd=root, capture_output=True, encoding="utf-8", timeout=40)
+    result = subprocess.run(returning_agent_command(args), cwd=root, capture_output=True, encoding="utf-8", timeout=40)
     assert result.returncode == 0 and not result.stderr, result.stderr
     for feature in [*RETIRED_FEATURES, "target"]:
-        result = subprocess.run(args + ["--pack", str(root / ("desktop-retired-" + feature))],
+        result = subprocess.run(returning_agent_command(args + ["--pack", str(root / ("desktop-retired-" + feature))]),
                                 cwd=root, capture_output=True, encoding="utf-8", timeout=40)
         expected = "desktop.navigation" if feature == "target" else feature
         assert result.returncode == 1 and expected in result.stderr, result.stderr

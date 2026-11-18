@@ -80,17 +80,16 @@ independent of the host OS. ICU and the base pack are found beside the executabl
 saves, retired profiles and settings use SDL's application user-data directory.
 
 ```sh
-./hacker-elite --run-tutorial
+./hacker-elite
 ./hacker-elite -vv --debug graphics,sound
 ```
 
-`--run-tutorial` starts a fresh Tutorial task when entering a session, including
-an existing agent. Gameplay facts persist; transient tool/tutorial tasks do not
-restore. Gateway Setup **Yes** and Software **Other** also launch the Tutorial.
+Gateway Setup **Yes** and Software **Other** launch the Tutorial.
+Gameplay facts persist; transient tool/tutorial tasks do not restore.
 Running programs appear beneath CPU usage; their arrows adjust CPU shares.
 
 Use `--play` before optional login settings such as `--locale`, `--pack`,
-`--profiles`, `--retired-profiles`, `--preferences` or `--startup login`.
+`--profiles`, `--retired-profiles`, or `--preferences`.
 For explicit data/ICU/pack locations, use the development `--login` mode shown
 by `--help`. `--smoke-test` presents and closes the app for automated checks;
 used alone, it checks the asset-free window lifecycle. Use disposable

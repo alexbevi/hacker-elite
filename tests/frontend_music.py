@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 """Frontend ownership and installed live application audio, using authored inputs."""
 
 import os
@@ -10,7 +11,7 @@ from pathlib import Path
 
 from archive_probe import archive
 from initial_loading import dialler_images, scene_images
-from login_fixture import login_dataset
+from login_fixture import login_dataset, returning_agent_command
 from login_text_fixture import quiet_help
 from menu_music import fixtures as music_fixtures
 
@@ -62,10 +63,8 @@ if __name__ == "__main__":
             str(root / "active"),
             "--preferences",
             str(root / "preferences"),
-            "--startup",
-            "login",
         ]
-        result = subprocess.run(command, env=env, cwd=root, capture_output=True, text=True, timeout=30)
+        result = subprocess.run(returning_agent_command(command), env=env, cwd=root, capture_output=True, text=True, timeout=30)
         assert result.returncode == 0, result.stderr
         def snapshot():
             return {p: (p.read_bytes(), p.stat().st_mtime_ns)
@@ -73,18 +72,18 @@ if __name__ == "__main__":
                     for p in folder.rglob("*") if p.is_file()}
         before = snapshot()
         for name, expected in [("retired-feature", "menu-music-v1"), ("retired-target", "menu.music")]:
-            result = subprocess.run(command + ["--pack", str(root / name)], env=env, cwd=root,
+            result = subprocess.run(returning_agent_command(command + ["--pack", str(root / name)]), env=env, cwd=root,
                                     capture_output=True, text=True, timeout=30)
             assert result.returncode == 1 and expected in result.stderr, result.stderr
             assert snapshot() == before
         song = root / "music/bluevalley.uni"
         original = song.read_bytes()
         song.write_bytes(b"invalid module")
-        result = subprocess.run(command, env=env, cwd=root, capture_output=True, text=True, timeout=30)
+        result = subprocess.run(returning_agent_command(command), env=env, cwd=root, capture_output=True, text=True, timeout=30)
         assert result.returncode != 0, result.stderr
         song.write_bytes(original)
         result = subprocess.run(
-            command,
+            returning_agent_command(command),
             env=env | {"SDL_AUDIO_DRIVER": "hacker-elite-invalid"},
             cwd=root,
             capture_output=True,
@@ -96,7 +95,7 @@ if __name__ == "__main__":
         # The asset-free smoke shell never initializes audio.
         for args in [[app, "--smoke-test"]]:
             result = subprocess.run(
-                args,
+                returning_agent_command(args),
                 env=env | {"SDL_AUDIO_DRIVER": "hacker-elite-invalid"},
                 cwd=root,
                 capture_output=True,

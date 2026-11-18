@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 import copy
 import json
 import shutil
 import subprocess
 import sys
 import tempfile
+from login_fixture import returning_agent_command
 from pathlib import Path
 
 from catalog_fixture import message, write_json
@@ -144,10 +146,10 @@ if __name__ == "__main__":
             profiles = root / "active"
             before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.rglob("*") if p.is_file()}
             command = [app, "--smoke-test", "--login", "macos", str(root), data, base,
-                       "--profiles", str(profiles), "--preferences", str(preferences), "--startup", "login"]
+                       "--profiles", str(profiles), "--preferences", str(preferences), ]
             for name, expected in [(None, None), ("feature", "desktop-links-v1"),
                                    ("filter-feature", "desktop-links-filter-v1"), ("target", "desktop.links")]:
-                result = subprocess.run(command + (["--pack", str(root / ("links-retired-" + name))] if name else []),
+                result = subprocess.run(returning_agent_command(command + (["--pack", str(root / ("links-retired-" + name))] if name else [])),
                                         cwd=root, capture_output=True, encoding="utf-8", timeout=40)
                 assert result.returncode == (1 if name else 0), result.stderr
                 if expected:

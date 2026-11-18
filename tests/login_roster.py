@@ -9,7 +9,7 @@ from pathlib import Path
 
 from catalog_fixture import catalog_fixture, write_json
 from gameplay_pack_fixture import gameplay_pack
-from login_fixture import login_dataset
+from login_fixture import login_dataset, returning_agent_command
 from login_text_fixture import quiet_help
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -49,7 +49,7 @@ class RosterWindow(unittest.TestCase):
             env.pop("SDL_VIDEO_DRIVER", None)
             env.pop("SDL_RENDER_DRIVER", None)
         return subprocess.run(
-            [
+            returning_agent_command([
                 APP,
                 "--smoke-test",
                 "--login",
@@ -61,14 +61,13 @@ class RosterWindow(unittest.TestCase):
                 str(FIXTURES / "pseudo-fallback.ttf"),
                 "--pack",
                 str(self.root / "quiet"),
-                "--startup", "login",
                 "--profiles",
                 str(directory if directory is not None else self.active),
                 "--retired-profiles", str(self.root / "retired"), "--preferences", str(self.root / "preferences"),
                 "--locale",
                 locale,
                 *extra,
-            ],
+            ]),
             cwd=self.root,
             env=env,
             check=False,

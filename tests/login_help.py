@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 from catalog_fixture import write_json
-from login_fixture import login_dataset
+from login_fixture import login_dataset, returning_agent_command
 from login_text_fixture import help_translation, quiet_help
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -30,7 +30,7 @@ class LoginHelp(unittest.TestCase):
 
     def invoke(self, custom=False, *options):
         return subprocess.run(
-            [
+            returning_agent_command([
                 APP,
                 "--smoke-test",
                 "--login",
@@ -38,7 +38,6 @@ class LoginHelp(unittest.TestCase):
                 str(self.root),
                 DATA,
                 str(self.base),
-                "--startup", "login",
                 "--profiles", str(self.root / "active"),
                 "--retired-profiles", str(self.root / "retired"),
                 "--preferences", str(self.root / "preferences"),
@@ -46,7 +45,7 @@ class LoginHelp(unittest.TestCase):
                 str(FIXTURES / "pseudo-fallback.ttf"),
                 *(["--pack", str(self.custom)] if custom else []),
                 *map(str, options),
-            ],
+            ]),
             cwd=self.root,
             capture_output=True,
             encoding="utf-8",

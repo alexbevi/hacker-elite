@@ -1,11 +1,14 @@
 # Installed second tutorial
 
+Historical acceptance record. Its command-line startup/tutorial overrides are
+retired; current launches use saved startup preferences and in-game controls.
+
 ## Checkpoint, 2026-11-13
 
 L4b4d completes chapter two through the installed application with both retail
 asset layouts on Linux. Actual purchases, the caught direct attempt, relay
 connection, password recovery, file placement and mission submission produce
-the expected saved result. Fresh login and --run-tutorial retain that result.
+the expected saved result. Fresh login and tutorial replay retain that result.
 [Metadata](installed-second-tutorial.json) records the inputs, facts, comparisons
 and private capture/probe hashes. No game code, rule, catalog or save contract
 changes in this slice.
@@ -20,8 +23,8 @@ This check executes the reimplementation, not the retail executable.
 
 ## Setup and controls
 
-Use the [installed journey's launch](installed-localized-journey.md#environment-and-launch),
-adding --run-tutorial. Xvfb :105 at 1024x768x24, SDL X11/software/dummy audio,
+The historical [installed journey](installed-localized-journey.md#environment-and-launch)
+requested tutorial replay. Xvfb :105 at 1024x768x24, SDL X11/software/dummy audio,
 en-xa, localized layout and explicit DejaVuSans.ttf run in the separate
 he-m14b2-comparison container. The executable starts from /tmp as ubuntu, without
 a source mount. Generated pointer/key events enter the actual application loop.
@@ -97,7 +100,7 @@ generation and world_next_update changed: twenty of twenty-three state fields
 match exactly, including RNG, credentials, files, mission, mail and bank facts.
 The records are validated by the installed reader before that comparison.
 
-A third process with --run-tutorial starts the chapter-one welcome in each
+A third replay process starts the chapter-one welcome in each
 completed world. Normal restore has no task-row pixels. Replay recreates 113
 white title pixels and 887 blue allocation pixels in 335,23,100,10; both welcome
 bodies contain 1473 bright pixels in the recorded crop. Replay admission leaves

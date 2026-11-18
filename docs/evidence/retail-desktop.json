@@ -267,5 +267,6 @@
     "Reference English; localized full journeys remain open.",
     "No native full-flow/raster/timing parity, physical input/IME, audible output or hosted-CI result.",
     "Unsupported tasks, bank mutations, destinations, sending/transfer and simulation remain unsupported."
-  ]
+  ],
+  "historical_cli_note": "Recorded commands use retired startup overrides and are not current launch instructions."
 }

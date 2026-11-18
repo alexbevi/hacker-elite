@@ -249,5 +249,6 @@
     "Reference English only; pseudo/full localized journeys remain open.",
     "No native full-flow comparison, native save import or unsupported gameplay acceptance.",
     "No physical input, IME, audible output, Windows/MSVC or hosted-CI result."
-  ]
+  ],
+  "historical_cli_note": "Recorded commands use retired startup overrides and are not current launch instructions."
 }

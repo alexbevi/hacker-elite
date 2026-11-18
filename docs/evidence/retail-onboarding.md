@@ -1,5 +1,8 @@
 # Installed retail onboarding and restoration
 
+Historical acceptance record. Its command-line startup/tutorial overrides are
+retired; current launches use saved startup preferences and in-game controls.
+
 M14b3 runs the installed Linux application through the default-content New User
 flow, boot, Desktop Links and fresh-process restoration. Both Linux/DEFCON and
 macOS/ordinary resource layouts pass. The latter is a dataset check on Linux,
@@ -20,7 +23,7 @@ early window during renderer creation.
 The private retail copies have the [previously recorded archive hashes](retail-login.json).
 Select `windows-linux` with `--world-map defcon`, or `macos` with
 `--world-map original`. Each case has separate empty `--profiles`,
-`--retired-profiles` and `--preferences` directories and uses `--startup login`.
+`--retired-profiles` and `--preferences` directories and used a startup override that is now retired.
 Only the installed `org.hackerelite.base` is selected. All 110 installed pack
 files match their checkout inputs, including provenance and notices. Base 0.58.0,
 runtime v58 and the resolved gameplay digest remain unchanged. No custom timing,

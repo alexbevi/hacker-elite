@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 """Fixed shared-control clicks with synthetic PCM and live frontend inputs."""
 
 import os
@@ -14,7 +15,7 @@ from catalog_fixture import write_json
 from effect_voices import wav
 from gameplay_pack_fixture import gameplay_pack
 from initial_loading import dialler_images, scene_images
-from login_fixture import login_dataset
+from login_fixture import login_dataset, returning_agent_command
 from login_text_fixture import quiet_help
 
 
@@ -76,13 +77,11 @@ if __name__ == "__main__":
             str(root / "active"),
             "--preferences",
             str(root / "prefs"),
-            "--startup",
-            "login",
             "--pack",
             str(root / "quiet-help"),
         ]
         def launch(extra=()):
-            return subprocess.run(cmd + list(extra), env=env, cwd=root,
+            return subprocess.run(returning_agent_command(cmd + list(extra)), env=env, cwd=root,
                                   capture_output=True, text=True, timeout=25, check=False)
 
         result = launch()

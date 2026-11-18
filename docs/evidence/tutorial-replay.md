@@ -1,8 +1,8 @@
 # Tutorial replay and daemon
 
-T3b1, 2026-11-10. The observable result is `./hacker-elite --run-tutorial`
-starting one fresh visible tutorial after agent login or boot. The flag is an
-authored extension. It does not mean the native executable has this option.
+The C++ Tutorial daemon is launched through Gateway Setup Yes and Software
+Other. The former command-line replay override and its pending Frontend request
+are removed. The native task, controls and timing contract below is retained.
 
 ## Reference and recovery
 
@@ -33,17 +33,13 @@ Ghidra mutation or native execution was performed.
 launch without installed-file admission, TaskManager's shared CPU cadence and
 raw mouse input x+3/y. [The full ledger](tutorial-transitions.md) records Next,
 Skip/menu transitions and every chapter-one duration. These remain independent
-from the new CLI extension. Default durations are 3000 ms; memory/status/finance
+from startup. Default durations are 3000 ms; memory/status/finance
 open use 1000 ms, and finance balance/location/map/mail-open use 2000 ms.
 
 The native UI strings and hashes are in [content origins](content-origins.json).
 
 ## Standalone mapping
 
-- Frontend retains a one-shot request through login and unfinished boot. After
-  checked Desktop publication, it consumes the request and calls
-  Desktop::runTutorial. A new process with the flag creates a new task; closing
-  it does not trigger another launch. No profile/session rewrite or saved flag.
 - GameSession::startTutorial follows direct Script43 admission and activates the
   selected `org.hackerelite.base:tutorial.progression`. The existing selected
   `tasks.cpu-policy` remains the only source of cadence/allocation/work rules.
@@ -88,10 +84,8 @@ all fonts, scripts or every lesson. Native hints are not implemented in this sli
 ## Checks and limits
 
 `tutorial-replay-contract` uses synthetic resources, temporary UTF-8 profile
-paths and actual Frontend/Desktop/GameSession owners. It checks restored-agent
-replay across two fresh Frontend instances, no-flag
-behavior, deferred post-boot replay, one-shot Close, unchanged stored bytes and
-mtimes, real Lua/CPU dispatch, one-transition Next, disabled feedback, actual
+paths and actual Frontend/Desktop/GameSession owners. It checks ordinary startup
+without an automatic tutorial, in-game launches, real Lua/CPU dispatch, one-transition Next, disabled feedback, actual
 Hardware/Finance observations, menu restart, unsupported chapters, dragging,
 right-release selection, cleanup on missing art and localized panel growth.
 The installed tutorial and CPU example packs replace their respective defaults

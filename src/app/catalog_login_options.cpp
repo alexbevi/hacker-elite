@@ -15,16 +15,11 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     bool localized = false, localeSet = false, defconMap = true, mapSet = false;
     std::optional<ProfileDirectory> profiles;
     std::optional<Preferences> preferences;
-    bool startupLogin = false, runTutorial = false;
     std::optional<std::filesystem::path> active, retired;
     std::vector<std::filesystem::path> packs{path(argv[first + 4])}, fontFiles;
     for (int i = first + 5; i < argc;) {
         const std::string_view option(argv[i++]);
         if (option == "--localized") { localized = true; continue; }
-        if (option == "--run-tutorial") {
-            if (runTutorial) throw std::invalid_argument("Live login accepts one --run-tutorial");
-            runTutorial = true; continue;
-        }
         if (i == argc) throw std::invalid_argument("Login option needs a value");
         if (option == "--locale") {
             if (localeSet) throw std::invalid_argument("Login accepts one --locale");
@@ -37,10 +32,6 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
         } else if (option == "--preferences") {
             if (preferences) throw std::invalid_argument("Live login accepts one --preferences directory");
             preferences.emplace(path(argv[i++]));
-        } else if (option == "--startup") {
-            if (startupLogin || std::string_view(argv[i++]) != "login")
-                throw std::invalid_argument("Live login accepts one --startup login override");
-            startupLogin = true;
         } else if (option == "--profiles") {
             if (profiles) throw std::invalid_argument("Live login accepts one --profiles directory");
             active = std::filesystem::absolute(path(argv[i++]));
@@ -57,7 +48,6 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
         } else throw std::invalid_argument("Unknown login option");
     }
     if (preferences && !active) throw std::invalid_argument("--preferences requires --profiles");
-    if (runTutorial && !active) throw std::invalid_argument("--run-tutorial requires --profiles");
     if (retired && !active) throw std::invalid_argument("--retired-profiles requires --profiles");
     std::optional<ProfileRetirement> retirement;
     if (retired) retirement.emplace(*active, *retired);
@@ -79,7 +69,7 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     resources->load(path(argv[first + 2]), variant);
     auto assets = std::make_unique<LoginAssets>(*resources, fallbacks);
     assets->loadPointerImages(*resources);
-    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(profiles), std::move(retirement), std::move(onboarding), std::move(resources), variant, defconMap, std::move(sessions), std::move(preferences), startupLogin, runTutorial});
+    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(profiles), std::move(retirement), std::move(onboarding), std::move(resources), variant, defconMap, std::move(sessions), std::move(preferences)});
 }
 
 } // namespace HackerElite

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 """Gateway/boot cue delivery, publication failures and retained retries."""
 
 import os
@@ -6,6 +7,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from login_fixture import returning_agent_command
 from pathlib import Path
 
 from effect_voices import wav
@@ -44,7 +46,7 @@ if __name__ == "__main__":
         preferences = root / "gateway-sounds-app-preferences"
         preferences.mkdir()
         result = subprocess.run(
-            [
+            returning_agent_command([
                 app,
                 "--smoke-test",
                 "--login",
@@ -54,11 +56,9 @@ if __name__ == "__main__":
                 base,
                 "--profiles",
                 str(root / "active"),
-                "--startup",
-                "login",
                 "--preferences",
                 str(preferences),
-            ],
+            ]),
             env=env,
             cwd=root,
             capture_output=True,

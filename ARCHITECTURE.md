@@ -388,6 +388,9 @@ SDL owns device/window/event lifetime. MikMod decodes tracker music; the audio
 owner mixes decoded data and applies preferences. Playback and cues remain C++
 presentation mechanisms. Decoder tests do not establish audible quality.
 
+Normal startup uses the saved first-time preference and agent roster. Tutorial
+launches belong to the in-game Gateway Setup and Software controls.
+
 The application opens the real Frontend or an asset-free smoke window. Asset,
 legacy-text, Unicode and static-login command-line previews are retired.
 Developer probes own resource/text inspection; renderer contracts retain their

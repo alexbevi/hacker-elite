@@ -1,5 +1,8 @@
 # Retail login runtime check
 
+Historical acceptance record. Its command-line startup/tutorial overrides are
+retired; current launches use saved startup preferences and in-game controls.
+
 M14b2, 2026-11-06. The installed standalone application opens the initial login,
 reveals help and exits with both Linux and macOS retail resources. Four cases
 pass on Linux/X11/software and four on macOS/Cocoa/Metal: each dataset in English
@@ -100,8 +103,8 @@ LIBGL_ALWAYS_SOFTWARE=1 LD_LIBRARY_PATH=./lib \
   '!game_version' 155 -game_firsttime
 ```
 
-Run the installed standalone login with the same copied dataset, explicit empty
-state directories and --startup login. Select windows-linux for Linux data or
+The recorded standalone runs used copied datasets, isolated state directories
+and a startup override. The layouts were windows-linux for Linux data or
 macos/--world-map original for the macOS data. For pseudo presentation, add
 --locale en-xa --localized --fallback with the recorded font file. Select SDL
 x11/software/dummy on Linux or cocoa/metal/dummy on macOS.

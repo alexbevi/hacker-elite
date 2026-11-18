@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+from login_fixture import returning_agent_command
 from pathlib import Path
 
 from catalog_fixture import write_json
@@ -54,13 +55,13 @@ def app_checks(app, root, data, base, env):
     preferences = root / "connection-app-preferences"
     preferences.mkdir()
     args = [str(Path(app).resolve()), "--smoke-test", "--login", "macos", str(root), data, base,
-            "--startup", "login", "--profiles", str(root / "active"), "--preferences", str(preferences),
+            "--profiles", str(root / "active"), "--preferences", str(preferences),
             "--fallback", str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf")]
     before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / "active").iterdir()}
-    result = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True, timeout=40, check=False)
+    result = subprocess.run(returning_agent_command(args), cwd=root, env=env, capture_output=True, text=True, timeout=40, check=False)
     assert result.returncode == 0 and result.stderr == "", result.stderr
     for variant, expected in [("feature", "gateway-connection-v1"), ("target", "onboarding.gateway-connection")]:
-        result = subprocess.run(args + ["--pack", str(root / f"connection-retired-{variant}")],
+        result = subprocess.run(returning_agent_command(args + ["--pack", str(root / f"connection-retired-{variant}")]),
                                 cwd=root, env=env, capture_output=True, text=True, timeout=40, check=False)
         assert result.returncode == 1 and expected in result.stderr, result.stderr
     assert before == {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / "active").iterdir()}

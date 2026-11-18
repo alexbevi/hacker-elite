@@ -9,7 +9,7 @@ from pathlib import Path
 
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
-from login_fixture import login_dataset
+from login_fixture import login_dataset, returning_agent_command
 from login_text_fixture import help_translation, quiet_help
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -31,16 +31,15 @@ class ExitWindow(unittest.TestCase):
             env.pop("SDL_VIDEO_DRIVER", None)
             env.pop("SDL_RENDER_DRIVER", None)
         return subprocess.run(
-            [
+            returning_agent_command([
                 APP, "--smoke-test", "--login", "macos", str(self.root), DATA, BASE,
-                "--startup", "login",
                 "--profiles", str(self.root / "active"),
                 "--retired-profiles", str(self.root / "retired"),
                 "--preferences", str(self.root / "preferences"),
                 "--fallback", str(FIXTURES / "pseudo-fallback.ttf"),
                 "--pack", str(self.root / "quiet"), "--locale", locale,
                 *map(str, options),
-            ],
+            ]),
             cwd=self.root, env=env, capture_output=True, encoding="utf-8", timeout=30,
         )
 

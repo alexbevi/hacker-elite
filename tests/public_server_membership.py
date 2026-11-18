@@ -11,7 +11,7 @@ from pathlib import Path
 
 from catalog_fixture import catalog_fixture, message, write_json
 from gameplay_pack_fixture import gameplay_pack
-from login_fixture import login_dataset
+from login_fixture import login_dataset, returning_agent_command
 from public_server_about import fixtures as about_fixtures
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -86,8 +86,8 @@ class MembershipWindow(unittest.TestCase):
                 path = root / name
                 retired_membership(path, feature)
                 result = subprocess.run(
-                    [APP, "--smoke-test", "--login", "macos", str(root), DATA, BASE,
-                     "--startup", "login", "--pack", str(path), "--fallback", str(FIXTURES / "pseudo-fallback.ttf")],
+                    returning_agent_command([APP, "--smoke-test", "--login", "macos", str(root), DATA, BASE,
+                     "--pack", str(path), "--fallback", str(FIXTURES / "pseudo-fallback.ttf")]),
                     cwd=root, capture_output=True, encoding="utf-8", timeout=40, check=False,
                 )
                 self.assertEqual(result.returncode, 1)

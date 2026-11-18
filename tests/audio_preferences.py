@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 """Saved audio controls, independent fields, startup and live mixing."""
 
 import json
@@ -11,7 +12,7 @@ from pathlib import Path
 
 from effect_voices import wav
 from initial_loading import dialler_images, scene_images
-from login_fixture import login_dataset
+from login_fixture import login_dataset, returning_agent_command
 from login_text_fixture import quiet_help
 from un05 import un05
 
@@ -174,6 +175,7 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         config = root / "installed-prefs"
         config.mkdir()
+        subprocess.run([probe, "--first-time", str(config), "false"], check=True, capture_output=True)
         for muted, enabled in [(False, True), (True, True), (False, False)]:
             subprocess.run(
                 [
@@ -192,7 +194,7 @@ if __name__ == "__main__":
             )
             before = (config / "preferences.json").read_bytes()
             result = subprocess.run(
-                [
+                returning_agent_command([
                     app,
                     "--smoke-test",
                     "--login",
@@ -204,11 +206,9 @@ if __name__ == "__main__":
                     str(root / "active"),
                     "--preferences",
                     str(config),
-                    "--startup",
-                    "login",
                     "--pack",
                     str(root / "quiet-help"),
-                ],
+                ]),
                 cwd=root,
                 env=env,
                 capture_output=True,

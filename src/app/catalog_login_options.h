@@ -26,8 +26,6 @@ struct CatalogLoginData {
     bool defconMap = true;
     std::optional<SessionStorage> sessions{};
     std::optional<Preferences> preferences{};
-    bool startupLogin = false;
-    bool runTutorial = false;
 };
 
 std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first);

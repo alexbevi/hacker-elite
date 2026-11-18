@@ -19,14 +19,6 @@ void check(bool value) {
     if (!value)
         throw std::runtime_error(SDL_GetError());
 }
-template <class F> void rejects(F f) {
-    try {
-        f();
-    } catch (const std::exception &) {
-        return;
-    }
-    throw std::runtime_error("Expected replay option rejection");
-}
 std::string utf8(const fs::path &p) {
     const auto s = p.u8string();
     return {s.begin(), s.end()};
@@ -54,15 +46,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     unsigned number = 0;
-    const auto sharedData = [&](bool replay, std::string locale = "en", bool custom = false) {
+    const auto sharedData = [&](std::string locale = "en", bool custom = false) {
         const auto home = root / ("replay-profiles-" + std::to_string(++number));
         fs::create_directory(home);
         const auto &resources = retail.empty() ? root : retail;
         std::vector<std::string> args{"test", "--login", std::string(variant), utf8(resources), utf8(data),
-                                      utf8(base), "--profiles", utf8(home), "--startup", "login",
+                                      utf8(base), "--profiles", utf8(home),
                                       "--fallback", utf8(font), "--locale", std::move(locale)};
-        if (replay)
-            args.push_back("--run-tutorial");
         if (custom)
             for (const auto &name : {"org.example.tutorial", "org.example.cpu-policy"})
                 args.insert(args.end(), {"--pack", utf8(examples / name)});
@@ -260,55 +250,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(!front.login() && (booted ? bool(front.desktop()) : bool(front.boot())),
                 "Replay login did not restore its destination");
     };
-    {
-        auto [shared, home] = sharedData(true);
-        const auto profile = put(*shared);
-        const auto saved = files(home);
-        for (unsigned restart = 0; restart < 2; ++restart) {
-            Frontend front(*window, *renderer, *shared, 0);
-            const auto started = SDL_GetTicks();
-            login(front);
-            auto &desktop = *front.desktop();
-            require(desktop.buttons().get("tutorial_title 1") && desktop.buttons().get("tutorial_next 1"),
-                    "Replay flag did not create a visible fresh daemon");
-            // Frontend rebases entry by preparation time; settle the 500ms bar resize
-            // relative to that entry, including on a loaded test machine.
-            const auto settled = 600 + static_cast<std::uint32_t>(SDL_GetTicks() - started);
-            front.update(settled);
-            visibleTaskRow(desktop, "frontend-replay");
-            pointer(desktop, "tutorial_close 1", settled + 1);
-            front.update(settled + 2);
-            require(!desktop.buttons().get("tutorial_title 1"), "One-shot flag relaunched after Close");
-            require(files(home) == saved, "Replay flag rewrote stored session/profile files");
-        }
-        require(shared->sessions->load(profile, *shared->content)->state.bootComplete,
-                "Replay discarded the saved agent");
-    }
     if (retail.empty()) {
         {
-            auto [shared, home] = sharedData(false);
+            auto [shared, home] = sharedData();
             put(*shared);
             Frontend front(*window, *renderer, *shared, 0);
             login(front);
             require(!front.desktop()->buttons().get("tutorial_title 1"), "Ordinary launch started the tutorial");
         }
-        {
-            auto [shared, home] = sharedData(true);
-            put(*shared, false);
-            Frontend front(*window, *renderer, *shared, 0);
-            login(front, false);
-            require(!front.desktop(), "Replay bypassed unfinished boot");
-            for (std::uint32_t now = 201; now < 30000 && !front.desktop(); now += 101)
-                front.update(now);
-            require(front.desktop() && !front.boot() && front.desktop()->buttons().get("tutorial_title 1"),
-                    "Pending replay did not start after boot publication");
-            pointer(*front.desktop(), "tutorial_close 1", 30001);
-            front.update(30002);
-            require(!front.desktop()->buttons().get("tutorial_title 1"), "Boot replay repeated after Close");
-        }
         for (const std::string_view scenario : {"no-mail", "other-sender", "other-subject", "deleted-mail",
                                                 "no-mission", "other-mission", "removed-mission"}) {
-            auto [shared, home] = sharedData(false);
+            auto [shared, home] = sharedData();
             const auto profile = put(*shared);
             GameSession session;
             auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
@@ -394,7 +346,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     for (unsigned route = 0; route < 3; ++route) {
         const bool gateway = route == 1, custom = route == 2;
-        auto [shared, home] = sharedData(false, "en", custom);
+        auto [shared, home] = sharedData("en", custom);
         const auto profile = put(*shared);
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
@@ -711,7 +663,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         return;
     }
     {
-        auto [shared, home] = sharedData(false);
+        auto [shared, home] = sharedData();
         const auto profile = put(*shared);
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
@@ -729,7 +681,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(desktop.messages().visible(), "Failed daemon lacked visible feedback");
     }
     {
-        auto [shared, home] = sharedData(false);
+        auto [shared, home] = sharedData();
         const auto profile = put(*shared);
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
@@ -788,7 +740,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     session.tutorial(hidden)->lesson->id.ends_with("desktop.welcome") && files(home) == saved,
                 "Replacing the Desktop did not recreate the view around the live task");
     }
-    auto [fallback, fallbackHome] = sharedData(false, "fr");
+    auto [fallback, fallbackHome] = sharedData("fr");
     const auto profile = put(*fallback);
     GameSession session;
     auto opening = prepareSession(*fallback->sessions, *fallback->content, profile, {});
@@ -813,17 +765,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     SDL_PumpEvents();
     dragWindow(desktop, session, 3001);
 
-    std::vector<std::string> invalid{"test", "--login", "macos", utf8(root),
-                                     utf8(data), utf8(base), "--run-tutorial"};
-    std::vector<char *> argv;
-    for (auto &s : invalid) argv.push_back(s.data());
-    rejects([&] { loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1); });
-    invalid.push_back("--run-tutorial");
-    argv.clear();
-    for (auto &s : invalid)
-        argv.push_back(s.data());
-    rejects([&] { loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1); });
-    std::cout << "Tutorial replay flag, fresh/restored ownership, actual Lua "
+    std::cout << "Tutorial fresh/restored ownership, actual Lua "
                  "objectives, menu/Next/Close/movement, custom rules and "
                  "localization passed\n";
 }
