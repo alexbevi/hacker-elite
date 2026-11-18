@@ -594,6 +594,12 @@ if(BUILD_TESTING)
     add_test(NAME company-world-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/company_world.py"
         "$<TARGET_FILE:company-world-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(company-world-contract PROPERTIES TIMEOUT 180)
+    add_executable(delivery-server-contract tests/delivery_server.cpp)
+    target_link_libraries(delivery-server-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets delivery-server-contract)
+    add_test(NAME delivery-server-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/delivery_server.py"
+        "$<TARGET_FILE:delivery-server-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(delivery-server-contract PROPERTIES TIMEOUT 600 ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
     add_executable(file-server-factory-contract tests/file_server_factory.cpp)
     target_link_libraries(file-server-factory-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets file-server-factory-contract)
@@ -1913,6 +1919,16 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:hacker-elite-pack-probe>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
         --contract "$<TARGET_FILE:session-record-contract>" --all-file-theft)
     set_tests_properties(all-file-theft-record-contract PROPERTIES TIMEOUT 180)
+    add_test(NAME file-server-layout-record-contract COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_record.py" "$<TARGET_FILE:hacker-elite-session-probe>"
+        "$<TARGET_FILE:hacker-elite-pack-probe>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        SessionRecord.test_file_server_layout_and_body_51_boundary)
+    add_test(NAME file-server-layout-storage-contract COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_storage.py" "$<TARGET_FILE:hacker-elite-session-storage-probe>"
+        "$<TARGET_FILE:hacker-elite-session-probe>" "$<TARGET_FILE:hacker-elite-pack-probe>"
+        "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        SessionStorage.test_file_server_layout_survives_quiescent_reselection_and_saves)
+    set_tests_properties(file-server-layout-record-contract file-server-layout-storage-contract PROPERTIES TIMEOUT 300)
     add_test(NAME bank-robbery-record-contract COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_storage.py" "$<TARGET_FILE:hacker-elite-session-storage-probe>"
         "$<TARGET_FILE:hacker-elite-session-probe>" "$<TARGET_FILE:hacker-elite-pack-probe>"

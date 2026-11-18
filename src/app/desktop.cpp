@@ -464,11 +464,11 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             if (kind == "unavailable")
                 stageMessage("desktop.destination.unavailable");
             else {
-                prepareConnection(kind == "gateway" ? "links" : kind == "internal-services" || kind == "company-internal" ? "userid" :
+                prepareConnection(kind == "gateway" ? "links" : kind == "internal-services" || kind == "company-internal" || kind == "file-server" ? "userid" :
                                   kind == "criminal" ? "criminal-welcome" : kind == "academic" ? "academic-welcome" : kind == "social-security" ? "social-welcome" : kind == "test-machine" ? "test-welcome" :
                                   kind == "voice-phone" ? "voice-phone" : kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : "about");
                 if (_nextConnection->candidate.connected &&
-                    (kind == "internal-services" || kind == "company-internal" || kind == "test-machine" || kind == "academic" || kind == "social-security" || kind=="criminal"))
+                    (kind == "internal-services" || kind == "company-internal" || kind == "file-server" || kind == "test-machine" || kind == "academic" || kind == "social-security" || kind=="criminal"))
                     _sounds.stage(CacheSound{"sounds/login.wav"});
                 _effect = Effect::Connect;
             }
@@ -531,6 +531,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
     } else if (source == "remote-computer") {
         if (!_computer || !_session->state()->connected ||
             (destination() != "internal-services" && destination() != "company-internal" &&
+             destination() != "file-server" &&
              destination() != "test-machine" && destination() != "academic" &&
              destination() != "social-security" && destination() != "criminal" &&
              destination() != "bank-public"))
@@ -545,6 +546,13 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             auto authentication = _session->prepareAuthentication(_remoteCredentials->name,_remoteCredentials->password,
                 destination() == "criminal" ? _computer->presentation() : nullptr);
             if (!authentication) _effect = Effect::RemoteDenied;
+            else if (destination() == "file-server") {
+                if (!_session->permitsRemote(*authentication, RemoteOperation::ListFiles))
+                    throw std::runtime_error("File server admission was denied");
+                _nextAuthentication.emplace(std::move(*authentication));
+                _sounds.stage(PlaySound{"sounds/login.wav", .25f});
+                _effect = Effect::Files;
+            }
             else if (destination() == "bank-public") {
                 _nextRemoteAccess = RemoteMenuAccess{
                     authentication->principal(),
@@ -1091,6 +1099,7 @@ std::string Desktop::destination(std::string_view address) const {
             return "bank-public";
         if (*kind == RemoteComputerKind::Uplink) return "internal-services";
         if (*kind == RemoteComputerKind::TestMachine) return "test-machine";
+        if (*kind == RemoteComputerKind::FileServer) return "file-server";
         if (*kind == RemoteComputerKind::Academic) return "academic";
         if (*kind == RemoteComputerKind::SocialSecurity) return "social-security";
         if (*kind == RemoteComputerKind::Criminal) return "criminal";
@@ -1140,6 +1149,7 @@ void Desktop::prepareConnection(std::string page) {
         (kind == "public-server" && page != "about" && page != "menu" && page != "membership") ||
         (kind == "internal-services" && page != "userid") ||
         (kind == "company-internal" && page != "userid") ||
+        (kind == "file-server" && page != "userid") ||
         (kind == "academic" && page != "academic-welcome") ||
         (kind == "social-security" && page != "social-welcome") ||
         (kind == "criminal" && page != "criminal-welcome") ||
@@ -1415,8 +1425,10 @@ void Desktop::installFiles(std::uint32_t now) {
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
-    auto next = std::make_unique<FileServerPage>(*_renderer, *_shared, _buttons, _messages, *_session, now);
+    auto next = std::make_unique<FileServerPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
+        _nextAuthentication ? &*_nextAuthentication : nullptr);
     next->draw();
+    if (_nextAuthentication) _session->commitAuthentication(*_nextAuthentication);
     if (_expandedActive) {
         _map->setAnimation(animation);
         _expanded->clearStatus();

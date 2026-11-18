@@ -282,9 +282,13 @@ and address collisions fail explicitly rather than truncating or rerolling.
 Replacements may choose lookup/name/location, supported field values, capacity
 and RNG policy within that scope. They cannot mutate another computer or add
 another world domain. The existing generic computer/file-bank/log storage already
-retains the candidate; no record-format change or Lua state is added. Inspection
+retains the candidate. C++ now captures ComputerLayout::FileServer on each new
+birth; [body 52](sessions.md#saved-computer-layout) preserves that fact. It is not
+a Lua screen declaration. Reuse preserves the existing layout, including unknown
+history. No Lua state is added. Inspection
 and codec round trips do not run the factory. Preparation emits no committed
 tracing success. [Native recovery](../evidence/file-servers.md) and
 [default/custom, reuse, rollback and saved-candidate checks](../../tests/file_server_factory.py)
-cover this API. Live publication/routing and ALL theft generation remain separate
-work.
+cover this API. [Dedicated routing](authentication.md#dedicated-file-server-interface)
+uses captured layout. Checked live generation publication and default ALL target
+selection remain separate work.

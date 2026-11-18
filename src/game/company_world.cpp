@@ -252,6 +252,7 @@ GeneratedWorld prepareGeneratedWorld(PopulationDomain domain, const ContentSet &
                     {integer(a[10], 0), integer(a[11]), integer(a[12], 0, 31), {}}, integer(a[13], 0),
                     std::get<bool>(a[14]), std::get<bool>(a[15]), {}});
                 if (factory || fileServer) world.computers.back().logs.emplace();
+                if (fileServer) world.computers.back().layout = ComputerLayout::FileServer;
                 return {};
             }},
         {"system", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Nil,

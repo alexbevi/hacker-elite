@@ -76,7 +76,9 @@ lookup and uses Error / Denied access by Firewall. A file access logs Accessed
 file `<title>` before targeting; a free-memory access targets before logging
 Accessed memory file index `<display index>`. Page creation logs Accessed
 fileserver. These are native access logs with Date, connection ghost, PLAYER,
-type 0 and suspicious 1, not purchase-account log records.
+type 1 and suspicious 0, not purchase-account log records. Fresh SetProperties
+recovery at 0x0811aef0 proves the final argument is type and the preceding one is
+suspicion; the earlier interpretation of those two arguments was reversed.
 
 ## Standalone mapping and remaining work
 

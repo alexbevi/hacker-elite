@@ -70,6 +70,7 @@ return {
     permits = function(address, name, security, operation)
         local threshold
         local role = host.computer_role()
+        if role == "file-server" then return operation == "files.list" end
         if role == "uplink-internal" then threshold = thresholds[operation]
         elseif role == "uplink-test" then threshold = test_thresholds[operation]
         elseif role == "criminal" then

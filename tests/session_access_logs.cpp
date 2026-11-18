@@ -60,6 +60,7 @@ struct Fixture {
         session.publish(opening, content);
         session.state()->bootComplete = true;
         session.state()->worldSchedule = WorldSchedule{};
+        session.state()->worldSchedule->missionDueEnabled = false;
         for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::SecurityReset,
                                WorldEventKind::OfferExpiry, WorldEventKind::LoanInterest})
             session.state()->worldSchedule->insert(kind, session.state()->date + 100000);

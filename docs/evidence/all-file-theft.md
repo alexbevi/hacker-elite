@@ -365,7 +365,10 @@ cancellation cases cover the extension separately. Successful candidates survive
 generic save/load and their decrypted files satisfy the selected completion query;
 tracing off/on agrees. Existing generation and delivery-factory checks cover the
 shared Lua helpers. These checks do not prove default target selection, checked
-live host publication, type-0 login/transfer UI, full paid UI journeys, audio,
+live host publication, full paid UI journeys, audio,
 physical input or native runtime parity. Mounted compact password pools, portable
 RNG and explicit failure for unsupported raw bytes/collisions remain deliberate
-adaptations. Default ALL generation remains gated on the live mechanisms.
+adaptations. The later [dedicated interface](file-servers.md#live-dedicated-file-servers)
+now captures/saves C++ layouts and checks UserID, direct page/log publication,
+transfers and restoration. Default ALL generation remains gated on random target
+selection and checked live generation publication.

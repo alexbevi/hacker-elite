@@ -488,6 +488,27 @@ after source removal, negative-value restore, fresh-process reselection and
 unchanged saved slots. These are startup and persistence checks, not live seizure
 or terminal UI acceptance.
 
+## Saved computer layout
+
+Body 52 adds optional layout to each canonical computer. Its only supported
+value is the string file-server, representing the dedicated UserID-to-file-bank
+screen set with no file-page return destination. Omission means unknown metadata;
+null, other strings and non-string kinds reject. Bodies 1..51 reject the key and
+retain unknown layout without examining type, name, files or mission references.
+
+The factory's C++ mechanism captures the fact for a new server. Lua can choose
+its game fields but does not declare or navigate screens. Exact-name reuse and
+pure inspection/resaving preserve the original fact, including unknown layout.
+Full-world equality, authentication snapshots and existing publication gates
+include the field. A changed layout retires old authority instead of allowing a
+page to act through a different screen set. No Lua state or provider is added.
+
+[Wire validation](../../tests/session_record.py) covers kinds, unknown/known values
+and the body-51 boundary. [Slot/reselection checks](../../tests/session_storage.py)
+preserve the exact value and absence through fresh processes without running the
+factory or rewriting during inspection. [Live UI](authentication.md#dedicated-file-server-interface)
+retains the explicit old-layout gate. Retail save import remains unsupported.
+
 ## Saved ALL file-theft objectives
 
 Body 49 adds an optional `all_file_theft` object to type-1 missions whose raw

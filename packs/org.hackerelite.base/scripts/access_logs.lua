@@ -66,4 +66,12 @@ local function password()
     return true
 end
 
-return {prepare = prepare, connect = connect, login = login, password = password, disconnect = disconnect}
+local function file_server()
+    local last = host.route_count() - 1
+    local c = host.route_computer(last)
+    if c == -1 then return false end
+    append(c, host.route_address(last - 1), 1, 0, host.file_server_text())
+    return true
+end
+
+return {prepare = prepare, connect = connect, login = login, password = password, file_server = file_server, disconnect = disconnect}

@@ -24,11 +24,12 @@ AccessLogRule::AccessLogRule(const ContentSet &content, ScriptCancellation cance
         const auto found = selected.declaration.exports.find(name);
         return found != selected.declaration.exports.end() && found->second.arguments == arguments && found->second.result == result;
     };
-    require(selected.requirements.contains("access-logs-v2") && !selected.declaration.stateSchema &&
-        selected.declaration.exports.size() == 5 && signature("prepare", {}, ScriptKind::Nil) &&
+    require(selected.requirements.contains("access-logs-v3") && !selected.declaration.stateSchema &&
+        selected.declaration.exports.size() == 6 && signature("prepare", {}, ScriptKind::Nil) &&
         signature("connect", {}, ScriptKind::Boolean) &&
         signature("login", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Boolean) &&
         signature("password", {}, ScriptKind::Boolean) &&
+        signature("file_server", {}, ScriptKind::Boolean) &&
         signature("disconnect", {ScriptKind::Boolean, ScriptKind::Boolean}, ScriptKind::Boolean));
 }
 bool AccessLogRule::checkActive() {
@@ -120,6 +121,10 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
             {"password_text", {}, ScriptKind::String, [&](auto) -> ScriptValue {
                 running(); require(event == AccessLogEvent::Password);
                 return _content->format(target, "en", "org.hackerelite.base:access-log.password", {}).message.text;
+            }},
+            {"file_server_text", {}, ScriptKind::String, [&](auto) -> ScriptValue {
+                running(); require(event == AccessLogEvent::FileServer);
+                return _content->format(target, "en", "org.hackerelite.base:access-log.file-server", {}).message.text;
             }}
         };
         const auto field = [&](std::string name, ScriptKind kind, auto read) {
@@ -133,12 +138,14 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
         stage = "activation";
         auto instance = _content->activate(target, std::move(hosts), _cancellation); active = true;
         stage = preparation ? "prepare" : event == AccessLogEvent::Connect ? "connect" :
-                event == AccessLogEvent::Login ? "login" : event == AccessLogEvent::Password ? "password" : "disconnect";
+                event == AccessLogEvent::Login ? "login" : event == AccessLogEvent::Password ? "password" :
+                event == AccessLogEvent::FileServer ? "file_server" : "disconnect";
         ScriptValue result;
         switch (event) {
         case AccessLogEvent::Prepare: result = instance->invoke("prepare", {}, _cancellation); break;
         case AccessLogEvent::Connect: result = instance->invoke("connect", {}, _cancellation); break;
         case AccessLogEvent::Password: result = instance->invoke("password", {}, _cancellation); break;
+        case AccessLogEvent::FileServer: result = instance->invoke("file_server", {}, _cancellation); break;
         case AccessLogEvent::Login: {
             const std::array<ScriptValue, 2> args{context.name, std::int64_t(context.security)};
             result = instance->invoke("login", args, _cancellation); break;

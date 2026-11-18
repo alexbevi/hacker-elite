@@ -1057,6 +1057,9 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     if (loginSecurity) {
         if (event != SecurityEvent::Login) throw std::logic_error("Login evidence requires an authentication candidate");
         data->prepareLogs(AccessLogEvent::Login, {.name = login, .security = *loginSecurity});
+        if (const auto *computer = source.findComputer(source.route.back());
+            computer && computer->layout == ComputerLayout::FileServer)
+            data->prepareLogs(AccessLogEvent::FileServer);
     }
     data->dispatchAllowed = world;
     SessionSecurity::EventEffects scheduled;
@@ -1345,7 +1348,8 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
     for (const auto &operation : d.logs) {
         const auto event = operation.event == AccessLogEvent::Connect ? "connect" :
                            operation.event == AccessLogEvent::Login ? "login" :
-                           operation.event == AccessLogEvent::Password ? "password" : "disconnect";
+                           operation.event == AccessLogEvent::Password ? "password" :
+                           operation.event == AccessLogEvent::FileServer ? "file-server" : "disconnect";
         HE_DEBUG(2, Debug::Component::Tracing,
             "Access logs committed event=%s target=%s appended=%zu marked=%zu scope=%s provider=%s",
             event, operation.target.c_str(), operation.appended, operation.marked,

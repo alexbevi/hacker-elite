@@ -63,7 +63,7 @@ struct FileServerPage::State {
     RemoteComputerKind kind;
     std::string company;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          std::uint32_t time)
+          std::uint32_t time, const SessionAuthentication *pending)
         : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           painter(r, s.assets->fonts, s.assets->theme), glyphs(r, s.assets->fonts.cascade(FontRole::Small)),
@@ -75,16 +75,19 @@ struct FileServerPage::State {
         const auto *state = game.state();
         if (!state || !state->bootComplete || !game.usesGameplay(*s.content) || !state->connected ||
             state->route.size() < 2 ||
-            !game.permitsRemote(RemoteOperation::ListFiles))
+            !(pending ? game.permitsRemote(*pending, RemoteOperation::ListFiles) : game.permitsRemote(RemoteOperation::ListFiles)))
             throw std::logic_error("File server requires current remote access");
         const auto selected = remoteComputerKind(*state, state->route.back());
-        if (!selected || (*selected != RemoteComputerKind::TestMachine && *selected != RemoteComputerKind::CompanyInternal))
+        if (!selected || (*selected != RemoteComputerKind::TestMachine && *selected != RemoteComputerKind::CompanyInternal &&
+            *selected != RemoteComputerKind::FileServer))
             throw std::logic_error("Remote computer has no supported file-server screen");
         kind = *selected;
-        if (kind == RemoteComputerKind::CompanyInternal) company = state->findComputer(state->route.back())->company;
-        const auto *active = game.remotePrincipal();
+        if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::FileServer)
+            company = state->findComputer(state->route.back())->company;
+        const auto *active = pending ? &pending->principal() : game.remotePrincipal();
         if (!active) throw std::logic_error("File-server access was cancelled");
         principal = *active;
+        if (pending) ++access;
         route = state->route;
         registration = state->profile.registration;
         (void)bank();
@@ -345,8 +348,8 @@ struct FileServerPage::State {
     }
 };
 FileServerPage::FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                               MessageBox &messages, GameSession &session, std::uint32_t now)
-    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now)) {
+                               MessageBox &messages, GameSession &session, std::uint32_t now, const SessionAuthentication *pending)
+    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, pending)) {
     auto &s = *_state;
     s.self = _state;
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
@@ -355,8 +358,9 @@ FileServerPage::FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &s
     constexpr std::array titleBounds{SDL_Rect{80, 60, 350, 25}, SDL_Rect{80, 80, 350, 20}};
     for (unsigned i = 0; i < 2; ++i) {
         auto control = s.controls.add(titleIds[i], titleBounds[i]);
-        const auto label = s.kind == RemoteComputerKind::CompanyInternal
-            ? (i ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.company.files.subtitle")
+        const auto label = s.kind == RemoteComputerKind::CompanyInternal || s.kind == RemoteComputerKind::FileServer
+            ? (i ? shared.content->catalogs().lookup(shared.locale, s.kind == RemoteComputerKind::FileServer ?
+                    "org.hackerelite.base:remote.files.subtitle" : "org.hackerelite.base:remote.company.files.subtitle")
                  : shared.content->catalogs().format(shared.locale, "org.hackerelite.base:remote.company.title", {{"company", s.company}}))
             : s.catalog(titleKeys[i]);
         control->caption = label.message.text;
@@ -379,11 +383,12 @@ FileServerPage::FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &s
         s.action(control, {});
     }
     s.close = s.controls.add("fileserverscreen_click " +
-        std::to_string(s.kind == RemoteComputerKind::CompanyInternal ? 1 : 2) + " " + s.route.back(), {421, 121, 13, 13});
+        std::to_string(s.kind == RemoteComputerKind::FileServer ? -1 : s.kind == RemoteComputerKind::CompanyInternal ? 1 : 2) + " " + s.route.back(), {421, 121, 13, 13});
     s.close->tooltip = s.catalog("close.tooltip").message.text;
     buttons.validateTooltip(s.close->tooltip);
     s.action(s.close, [weak = s.self](Button &) {
-        if (auto s = weak.lock(); s && s->started && s->current() && !s->messages->visible()) s->returning = true;
+        if (auto s = weak.lock(); s && s->started && s->current() && !s->messages->visible() &&
+            s->kind != RemoteComputerKind::FileServer) s->returning = true;
     });
     constexpr std::array suffixes{".tif", "_h.tif", "_c.tif"};
     for (unsigned i = 0; i < 3; ++i) {
@@ -401,7 +406,7 @@ bool FileServerPage::event(const SDL_Event &event, std::uint32_t now) {
     if (!s.started || !s.current() || s.messages->visible()) return false;
     if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE &&
         event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(s.renderer))) {
-        s.returning = true;
+        if (s.kind != RemoteComputerKind::FileServer) s.returning = true;
         return true;
     }
     if (s.scroll) s.scroll->event(*s.renderer, event);
@@ -427,7 +432,7 @@ void FileServerPage::update(std::uint32_t now) {
 }
 void FileServerPage::draw() {
     auto &s = *_state;
-    if (s.current()) s.preflight(*s.page, s.rows, s.scroll.get(), s.scrollView.get());
+    if (!s.started || s.current()) s.preflight(*s.page, s.rows, s.scroll.get(), s.scrollView.get());
 }
 bool FileServerPage::takeMenuRequest() { return std::exchange(_state->returning, false); }
 std::optional<std::string> FileServerPage::takeError() { return std::exchange(_state->error, {}); }

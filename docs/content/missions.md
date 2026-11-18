@@ -88,8 +88,9 @@ standalone adaptations. Unsupported raw filename bytes, account collisions or
 address collisions fail without fabricated success, truncation or rerolling.
 [Native recovery](../evidence/all-file-theft.md#selected-generation-candidates),
 [default/custom and saved-query checks](../../tests/all_theft_generation.py).
-Default random-target generation, live type-0 routing and checked publication
-remain separate work.
+[Captured dedicated layouts](authentication.md#dedicated-file-server-interface) now
+route through UserID and support live transfers. Default random-target generation
+and checked publication remain separate work.
 
 ### Selected fine generation
 

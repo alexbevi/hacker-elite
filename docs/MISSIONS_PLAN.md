@@ -367,7 +367,9 @@ objectives stay unsupported. A selected [empty delivery-server factory](content/
 now prepares native reuse/birth and RNG as a private candidate. Selected
 [ALL-theft generation candidates](content/missions.md#all-theft-generation-candidates)
 compose the temporary account/code, files, typed offer/Contact text, capacity and
-RNG. Default target selection, type-0 routing and checked live publication remain
+RNG. [Captured dedicated layouts](content/authentication.md#dedicated-file-server-interface)
+now support UserID, direct file access and bidirectional transfers. Default target
+selection and checked live generation publication remain
 before enabling that branch.
 
 MS5a implements prior-event recurrence, strict due-prefix dispatch, equal-date

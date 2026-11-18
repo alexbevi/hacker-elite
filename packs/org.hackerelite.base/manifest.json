@@ -51,7 +51,7 @@
     "criminal-edit-v1",
     "financial-world-v2",
     "financial-mission-v2",
-    "access-logs-v2",
+    "access-logs-v3",
     "log-deleter-v1",
     "log-trace-v2",
     "npc-mission-dispatch-v2",
@@ -89,7 +89,7 @@
     "all-theft-generation-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.250.0",
+  "version": "0.251.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1400,6 +1400,11 @@
         },
         "password": {
           "function": "password",
+          "arguments": [],
+          "result": "boolean"
+        },
+        "file_server": {
+          "function": "file_server",
           "arguments": [],
           "result": "boolean"
         }

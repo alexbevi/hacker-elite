@@ -757,6 +757,49 @@ controls and timing. Screen preparation failure keeps the preceding UI/model.
 This supplies connection restrictions for initialized and ordinary type-2
 target routes. C++ presents the accepted canonical target as described below.
 
+### Dedicated file-server interface
+
+ComputerLayout::FileServer is a captured C++ layout fact. File-server factory
+births set it independently of script-selected security fields; exact-name reuse
+preserves the existing layout. [Body 52](sessions.md#saved-computer-layout) retains
+it. Missing older facts stay unknown. C++ never infers this layout from type 0,
+a displayed name, a file bank or a mission's delivery reference. Other computers
+keep their existing role/type adapters.
+
+The captured file-server layout selects the normal UserID form and direct file
+bank destination. Company titles use remote.company.title and both subtitles use
+remote.files.subtitle, preserving native "File Server" capitalization. Known
+codes fill the fields without granting access. Invalid credentials retain the
+same form and reveal the existing caption. There is no welcome or intermediate
+menu. The file bank uses the existing native rows, free intervals, scrollbar,
+Firewall policy, scoped targeting, File Copier and file-change preflight.
+
+world.authentication's existing computer_role() host reports file-server for a
+captured layout. The default permits only files.list, for any authenticated
+security value. The native direct page has no menu threshold; the temporary
+account's security 3 is not a new file-list cutoff. Other operations remain
+denied. Custom authentication policy can deny or replace that permission; there
+is no default fallback or C++ duplicate permission rule.
+
+Desktop first prepares authentication, selected file permission and the next
+FileServerPage. The page borrows the pending result only during construction,
+renders a preflight without active callbacks, and expects the next grant epoch.
+Only successful publication commits authentication, login/file-entry paired logs,
+security, page replacement and login sound. A failed permission, writer, missing
+bank, view preparation or stale layout preserves the source form and world.
+Callbacks require the committed principal, session/revision, route, epoch and
+current registrations. Disconnect and restore retain no live authority or task.
+
+The dedicated page's Close identity uses next page -1. Close and Escape consume
+their action but leave the page and grant intact. They do not invent a menu or
+log out. Existing company/test screens retain their respective return pages.
+C++ owns all of this navigation and presentation; there is no Lua UX behavior or
+screen-layout host. The [native mapping](../evidence/file-servers.md#live-dedicated-file-servers)
+and [default/custom, transfer, rollback and restore check](../../tests/delivery_server.py)
+cover the path. Default ALL target selection and checked live generation remain
+separate work. Other file-page producers and row-access logs retain their current
+limits; this slice adds entry evidence for the dedicated UserID transition.
+
 ### Ordinary target interface
 
 Base 0.130.0 adds the C++ type-2 target controller mapping and English captions.

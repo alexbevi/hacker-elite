@@ -55,8 +55,12 @@ names alone do not prove the rule.
    preserves native name reuse, location/default fields and RNG in one owned
    candidate. Selected [ALL-theft generation candidates](content/missions.md#all-theft-generation-candidates)
    now compose the temporary account/code, victim files, typed offer/Contact text,
-   capacity and RNG with the delivery child. Default target selection, type-0
-   routing and checked live publication remain before enabling ALL generation.
+   capacity and RNG with the delivery child. Captured dedicated layouts now route
+   through UserID directly to the file bank, with selected permission/log writes,
+   checked page publication, transfers and saved restoration. Unknown older
+   layouts retain their adapters. [Interface contract](content/authentication.md#dedicated-file-server-interface).
+   Default target selection and checked live generation publication remain before
+   enabling ALL generation.
    [Mail contract](content/mail.md#all-theft-completion-mail).
    ALL deletion claims use selected type/address news evidence and a separate
    completion factory, with rewards, removal, pending jobs, temporary accounts

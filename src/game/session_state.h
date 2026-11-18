@@ -59,6 +59,7 @@ struct SessionPasswordChallenge {
     std::int32_t difficulty = 0;
     bool operator==(const SessionPasswordChallenge &) const = default;
 };
+enum class ComputerLayout { FileServer };
 struct SessionComputer {
     std::string address, name, company;
     SecurityComputer security{0, 0, 0, {}};
@@ -73,6 +74,8 @@ struct SessionComputer {
     std::optional<AccessLogBank> logs{};
     // Separate PasswordScreen secret; missing is uncaptured, including older saves.
     std::optional<SessionPasswordChallenge> passwordChallenge{};
+    // Captured C++ screen layout; unknown older computers keep their adapters.
+    std::optional<ComputerLayout> layout{};
     void validateHighSecurity() const;
     // A typed observation of Password-bearing records, never a second owner.
     std::vector<SessionComputerAccount> accounts() const;

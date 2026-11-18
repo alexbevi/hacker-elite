@@ -249,8 +249,14 @@ reuse, placement/defaults and RNG with default/custom and saved-candidate checks
 The selected ALL-theft factory now composes private temporary accounts/codes,
 victim files, delivery growth, typed offers/Contact texts and shared RNG, with
 default/custom, rollback, independent vectors and saved completion-query checks.
-Live type-0 publication/routing, default ALL target selection, destruction-news
-production, NPC uptake/attempts, news UI and terminal consequences remain in the
+Dedicated delivery layouts now persist in body 52 and route through UserID
+directly to the file bank. Selected permission and paired login/page logs publish
+with checked page preflight; failed presentation leaves world and authority
+unchanged. Native Close/Escape has no return page. Default/custom, stale/failure,
+logging and bidirectional transfer/save/reopen checks cover this flow. Older
+unknown layouts retain their adapters. Default ALL target selection, checked live
+generation publication, destruction-news production, NPC uptake/attempts, news UI
+and terminal consequences remain in the
 tracing plan.
 Selected NPC investigator and board-selection rules now prepare private choices,
 including explicit missing status, agent-factory requests, priority/age/difficulty

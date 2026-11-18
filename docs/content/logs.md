@@ -36,11 +36,11 @@ record the recovered computer/account owner and standalone bounds.
 
 ### Selected access-log writes
 
-The stateless target org.hackerelite.base:world.access-logs requires access-logs-v2.
-Its five exports are prepare() -> nil, connect() -> boolean, login(name: string,
-security: integer) -> boolean, password() -> boolean and disconnect(tracing:
-boolean, traced: boolean) -> boolean. Runtime v187 defines the separate password
-event; the [runtime inventory](../runtime-inventory.md) owns current selection counts. Every call
+The stateless target org.hackerelite.base:world.access-logs requires access-logs-v3.
+Its six exports are prepare() -> nil, connect() -> boolean, login(name: string,
+security: integer) -> boolean, password() -> boolean, file_server() -> boolean
+and disconnect(tracing: boolean, traced: boolean) -> boolean. The
+[runtime inventory](../runtime-inventory.md) owns current selection counts. Every call
 activates the selected provider through ContentSet. An error or cancellation
 discards all candidate edits and makes the live writer inactive; there is no
 default fallback. The rule cannot change the clock, RNG, credentials or route.
@@ -69,8 +69,9 @@ The per-invocation host API uses zero-based computer, route, slot and data indic
 | mark_suspicious(computer, slot, value) | nil; disconnect only, sets both copies' signed-32 flag on a visible slot. |
 | password_text() | Password only; formats org.hackerelite.base:access-log.password through the selected target's catalog authority. It receives no entered caption or credential. |
 | login_text(name, security) | Login only; formats org.hackerelite.base:access-log.login through the selected target's catalog authority. Level uses ungrouped signed decimal text. |
+| file_server_text() | File-server entry only; formats org.hackerelite.base:access-log.file-server without receiving input fields, filenames or credentials. |
 
-Mutation is limited to route computers for connect and the target for login, password or
+Mutation is limited to route computers for connect and the target for login, password, file-server entry or
 disconnect. Preparation cannot use append/set_data/mark_suspicious. Boolean
 results report the selected writer's handled/unavailable outcome, independently
 of how many records it chooses to append. The default skips noncanonical route
@@ -91,6 +92,15 @@ appends type 3. An unfinished trace scans visible entries backwards until a
 populated entry is more than 300 seconds old. The latest matching PLAYER type-2
 entry/source gets paired suspicion 1; otherwise the new disconnect entry gets 1.
 The equal five-minute boundary matches. Quiet and fully traced disconnects use 0.
+
+Dedicated file-server UserID acceptance next runs file_server in the same private
+authentication candidate. The default appends type 1/suspicion 0, owner PLAYER,
+the preceding source and data[0] Accessed fileserver. Its other data fields are
+null, and the paired original is independent. This is the native direct page
+transition, after the login entry. Failed permission, log writer or file-page
+preflight discards both entries and the grant. Committed diagnostics use event
+file-server and counts only. Other file-page opening and row-access producers
+remain outside this event's current caller scope.
 
 GameSession includes all bank edits in the connection/authentication/security
 candidate and complete-world guard. Refused destinations get no connect records;

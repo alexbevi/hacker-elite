@@ -291,6 +291,7 @@ void SessionState::validate(const ContentSet &content) const {
                     computer.security.type >= 0 && computer.security.action >= 0 && computer.security.action <= 31 &&
                     computer.security.systems.size() <= WorldSecurity::maxSystems && computer.loginDifficulty >= 0);
             require(!computer.passwordChallenge || text(computer.passwordChallenge->password, 63));
+            require(!computer.layout || *computer.layout == ComputerLayout::FileServer);
             computer.validateHighSecurity();
             if (computer.logs) computer.logs->validate();
             for (const auto &system : computer.security.systems)

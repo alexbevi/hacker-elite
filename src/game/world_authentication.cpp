@@ -298,7 +298,7 @@ bool WorldAuthentication::matchesWorld(const std::optional<SessionCompanyWorld> 
             if (before.address != after.address || before.name != after.name || before.company != after.company ||
                 before.security != after.security || before.loginDifficulty != after.loginDifficulty ||
                 before.cypherDifficulty != after.cypherDifficulty || before.highSecurity != after.highSecurity ||
-                before.passwordChallenge != after.passwordChallenge ||
+                before.passwordChallenge != after.passwordChallenge || before.layout != after.layout ||
                 before.running != after.running || before.externallyOpen != after.externallyOpen ||
                 (before.records != after.records && before.accounts() != after.accounts())) return false;
         }
@@ -321,6 +321,7 @@ void WorldAuthentication::selectComputer(std::string_view address) {
     const auto found = std::ranges::find(_world->computers, address, &SessionComputer::address);
     if (found != _world->computers.end()) {
         _computer = &*found;
+        if (_computer->layout == ComputerLayout::FileServer) _role = "file-server";
         _accounts = _computer->accounts();
     }
 }

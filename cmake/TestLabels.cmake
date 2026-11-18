@@ -46,6 +46,7 @@ label_test_domain(missions
     high-security-authority-contract
     company-world-contract
     file-server-factory-contract
+    delivery-server-contract
     initialized-computers-contract
     password-challenges-contract
     password-authority-contract
@@ -233,6 +234,8 @@ label_test_domain(session
     session-storage-probe
     session-record-contract
     all-file-theft-record-contract
+    file-server-layout-record-contract
+    file-server-layout-storage-contract
     bank-robbery-record-contract
     record-bank-contract
     academic-edit-contract

@@ -12,6 +12,7 @@ enum class RemoteComputerKind {
     Uplink,
     TestMachine,
     CompanyInternal,
+    FileServer,
     Academic,
     SocialSecurity,
     Criminal,

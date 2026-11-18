@@ -250,6 +250,12 @@ defines selected criminal/bank setup and three-kind review through high-security
 <a id="bank-administration-and-computer-logs"></a>
 [Bank administration and computer Logs](content/authentication.md#bank-administration-and-computer-logs)
 
+<a id="dedicated-file-server-interface"></a>
+[Dedicated file-server interface](content/authentication.md#dedicated-file-server-interface)
+
+<a id="saved-computer-layout"></a>
+[Saved computer layout](content/sessions.md#saved-computer-layout)
+
 <a id="connection-admission"></a>
 [Connection admission](content/authentication.md#connection-admission)
 

@@ -2568,6 +2568,7 @@
     "desktop.bank.transfer.unsupported.body": "This transfer is not available.",
     "desktop.bank.transfer.invalid-amount.body": "Enter a transfer amount.",
     "access-log.password": "Password authentication accepted",
+    "access-log.file-server": "Accessed fileserver",
     "missions.trace.transfer.description": "Trace an unauthorised money transfer",
     "missions.trace.transfer.details": {
       "format": "icu-mf1",

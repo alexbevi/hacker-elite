@@ -45,6 +45,8 @@ RemoteText positioned(RemoteText text, SDL_Rect bounds) {
 } // namespace
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address) {
     if (!state.findHost(address)) return {};
+    if (const auto *computer = state.findComputer(address); computer && computer->layout == ComputerLayout::FileServer)
+        return RemoteComputerKind::FileServer;
     if (state.findFinancialBank(address))
         return RemoteComputerKind::Bank;
     if (state.initializedWorld) if (const auto role = state.initializedWorld->role(address)) {
@@ -65,6 +67,8 @@ std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, 
     return {};
 }
 std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind) {
+    static constexpr std::array fileOperations{RemoteOperation::ListFiles};
+    if (kind == RemoteComputerKind::FileServer) return fileOperations;
     if (kind == RemoteComputerKind::Uplink) return internalOperations;
     if (kind == RemoteComputerKind::TestMachine) return testOperations;
     if (kind == RemoteComputerKind::CompanyInternal) return companyOperations;
@@ -145,7 +149,9 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             throw std::logic_error("Administration requires its authenticated computer");
         if (access && access->permitted.size() != operations().size())
             throw std::logic_error("Remote menu permissions do not match its operations");
-        if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::Bank)
+        if (kind == RemoteComputerKind::FileServer && access)
+            throw std::logic_error("Dedicated file servers have no intermediate menu");
+        if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::Bank || kind == RemoteComputerKind::FileServer)
             company = snapshot.findComputer(route.back())->company;
         if (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::Criminal) company = snapshot.findComputer(route.back())->name;
     }
@@ -201,6 +207,13 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         return shared->content->catalogs().lookup(shared->locale, std::string(prefix) + std::string(key));
     }
     CatalogSelection siteLookup(std::string_view key) const {
+        if (kind == RemoteComputerKind::FileServer) {
+            if (key == "title") return shared->content->catalogs().format(shared->locale,
+                "org.hackerelite.base:remote.company.title", {{"company", company}});
+            if (key == "userid.subtitle") return shared->content->catalogs().lookup(shared->locale,
+                "org.hackerelite.base:remote.files.subtitle");
+            throw std::logic_error("Dedicated file servers have only their UserID entry");
+        }
         if (kind == RemoteComputerKind::Bank) {
             if (key == "title")
                 return shared->content->catalogs().format(

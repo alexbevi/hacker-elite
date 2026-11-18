@@ -715,6 +715,22 @@ class SessionRecord(unittest.TestCase):
             older["state"]["mission_board"]["offers"][0]["mission"].pop("trace_receiver")
             self.assertEqual(self.restore(body=older), self.restore(body=body))
 
+    def test_file_server_layout_and_body_51_boundary(self):
+        body = password_challenge_body(self.body)
+        body["version"] = 52
+        target = body["state"]["company_world"]["computers"][0]
+        unknown = self.restore(body=body)
+        target["layout"] = "file-server"
+        self.assertEqual(self.restore(body=body), unknown)
+        for value in [None, False, 0, 1, [], {}, "", "File Server", "file-server\0", "unknown"]:
+            target["layout"] = value
+            self.restore(body=body, error="invalid-fields")
+        target["layout"] = "file-server"
+        body["version"] = 51
+        self.restore(body=body, error="invalid-fields")
+        del target["layout"]
+        self.assertEqual(self.restore(body=body), unknown)
+
     def test_password_challenge_fields_and_body_29_boundary(self):
         body = password_challenge_body(self.body)
         target = body["state"]["company_world"]["computers"][0]
@@ -1150,7 +1166,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 51
+            assert log_body["version"] == 52
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -1166,7 +1182,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 51
+            assert body["version"] == 52
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

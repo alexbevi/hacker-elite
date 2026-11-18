@@ -9,8 +9,10 @@ namespace HackerElite {
 class FileServerPage {
   public:
     // Shared services, renderer and session outlive this embedded page.
+    // Pending authentication is borrowed during construction only. Until start,
+    // drawing preflights presentation; callbacks still require the committed grant.
     FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
-                   GameSession &session, std::uint32_t now);
+                   GameSession &session, std::uint32_t now, const SessionAuthentication *pending = nullptr);
     ~FileServerPage();
     FileServerPage(const FileServerPage &) = delete;
     FileServerPage &operator=(const FileServerPage &) = delete;

@@ -47,9 +47,9 @@ The ALL-theft caller later adds a temporary account, captures its access code,
 generates files on the victim and enlarges the delivery bank if needed. These
 are caller responsibilities, not empty-server defaults. Generate_StealFile's ALL
 branch samples GetRandomComputer(0x46) and skips a same-company target without
-rerolling. Full caller recovery still needs independent numeric/order vectors,
-source placement, account/text/objective composition and checked publication.
-The empty-server helper alone does not establish that branch.
+rerolling. [Selected caller preparation](all-file-theft.md#selected-generation-candidates)
+now covers account/file/offer composition and independent numeric/order vectors.
+Default target selection and checked live publication remain separate work.
 
 ## Standalone mapping and adaptations
 
@@ -81,3 +81,50 @@ agrees. Shared company/population/person/financial checks cover the common owner
 These checks do not establish live host publication, type-0 login/transfer UI,
 default ALL generation, physical input/audio or native runtime parity. No success
 trace or credential grant is emitted by this private factory.
+
+## Live dedicated file servers
+
+Fresh exact-program recovery at revision 1792877132011:770c9b27:4 follows the
+factory through GenericScreen::GenericScreen 0x0810ea70,
+UserIDScreenInterface::ProceedClick 0x080b75b0, RemoteInterface::RunScreen
+0x080ae120, FileServerScreenInterface::Create 0x0809aa30,
+IsVisible 0x08099ea0, CloseClick 0x0809b360 and AccessLog::SetProperties
+0x0811aef0. This is read-only control flow, not native execution.
+
+UserID validates the actual record, sets its security, logs login, starts a trace
+only for exact admin and follows next page 1. RunScreen maps Generic subtype 6
+directly to FileServerScreenInterface; there is no menu or additional permission
+threshold. Create's virtual early-return check only tests whether its title button
+already exists. Temporary-account security 3 does not imply a file-list cutoff.
+The page uses the raw company title and File Server subtitle.
+
+The Generic constructor sets next page -1 and the empty-server factory never
+changes it. Create still registers Close with that value. CloseClick resolves
+the current computer but calls RunScreen only when next page differs from -1;
+Escape delegates to Close. Both therefore leave this dedicated page active.
+
+File-server Create appends Accessed fileserver after UserID's login entry, with
+current date, connection ghost and owner PLAYER. SetProperties assigns its final
+argument 1 to type and preceding argument 0 to suspicion. It is a type-1 paired
+log with suspicion 0. The earlier file-page evidence had reversed those argument
+names; that statement is corrected in place. No credential is added to this entry.
+
+The standalone captures the C++ layout on a new file-server birth. Body 52 saves
+it without consulting names, type 0, file contents or missions. Reuse leaves old
+layouts alone; unknown older type-0 computers stay unsupported. Lua receives only
+the semantic file-server role for selected file-list permission. C++ owns direct
+UserID-to-bank routing, native controls, presentation preflight and publication.
+The new access-logs-v3 file_server event runs after login in that same private
+candidate, with typed failure propagation and count-only committed diagnostics.
+The [canonical contract](../content/authentication.md#dedicated-file-server-interface)
+defines authoring and scope.
+
+The focused check covers native titles, wrong credentials/known-code fill,
+security 3 and 99, direct entry without a menu, Close/Escape no-op, custom denial
+and log metadata, writer/view/missing-bank rollback, stale layout, bidirectional
+File Copier work and saved layout/data with retired authority/tasks. Tracing
+off/on agrees. Wire/slot checks preserve known/unknown layout and reject invalid
+values or pre-52 keys without activating the factory. Existing company/test page,
+authentication and log checks cover shared consumers. These checks do not prove
+default ALL target selection, checked generation publication, other file-page
+and row-access log producers, physical input/audio or native runtime parity.
