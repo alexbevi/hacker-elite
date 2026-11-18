@@ -18,4 +18,8 @@ struct ObituaryFacts {
 // definition value. Returns a private result without publishing terminal state.
 SessionObituary prepareObituary(const ContentSet &content, const ObituaryFacts &facts,
                                ScriptCancellation cancellation = {});
+// Captures current canonical facts for an explicit ordinary game-over request.
+// Missing history rejects. Publication and live terminal presentation are separate.
+SessionObituary captureObituary(const ContentSet &content, const SessionState &state,
+                               SessionText reason, ScriptCancellation cancellation = {});
 } // namespace HackerElite

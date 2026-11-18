@@ -160,6 +160,11 @@ Selected prepareObituary calculates a private terminal result from explicit capt
 facts. Lua owns the money cap, raw-mask interpretation and wrapping score formula;
 C++ preserves handle/date/reason/flags and validates typed results. It does not
 collect unknown live statistics or publish game-over state.
+[captureObituary](src/game/obituary.h) now assembles known canonical session facts
+through the selected balance and obituary rules. It preserves existing terminal
+flags for repeated explicit requests and rejects missing history. It returns a
+private result without altering Person status, queues, money or live game state.
+[Capture contract](docs/content/security.md#canonical-obituary-capture).
 [Calculation contract](docs/content/security.md#obituary-calculation-candidates).
 SessionProgress separately owns optional current counts of lives ruined and systems
 destroyed and the raw special-mission mask. Body 37 preserves these values and

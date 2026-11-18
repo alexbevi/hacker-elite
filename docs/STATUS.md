@@ -33,8 +33,10 @@ Unknown history stays unknown. Live opening with additional accounts remains gat
 until the remaining balance consumers are implemented.
 [Storage scope](content/financial-world.md#player-account-storage).
 Saved dead profiles open the frozen obituary report and return to Login without
-a live session or save rewrite. Live game-over/seizure publication and its timed
-interstitial remain unfinished. [Report scope](evidence/obituary-ui.md).
+a live session or save rewrite. C++ canonical terminal capture now assembles known
+current facts through selected balance/calculation rules without publishing them.
+Live game-over/seizure publication and its timed interstitial remain unfinished.
+[Report scope](evidence/obituary-ui.md).
 
 ## Open acceptance and reported defects
 

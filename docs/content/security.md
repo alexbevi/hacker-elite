@@ -115,13 +115,50 @@ Module-load host calls, missing/duplicate/invalid captures, wrong returns, late
 errors, budgets and cancellation discard the private result without fallback.
 Script failure categories survive diagnostic redaction. There is no RNG,
 resource, world-write or UI host. The base budget is 1 MiB, 10000 instructions
-and 64 host calls. This changes runtime contract v196 and no persistent schema.
+and 64 host calls. The behavior has no persistent state schema; the current
+runtime contract is v201.
 
 [Native evidence](../evidence/gateway-seizure.md#terminal-calculation) and the
 [independent check](../../tests/obituary.py) cover cap/division/overflow boundaries,
 raw masks, flags, custom replacement, fresh queries and failed publication.
-These are private candidates. Capturing missing live statistics, running legal
-events and terminal save/reload/UI acceptance remain unfinished.
+These are private calculations. Canonical capture below assembles known current
+facts; running legal events and live terminal save/reload/UI acceptance remain
+unfinished.
+
+## Canonical obituary capture
+
+[captureObituary](../../src/game/obituary.h) accepts a const SessionState and typed
+reason for an explicit ordinary game-over request. It returns a private
+SessionObituary through the selected Player balance and obituary calculation
+rules. It does not activate preparation rules or publish terminal state.
+
+C++ captures the registered handle, current processing date, displayed Uplink and
+Neuromancer ratings, raw mail Uplink score, current progress counters/mask,
+high-security count and gateway-definition value. Money comes from selected
+playerBalance over every saved Player link. The host reapplies no default cap or
+score formula after a custom calculation. Account values, loans, logs, RNG,
+queues, Person status and all other session facts remain unchanged.
+
+Unknown financial/link history, progress, high-security count, raw score or
+gateway value rejects. No fact is inferred from an old obituary or replaced by a
+new-player default. Inputs must satisfy SessionState integrity; reason, result
+and cancellation retain the calculation/query checks. There is no resource,
+storage or UI operation. Provider failures discard the private result without
+falling back to another rule.
+
+For a first ordinary request, demo/warez flags are false, matching the native
+constructor. Further ordinary requests preserve existing flags, recalculate
+statistics from the current world and replace the reason with the supplied value.
+The processing date records that explicit request in the standalone representation. Native seizure instead embeds
+a date in its reason string; GameObituary has no date field. Demo/warez entry
+points remain separate work.
+
+Explicit capture is distinct from reading a saved report. Codec, slot inspection
+and obituary UI keep the frozen result without calling either rule. This adds no
+Lua host, provider or persistent field and keeps body 39/runtime v201. Live
+seizure execution, game-over publication and its timed interstitial remain
+unfinished. [Native mapping](../evidence/gateway-seizure.md#terminal-calculation),
+[focused check](../../tests/obituary_capture.py).
 
 ## Security rule
 

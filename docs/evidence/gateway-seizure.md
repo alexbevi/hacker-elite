@@ -46,9 +46,9 @@ identity of an older standalone world that never captured the counter.
 | Game::GameOver | `0x0805b5d0` | Sets game state to -1, creates an obituary if missing, stores the supplied reason and evaluates the obituary. |
 
 Run returns after the consequence hook for a non-Player name. For PLAYER, equal
-captured/current IDs call Game::GameOver with the current date and captured reason
-in the disavowal message. Different IDs send the Player a Gateway seizure message
-about the old gateway, then change Neuromancer score by +150 and Uplink score by
+captured/current IDs construct the disavowal reason from the current world date
+and captured reason, then call Game::GameOver with that string. Different IDs send
+the Player a Gateway seizure message about the old gateway, then change Neuromancer score by +150 and Uplink score by
 -30. The escaped branch performs no game-over call. The warning method contains
 no matching-ID guard. A later executor must preserve that ordering and must not
 invent gateway, account or inventory confiscation in the empty consequence hook.
@@ -124,6 +124,25 @@ The selected [obituary policy](../content/security.md#obituary-calculation-candi
 preserves that default arithmetic over required captured facts. Its C++ owner
 validates the private result and retains identity/date/reason/flags. It does not
 collect unknown world statistics or publish a game-over transition.
+
+Game::GameOver writes Game+0x10 to -1; it does not write the Person status. The
+empty SeizeGateway consequence hook does not change that status either. Every
+explicit GameOver call replaces the reason and runs Evaluate, including when an
+obituary already exists. Ordinary report loading does not do so.
+
+GameObituary::GameObituary (`0x0805c840`) clears demo/warez flags. Ordinary
+GameOver leaves existing flags unchanged. DemoGameOver/WarezGameOver at
+`0x0805b650`/`0x0805b540` separately set their own flag before Evaluate. The
+constructor, Evaluate and Save contain no obituary Date field. Seizure renders
+the current date into its reason; body 36's explicit processing date is standalone
+metadata rather than another recovered native field.
+
+[captureObituary](../../src/game/obituary.h) now assembles known current facts
+through the selected balance and calculation rules for an explicit ordinary
+request. It retains existing flags, rejects missing history and returns a private
+result. It neither publishes the game-state transition nor changes Person status.
+Repeated explicit capture reads current facts; saved reporting retains the frozen
+result. [Canonical contract](../content/security.md#canonical-obituary-capture).
 
 EventScheduler::Update (`0x08169ce0`) runs UpdateProcessEvents at most twice and
 returns early when that method reports no net new pending entries. Neither method

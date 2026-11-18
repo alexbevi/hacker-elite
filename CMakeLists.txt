@@ -234,6 +234,13 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:obituary-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(obituary-contract PROPERTIES TIMEOUT 120)
 
+    add_executable(obituary-capture-contract tests/obituary_capture.cpp)
+    target_link_libraries(obituary-capture-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets obituary-capture-contract)
+    add_test(NAME obituary-capture-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/obituary_capture.py"
+        "$<TARGET_FILE:obituary-capture-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(obituary-capture-contract PROPERTIES TIMEOUT 120)
+
     add_executable(gateway-seizure-contract tests/gateway_seizure.cpp)
     target_link_libraries(gateway-seizure-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets gateway-seizure-contract)

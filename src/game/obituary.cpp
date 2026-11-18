@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/obituary.h"
+#include "game/player_financial.h"
 #include <array>
 #include <nlohmann/json.hpp>
 
@@ -66,5 +67,21 @@ SessionObituary prepareObituary(const ContentSet &content, const ObituaryFacts &
     } catch (...) {
         throw std::runtime_error("Obituary policy failed: " + selected.provider);
     }
+}
+SessionObituary captureObituary(const ContentSet &content, const SessionState &state,
+                               SessionText reason, ScriptCancellation cancellation) {
+    state.validate(content);
+    require(state.progress && state.highSecurityHacks && state.mail && state.gateway.definitionValue);
+    const auto balance = playerBalance(content, state, cancellation);
+    const ObituaryFacts facts{
+        state.profile.registration.name, state.date, std::move(reason), balance,
+        std::int32_t(state.uplinkRating), std::int32_t(state.neuromancerRating),
+        state.progress->specialMissions, state.progress->livesRuined, state.progress->systemsDestroyed,
+        *state.highSecurityHacks, state.mail->uplinkScore, *state.gateway.definitionValue,
+        state.obituary && state.obituary->demo, state.obituary && state.obituary->warez};
+    auto result = prepareObituary(content, facts, cancellation);
+    if (cancellation && cancellation->load())
+        throw ScriptError(ScriptFailure::Cancelled, "Obituary capture cancelled");
+    return result;
 }
 } // namespace HackerElite
