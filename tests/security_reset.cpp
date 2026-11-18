@@ -99,7 +99,15 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
             ++reads;return bytes(v.at("words").get<std::string>());
         };
         SecurityResetCandidate result;
-        if (!v.at("target").is_null()) result=rule.changeCodes(cs,v.at("target").get<std::size_t>(),v.at("seed").get<std::uint32_t>(),source);
+        if (!v.at("target").is_null()) {
+            const auto target=v.at("target").get<std::size_t>();
+            result=rule.changeCodes(cs,target,v.at("seed").get<std::uint32_t>(),source);
+            require(result.logs.empty()&&result.observations.empty()&&result.lostLogins.empty(),
+                "Direct code change staged sweep or disconnect effects");
+            auto staged=cs;for(auto &system:staged[target].systems)system.enabled=true;
+            const auto second=rule.changeCodes(staged,target,result.randomSeed,source);
+            require(encoded(second)==v.at("second"),"Repeated code changes coalesced password draws");
+        }
         else if (v.at("route").is_null()) result=rule.sweep(cs,v.at("seed").get<std::uint32_t>(),source);
         else {
             std::vector<SecurityResetHop> route;
@@ -108,7 +116,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
             result=rule.disconnect(cs,route,v.at("cursor").get<std::int32_t>(),v.at("seed").get<std::uint32_t>(),source);
         }
         require(encoded(result)==v.at("expected"),"Independent reset/password/RNG vector differs at " + std::to_string(count));
-        require(reads==(result.passwords.empty() ? 0u : 1u),"Word pool was not lazy or invocation-cached");
+        require(reads==(result.passwords.empty() ? 0u : v.at("target").is_null() ? 1u : 2u),
+            "Word pool was not lazy, invocation-cached or fresh for the second call");
         for (std::size_t i=0;i<cs.size();++i)
             for (std::size_t s=0;s<cs[i].systems.size();++s)
                 require(cs[i].systems[s].enabled==v.at("computers")[i].at("systems")[s][2] &&
@@ -147,6 +156,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     const auto empty=variant("empty");SecurityResetRule emptyRule(empty);
     require(emptyRule.sweep(offline,12345)==SecurityResetCandidate{{},{},{},12345},
             "Custom provider was forced through native offline/reset policy");
+    require(emptyRule.changeCodes(offline,0,12345)==SecurityResetCandidate{{},{},{},12345},
+            "Direct custom no-op was forced through native reset policy");
     const auto fresh=variant("fresh");SecurityResetRule freshRule(fresh);
     for (int i=0;i<3;++i)
         require(freshRule.sweep(cs,12345).passwords==std::vector<SecurityPasswordChange>{{0,900,"1"}} &&
@@ -171,11 +182,13 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     retirement([&](auto &r){r.sweep(readOnly,12345,source);});
     auto missing=cs;missing[0].accounts.erase(missing[0].accounts.begin()+1);
     retirement([&](auto &r){r.sweep(missing,12345,source);});
+    retirement([&](auto &r){r.changeCodes(missing,0,12345,source);});
     const std::vector<SecurityResetHop> unknown{{{},-1},{{},0}};
     retirement([&](auto &r){r.disconnect(cs,unknown,0,12345,source);});
     for (const auto &pool : {std::string(""),std::string("a\0b",3),std::string("123456789")})
         retirement([&](auto &r){r.sweep(cs,12345,[&](auto){return bytes(pool);});});
     retirement([&](auto &r){r.sweep(cs,12345);});
+    retirement([&](auto &r){r.changeCodes(cs,0,12345);});
     retirement([&](auto &r){r.sweep(cs,12345,[](auto)->std::vector<std::uint8_t>{
         throw std::runtime_error("reset-private-marker");});});
 
@@ -208,7 +221,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     const auto direct=rule.changeCodes(scoped,0,12345,source);
     require(direct.logs.empty()&&direct.observations.empty()&&direct.lostLogins.empty()&&*scoped[0].logs==original,
             "Direct rotation scanned evidence, admitted an investigation or invalidated a remembered login");
-    for(const auto name:{"codes-other","codes-logs","codes-route","codes-lost","codes-late","codes-budget","codes-return"}) {
+    for(const auto name:{"codes-other","codes-logs","codes-route","codes-lost","codes-late","codes-budget","codes-return","codes-missions","codes-child"}) {
         const auto bad=variant(name);SecurityResetRule failed(bad);
         rejects([&]{failed.changeCodes(scoped,0,12345,source);});
         require(!failed.checkActive()&&*scoped[0].logs==original,"Failed code change retained its owner or changed input evidence");
@@ -224,7 +237,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         require(!failed.checkActive(),"Unknown raw-name observation was fabricated or ignored");
     }
 
-    for (const auto name : {"feature","old-feature","schema","signature","extra-export","no-gameplay"})
+    for (const auto name : {"feature","old-feature","missing-codes","codes-signature","schema","signature","extra-export","no-gameplay"})
         rejects([&]{const auto bad=variant(name);SecurityResetRule r(bad);});
     for (const auto name : {"module-host","bad-computer","bad-account","bad-system","duplicate-password",
         "duplicate-enable","empty-password","large-password","nul-password","utf8-password","sweep-route","sweep-lost",
@@ -239,6 +252,11 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         if (std::string_view(name)=="bad-key" || std::string_view(name)=="outside-key" || std::string_view(name)=="absolute-key")
             require(called==0,"Invalid resource path reached the source");
         if (std::string_view(name)=="resource-limit") require(called==8,"Ninth resource reached source");
+        SecurityResetRule direct(bad);
+        rejects([&]{direct.changeCodes(cs,0,12345,[&](std::string_view key){
+            return key=="data/large.txt"?std::vector<std::uint8_t>(65537,'x'):bytes("abc");
+        });});
+        require(!direct.checkActive(),"Malformed direct provider retained its owner");
     }
     for (const auto name : {"deadline-zero","deadline-equal","deadline-overflow","deadline-host","module-host"}) {
         const auto bad=variant(name);SecurityResetRule failed(bad);
@@ -248,15 +266,22 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     SecurityResetRule cancellation(content,cancelled);unsigned called=0;
     rejects([&]{cancellation.sweep(cs,12345,[&](auto){++called;return bytes("abc");});});
     require(called==0,"Cancelled rule reached source");
+    SecurityResetRule cancelledCodes(content,cancelled);
+    rejects([&]{cancelledCodes.changeCodes(cs,0,12345,[&](auto){++called;return bytes("abc");});});
+    require(called==0,"Cancelled direct rule reached source");
     cancelled->store(false);rejects([&]{cancellation.sweep(cs,12345,source);});
     SecurityResetRule during(content,cancelled);
     rejects([&]{during.sweep(cs,12345,[&](auto){cancelled->store(true);return bytes("abc");});});
     cancelled->store(false);rejects([&]{during.nextDeadline(100);});
+    SecurityResetRule duringCodes(content,cancelled);
+    rejects([&]{duringCodes.changeCodes(cs,0,12345,[&](auto){cancelled->store(true);return bytes("abc");});});
+    cancelled->store(false);require(!duringCodes.checkActive(),"Late direct cancellation retained its owner");
     std::weak_ptr<int> borrowed;
     {
         auto marker=std::make_shared<int>(0);borrowed=marker;
         const SecurityResetSource scoped=[marker](auto){++*marker;return bytes("abc");};
-        (void)rule.sweep(cs,12345,scoped);require(*marker==1,"Source was not cached per query");
+        (void)rule.sweep(cs,12345,scoped);(void)rule.changeCodes(cs,0,12345,scoped);
+        require(*marker==2,"Source was not cached per query");
     }
     require(borrowed.expired(),"Rule retained a borrowed resource callback");
     std::cout<<count<<" independent reset/password/RNG vectors; custom policy, deadlines, isolation and failure guards passed\n";

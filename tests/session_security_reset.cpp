@@ -222,6 +222,8 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
             SessionStorage storage(home);const auto stored=storage.load(profile,chosen);require(bool(stored),"Periodic save is absent");
             auto after=stored->state;
             if(legacy) {
+                require(!after.gateway.instanceId&&!after.gateway.proximity&&!after.gateway.definitionValue&&
+                    !after.progress&&!after.news,"Body-18 decode fabricated later gateway, progress or news facts");
                 require(std::ranges::none_of(after.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;}),
                         "Body-18 decode executed a reset rule");
                 after.worldSchedule->insert(WorldEventKind::SecurityReset,after.date+28800);

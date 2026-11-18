@@ -108,8 +108,13 @@ def vectors():
     result = []
 
     def add(computers, seed, route=None, cursor=0, words=WORDS, target=None):
+        expected = reference(computers, seed, route, cursor, words, target)
         result.append({'computers': computers, 'seed': seed, 'route': route, 'cursor': cursor,
-                       'words': words.decode('ascii'), 'target': target, 'expected': reference(computers, seed, route, cursor, words, target)})
+                       'words': words.decode('ascii'), 'target': target, 'expected': expected})
+        if target is not None:
+            staged = copy.deepcopy(computers)
+            for system in staged[target]['systems']: system[2] = True
+            result[-1]['second'] = reference(staged, expected['after'], words=words, target=target)
 
     for seed in [*range(1, 257), 0x80000000, 0xffffffff]:
         add([computer()], seed)
@@ -132,7 +137,12 @@ def vectors():
                       systems=[[1, 2, True, True], [4, 1, False, False]])]
                 add(cs, seed, target=1)
     for address in ['653.76.235.432', '785.234.87.124', '443.65.765.2']:
-        add([computer(type=0, address=address)], 12345, target=0)
+        for seed in [*range(1, 33), 0xffffffff]:
+            add([computer(type=0, address=address)], seed, target=0)
+    for kind in [1, 16, 32, 2**31-1]:
+        for seed in [1, 12345, 0xffffffff]:
+            add([computer(type=kind, running=False)], seed, target=0)
+    add([computer(type=8, accounts=[], systems=[])], 12345, target=0)
     add([computer(systems=[[1, 2, True, True]])], 12345, target=0)
     add([computer(i) for i in range(256)], 0xffffffff, target=255)
     add([], 12345)
@@ -190,8 +200,8 @@ next_deadline=function(d,i) return i and d+3 or d+7 end}'''
         'budget': 'while true do end',
         'heap': 'local x=string.rep("x",9000000);error(x)',
     }.items():
-        scripts[name] = 'return {check=function(i)return nil end,sweep=function() '+body+';return nil end,disconnect=function(c)return nil end,next_deadline=function(d,i)return d+1 end}'
-    scripts['return'] = 'return {check=function(i)return nil end,sweep=function()return true end,disconnect=function(c)return nil end,next_deadline=function(d,i)return d+1 end}'
+        scripts[name] = 'local function f() '+body+';return nil end;return {change_codes=f,check=function(i)return nil end,sweep=f,disconnect=function(c)return nil end,next_deadline=function(d,i)return d+1 end}'
+    scripts['return'] = 'return {change_codes=function(i)return true end,check=function(i)return nil end,sweep=function()return true end,disconnect=function(c)return nil end,next_deadline=function(d,i)return d+1 end}'
     for name, body in {'unknown-name': 'host.computer_name(0)', 'unknown-compare': 'host.name_compare(0,0)'}.items():
         scripts[name] = 'return {check=function(i)return nil end,sweep=function()return nil end,disconnect=function(c) '+body+';return nil end,next_deadline=function(d,i)return d+1 end}'
     for name, body in {'deadline-zero': 'return 0', 'deadline-equal': 'return d', 'deadline-overflow': 'return 4294967296',
@@ -205,9 +215,11 @@ next_deadline=function(d,i) return i and d+3 or d+7 end}'''
         'codes-late': 'reset(i);error("reset-private-marker")',
         'codes-budget': 'reset(i);while true do end',
         'codes-return': 'return true',
+        'codes-missions': 'host.player_mission_count()',
+        'codes-child': 'host.check_computer(i)',
     }.items():
         scripts[name] = default.replace('reset(i); return nil', body + (';return nil' if not body.startswith('return') else ''))
-    for name in ['feature', 'old-feature', 'schema', 'signature', 'extra-export', 'no-gameplay']:
+    for name in ['feature', 'old-feature', 'missing-codes', 'codes-signature', 'schema', 'signature', 'extra-export', 'no-gameplay']:
         scripts[name] = default
     for name, source in scripts.items():
         if 'change_codes' not in source:
@@ -220,6 +232,8 @@ next_deadline=function(d,i) return i and d+3 or d+7 end}'''
         d = copy.deepcopy(model['behaviors']['world.security-reset']); d['script'] = 'scripts/flow.lua'
         if name == 'schema': d['state_schema'] = 1
         if name == 'signature': d['exports']['disconnect']['arguments'] = []
+        if name == 'missing-codes': del d['exports']['change_codes']
+        if name == 'codes-signature': d['exports']['change_codes']['result'] = 'boolean'
         if name == 'extra-export': d['exports']['extra'] = d['exports']['sweep']
         manifest['behaviors'] = {'reset': d}
         manifest['replacements'] = {'org.hackerelite.base:world.security-reset': 'reset'}

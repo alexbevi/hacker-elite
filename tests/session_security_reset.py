@@ -125,8 +125,10 @@ if __name__ == '__main__':
                 body = json.loads(path.read_bytes()[8:-4])
                 body['version'] = 18
                 # Keep the fixture's field set at the claimed historical version.
-                for key in ['initialized_world', 'criminal', 'high_security_hacks', 'financial']:
+                for key in ['initialized_world', 'criminal', 'high_security_hacks', 'financial', 'progress', 'news']:
                     body['state'].pop(key)
+                for key in ['instance_id', 'proximity', 'definition_value']:
+                    body['state']['gateway'].pop(key)
                 if body['state']['company_world'] is not None:
                     for computer in body['state']['company_world']['computers']:
                         for key in ['cypher_difficulty', 'high_security', 'logs']:
