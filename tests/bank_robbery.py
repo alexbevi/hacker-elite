@@ -20,12 +20,16 @@ def receipt(kind=6, counterpart='destination-bank -23', amount='1000', **fields)
 def oracle(test):
     reads = []
     def result(outcome): return dict(outcome=outcome, reads=reads)
-    if test.get('cancelled') or not test.get('source_bank', 'source-bank') or len(test.get('source_bank', '').encode()) > 23:
+    identities = [(test.get('source_bank', 'source-bank'), test.get('source_account', '12')),
+                  (test.get('destination_bank', 'destination-bank'), test.get('destination_account', '-23'))]
+    if test.get('alias'): identities[1] = identities[0]
+    if test.get('cancelled') or 'invalid_utf8' in test or any(
+            len(value.encode()) > 127 or '\0' in value for key in identities for value in key):
         return result('error')
     if test.get('no_source'): return result('unsupported')
     cached = {}
     for side in (0, 1):
-        captured = 0 if test.get('alias') else side
+        captured = 0 if identities[side] == identities[0] else 1
         if captured not in cached:
             reads.append(captured)
             if any(test.get(flag, -1) == captured for flag in ('source_error', 'typed_error', 'cancel_capture')) or test.get('invalid_evidence'):
@@ -34,9 +38,7 @@ def oracle(test):
         bank = cached[captured]
         if bank is None: return result('unsupported')
         if bank == 'missing': continue
-        opposite = 'source' if side == 1 or test.get('alias') else 'destination'
-        name = test.get(opposite + '_bank', opposite + '-bank')
-        number = str(test.get(opposite + '_account', 12 if opposite == 'source' else -23))
+        name, number = identities[1 - side]
         for pair in bank:
             log = pair.get('original')
             if log is None or log.get('type', 6) != (6 if side == 0 else 7): continue
@@ -87,6 +89,22 @@ if __name__ == '__main__':
                   dict(alias=True), dict(cancelled=True), dict(source_error=0), dict(typed_error=0),
                   dict(cancel_capture=0), dict(invalid_evidence=True), dict(no_source=True),
                   dict(source_bank=''), dict(source_bank='x' * 24)]
+        # Captured keys are exact strings, including empty, nondecimal and padded keys.
+        for account in ['0012', '+12', '-0', ' 12 ', 'acc-é', '']:
+            cases += [dict(destination_account=account, source=[receipt(counterpart='destination-bank ' + account)]),
+                      dict(source_account=account, source='missing', destination=[receipt(7, 'source-bank ' + account)])]
+        cases += [dict(destination_account='0012', source=[receipt(counterpart='destination-bank 12')]),
+                  dict(destination_bank='DESTINATION-bank', source=[receipt()]),
+                  dict(source_bank='', source_account='', source='missing', destination=[receipt(7, '')]),
+                  dict(source_bank='', destination_bank='', source_account='', destination_account=''),
+                  dict(source_bank='same-bank', destination_bank='same-bank', source_account='012', destination_account='12',
+                       destination=[receipt(7, 'same-bank 012')]),
+                  dict(source_bank='same-bank', destination_bank='same-bank', source_account='12', destination_account='12'),
+                  dict(source_bank='Same-bank', destination_bank='same-bank', source_account='12', destination_account='12')]
+        for field in ['source_bank', 'source_account', 'destination_bank', 'destination_account']:
+            for value in ['x' * 127, 'é' * 63 + 'x', 'x' * 128, 'é' * 64, 'embedded\0key']:
+                cases.append({field: value})
+        cases += [dict(invalid_utf8=field) for field in range(4)]
         observed = compare(binary, data, base, root, cases)
         for test, actual in zip(cases, observed, strict=True):
             if test.get("typed_error") == 0: assert actual["failure"] == 2, actual
@@ -111,6 +129,14 @@ if __name__ == '__main__':
             custom = replacement('choose-' + outcome, 'local used=false;return {evaluate=function() assert(not used);used=true;return "' + outcome + '" end}')
             actual = invoke(binary, data, base, root, [dict(source_error=0)] * 2, custom)
             assert actual == [dict(outcome=outcome, reads=[])] * 2, actual
+        custom = replacement('raw-keys', '''return {evaluate=function(sb,sa,db,da,amount)
+            assert(sb == "same-bank" and db == "same-bank" and sa == "012" and da == "12" and amount == -1)
+            assert(host.account_state(0) == "missing" and host.account_state(1) == "known")
+            return "unsupported"
+        end}''')
+        raw = dict(source_bank='same-bank', destination_bank='same-bank', source_account='012', destination_account='12',
+                   amount=-1, source='missing')
+        assert invoke(binary, data, base, root, [raw], custom) == [dict(outcome='unsupported', reads=[0, 1])]
         source = (base / 'scripts/bank_robbery.lua').read_text()
         for name, script in [
             ('module', 'host.account_state(0);' + source),

@@ -282,9 +282,10 @@ Codec, slot/reselection, statement and existing-writer checks cover the boundary
 [Current log storage](content/financial-world.md#current-account-log-storage).
 Live current-account transfer writes and general Player-account transfer/legal paths remain unavailable.
 The selected [bank robbery evidence query](content/financial-world.md#selected-bank-robbery-evidence)
-now preserves source-first original matching, missing/unavailable distinctions
-and deferred immutable capture. Default/custom, signed/boundary, alias, error and
-resource checks cover the query. Robbery scheduling/storage, ratings and caught
+now preserves exact captured bank/account strings, source-first original matching,
+missing/unavailable distinctions and deferred immutable capture. Default/custom,
+raw-key, signed/boundary, alias, error and resource checks cover the query.
+Robbery scheduling/storage, ratings and caught
 ending publication remain unfinished.
 Typed trace objectives retain captured names through saves and selected deferred
 claims, including native ASCII matching and retry responses. Default TraceTransfer

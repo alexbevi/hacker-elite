@@ -18,9 +18,9 @@ BankRobberyOutcome evaluateBankRobbery(const ContentSet &content, const BankRobb
             throw ScriptError(ScriptFailure::Cancelled, "Bank robbery query cancelled");
     };
     stopped();
-    for (const auto &reference : {request.source, request.destination})
-        require(!reference.bank.empty() && reference.bank.size() <= 23 &&
-            reference.bank.find('\0') == reference.bank.npos && validUtf8(reference.bank));
+    for (const auto *key : {&request.source, &request.destination})
+        for (const auto *value : {&key->bank, &key->account})
+            require(value->size() <= 127 && value->find('\0') == value->npos && validUtf8(*value));
     const auto selected = content.behavior(bankRobberyTarget);
     const auto &exports = selected.declaration.exports;
     require(selected.requirements.contains("bank-robbery-v1") && !selected.declaration.stateSchema &&
@@ -30,12 +30,12 @@ BankRobberyOutcome evaluateBankRobbery(const ContentSet &content, const BankRobb
         exports.at("evaluate").result == ScriptKind::String);
     bool running = false;
     std::exception_ptr sourceError;
-    std::map<std::pair<std::string, std::int32_t>, BankRobberyEvidence> captures;
+    std::map<std::pair<std::string, std::string>, BankRobberyEvidence> captures;
     const auto evidence = [&](const ScriptValue &side) -> const BankRobberyEvidence & {
         stopped(); require(running);
         const auto index = std::get<std::int64_t>(side); require(index == 0 || index == 1);
         const auto &reference = index == 0 ? request.source : request.destination;
-        const auto key = std::pair{reference.bank, reference.number};
+        const auto key = std::pair{reference.bank, reference.account};
         if (const auto found = captures.find(key); found != captures.end()) return found->second;
         try {
             auto value = source ? source(reference) : BankRobberyEvidence{};
@@ -95,8 +95,8 @@ BankRobberyOutcome evaluateBankRobbery(const ContentSet &content, const BankRobb
     };
     try {
         auto instance = content.activate(bankRobberyTarget, std::move(hosts), cancellation); running = true;
-        const std::array<ScriptValue, 5> args{request.source.bank, std::to_string(request.source.number),
-            request.destination.bank, std::to_string(request.destination.number), std::int64_t(request.amount)};
+        const std::array<ScriptValue, 5> args{request.source.bank, request.source.account,
+            request.destination.bank, request.destination.account, std::int64_t(request.amount)};
         ScriptValue result;
         try { result = instance->invoke("evaluate", args, cancellation); }
         catch (...) { if (sourceError) std::rethrow_exception(sourceError); throw; }

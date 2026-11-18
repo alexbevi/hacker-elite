@@ -437,15 +437,18 @@ evaluate(source_bank, source_account, destination_bank, destination_account: str
 ```
 
 [evaluateBankRobbery](../../src/game/bank_robbery.h) accepts two captured
-FinancialAccountReferences and a signed-int32 amount. Banks are nonempty UTF-8
-identities of at most 23 bytes. C++ transports account numbers as their signed
-decimal strings, independently of display text. This API uses the existing
-canonical numeric account model; it does not add arbitrary retail string keys.
+BankRobberyAccountKeys and a signed-int32 amount. Each bank and account field
+is an independent UTF-8 string of at most 127 bytes, without NUL. Empty strings,
+leading zeroes, signs, whitespace and nondecimal keys remain exact. C++ neither
+parses these keys nor replaces them with canonical account numbers. The bounds
+preserve the native event's captured strings; UTF-8 validation is the standalone
+text boundary. The canonical financial account model remains numeric.
 
 The caller supplies a synchronous immutable-evidence callback, scoped to those
-two references. Each requested account is captured at most once per invocation;
-aliased endpoints share one value. Evidence distinguishes unavailable history,
-a known missing account and a known AccessLogBank. Known banks validate their
+two exact bank/account keys. The callback must resolve the captured key without
+normalizing decimal equivalents. Each requested key is captured at most once per
+invocation; byte-identical endpoints share one value. Evidence distinguishes
+unavailable history, a known missing account and a known AccessLogBank. Known banks validate their
 paired physical slots and raw metadata before use. Callback values are owned by
 the invocation. Missing callbacks mean unavailable history. Source exceptions
 remain errors, retain safe ScriptFailure categories and cannot become a result.
@@ -465,9 +468,10 @@ zero-based original-array indices, including holes. No visible-row data is expos
 | contains(text, fragment: string) -> boolean | Exact byte-substring search. |
 
 The default visits source originals first, then destination only if source did
-not match. Source type 6 must contain the destination bank and decimal account
+not match. Source type 6 must contain the captured destination bank and account
 as independent substrings in data1, and data2 must exactly equal the signed
 amount string. Destination type 7 uses the source tokens and the same amount.
+Empty captured tokens retain ordinary substring semantics and match any present data1.
 A matching side returns caught without reading the other. Missing accounts and
 null originals/data1/data2 do not match. Dates, log source/actor, suspicious flags,
 data3, visible edits and the earlier attempt's settlement result do not participate.
@@ -487,6 +491,8 @@ saved robbery events, clear-result ratings, caught terminal publication and
 live current-account transfer writes remain unfinished. Raw history storage is
 implemented [above](#current-account-log-storage). General Player-account transfers
 retain their existing gates. No save schema or persistent Lua VM is introduced.
+Exact keys use the existing string export and hosts; this C++ request change
+does not change the Lua runtime contract or base provider.
 [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-evidence),
 [default oracle and replacement checks](../../tests/bank_robbery.py).
 

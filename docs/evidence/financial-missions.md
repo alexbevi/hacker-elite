@@ -772,11 +772,23 @@ actor, suspicious or data3 check participates. Earlier matching evidence can cat
 a refused later attempt. With no match, native awards +150 Uplink and zero
 Neuromancer; that consequence is separate from this read-only query.
 
+BankRobberyEvent::SetDetails at 0x08168890 copies all four bank/account strings
+independently, checking each length against 127 bytes. It performs no numeric
+conversion and permits empty strings. BankAccount::GetAccount at 0x08108230
+passes the captured account key to BTree<BankAccount*>::GetData at 0x080628e0;
+LookupTree at 0x08062890 compares it with strcmp. Run passes the retained tokens
+directly to strstr. Thus 12 and 012 are distinct lookup keys and distinct
+counterpart fragments. Even an unsuccessful lookup can leave a queued attempt,
+because admission precedes settlement validation. This query preserves those
+strings rather than reconstructing them from standalone numeric references.
+
 The selected bank.robbery provider now owns that matching/order policy. C++
-scopes lazy, owned captures to the two canonical references, validates log values,
-preserves holes/originals and errors, and transports decimal account/amount
-values. Equal endpoint references reuse one immutable capture. Unavailable
-history maps to unsupported; known missing accounts follow the native skip.
+scopes lazy, owned captures to the two exact bank/account keys, validates log values,
+preserves holes/originals and errors, and transports raw keys plus a signed amount.
+Only byte-identical endpoint pairs reuse one immutable capture. All four strings
+retain the native 127-byte limit; standalone UTF-8/no-NUL validation does not
+normalize them or create live accounts. Unavailable history maps to unsupported;
+known missing accounts follow the native skip.
 These availability distinctions and replacement outcomes are standalone API
 choices defined in the [canonical contract](../content/financial-world.md#selected-bank-robbery-evidence).
 No default rule is reapplied after replacement.
@@ -786,7 +798,10 @@ source/destination order, missing/unavailable/empty banks, visible-only edits,
 original holes, null fields, exact amounts, signed extremes, substring fragments,
 ignored metadata, deferred errors, alias capture and immutable inputs. Full
 4,096-slot banks and maximum-length data exercise declared bounds. Independent
-custom outcomes, fresh VMs, module/side/slot/field scope, invalid outcomes,
+vectors preserve empty/nondecimal/padded/signed/UTF-8 keys, case-sensitive aliases,
+127/128-byte boundaries and malformed strings. A replacement observes literal
+keys and separately captures decimal equivalents through the unchanged string export.
+Custom outcomes, fresh VMs, module/side/slot/field scope, invalid outcomes,
 late failures, typed resource limits and cancellation exercise the public API.
 These checks do not execute native gameplay. Robbery scheduling/storage, clear
 ratings, caught ending publication and live current-account transfer writes remain
