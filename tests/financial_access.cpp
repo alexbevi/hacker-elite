@@ -128,6 +128,11 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                 "Customer login became partial or completed an administrator requirement");
     }
     Fixture ordinary(content, root / "ordinary");
+    require(ordinary.game.state()->findComputer(Test::companyInternal)->highSecurity ==
+                std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Password, 10},
+                    {SecurityChallengeKind::Voice, 10}, {SecurityChallengeKind::Cypher, 10}} &&
+                ordinary.game.state()->findComputer(Test::companyInternal)->cypherDifficulty == 300,
+            "Normal opening did not prepare the bank's separate three-child administrator setup");
     const auto finance = ordinary.game.state()->account;
     ordinary.connect();
     require(!ordinary.game.prepareAuthentication("Saved owner é", "private-bank-password-50") &&
@@ -199,6 +204,20 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         missing.login();
         require(!missing.game.remoteBankAccount() && !missing.game.remoteBankStatement(),
                 "TYPE-8 credentials fabricated unknown/empty financial data");
+        missing.connect(missing.game.state()->account.bank);
+        const auto before = encodeSessionRecord(*missing.game.state(), content);
+        const auto page = std::make_shared<Test::PasswordChildView>(&missing.game);
+        bool rejected = false;
+        try { missing.game.prepareAuthentication("50", "bank-access-private-key", page); }
+        catch (const std::logic_error &) { rejected = true; }
+        require(rejected && encodeSessionRecord(*missing.game.state(), content) == before,
+                "Missing financial history turned Player-bank UserID into an administrator child");
+        missing.login("bank-access-private-key");
+        require(missing.game.remotePrincipal() && !missing.game.remoteBankAccount() && !missing.game.remoteBankStatement() &&
+                    missing.game.state()->findComputer(missing.game.state()->account.bank)->highSecurity ==
+                        std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Password, 10},
+                            {SecurityChallengeKind::Voice, 10}, {SecurityChallengeKind::Cypher, 10}},
+                "Player-bank customer entry fabricated financial facts or completed a parent requirement");
     }
     Fixture empty(content, root / "empty");
     empty.connect();

@@ -222,11 +222,11 @@ their existing save contract.
 
 ## High-security challenge policy
 
-org.hackerelite.base:world.high-security requires high-security-v2, behaviors-v1
+org.hackerelite.base:world.high-security requires high-security-v3, behaviors-v1
 and null state_schema. API 1/Lua 5.5 declares exactly:
 
 ~~~text
-initialize(cypher_known: boolean) -> nil
+initialize(family: string, cypher_known: boolean) -> nil
 review(returned_kind: string, security: integer, monitor_running: boolean) -> nil
 finish() -> nil
 satisfied(kind: string, security: integer) -> boolean
@@ -254,22 +254,32 @@ observation uses the active provider. This query has no UI navigation or timing
 inputs. Provider errors, bad signatures/results, host use and cancellation fail
 without a native fallback.
 
-high-security-v1 providers are rejected. A replacement declares v2 and all four
-exports. Base 0.168.0/runtime v161 expose this contract; authentication v6, the
-body-22 schema, English inventory and numeric patches are unchanged.
+Older high-security-v1/v2 providers are rejected. A replacement declares v3 and
+all four exports. The family input is `criminal` or `bank`; it identifies the
+captured role without exposing a host address or choosing its requirements.
 
 Initialization exposes only:
 
 ~~~text
 require(kind: string, security: integer) -> nil
+cypher(difficulty: integer) -> nil
 ~~~
 
-Declarations append supported password/cypher requirements in provider order,
-at most once per kind. Levels are nonnegative signed-32 integers. A cypher
-declaration requires the captured cypher_known input. Returning without a
-declaration deliberately prepares an empty set. The default requires known
-cypher metadata and declares password/10 followed by cypher/10. It neither
-invents difficulty nor supplies a password-only fallback.
+Declarations append password/voice/cypher requirements in provider order, at most
+once per kind and at most three rows. Levels are nonnegative signed-32 integers.
+`cypher` supplies missing nonnegative signed-32 difficulty once; it rejects a
+known value or a second write. A cypher requirement needs captured difficulty or
+an earlier `cypher` write in that invocation. Returning without a requirement
+deliberately prepares an empty set. The C++ result owns both requirements and
+the retained or newly supplied difficulty.
+
+Default criminal setup requires known cypher metadata and declares password/10
+then cypher/10. Default bank setup supplies missing difficulty 300, then declares
+password/10, voice/10 and cypher/10. Known difficulty, including zero, remains
+unchanged. These defaults run through the same activation and host validation as
+custom providers. Initialization has no live grant, score, trace or navigation
+authority. The existing criminal controller rejects voice navigation explicitly;
+the bank's live three-child controller remains unfinished.
 
 Review and finish receive an owned copy of known requirements and expose
 zero-based candidate observations:

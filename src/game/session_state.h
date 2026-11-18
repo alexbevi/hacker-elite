@@ -46,7 +46,7 @@ struct SessionComputerAccount {
     std::int32_t security = 0;
     bool operator==(const SessionComputerAccount &) const = default;
 };
-enum class SecurityChallengeKind { Password, Cypher };
+enum class SecurityChallengeKind { Password, Cypher, Voice };
 struct SessionSecurityChallenge {
     SecurityChallengeKind kind;
     std::int32_t security;

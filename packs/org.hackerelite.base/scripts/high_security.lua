@@ -4,9 +4,13 @@ local function satisfied(kind, security)
 end
 return {
     satisfied = satisfied,
-    initialize = function(cypher_known)
-        if not cypher_known then error("High security requires cypher setup") end
+    initialize = function(family, cypher_known)
+        if family == "bank" then
+            if not cypher_known then host.cypher(300) end
+        elseif family ~= "criminal" then error("Unknown high security family")
+        elseif not cypher_known then error("High security requires cypher setup") end
         host.require("password", 10)
+        if family == "bank" then host.require("voice", 10) end
         host.require("cypher", 10)
         return nil
     end,

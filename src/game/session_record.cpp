@@ -472,7 +472,8 @@ Json companyWorldJson(const SessionCompanyWorld &world) {
         if (computer.highSecurity) {
             challenges = Json::array();
             for (const auto &challenge : *computer.highSecurity)
-                challenges.push_back({{"kind", challenge.kind == SecurityChallengeKind::Password ? "password" : "cypher"},
+                challenges.push_back({{"kind", challenge.kind == SecurityChallengeKind::Password ? "password" :
+                    challenge.kind == SecurityChallengeKind::Voice ? "voice" : "cypher"},
                                       {"security", challenge.security}});
         }
         auto systems = Json::array();
@@ -539,11 +540,12 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
             if (version >= 21 && !item.at("cypher_difficulty").is_null())
                 result.cypherDifficulty = signed32(item.at("cypher_difficulty"));
             if (version >= 22 && !item.at("high_security").is_null()) {
-                result.highSecurity = array(item.at("high_security"), [](const Json &challenge) {
+                result.highSecurity = array(item.at("high_security"), [version](const Json &challenge) {
                     fields(challenge, {"kind", "security"});
                     const auto kind = string(challenge.at("kind"));
-                    require(kind == "password" || kind == "cypher");
-                    return SessionSecurityChallenge{kind == "password" ? SecurityChallengeKind::Password : SecurityChallengeKind::Cypher,
+                    require(kind == "password" || kind == "cypher" || (version >= 40 && kind == "voice"));
+                    return SessionSecurityChallenge{kind == "password" ? SecurityChallengeKind::Password :
+                        kind == "voice" ? SecurityChallengeKind::Voice : SecurityChallengeKind::Cypher,
                                                     signed32(challenge.at("security"))};
                 });
             }
@@ -1028,7 +1030,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 39}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 40}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1049,7 +1051,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 39))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 40))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

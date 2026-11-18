@@ -239,18 +239,42 @@ as the existing cypher mechanism does, so a committed partial identity survives
 navigation. This is a deliberate standalone lifetime/authority mechanism, not a
 new native game rule or Lua UI API.
 
-Remaining bank implementation adds saved voice requirements and selected bank
-setup/review, then child returns and final navigation through the checked session
-mechanism. Keep numeric customer UserID authority independent of that parent.
+Body 40 now preserves the symbolic `voice` requirement alongside password and
+cypher, in order with its raw nonnegative level. Bodies 22..39 reject voice tags.
+This is a standalone format boundary; native Load retains the linked option list.
+The selected high-security-v3 initializer receives a captured `criminal` or `bank`
+family and whether cypher difficulty is known. Its missing-only `cypher` operation
+and ordered requirements produce one private setup candidate. The default bank
+provider supplies missing difficulty 300 and password/10, voice/10, cypher/10.
+Default review and finish iterate all rows with the native capture, Monitor trace,
+maximum/floor, denial and reset semantics established above. Custom providers may
+choose another order, subset, levels and missing difficulty.
+
+Opening prepares only missing requirement arrays on canonical criminal and
+captured financial-bank/Player-bank computers. Known arrays, including empty,
+skip initialization; known cypher difficulty stays unchanged. Raw TYPE-8 metadata
+alone does not establish a captured bank role. The whole cohort returns only after
+validation, without changing log/record banks, score, date or RNG. Failure on a
+later target discards earlier private candidates. This preparation order is an
+explicit compatibility adaptation; it does not rerun native bank construction.
+
+Remaining bank implementation adds child returns, voice acquisition/playback and
+final navigation through the checked session mechanism. Keep numeric customer
+UserID authority independent of that parent.
 A raw matching name or retained identity alone cannot identify the child
 that returned. Verify customer account access with a captured bank parent, all
 three default child requirements, custom replacements, saved continuation and
 stale/retired-page rejection before exposing bank Logs. None of these bank-parent
-operations is implemented by the private voice-identity query. Focused authority
+operations is implemented by the private voice-identity query or setup alone.
+The existing criminal parent rejects voice navigation explicitly, so an unsupported
+custom requirement cannot become a cypher row. Focused authority
 checks cover missing/wrong/retired/retyped/expired password proofs and accepted
-partial identity retention. Financial-access checks use a captured two-child
-parent to verify independent customer authority and unchanged requirement/score
-facts; they do not prove the unfinished three-child bank flow.
+partial identity retention. Rule checks use independent three-row review/finish
+vectors, custom setup and failed-cohort candidates. Codec and fresh-process storage
+checks retain voice order/levels and reject older-body voice tags. Financial-access
+checks cover newly prepared three-child banks and retained two-child arrays while
+keeping customer authority and score independent. These checks do not prove the
+unfinished live three-child bank flow.
 
 ### Company administrator identity
 

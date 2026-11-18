@@ -172,7 +172,7 @@ errors, budgets and cancellation discard the private result without fallback.
 Script failure categories survive diagnostic redaction. There is no RNG,
 resource, world-write or UI host. The base budget is 1 MiB, 10000 instructions
 and 64 host calls. The behavior has no persistent state schema; the current
-runtime contract is v202.
+execution contract is recorded in the [runtime inventory](../runtime-inventory.md).
 
 [Native evidence](../evidence/gateway-seizure.md#terminal-calculation) and the
 [independent check](../../tests/obituary.py) cover cap/division/overflow boundaries,
@@ -211,8 +211,9 @@ points remain separate work.
 
 Explicit capture is distinct from reading a saved report. Codec, slot inspection
 and obituary UI keep the frozen result without calling either rule. This adds no
-Lua host, provider or persistent field and keeps body 39/runtime v202. The
-pending-event executor above publishes supported ordinary terminal requests.
+Lua host, provider or persistent field. Current save and execution identities are
+recorded in the [runtime inventory](../runtime-inventory.md). The pending-event
+executor above publishes supported ordinary terminal requests.
 [Native mapping](../evidence/gateway-seizure.md#terminal-calculation),
 [focused check](../../tests/obituary_capture.py).
 

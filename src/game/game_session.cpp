@@ -253,7 +253,8 @@ std::optional<SessionAuthentication> GameSession::prepareAuthentication(std::str
         throw std::logic_error("Authentication requires a live remote connection");
     const auto revision = _revision, epoch = _accessEpoch;
     const bool configured = highSecurityRequired();
-    const bool customer = _state->findFinancialBank(_state->route.back()) != nullptr;
+    const auto role = _state->initializedWorld ? _state->initializedWorld->role(_state->route.back()) : std::nullopt;
+    const bool customer = _state->findFinancialBank(_state->route.back()) || role == InitializedComputerRole::PlayerBank;
     const bool high = bool(passwordChild);
     if (high) {
         const auto *computer = _state->findComputer(_state->route.back());

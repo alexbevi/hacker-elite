@@ -366,7 +366,7 @@ and successful reset. C++ validates supported kinds, metadata, indices, phases
 and candidate ownership. No candidate changes a live computer or grants access.
 Parent Create 0x0809b8c0 selects accessdenied.tif for security 10 and
 accessgranted.tif otherwise. This numeric predicate is a game-rule observation;
-bitmap/caption choice is C++ presentation. Selected high-security-v2 therefore
+bitmap/caption choice is C++ presentation. Selected high-security-v3 therefore
 exports satisfied(kind,security) as a pure boolean query. The default shares
 the native predicate with its completed-row trace logic. Custom providers may
 change it without changing C++ presentation or rewriting stored levels.

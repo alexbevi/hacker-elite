@@ -109,12 +109,13 @@ void SessionDraft::validate() const {
 void SessionComputer::validateHighSecurity() const {
     require(!cypherDifficulty || *cypherDifficulty >= 0);
     if (!highSecurity) return;
-    require(highSecurity->size() <= 2);
+    require(highSecurity->size() <= 3);
     std::set<SecurityChallengeKind> kinds;
     for (const auto &challenge : *highSecurity) {
         require(challenge.security >= 0 && kinds.emplace(challenge.kind).second);
         switch (challenge.kind) {
         case SecurityChallengeKind::Password: break;
+        case SecurityChallengeKind::Voice: break;
         case SecurityChallengeKind::Cypher: require(cypherDifficulty.has_value()); break;
         default: require(false);
         }

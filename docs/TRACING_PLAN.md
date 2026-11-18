@@ -51,8 +51,9 @@ names alone do not prove the rule.
    a password-only shortcut. Protected account UserID now carries its live C++
    password-child proof; bank customer UserID stays independent of captured parent
    requirements. [The parent scope](evidence/password-administration.md#bank-parent-scope-and-state)
-   records the native order, implemented account boundary and remaining saved
-   voice/setup/raw-child integration. Uplink's
+   records the native order, implemented account boundary, saved voice kind and
+   selected missing bank setup/review. Raw password/voice returns, playback and
+   the live three-child bank controller remain unfinished. Uplink's
    cypher-gated administration, company administration and direct
    test/academic/social/criminal Logs menus preserve physical rows and
    authenticated return. The live Log Deleter uses selected Proxy permission,

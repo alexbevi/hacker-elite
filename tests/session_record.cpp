@@ -137,7 +137,7 @@ void playerFinancialRecords(SessionState state, const ContentSet &content) {
     const auto bytes = encodeSessionRecord(state,content);
     const auto body = Json::parse(bytes.begin()+8,bytes.end()-4);
     const auto restored = decodeSessionRecord(bytes,state.profile,content);
-    require(body["version"] == 39 && restored.sameWorld(state) && encodeSessionRecord(restored,content)==bytes,
+    require(body["version"] == 40 && restored.sameWorld(state) && encodeSessionRecord(restored,content)==bytes,
             "Player account references, raw values or paired logs changed on round trip");
     require(restored.financial->playerAccounts == state.financial->playerAccounts &&
             restored.financialAccount({state.account.bank,-17})->balance == INT32_MIN &&
@@ -252,7 +252,7 @@ void financialRecords(SessionState state, const ContentSet &content) {
     rejects([&] { encodeSessionRecord(changed, content); }, SessionRecordCode::InvalidFields);
 
     const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 39 && body["state"]["financial"]["banks"][1]["previous_number"].is_null() &&
+    require(body["version"] == 40 && body["state"]["financial"]["banks"][1]["previous_number"].is_null() &&
                 body["state"]["financial"]["banks"][1]["accounts"][0].size() == 2,
             "Financial fields used an old body or serialized duplicate current-account money");
     auto legacy = body;
@@ -432,7 +432,7 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 39, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 40, "Ordinary world fields were written under an old record version");
     auto accountOnly = state;
     accountOnly.companyWorld->computers[0].records =
         Test::accountRecords({{"admin", "company-private-password", 1}, {"readonly", "second-private-password", 10}});
@@ -659,7 +659,7 @@ void socialSecurityRecords(SessionState state, const ContentSet &content) {
                 encodeSessionRecord(restored, content) == encoded,
             "Social role, canonical bank identity/fields or unrelated world facts changed");
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 39 &&
+    require(body["version"] == 40 &&
                 body["state"]["social_security"] == Json{{"host", Test::companyInternal}},
             "Social role used an old body or duplicate bank representation");
     const auto reject = [&](const Json &value) {
@@ -740,7 +740,7 @@ void initializedWorldRecords(SessionState state, const ContentSet &content) {
                 restored.worldSchedule == state.worldSchedule && encodeSessionRecord(restored, content) == encoded,
             "Initialized roles changed canonical banks, missing Created, identities, flags or existing world data");
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 39 && body["state"]["initialized_world"]["roles"].size() == 6 &&
+    require(body["version"] == 40 && body["state"]["initialized_world"]["roles"].size() == 6 &&
                 body["state"]["initialized_world"]["roles"]["gateway"] == "127.0.0.1",
             "Initialized facts were duplicated or written under an old body");
     const auto reject = [&](const Json &value) {
@@ -815,7 +815,7 @@ void criminalDatabaseRecords(SessionState state, const ContentSet &content) {
                 restored.playerConvictions == state.playerConvictions && encodeSessionRecord(restored, content) == encoded,
             "Criminal role, distinct difficulties, bank identities or raw history changed on reload");
     auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 39 && body["state"]["criminal"] == Json{{"host", Test::companyInternal}} &&
+    require(body["version"] == 40 && body["state"]["criminal"] == Json{{"host", Test::companyInternal}} &&
                 body["state"]["company_world"]["computers"][0]["cypher_difficulty"].is_null(),
             "Criminal storage used an old body or inferred missing cypher setup");
     const auto reject = [&](const Json &changed) {
@@ -867,7 +867,7 @@ void passwordChallengeRecords(SessionState state, const ContentSet &content) {
     const auto original = encodeSessionRecord(state, content);
     auto &computer = state.companyWorld->computers[1];
     auto unknown = Json::parse(original.begin()+8, original.end()-4);
-    require(unknown["version"] == 39 && !unknown["state"]["company_world"]["computers"][1].contains("password_challenge"),
+    require(unknown["version"] == 40 && !unknown["state"]["company_world"]["computers"][1].contains("password_challenge"),
             "Unknown password challenge was captured while encoding");
     for (const auto &password : std::vector<std::string>{"", "word", "quote ' Unicode é", std::string(63,'x')}) {
         for (const auto difficulty : {INT32_MIN, -1, 0, 70, 300, INT32_MAX}) {
@@ -933,7 +933,10 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
             {}, {{SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Cypher, 10}},
             {{SecurityChallengeKind::Cypher, 1}, {SecurityChallengeKind::Password, 10}},
             {{SecurityChallengeKind::Password, 4}, {SecurityChallengeKind::Cypher, 1}},
-            {{SecurityChallengeKind::Password, 0}}, {{SecurityChallengeKind::Cypher, INT32_MAX}}}) {
+            {{SecurityChallengeKind::Password, 0}}, {{SecurityChallengeKind::Cypher, INT32_MAX}},
+            {{SecurityChallengeKind::Voice, 1}},
+            {{SecurityChallengeKind::Password, 4}, {SecurityChallengeKind::Voice, 1}, {SecurityChallengeKind::Cypher, 3}},
+            {{SecurityChallengeKind::Cypher, 10}, {SecurityChallengeKind::Voice, INT32_MAX}, {SecurityChallengeKind::Password, 0}}}) {
         computer.highSecurity = challenges;
         for (const auto score : {INT32_MIN, -1, 0, INT32_MAX}) {
             state.highSecurityHacks = score;
@@ -952,12 +955,23 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
     computer.highSecurity = {{SecurityChallengeKind::Password, 4}, {SecurityChallengeKind::Cypher, 10}};
     const auto encoded = encodeSessionRecord(state, content);
     auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 39 &&
+    require(body["version"] == 40 &&
                 body["state"]["company_world"]["computers"][0]["high_security"].is_null(),
             "Challenge storage used an old body or inferred missing configuration");
     const auto reject = [&](const Json &value) {
         rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);
     };
+    auto voice = body;
+    voice["state"]["company_world"]["computers"][1]["high_security"].push_back({{"kind", "voice"}, {"security", 1}});
+    require(decodeSessionRecord(wireFrame(voice), state.profile, content).findComputer(computer.address)->highSecurity->size() == 3,
+            "Body-40 decoding lost the third voice child");
+    auto oldVoice = voice; oldVoice["version"] = 39; reject(oldVoice);
+    auto duplicateVoice = voice;
+    duplicateVoice["state"]["company_world"]["computers"][1]["high_security"].push_back({{"kind", "voice"}, {"security", 2}});
+    reject(duplicateVoice);
+    auto prior = body; prior["version"] = 39;
+    require(decodeSessionRecord(wireFrame(prior), state.profile, content).sameWorld(state),
+            "Body-39 compatibility changed existing two-child facts");
     for (const auto &[path, value] : std::vector<std::pair<const char *, Json>>{
         {"/state/high_security_hacks", false}, {"/state/high_security_hacks", 1.0},
         {"/state/high_security_hacks", 2147483648LL}, {"/state/high_security_hacks", -2147483649LL},
@@ -1005,7 +1019,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 39 && body["state"]["loan_interest_next"].is_null() &&
+    require(body["version"] == 40 && body["state"]["loan_interest_next"].is_null() &&
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     const auto reject = [&](const Json &changed) {
@@ -1042,7 +1056,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     resetState.worldSchedule->insert(WorldEventKind::SecurityReset,*state.loanInterestNext + 8 * 86400);
     const auto resetBytes = encodeSessionRecord(resetState,content);
     auto resetBody = Json::parse(resetBytes.begin()+8,resetBytes.end()-4);
-    require(resetBody["version"] == 39 &&
+    require(resetBody["version"] == 40 &&
                 resetBody["state"]["world_schedule"]["events"][2]["kind"] == "security-reset" &&
                 decodeSessionRecord(resetBytes, state.profile, content).worldSchedule ==
                     resetState.worldSchedule,
@@ -1601,7 +1615,7 @@ void seizureRecords(SessionState state, const ContentSet &content) {
     state.validate(content);
     const auto encoded = encodeSessionRecord(state, content);
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 39 && decodeSessionRecord(encoded, state.profile, content).sameWorld(state),
+    require(body["version"] == 40 && decodeSessionRecord(encoded, state.profile, content).sameWorld(state),
         "Seizure payloads, ordering or terminal snapshot changed on reload");
     const auto &events = state.worldSchedule->events;
     require(events[0].kind == WorldEventKind::GatewaySeizureWarning && events[0].sequence == 3 &&
@@ -1663,7 +1677,7 @@ void personNameRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     const auto encoded = encodeSessionRecord(state, content);
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 39 && !body["state"].contains("person_names"),
+    require(body["version"] == 40 && !body["state"].contains("person_names"),
             "Encoding invented unknown naming pools");
     const auto reject = [&](const Json &changed) {
         rejects([&] { decodeSessionRecord(wireFrame(changed), state.profile, content); }, SessionRecordCode::InvalidFields);
@@ -1716,7 +1730,7 @@ void gatewayInstanceRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     const auto encoded = encodeSessionRecord(state, content);
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 39 && !body["state"]["gateway"].contains("instance_id"),
+    require(body["version"] == 40 && !body["state"]["gateway"].contains("instance_id"),
         "Encoding invented an unknown gateway instance ID");
     for (const auto id : {INT32_MIN, -1, 0, 1, INT32_MAX}) {
         auto known = state; known.gateway.instanceId = id;
@@ -1746,7 +1760,7 @@ void companyAdministrators(SessionState state, const ContentSet &content) {
     Test::addCompanyWorld(state); state.generation = 1;
     const auto encoded = encodeSessionRecord(state, content);
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 39 && !body["state"]["company_world"]["companies"][0].contains("administrator"),
+    require(body["version"] == 40 && !body["state"]["company_world"]["companies"][0].contains("administrator"),
             "Encoding invented an administrator for an uncaptured company");
     const auto reject = [&](const Json &value) {
         rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);

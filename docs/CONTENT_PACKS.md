@@ -182,6 +182,7 @@ page directly.
 
 <a id="high-security-challenge-policy"></a>
 [High-security challenge policy](content/software.md#high-security-challenge-policy)
+defines selected criminal/bank setup and three-kind review through high-security-v3.
 
 <a id="checked-high-security-publication"></a>
 [Checked high-security publication](content/software.md#checked-high-security-publication)

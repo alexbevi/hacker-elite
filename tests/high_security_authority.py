@@ -49,7 +49,7 @@ def fixtures(root, base):
         (folder / "scripts/flow.lua").write_text(source)
     folder = root / "broken-initializer"
     manifest = gameplay_pack(folder)
-    manifest["requires"].append("high-security-v2")
+    manifest["requires"].append("high-security-v3")
     manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
     declaration = copy.deepcopy(model["behaviors"]["world.high-security"])
     declaration["script"] = "scripts/flow.lua"

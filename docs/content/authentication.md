@@ -273,12 +273,16 @@ no fallback; activation preserves typed VM-limit reasons while hiding arbitrary
 provider error text.
 
 [prepareHighSecurityFacts](../../src/game/high_security.h) initializes only missing
-requirements on the present canonical criminal computer, through selected
-world.high-security. Known-empty and known populated requirements skip activation,
-even under an erroring initializer. Unknown/absent roles do not initialize a
-computer from its address or metadata. Preparation validates the candidate and
-preserves banks, score, time and RNG. Normal session opening prepares this fact
-before capturing authentication. It does not activate criminal world generation.
+requirements on the present canonical criminal computer and captured banks,
+through selected world.high-security. Bank identity comes from the financial
+cohort or the initialized Player-bank role, not raw TYPE-8 metadata. Known-empty
+and populated requirements skip activation, even under an erroring initializer.
+Unknown/absent roles do not initialize a computer from its address or metadata.
+The selected initializer also supplies missing bank cypher difficulty and retains
+known values. Preparation returns one validated cohort candidate and preserves
+record/log banks, score, time and RNG; a later target failure publishes none of
+the earlier candidates. Normal opening prepares these facts before capturing
+authentication. It does not activate criminal world generation or bank navigation.
 
 [C++ cypher page tokens](../../src/game/cypher_target.h) bind the owning session,
 revision, route, registration, access epoch and weak current presentation.
@@ -305,6 +309,8 @@ captured administrator requirements. It cannot be submitted as an administrator
 password child. Selected account/operation permissions remain unchanged. A
 customer login completes no parent requirement; the default policy does not
 permit bank Logs.
+The initialized Player-bank role keeps this entry scope even when financial
+history is unknown or known empty; credentials do not invent account data.
 The separate bank PasswordScreen/voice/cypher parent remains unsupported.
 
 The password candidate keeps a weak page proof. Publication rejects an expired,

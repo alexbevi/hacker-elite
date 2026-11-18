@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/high_security.h"
+#include "game/session_creation.h"
+#include "financial_world_fixture.h"
+#include "profiles/onboarding_identity.h"
 #include <atomic>
 #include <fstream>
 #include <iostream>
@@ -22,6 +25,7 @@ template<class F> void rejects(F f, std::source_location at = std::source_locati
 SecurityChallengeKind kind(std::string_view name) {
     if (name == "password") return SecurityChallengeKind::Password;
     if (name == "cypher") return SecurityChallengeKind::Cypher;
+    if (name == "voice") return SecurityChallengeKind::Voice;
     throw std::runtime_error("Invalid independent vector kind");
 }
 std::vector<SessionSecurityChallenge> challenges(const Json &values) {
@@ -32,9 +36,14 @@ std::vector<SessionSecurityChallenge> challenges(const Json &values) {
 void run(const std::filesystem::path &data, const std::filesystem::path &base, const std::filesystem::path &root) {
     const IcuData icu(data);
     const auto content = ContentSet::load({base}, &icu);
+    const auto initialize = [](const ContentSet &selected, bool known, ScriptCancellation cancellation = {}) {
+        return initializeHighSecurity(selected, HighSecurityFamily::Criminal,
+                                      known ? std::optional<std::int32_t>(180) : std::nullopt,
+                                      std::move(cancellation)).challenges;
+    };
     const std::vector<SessionSecurityChallenge> initial{{SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Cypher, 10}};
-    require(initializeHighSecurity(content, true) == initial, "Default high-security requirements differ from native");
-    rejects([&] { initializeHighSecurity(content, false); });
+    require(initialize(content, true) == initial, "Default high-security requirements differ from native");
+    rejects([&] { initialize(content, false); });
     Json vectors; std::ifstream(root / "vectors.json") >> vectors;
     for (const auto &v : vectors) {
         const auto before = challenges(v.at("before")), expected = challenges(v.at("after"));
@@ -59,8 +68,68 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     }
     const auto selected = [&](std::string_view name) { return ContentSet::load({base, root / name}, &icu); };
     {
+        const std::vector<SessionSecurityChallenge> bank{{SecurityChallengeKind::Password, 10},
+            {SecurityChallengeKind::Voice, 10}, {SecurityChallengeKind::Cypher, 10}};
+        const auto setup = initializeHighSecurity(content, HighSecurityFamily::Bank, {});
+        require(setup.challenges == bank && setup.cypherDifficulty == 300,
+                "Bank setup differs from native child order, levels or cypher difficulty");
+        const auto known = initializeHighSecurity(content, HighSecurityFamily::Bank, 0);
+        require(known.challenges == bank && known.cypherDifficulty == 0,
+                "Known bank cypher difficulty was replaced");
+        const auto custom = selected("bank-custom");
+        const auto replacement = initializeHighSecurity(custom, HighSecurityFamily::Bank, {});
+        require(replacement.challenges == std::vector<SessionSecurityChallenge>{
+                    {SecurityChallengeKind::Voice, 27}, {SecurityChallengeKind::Cypher, 4}, {SecurityChallengeKind::Password, 3}} &&
+                    replacement.cypherDifficulty == 77,
+                "C++ replaced custom bank order, levels or missing cypher policy");
+        require(initializeHighSecurity(custom, HighSecurityFamily::Bank, 0).cypherDifficulty == 0,
+                "Custom initialization replaced known setup");
+        rejects([&] { initializeHighSecurity(content, static_cast<HighSecurityFamily>(99), {}); });
+        rejects([&] { initializeHighSecurity(content, HighSecurityFamily::Bank, -1); });
+
+        const OnboardingProfile profile{{"Agent", "bank-setup-private"}, {3, true},
+            OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
+        auto state = createSession(content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                                   SessionRandom(12345));
+        Test::addFinancialWorld(state);
+        const auto original = state;
+        const auto prepared = prepareHighSecurityFacts(content, state);
+        auto expected = state;
+        for (auto &computer : expected.companyWorld->computers) {
+            if (expected.findFinancialBank(computer.address)) {
+                computer.highSecurity = bank;
+                computer.cypherDifficulty = 300;
+            }
+        }
+        require(prepared.sameWorld(expected) && state.sameWorld(original) &&
+                    prepared.randomSeed == state.randomSeed && prepared.date == state.date,
+                "Bank preparation changed unrelated banks, records, score, clock or RNG");
+        const auto replaced = prepareHighSecurityFacts(custom, state);
+        for (const auto &computer : replaced.companyWorld->computers)
+            if (state.findFinancialBank(computer.address))
+                require(computer.highSecurity == replacement.challenges && computer.cypherDifficulty == 77,
+                        "Selected bank setup was not used for the complete captured cohort");
+        const auto broken = selected("bank-late-error");
+        require(prepareHighSecurityFacts(broken, prepared).sameWorld(prepared),
+                "Known bank setup activated a failing initializer");
+        for (auto &computer : state.companyWorld->computers)
+            if (state.findFinancialBank(computer.address)) computer.highSecurity.emplace();
+        require(prepareHighSecurityFacts(broken, state).sameWorld(state),
+                "Known-empty bank requirements were refilled");
+        state = original;
+        state.companyWorld->computers[1].cypherDifficulty = 73;
+        const auto beforeFailure = state;
+        rejects([&] { prepareHighSecurityFacts(broken, state); });
+        require(state.sameWorld(beforeFailure) && state.randomSeed == beforeFailure.randomSeed,
+                "Failed bank cohort preparation published partial setup or RNG");
+        state = original;
+        state.financial.reset(); state.initializedWorld.reset();
+        require(prepareHighSecurityFacts(broken, state).sameWorld(state),
+                "Raw TYPE-8 metadata invented captured bank authority");
+    }
+    {
         const auto custom = selected("custom");
-        require(initializeHighSecurity(custom, true) ==
+        require(initialize(custom, true) ==
                     std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Cypher, 27}, {SecurityChallengeKind::Password, 3}},
                 "C++ replaced selected requirement order or levels");
         const auto review = reviewHighSecurity(custom, initial, SecurityChallengeKind::Password, 4, false);
@@ -76,14 +145,14 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
                 !highSecuritySatisfied(custom, SecurityChallengeKind::Cypher, 10),
                 "C++ replaced selected kind-dependent satisfaction with the native threshold");
     }
-    require(initializeHighSecurity(selected("empty"), false).empty(), "Known-empty selected requirements were refilled");
-    require(initializeHighSecurity(selected("password-only"), false) ==
+    require(initialize(selected("empty"), false).empty(), "Known-empty selected requirements were refilled");
+    require(initialize(selected("password-only"), false) ==
                 std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Password, 10}},
             "C++ forced cypher into a custom requirement set");
     {
         const auto fresh = selected("fresh");
         for (unsigned i = 0; i < 2; ++i) {
-            require(initializeHighSecurity(fresh, true).front().security == 1 &&
+            require(initialize(fresh, true).front().security == 1 &&
                         reviewHighSecurity(fresh, initial, SecurityChallengeKind::Password, 4, false).challenges.front().security == 1 &&
                         finishHighSecurity(fresh, initial).principal->security == 1,
                     "High-security queries retained VM locals");
@@ -92,13 +161,14 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     }
     for (const auto name : {"feature", "legacy-feature", "schema", "initialize-signature", "review-signature", "finish-signature", "satisfied-signature", "satisfied-result", "extra-export", "no-gameplay",
                             "module-host", "module-read"})
-        rejects([&] { const auto c = selected(name); initializeHighSecurity(c, true); });
+        rejects([&] { const auto c = selected(name); initialize(c, true); });
     Json failures; std::ifstream(root / "failures.json") >> failures;
     for (const auto &[name, operation] : failures.items()) {
         const auto c = selected(name);
         const auto before = initial;
         rejects([&] {
-            if (operation == "initialize") initializeHighSecurity(c, name != "missing-cypher");
+            if (operation == "initialize") initialize(c, name != "missing-cypher" && name != "duplicate-cypher" &&
+                name != "negative-cypher" && name != "overflow-cypher");
             else if (operation == "review") reviewHighSecurity(c, before, SecurityChallengeKind::Password, 4, true);
             else if (operation == "satisfied") highSecuritySatisfied(c, SecurityChallengeKind::Password, 4);
             else finishHighSecurity(c, before);
@@ -114,12 +184,12 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     rejects([&] { highSecuritySatisfied(content, static_cast<SecurityChallengeKind>(99), 1); });
     rejects([&] { highSecuritySatisfied(content, SecurityChallengeKind::Password, -1); });
     auto token = std::make_shared<std::atomic_bool>(true);
-    rejects([&] { initializeHighSecurity(content, true, token); });
+    rejects([&] { initialize(content, true, token); });
     rejects([&] { reviewHighSecurity(content, initial, {}, 10, false, token); });
     rejects([&] { finishHighSecurity(content, initial, token); });
     rejects([&] { highSecuritySatisfied(content, SecurityChallengeKind::Password, 4, token); });
     token->store(false);
-    require(initializeHighSecurity(content, true) == initial, "Failed/cancelled query contaminated a new selected query");
+    require(initialize(content, true) == initial, "Failed/cancelled query contaminated a new selected query");
     std::cout << vectors.size() << " independent challenge/trace/aggregate vectors and selected policy guards passed\n";
 }
 } // namespace

@@ -17,13 +17,13 @@ from tiff_probe import tiff
 def packs(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     high = (base / 'scripts/high_security.lua').read_text()
-    for name in ['custom', 'bad-status', 'bad-menu', 'empty']:
+    for name in ['custom', 'bad-status', 'bad-menu', 'empty', 'voice']:
         folder = root / name
         m = gameplay_pack(folder)
         m['id'] = 'org.example.entry.' + name
         m['dependencies'] = {'org.hackerelite.base': model['version']}
         m['behaviors'], m['replacements'] = {}, {}
-        m['requires'].append('high-security-v2')
+        m['requires'].append('high-security-v3')
         d = copy.deepcopy(model['behaviors']['world.high-security'])
         d['script'] = 'scripts/flow.lua'
         m['behaviors']['high'] = d
@@ -38,6 +38,8 @@ def packs(root, base):
                 'satisfied = function(k,s) if k=="password" and s==4 then error("entry-private-marker") end return s~=10 end,')
         elif name == 'empty':
             source = source.replace('host.require("password", 10)', '').replace('host.require("cypher", 10)', '')
+        elif name == 'voice':
+            source = source.replace('host.require("password", 10)', 'host.require("password", 10);host.require("voice", 10)')
         (folder/'scripts/flow.lua').write_text(source)
         if name=='custom':
             m['requires'].append('world-authentication-v10')

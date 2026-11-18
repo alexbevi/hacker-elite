@@ -61,7 +61,7 @@ class ExitWindow(unittest.TestCase):
                 "login.help.body": message(""),
             }, replaces=[],
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.212.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.213.0"
         write_json(root / "manifest.json", manifest)
         result = self.invoke("--pack", root, locale="fr")
         self.assertEqual(result.returncode, 0, result.stderr)

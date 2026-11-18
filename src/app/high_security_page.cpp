@@ -110,6 +110,10 @@ struct HighSecurityPage::State : CypherTargetPresentation {
             throw std::logic_error("High-security page requires its configured criminal connection");
         computer = facts->name;
         if (facts->highSecurity) status.requirements = *facts->highSecurity;
+        if (kind == Kind::Parent && std::ranges::any_of(status.requirements, [](const auto &value) {
+                return value.kind == SecurityChallengeKind::Voice;
+            }))
+            throw std::logic_error("Voice challenge navigation is unavailable");
         if (kind != Kind::Parent) {
             if (!facts->cypherDifficulty || (!administration && std::ranges::none_of(status.requirements, [](const auto &v) {
                     return v.kind == SecurityChallengeKind::Cypher;

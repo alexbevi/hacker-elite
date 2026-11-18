@@ -16,13 +16,18 @@ def vectors():
     for a, b in [(10, 10), (1, 10), (10, 4), (1, 4), (4, 1), (0, 0), (9, 9), (11, 1), (2147483647, 0)]:
         state = [{"kind": "password", "security": a}, {"kind": "cypher", "security": b}]
         states.extend([state, state[::-1]])
+    states.append([{"kind": "voice", "security": 1}])
+    for a, b, c in [(10, 10, 10), (1, 10, 1), (1, 1, 10), (10, 1, 1),
+                    (4, 1, 3), (0, 0, 0), (11, 1, 1), (2147483647, 0, 0)]:
+        state = [dict(kind=kind, security=level) for kind, level in zip(["password", "voice", "cypher"], [a, b, c])]
+        states.extend([state, state[::-1]])
     rows = []
     for state in states:
         security = max([1] + [c["security"] for c in state])
         rows.append({"operation": "finish", "before": state,
                      "after": [dict(c, security=10) for c in state] if security < 10 else state,
                      "grant": security if security < 10 else None})
-        for child in ["", "password", "cypher"]:
+        for child in ["", "password", "voice", "cypher"]:
             for level in [0, 4, 10, 2147483647]:
                 for monitor in [False, True]:
                     after = [dict(c, security=level) if c["kind"] == child and level < 10 else dict(c) for c in state]
@@ -36,7 +41,7 @@ def fixtures(root, base):
     model = json.loads((base / "manifest.json").read_text())
     original = (base / "scripts/high_security.lua").read_text()
     custom = """return {
-initialize=function(known) host.require("cypher",27);host.require("password",3);return nil end,
+initialize=function(family,known) host.require("cypher",27);host.require("password",3);return nil end,
 review=function(child,security,monitor)
   for i=0,host.count()-1 do
     if host.kind(i)==child then host.level(i,security+2) end
@@ -50,8 +55,12 @@ satisfied=function(k,s)return k=='cypher' and s>=20 or k=='password' and s==10 e
     sources = {
         "custom": custom,
         "empty": "return {initialize=function(k)return nil end,review=function(c,s,m)return nil end,finish=function()host.grant('Empty',0);return nil end}",
-        "password-only": original.replace('if not cypher_known then error("High security requires cypher setup") end', "")
-                                 .replace('host.require("cypher", 10)', ""),
+        "password-only": "return {initialize=function(f,k)host.require('password',10);return nil end,review=function(c,s,m)return nil end,finish=function()host.deny();return nil end}",
+        "bank-custom": custom.replace('host.require("cypher",27);host.require("password",3);',
+            'if family~="bank" then error("Expected bank") end;if not known then host.cypher(77) end;'
+            'host.require("voice",27);host.require("cypher",4);host.require("password",3);'),
+        "bank-late-error": original.replace('if family == "bank" then',
+            'if not cypher_known then host.cypher(77);error("high-security-private-marker") end\n        if family == "bank" then'),
         "fresh": """local calls=0;return {
 initialize=function(k) calls=calls+1;host.require("password",calls);return nil end,
 review=function(c,s,m) calls=calls+1;if c=="password" then host.level(0,calls) end;return nil end,
@@ -71,6 +80,11 @@ finish=function() calls=calls+1;host.grant("Fresh",calls);return nil end}""",
         "float-level": ("initialize", "host.require('password',1.5);return nil"),
         "wrong-phase": ("initialize", "host.grant('Invalid',1);return nil"),
         "missing-cypher": ("initialize", "host.require('cypher',10);return nil"),
+        "overwrite-cypher": ("initialize", "host.cypher(77);return nil"),
+        "duplicate-cypher": ("initialize", "host.cypher(77);host.cypher(1);return nil"),
+        "negative-cypher": ("initialize", "host.cypher(-1);return nil"),
+        "overflow-cypher": ("initialize", "host.cypher(2147483648);return nil"),
+        "review-cypher": ("review", "host.cypher(1);return nil"),
         "wrong-child": ("review", "host.level(1,1);return nil"),
         "duplicate-write": ("review", "host.level(0,1);host.level(0,2);return nil"),
         "negative-index": ("review", "host.security(-1);return nil"),
@@ -107,7 +121,7 @@ finish=function() calls=calls+1;host.grant("Fresh",calls);return nil end}""",
         folder = root / name
         manifest = gameplay_pack(folder)
         if name != "feature":
-            manifest["requires"].append("high-security-v1" if name=='legacy-feature' else "high-security-v2")
+            manifest["requires"].append("high-security-v2" if name=='legacy-feature' else "high-security-v3")
         if name == "no-gameplay":
             manifest["requires"].remove("behaviors-v1")
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}

@@ -11,12 +11,18 @@ struct HighSecurityFinish {
     std::vector<SessionSecurityChallenge> challenges;
     std::optional<RemotePrincipal> principal;
 };
+enum class HighSecurityFamily { Criminal, Bank };
+struct HighSecuritySetup {
+    std::vector<SessionSecurityChallenge> challenges;
+    std::optional<std::int32_t> cypherDifficulty;
+};
 // Fresh selected queries return owned candidates. They neither grant live access
 // nor mutate a computer, score, connection or UI.
-std::vector<SessionSecurityChallenge> initializeHighSecurity(const ContentSet &content, bool cypherKnown,
-                                                            ScriptCancellation cancellation = {});
-// Prepare only missing configuration on the canonical criminal computer.
-// Known requirements, other computers, score, time and RNG remain unchanged.
+HighSecuritySetup initializeHighSecurity(const ContentSet &content, HighSecurityFamily family,
+                                         std::optional<std::int32_t> cypherDifficulty,
+                                         ScriptCancellation cancellation = {});
+// Prepare missing criminal and captured-bank configuration. Known requirements
+// and cypher setup, other computers, score, time and RNG remain unchanged.
 SessionState prepareHighSecurityFacts(const ContentSet &content, const SessionState &state,
                                      ScriptCancellation cancellation = {});
 HighSecurityReview reviewHighSecurity(const ContentSet &content, std::span<const SessionSecurityChallenge> challenges,

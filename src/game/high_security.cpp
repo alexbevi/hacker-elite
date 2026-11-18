@@ -12,12 +12,13 @@ std::string_view kindName(SecurityChallengeKind kind) {
     switch (kind) {
     case SecurityChallengeKind::Password: return "password";
     case SecurityChallengeKind::Cypher: return "cypher";
+    case SecurityChallengeKind::Voice: return "voice";
     }
     throw std::invalid_argument("Unknown high-security challenge kind");
 }
 void require(bool value) { if (!value) throw std::runtime_error("Invalid high-security policy operation"); }
 void validate(std::span<const SessionSecurityChallenge> challenges) {
-    if (challenges.size() > 2) throw std::invalid_argument("Too many high-security requirements");
+    if (challenges.size() > 3) throw std::invalid_argument("Too many high-security requirements");
     std::set<SecurityChallengeKind> kinds;
     for (const auto &challenge : challenges) {
         (void)kindName(challenge.kind);
@@ -30,8 +31,9 @@ struct Query {
     Phase phase;
     std::vector<SessionSecurityChallenge> challenges;
     std::optional<SecurityChallengeKind> returnedChild;
-    bool cypherKnown = false, active = false, emitted = false;
-    std::array<bool, 2> written{}, traced{};
+    std::optional<std::int32_t> cypherDifficulty{};
+    bool active = false, emitted = false;
+    std::array<bool, 3> written{}, traced{};
     unsigned traceRequests = 0;
     std::optional<RemotePrincipal> principal{};
 
@@ -54,19 +56,26 @@ struct Query {
             const auto found = exports.find(name);
             return found != exports.end() && found->second.arguments == args && found->second.result == result;
         };
-        if (!selected.requirements.contains("high-security-v2") || selected.declaration.stateSchema || exports.size() != 4 ||
-            !signature("initialize", {ScriptKind::Boolean}) ||
+        if (!selected.requirements.contains("high-security-v3") || selected.declaration.stateSchema || exports.size() != 4 ||
+            !signature("initialize", {ScriptKind::String, ScriptKind::Boolean}) ||
             !signature("review", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Boolean}) ||
             !signature("finish", {}) || !signature("satisfied", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Boolean))
-            throw std::runtime_error("High-security policy requires high-security-v2 and stateless initialize, review, finish and satisfied");
+            throw std::runtime_error("High-security policy requires high-security-v3 and stateless initialize, review, finish and satisfied");
         std::vector<ScriptHostFunction> hosts;
+        hosts.push_back({"cypher", {ScriptKind::Integer}, ScriptKind::Nil,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                require(active && phase == Phase::Initialize && !cypherDifficulty);
+                cypherDifficulty = level(a[0]);
+                return {};
+            }});
         hosts.push_back({"require", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
             [this](std::span<const ScriptValue> a) -> ScriptValue {
-                require(active && phase == Phase::Initialize && challenges.size() < 2);
+                require(active && phase == Phase::Initialize && challenges.size() < 3);
                 const auto &name = std::get<std::string>(a[0]);
-                require(name == "password" || name == "cypher");
-                const auto kind = name == "password" ? SecurityChallengeKind::Password : SecurityChallengeKind::Cypher;
-                require(kind != SecurityChallengeKind::Cypher || cypherKnown);
+                require(name == "password" || name == "cypher" || name == "voice");
+                const auto kind = name == "password" ? SecurityChallengeKind::Password :
+                    name == "voice" ? SecurityChallengeKind::Voice : SecurityChallengeKind::Cypher;
+                require(kind != SecurityChallengeKind::Cypher || cypherDifficulty.has_value());
                 for (const auto &challenge : challenges) require(challenge.kind != kind);
                 challenges.push_back({kind, level(a[1])});
                 return {};
@@ -130,12 +139,17 @@ struct Query {
     }
 };
 } // namespace
-std::vector<SessionSecurityChallenge> initializeHighSecurity(const ContentSet &content, bool cypherKnown,
-                                                            ScriptCancellation cancellation) {
-    Query query{Phase::Initialize, {}, {}, cypherKnown};
-    const std::array<ScriptValue, 1> arguments{cypherKnown};
+HighSecuritySetup initializeHighSecurity(const ContentSet &content, HighSecurityFamily family,
+                                         std::optional<std::int32_t> cypherDifficulty,
+                                         ScriptCancellation cancellation) {
+    const auto name = family == HighSecurityFamily::Criminal ? "criminal" :
+        family == HighSecurityFamily::Bank ? "bank" : nullptr;
+    if (!name || (cypherDifficulty && *cypherDifficulty < 0))
+        throw std::invalid_argument("Invalid high-security setup inputs");
+    Query query{Phase::Initialize, {}, {}, cypherDifficulty};
+    const std::array<ScriptValue, 2> arguments{std::string(name), cypherDifficulty.has_value()};
     query.run(content, "initialize", arguments, cancellation);
-    return std::move(query.challenges);
+    return {std::move(query.challenges), query.cypherDifficulty};
 }
 HighSecurityReview reviewHighSecurity(const ContentSet &content, std::span<const SessionSecurityChallenge> challenges,
                                      std::optional<SecurityChallengeKind> returnedChild, std::int32_t security,
@@ -152,12 +166,19 @@ SessionState prepareHighSecurityFacts(const ContentSet &content, const SessionSt
                                      ScriptCancellation cancellation) {
     if (cancellation && cancellation->load()) throw std::runtime_error("High-security preparation cancelled");
     state.validate(content);
-    if (!state.criminal || !state.criminal->host) return state;
-    const auto *computer = state.findComputer(*state.criminal->host);
-    if (computer->highSecurity) return state;
     auto result = state;
-    auto &target = *std::ranges::find(result.companyWorld->computers, computer->address, &SessionComputer::address);
-    target.highSecurity = initializeHighSecurity(content, target.cypherDifficulty.has_value(), cancellation);
+    if (!result.companyWorld) return result;
+    for (auto &target : result.companyWorld->computers) {
+        if (target.highSecurity) continue;
+        const bool criminal = state.criminal && state.criminal->host == target.address;
+        const auto role = state.initializedWorld ? state.initializedWorld->role(target.address) : std::nullopt;
+        const bool bank = state.findFinancialBank(target.address) || role == InitializedComputerRole::PlayerBank;
+        if (!criminal && !bank) continue;
+        auto setup = initializeHighSecurity(content, criminal ? HighSecurityFamily::Criminal : HighSecurityFamily::Bank,
+                                           target.cypherDifficulty, cancellation);
+        target.highSecurity = std::move(setup.challenges);
+        target.cypherDifficulty = setup.cypherDifficulty;
+    }
     result.validate(content);
     return result;
 }

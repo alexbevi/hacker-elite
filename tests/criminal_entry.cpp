@@ -141,7 +141,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const auto &name : (restart || !retail.empty())
                                 ? std::vector<std::string>{"default", "custom"}
-                                : std::vector<std::string>{"default", "custom", "bad-status", "bad-menu", "empty"}) {
+                                : std::vector<std::string>{"default", "custom", "bad-status", "bad-menu", "empty", "voice"}) {
         const bool custom = name == "custom";
         const auto home = root / (name + "-profiles");
         if (!restart)
@@ -237,7 +237,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             t.advance(2000);
             t.capture(root / (name + "-welcome.bmp"));
         }
+        const auto beforeParent = *session.state();
+        const auto beforeParentSecurity = session.security()->progress;
         t.click(std::string("messagescreen_click 1 ") + Test::companyInternal);
+        if (name == "voice") {
+            require(desktop->messages().visible() && !desktop->buttons().get("highsecurity_systemtitle 0") &&
+                        desktop->buttons().get("messagescreen_maintitle") && !session.remoteIdentity() &&
+                        session.state()->sameWorld(beforeParent) && session.security()->progress == beforeParentSecurity,
+                    "Unsupported voice navigation fabricated cypher controls or published parent effects");
+            continue;
+        }
         if (name == "empty") {
             require(!desktop->buttons().get("highsecurity_systemtitle 0") && !session.remotePrincipal(),
                     "Known-empty requirements fabricated a row or grant");

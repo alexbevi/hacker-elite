@@ -98,6 +98,10 @@ known-empty/unresolved names stay literal and unknown metadata rejects by defaul
 It changes no live grant, world or RNG. Protected account UserID now binds its
 password-child page to the session and access epoch; stale pages cannot publish.
 Bank customer UserID remains independent of captured administrator requirements.
+Body 40 now preserves voice as a third requirement kind. Selected opening prepares
+missing bank requirements in native password/voice/cypher order and missing cypher
+difficulty, retaining known setup. Three-row review/finish uses the same selected
+rule as criminal entry; unsupported voice navigation rejects explicitly.
 Voice recording/playback, bank parent integration and live legal-event callers
 remain unfinished.
 Body 35 separately preserves optional consumed person naming pools. Selected

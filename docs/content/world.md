@@ -40,7 +40,7 @@ editing and criminal offers remain separate gates.
 
 ### High-security challenge and score storage
 
-HESESS01 bodies 22/23 require `state.high_security_hacks` and `high_security` on
+HESESS01 bodies 22 and later require `state.high_security_hacks` and `high_security` on
 all canonical computers. Each is independently nullable for uncaptured facts.
 A known score is a signed-32 integer, including negative values produced by
 native wrapping. Historical totals in older saves remain unknown. Pure decoding
@@ -48,8 +48,10 @@ never initializes or increments it; new-player creation starts at zero and
 checked final publication counts successful grants.
 
 A known high_security value is an ordered array of objects with exactly `kind`
-and `security`. Supported kinds are `password` and `cypher`, each appearing at
-most once. Security is a nonnegative signed-32 integer; zero is known and values
+and `security`. Body 40 supports `password`, `voice` and `cypher`, each appearing
+at most once in a list of up to three rows. Bodies 22..39 accept only password
+and cypher; a voice tag in an older body rejects. Security is a nonnegative
+signed-32 integer; zero is known and values
 at or above 10 remain representable. A cypher requirement needs known
 cypher_difficulty on that same computer. An empty array is a known empty
 requirement set; null is unknown. C++ imposes these mechanism/reference limits
@@ -65,7 +67,7 @@ Bodies 1..21 decode both additions as unknown without inference, Lua, RNG or
 writes. Bodies 22 and later require both keys, even when null; older bodies reject them.
 Unknown kinds, duplicate requirements, missing/extra fields, invalid types/ranges
 and cypher requirements without metadata reject during encoding and decoding.
-Normal saves write body 28 with the existing envelope/checksum and slot-generation
+Normal saves write body 40 with the existing envelope/checksum and slot-generation
 contract. Known fields retain their order and values under provider changes.
 Selected requirement preparation and partial identities are implemented in the
 [child authority contract](authentication.md#criminal-and-cypher-child-authority), and final grants

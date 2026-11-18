@@ -111,8 +111,11 @@ proof with their password-child origin. Closed, expired or retyped pages cannot
 publish them. Accepted identities release the proof at checked publication.
 Customer bank UserID keeps full account scope independently of captured parent
 requirements and cannot supply that administrator password child. Existing Lua
-authentication/permission rules keep their contract. Saved voice requirements,
-bank setup and raw password/voice parent integration remain separate work.
+authentication/permission rules keep their contract. Body 40 stores voice as a
+third requirement kind. Selected high-security-v3 prepares missing criminal/bank
+requirements and bank cypher difficulty without changing known setup. C++ returns
+one private cohort candidate; Lua owns order, levels and missing difficulty.
+Raw password/voice parent integration and live bank navigation remain separate work.
 [Native boundary](docs/evidence/password-administration.md#bank-parent-scope-and-state).
 
 SessionState separately owns optional person naming pools. Storage preserves
