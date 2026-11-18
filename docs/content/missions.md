@@ -220,8 +220,57 @@ their captured values under rule replacement and execute through the existing le
 dispatcher. Default/custom checks and changed-provider saved NPC arrest execution
 are in [fine-failure-contract](../../tests/fine_failure.py).
 
-Daily notification scheduling, due-list traversal, explicit abandonment composition
-and live fine admission remain unfinished. [Native mapping](../evidence/fines.md#selected-unpaid-fine-requests).
+The [selected expiry candidate](#selected-fine-expiry) now composes due-list
+traversal and removal. Daily notification scheduling, explicit abandonment
+composition and live fine admission remain unfinished.
+[Native mapping](../evidence/fines.md#selected-unpaid-fine-requests).
+
+### Selected fine expiry
+
+`org.hackerelite.base:missions.fine-expiry` requires `fine-expiry-v1` and
+`behaviors-v1`, API 1/Lua 5.5 and null `state_schema`. It exports
+`check(now: integer) -> nil` and
+`next_deadline(previous: integer, initial: boolean) -> integer`.
+[`prepareFineExpiry`](../../src/game/fine_expiry.h) returns a private complete-world
+candidate. The event queue must be known. It activates `check` with the current
+processing date and these invocation-only hosts:
+
+| Host | Result and scope |
+| --- | --- |
+| mission_count() | Current Player assignment count. |
+| mission_type(index) | Signed mission type at the current zero-based physical index. |
+| due(index) | Captured nonzero uint32 due date of a typed fine. Other families reject. |
+| fail(index) | Compose a fresh selected missions.fine-failure invocation for Player and this fine's signed amount, then remove the assignment at this index. Other families reject. |
+
+Removal compacts the private list immediately, so subsequent host calls observe
+shifted indices. The default visits assignments in order and fails only type 20
+with `now > due`. Equality stays assigned, and removal rechecks the same index.
+Legal requests use processing time through the independently selected child;
+neither receipt matching nor generic failure effects run. Captured offences,
+destination availability and payer names do not determine expiry. There is no
+reward, advance refund, rating penalty, failure mail or RNG draw in this path.
+
+Replacements may choose which typed fines fail, including future ones, or omit
+failures. They cannot remove another family or bypass the selected legal-request
+provider. That provider retains its independent replacement contract. C++ owns
+list mutation, bounds, queue sequence allocation and complete-world validation.
+A late parent/child error, exhausted queue/sequence, unknown required gateway,
+cancellation or VM limit discards all earlier removals and requests. Nested
+script failure categories survive; default policy is never retried.
+
+`fineExpiryDeadline` is a separate host-free query. The default returns `previous`
+for an initial request and `previous + 1440 * 60` for recurrence. Inputs/results
+must be positive uint32 dates; overflow rejects without clamping. Recurrence
+uses the prior event date, independently of late processing time. Replacement
+policy may choose another bounded deadline. This query neither seeds nor persists
+a recurring event. Standalone startup/missing-history phase policy, daily dispatch,
+explicit abandonment and live fine admission remain unfinished.
+
+Existing body-47 mission and legal-event codecs persist the candidate without a
+new schema or saved VM. [Checks](../../tests/fine_expiry.py) compare default order,
+strict deadlines, unchanged non-fine owners, independent child replacement,
+rollback, resource failures, logging equality and saved continuation.
+[Native mapping](../evidence/fines.md#selected-fine-expiry).
 
 ### Money-transfer investigation candidates
 

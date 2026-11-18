@@ -212,7 +212,10 @@ remains unfinished. Complete caught action bits and live admission remain separa
 Selected missions.fine-failure now prepares unpaid-fine legal requests. Lua owns
 178/180-minute timing, seizure/arrest choice and signed jail-year terms; C++ shares
 owned warning copies and insertion handles with caught legal requests. The caller
-still owns fine removal and publication. [Contract](docs/content/missions.md#unpaid-fine-legal-requests).
+still owns publication. Selected missions.fine-expiry now composes strict due-list
+traversal, the existing fine-failure child and assignment removal in one private
+world. Its host-free cadence query does not seed an event; saved daily phase and
+live dispatch remain unfinished. [Contract](docs/content/missions.md#selected-fine-expiry).
 FineObjective now owns the captured payer, destination, signed amount, due date
 and short offence under body 47. The common mission target remains the destination
 host; the payer is an independent captured name. Pure storage and inspection do

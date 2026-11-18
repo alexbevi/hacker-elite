@@ -79,10 +79,11 @@
     "fine-mission-v1",
     "fine-payment-v1",
     "fine-assignment-v1",
-    "fine-failure-v1"
+    "fine-failure-v1",
+    "fine-expiry-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.239.0",
+  "version": "0.240.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -2021,6 +2022,32 @@
         "heap_bytes": 1048576,
         "instructions": 20000,
         "host_calls": 1024
+      }
+    },
+    "missions.fine-expiry": {
+      "script": "scripts/fine_expiry.lua",
+      "exports": {
+        "check": {
+          "function": "check",
+          "arguments": [
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "next_deadline": {
+          "function": "next_deadline",
+          "arguments": [
+            "integer",
+            "boolean"
+          ],
+          "result": "integer"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 1000000,
+        "host_calls": 4096
       }
     }
   }

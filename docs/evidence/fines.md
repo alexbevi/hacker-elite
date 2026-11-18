@@ -403,9 +403,37 @@ The latter proves that saved requests execute from captured payloads without
 rerunning scheduling. The existing arrest-news rule maps an absent address to its
 single-space metadata marker, without inventing a bank/computer reference.
 
-The caller still must supply saved daily phase policy, strict due-list traversal,
-assignment removal and distinct explicit failure/abandonment effects. This request
-candidate does not enable live fine admission or establish interactive parity.
+The selected expiry caller below now supplies strict due-list traversal and
+assignment removal. Saved daily phase policy and distinct explicit
+failure/abandonment effects remain unfinished. These private candidates do not
+enable live fine admission or establish interactive parity.
+
+## Selected fine expiry
+
+Read-only reinspection of Agent::CheckMissionDueDates (0x08100be0) and
+NotificationEvent::CheckMissionDueDates (0x0816c4c0) at the pinned identity and
+revision above confirms strict Date::After, type-20 direct DidntPayFine and
+same-index continuation after removal. Notification recurrence copies its own
+event date before advancing 1,440 minutes. Due processing uses neither
+MissionFailed nor the confirmation receipt predicate.
+
+Selected missions.fine-expiry now owns the due predicate, traversal and pure
+initial/recurring deadline query. C++ supplies the bounded mutable assignment
+view, composes the existing selected missions.fine-failure child, then removes
+the fine in the same private world. This shares the implemented legal-request
+owner rather than duplicating DidntPayFine. Custom due selection and custom
+legal policy are independent extension points. No default predicate is reapplied
+after replacement.
+
+The [API contract](../content/missions.md#selected-fine-expiry) defines the new
+modding boundary. [Checks](../../tests/fine_expiry.py) compare adjacent and mixed
+assignments, equality/future dates, final IDs, signed amounts, receipt irrelevance,
+no generic mail/rating/reward effects, queue/sequence/date failure rollback,
+independent replacements, nested failure categories, cancellation, logging equality
+and existing body-47 save continuation. No recurring phase, startup migration,
+live dispatcher or explicit abandonment change is included. Their separate
+native contracts above still apply. Automated candidates do not establish native
+execution or interactive parity.
 
 ## Ownership and remaining implementation
 

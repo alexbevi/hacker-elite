@@ -103,7 +103,10 @@ names alone do not prove the rule.
    Selected unpaid-fine requests now prepare seizure/arrest warnings and terminals
    through the existing legal queue/executor, with captured values and saved replay.
    [Contract](content/missions.md#unpaid-fine-legal-requests). Finish daily scheduling and explicit
-   failure before removing the opening/admission/abandonment gates.
+   failure before removing the opening/admission/abandonment gates. Private selected
+   expiry now composes strict due traversal, fine-failure requests and removal,
+   with a pure prior-event cadence query. It does not seed or dispatch a daily phase.
+   [Expiry contract](content/missions.md#selected-fine-expiry).
 4. Verify the combined default/custom journey. Bounce through real hosts, leave
    logs, disconnect before an active trace completes, and let a due investigation
    follow them. Compare recoverable deletion with a broken chain. Save/reload
