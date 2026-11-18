@@ -5,12 +5,8 @@
 
 namespace HackerElite {
 inline constexpr std::string_view bankRobberyAdmissionTarget = "org.hackerelite.base:bank.robbery-admission";
-struct BankRobberyAdmission {
-    SessionState state;
-    bool scheduled = false;
-};
-// A private pre-settlement candidate. Its caller owns transfer composition and
+// An optional private queue candidate. Its caller owns transfer composition and
 // checked publication; this grants no live access or settlement authority.
-BankRobberyAdmission prepareBankRobberyAdmission(const ContentSet &content, const SessionState &state,
-    const SessionActorReference &actor, const BankRobberyRequest &request, ScriptCancellation cancellation = {});
+std::optional<WorldSchedule> prepareBankRobberyAdmission(const ContentSet &content, const SessionState &state,
+    const SessionActorReference &actor, const BankTransferSubmission &request, ScriptCancellation cancellation = {});
 }

@@ -81,6 +81,7 @@ label_test_domain(bank
     bank-robbery-outcome-contract
     bank-robbery-dispatch-contract
     bank-transfer-contract
+    player-bank-transfer-contract
     financial-customer-contract
     financial-access-contract
     financial-opening-contract

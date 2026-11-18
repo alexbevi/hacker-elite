@@ -38,7 +38,7 @@ void run(const IcuData &icu, const fs::path &basePath, const fs::path &root, con
         *state.financial->banks[0].accounts.ownedLogs(50) = {};
         state.account.logs = {};
         if (test.value("extra_player", false)) Test::addPlayerFinancialAccounts(state);
-        const BankRobberyAccountKey current{state.account.bank, std::to_string(state.account.number)};
+        const BankTransferAccountKey current{state.account.bank, std::to_string(state.account.number)};
         BankRobberyEventData event{{{Test::companyInternal, "50"}, current, test.value("amount", 500)}, state.date - 3600};
         if (test.value("source_current", false)) std::swap(event.transfer.source, event.transfer.destination);
         if (test.value("extra_player", false)) event.transfer.destination = {Test::companyInternal, "-17"};

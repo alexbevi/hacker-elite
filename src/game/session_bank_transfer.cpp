@@ -34,12 +34,13 @@ std::optional<RemoteBankAccount> GameSession::remoteBankTransferSource() {
 }
 SessionBankTransfer GameSession::prepareBankTransfer(const BankTransferRequest &request, const ContentSet &content,
                                                     ScriptCancellation cancellation) {
-    return prepareBankTransferLookup({request.source, request.destination, request.amount}, content, std::move(cancellation));
+    return prepareBankTransfer(BankTransferSubmission{{request.source.bank,std::to_string(request.source.number)},
+        {request.destination.bank,std::to_string(request.destination.number)},request.amount},content,std::move(cancellation));
 }
-SessionBankTransfer GameSession::prepareBankTransferLookup(const BankTransferLookupRequest &request, const ContentSet &content,
+SessionBankTransfer GameSession::prepareBankTransfer(const BankTransferSubmission &request, const ContentSet &content,
                                                           ScriptCancellation cancellation) {
     require(_state && _state->bootComplete && usesGameplay(content) && _state->connected &&
-                _state->route.size() > 1 && (!request.source || request.source->bank == _state->route.back()),
+                _state->route.size() > 1 && request.source.bank == _state->route.back(),
             "Bank transfer requires the connected source bank");
     require(!cancellation || !cancellation->load(), "Bank transfer cancelled");
     _state->validate(content);
@@ -57,21 +58,28 @@ SessionBankTransfer GameSession::prepareBankTransferLookup(const BankTransferLoo
         const auto *principal = remotePrincipal();
         const auto *security = securityComputer();
         require(principal && security, "Bank transfer requires current customer authority");
-        const bool sourcePlayer = request.source && request.source->bank == _state->account.bank && request.source->number >= 0 &&
-                                  std::uint32_t(request.source->number) == _state->account.number;
+        require(_state->financial && _state->financial->playerAccounts,"Player financial links are unknown");
+        const auto sourceKey = request.source.bank+" "+request.source.account;
+        require(sourceKey.size() <= 63,"Transfer source membership key exceeds native bounds");
+        const bool sourcePlayer = std::ranges::any_of(*_state->financial->playerAccounts,[&](const auto &reference) {
+            return sourceKey == reference.bank+" "+std::to_string(reference.number);
+        });
         const bool proxy = std::ranges::any_of(security->systems,
             [](const auto &system) { return system.type == 1 && system.enabled && !system.bypassed; });
         const auto access = bankTransferAccess(content,
             {.security = principal->security, .sourcePlayer = sourcePlayer, .proxyRunning = proxy}, cancellation);
         if (access == BankTransferAccess::ProxyDenied) data->outcome = SessionBankTransferOutcome::ProxyDenied;
         else if (access == BankTransferAccess::Allowed) {
-            auto transfer = preparePlayerBankTransferLookup(content, *_state, request, cancellation);
+            auto transfer = preparePlayerBankTransfer(content, *_state, request, cancellation);
             switch (transfer.outcome) {
             case BankTransferOutcome::Transferred:
                 data->outcome = SessionBankTransferOutcome::Transferred;
                 data->after = std::make_unique<SessionState>(std::move(*transfer.state));
                 break;
-            case BankTransferOutcome::Refused: data->outcome = SessionBankTransferOutcome::Refused; break;
+            case BankTransferOutcome::Refused:
+                data->outcome = SessionBankTransferOutcome::Refused;
+                if (transfer.state) data->after = std::make_unique<SessionState>(std::move(*transfer.state));
+                break;
             case BankTransferOutcome::Unsupported: data->outcome = SessionBankTransferOutcome::Unsupported; break;
             }
         }
@@ -88,12 +96,18 @@ void GameSession::commitBankTransfer(SessionBankTransfer &transfer, const Conten
                 (!data->cancellation || !data->cancellation->load()) &&
                 _state->sameWorld(*data->before),
             "Bank transfer is stale, consumed or cancelled");
-    if (data->outcome == SessionBankTransferOutcome::Transferred) {
+    if (data->after) {
+        require(data->outcome == SessionBankTransferOutcome::Transferred || data->outcome == SessionBankTransferOutcome::Refused,
+                "Unsupported bank transfer cannot publish a candidate");
         require(data->after && data->after->financial && remotePrincipal() && securityComputer() &&
                     data->accessEpoch == _accessEpoch && data->securityEpoch == _security->_epoch,
                 "Bank transfer authority is inactive");
         static_assert(std::is_nothrow_swappable_v<std::optional<SessionFinancialWorld>>);
+        static_assert(std::is_nothrow_swappable_v<SessionAccount> &&
+                      std::is_nothrow_swappable_v<std::optional<WorldSchedule>>);
         std::swap(_state->financial, data->after->financial);
+        std::swap(_state->account, data->after->account);
+        std::swap(_state->worldSchedule, data->after->worldSchedule);
     }
     data->owner = nullptr;
 }

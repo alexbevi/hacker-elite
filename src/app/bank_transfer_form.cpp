@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/bank_transfer_form.h"
-#include <charconv>
 
 namespace HackerElite {
 namespace {
-std::optional<FinancialAccountReference> account(std::string_view bank, std::string_view key) {
-    std::int32_t number;
-    const auto parsed = std::from_chars(key.data(), key.data() + key.size(), number);
-    if (parsed.ec != std::errc{} || parsed.ptr != key.data() + key.size() || key != std::to_string(number)) return {};
-    return FinancialAccountReference{std::string(bank), number};
-}
 std::optional<std::int32_t> amount(std::string_view value) {
     const auto space = [](char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f'; };
     std::size_t i = 0;
@@ -36,7 +29,7 @@ ParsedBankTransferForm parseBankTransferForm(std::string_view sourceBank, const 
     const auto number = amount(value);
     if (!number) return {BankTransferFormOutcome::InvalidAmount, {}};
     return {BankTransferFormOutcome::Ready,
-        {account(sourceBank, std::string_view(form.sourceAccount).substr(0, 15)),
-         account(std::string_view(form.destinationBank).substr(0, 23), targetKey), *number}};
+        {{std::string(sourceBank),form.sourceAccount.substr(0,15)},
+         {form.destinationBank.substr(0,23),std::string(targetKey)},*number}};
 }
 } // namespace HackerElite

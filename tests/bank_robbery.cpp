@@ -29,7 +29,7 @@ BankRobberyEvidence evidence(const Json &value) {
 void run(const ContentSet &content, const fs::path &root) {
     Json cases; std::ifstream(root / "cases.json") >> cases; Json output = Json::array();
     for (const auto &test : cases) {
-        BankRobberyRequest request{{test.value("source_bank", std::string("source-bank")), test.value("source_account", std::string("12"))},
+        BankTransferSubmission request{{test.value("source_bank", std::string("source-bank")), test.value("source_account", std::string("12"))},
             {test.value("destination_bank", std::string("destination-bank")), test.value("destination_account", std::string("-23"))},
             test.value("amount", 1000)};
         if (test.value("alias", false)) request.destination = request.source;
@@ -45,7 +45,7 @@ void run(const ContentSet &content, const fs::path &root) {
         const auto token = std::make_shared<std::atomic_bool>(test.value("cancelled", false));
         Json result;
         try {
-            BankRobberySource source = [&](const BankRobberyAccountKey &reference) {
+            BankRobberySource source = [&](const BankTransferAccountKey &reference) {
                 require(reference == request.source || reference == request.destination, "Capture escaped request");
                 const unsigned side = reference == request.source ? 0 : 1; reads.push_back(side);
                 if (test.value("source_error", -1) == int(side)) throw std::runtime_error("robbery-private-source");

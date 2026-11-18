@@ -2,17 +2,12 @@
 #pragma once
 #include "content/content_set.h"
 #include "game/session_state.h"
+#include "game/bank_transfer_submission.h"
 
 namespace HackerElite {
 inline constexpr std::string_view bankTransferTarget = "org.hackerelite.base:bank.transfer";
 struct BankTransferRequest {
     FinancialAccountReference source, destination;
-    std::int32_t amount = 0;
-};
-// A missing reference means the submitted exact account key cannot name a
-// canonical signed account. Selected policy still observes a missing account.
-struct BankTransferLookupRequest {
-    std::optional<FinancialAccountReference> source, destination;
     std::int32_t amount = 0;
 };
 struct NpcBankTransfer {
@@ -29,10 +24,10 @@ struct BankTransferResult {
 // The returned candidate grants no live authority; its caller owns publication.
 BankTransferResult prepareNpcBankTransfer(const ContentSet &content, const SessionState &state,
                                          const NpcBankTransfer &request, ScriptCancellation cancellation = {});
-// The actor is the captured registered Player. Player-owned endpoints and
-// their theft/legal consequences are unsupported. This grants no live authority.
+// The actual Player's attempt composes selected robbery admission before
+// settlement. A refused result can retain a queued investigation candidate.
 BankTransferResult preparePlayerBankTransfer(const ContentSet &content, const SessionState &state,
-                                            const BankTransferRequest &request, ScriptCancellation cancellation = {});
-BankTransferResult preparePlayerBankTransferLookup(const ContentSet &content, const SessionState &state,
-                                                  const BankTransferLookupRequest &request, ScriptCancellation cancellation = {});
+    const BankTransferRequest &request, ScriptCancellation cancellation = {});
+BankTransferResult preparePlayerBankTransfer(const ContentSet &content, const SessionState &state,
+    const BankTransferSubmission &request, ScriptCancellation cancellation = {});
 } // namespace HackerElite

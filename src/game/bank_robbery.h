@@ -2,7 +2,7 @@
 #pragma once
 #include "content/content_set.h"
 #include "game/access_log.h"
-#include "game/bank_robbery_request.h"
+#include "game/bank_transfer_submission.h"
 #include <functional>
 
 namespace HackerElite {
@@ -16,8 +16,8 @@ struct BankRobberyEvidence {
 };
 // Capture immutable evidence only if requested. A missing account differs from
 // unavailable history; byte-identical endpoint keys share one captured value.
-using BankRobberySource = std::function<BankRobberyEvidence(const BankRobberyAccountKey &)>;
+using BankRobberySource = std::function<BankRobberyEvidence(const BankTransferAccountKey &)>;
 // Read-only evidence query. The parent owns scheduling, ratings and endings.
-BankRobberyOutcome evaluateBankRobbery(const ContentSet &content, const BankRobberyRequest &request,
+BankRobberyOutcome evaluateBankRobbery(const ContentSet &content, const BankTransferSubmission &request,
     const BankRobberySource &source, ScriptCancellation cancellation = {});
 }

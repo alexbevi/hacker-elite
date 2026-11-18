@@ -3,8 +3,8 @@
 #include <algorithm>
 
 namespace HackerElite {
-BankRobberyAdmission prepareBankRobberyAdmission(const ContentSet &content, const SessionState &state,
-        const SessionActorReference &actor, const BankRobberyRequest &request, ScriptCancellation cancellation) {
+std::optional<WorldSchedule> prepareBankRobberyAdmission(const ContentSet &content, const SessionState &state,
+        const SessionActorReference &actor, const BankTransferSubmission &request, ScriptCancellation cancellation) {
     const auto selected = content.behavior(bankRobberyAdmissionTarget);
     bool running = false, failed = false;
     const auto check = [&](bool value) {
@@ -24,8 +24,8 @@ BankRobberyAdmission prepareBankRobberyAdmission(const ContentSet &content, cons
         const auto entry = exports.find("admit");
         check(selected.requirements.contains("bank-robbery-admission-v1") && !selected.declaration.stateSchema &&
             exports.size() == 1 && entry != exports.end() && entry->second.arguments.empty() && entry->second.result == ScriptKind::Nil);
-        BankRobberyAdmission result{state};
-        const auto key = [&](const ScriptValue &value) -> const BankRobberyAccountKey & {
+        std::optional<WorldSchedule> result;
+        const auto key = [&](const ScriptValue &value) -> const BankTransferAccountKey & {
             active(); const auto side = std::get<std::int64_t>(value); check(side == 0 || side == 1);
             return side == 0 ? request.source : request.destination;
         };
@@ -55,15 +55,19 @@ BankRobberyAdmission prepareBankRobberyAdmission(const ContentSet &content, cons
             {"schedule", {ScriptKind::Integer}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a) -> ScriptValue {
                     active(); const auto date = std::get<std::int64_t>(a[0]);
-                    check(!result.scheduled && result.state.worldSchedule && date > 0 && std::uint64_t(date) <= UINT32_MAX);
-                    try { result.state.worldSchedule->insertBankRobbery(std::uint32_t(date), {request, state.date}); }
+                    check(!result && state.worldSchedule && date > 0 && std::uint64_t(date) <= UINT32_MAX);
+                    try {
+                        auto schedule = *state.worldSchedule;
+                        schedule.insertBankRobbery(std::uint32_t(date), {request, state.date});
+                        result = std::move(schedule);
+                    }
                     catch (...) { failed = true; throw; }
-                    result.scheduled = true; return {};
+                    return {};
                 }}
         };
         auto instance = content.activate(bankRobberyAdmissionTarget, std::move(hosts), cancellation);
         running = true; (void)instance->invoke("admit", {}, cancellation); running = false;
-        stopped(); check(!failed); result.state.validate(content); return result;
+        stopped(); check(!failed); if (result) result->validate(); return result;
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Bank robbery admission failed: " + selected.provider);
     } catch (...) { throw std::runtime_error("Bank robbery admission failed: " + selected.provider); }

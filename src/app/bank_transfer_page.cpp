@@ -184,7 +184,7 @@ struct BankTransferPage::State {
         if (parsed.outcome == BankTransferFormOutcome::InvalidAmount) {
             frame->controls.showError(catalog("error.title"), catalog("invalid-amount.body"), now); return;
         }
-        auto change = session->prepareBankTransferLookup(parsed.request, *shared->content, cancellation);
+        auto change = session->prepareBankTransfer(parsed.request, *shared->content, cancellation);
         const auto outcome = change.outcome();
         if (outcome == SessionBankTransferOutcome::Transferred || outcome == SessionBankTransferOutcome::Refused) {
             ButtonManager::Replacement replacement(*buttons, frame->controls.registrations());

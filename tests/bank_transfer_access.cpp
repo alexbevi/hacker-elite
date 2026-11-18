@@ -180,7 +180,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     auto missing = request; missing.source.number = 999;
     outcome(ordinary, missing, Outcome::Refused);
     const FinancialAccountReference current{ordinary.game.state()->account.bank, 50};
-    outcome(ordinary, {request.source, current, 1}, Outcome::Unsupported);
+    outcome(ordinary, {request.source, current, 1}, Outcome::Transferred);
 
     Fixture proxy(content, root / "proxy", {3, true, false}); proxy.connect(); proxy.login();
     outcome(proxy, request, Outcome::ProxyDenied);
@@ -194,7 +194,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     auto playerLogin = playerSource.game.prepareAuthentication("50", playerSource.profile.registration.password);
     require(playerLogin.has_value(), "Cannot authenticate registered account");
     playerSource.game.commitAuthentication(*playerLogin);
-    outcome(playerSource, {current, request.source, 1}, Outcome::Unsupported);
+    outcome(playerSource, {current, request.source, 1}, Outcome::Transferred);
     const auto allow = selected("allow");
     Fixture custom(allow, root / "custom", {3, true, false}); custom.connect(); custom.login();
     outcome(custom, request, Outcome::Transferred);

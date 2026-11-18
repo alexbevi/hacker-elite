@@ -10,7 +10,7 @@ void require(bool value) {
     if (!value) throw std::runtime_error("Invalid bank robbery query or observation");
 }
 }
-BankRobberyOutcome evaluateBankRobbery(const ContentSet &content, const BankRobberyRequest &request,
+BankRobberyOutcome evaluateBankRobbery(const ContentSet &content, const BankTransferSubmission &request,
         const BankRobberySource &source, ScriptCancellation cancellation) {
     const auto stopped = [&] {
         if (cancellation && cancellation->load())

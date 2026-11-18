@@ -236,7 +236,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             bool found=false;
             for (auto &bank:state.financial->banks) {
                 for (const auto &account:bank.accounts.entries()) if(std::holds_alternative<OwnedFinancialAccount>(account.value)) {
-                    const BankRobberyRequest request{{bank.host,std::to_string(account.number)},
+                    const BankTransferSubmission request{{bank.host,std::to_string(account.number)},
                         {state.account.bank,std::to_string(state.account.number)},500};
                     bank.accounts.appendLog(account.number,{state.date-100,"unknown","Captured actor",6,0,
                         {request.destination.bank+" "+request.destination.account,"500",{}}});

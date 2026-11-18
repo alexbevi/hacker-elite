@@ -94,6 +94,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     auto state = createSession(content, profile, {594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
     state.account.number = 50; state.codes.clear(); Test::addFinancialWorld(state);
     state = prepareLoanInterestSchedule(content, state);
+    state.financial->playerAccounts = std::vector{FinancialAccountReference{state.account.bank,std::int32_t(state.account.number)}};
+    state.worldSchedule = WorldSchedule{};
+    state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
     state.generation = 1;
     const FinancialAccountReference source{Test::companyInternal,50}, destination{Test::companyInternal,3};
     const auto selected = [&](std::string_view name) { return ContentSet::load({base,root/name}, &icu); };
@@ -146,12 +149,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     result(content,empty,{source,destination,1,7},BankTransferOutcome::Refused);
     result(content,state,{{source.bank,999},destination,1,0},BankTransferOutcome::Refused,Actor::Player);
     result(content,state,{source,{"missing-bank",50},1,0},BankTransferOutcome::Refused,Actor::Player);
-    result(content,unknown,{source,destination,1,0},BankTransferOutcome::Unsupported,Actor::Player);
-    result(content,empty,{source,destination,1,0},BankTransferOutcome::Refused,Actor::Player);
+    fails(content,unknown,{source,destination,1,0},Actor::Player);
+    fails(content,empty,{source,destination,1,0},Actor::Player);
     stage="current and invalid actor";
-    const FinancialAccountReference current{state.account.bank,std::int32_t(state.account.number)};
-    result(content,state,{source,current,1,7},BankTransferOutcome::Unsupported);
-    result(content,state,{current,source,1,7},BankTransferOutcome::Unsupported);
     fails(content,state,{source,destination,1,0});
     fails(content,state,{source,destination,1,999});
     stage="replacement policy";
@@ -169,25 +169,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     for (const auto amount : {2000, 0, INT32_MIN})
         result(allow,state,{source,destination,amount,0},BankTransferOutcome::Transferred,Actor::Player);
     result(allow,state,{source,source,INT32_MIN,0},BankTransferOutcome::Transferred,Actor::Player);
-    for (const auto *policy : {&content, &allow})
-        for (const auto amount : {-1, 0, 1}) {
-            result(*policy,state,{source,current,amount,0},BankTransferOutcome::Unsupported,Actor::Player);
-            result(*policy,state,{current,source,amount,0},BankTransferOutcome::Unsupported,Actor::Player);
-            result(*policy,state,{{"missing",999},current,amount,0},BankTransferOutcome::Unsupported,Actor::Player);
-        }
-    result(selected("error"),state,{source,current,1,0},BankTransferOutcome::Unsupported,Actor::Player);
-    auto playerAccounts = state;
-    Test::addPlayerFinancialAccounts(playerAccounts);
-    for (const auto *policy : {&content, &allow}) {
-        result(*policy,playerAccounts,{source,{Test::companyInternal,-17},1,0},
-               BankTransferOutcome::Unsupported,Actor::Player);
-        result(*policy,playerAccounts,{{Test::companyInternal,INT32_MAX},source,1,0},
-               BankTransferOutcome::Unsupported,Actor::Player);
-    }
-    result(selected("error"),playerAccounts,{source,{Test::companyInternal,-17},1,0},
-           BankTransferOutcome::Unsupported,Actor::Player);
     fails(allow,state,{{source.bank,999},destination,1,0},Actor::Player);
-    fails(allow,state,{source,current,1,7});
     fails(allow,state,{{source.bank,999},destination,1,7});
     for (const auto *name : {"error","module","invalid","budget","feature"}) {
         stage=name;
@@ -232,7 +214,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     auto alias=state; alias.population->people.front().name=profile.registration.name;
     result(content,alias,{source,destination,1,7},BankTransferOutcome::Transferred);
     result(content,alias,{source,destination,1,0},BankTransferOutcome::Transferred,Actor::Player);
-    std::cout << "Default/custom NPC and Player transfers, wrapping, self-aliases, canonical actors, unsupported current logs "
+    std::cout << "Default/custom NPC and Player transfers, wrapping, self-aliases, canonical actors, selected admission "
                  "and atomic failure preservation passed\n";
 }
 } // namespace

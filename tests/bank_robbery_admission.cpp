@@ -25,9 +25,9 @@ void run(const ContentSet &content, const fs::path &root) {
     for (const auto &test : cases) {
         auto state = base;
         if (test.value("extra_player", false)) Test::addPlayerFinancialAccounts(state);
-        const BankRobberyAccountKey current{state.account.bank, std::to_string(state.account.number)};
-        BankRobberyRequest request{test.value("source_player", false) ? current : BankRobberyAccountKey{Test::companyInternal, "50"},
-            test.value("destination_player", true) ? current : BankRobberyAccountKey{Test::companyInternal, "3"}, test.value("amount", 1000)};
+        const BankTransferAccountKey current{state.account.bank, std::to_string(state.account.number)};
+        BankTransferSubmission request{test.value("source_player", false) ? current : BankTransferAccountKey{Test::companyInternal, "50"},
+            test.value("destination_player", true) ? current : BankTransferAccountKey{Test::companyInternal, "3"}, test.value("amount", 1000)};
         if (test.value("extra_player", false)) request.destination = {Test::companyInternal, "-17"};
         if (test.value("padded_source", false)) request.source.account.insert(0, "0");
         if (test.value("padded_destination", false)) request.destination.account.insert(0, "0");
@@ -60,21 +60,22 @@ void run(const ContentSet &content, const fs::path &root) {
         Json result;
         try {
             auto value = prepareBankRobberyAdmission(content, state, actor, request, token);
-            auto unrelated = value.state; unrelated.worldSchedule = state.worldSchedule;
+            auto after = state; if (value) after.worldSchedule = *value;
+            auto unrelated = after; unrelated.worldSchedule = state.worldSchedule;
             require(unrelated.sameWorld(state), "Admission changed money, logs, ratings, actors, clock or RNG");
-            result = {{"outcome", value.scheduled ? "scheduled" : "declined"}};
-            if (value.scheduled) {
+            result = {{"outcome", value.has_value() ? "scheduled" : "declined"}};
+            if (value.has_value()) {
                 const auto sequence = state.worldSchedule->nextSequence;
-                const auto event = std::ranges::find(value.state.worldSchedule->events, sequence, &WorldEvent::sequence);
-                require(event != value.state.worldSchedule->events.end() && event->robbery &&
+                const auto event = std::ranges::find(after.worldSchedule->events, sequence, &WorldEvent::sequence);
+                require(event != after.worldSchedule->events.end() && event->robbery &&
                     event->robbery->transfer == request && event->robbery->attemptDate == state.date,
                     "Admission lost captured keys, signed amount or attempt date");
                 auto expected = state; expected.worldSchedule->insertBankRobbery(event->date, {request, state.date});
-                require(expected.sameWorld(value.state), "Admission changed another queue entry or its identity");
+                require(expected.sameWorld(after), "Admission changed another queue entry or its identity");
                 result["date"] = event->date;
-            } else require(value.state.sameWorld(state), "Declined admission changed state");
-            const auto wire = encodeSessionRecord(value.state, content);
-            require(decodeSessionRecord(wire, state.profile, content).sameWorld(value.state), "Admission did not survive its codec");
+            } else require(after.sameWorld(state), "Declined admission changed state");
+            const auto wire = encodeSessionRecord(after, content);
+            require(decodeSessionRecord(wire, state.profile, content).sameWorld(after), "Admission did not survive its codec");
         } catch (const ScriptError &error) {
             require(std::string_view(error.what()).find("admission-private") == std::string_view::npos, "Private failure escaped");
             result = {{"outcome", "error"}, {"failure", int(error.reason)}};

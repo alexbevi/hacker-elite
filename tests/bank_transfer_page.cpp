@@ -101,8 +101,7 @@ void parsing() {
     for (const auto &[source, destination] : std::array{std::pair{"6", "3"}, std::pair{"06", "3"}, std::pair{"6", "+3"}, std::pair{"6\n", "3"}}) {
         auto value = parseBankTransferForm(Test::companyInternal, {source, Test::companyInternal, destination, " +17credits"}, "Fill this in");
         require(value.outcome == BankTransferFormOutcome::Ready && value.request.amount == 17 &&
-            value.request.source.has_value() == (std::string_view(source) == "6") &&
-            value.request.destination.has_value() == (std::string_view(destination) == "3"), "Account keys were normalized or amount prefix changed");
+            value.request.source.account == source && value.request.destination.account == destination, "Account keys were normalized or amount prefix changed");
     }
     for (const auto &[value, expected] : std::array{std::pair{"-2147483648", INT32_MIN}, std::pair{"2147483647suffix", INT32_MAX}, std::pair{"  -0x", 0}})
         require(parseBankTransferForm(Test::companyInternal, {"6", Test::companyInternal, "3", value}, "Fill this in").request.amount == expected, "Signed prefix conversion differs");
@@ -110,9 +109,9 @@ void parsing() {
         require(parseBankTransferForm(Test::companyInternal, {"6", Test::companyInternal, "3", value}, "Fill this in").outcome == BankTransferFormOutcome::InvalidAmount, "Unstable native conversion invented an amount");
     require(parseBankTransferForm(Test::companyInternal, {"6", "Fill this in", "Fill this in", "invalid"}, "Fill this in").outcome == BankTransferFormOutcome::Placeholder, "Placeholder guard changed");
     const auto bounded = parseBankTransferForm(Test::companyInternal, {"6", std::string(23, 'b') + "tail", "3", "17             9"}, "Fill this in");
-    require(bounded.request.destination->bank == std::string(23, 'b') && bounded.request.amount == 17, "Protocol truncation changed");
+    require(bounded.request.destination.bank == std::string(23, 'b') && bounded.request.amount == 17, "Protocol truncation changed");
     const auto partial = parseBankTransferForm(Test::companyInternal, {"6", std::string(22, 'b') + "é", "3", "17"}, "Fill this in");
-    require(partial.request.destination->bank == std::string(22, 'b') + char(0xc3), "Protocol lookup silently repaired a partial UTF-8 prefix");
+    require(partial.request.destination.bank == std::string(22, 'b') + char(0xc3), "Protocol lookup silently repaired a partial UTF-8 prefix");
 }
 void success(Fixture &f, Harness &h) {
     auto expected = *f.game.state(); auto &bank = expected.financial->banks.front().accounts; auto entries = bank.entries();
@@ -155,11 +154,36 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         h.step(2000); h.capture("failure"); h.reopen(); h.fill("6", "3", "invalid"); h.submit();
         require(h.messages.visible() && h.buttons.get("amount_value 0 0") && f.record() == unchanged, "Invalid amount replaced form or changed world");
     }
+    for (const auto amount : {"17","9999"}) {
+        Fixture f(root,data,base,font,std::string("current-")+amount); Harness h(*renderer,f);
+        const auto before=*f.game.state();
+        h.fill("6",std::to_string(before.account.number),amount);
+        h.set("t_ip_value 0 0",before.account.bank);h.submit();
+        const bool success=std::string_view(amount)=="17";
+        const auto &after=*f.game.state();
+        require(!h.error && h.button("messagescreen_subtitle")->caption==(success?"Transfer completed":"Transfer failed"),
+            "Current-account transfer did not present its native result");
+        require(after.account.balance==before.account.balance+(success?17:0) &&
+            after.financialAccount({Test::companyInternal,6})->balance==(success?483:500) &&
+            after.account.logs.size()==before.account.logs.size()+(success?1:0),"Current-account values or raw receipt count differ");
+        require(after.worldSchedule->events.size()==before.worldSchedule->events.size()+1,"Successful/refused attempt lost its investigation");
+        const auto event=std::ranges::find(after.worldSchedule->events,before.worldSchedule->nextSequence,&WorldEvent::sequence);
+        require(event!=after.worldSchedule->events.end() && event->robbery && event->date==before.date+120 &&
+            event->robbery->transfer.source.account=="6" && event->robbery->transfer.destination.account==std::to_string(before.account.number) &&
+            event->robbery->transfer.amount==(success?17:9999),"Controller normalized or lost the captured attempt");
+        f.game.save(*f.shared->sessions,*f.shared->content);
+        const auto stored=f.shared->sessions->load(after.profile,*f.shared->content);
+        require(stored && stored->state.sameWorld(after),"Controller transfer/attempt did not survive its slot");
+    }
     for (const auto name : {"proxy", "allow", "deny", "missing", "bad-success", "bad-failure"}) {
         Fixture f(root, data, base, font, name, std::string_view(name) == "proxy" ? "" : name,
                   {.proxy = std::string_view(name) == "proxy" || std::string_view(name) == "allow"}); Harness h(*renderer, f);
         if (std::string_view(name) == "allow") { success(f, h); continue; }
         h.fill(std::string_view(name) == "missing" ? "06" : "6", "3", std::string_view(name) == "bad-failure" ? "9999" : "17");
+        if (std::string_view(name).starts_with("bad-")) {
+            h.set("t_ip_value 0 0",f.game.state()->account.bank);
+            h.set("t_accno_value 0 0",std::to_string(f.game.state()->account.number));
+        }
         if (std::string_view(name) == "proxy") {
             h.set("amount_value 0 0", "17" + std::string(20, ' '));
             h.set("t_ip_value 0 0", std::string(22, 'b') + "é");

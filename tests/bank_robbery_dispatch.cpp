@@ -50,7 +50,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         seed.worldSchedule = WorldSchedule{}; seed.worldSchedule->missionDueEnabled = false; seed.loanInterestNext = seed.date+1000;
         for (const auto kind : {WorldEventKind::LoanInterest,WorldEventKind::MissionGeneration,
                 WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry}) seed.worldSchedule->insert(kind,seed.date+1000);
-        const BankRobberyRequest request{{Test::companyInternal,"50"},
+        const BankTransferSubmission request{{Test::companyInternal,"50"},
             {seed.account.bank,std::to_string(seed.account.number)},500};
         const auto receipt = scenario == Scenario::Caught || scenario == Scenario::Repeated;
         if (receipt) seed.financial->banks[0].accounts.appendLog(50,{seed.date-100,"unknown","Captured",6,0,

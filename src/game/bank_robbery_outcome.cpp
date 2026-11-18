@@ -8,13 +8,12 @@
 
 namespace HackerElite {
 namespace {
-BankRobberyEvidence evidence(const SessionState &state, const BankRobberyAccountKey &key) {
+BankRobberyEvidence evidence(const SessionState &state, const BankTransferAccountKey &key) {
     if (!state.financial) return {};
     const auto *bank = state.findFinancialBank(key.bank);
     if (!bank) return {BankRobberyEvidence::State::Missing, {}};
-    const auto &entries = bank->entries();
-    const auto entry = std::ranges::find_if(entries, [&](const auto &value) { return std::to_string(value.number) == key.account; });
-    if (entry == entries.end()) return {BankRobberyEvidence::State::Missing, {}};
+    const auto *entry = bank->findExact(key.account);
+    if (!entry) return {BankRobberyEvidence::State::Missing,{}};
     if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry->value))
         return {BankRobberyEvidence::State::Known, owned->logs};
     if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry->value))
@@ -48,7 +47,7 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
         const auto integer = [&](const ScriptValue &value) {
             const auto n = std::get<std::int64_t>(value); check(n >= INT32_MIN && n <= INT32_MAX); return std::int32_t(n);
         };
-        const auto key = [&](const ScriptValue &value) -> const BankRobberyAccountKey & {
+        const auto key = [&](const ScriptValue &value) -> const BankTransferAccountKey & {
             active(); const auto side = std::get<std::int64_t>(value); check(side == 0 || side == 1);
             return side == 0 ? event.transfer.source : event.transfer.destination;
         };

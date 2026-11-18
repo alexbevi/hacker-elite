@@ -565,13 +565,12 @@ FinancialAccountReference endpoints and a nonzero canonical population PersonId.
 This request cannot name the registered Player object. A population person's
 display name can equal the registered handle without acquiring that identity.
 The native trace factory's source-person call fits this bounded NPC operation;
-general player transfers retain their separate legal and terminal gates.
+Player attempts use the separate admission parent described below.
 
 Default Lua reports unsupported for an unknown financial domain. For a known
 domain it preserves native refusal for missing accounts, nonpositive amounts and
-insufficient signed source balance. Valid current-account references remain
-unsupported because their immutable purchase-log subset cannot own raw transfer
-pairs. Replacements may change refusal policy, including zero/negative amounts
+insufficient signed source balance. Current and additional Player references now use the shared balance/raw-pair
+mechanism described below. Replacements may change refusal policy, including zero/negative amounts
 or overdrafts; canonical writable references remain a C++ integrity requirement.
 
 C++ resolves actor/owner text, captures date, performs debit then credit with
@@ -660,23 +659,62 @@ also changes form captions before access/settlement. The controller publishes
 bounded UTF-8 display prefixes while the parser observes the exact raw protocol
 prefix, so incomplete UTF-8 cannot silently resolve a different bank.
 
-The implemented preparePlayerBankTransfer candidate now captures the registered
-Player actor without accepting an arbitrary caller-supplied name or PersonId.
-NPC-owned endpoints reuse the existing selected bank.transfer policy and shared
-C++ wrapping/log mechanism. Current-account endpoints reject as Unsupported
-before activating a rule, including invalid-amount or missing-counterparty
-attempts. This is a supported-mechanism boundary, not a native refusal policy;
-the theft event below must exist before that broader path can run.
+preparePlayerBankTransfer captures the actual Player without accepting a caller
+name or population ID. Its current raw-key/admission/settlement composition is
+described below. The pure NPC candidate retains a separate scoped actor contract.
+Default/custom settlement checks retain signed arithmetic, cross-bank/self keys,
+canonical actors, immutable input and append-failure coverage. TraceTransfer
+still uses the scoped NPC operation without changing its credit/offer/RNG order.
 
-Independent default/custom candidate checks compare full records with the
-signed arithmetic and explicit log oracle for Player and NPC actors. They cover
-cross-bank/self transfers, signed limits, owner-name collisions, unknown/missing
-facts, custom amounts/overdrafts, cancellation, provider errors and first/second
-append failures. Queued events, clock and RNG remain unchanged. The NPC generation
-caller has a separate regression. No new Lua signature/host/runtime or save field
-is needed for this actor extension. The separate session authority below now
-implements scoped publication; form parsing/controls and paid type-7 gameplay
-remain implementation work.
+### Player bank transfer attempts
+
+Read-only reinspection on 2026-11-18 reuses the pinned Linux program, hash and
+revision 1792877132011:770c9b27:4. BankAccount::TransferMoney at 0x08108360
+resolves both exact account keys, formats the two 127-byte counterpart strings,
+and performs Player membership/identity admission before ordinary refusal.
+Its successful branch has no owner-kind distinction: debit source, credit target,
+append outgoing type 6, then incoming type 7. Self transfers alias the balance
+and append both receipts. Data1 retains counterpart text, data2 the signed amount,
+and data3 the opposite account's owner; date, source IP and actual actor name
+are captured for both logs. BankAccount::GetAccount at 0x08108230 passes the
+submitted key unchanged to the bank tree.
+
+ScriptLibrary::Script10 at 0x080623c0 truncates destination bank to 23 bytes and
+source/account/amount to 15, checks exact source Player membership before Proxy,
+and passes all retained strings plus the parsed amount to TransferMoney. A false
+settlement result navigates to failure page 9 even when TransferMoney already
+scheduled an investigation. Result presentation therefore cannot discard that
+queue change merely because money was refused.
+
+The shared BankTransferSubmission now carries these raw strings from the form
+through C++ session authority, selected bank.robbery-admission and selected
+bank.transfer. FinancialBank::findExact compares canonical decimal keys without
+normalization. All canonical owner representations support the same wrapping
+writes. The current alias uses its existing SessionAccount money and paired
+catalog/raw bank; additional Player values retain their own raw owners. The
+private NPC settlement operation remains separate from Player attempt admission.
+No display-name comparison can acquire the actual Player identity.
+
+The complete Player candidate now retains admitted events on success or refusal;
+unsupported or failed preparation discards the transaction. This is the explicit
+standalone unsupported adaptation. Known writable targets and bounded appends
+remain integrity checks; amount/funds, admission eligibility and delay stay in
+selected rules. C++ publication swaps current account, financial values and queue
+under the existing full-world/authority guard. Result preflight precedes that
+publication for failure pages as well as success pages. Base 0.252.0/runtime v237
+records the expanded writable observations; the eight-argument Lua export and
+existing bank-event wire shape are unchanged. [Canonical contract](../content/financial-world.md#player-bank-transfer-attempts).
+
+[The owner/attempt oracle](../../tests/player_bank_transfer.py) covers all endpoint
+kinds, self transfers, signed arithmetic, exact unresolved keys, Player/NPC actor
+identity, pre-refusal admission, custom child rules, first/second append bounds,
+queue limits, cancellation and private codec continuation. Existing settlement,
+[session authority](../../tests/bank_transfer_access.cpp) and
+[controller checks](../../tests/bank_transfer_page.cpp) cover scoped publication,
+primary-account receipts/attempts and failed success/failure presentation.
+Additional-account opening, current-account log editing and complete type-7 paid
+gameplay remain unfinished. Synthetic local checks do not establish physical
+input, audible or native pixel parity.
 
 ### Scoped live transfer authority
 
@@ -753,8 +791,8 @@ match it applies +150 Uplink and zero Neuromancer score. Clearing only visible
 statement rows does not remove this evidence.
 
 The selected evidence query below now implements the event's receipt decision.
-General Player transfers remain gated on live current-account writes, original-log
-editing and transfer/admission composition. Captured robbery events now use
+Primary-account transfer/admission composition is implemented above. Current-account
+log editing and additional-account opening remain unfinished. Captured robbery events now use
 selected outcomes and checked terminal publication below. Dialog parsing is
 implemented separately.
 The generated NPC trace job excludes both player references and uses the source
@@ -842,8 +880,9 @@ negative/zero/positive amounts, deferred unavailable history, both native buffer
 bounds, clock/queue limits and complete-world/codec preservation. Replacements
 exercise fresh VMs, suppress/changed eligibility and deadlines, module/side scope,
 late and repeated writes, invalid host calls and resource/cancellation failures.
-This remains a private candidate; live settlement composition is not enabled.
-Saved event dispatch and outcome publication use the separate integration below. Native gameplay has not been run.
+This remains a private queue candidate. The Player attempt parent above now
+composes it with settlement; saved dispatch and outcome publication use the
+separate integration below. Native gameplay has not been run.
 
 ### Selected bank robbery outcomes
 
@@ -902,8 +941,8 @@ branches recovered above. No database mutation or native execution was used.
 
 SessionSecurity now composes selected robbery outcomes in that shared mail-first
 scheduler. Unsupported outcomes reject the private world rather than consuming
-the event. Opening permits captured pending events; additional-account and
-general transfer gates remain. The existing completeTerminal save-before-publish
+the event. Opening permits captured pending events; additional-account opening
+and current-account log editing remain unsupported. The existing completeTerminal save-before-publish
 mechanism and Frontend Disavowed/report route own durable terminal publication.
 [The canonical contract](../content/financial-world.md#live-bank-robbery-dispatch)
 defines ordering, atomic failure and the unchanged script/storage boundary.
@@ -928,7 +967,7 @@ at 0x0816eeb0 persists the event's own run Date. SetDetails at 0x08168890 copies
 the attempt date independently; it is not reconstructed from the deadline.
 
 Standalone body 51 maps these facts to BankRobberyEventData inside the existing
-WorldSchedule, sharing BankRobberyRequest validation with the read-only query.
+WorldSchedule, sharing BankTransferSubmission validation with the read-only query.
 The existing sequence cursor, ordering, 256-event bound and two-slot owner remain
 unchanged. The standalone uint32 dates and UTF-8/no-NUL boundary follow existing
 session storage; this is not a retail save importer. Missing historical accounts,
@@ -943,7 +982,7 @@ extremes, ordered repeated attempts, original-world comparison and failed insert
 127/128-byte keys, absent/extra payloads, legacy/future bodies, queue bounds,
 read-only inspection, changed-rule resaving and corrupt newest-slot rejection
 without Lua or file mutation. Saved live opening and dispatch now use the
-separate integration above. General Player-account transfers remain gated;
+separate integration above. Additional-account opening and current-account log editing remain gated;
 no native gameplay was run.
 
 ### Implementation boundary
@@ -960,7 +999,7 @@ paid generated-trace gameplay acceptance remains planned:
 | C++ log controller and catalogs | LogScreenPage shares physical-slot rows, action/date formatting and scoped callbacks across computer logs, owned account logs and current catalog recipes. remote.logs.statement.subtitle owns Account Statement. Same-bank close and scoped Proxy-gated typed task targeting are implemented; current recipes remain read-only. No Lua presentation behavior is added. |
 | Selected bank.transfer rule | bank-transfer-v1 selects amount/funds/refusal decisions for NPC requests. C++ resolves canonical actor/account facts and prepares atomic wrapping balances and paired raw logs without a second funds policy. Current-account raw writes and Player-account transfer/theft paths remain unsupported. Candidate publication belongs to the caller; no offer subtype or player UI is enabled here. |
 | missions.financial-query and missions.board | Body 26 retains captured receiver names with the proven 63-byte bound. Board v5 authors them; query v2 uses ASCII-insensitive matching and requires source facts before matching. Mail v8 owns retry/common rewards. |
-| missions.generate | Generation v9 retains selection, extended amount truncation, pre-credit and unchecked ordinary refusal. The selected NPC settlement candidate, captured name, offer and RNG publish together. Player transfers/legal outcomes remain gated. |
+| missions.generate | Generation v9 retains selection, extended amount truncation, pre-credit and unchecked ordinary refusal. The selected NPC settlement candidate, captured name, offer and RNG publish together. Primary Player attempts use the separate admission parent; complete type-7 consequences remain gated. |
 
 Default and replacement rules must use ContentSet::activate. Preparation should
 publish source credit, settlement/refusal, log pairs, offer and RNG as one checked

@@ -5,14 +5,14 @@
 
 namespace HackerElite {
 // Captured submission text, including keys that cannot name a canonical account.
-struct BankRobberyAccountKey {
+struct BankTransferAccountKey {
     std::string bank, account;
-    bool operator==(const BankRobberyAccountKey &) const = default;
+    bool operator==(const BankTransferAccountKey &) const = default;
 };
-struct BankRobberyRequest {
-    BankRobberyAccountKey source, destination;
+struct BankTransferSubmission {
+    BankTransferAccountKey source, destination;
     std::int32_t amount = 0;
     void validate() const;
-    bool operator==(const BankRobberyRequest &) const = default;
+    bool operator==(const BankTransferSubmission &) const = default;
 };
 }

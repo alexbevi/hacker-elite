@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/session_text.h"
-#include "game/bank_robbery_request.h"
+#include "game/bank_transfer_submission.h"
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -30,7 +30,7 @@ struct PersonLegalEventData {
     bool operator==(const PersonLegalEventData &) const = default;
 };
 struct BankRobberyEventData {
-    BankRobberyRequest transfer;
+    BankTransferSubmission transfer;
     std::uint32_t attemptDate;
     bool operator==(const BankRobberyEventData &) const = default;
 };

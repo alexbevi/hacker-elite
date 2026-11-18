@@ -377,19 +377,22 @@ Selected bank.transfer policy owns amount/funds/refusal decisions.
 [The candidate mechanism](docs/content/financial-world.md#npc-bank-transfer-candidates)
 resolves canonical NPC or captured Player actors and account references, wraps balances and
 prepares paired raw logs in one owned world candidate. Its caller supplies the
-publication guard. Player candidates support only NPC-owned endpoints and grant
-no live access authority. SessionBankTransfer separately binds numeric customer
+publication guard. Player attempts preserve raw submission keys and compose
+selected robbery admission before selected settlement, including refused attempts.
+All canonical owner representations support paired writes; candidates grant no
+live access authority. SessionBankTransfer separately binds numeric customer
 and management grants, the connected source bank and selected transfer-access
 policy. It checks the full world, session/access/security epochs, registry and
-cancellation before swapping the financial domain. Lua owns Proxy/access and
+cancellation before swapping the current account, financial domain and queue. Lua owns Proxy/access and
 funds decisions; C++ keeps publication and actor identity consistent. Current-account
 catalog recipes and raw evidence now share one paired SessionAccountLogBank
 under body 50. Statements format visible recipes/raw rows; fine payment reads
 owned originals without converting catalog text to receipts. Old flat catalog
 entries gain identical copies through structural decoding, with no Lua or new
 script interface. [Storage](docs/content/financial-world.md#current-account-log-storage).
-Live current-account transfer writes and theft/legal
-events remain separate. BankTransferPage owns customer form/result flow and
+Live primary-account transfers now preserve their admitted robbery events with
+money/evidence. Current-account editing and additional-account opening remain
+separate. BankTransferPage owns customer form/result flow and
 catalogs. It parses exact protocol prefixes, presents selected decisions and
 preflights result controls before session publication. Missing exact account keys
 reach the same selected funds rule as missing canonical accounts, without a
@@ -571,12 +574,15 @@ events or endings. WorldSchedule now retains captured BankRobberyEventData under
 body 51, sharing raw request validation with the query. Decoding and resaving do
 not activate rules. Playable opening retains pending robberies, and the shared
 mail-first scheduler now composes selected outcomes through checked publication.
-Live current-account writes and complete Player transfer/theft publication remain
-separate work. [Storage](docs/content/financial-world.md#saved-bank-robbery-events).
+Live primary-account transfers now compose raw-key robbery admission before
+settlement, with refused attempts retaining their event. Publication swaps the
+current account, financial domain and queue under one authority/world guard.
+Current-account log editing and additional-account opening remain separate work. [Storage](docs/content/financial-world.md#saved-bank-robbery-events).
 Selected bank.robbery-admission now owns eligibility and delay before settlement.
 C++ binds canonical actor identity, exact Player links and raw submission text,
-then prepares one owned queue candidate without financial effects. Live transfer
-composition remains gated.
+then prepares one owned queue candidate without financial effects. The Player
+transfer parent composes it before selected settlement, preserving native refusal
+order.
 [Admission](docs/content/financial-world.md#selected-bank-robbery-admission).
 Selected bank.robbery-outcome now chooses a private clear/caught/unsupported
 result. C++ captures exact canonical originals, composes selected Player ratings

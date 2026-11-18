@@ -38,7 +38,7 @@ def mission_fixtures(root, base):
             messages=selected, replaces=list(selected),
         )
         manifest["requires"].append("messageformat-v1")
-        manifest["dependencies"]["org.hackerelite.base"] = "0.251.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.252.0"
         write_json(path / "manifest.json", manifest)
 
 

@@ -114,7 +114,7 @@ Player rating changes or current obituary capture, with default/custom, rollback
 and codec checks. Saved robbery events now open and dispatch through the shared
 mail-first scheduler and checked world/terminal publication. Due boundaries,
 ordered captures, failure rollback and the synthetic Disavowed/report route are
-checked; current-account transfer writes remain unfinished.
+checked; primary-account transfer writes and live admission are implemented below; current-account log editing remains unfinished.
 [Outcome contract](content/financial-world.md#selected-bank-robbery-outcomes).
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
@@ -305,7 +305,7 @@ purchases, raw receipts, independent originals and physical holes. Statements
 render visible recipes/raw rows; fine confirmation reads original evidence.
 Codec, slot/reselection, statement and existing-writer checks cover the boundary.
 [Current log storage](content/financial-world.md#current-account-log-storage).
-Live current-account transfer writes and general Player-account transfer/legal paths remain unavailable.
+Live primary-account transfers now publish selected admission, balances and paired raw receipts atomically. Current-account editing and additional-account gameplay remain unavailable.
 The selected [bank robbery evidence query](content/financial-world.md#selected-bank-robbery-evidence)
 now preserves exact captured bank/account strings, source-first original matching,
 missing/unavailable distinctions and deferred immutable capture. Default/custom,
@@ -320,7 +320,11 @@ Default/custom queue, codec and failure checks cover the
 Saved robbery dispatch now publishes selected ratings or terminal captures, with
 strict due/order, stale/failure and saved-continuation checks. The existing
 Disavowed/report path covers synthetic live UI and save/presentation rollback.
-Live transfer admission and current-account writes remain unfinished.
+Live primary-account transfer admission now composes before settlement refusal;
+successful/refused candidates publish complete account/log/queue values under the
+same stale/authority guard. Default/custom owner/attempt, save and controller
+checks cover this path. Current-account editing and additional-account opening
+remain unfinished.
 [Dispatch](content/financial-world.md#live-bank-robbery-dispatch).
 Typed trace objectives retain captured names through saves and selected deferred
 claims, including native ASCII matching and retry responses. Default TraceTransfer
@@ -338,8 +342,8 @@ investigations. A selected read-only query implements the default predicate
 and custom replacements over captured account/log snapshots. Typed objectives
 now persist on player assignments, offers and NPC queues without rule activation.
 Automatic/Contact admission stays unsupported. Scoped Player settlement candidates
-now reuse selected bank.transfer for NPC-owned endpoints with exact Player log
-identity. Selected access/Proxy permission and scoped session authority now stage
+now compose selected admission and bank.transfer with exact Player identity,
+primary-account raw receipts and retained refused attempts. Selected access/Proxy permission and scoped session authority now stage
 and publish those transfers under full-world and transient-grant checks. The
 customer transfer form now preserves exact account keys, signed amount prefixes,
 native keyboard behavior and result presentation with default/custom saved
@@ -353,8 +357,9 @@ selected attempts. Selected immediate caught candidates now compose wrapped
 counters, canonical criminal edits, company-size penalties and ordered Player/NPC
 rating notices atomically. Full action-bit/legal scheduling and checked passive
 publication remain unfinished.
-Current-account transfers and complete deferred consequences remain
-MS8f9 work; live type-7 jobs are unavailable.
+Primary-account transfers and delayed robbery outcomes are implemented.
+Additional-account consumers, current-account editing and complete type-7
+consequences remain MS8f9 work; live type-7 jobs are unavailable.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 

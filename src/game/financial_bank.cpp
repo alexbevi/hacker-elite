@@ -43,6 +43,10 @@ const FinancialAccount *FinancialBank::find(std::int32_t number) const {
     const auto found = std::ranges::find(_accounts, number, &FinancialAccount::number);
     return found == _accounts.end() ? nullptr : &*found;
 }
+const FinancialAccount *FinancialBank::findExact(std::string_view key) const {
+    const auto found = std::ranges::find_if(_accounts,[&](const auto &entry) { return std::to_string(entry.number) == key; });
+    return found == _accounts.end() ? nullptr : &*found;
+}
 AccessLogBank *FinancialBank::ownedLogs(std::int32_t number) {
     const auto found = std::ranges::find(_accounts,number,&FinancialAccount::number);
     if (found == _accounts.end()) return nullptr;

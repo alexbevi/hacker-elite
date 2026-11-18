@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -44,6 +45,7 @@ class FinancialBank {
     const auto &entries() const { return _accounts; }
     auto previousNumber() const { return _previousNumber; }
     const FinancialAccount *find(std::int32_t number) const;
+    const FinancialAccount *findExact(std::string_view key) const;
     // Internal value access; null for absent/current-account references.
     // Borrowed until account entries or this bank change. Grants no authority.
     AccessLogBank *ownedLogs(std::int32_t number);
