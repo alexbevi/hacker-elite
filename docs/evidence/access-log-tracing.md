@@ -452,7 +452,8 @@ temporary records, pending jobs, counters and RNG in one checked world transacti
 Unknown legacy banks skip evidence scanning with an explicit unavailable observation.
 Empty/NUL pools, duplicate temporary names, capacity and invalid output fail without
 publication; they do not reroll or synthesize success. Selected hacked-computer
-news now shares that transaction, as described below. Completed-ALL-file admission,
+news now shares that transaction, as described below. ALL deletion uses the
+[separate completion caller](file-deleter.md#all-deletion-completion); ALL theft,
 NPC queues/attempts and legal consequences remain
 unsupported. Non-self type-6 player acceptance/completion is explicitly unsupported;
 self targets retain the native denial. Private lookup candidates remain uncommitted.

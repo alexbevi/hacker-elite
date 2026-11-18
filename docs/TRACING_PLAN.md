@@ -41,7 +41,16 @@ names alone do not prove the rule.
    recipes remain immutable. Before admitting their editing, recover canonical
    evidence ownership and publication rather than changing a catalog-derived view.
    Raw NPC-account and computer log banks already use checked selected edits.
-2. Add the separate completed-ALL-file-mission investigation path. Hacked-computer
+2. Finish ALL theft objectives, claims and their news/investigation path. ALL
+   deletion claims now use selected type/address news evidence and a separate
+   completion factory, with rewards, removal, pending jobs, temporary accounts
+   and RNG in one checked world transaction. Automatic/Contact admission accepts
+   authored/restored ALL deletion jobs. Default ALL generation and destruction-news
+   production remain unsupported. The completed-mission factory retains native
+   Player/NPC chance, first-link resolution and absence of breach-action/dedup gates.
+   [Completion contract](content/missions.md#all-deletion-investigation-admission),
+   [live/default/custom/saved check](../tests/all_deletion_completion.py).
+   Hacked-computer
    news now publishes through the existing breach transaction, with native
    category/count variants, triggering-log dates and shared RNG order before
    eligibility. News UI remains separate. The security-reset sweep stages paired

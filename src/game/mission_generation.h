@@ -30,6 +30,8 @@ class MissionGeneration {
         const MoneyTransferInvestigation &request, bool initial = false);
     TraceAdmissionCandidate npcMoneyTransferred(const SessionState &state,
         const MoneyTransferInvestigation &request, PersonId hacker, bool initial = false);
+    TraceAdmissionCandidate fileCompleted(const SessionState &state, const SessionMission &mission,
+        std::optional<PersonId> hacker = {}, const MissionGenerationSource &source = {});
     std::uint32_t nextDeadline(std::uint32_t date, bool initial = false);
     bool checkActive();
     const std::string &provider() const { return _provider; }

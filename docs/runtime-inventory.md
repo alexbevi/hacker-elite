@@ -2,9 +2,9 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.229.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v214`, 68 Lua providers, 62 scripts and 137 exports.
-The English catalogue has 1674 messages. All state schemas are null. Every VM
+The base manifest is 0.230.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v215`, 68 Lua providers, 62 scripts and 138 exports.
+The English catalogue has 1675 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 46
 stores canonical company/computer facts, ordered world-event deadlines and
@@ -84,13 +84,13 @@ none owns a screen, input focus, animation or UI audio.
 | tasks.voice-transfer | required, advance | Analyser download work/completion counts. C++ owns the live task/window, phone observation, timing and checked file publication. |
 | tasks.file-copier | evaluate | Copy work, phases and attach/store/reset outcomes. |
 | missions.file-copy | evaluate | Claim/body/file acceptance and completion outcome. |
-| missions.file-delete | evaluate | Named deletion claim predicate over copied target-bank existence. |
+| missions.file-delete | evaluate | Named deletion claim predicate and ALL target/news-type/address predicate over delivery-time snapshots. |
 | missions.record-change | evaluate | Fresh read-only record predicate over a captured computer bank and exact objective field. Selected world.mail turns its result into completion/reply candidates. |
 | missions.financial-query | evaluate | Fresh read-only Balance/Loan/TraceTransfer predicate over delivery-time source facts and the captured claim/receiver. world.mail owns reward/reply candidates. |
 | missions.account-change | evaluate | Read-only type-7 original-evidence/balance predicate over a captured objective and current account snapshots. Typed objectives are saved separately; no admission, settlement or reward publication. |
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
 | missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
-| missions.generate | initialize, generate, computer_hacked, money_transferred, next_deadline | Initial/live theft/deletion/academic/social/criminal/Balance/Loan/TraceTransfer offers and breach-driven type-6 investigations, temporary accounts/codes, counters, hacked-computer news, terms, placement and cadence. The separate bank investigation command captures existing source credentials and receiver, with a new-offer/RNG-only candidate. Known boards/schedules restore without reseeding. |
+| missions.generate | initialize, generate, computer_hacked, money_transferred, file_completed, next_deadline | Initial/live theft/deletion/academic/social/criminal/Balance/Loan/TraceTransfer offers and breach-driven type-6 investigations, temporary accounts/codes, counters, hacked-computer news, terms, placement and cadence. ALL deletion completion uses a separate first-link/chance command and checked publication with mail rewards. The bank investigation command captures existing source credentials and receiver, with a new-offer/RNG-only candidate. Known boards/schedules restore without reseeding. |
 | missions.npc-dispatch | initialize, choose_agent, choose_mission, next_deadline | Selected missing player/person status preparation, private investigator preorder/status/rating selection, agent-factory requests, priority/age/difficulty assignment choices and attempt/recurrence dates. C++ validates candidates without live queues, grants or event publication. |
 | world.incoming-mail | prepare, consume | Explicit empty missing-history policy and notice-head retention. C++ owns canonical delivery, counters, combined submission/notice ordering and atomic updates. [Contract](content/npc.md#selected-incoming-notices-and-update-order). |
 | world.caught-immediate | prepare | Private counter/criminal/rating/notice composition before caught action bits. [Contract](content/security.md#immediate-caught-effect-candidates). |
@@ -348,7 +348,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | [tasks.voice-transfer](../packs/org.hackerelite.base/scripts/voice_transfer.lua) | [voice_transfer.cpp](../src/game/voice_transfer.cpp), [task](../src/game/voice_analyser.cpp) and [window](../src/ui/voice_analyser_window.h) | [voice-transfer-contract](../tests/voice_transfer.py), [task/UI/restart](../tests/voice_analyser.py), [evidence](evidence/voice-analyser.md) |
 | [tasks.file-copier](../packs/org.hackerelite.base/scripts/file_copier.lua) | [file_copier.cpp](../src/game/file_copier.cpp), session-owned task | [file-copier-contract](../tests/file_copier.py), [evidence](evidence/file-copier.md) |
 | [missions.file-copy](../packs/org.hackerelite.base/scripts/file_mission.lua) | [file_mission.cpp](../src/game/file_mission.cpp), selected query used by checked Send and prepared-world dispatch | [file-mission-contract](../tests/file_mission.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md) |
-| [missions.file-delete](../packs/org.hackerelite.base/scripts/file_delete_mission.lua) | [file_delete_mission.cpp](../src/game/file_delete_mission.cpp), selected predicate over deferred target-bank facts | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [evidence](evidence/file-deleter.md#ms8a3a-named-file-claims) |
+| [missions.file-delete](../packs/org.hackerelite.base/scripts/file_delete_mission.lua) | [file_delete_mission.cpp](../src/game/file_delete_mission.cpp), selected predicate over deferred target-bank/news facts | [ALL completion](../tests/all_deletion_completion.py), [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [evidence](evidence/file-deleter.md#ms8a3a-named-file-claims) |
 | [world.incoming-mail](../packs/org.hackerelite.base/scripts/incoming_mail.lua) | [IncomingMailRule](../src/game/incoming_mail.cpp) prepares only unknown queues and selects notice-head consumption; SessionMail stamps canonical notice delivery and preserves its position relative to owned Player submissions. | [incoming-mail-contract](../tests/incoming_mail.py), [session mail](../tests/session_mail.py), [codec](../tests/session_record.cpp), [contract](content/npc.md#selected-incoming-notices-and-update-order). |
 | [world.caught-immediate](../src/game/caught_immediate.cpp) | Selected world_security.lua prefix shares wrapped counters with the bounded active adapter, then composes canonical records and selected ratings. Live action bits remain unfinished. | [caught-immediate-contract](../tests/caught_immediate.py), [contract](content/security.md#immediate-caught-effect-candidates). |
 | [world.rating-change](../src/game/rating_change.cpp) | Selected world_mail.lua transitions reuse native thresholds and notices; C++ stages canonical values and Player/NPC delivery together. | [caught-immediate-contract](../tests/caught_immediate.py), [mail](../tests/world_mail.py), [contract](content/npc.md#selected-rating-changes). |

@@ -112,7 +112,13 @@ void vectors(const ContentSet &content, const fs::path &root) {
         MissionGeneration rule(content);
         Json actual;
         std::optional<TraceAdmissionCandidate> generated;
-        try { generated=rule.computerHacked(state,Test::companyInternal,AccessLog{state.date,"",hacker},source); }
+        try {
+            if (test.value("completed",false)) {
+                auto mission=state.missions.front();mission.type=2;mission.data="ALL";mission.links={Test::companyInternal};
+                if(test.value("missing_link",false))mission.links.clear();
+                generated=rule.fileCompleted(state,mission,hacker=="PLAYER"?std::nullopt:std::optional<PersonId>(1),source);
+            } else generated=rule.computerHacked(state,Test::companyInternal,AccessLog{state.date,"",hacker},source);
+        }
         catch(const std::exception &e) {
             require(std::string_view(e.what()).find("admission-private-marker")==std::string_view::npos,"Private admission failure escaped");
             actual={{"error",true}};

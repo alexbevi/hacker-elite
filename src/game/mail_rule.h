@@ -23,6 +23,7 @@ struct MailMission {
     std::string employerName;
     std::optional<bool> targetFilePresent;
     std::optional<FinancialMissionValues> financialAccount{};
+    bool targetKnown = false;
 };
 struct MailRatingDelta {
     std::int32_t uplink, neuromancer;
@@ -39,6 +40,7 @@ struct MailInput {
     std::vector<MailMission> missions;
     // One owned snapshot per completion computer, captured at delivery.
     std::map<std::string, RecordBank, std::less<>> recordBanks{};
+    std::optional<std::vector<FileDeletionNews>> news{};
 };
 enum class MailEvent { Recipient, Bounce, Abandon, GatewayEscape };
 struct MailEvaluation {

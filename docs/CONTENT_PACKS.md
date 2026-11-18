@@ -130,7 +130,7 @@ page directly.
 [File Deleter task and window](content/file-tools.md#file-deleter-task-and-window)
 
 <a id="named-file-deletion-missions"></a>
-[Named-file deletion missions](content/file-tools.md#named-file-deletion-missions)
+[File-deletion mission claims](content/file-tools.md#named-file-deletion-missions)
 
 <a id="file-copier-rule"></a>
 [File Copier rule](content/file-tools.md#file-copier-rule)

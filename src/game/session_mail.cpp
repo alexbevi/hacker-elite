@@ -37,9 +37,14 @@ MailInput mailInput(const SessionState &after, MailSubmission submission, MailEv
     input.messageCount = after.messages.size();
     input.logCount = after.account.logs.size();
     input.submission = {submission.sender, submission.mailbox, std::move(submission.draft)};
+    if (after.news) {
+        input.news.emplace();
+        for (const auto &item : *after.news) input.news->push_back({item.type, item.data1});
+    }
     if (event == MailEvent::Recipient)
         for (const auto &mission : after.missions) {
             MailMission facts{mission, {}, {}, {}};
+            facts.targetKnown = after.findHost(mission.target) != nullptr;
             if (mission.type == 2) {
                 const auto *host = after.findHost(mission.target);
                 if (host && host->files)
@@ -129,17 +134,16 @@ SessionState prepareMailState(const ContentSet &content, const SessionState &sta
 }
 SessionMail::SessionMail(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)), _rule(content, _cancellation) {}
-MailDispatch SessionMail::prepare(const SessionState &state) {
+MailDispatch SessionMail::prepare(const SessionState &state, const FileCompletionCallback &completion) {
     state.validate(*_content);
     if (!state.mail || !_rule.checkActive())
         throw std::runtime_error("Mail dispatch requires initialized active rules");
     try {
         MailDispatch prepared{state, 0};
         auto &after = prepared.state;
-        auto &mail = *after.mail;
         const auto mailboxes = companyMailboxes(after);
         std::set<std::string, std::less<>> legacyRecipients;
-        for (const auto &queued : mail.pending) legacyRecipients.emplace(queued.mailbox);
+        for (const auto &queued : after.mail->pending) legacyRecipients.emplace(queued.mailbox);
         std::vector<std::pair<std::string, std::optional<SessionActorReference>>> recipients;
         if (after.actorWorld) for (const auto &actor : after.actorWorld->order) {
             if (std::holds_alternative<PlayerActor>(actor)) continue;
@@ -151,6 +155,7 @@ MailDispatch SessionMail::prepare(const SessionState &state) {
         std::optional<IncomingMailRule> incomingRule;
         validateIncomingMailGameplay(after);
         for (const auto &[mailbox, actor] : recipients) {
+            auto &mail = *after.mail;
             const auto queued = std::ranges::find(mail.pending, mailbox, &SessionQueuedMail::mailbox);
             auto *owner = actor ? after.findIncomingMail(*actor) : nullptr;
             auto *inbox = owner && *owner ? &**owner : nullptr;
@@ -170,8 +175,20 @@ MailDispatch SessionMail::prepare(const SessionState &state) {
             auto input = mailInput(after, {queued->sender, queued->mailbox, queued->draft}, MailEvent::Recipient);
             auto result = _rule.process(MailEvent::Recipient, input);
             if (!result) throw std::runtime_error("Selected mail outcome is unsupported");
+            std::vector<SessionMission> allDeletions;
+            for (const auto id : result->completed) {
+                const auto found = std::ranges::find(after.missions, id, &SessionMission::id);
+                if (found != after.missions.end() && found->type == 2 && found->data == "ALL")
+                    allDeletions.push_back(*found);
+            }
             prepared.completed += applyMail(after, std::move(*result));
             mail.pending.erase(queued);
+            for (const auto &mission : allDeletions) {
+                if (!completion) throw std::runtime_error("ALL deletion completion requires investigation admission");
+                auto admitted = completion(after, mission);
+                prepared.investigations.push_back({mission.id, mission.links.empty() ? std::string{} : mission.links.front(), admitted.result});
+                after = std::move(admitted.state);
+            }
         }
         after.validate(*_content);
         if (!_rule.checkActive()) throw std::runtime_error("Mail dispatch is inactive");

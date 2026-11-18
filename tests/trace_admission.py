@@ -45,11 +45,12 @@ def expected(case, before, coverage):
     def wrap(value):
         return (value + 2**31) % 2**32 - 2**31
 
-    recent = [wrap(before["recent"][0] + 1), wrap(before["recent"][1] + 1), before["recent"][2]]
-    result = {"outcome": 1, "mission": 0, "reported": True, "seed": seed, "recent": recent,
+    completed = case.get("completed", False)
+    recent = before["recent"] if completed else [wrap(before["recent"][0] + 1), wrap(before["recent"][1] + 1), before["recent"][2]]
+    result = {"outcome": 1, "mission": 0, "reported": not completed, "seed": seed, "recent": recent,
               "next": before["next"], "pending": copy.deepcopy(before["pending"]),
               "records": [], "offer": None, "text": None, "reads": 0}
-    if case["action"] < 8:
+    if not completed and case["action"] < 8:
         coverage.add("action-before-actor")
         return result
     hacker = case.get("hacker", "PLAYER")
@@ -61,10 +62,12 @@ def expected(case, before, coverage):
         if chance > 29:
             result.update(outcome=2, seed=seed)
             return result
-    if any(o["type"] == 6 and o["hacker"] == hacker and o["first"] == TARGET for o in before["pending"]):
+    if not completed and any(o["type"] == 6 and o["hacker"] == hacker and o["first"] == TARGET for o in before["pending"]):
         coverage.add("duplicate-after-chance")
         result.update(outcome=3, seed=seed)
         return result
+    if completed and case.get("missing_link"):
+        return {"error": True}
     difficulty = int(normal(7, 2))
     if difficulty < 7:
         coverage.add("difficulty-clamp")
@@ -156,6 +159,11 @@ if __name__ == "__main__":
         for hacker in ["Agent", "missing", "x" * 64]:
             for action in [0, 8]:
                 cases.append({"seed": 3, "type": 2, "action": action, "hacker": hacker, "long_actor": hacker.startswith("x")})
+        cases += [{"seed": seed, "type": kind, "action": 0, "hacker": hacker, "completed": True, "duplicate": duplicate}
+                  for seed in [1, 31, 110, 12345] for kind in [0, 2]
+                  for hacker in ["PLAYER", "NPC Owner"] for duplicate in [False, True]]
+        cases += [{"seed": seed, "type": 2, "action": 0, "hacker": "NPC Owner", "completed": True, "missing_link": True}
+                  for seed in [31,110]]
         coverage = set()
         write_json(root / "cases.json", cases)
         values, quiet = run(binary, data, base, root)

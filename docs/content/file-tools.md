@@ -234,15 +234,25 @@ This UI-only slice left runtime/state unchanged. MS8a3a adds the
 [named-file mission lifecycle](#named-file-deletion-missions), and MS8a3b adds generation. See
 [native task/UI mapping](../evidence/file-deleter.md#ms8a2-task-and-window).
 
-## Named-file deletion missions
+<a id="named-file-deletion-missions"></a>
+## File-deletion mission claims
 
-MS8a3a adds selected `org.hackerelite.base:missions.file-delete`, requiring
-`file-delete-mission-v1`, `behaviors-v1`, API 1/Lua 5.5 and null state_schema.
-Base 0.151.0/runtime v145 declare 30 behaviors and 60 exports. Its one export is:
+Selected `org.hackerelite.base:missions.file-delete` requires
+`file-delete-mission-v2`, `behaviors-v1`, API 1/Lua 5.5 and null state_schema.
+Its one export is:
 
 ```text
 evaluate(recipient, body, contact, description, filename: string,
-         bank_known, file_present: boolean) -> string
+         bank_known, file_present: boolean, target: string,
+         target_known, news_known: boolean) -> string
+```
+
+During evaluation the metadata hosts are:
+
+```text
+news_count() -> integer
+news_type(index: integer) -> integer
+news_target(index: integer) -> string
 ```
 
 FileDeleteMissionRule activates the selected provider through ContentSet::activate.
@@ -254,12 +264,22 @@ titles compare exact bytes, without case folding or metadata checks. The host
 `contains(body, needle: string) -> boolean` performs bounded literal byte matching,
 with the same 32,768-byte UTF-8/NUL validation as file-copy claims. Contact is
 bounded to 127 bytes and filename to 63. No attachment, player bank, backup list,
-UI, RNG, clock or storage host is exposed to this predicate.
+UI, RNG, clock or storage host is exposed to this predicate. The target address
+and target-location presence are captured separately from file-bank presence.
+News is an optional owned metadata snapshot in MailInput, borrowed synchronously
+by the predicate. Zero-based news reads expose only signed type and raw first data
+field, with the saved 4096-entry/127-byte bounds; they reject unknown history,
+out-of-range access and module-time calls. Headlines and bodies are not exposed.
+The default provider reserves 1,000,000 instructions and 16,384 host calls so a
+4096-entry scan can read both fields of every entry. Replacement limits are explicit.
 
-Results are exactly `unmatched`, `file-present`, `completed`, `rejected` or
-`unsupported`. The default requires exact contact and description substring;
-ALL and unavailable banks return unsupported, present files return file-present,
-and absence returns completed. The query is a candidate only. Wrong results,
+Results are exactly `unmatched`, `file-present`, `completed`, `rejected`,
+`unsupported` or `awaiting-news`. The default requires exact contact and description
+substring. Named files use the existing bank-presence predicate. ALL requires a
+known target location and known news, then scans for type 3 or 6 whose first data field
+exactly matches the target. It applies no date filter and does not inspect the
+file bank or attachment. No match returns awaiting-news; unknown facts return
+unsupported. The query is a candidate only. Wrong results,
 provider errors, invalid host calls, budget exhaustion or cancellation retire the
 owner without fallback. Caller validation fails before invocation without retiring
 a healthy rule. An explicit replacement can change the predicate using the same
@@ -269,14 +289,19 @@ observations; C++ does not repeat the absence decision.
 and file-delete for type 2. Current mail retains this dispatch, with separate
 record_result and financial_result hosts. The default handles
 file-present with `mail.incomplete.not-deleted`, consumes the queued reply and
-keeps the assignment for retry. Completed type 2 uses the existing full/half/
+keeps the assignment for retry. Awaiting-news uses mail.incomplete.damage and also
+retains the assignment. Completed type 2 uses the existing full/half/
 already-paid payment, log and response order, then Uplink difficulty score and
 Neuromancer score +5 with signed-32 wrap and no stored-score clamp. Lua recomputes
 rank and selects rank-change mail before link hiding/removal. Abandonment uses
 the existing -2*difficulty Uplink policy without a Neuromancer change, refund or
 target deletion. C++ validates the compound outcome and publishes through the
-existing captured queue/session/full-record guard. Changing a bank after preparation
-invalidates a pending completion. Neither evaluation nor publication implicitly saves.
+existing captured queue/session/full-record guard. For ALL, C++ requests the
+[selected completion investigation](missions.md#all-deletion-investigation-admission)
+after preparing the mail result. Payment, scores, replies, removal, temporary
+records, pending trace job and RNG publish together. Missing admission support or
+any failed consequence discards the entire candidate. Changing a bank or news
+after preparation invalidates publication. Neither evaluation nor publication implicitly saves.
 
 The existing session.initialize `mission` and missions.board `offer` hosts now
 accept types 1 and 2. Automatic admission uses the existing selected thresholds
@@ -284,7 +309,10 @@ and signed upfront payment policy. Contact-facts supports type 2 with the existi
 binary80 payment-times-1.1 truncation, and `missions.deletion.money_reason` only
 above difficulty 4. Known Contact facts remain authoritative. These APIs let Lua
 author supported deletion assignments/offers; the default generator still emits
-its supported theft/deletion subset. ALL admission remains gated on news mechanisms.
+its supported theft/deletion subset. Automatic/Contact admission now accepts
+authored or restored type-2 ALL jobs. Default ALL generation and destruction-news
+production remain unsupported; known news can support a restored/authored job.
+The separate ALL theft predicate/objective and its news consequence remain gated.
 
 Record body 14 expands the validated mission type domain to 1/2 with no added
 fields. Assigned and available missions retain raw names, Contact terms, payment

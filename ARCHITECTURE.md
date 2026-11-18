@@ -378,7 +378,12 @@ rechecks the full captured state before adopting all effects and emitting ordere
 diagnostics. Appending a temporary account preserves an unchanged connected
 principal; changing or removing existing credentials still revokes it. Pending
 type-6 missions use the ordinary board and save owner. Live NPC dispatch,
-completed-ALL-file admission, news UI and NPC-triggered legal consequences remain unsupported.
+completed-ALL-theft admission, news UI and NPC-triggered legal consequences remain unsupported.
+ALL deletion claims now use selected news predicates and a separate selected
+completion factory. C++ captures their mission and publishes rewards, removal,
+temporary records, trace offers and RNG through the same checked world boundary;
+[the contract](docs/content/missions.md#all-deletion-investigation-admission) keeps
+this path separate from breach admission.
 
 The same selected generator has a distinct money-transfer investigation command.
 Lua owns its admission, terms, priority and RNG order; C++ captures canonical

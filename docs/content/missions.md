@@ -4,12 +4,13 @@
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v12,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v13,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
 `computer_hacked(date, computer: integer, captured_hacker: string) -> string`,
-`money_transferred(date: integer, captured_hacker: string, initial: boolean) -> string` and
+`money_transferred(date: integer, captured_hacker: string, initial: boolean) -> string`,
+`file_completed(date: integer, captured_hacker: string) -> string` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Initial population
 and live attempts use the same validated hosts below. The cadence query has no
 domain hosts. These are stateless command activations; VM locals are not a saved
@@ -151,11 +152,47 @@ SessionSecurity applies staged reset prefixes before nested admission, shares th
 resulting RNG with the remaining sweep and returns all changed log banks once.
 Checked world publication adopts accounts, counters, news, board, logs and RNG
 together. Dropped/stale/failed candidates publish none of them. Separate
-completed-ALL-file admission, NPC uptake/attempts, news UI and legal outcomes remain
+completed-ALL-theft admission, NPC uptake/attempts, news UI and legal outcomes remain
 unsupported. [News vectors](../../tests/computer_hacked_news.py) check native
 variants, occurrence dates, draw order and save round trips; the
 [live breach check](../../tests/trace_breach.py) checks default/replacement
 publication, stale/error rollback and fresh-process continuation.
+
+### ALL deletion investigation admission
+
+file_completed runs in a fresh selected missions.generate activation after the
+selected mail predicate completes a type-2 ALL job. Its captured mission is an
+input to the C++ mechanism, not mutable Lua state. completed_target() lazily
+resolves the first attached link to the canonical one-based computer index. This
+can differ from the completion target used by the news predicate. The default
+always proceeds for PLAYER; NPC completion consumes R(100) and proceeds for 0..29.
+The adapter resolves an explicit population PersonId for NPC callers.
+
+The default calls the existing trace factory without ComputerHacked's numeric
+trace-action gate, pending-board deduplication, counter changes or hacked news.
+It preserves difficulty/payment/rating RNG, temporary TYPE-2 account creation,
+code, priority and ordinary board ordering. Accepted outcomes are created, chance
+and declined. Created requires one matching type-6 offer; other outcomes cannot
+allocate one. Default/candidate checks compare the native factory with the breach
+factory while accounting for their different admission rules.
+
+This context keeps portable numeric/RNG, company/computer reads and scoped trace
+offer/account/resource/text operations. hack_* and financial_* hosts are absent.
+Resources and temporary accounts retain the breach context's bounds; prior offers
+cannot be edited through new-offer setters. Replacements may decline or alter
+policy within these operations; provider failure never invokes the default.
+ALL theft remains unsupported because its destination/count/size/category facts,
+partial-payment predicate and preceding all-files news are not yet captured.
+
+SessionMail captures the completed mission before removal and consumes the queued
+submission in its private world before requesting the factory. No presentation or
+save occurs between these steps. SessionSecurity rechecks the complete source
+world and stages canonical record/authority publication alongside rewards, mail,
+board and RNG. Stale or failed work publishes none of them. Pending jobs use the
+existing body-46 storage. [Live checks](../../tests/all_deletion_completion.py)
+cover both providers, retained duplicate jobs, a distinct first link, stale news,
+late failure, logging equality and fresh-process continuation. NPC execution and
+default generation of ALL jobs/destruction news remain separate work.
 
 ### Ordinary generation context
 
@@ -377,9 +414,9 @@ copy, and an encrypted mail submission still gets a retry without payment or
 assignment removal. No generation, task or claim rule is duplicated in C++.
 See [native numeric and content mapping](../evidence/decrypter.md#ms8b3-generated-encrypted-theft).
 
-mission-generation-v12 retains criminal_computer, financial trace construction,
+mission-generation-v13 retains criminal_computer, financial trace construction,
 NPC settlement composition and the ordinary generation exports. Replacements
-must declare v12 explicitly. Retired features reject at load; invalid host calls discard the candidate without
+must declare v13 explicitly. Retired features reject at load; invalid host calls discard the candidate without
 fallback. Known saved offers, Data, IDs, RNG and schedules restore without
 replaying initialization; selected live attempts use the current rules. The
 runtime inventory owns current version/count/schema information.
@@ -589,7 +626,7 @@ cleanup, NPC competition and assigned-job failure are separate contracts. See
 
 ### Financial generation policy
 
-mission-generation-v12 observes canonical financial banks and stages NPC financial
+mission-generation-v13 observes canonical financial banks and stages NPC financial
 changes in the same private generation candidate as offers and RNG. The existing
 reads and new active-attempt hosts are:
 
@@ -794,7 +831,7 @@ MS1 adds the selected admit export. It returns exactly accepted, contact-require
 insufficient-rating, denied or unsupported. The default tests accept_rating=-1
 first, then excludes type 6 whose captured hacker is PLAYER, then compares Uplink rank to
 accept_rating inclusively. Viewing rank is not an admission requirement. The
-default admits supported type-1/2/3/4 payloads; ALL-file and other type-6 targets
+default admits supported type-1/2/3/4 payloads, including type-2 ALL; ALL theft and other type-6 targets
 return unsupported. Trace missions are generated through the investigation export,
 not the board initializer. Mission-owned codes survive storage and are granted
 through the existing checked automatic/Contact assignment mechanism.

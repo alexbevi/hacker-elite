@@ -389,7 +389,7 @@ SessionMissionAdmission GameSession::prepareMissionAdmission(std::uint32_t id, c
     }
     auto after = *_state;
     // Persisted type-7 objectives do not supply settlement/investigation mechanisms.
-    const char *unsupported = found->mission.data == "ALL" ? "all-files" :
+    const char *unsupported = found->mission.data == "ALL" && found->mission.type != 2 ? "all-files" :
                               found->mission.type == 7 ? "account-change" : nullptr;
     auto result = unsupported
                       ? MissionAdmission{MissionAdmissionOutcome::Unsupported, {}, {}}

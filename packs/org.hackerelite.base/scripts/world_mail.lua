@@ -175,6 +175,8 @@ return {
           host.integer("body", "level", host.encryption())
         elseif outcome == "file-present" then
           reply(host.contact(i), "incomplete.subject", "incomplete.not-deleted")
+        elseif outcome == "awaiting-news" then
+          reply(host.contact(i), "incomplete.subject", "incomplete.damage")
         elseif outcome == "unchanged" then
           reply(host.contact(i), "incomplete.subject", "incomplete.not-changed")
         elseif outcome == "inaccurate" then

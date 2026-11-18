@@ -29,7 +29,7 @@ def fixtures(root, base):
         folder = root / ("deletion-" + name)
         selected = gameplay_pack(folder)
         selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
-        if name != "feature": selected["requires"].append("file-delete-mission-v1")
+        if name != "feature": selected["requires"].append("file-delete-mission-v2")
         contract = copy.deepcopy(deletion)
         contract["script"] = "scripts/flow.lua"
         if name == "signature": contract["exports"]["evaluate"]["arguments"] = ["string"]

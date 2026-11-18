@@ -4,6 +4,7 @@
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "company_world_fixture.h"
+#include "debug/log.h"
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -40,12 +41,13 @@ struct Fixture {
     fs::path home;
     OnboardingProfile profile;
     GameSession session;
+    Resources::Reader resources;
     Fixture(const ContentSet &selected, fs::path directory, ScriptCancellation cancellation = {}, bool company = false,
-            std::function<void(SessionState &)> configure = {})
+            std::function<void(SessionState &)> configure = {}, Resources::Reader runtime = {})
         : content(selected), home(std::move(directory)), profile{{"Agent", "mail-private-marker"},
                                                                  {3, true},
                                                                  OnboardingProfile::Stage::GatewaySelected,
-                                                                 captureOnboardingIdentity(content)} {
+                                                                 captureOnboardingIdentity(content)}, resources(std::move(runtime)) {
         fs::create_directory(home);
         const OnboardingProfiles profiles(home);
         require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Profile setup failed");
@@ -59,7 +61,7 @@ struct Fixture {
                 if (configure) configure(state);
                 return state;
             },
-            cancellation);
+            cancellation, nullptr, resources);
         session.publish(opening, content);
         session.state()->bootComplete = true;
     }
@@ -74,7 +76,7 @@ struct Fixture {
     }
     void restore(GameSession &destination, const ContentSet *selected = nullptr) {
         const auto &active = selected ? *selected : content;
-        auto opening = prepareSession(SessionStorage(home), active, profile, {});
+        auto opening = prepareSession(SessionStorage(home), active, profile, {}, {}, nullptr, resources);
         destination.publish(opening, active);
     }
 };
@@ -215,7 +217,7 @@ void deletionDelivery(const ContentSet &content, const IcuData &icu, const fs::p
         auto &input = *blocked.session.state();
         if (std::string_view(variant) == "unknown")
             std::ranges::find(input.hosts, Test::companyInternal, &SessionHost::address)->files.reset();
-        if (std::string_view(variant) == "all") input.missions.front().data = "ALL";
+        if (std::string_view(variant) == "all") {input.missions.front().data = "ALL";input.news.reset();}
         send(blocked); input.date = input.worldNextUpdate + 1;
         const auto original = encodeSessionRecord(input, selected);
         const auto originalFiles = disk(blocked.home);
@@ -243,6 +245,112 @@ void deletionDelivery(const ContentSet &content, const IcuData &icu, const fs::p
                 failure.state().neuromancerRating == 5 && failure.state().findHost(Test::companyInternal)->files == source,
             "Deletion abandonment refunded payment, changed Neuromancer score or deleted target data");
     abandoned.session.commitMailSend(failure);
+}
+void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root, bool restart, bool logging) {
+    if(logging)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
+    Resources assets;assets.load(root/"dataset",ResourceVariant::MacOS);const auto resources=assets.reader();
+    const auto selected=[&](const char *name) {
+        return std::string_view(name)=="default"||std::string_view(name)=="other-link" ?
+            ContentSet::load({base},&icu):ContentSet::load({base,root/name},&icu);
+    };
+    const auto output=[&](std::string_view name,const SessionState &state,const ContentSet &content) {
+        const auto bytes=encodeSessionRecord(state,content);const auto path=root/(std::string(name)+"-continued.bin");
+        if(restart) {
+            std::ifstream input(path,std::ios::binary);const std::vector<std::uint8_t> expected(std::istreambuf_iterator<char>(input),{});
+            require(bytes==expected,"Fresh-process ALL completion diverged in world, RNG, queue or rewards");
+        } else {std::ofstream file(path,std::ios::binary);file.write(reinterpret_cast<const char *>(bytes.data()),bytes.size());}
+    };
+    for(const auto name:{"default","all-custom","all-declined","other-link"}) {
+        const auto content=selected(name);const bool custom=std::string_view(name)=="all-custom";
+        const bool declined=std::string_view(name)=="all-declined",other=std::string_view(name)=="other-link";
+        const auto home=root/(std::string(name)+"-saved");
+        if(restart) {
+            OnboardingProfile profile;require(OnboardingProfiles(home).load("Agent",profile).succeeded(),"ALL saved profile missing");
+            auto opening=prepareSession(SessionStorage(home),content,profile,{}, {},nullptr,resources);
+            GameSession session;session.publish(opening,content);
+            auto change=session.prepareWorldUpdate();session.commitSecurity(change);output(name,*session.state(),content);continue;
+        }
+        Fixture f(content,home,{},true,[](SessionState &state) {
+            auto computer=std::ranges::find(state.companyWorld->computers,Test::companyInternal,&SessionComputer::address);
+            computer->security.action=0;
+            auto publicComputer=std::ranges::find(state.companyWorld->computers,Test::companyPublic,&SessionComputer::address);
+            publicComputer->security.action=0;publicComputer->logs.emplace();
+            publicComputer->logs->append({state.date,Test::companyInternal,"PLAYER",4,2,{}});
+        },resources);
+        auto &session=f.session;auto &state=*session.state();auto &mission=state.missions.front();
+        mission.type=2;mission.data="ALL";mission.difficulty=2;
+        if(other)mission.links={Test::companyPublic};
+        state.mail->uplinkScore=35;state.uplinkRating=5;state.mail->neuromancerScore=27;state.neuromancerRating=5;
+        state.missionBoard=SessionMissionBoard{3,{}};
+        auto existing=mission;existing.id=2;existing.type=6;existing.data.clear();existing.displayFile.clear();
+        existing.target=existing.links.front();existing.traceHacker="PLAYER";
+        state.missionBoard->offers.push_back({existing,state.date,existing.description,0,0});
+        const auto oldOffer=state.missionBoard->offers.front();
+        state.worldSchedule=WorldSchedule{};
+        for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
+            state.worldSchedule->insert(kind,state.date+100000);
+        state.loanInterestNext=state.date+100000;
+        state.news=std::vector<SessionNews>{{state.date-1000,3,"other-address",{},std::string("Old"),{}},
+            {state.date,1,Test::companyInternal,{},std::string("Unrelated"),{}}};
+        auto &bank=*std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files;
+        for(const auto &entry:std::vector(bank.entries()))if(entry)require(bank.erase(entry->id),"Cannot empty ALL fixture bank");
+        const auto send=[&] {
+            const auto &m=state.missions.front();SessionDraft draft{m.contact,"Ignored",formatSessionText(content,"en",m.description),{}, {}};
+            auto queued=session.prepareMailSend(draft,"en");session.commitMailSend(queued);state.date=state.worldNextUpdate+1;
+        };
+        send();const auto awaitingBefore=encodeSessionRecord(state,content);auto awaiting=session.prepareWorldUpdate();
+        require(awaiting.completedMissions()==0&&awaiting.state().account==state.account&&
+            awaiting.state().messages.back().body.key=="org.hackerelite.base:mail.incomplete.damage"&&
+            encodeSessionRecord(state,content)==awaitingBefore,"ALL inferred completion from an empty file bank or unrelated news");
+        session.commitSecurity(awaiting);
+        require(bank.insert({"Still present",1,1,0,0,1,0}).has_value(),"Cannot retain unrelated data during ALL claim");
+        send();
+        state.news->insert(state.news->begin(),{state.date-10000,custom?42:6,Test::companyInternal,{},std::string("Damage"),{}});
+        if(std::string_view(name)=="default") {
+            std::erase_if(state.worldSchedule->events,[](const auto &event){return event.kind==WorldEventKind::SecurityReset;});
+            state.worldSchedule->insert(WorldEventKind::SecurityReset,state.date-1);
+        }
+        session.save(SessionStorage(home),content);
+        const auto before=encodeSessionRecord(state,content);const auto files=disk(home);
+        const auto account=state.account;const auto records=state.findComputer(Test::companyInternal)->records.entries().size();
+        const auto random=state.randomSeed;const auto news=state.news;const auto counters=state.findHost(Test::companyInternal)->recentHacks;
+        auto stale=session.prepareWorldUpdate();state.news->front().data1="changed-address";
+        const auto changed=encodeSessionRecord(state,content);rejects([&]{session.commitSecurity(stale);});
+        require(encodeSessionRecord(state,content)==changed,"Stale ALL news published a reward or investigation");
+        state.news->front().data1=Test::companyInternal;
+        auto complete=session.prepareWorldUpdate();const auto &after=complete.state();
+        require(encodeSessionRecord(state,content)==before&&disk(home)==files&&complete.completedMissions()==1&&
+            after.missions.empty()&&after.mail->pending.empty()&&after.account.balance==account.balance+101&&
+            after.account.logs.size()==account.logs.size()+1&&after.mail->uplinkScore==37&&after.mail->neuromancerScore==32&&
+            after.news==news&&after.findHost(Test::companyInternal)->recentHacks==counters,
+            "ALL completion lost atomic rewards, changed breach counters/news or published during preparation");
+        const auto retained=std::ranges::find(after.missionBoard->offers,2,[](const auto &offer){return offer.mission.id;});
+        require(after.missionBoard->offers.size()==(declined?1u:2u)&&retained!=after.missionBoard->offers.end()&&*retained==oldOffer,
+            "ALL used pending-board deduplication or changed an existing investigation");
+        if(!declined) {
+            const auto offer=std::ranges::find(after.missionBoard->offers,3,[](const auto &o){return o.mission.id;});
+            require(offer!=after.missionBoard->offers.end()&&offer->mission.target==(other?Test::companyPublic:Test::companyInternal)&&
+                offer->mission.traceHacker=="PLAYER"&&offer->mission.npcPriority==!custom&&after.randomSeed!=random&&
+                after.findComputer(Test::companyInternal)->records.entries().size()==records+(other?0:1)&&
+                offer->mission.codes.size()==(other?0u:1u),"ALL lost native first-link factory facts or selected policy");
+        } else require(after.randomSeed==random&&after.findComputer(Test::companyInternal)->records.entries().size()==records,
+            "Declined ALL investigation fell back to the default factory");
+        const auto prepared=encodeSessionRecord(after,content);session.commitSecurity(complete);
+        require(encodeSessionRecord(state,content)==prepared,"ALL publication lost prepared records, offer, rewards or RNG");
+        output(name,state,content);
+    }
+    if(!restart)for(const auto name:{"all-error","all-budget","all-host"}) {
+        const auto content=selected(name);Fixture f(content,root/(std::string(name)+"-failed"),{},true,{},resources);
+        auto &state=*f.session.state();state.missions.front().type=2;state.missions.front().data="ALL";
+        state.news=std::vector<SessionNews>{{state.date,3,Test::companyInternal,{},std::string("Damage"),{}}};
+        const auto &m=state.missions.front();auto queued=f.session.prepareMailSend({m.contact,"Ignored",formatSessionText(content,"en",m.description),{},{}},"en");
+        f.session.commitMailSend(queued);state.date=state.worldNextUpdate+1;
+        const auto before=encodeSessionRecord(state,content);const auto saved=disk(f.home);
+        rejects([&]{f.session.prepareWorldUpdate();});
+        require(encodeSessionRecord(state,content)==before&&disk(f.home)==saved,
+            "Failed ALL consequence published rewards, removal, accounts, offers or RNG");
+    }
+    std::cout<<"ALL deletion news claims, default/custom investigation publication and saved continuation passed\n";
 }
 void companyDelivery(const ContentSet &content, const ContentSet &translated, const fs::path &root) {
     for (const auto status : {0, 1, 2}) {
@@ -1060,6 +1168,9 @@ int main(int argc, char *argv[]) {
         if (argc != 5) return 2;
         const IcuData icu{fs::path(argv[1])};
         const auto base = fs::path(argv[2]), root = fs::path(argv[3]), example = fs::path(argv[4]);
+        if(example=="--all"||example=="--all-logged"||example=="--all-restart") {
+            allDeletion(icu,base,root,example=="--all-restart",example=="--all-logged");return 0;
+        }
         const auto content = ContentSet::load({base}, &icu);
         defaults(content, root);
         deletionDelivery(content, icu, base, root);

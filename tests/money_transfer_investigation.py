@@ -142,7 +142,7 @@ if __name__ == "__main__":
             replacement = root / name
             manifest = gameplay_pack(replacement)
             manifest.update(id="org.example.money-investigation", dependencies={"org.hackerelite.base": model["version"]})
-            manifest["requires"] += ["mission-generation-v12", "messageformat-v1"]
+            manifest["requires"] += ["mission-generation-v13", "messageformat-v1"]
             declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
             declaration["script"] = "scripts/flow.lua"
             manifest["behaviors"] = {"factory": declaration}
@@ -161,7 +161,7 @@ if __name__ == "__main__":
                 else:
                     want = {"error": True}
                 assert vector["actual"] == want, (name, case, vector["actual"], want)
-        manifest["requires"] = ["mission-generation-v10" if value == "mission-generation-v12" else value
+        manifest["requires"] = ["mission-generation-v10" if value == "mission-generation-v13" else value
                                 for value in manifest["requires"]]
         write_json(replacement / "manifest.json", manifest)
         rejected = subprocess.run([str(binary), str(data), str(base), str(root), str(replacement)],

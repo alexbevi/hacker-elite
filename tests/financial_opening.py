@@ -90,14 +90,14 @@ return nil end}''',
     live = gameplay_pack(root / "live-transfer")
     live["id"] = "org.example.financial-opening-live"
     live["dependencies"] = {"org.hackerelite.base": model["version"]}
-    live["requires"] += ["mission-generation-v12", "messageformat-v1"]
+    live["requires"] += ["mission-generation-v13", "messageformat-v1"]
     declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
     declaration["script"] = "scripts/flow.lua"
     live["behaviors"] = {"generate": declaration}
     live["replacements"] = {"org.hackerelite.base:missions.generate": "generate"}
     write_json(root / "live-transfer/manifest.json", live)
     (root / "live-transfer/scripts/flow.lua").write_text('''return {
-      money_transferred=function() return "declined" end,computer_hacked=function()return "declined" end,
+      file_completed=function()return "declined" end,money_transferred=function() return "declined" end,computer_hacked=function()return "declined" end,
       initialize=function()return nil end,
       generate=function(date)
         local bank,employer

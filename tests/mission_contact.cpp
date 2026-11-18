@@ -230,6 +230,24 @@ void run(const IcuData &data,const fs::path &base,const fs::path &root,bool resu
                     encodeSessionRecord(*session.state(), content) == saved,
                 "Stored account-change objective enabled Contact, payment or code grants");
     }
+    for (const auto kind : {1,2}) {
+        reset();
+        auto &mission = session.state()->missionBoard->offers.front().mission;
+        mission.type = kind; mission.data = "ALL";
+        session.state()->missionBoard->offers.front().acceptRating=0;
+        const auto contact = session.prepareMissionContact(2,content);
+        require(contact.outcome() == (kind == 2 ? O::Eligible : O::Unsupported),
+            "ALL Contact did not distinguish supported destruction from theft");
+        auto admission = session.prepareMissionAdmission(2,content);
+        require(admission.outcome() == (kind == 2 ? MissionAdmissionOutcome::Accepted : MissionAdmissionOutcome::Unsupported),
+            "ALL admission did not distinguish supported destruction from theft");
+        if(kind==2) {
+            session.commitMissionAdmission(admission);
+            require(std::ranges::any_of(session.state()->missions,[](const auto &assigned) {
+                return assigned.id==2&&assigned.type==2&&assigned.data=="ALL";
+            }),"ALL automatic admission did not publish its captured assignment");
+        }
+    }
     reset(); const auto original=encodeSessionRecord(*session.state(),content);
     { auto dropped=session.prepareMissionContact(2,content); require(dropped.outcome()==O::Eligible,"Native Contact start failed"); }
     require(!session.missionContactId() && encodeSessionRecord(*session.state(),content)==original,"Dropped start changed live state");

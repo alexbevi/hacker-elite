@@ -173,6 +173,7 @@ struct SessionSecurityChange::Data {
     std::optional<SecurityEvent> traceTrigger;
     std::vector<LogOperation> logs;
     std::vector<SecurityBreachObservation> breaches;
+    std::vector<MailDispatch::Investigation> fileInvestigations;
     void prepareLogs(AccessLogEvent event, const AccessLogContext &context = {});
     void logTrace(std::optional<SessionSecuritySnapshot> previous,
                   const SessionSecurity::Connection *accepted) const noexcept;
@@ -1043,15 +1044,19 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->before->validate(*owner->_content);
         if (!owner->_generation.checkActive() || !owner->_interest.checkActive() || !owner->_expiry.checkActive())
             throw std::runtime_error("World event rules are inactive");
-        auto delivered = owner->_mail.prepare(*data->after);
+        const MissionGenerationSource generationSource = [read = owner->_resources](std::string_view key) { return read.read(key); };
+        auto delivered = owner->_mail.prepare(*data->after, [&](const SessionState &after, const SessionMission &mission) {
+            return owner->_generation.fileCompleted(after, mission, {}, generationSource);
+        });
         data->completed = delivered.completed;
+        data->fileInvestigations = std::move(delivered.investigations);
         *data->after = std::move(delivered.state);
         scheduled = owner->prepareEvents(*data->after,data->breaches);
         data->legal = scheduled.legal;
     };
     const auto finish = [&] {
         SessionSecurityChange change(std::move(data));
-        if (scheduled.reset || scheduled.legal || lost) {
+        if (scheduled.reset || scheduled.legal || lost || !change._data->fileInvestigations.empty()) {
             prepareComputerPublication(change,{},scheduled.reset || lost.has_value());
             if (lost) change._data->computers->lostLogins = std::move(*lost);
         }
@@ -1254,6 +1259,14 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         revokeAuthentication();
     }
     d.logTrace(previous, _security->_connection.get());
+    for (const auto &investigation : d.fileInvestigations) {
+        constexpr std::array outcomes{"created", "trace-action", "chance", "duplicate", "declined"};
+        const auto outcome = static_cast<std::size_t>(investigation.result.outcome);
+        HE_DEBUG(1, Debug::Component::Tracing,
+            "File-completion investigation committed source-mission=%u target=%s outcome=%s mission=%u date=%u provider=%s",
+            investigation.sourceMission, investigation.target.c_str(), outcome < outcomes.size() ? outcomes[outcome] : "unknown",
+            investigation.result.mission, _state->date, _security->_generation.provider().c_str());
+    }
     for (const auto &observation : d.breaches) {
         std::visit([&](const auto &event) {
             const auto &computer = d.before->companyWorld->computers[event.computer];

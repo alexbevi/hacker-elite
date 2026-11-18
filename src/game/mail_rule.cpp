@@ -9,7 +9,7 @@ namespace HackerElite {
 namespace {
 constexpr std::array fileOutcomes{"unmatched", "missing-file", "encrypted-file",
                                   "completed", "rejected",     "unsupported"};
-constexpr std::array deletionOutcomes{"unmatched", "file-present", "completed", "rejected", "unsupported"};
+constexpr std::array deletionOutcomes{"unmatched", "file-present", "completed", "rejected", "unsupported", "awaiting-news"};
 constexpr std::array recordOutcomes{"unmatched", "unchanged", "completed", "rejected", "unsupported"};
 void require(bool ok) {
     if (!ok) throw std::runtime_error("Invalid mail rule contract, input or candidate");
@@ -122,7 +122,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                      _files->evaluate(m, _input->submission.draft, *found))]);
              if (m.type == 2)
                  return std::string(deletionOutcomes[static_cast<unsigned>(
-                     _deletions->evaluate(m, _input->submission.draft, *found, facts.targetFilePresent))]);
+                     _deletions->evaluate(m, _input->submission.draft, *found, facts.targetFilePresent,
+                         {facts.targetKnown, _input->news ? std::optional(std::span<const FileDeletionNews>(*_input->news)) : std::nullopt}))]);
              return std::string("unsupported");
          }});
     hosts.push_back({"encryption", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {

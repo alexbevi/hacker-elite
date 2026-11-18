@@ -177,8 +177,14 @@ admission. Pending type-6 offers, temporary accounts/codes, priority, counters,
 hacked-computer news and RNG publish atomically and survive saves. News uses the
 triggering log date, native category/count variants and pre-admission draw order;
 default/replacement publication, failure rollback and fresh-process continuation
-are checked. NPC uptake/attempts, completed-ALL-file admission, news UI and terminal
-consequences remain in the tracing plan.
+are checked. ALL deletion claims now use captured type-3/6 news with exact target
+matching, independent of current files or news date. Authored/restored jobs admit
+through automatic/Contact paths. A separate selected completion factory publishes
+rewards, removal, temporary accounts, pending trace jobs and RNG atomically,
+without breach-action eligibility, deduplication, counters or hacked news.
+Default/custom, stale/error, native vectors and fresh-process checks cover this
+boundary. ALL theft, default ALL generation, destruction-news production, NPC
+uptake/attempts, news UI and terminal consequences remain in the tracing plan.
 Selected NPC investigator and board-selection rules now prepare private choices,
 including explicit missing status, agent-factory requests, priority/age/difficulty
 selection and native RNG/deadlines. Body 28 now preserves explicit player/person

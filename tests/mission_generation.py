@@ -105,7 +105,7 @@ if __name__ == '__main__':
     binary, data, base = map(lambda x: Path(x).resolve(), sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='hacker élite missions ') as directory:
         root = Path(directory)
-        source = '''return {money_transferred=function() return "declined" end,computer_hacked=function() return "declined" end,initialize=function(date, rank)
+        source = '''return {file_completed=function()return "declined" end,money_transferred=function() return "declined" end,computer_hacked=function() return "declined" end,initialize=function(date, rank)
   host.random(0, 99)
   host.bank_resize(4, 8)
   local id = host.file_offer(1,1, 4, "Lua-owned-brief", 3, 0, 0, 2, 777, 0, 0, date,
@@ -124,7 +124,7 @@ end}'''
   host.offer_text(id, "employer", "company", host.company_name(1))
   return nil
 end
-return {money_transferred=function() return "declined" end,computer_hacked=function() return "declined" end,initialize=function() return nil end, generate=generate,
+return {file_completed=function()return "declined" end,money_transferred=function() return "declined" end,computer_hacked=function() return "declined" end,initialize=function() return nil end, generate=generate,
   next_deadline=function(date,initial) return initial and date or date+10 end}
 """
         variants = {
@@ -164,7 +164,7 @@ return {money_transferred=function() return "declined" end,computer_hacked=funct
             (folder / 'scripts/generation.lua').write_text(script)
             manifest = {'format_version': 1, 'id': 'org.example.generation', 'version': '1.0.0',
                         'title': 'Changed initial file offers', 'requires': ['catalogs-v1', 'messageformat-v1',
-                        'behaviors-v1', 'mission-generation-v12'], 'default_locale': 'en',
+                        'behaviors-v1', 'mission-generation-v13'], 'default_locale': 'en',
                         'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': model['version']},
                         'script_api': 1, 'lua': '5.5', 'behaviors': {'generate': {'script': 'scripts/generation.lua',
                         'state_schema': None, 'exports': {'initialize': {'function': 'initialize',
@@ -191,9 +191,9 @@ end}''')
             if name == 'bad-signature':
                 manifest['behaviors']['generate']['exports']['initialize']['arguments'] = []
             if name == 'no-feature':
-                manifest['requires'].remove('mission-generation-v12')
+                manifest['requires'].remove('mission-generation-v13')
             if name == 'old-feature':
-                manifest['requires'] = ['mission-generation-v6' if value == 'mission-generation-v12' else value
+                manifest['requires'] = ['mission-generation-v6' if value == 'mission-generation-v13' else value
                                         for value in manifest['requires']]
             (folder / 'manifest.json').write_text(json.dumps(manifest))
             (folder / 'locales/en.json').write_text(json.dumps({'format_version': 1, 'locale': 'en', 'messages': {

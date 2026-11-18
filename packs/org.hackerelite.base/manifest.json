@@ -26,11 +26,11 @@
     "bank-loan-interest-v2",
     "debug-log-v1",
     "company-world-v1",
-    "mission-generation-v12",
+    "mission-generation-v13",
     "mission-expiry-v1",
     "mission-contact-facts-v1",
     "mission-contact-v2",
-    "file-delete-mission-v1",
+    "file-delete-mission-v2",
     "decrypter-v1",
     "academic-record-v1",
     "world-population-v3",
@@ -75,7 +75,7 @@
     "caught-legal-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.229.0",
+  "version": "0.230.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -745,6 +745,11 @@
             "boolean"
           ],
           "result": "string"
+        },
+        "file_completed": {
+          "function": "file_completed",
+          "arguments": ["integer", "string"],
+          "result": "string"
         }
       },
       "limits": {
@@ -827,6 +832,11 @@
     },
     "missions.file-delete": {
       "script": "scripts/file_delete_mission.lua",
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 16384
+      },
       "exports": {
         "evaluate": {
           "function": "evaluate",
@@ -835,6 +845,9 @@
             "string",
             "string",
             "string",
+            "string",
+            "boolean",
+            "boolean",
             "string",
             "boolean",
             "boolean"

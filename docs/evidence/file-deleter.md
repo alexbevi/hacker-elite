@@ -47,6 +47,64 @@ without deletion. Native retains a raw bank/slot, which can resolve a later
 replacement; standalone task integration must capture FileId/session/bank identity and reject stale
 publication. That typed lifetime guard is a deliberate integrity adaptation.
 
+## ALL deletion completion
+
+Read-only recovery on 2026-11-18 used the pinned Linux program and revision
+recorded in [the access-log evidence](access-log-tracing.md). The reachable
+MissionGenerator::IsMissionComplete_DestroyFile at 0x08131a40 resolves the
+completion target's VLocation before the ALL test. ALL scans Uplink's ordered
+news for type 3 or 6 and exact first-data-field equality with that address. It
+tests neither dates nor the target's file bank. No match calls MissionNotCompleted
+with "We have not heard word yet that the damage has been done." A known empty
+bank alone cannot satisfy this predicate.
+
+ConsequenceGenerator::MissionCompleted_DestroyFile at 0x081225f0 returns for named
+files. For ALL, Player proceeds directly; a different Person consumes R(100) and
+proceeds below 30. MissionGenerator::Generate_TraceHacker(Mission*, Person*) at
+0x08134cc0 then resolves the first attached link and delegates to the existing
+computer/person factory at 0x081343b0. This link is a distinct field from the
+completion target. No numeric trace-action test, pending-board deduplication,
+recent-hack increment or news generation precedes this factory call.
+MissionGenerator::MissionCompleted at 0x0812f480 obtains World::GetPlayer for the
+consequence dispatch; its recipient Person supplies the reply sender instead.
+The live mail handoff therefore passes PLAYER, not the employer mailbox.
+
+The selected missions.file-delete v2 predicate receives a delivery-time metadata
+snapshot, target-location presence and the existing named-file observations.
+Lua owns type/address matching and awaiting-news/completed outcomes. C++ exposes
+no news text to this query and bounds borrowed access to one invocation. Selected
+world.mail retains native retry/reward/score behavior. SessionMail captures the
+completed mission before removal and requests missions.generate file_completed;
+SessionSecurity publishes rewards, mail, removal, temporary records, pending
+trace jobs and RNG through the existing world transaction. The command's scoped
+first-link lookup is lazy, preserving NPC refusal before resolution. Atomic
+rollback, captured-world guards and bounded storage are deliberate standalone
+integrity contracts. No second breach clock or native eligibility rule is added.
+
+Automatic and Contact paths now admit authored/restored type-2 ALL jobs. The
+default generator still skips ALL generation. Destruction-news production also
+remains unsupported, so this claim path requires already captured/authored news.
+Body 46 already retains these mission/news/job facts; runtime v215 records the
+new host surface and export. [The claim contract](../content/file-tools.md#file-deletion-mission-claims)
+and [completion contract](../content/missions.md#all-deletion-investigation-admission)
+define the modding API independently of native layout.
+
+[Native factory vectors](../../tests/trace_admission.py) check the distinct
+Player/NPC chance, action/dedup bypass, counters and first-link refusal order.
+[Live checks](../../tests/all_deletion_completion.py) cover native/default and
+custom news matching, news arriving after Send, stale/late failures, committed diagnostics, duplicate jobs,
+temporary records and fresh-process/logging equality. Contact checks retain ALL
+theft's unsupported gate. No native executable run or physical UI parity is claimed.
+The default scenario also crosses a due breach event in the same update and
+checks that mail-completion diagnostics precede its admission record.
+
+ALL theft remains a separate contract. IsMissionComplete_StealAllFiles at
+0x08131cb0 reads the destination at Mission+0x204, count/size pair at +0x244 and
+category at +0x284; it scans numbered unencrypted files and can reduce payment.
+MissionCompleted_StealFile at 0x081226f0 calls AllFilesStolen at 0x08142090 before
+the trace admission chance. Those objective facts and the partial-payment
+numeric conversions require owned storage and further recovery before admission.
+
 ## Mission contract
 
 Person::Update 0x08163a20 handles one queued message for a non-PLAYER recipient.

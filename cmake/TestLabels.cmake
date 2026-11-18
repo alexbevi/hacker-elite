@@ -140,6 +140,7 @@ label_test_domain(files
 
 label_test_domain(mail
     session-mail-contract
+    all-deletion-completion-contract
     world-mail-contract
     mail-files-contract
     mail-address-book-contract

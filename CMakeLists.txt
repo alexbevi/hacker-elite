@@ -204,7 +204,7 @@ if(BUILD_TESTING)
     list(APPEND project_targets trace-admission-contract)
     add_test(NAME trace-admission-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/trace_admission.py"
         "$<TARGET_FILE:trace-admission-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
-    set_tests_properties(trace-admission-contract PROPERTIES TIMEOUT 240)
+    set_tests_properties(trace-admission-contract PROPERTIES TIMEOUT 420)
     add_test(NAME computer-hacked-news-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/computer_hacked_news.py"
         "$<TARGET_FILE:trace-admission-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(computer-hacked-news-contract PROPERTIES TIMEOUT 240)
@@ -776,7 +776,10 @@ if(BUILD_TESTING)
     list(APPEND project_targets session-mail-contract)
     add_test(NAME session-mail-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_mail.py"
         "$<TARGET_FILE:session-mail-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
-    set_tests_properties(session-mail-contract PROPERTIES TIMEOUT 180)
+    set_tests_properties(session-mail-contract PROPERTIES TIMEOUT 360)
+    add_test(NAME all-deletion-completion-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/all_deletion_completion.py"
+        "$<TARGET_FILE:session-mail-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(all-deletion-completion-contract PROPERTIES TIMEOUT 360)
     add_executable(desktop-world-contract tests/desktop_world.cpp)
     target_link_libraries(desktop-world-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets desktop-world-contract)
