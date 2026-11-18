@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/access_log.h"
-#include <nlohmann/json.hpp>
+#include "i18n/utf8.h"
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -12,7 +12,7 @@ void require(bool value) {
 }
 void text(std::string_view value, std::size_t limit) {
     require(value.size() <= limit && value.find('\0') == value.npos);
-    (void)nlohmann::json(value).dump();
+    require(validUtf8(value));
 }
 } // namespace
 void AccessLog::validate() const {

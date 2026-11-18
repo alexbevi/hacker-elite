@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/incoming_mail.h"
+#include "game/actor_history.h"
 #include <array>
 #include <algorithm>
 
@@ -97,9 +98,17 @@ void validateIncomingMailGameplay(const SessionState &state) {
         check(mailbox, state.actorFacts(MailboxActor{mailbox.company})->name);
 }
 SessionState prepareIncomingMail(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
-    stopped(cancellation); state.validate(content);
-    if (!state.actorWorld) return state;
-    auto after = state;
+    ActorHistoryPreparation preparation(content, state, std::move(cancellation));
+    preparation.prepareIncomingMail();
+    return preparation.takeState();
+}
+void ActorHistoryPreparation::prepareIncomingMail() try {
+    const auto &content = *_content;
+    const auto &state = candidate();
+    const auto &cancellation = _cancellation;
+    stopped(cancellation);
+    if (!state.actorWorld) return;
+    auto &after = candidate();
     std::optional<IncomingMailRule> rule;
     for (const auto &actor : state.actorWorld->order) {
         if (std::holds_alternative<PlayerActor>(actor)) continue;
@@ -109,6 +118,9 @@ SessionState prepareIncomingMail(const ContentSet &content, const SessionState &
             if (rule->prepare(incomingMailKind(state, actor))) inbox->emplace();
         }
     }
-    stopped(cancellation); after.validate(content); return after;
+    stopped(cancellation);
+} catch (...) {
+    _state.reset();
+    throw;
 }
 }

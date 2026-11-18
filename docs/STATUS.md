@@ -78,7 +78,7 @@ record. Complete warning/fine/caught composition remains unfinished.
 
 | Item | What remains |
 | --- | --- |
-| Login latency | Restore shares the initial decoded snapshot and skips decoding unchanged slot bytes during publication. Interactive login timing remains unmeasured. |
+| Login latency | Restore shares the initial decoded snapshot and skips decoding unchanged slot bytes during publication. Actor-history phases share one private candidate and two complete validations. Phase diagnostics are available at v2; interactive login timing remains unmeasured. |
 | Click latency | World/security checks now compare values, and ordinary ticks avoid world snapshots. Focused checks and synthetic timings cover those mechanisms; repeat the interactive click workflow on the rebuilt app. |
 | Installed Cocoa walkthrough | Check default/custom views, focus, movement, cleanup and restore. Generated pointer coordinates missed controls; resolve delivery or use physical input. [Record](evidence/cocoa-input-readiness.md). |
 | Physical input and IME | Physical typing, composition/cancellation, candidate selection and CJK remain unverified. Generated input is not physical-input evidence. [Delivery checks](evidence/cocoa-input-readiness.md#composition-event-delivery-2026-11-13). |

@@ -963,7 +963,8 @@ if __name__ == "__main__":
                     str(path),
                 ],
                 check=True,
-                timeout=60,
+                # Leave room for the expanded matrix on local Debug builds.
+                timeout=120,
             )
             payload = path.read_bytes()
             log_path = path.with_name(path.name + ".logs")

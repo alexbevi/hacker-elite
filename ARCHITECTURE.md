@@ -181,6 +181,10 @@ permission threshold and selected denial. Bank menus, Logs return and installed
 Log Deleter use these scoped operations. View All Accounts remains unavailable.
 [Native boundary](docs/evidence/password-administration.md#bank-parent-scope-and-state).
 
+Actor-history opening phases share one private candidate and validate its complete
+world before and after ratings, connections and incoming-mail preparation.
+Standalone domain calls retain their copied-candidate contract.
+
 Population and mailbox people own nullable raw ratings independently of status
 and identity. Population agent facts own the handle; financial facts own account
 references. Their retained rank and credit move structurally into the canonical
@@ -500,6 +504,9 @@ do not redefine gameplay identity. Custom-provider fixtures live in tests and
 are not installed as samples.
 
 ## Resources, text and audio
+
+World, record and access-log validation share a strict UTF-8 scan in i18n, retaining
+their own field-size and NUL constraints without allocating serialized text.
 
 Retail resource precedence is independent of pack selection and host OS.
 Windows/Linux and macOS datasets have separate identities; equal member names

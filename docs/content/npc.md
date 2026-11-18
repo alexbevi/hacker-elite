@@ -373,6 +373,16 @@ cancellation, saved rule reselection and opening. Parent mail and codec/slot
 checks cover the affected boundaries. Private caught/rating candidates now compose
 this delivery; live caught callers and NPC attempt publication remain unfinished.
 
+### Opening actor-history ownership
+
+Normal opening moves its private world into ActorHistoryPreparation. Ratings,
+connections and incoming queues run in that order against one owned candidate,
+with complete validation before and after the group. The phases retain their
+scoped write checks and fresh per-actor VMs. Failure discards the unpublished
+candidate. Standalone domain preparation still copies its caller's world and
+validates both boundaries. Other opening domains retain their own preparation
+owners.
+
 ### Selected construction and missing rating history
 
 `org.hackerelite.base:world.actor-ratings` requires actor-ratings-v1 and

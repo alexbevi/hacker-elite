@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/actor_ratings.h"
+#include "game/actor_history.h"
+#include "game/actor_connections.h"
+#include "game/incoming_mail.h"
 #include "game/actor_world.h"
 #include "game/game_session.h"
 #include "profiles/onboarding_profile.h"
@@ -64,6 +67,15 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root) {
     require(prepareActorRatingHistory(content,state).sameWorld(state),"Default restore inferred constructor scores or reevaluated old agent rank");
     const auto before=encodeSessionRecord(state,content);
     const auto filled=prepareActorRatingHistory(custom,state);
+    const auto separate = prepareIncomingMail(custom, prepareActorConnectionHistory(custom, filled));
+    auto owned = state;
+    const auto *hosts = owned.hosts.data();
+    const auto *people = owned.population->people.data();
+    ActorHistoryPreparation history(custom, std::move(owned));
+    history.prepareRatings(); history.prepareConnections(); history.prepareIncomingMail();
+    const auto combined = history.takeState();
+    require(combined.sameWorld(separate) && combined.hosts.data() == hosts && combined.population->people.data() == people,
+            "Combined history changed ordered outcomes or copied canonical owners");
     require(filled.population->people[0].ratings==SessionRatings{42,9,-4,777,INT32_MIN} &&
             filled.population->people[1].ratings==SessionRatings{42,9,20,777,INT32_MIN} &&
             filled.actorWorld->mailboxes[0].ratings==SessionRatings{42,9,-13,777,INT32_MIN},"Selected missing-fact preparation overwrote known rank/credit or lost partial history");
@@ -74,6 +86,9 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root) {
     for(const auto name:{"known-write","late","phase"}) {
         const auto rules=selected(name);rejects([&]{prepareActorRatingHistory(rules,state);});
         require(encodeSessionRecord(state,content)==before,"Late rating failure published an earlier actor");
+        ActorHistoryPreparation failed(rules, state);
+        rejects([&] { failed.prepareRatings(); });
+        rejects([&] { failed.takeState(); });
     }
     const auto broken=selected("module");
     auto zeroes=state;

@@ -313,6 +313,7 @@ label_test_domain(text
     wrap-probe
     font-fallback-contract
     fallback-probe
+    utf8-validation-contract
     unicode-rendering)
 
 set_property(TEST

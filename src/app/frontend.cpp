@@ -472,7 +472,10 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             throw std::runtime_error("Session storage is not selected");
         }
         if (!_opening) {
+            const auto storageStarted = SDL_GetTicks();
             auto stored = _shared->sessions->load(profile, *_shared->content);
+            HE_DEBUG(2, Debug::Component::SaveLoad, "Login storage prepared elapsed-ms=%llu",
+                     static_cast<unsigned long long>(SDL_GetTicks() - storageStarted));
             if (stored && stored->state.obituary) {
                 auto terminal = prepareTerminalSession(*_shared->sessions, *_shared->content, profile, std::move(*stored));
                 std::optional<OnboardingProfile> preparedProfile{profile};
@@ -520,6 +523,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         std::unique_ptr<Desktop> desktop;
         std::unique_ptr<GatewayBoot> boot;
         std::unique_ptr<GatewayBootView> view;
+        const auto destinationStarted = SDL_GetTicks();
         if (_opening->state()->bootComplete) {
             failure = "org.hackerelite.base:session.open.desktop-failed";
             desktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_opening->state(), now,
@@ -535,10 +539,15 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             view = std::make_unique<GatewayBootView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
             view->draw(*boot);
         }
+        HE_DEBUG(2, Debug::Component::Ui, "Login destination prepared elapsed-ms=%llu",
+                 static_cast<unsigned long long>(SDL_GetTicks() - destinationStarted));
         // Preflight the destination before publication; the active screen still
         // owns presentation if preparation or the freshness recheck fails.
         failure = "org.hackerelite.base:session.open.failed";
+        const auto publicationStarted = SDL_GetTicks();
         const auto result = _session.publish(*_opening, *_shared->content);
+        HE_DEBUG(2, Debug::Component::SaveLoad, "Login session published elapsed-ms=%llu",
+                 static_cast<unsigned long long>(SDL_GetTicks() - publicationStarted));
         const auto entered = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
         _session.startAutosave(entered);
         _autosaveNotice.reset();
@@ -546,7 +555,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         if (desktop) {
             desktop->start(entered);
             _desktop = std::move(desktop);
-            HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=desktop-restored");
+            HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=desktop-restored elapsed-ms=%u", entered - now);
         } else {
             boot->rebaseClock(entered);
             _boot = std::move(boot);

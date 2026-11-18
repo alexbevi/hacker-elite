@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/actor_connections.h"
+#include "game/actor_history.h"
 #include "content/content_set.h"
 #include <algorithm>
 #include <array>
@@ -75,9 +76,17 @@ SessionActorConnection createActorConnection(const ContentSet &content, const Se
     return *evaluate(content,world,kind,localHost,true,std::move(cancellation));
 }
 SessionState prepareActorConnectionHistory(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
-    stopped(cancellation); state.validate(content);
-    if (!state.actorWorld) return state;
-    auto after = state;
+    ActorHistoryPreparation preparation(content, state, std::move(cancellation));
+    preparation.prepareConnections();
+    return preparation.takeState();
+}
+void ActorHistoryPreparation::prepareConnections() try {
+    const auto &content = *_content;
+    const auto &state = candidate();
+    const auto &cancellation = _cancellation;
+    stopped(cancellation);
+    if (!state.actorWorld) return;
+    auto &after = candidate();
     for (const auto &actor : state.actorWorld->order) {
         if (std::holds_alternative<PlayerActor>(actor)) continue;
         std::optional<SessionActorConnection> *connection;
@@ -95,6 +104,9 @@ SessionState prepareActorConnectionHistory(const ContentSet &content, const Sess
             *connection = evaluate(content,state,kind,facts->localHost,false,cancellation);
         }
     }
-    stopped(cancellation); after.validate(content); return after;
+    stopped(cancellation);
+} catch (...) {
+    _state.reset();
+    throw;
 }
 }

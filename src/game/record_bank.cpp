@@ -2,7 +2,7 @@
 #include "game/record_bank.h"
 #include <algorithm>
 #include <limits>
-#include <nlohmann/json.hpp>
+#include "i18n/utf8.h"
 #include <set>
 #include <stdexcept>
 
@@ -13,7 +13,7 @@ void require(bool value) {
 }
 void text(std::string_view value, std::size_t limit) {
     require(value.size() <= limit && value.find('\0') == value.npos);
-    (void)nlohmann::json(value).dump();
+    require(validUtf8(value));
 }
 void field(const std::string &key, const std::string &value) {
     require(!key.empty());

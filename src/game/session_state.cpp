@@ -3,7 +3,7 @@
 #include "game/session_state.h"
 #include "game/access_codes.h"
 #include "content/content_set.h"
-#include <nlohmann/json.hpp>
+#include "i18n/utf8.h"
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -28,8 +28,7 @@ namespace {
 void require(bool value) { if (!value) throw std::runtime_error("Invalid session fields or references"); }
 bool text(std::string_view value, std::size_t limit) {
     if (value.size() > limit || value.find('\0') != value.npos) return false;
-    try { nlohmann::json(value).dump(); return true; }
-    catch (const nlohmann::json::exception &) { return false; }
+    return validUtf8(value);
 }
 }
 std::string_view financialQueryModeName(FinancialQueryMode mode) {

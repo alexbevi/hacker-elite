@@ -9,8 +9,7 @@
 #include "game/world_population.h"
 #include "game/npc_mission_dispatch.h"
 #include "game/actor_world.h"
-#include "game/actor_ratings.h"
-#include "game/actor_connections.h"
+#include "game/actor_history.h"
 #include "game/incoming_mail.h"
 #include "game/initialized_computers.h"
 #include "game/mission_generation.h"
@@ -25,6 +24,7 @@
 #include "game/person_legal.h"
 #include <algorithm>
 #include <charconv>
+#include <chrono>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -114,6 +114,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     const OnboardingProfile &profile, std::optional<StoredSession> stored, const NewSessionFactory &makeNew,
     ScriptCancellation cancellation, const CompanyWorldSource *worldSource, Resources::Reader runtimeResources) {
     checkCancellation(cancellation);
+    const auto started = std::chrono::steady_clock::now();
     auto state = std::make_unique<SessionState>();
     auto origin = SessionOrigin::Restored;
     if (stored) {
@@ -155,9 +156,13 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     *state = prepareAdministrationCypher(content, *state, cancellation);
     *state = prepareNpcWorld(content, *state, cancellation);
     *state = prepareActorWorld(content, *state, cancellation, {.newMailboxes = newMailboxes});
-    *state = prepareActorRatingHistory(content, *state, cancellation);
-    *state = prepareActorConnectionHistory(content, *state, cancellation);
-    *state = prepareIncomingMail(content, *state, cancellation);
+    const auto actorStarted = std::chrono::steady_clock::now();
+    ActorHistoryPreparation history(content, std::move(*state), cancellation);
+    history.prepareRatings();
+    history.prepareConnections();
+    history.prepareIncomingMail();
+    *state = history.takeState();
+    const auto actorElapsed = std::chrono::steady_clock::now() - actorStarted;
     validateIncomingMailGameplay(*state);
     *state = prepareHighSecurityFacts(content, *state, cancellation);
     *state = prepareComputerLogs(content, *state, cancellation);
@@ -175,6 +180,10 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     disconnect(*state);
     state->validate(content);
     reserveWorldOwners(*state);
+    const auto runtimeStarted = std::chrono::steady_clock::now();
+    HE_DEBUG(2, Debug::Component::World, "Session candidate prepared elapsed-us=%lld actor-history-us=%lld",
+             static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(runtimeStarted - started).count()),
+             static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(actorElapsed).count()));
     auto clock = std::make_unique<SessionClock>(content, cancellation);
     auto autosave = std::make_unique<SessionAutosave>(cancellation);
     auto linkPolicy = std::make_unique<WorldLinkPolicy>(content, cancellation);
@@ -186,6 +195,9 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     auto security = std::make_shared<SessionSecurity>(content, *state, cancellation, std::move(runtimeResources));
     auto board = std::make_unique<MissionBoardRule>(content, cancellation);
     checkCancellation(cancellation);
+    HE_DEBUG(2, Debug::Component::World, "Session runtime prepared elapsed-us=%lld",
+             static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(
+                 std::chrono::steady_clock::now() - runtimeStarted).count()));
     return SessionOpening(storage, std::move(state), origin, std::move(stored), content.sha256(), std::move(clock),
                           std::move(autosave), std::move(linkPolicy), std::move(tasks),
                           std::move(authentication), std::move(market), std::move(security), std::move(board));

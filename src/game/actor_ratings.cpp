@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/actor_ratings.h"
+#include "game/actor_history.h"
 #include "content/content_set.h"
 #include <algorithm>
 #include <array>
@@ -96,9 +97,17 @@ SessionRatings createActorRatings(const ContentSet &content, const ActorRatingCr
 }
 SessionState prepareActorRatingHistory(const ContentSet &content, const SessionState &state,
                                       ScriptCancellation cancellation) {
-    stopped(cancellation); state.validate(content);
-    if (!state.actorWorld) return state;
-    auto after = state;
+    ActorHistoryPreparation preparation(content, state, std::move(cancellation));
+    preparation.prepareRatings();
+    return preparation.takeState();
+}
+void ActorHistoryPreparation::prepareRatings() try {
+    const auto &content = *_content;
+    const auto &state = candidate();
+    const auto &cancellation = _cancellation;
+    stopped(cancellation);
+    if (!state.actorWorld) return;
+    auto &after = candidate();
     for (const auto &actor : state.actorWorld->order) {
         if (std::holds_alternative<PlayerActor>(actor)) continue;
         SessionRatings *ratings;
@@ -113,6 +122,9 @@ SessionState prepareActorRatingHistory(const ContentSet &content, const SessionS
         }
         if (!complete(*ratings)) *ratings = evaluate(content, kind, *ratings, {}, cancellation);
     }
-    stopped(cancellation); after.validate(content); return after;
+    stopped(cancellation);
+} catch (...) {
+    _state.reset();
+    throw;
 }
 } // namespace HackerElite
