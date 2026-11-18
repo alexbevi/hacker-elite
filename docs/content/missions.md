@@ -81,6 +81,56 @@ org.hackerelite.base:world.company.name owns employer display. No successful tra
 for this private work. [Native mapping](../evidence/fines.md#selected-fine-generation),
 [default/custom and saved-value checks](../../tests/fine_generation.py).
 
+### Selected fine payment query
+
+`org.hackerelite.base:missions.fine-payment` requires `fine-payment-v1` and
+`behaviors-v1`, API 1/Lua 5.5 and null `state_schema`. Its sole export is
+`evaluate(payer: string, amount: integer) -> string`, returning exactly `paid`,
+`unpaid` or `unsupported`. Each call uses a fresh selected activation, without
+default retry after replacement failure.
+
+[`evaluateFinePayment`](../../src/game/fine_payment.h) validates the captured
+FineObjective and supplies deferred observations through FinePaymentSource.
+C++ captures one owned destination AccessLogBank, the registered Player handle,
+linked-account count and each requested raw linked-account owner at most once.
+The destination callback receives the objective's exact bank/account reference.
+Null ledger, handle or count means unavailable history. A linked owner separately
+reports Known, Missing or Unavailable: a deleted account is skipped; unknown raw
+owner history prevents a default result when that lookup is needed. Known empty
+owner names remain distinct. The source must describe one consistent parent world.
+
+| Host | Result and scope |
+| --- | --- |
+| destination_known() | Whether the captured destination ledger is available. |
+| log_count(), log_exists(slot), log_type(slot) | Physical original slots, including holes. |
+| log_data_mask(slot), log_data(slot, field) | Nullable data mask and populated field bytes. Bits/fields 0, 1, 2 correspond to native data1, data2, data3. |
+| player_handle_known(), player_handle() | Availability and registered handle. |
+| links_known(), linked_count() | Availability and count of the ordered Player links. |
+| owner_state(slot), owner(slot) | `known`, `missing` or `unavailable`, and the raw owner for Known only. |
+
+Slots and fields are zero-based. C++ bounds links to 256, validates owner/handle
+UTF-8 without NUL up to 127 bytes and rejects invalid indices or field access.
+Only original log records are exposed. Source exceptions fail the query even if
+a replacement catches a host error with Lua `pcall`; typed limits/cancellation
+retain their reason. Private error text is not returned to callers.
+
+The default scans original type-7 slots in order. Both data2 and data3 must exist
+before comparing data2 to the exact signed decimal amount and data3 to the captured
+payer. A direct match returns before later malformed rows or deferred Player facts.
+After an unsuccessful complete scan, only a payer equal to the current Player
+handle may use linked owners, in order, skipping missing accounts. Needed unknown
+facts or malformed receipts return `unsupported`. No dates, sums, receipt consumption,
+data1, source or log-header owner participate. Amount-matching names are cached
+after that initial scan instead of rescanning immutable logs for each linked owner;
+this preserves outcomes and observation order at the maximum log/link bounds.
+
+Custom providers may select another outcome from these observations. The query
+has no mutation, clock, RNG, balance or UI hosts. It neither matches confirmation
+mail, sends a reply nor removes an assignment. Live adapters and current-account
+raw receipt history remain unfinished; existing fine execution gates remain.
+[Native mapping](../evidence/fines.md#selected-payment-predicate),
+[default oracle and replacement checks](../../tests/fine_payment.py).
+
 ### Money-transfer investigation candidates
 
 `MissionGeneration::playerMoneyTransferred` and `npcMoneyTransferred` prepare an

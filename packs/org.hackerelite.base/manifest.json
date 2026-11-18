@@ -76,10 +76,11 @@
     "caught-response-v1",
     "actor-history-preservation-v1",
     "optional-exports-v1",
-    "fine-mission-v1"
+    "fine-mission-v1",
+    "fine-payment-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.234.0",
+  "version": "0.235.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1959,6 +1960,25 @@
         "heap_bytes": 8388608
       },
       "state_schema": null
+    },
+    "missions.fine-payment": {
+      "script": "scripts/fine_payment.lua",
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "string",
+            "integer"
+          ],
+          "result": "string"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 32768
+      }
     }
   }
 }

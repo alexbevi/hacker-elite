@@ -17,6 +17,7 @@ label_test_domain(missions
     player-financial-contract
     player-runtime-contract
     fine-generation-contract
+    fine-payment-contract
     money-transfer-investigation-contract
     financial-mission-generation-contract
     financial-mission-contract

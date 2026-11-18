@@ -215,6 +215,10 @@ values; C++ validates captured observations, formats text and returns the value.
 Live opening and mission operations reject fines until the complete
 rule/clock/payment path is supported.
 [Storage contract](docs/content/sessions.md#saved-fine-objectives).
+Selected missions.fine-payment now evaluates original receipts with deferred
+Player/linked-owner fallback. Lua owns the predicate; C++ captures immutable
+observations and validates source failures. This read-only query does not publish
+confirmation mail or assignment removal. [Query contract](docs/content/missions.md#selected-fine-payment-query).
 
 [Contract](docs/content/npc.md#canonical-non-player-ratings).
 

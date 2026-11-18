@@ -260,6 +260,38 @@ inspection under an erroring replacement retains the saved mission/RNG and file
 bytes without activating generation. These checks do
 not establish caught composition, fine execution or interactive parity.
 
+## Selected payment predicate
+
+A read-only follow-up at the identity/revision above rechecked
+IsMissionComplete_PayFine (0x081300f0) and HasTransferOccured (0x08107e30).
+The latter checks both nullable data2/data3 fields before the amount comparison,
+even for an amount that would not match. Direct success stops before later rows
+and before Player-handle or linked-owner lookup. Linked fallback uses actual raw
+BankAccount owner names, not a login principal or display name.
+
+The selected missions.fine-payment query implements only this receipt predicate.
+C++ owns deferred immutable values, structural validation and failure propagation;
+Lua owns matching, fallback order and semantic outcomes. Missing linked accounts
+are skipped. Unavailable raw owner history is a separate standalone state and
+cannot silently act like a missing account. The native account always has an owner.
+The native destination-account and required-receipt-field assertion paths map to
+Unsupported rather than a process crash or an invented paid/unpaid result.
+
+After a complete unsuccessful initial scan, the default caches amount-matching
+names instead of rescanning the immutable ledger for each alias. This deliberate
+equivalent adaptation preserves malformed-row precedence and deferred lookup order
+while fitting 4,096 physical slots and 256 links within the VM limits. It does not
+consume receipts or apply a date cutoff. The independent test oracle retains the
+literal repeated-scan algorithm and compares outcomes plus observation order.
+
+[The query contract](../content/missions.md#selected-fine-payment-query) defines
+the modding API. [Checks](../../tests/fine_payment.py) cover original/visible
+disagreement, nullable fields, exact amount/name tokens, signed extremes, deferred
+missing/unavailable facts, maximum bounds, private rollback, custom outcomes,
+fresh activations, typed resource failures and cancellation. Primary-account raw
+history, confirmation replies/removal, due processing and live fine admission
+remain unfinished. These checks do not establish interactive native parity.
+
 ## Ownership and remaining implementation
 
 Lua owns amount/deadline calculations, destination selection/order, receipt
