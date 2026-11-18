@@ -3,9 +3,9 @@
 #include "game/session_state.h"
 #include "game/session_random.h"
 #include "resources/image.h"
+#include "resources/resources.h"
 #include "scripts/program.h"
 namespace HackerElite {
-class Resources;
 void validateSessionInitializer(const ContentSet &content);
 // Query raw computer data by its initializer-owned, static name reference.
 // Empty means unknown. Catalog text never supplies the returned identity.
@@ -22,6 +22,7 @@ SessionState prepareMessageSenders(const ContentSet &content, const SessionState
 // Caller retains this generator/candidate across later persistence retries.
 SessionRandom acquireSessionRandom();
 Image loadSessionMask(const Resources &resources, bool defcon);
+Image loadSessionMask(const Resources::Reader &resources, bool defcon);
 enum class SessionCreationFacts { Starter, PendingWorld };
 // PendingWorld leaves Contact facts for opening, after canonical criminal records.
 // Inputs, live owners and files stay unchanged; both candidates are checked.

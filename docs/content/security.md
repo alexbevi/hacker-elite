@@ -152,10 +152,49 @@ Each activation has 1 MiB heap, 20000 instructions and 128 host calls. Error,
 limit or cancellation discards every earlier status, administrator, birth, news
 and RNG effect; nested ScriptFailure categories survive redaction. There is no
 default fallback. Body 46 is unchanged; runtime v212 records the new VM surface.
-This API removes no event and performs no live publication. Shared scheduler
-execution/publication, ordinary/fast scheduling and full caught admission remain
-unfinished. [Native evidence](../evidence/caught-legal-events.md),
+This candidate API removes no event and performs no live publication. The shared
+scheduler publishes its complete result through the checked boundary below.
+Ordinary/fast request composition and full caught admission remain unfinished.
+[Native evidence](../evidence/caught-legal-events.md),
 [default/custom check](../../tests/person_legal.py).
+
+### Pending person legal publication
+
+SessionSecurity dispatches saved arrest, shooting and their independent warnings
+through preparePersonLegal in the existing strict due-prefix and two-pass order.
+The event's captured date controls admission; news uses the processing date. No
+current-status guard skips a later arrest after shooting. Default warnings resolve
+no person/address and change neither proximity nor RNG.
+
+GameSession retains the complete before/after worlds for presentation preflight.
+Queue removal, canonical Player/person/mailbox status, administrator replacement,
+new people and their companies/devices/records/financial facts, name pools, news
+and RNG publish together. Existing host, computer, company and actor elements stay
+at their original addresses. Opening and boot-completion candidates reserve their
+saved integrity bounds before views borrow them; preparation and commit both
+check append capacity. Commit appends owned suffixes with nonthrowing moves.
+RecordBank and FileBank publication preserves the bank objects used by current
+pages and tasks. Authentication receives the complete candidate company authority;
+new hosts receive selected security descriptions prepared before commit.
+
+The retained runtime Resources::Reader supplies fallback creation bytes and the
+same variant-specific map loader used at opening. It outlives the opening source
+callbacks. Resources are read only when selected replacement needs a birth;
+missing bytes fail the complete candidate rather than excluding new actors.
+There is no new Lua interface, save body or second legal policy.
+
+Stale world/access/security authority, cancellation, failed description/record
+preparation, a later due-event failure or failed presentation discards the whole
+candidate. Ordinary legal execution adds no implicit save. When the same update
+also creates a fatal Player result, checked saving precedes publication and
+Desktop retirement, retaining prior legal effects in that saved candidate.
+[The scheduled check](../../tests/scheduled_legal.py) covers complete default/custom
+births, strict deadlines, independent warnings, ordered repeated status, owner
+addresses, stale/cancel/failure rollback and changed-provider fresh-process
+continuation. [The ending check](../../tests/seizure_ending.py) covers legal status
+rollback with failed terminal presentation/storage and accepted terminal saving.
+This enables existing pending legal events; caught callers and selected
+ordinary/fast event requests remain separate work.
 
 ## Gateway seizure candidates
 

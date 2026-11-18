@@ -62,9 +62,11 @@ raw metadata and literal/catalog text. Inspection and resaving preserve unknown
 older history without Lua or RNG. Selected person-legal candidates now compose
 status/administrator changes, complete fallback births, news and RNG. New-session
 news capture and explicit old-history preparation run through that provider;
-known facts skip activation and default old history remains unknown. Live
-scheduler publication and caught admission remain unfinished;
-the existing ordinary Player schedule preserves native warning-before-event
+known facts skip activation and default old history remains unknown. Pending legal
+events now publish queue removal, status/administrator replacement,
+complete fallback births, news and RNG together without moving borrowed world
+owners. Selected ordinary/fast request composition and caught admission remain
+unfinished; the existing ordinary Player schedule preserves native warning-before-event
 request order.
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
@@ -156,15 +158,15 @@ Body 40 now preserves voice as a third requirement kind. Selected opening prepar
 missing bank requirements in native password/voice/cypher order and missing cypher
 difficulty, retaining known setup. Three-row review/finish uses the same selected
 rule as criminal entry; bank rows route by kind, including custom order. Criminal
-custom voice navigation remains explicitly unsupported. Live legal-event callers
-remain unfinished.
+custom voice navigation remains explicitly unsupported. Caught-event admission
+remains unfinished.
 Body 35 separately preserves optional consumed person naming pools. Selected
 initial population now captures remaining pools and reads known pools without
 discarding another token or drawing extra RNG. Selected dynamic person/agent
 creation now stages names, constructor/actor facts and all four record domains
 in native order. Administrator preparation now consumes its exact returned person
 without rerunning selection. Status/replacement and restored repair now share
-that mechanism; investigator assignment and live legal-event callers remain unfinished.
+that mechanism; investigator assignment and caught-event admission remain unfinished.
 Selected passive log-bank lookup and target attempts now prepare recovery, paired suspicion clearing,
 continuation and person-attribution candidates with ordered observations and
 explicit missing/unavailable/cycle/depth outcomes. They do not schedule an attempt

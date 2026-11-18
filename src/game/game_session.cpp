@@ -40,6 +40,21 @@ bool bankAdministrationOperation(const SessionState &state, RemoteOperation oper
 void checkCancellation(const ScriptCancellation &cancellation) {
     if (cancellation && cancellation->load()) throw std::runtime_error("Session opening cancelled");
 }
+// Canonical vectors have bounded saved sizes. Reserve before any view borrows
+// their elements so later checked births can append without moving old owners.
+void reserveWorldOwners(SessionState &state) {
+    state.hosts.reserve(256);
+    if (state.companyWorld) {
+        state.companyWorld->companies.reserve(256);
+        state.companyWorld->computers.reserve(256);
+    }
+    if (state.population) state.population->people.reserve(256);
+    if (state.npcWorld) state.npcWorld->people.reserve(256);
+    if (state.actorWorld) {
+        state.actorWorld->order.reserve(SessionActorWorld::maxActors);
+        state.actorWorld->mailboxes.reserve(256);
+    }
+}
 void disconnect(SessionState &state) {
     state.connected = false;
     state.route = {"127.0.0.1"};
@@ -156,6 +171,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     *state = prepareWorldSchedule(content, *state, origin == SessionOrigin::Created, cancellation);
     disconnect(*state);
     state->validate(content);
+    reserveWorldOwners(*state);
     auto clock = std::make_unique<SessionClock>(content, cancellation);
     auto autosave = std::make_unique<SessionAutosave>(cancellation);
     auto linkPolicy = std::make_unique<WorldLinkPolicy>(content, cancellation);
@@ -505,6 +521,7 @@ SessionCompletion GameSession::prepareCompletion(const ContentSet &content) cons
         throw std::logic_error("Boot completion requires an unfinished live session");
     auto candidate = std::make_unique<SessionState>(*_state);
     candidate->bootComplete = true;
+    reserveWorldOwners(*candidate);
     candidate->validate(content);
     return SessionCompletion(std::move(candidate), encodeSessionRecord(*_state, content), _revision);
 }

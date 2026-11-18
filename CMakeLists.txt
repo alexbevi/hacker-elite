@@ -213,6 +213,13 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:caught-immediate-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(caught-immediate-contract PROPERTIES TIMEOUT 240)
 
+    add_executable(scheduled-legal-contract tests/scheduled_legal.cpp)
+    target_link_libraries(scheduled-legal-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets scheduled-legal-contract)
+    add_test(NAME scheduled-legal-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/scheduled_legal.py"
+        "$<TARGET_FILE:scheduled-legal-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(scheduled-legal-contract PROPERTIES TIMEOUT 240)
+
     add_executable(person-legal-contract tests/person_legal.cpp)
     target_link_libraries(person-legal-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets person-legal-contract)

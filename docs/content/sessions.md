@@ -535,12 +535,12 @@ Selected [person legal preparation](security.md#person-legal-candidates) now
 captures known-empty news for new sessions and explicitly prepares missing old
 history. The default preserves unknown old news; known facts skip initialization.
 Private legal candidates compose selected status/administrator and news effects.
-No live due-event executor or caught admission is enabled here.
-Normal opening preserves stored facts; encountering a due unsupported
-legal event rejects the world candidate through the existing dispatcher failure
-path. Selected ordinary/fast scheduling, checked live publication and the complete
-caught transaction remain required before live mission callers can create or
-execute them.
+[Checked pending publication](security.md#pending-person-legal-publication) now
+executes existing saved legal events and publishes queue removal, complete world
+effects and RNG atomically. Normal opening retains the captured legal/news facts;
+failed execution leaves the accepted world and due entries intact. Selected
+ordinary/fast request composition and the complete caught transaction remain
+required before live mission callers can create those requests.
 [Native evidence](../evidence/caught-legal-events.md),
 [codec check](../../tests/session_record.cpp),
 [wire check](../../tests/session_record.py),

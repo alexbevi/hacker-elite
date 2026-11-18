@@ -166,9 +166,21 @@ rank/error paths, RNG continuation, all default headlines, paragraph text,
 status/administrator order, null/known addresses, repeated statuses, complete
 custom fallback birth, custom policy, nested limits, rollback and fresh-process
 preservation. Base 0.226.0/runtime v212 add one provider with three exports;
-body 46 is unchanged. Live due-event detachment/publication, ordinary/fast legal
-scheduling and complete caught admission remain unfinished. Their publication
-must retain queue, newly created actors, news and all world/RNG changes together.
+body 46 is unchanged. The shared due-event dispatcher now executes these candidates
+with queue removal through [checked pending publication](../content/security.md#pending-person-legal-publication).
+Opening/boot completion reserve saved world bounds before any view borrows the
+canonical owners. New elements append without moving old owners; selected new-host
+descriptions and authentication authority are prepared with existing record-bank
+updates. This is a C++ lifetime/publication mechanism, not another legal rule.
+Runtime resources retain the mount rather than borrowed opening callbacks.
+
+[scheduled-legal-contract](../../tests/scheduled_legal.py) checks strict deadline
+admission, warning independence, shooting followed by unconditional arrest,
+complete default/custom replacement births, owner addresses, late/stale/cancel
+rollback and saved changed-provider continuation. The existing ending check also
+stages a prior shooting: failed terminal presentation/storage retains its old
+status and queue; accepted saving includes that legal effect. Ordinary/fast legal
+request composition and complete caught admission remain unfinished.
 
 Default/custom checks must include both bits together, separate warning copies,
 equal-date insertion, NPC warnings without proximity changes, repeated status

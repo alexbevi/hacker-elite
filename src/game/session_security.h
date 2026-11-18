@@ -39,7 +39,8 @@ class SessionSecurity {
     void logTraceRetirement(std::string_view reason, std::uint32_t date) const noexcept;
     void connectionChanged() noexcept;
     void prepareInterest(SessionState &after);
-    bool prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches);
+    struct EventEffects { bool reset = false, legal = false; };
+    EventEffects prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches);
     std::vector<std::string> prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
                                         std::span<const std::int32_t> accounts = {},
                                         std::vector<SecurityBreachObservation> *breaches = nullptr);

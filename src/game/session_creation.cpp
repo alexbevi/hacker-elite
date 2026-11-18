@@ -118,6 +118,9 @@ SessionState prepareMessageSenders(const ContentSet &content, const SessionState
 }
 SessionRandom acquireSessionRandom() { return SessionRandom(static_cast<std::uint32_t>(std::random_device{}())); }
 Image loadSessionMask(const Resources &resources, bool defcon) {
+    return loadSessionMask(resources.reader(), defcon);
+}
+Image loadSessionMask(const Resources::Reader &resources, bool defcon) {
     const auto path = defcon ? "graphics/worldmaplarge_mask_defcon.tif" : "graphics/worldmaplarge_mask_new.tif";
     return decodeTiff(resources.read(path), path).scaled(594, 315);
 }

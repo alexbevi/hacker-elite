@@ -226,6 +226,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     },{},&source,read);
     GameSession seed; seed.publish(opening,*shared->content);
     seed.state()->bootComplete=true; seed.state()->speed=1; seed.state()->worldNextUpdate=0;
+    const auto legalPerson = seed.state()->population->people.front().id;
+    seed.state()->worldSchedule->insertLegal(WorldEventKind::ShotByFeds,seed.state()->date-2,
+        {seed.state()->population->people.front().name,seed.state()->missions.front().description,{},{}});
     seed.state()->worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.state()->date-1,
         {"PLAYER",*seed.state()->gateway.instanceId,seed.state()->missions.front().description});
     seed.save(*shared->sessions,*shared->content); seed.reset();
@@ -237,17 +240,21 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         Frontend front(*window,*renderer,*shared,0); login(front);
         require(front.desktop() && front.session(),"Ending fixture did not restore Desktop");
         const auto old=files(root/"active");
+        const auto npcBefore=front.session()->npcWorld;
+        const auto pendingBefore=front.session()->worldSchedule;
         const auto icon=root/"graphics/mainmenu/exitgame_c.tif", heldIcon=root/"exitgame_c.held";
         fs::rename(icon,heldIcon);
         front.update(100);
-        require(front.desktop() && front.session() && !front.session()->obituary && files(root/"active")==old,
+        require(front.desktop() && front.session() && !front.session()->obituary && front.session()->npcWorld==npcBefore &&
+                front.session()->worldSchedule==pendingBefore && files(root/"active")==old,
                 "Failed ending presentation retired Desktop or changed slots");
         fs::rename(heldIcon,icon);
         const auto slot=root/"active/EndingAgent.state0", held=root/"active/EndingAgent.held";
         fs::rename(slot,held); fs::create_directory(slot);
         const auto blocked=files(root/"active");
         front.update(100);
-        require(front.desktop() && front.session() && !front.session()->obituary && files(root/"active")==blocked,
+        require(front.desktop() && front.session() && !front.session()->obituary && front.session()->npcWorld==npcBefore &&
+                front.session()->worldSchedule==pendingBefore && files(root/"active")==blocked,
                 "Failed ending save retired Desktop or changed slots");
         fs::remove(slot); fs::rename(held,slot);
         require(files(root/"active")==old,"Terminal save failure altered protected slots");
@@ -259,6 +266,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(front.disavowed() && !front.desktop() && !front.session() && !front.obituary(),"Live seizure did not retire to Disavowed");
         const auto stored=shared->sessions->load(profile,*shared->content);
         require(stored && stored->state.obituary && files(root/"active")!=old,"Live ending was not saved before presentation");
+        require(stored->state.actorFacts(PersonActor{legalPerson})->status==2,
+                "Terminal publication omitted the earlier legal status");
         captured=*stored->state.obituary;
         const auto saved=files(root/"active");
         front.update(100000); front.update(105000); front.draw(0);
