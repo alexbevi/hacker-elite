@@ -141,7 +141,7 @@ return {money_transferred=function() return "declined" end,computer_hacked=funct
         behavior['script']='scripts/generate.lua'
         custom={'format_version':1,'id':'org.example.academic-generation','version':'1.0.0',
             'title':'Changed academic offers','requires':['catalogs-v1','messageformat-v1','behaviors-v1',
-            'mission-generation-v6' if name=='old-feature' else 'mission-generation-v11'],
+            'mission-generation-v6' if name=='old-feature' else 'mission-generation-v12'],
             'default_locale':'en','catalogs':{'en':'locales/en.json'},'dependencies':{'org.hackerelite.base':manifest['version']},
             'script_api':1,'lua':'5.5','behaviors':{'generate':behavior},
             'replacements':{'org.hackerelite.base:missions.generate':'generate'},

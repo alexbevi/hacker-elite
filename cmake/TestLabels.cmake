@@ -104,6 +104,7 @@ label_test_domain(security
     log-deleter-contract
     log-trace-contract
     trace-admission-contract
+    computer-hacked-news-contract
     trace-breach-contract
     log-deleter-task-contract
     log-deleter-ui-contract

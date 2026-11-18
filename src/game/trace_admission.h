@@ -8,6 +8,7 @@ struct TraceAdmissionResult {
     TraceAdmissionOutcome outcome = TraceAdmissionOutcome::Declined;
     std::uint32_t randomSeed = 0, mission = 0;
     bool reported = false;
+    bool newsPublished = false;
     bool operator==(const TraceAdmissionResult &) const = default;
 };
 } // namespace HackerElite

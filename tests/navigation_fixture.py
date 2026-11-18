@@ -24,7 +24,7 @@ def translations(root, base, prefix, cases, locale="en"):
         pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale=locale,
                                        messages=messages, replaces=list(entries) if locale == "en" else [])
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.227.0"
+        pack["dependencies"]["org.hackerelite.base"] = "0.228.0"
         write_json(directory / "manifest.json", pack)
 
 
@@ -32,7 +32,7 @@ def retired_packs(root, base):
     for feature in [*RETIRED_FEATURES, "target"]:
         directory = root / ("desktop-retired-" + feature)
         pack = gameplay_pack(directory)
-        pack["dependencies"] = {"org.hackerelite.base": "0.227.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.228.0"}
         if feature == "target":
             pack["replacements"] = {"org.hackerelite.base:desktop.navigation": "sample.flow"}
         else:

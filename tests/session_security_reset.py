@@ -16,8 +16,11 @@ from security_reset import computer, reference, WORDS
 def fixtures(root, base):
     dataset = root / 'dataset'
     dataset.mkdir()
+    gateway = (b'Columns\nnumgateways 1\nGateway ALPHA       \n0 4 4 0 2 7 200 200 Test\n'
+               b'cpu 1 2 3 4 5 6 7 8\nmem 1 2 3 4 5 6 7 8\nsec 1 2 3 4\nmodem 1 2\npower 3 4\n')
     for name in ['data', 'graphics', 'loading', 'sounds', 'music', 'fonts']:
-        entries = [('data/wordlist.txt', WORDS), ('data/lua-reset.txt', b'lua')] if name == 'data' else []
+        entries = [('data/wordlist.txt', WORDS), ('data/lua-reset.txt', b'lua'),
+                   ('data/gatewaydefs.txt', gateway)] if name == 'data' else []
         (dataset / f'{name}.dat').write_bytes(archive(entries))
     model = json.loads((base / 'manifest.json').read_text())
     reset = (base / 'scripts/security_reset.lua').read_text()

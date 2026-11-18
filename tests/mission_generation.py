@@ -164,7 +164,7 @@ return {money_transferred=function() return "declined" end,computer_hacked=funct
             (folder / 'scripts/generation.lua').write_text(script)
             manifest = {'format_version': 1, 'id': 'org.example.generation', 'version': '1.0.0',
                         'title': 'Changed initial file offers', 'requires': ['catalogs-v1', 'messageformat-v1',
-                        'behaviors-v1', 'mission-generation-v11'], 'default_locale': 'en',
+                        'behaviors-v1', 'mission-generation-v12'], 'default_locale': 'en',
                         'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': model['version']},
                         'script_api': 1, 'lua': '5.5', 'behaviors': {'generate': {'script': 'scripts/generation.lua',
                         'state_schema': None, 'exports': {'initialize': {'function': 'initialize',
@@ -191,9 +191,9 @@ end}''')
             if name == 'bad-signature':
                 manifest['behaviors']['generate']['exports']['initialize']['arguments'] = []
             if name == 'no-feature':
-                manifest['requires'].remove('mission-generation-v11')
+                manifest['requires'].remove('mission-generation-v12')
             if name == 'old-feature':
-                manifest['requires'] = ['mission-generation-v6' if value == 'mission-generation-v11' else value
+                manifest['requires'] = ['mission-generation-v6' if value == 'mission-generation-v12' else value
                                         for value in manifest['requires']]
             (folder / 'manifest.json').write_text(json.dumps(manifest))
             (folder / 'locales/en.json').write_text(json.dumps({'format_version': 1, 'locale': 'en', 'messages': {

@@ -23,12 +23,14 @@ def fixtures(root, base):
         "breach-declined": source.replace('computer_hacked=computer_hacked', 'computer_hacked=function()return "declined" end'),
         "breach-error": source.replace('return "created"', 'error("reset-publication-private-marker")'),
         "breach-budget": source.replace('computer_hacked=computer_hacked', 'computer_hacked=function()while true do end end'),
+        "breach-news-error": source.replace('    hacked_news(target)',
+            '    hacked_news(target)\n    host.hack_news_argument("details", "occurred", "news-private-marker")'),
     }
     for name, script in sources.items():
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.breach"
-        manifest["requires"] += ["mission-generation-v11", "messageformat-v1"]
+        manifest["requires"] += ["mission-generation-v12", "messageformat-v1"]
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
         declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
         declaration["script"] = "scripts/flow.lua"
@@ -61,7 +63,9 @@ if __name__ == "__main__":
             if logging:
                 assert diagnostic.count("Investigation admission committed") == 3, diagnostic
                 assert "outcome=created" in diagnostic and "outcome=declined" in diagnostic
-                assert "Breach evidence committed" in diagnostic and "news=unsupported" in diagnostic
+                assert "Breach evidence committed" in diagnostic and "news=skipped" in diagnostic
+                assert diagnostic.count("news=published") == 2, diagnostic
+                assert diagnostic.count("Breach news committed") == 2, diagnostic
             else:
                 assert diagnostic == "", diagnostic
             saved = {str(p.relative_to(target)): (p.read_bytes(), p.stat().st_mtime_ns)

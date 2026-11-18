@@ -205,6 +205,9 @@ if(BUILD_TESTING)
     add_test(NAME trace-admission-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/trace_admission.py"
         "$<TARGET_FILE:trace-admission-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(trace-admission-contract PROPERTIES TIMEOUT 240)
+    add_test(NAME computer-hacked-news-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/computer_hacked_news.py"
+        "$<TARGET_FILE:trace-admission-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(computer-hacked-news-contract PROPERTIES TIMEOUT 240)
 
     add_executable(caught-immediate-contract tests/caught_immediate.cpp)
     target_link_libraries(caught-immediate-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)

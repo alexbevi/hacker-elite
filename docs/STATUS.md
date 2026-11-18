@@ -172,9 +172,12 @@ continuation and person-attribution candidates with ordered observations and
 explicit missing/unavailable/cycle/depth outcomes. They do not schedule an attempt
 or publish recovered evidence. The existing breach sweep now advances paired
 suspicion, applies the held-player-job exemption and requests selected investigation
-admission. Pending type-6 offers, temporary accounts/codes, priority, counters and
-RNG publish atomically and survive saves. NPC uptake/attempts, completed-ALL-file
-admission, hacked-computer news and terminal consequences remain in the tracing plan.
+admission. Pending type-6 offers, temporary accounts/codes, priority, counters,
+hacked-computer news and RNG publish atomically and survive saves. News uses the
+triggering log date, native category/count variants and pre-admission draw order;
+default/replacement publication, failure rollback and fresh-process continuation
+are checked. NPC uptake/attempts, completed-ALL-file admission, news UI and terminal
+consequences remain in the tracing plan.
 Selected NPC investigator and board-selection rules now prepare private choices,
 including explicit missing status, agent-factory requests, priority/age/difficulty
 selection and native RNG/deadlines. Body 28 now preserves explicit player/person

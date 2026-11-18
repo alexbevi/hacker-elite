@@ -78,7 +78,7 @@ struct SecurityResetCandidate {
 struct SecurityBreachRequest {
     std::size_t computer;
     std::int32_t slot;
-    std::string_view hacker;
+    const AccessLog &incident;
     std::uint32_t randomSeed;
     // Password/system writes preceding this request. Log-bank edits are returned
     // once with the final candidate; admission does not query those banks.

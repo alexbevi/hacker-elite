@@ -359,14 +359,17 @@ remain separate. The
 The existing security-reset event also scans captured computer logs for breaches.
 Selected Lua advances suspicion and requests investigation admission through the
 selected mission generator. C++ composes password/system prefixes, temporary
-accounts, offers, recent-hack counters, paired banks and RNG in one private world.
+accounts, offers, recent-hack counters, selected hacked-computer news, paired banks
+and RNG in one private world. The breach callback carries the visible incident's
+date independently of the sweep/publication date. Lua selects variants and draw
+order; C++ validates bounded news storage and catalog recipes before publication.
 Each computer check uses a fresh selected reset VM; generation has a separate
 fresh VM and shares only the candidate and portable RNG. The world publisher
 rechecks the full captured state before adopting all effects and emitting ordered
 diagnostics. Appending a temporary account preserves an unchanged connected
 principal; changing or removing existing credentials still revokes it. Pending
 type-6 missions use the ordinary board and save owner. Live NPC dispatch,
-hacked-computer news and legal consequences remain unsupported.
+completed-ALL-file admission, news UI and NPC-triggered legal consequences remain unsupported.
 
 The same selected generator has a distinct money-transfer investigation command.
 Lua owns its admission, terms, priority and RNG order; C++ captures canonical

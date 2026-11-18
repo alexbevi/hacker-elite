@@ -429,8 +429,38 @@ local function trace_hacker(date, target, hacker)
         if host.offer_date(position) < date then host.offer_move(id, position); break end
     end
 end
+local function hacked_news(target)
+    local name = host.computer_text(target, "name")
+    local group = name == "International Social Security Database" and "social" or
+        name == "International Academic Database" and "academic" or
+        name == "Global Criminal Database" and "criminal" or
+        host.computer_integer(target, "type") == 8 and "bank" or nil
+    if not group then return end
+    local recent = host.hack_recent()
+    local count = recent >= 0 and recent <= 1 and 1 or recent == 2 and 2 or recent == 3 and 3 or "again"
+    local choices = {}
+    if count == "again" then
+        for i = 1, 3 do choices[i] = tostring(host.random(0, 2)) end
+    end
+    local variant = count == "again" and count or ({"first", "second", "third"})[count]
+    local prefix = "org.hackerelite.base:missions.hacked." .. group .. "." .. variant
+    host.hack_news(target, prefix .. ".headline", prefix .. ".details")
+    host.hack_news_argument("details", "occurred", host.hack_date())
+    if group == "bank" then
+        host.hack_news_argument("headline", "name", name)
+        host.hack_news_argument("details", "name", name)
+        if count ~= 2 then
+            host.hack_news_argument("details", "company", host.computer_text(target, "company"))
+        end
+    end
+    if count == "again" then
+        host.hack_news_argument("headline", "choice1", choices[1])
+        for i = 1, 3 do host.hack_news_argument("details", "choice" .. i, choices[i]) end
+    end
+end
 local function computer_hacked(date, target, hacker)
     host.hack_incident(target, 1)
+    hacked_news(target)
     if host.computer_integer(target, "trace-action") < 8 then return "trace-action" end
     if not host.hack_actor_known() then error("Investigation actor is unavailable") end
     if hacker ~= "PLAYER" and host.random(0, 99) > 29 then return "chance" end

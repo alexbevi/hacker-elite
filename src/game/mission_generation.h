@@ -25,7 +25,7 @@ class MissionGeneration {
     MissionGeneration &operator=(const MissionGeneration &) = delete;
     SessionState generate(const SessionState &state, bool initial = false);
     TraceAdmissionCandidate computerHacked(const SessionState &state, std::string_view address,
-        std::string_view hacker, const MissionGenerationSource &source = {});
+        const AccessLog &incident, const MissionGenerationSource &source = {});
     TraceAdmissionCandidate playerMoneyTransferred(const SessionState &state,
         const MoneyTransferInvestigation &request, bool initial = false);
     TraceAdmissionCandidate npcMoneyTransferred(const SessionState &state,
@@ -39,7 +39,7 @@ class MissionGeneration {
     // Only the session's private world preparation uses this mutation path.
     // Its outer checked transaction discards all edits if any later rule fails.
     TraceAdmissionResult prepareComputerHack(SessionState &candidate, std::string_view address,
-        std::string_view hacker, const MissionGenerationSource &source);
+        const AccessLog &incident, const MissionGenerationSource &source);
     TraceAdmissionCandidate moneyTransferred(const SessionState &state, const MoneyTransferInvestigation &request,
         std::optional<PersonId> hacker, bool initial);
     const ContentSet *_content;

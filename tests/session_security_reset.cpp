@@ -45,7 +45,11 @@ struct Window final:PasswordTaskPresentation {
     bool active()const noexcept override{return true;}
     std::unique_ptr<PasswordPresentationCommit> prepare(const PasswordTaskChange &)override{return std::make_unique<Commit>();}
 };
-struct FixtureOptions { bool social=false, resources=true, disabled=false, peer=false; std::int32_t action=1; };
+struct FixtureOptions {
+    bool social=false, resources=true, disabled=false, peer=false;
+    std::int32_t action=1;
+    bool hackedNews=false;
+};
 struct Fixture {
     const ContentSet &content;fs::path home;OnboardingProfile profile;GameSession session;
     Fixture(const ContentSet &selected,fs::path path,const fs::path &root,FixtureOptions options={})
@@ -58,6 +62,7 @@ struct Fixture {
             auto state=createSession(content,profile,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345),token);
             Test::addCompanyWorld(state);
             computer(state).security={options.social?0:2,15,options.action,{{1,1,!options.disabled},{4,1},{8,2,!options.disabled}}};
+            if(options.hackedNews)computer(state).name="International Academic Database";
             computer(state).records.append({{"Name","Data Person"},{"Extra","Preserve é\r\n"}});
             state.companyWorld->computers[0].records.append({{"Name","reader"},{"Password","public-code"},{"Security","2"}});
             require(bool(state.gateway.files.insert({"Password_Breaker",2,2,0,0,1,8})),"Cannot install fixture password tool");
@@ -136,7 +141,7 @@ void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &roo
             require(encodeSessionRecord(*session.state(),selected)==expected,"Fresh process breach continuation differs from uninterrupted world/RNG/queue");
             continue;
         }
-        Fixture f(selected,home,root,{.action=custom?7:9});auto &s=f.session;auto &state=*s.state();
+        Fixture f(selected,home,root,{.action=custom?7:9,.hackedNews=true});auto &s=f.session;auto &state=*s.state();
         state.missionBoard=SessionMissionBoard{2,{}};
         for(auto &c:state.companyWorld->computers)c.logs.emplace();
         computer(state).logs->append({state.date,Test::companyPublic,"PLAYER",2,1,{}});
@@ -165,6 +170,15 @@ void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &roo
         if(!declined)require(offers[0].mission.type==6&&offers[0].mission.traceHacker=="PLAYER"&&
             offers[0].mission.codes.size()==1&&offers[0].mission.npcPriority==!custom&&
             phase2.state().findHost(Test::companyInternal)->recentHacks.recent== (custom?2:1),"Investigation lost selected mission/credential/priority/counter facts");
+        require(phase2.state().news&&state.news&&phase2.state().news->size()==state.news->size()+(declined?0:1),
+            "Breach candidate lost selected news");
+        if(!declined) {
+            const auto &news=phase2.state().news->front();
+            require(news.date==state.date&&news.type==1&&news.data1==Test::companyInternal&&news.data2.empty()&&
+                formatSessionText(selected,"en",std::get<SessionText>(news.headline))==
+                    (custom?"Academic records hacked again":"Government run academic database hacked"),
+                "Breach news lost its selected text or canonical metadata");
+        }
         const auto complete=encodeSessionRecord(phase2.state(),selected);s.commitSecurity(phase2);
         require(f.record()==complete&&s.remoteAccessEpoch()==access&&s.remotePrincipal()&&*s.remotePrincipal()==principal,
             "Admission publication lost candidate facts or revoked unchanged connected credentials");
@@ -174,8 +188,8 @@ void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &roo
         std::ofstream output(root/(std::string("breach-")+name+"-continued.bin"),std::ios::binary);
         output.write(reinterpret_cast<const char *>(bytes.data()),bytes.size());
     }
-    if(!restart) for(const auto name:{"breach-error","breach-budget","later-error"}) {
-        const auto selected=ContentSet::load({base,root/name},&data);Fixture f(selected,root/(std::string(name)+"-failed"),root,{.action=9});
+    if(!restart) for(const auto name:{"breach-error","breach-budget","breach-news-error","later-error"}) {
+        const auto selected=ContentSet::load({base,root/name},&data);Fixture f(selected,root/(std::string(name)+"-failed"),root,{.action=9,.hackedNews=true});
         auto &state=*f.session.state();state.missionBoard=SessionMissionBoard{2,{}};
         for(auto &c:state.companyWorld->computers)c.logs.emplace();
         computer(state).logs->append({state.date,Test::companyPublic,"PLAYER",2,2,{}});

@@ -323,7 +323,7 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
             attemptedHack = true;
             apply(request.prefix);
             after.randomSeed = request.randomSeed;
-            return _generation.prepareComputerHack(after, facts[request.computer].address, request.hacker, generationSource);
+            return _generation.prepareComputerHack(after, facts[request.computer].address, request.incident, generationSource);
         };
         auto result = cursor ? _reset.disconnect(facts,route,*cursor,after.randomSeed,source)
                              : _reset.sweep(facts,after.randomSeed,source,missions,admit);
@@ -1274,10 +1274,14 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                     "Investigation admission committed target=%s slot=%d outcome=%s mission=%u date=%u provider=%s",
                     computer.address.c_str(),event.slot,outcome < outcomes.size() ? outcomes[outcome] : "unknown",
                     event.result.mission,_state->date,_security->_generation.provider().c_str());
+                if (event.result.newsPublished)
+                    HE_DEBUG(2, Debug::Component::Tracing,
+                        "Breach news committed target=%s slot=%d date=%u provider=%s",
+                        computer.address.c_str(),event.slot,_state->date,_security->_generation.provider().c_str());
                 HE_DEBUG(3, Debug::Component::Tracing,
                     "Investigation admission context target=%s trace-action=%d incident=%s news=%s",
                     computer.address.c_str(),computer.security.action,event.result.reported ? "recorded" : "skipped",
-                    event.result.reported ? "unsupported" : "not-requested");
+                    event.result.newsPublished ? "published" : "skipped");
             }
         },observation);
     }

@@ -4,7 +4,7 @@
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v11,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v12,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
@@ -78,8 +78,8 @@ their complete consequence and NPC-attempt transactions.
 
 The existing security-reset sweep invokes computer_hacked on its private world.
 Computer is the existing one-based canonical computer index. The default increments
-the target's two int32 recent-hack counters with wrapping addition, then applies
-the numeric trace-action gate, actor lookup, conditional NPC chance and pending
+the target's two int32 recent-hack counters with wrapping addition, prepares hacked
+news, then applies the numeric trace-action gate, actor lookup, conditional NPC chance and pending
 type-6 duplicate scan. It does not compare a duplicate's date or assigned jobs.
 Native eligibility, draw order, casts and factory text are recorded in
 [the evidence](../evidence/access-log-tracing.md#investigation-admission).
@@ -98,6 +98,10 @@ offer_type(position: integer) -> integer
 offer_hacker(position: integer), offer_first_link(position: integer) -> string
 hack_actor_known() -> boolean
 hack_incident(computer, delta: integer) -> nil
+hack_recent() -> integer
+hack_date() -> string
+hack_news(computer: integer, headline_id, details_id: string) -> nil
+hack_news_argument(field, argument, value: string) -> nil
 resource(data_path: string) -> string
 trace_account(computer: integer, username, password: string, security: integer) -> string
 trace_offer(computer: integer, hacker: string, difficulty, payment, minimum_rating,
@@ -116,6 +120,24 @@ collision or grant that code to the player. Resource reads are invocation-cached
 limited to eight normalized data/ paths of at most 65536 bytes each, and use the
 runtime reader with cancellation checks. Empty/NUL password pools fail explicitly.
 
+The breach callback carries the visible triggering AccessLog, including its owner
+and occurrence date. hack_recent observes this target's current recent counter;
+hack_date formats the occurrence date through calendar.long in the selected English
+catalog. It does not substitute the later sweep date. hack_news declares at most
+one type-1 entry with the current world date, target address and empty second data
+field. Known history and room within its 4096 entries are required. Arguments
+target headline or details, with the existing distinct-name and bounded-text
+checks. Final world validation checks authorized IDs, formatting and text lengths.
+The news entry is prepended without sorting or changing existing entries.
+
+Lua selects exact native social/academic/criminal names before the TYPE-8 bank
+fallback. Counts 0/1, 2 and 3 select fixed variants; other signed values consume
+three RandomNumber(3) draws in order before the eligibility/chance checks. Catalog
+IDs missions.hacked.* retain native paragraph spacing and wording. The default
+emits no news for other computers. Replacement rules can omit news, choose other
+authorized text or change the draws. Unknown/full history and malformed output
+fail the complete transaction without initialization or default fallback.
+
 Trace offers use the ordinary board's 256-offer and uint32-ID limits, existing
 rating/payment/date/text validation, a captured canonical hacker name of at most
 63 UTF-8 bytes, and the target as their first link. New-offer setters cannot edit
@@ -127,9 +149,13 @@ Credentials and captured names never appear in tracing diagnostics.
 
 SessionSecurity applies staged reset prefixes before nested admission, shares the
 resulting RNG with the remaining sweep and returns all changed log banks once.
-Checked world publication adopts accounts, counters, board, logs and RNG together.
-Dropped/stale/failed candidates publish none of them. Hacked-computer news, separate
-completed-ALL-file admission, NPC uptake/attempts and legal outcomes remain unsupported.
+Checked world publication adopts accounts, counters, news, board, logs and RNG
+together. Dropped/stale/failed candidates publish none of them. Separate
+completed-ALL-file admission, NPC uptake/attempts, news UI and legal outcomes remain
+unsupported. [News vectors](../../tests/computer_hacked_news.py) check native
+variants, occurrence dates, draw order and save round trips; the
+[live breach check](../../tests/trace_breach.py) checks default/replacement
+publication, stale/error rollback and fresh-process continuation.
 
 ### Ordinary generation context
 
@@ -351,9 +377,9 @@ copy, and an encrypted mail submission still gets a retry without payment or
 assignment removal. No generation, task or claim rule is duplicated in C++.
 See [native numeric and content mapping](../evidence/decrypter.md#ms8b3-generated-encrypted-theft).
 
-mission-generation-v11 retains criminal_computer and the ordinary generation exports,
-adding financial trace construction and NPC settlement composition. Replacements
-must declare v10 explicitly. Retired features reject at load; invalid host calls discard the candidate without
+mission-generation-v12 retains criminal_computer, financial trace construction,
+NPC settlement composition and the ordinary generation exports. Replacements
+must declare v12 explicitly. Retired features reject at load; invalid host calls discard the candidate without
 fallback. Known saved offers, Data, IDs, RNG and schedules restore without
 replaying initialization; selected live attempts use the current rules. The
 runtime inventory owns current version/count/schema information.
@@ -563,7 +589,7 @@ cleanup, NPC competition and assigned-job failure are separate contracts. See
 
 ### Financial generation policy
 
-mission-generation-v11 observes canonical financial banks and stages NPC financial
+mission-generation-v12 observes canonical financial banks and stages NPC financial
 changes in the same private generation candidate as offers and RNG. The existing
 reads and new active-attempt hosts are:
 

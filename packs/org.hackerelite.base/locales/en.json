@@ -2702,6 +2702,232 @@
     "public-service.bank.admin.logs.label": "View access logs",
     "public-service.bank.admin.logs.tooltip": "View activity logs",
     "public-service.bank.admin.exit.label": "Done",
-    "public-service.bank.admin.exit.tooltip": "Close admin options menu"
+    "public-service.bank.admin.exit.tooltip": "Close admin options menu",
+    "missions.hacked.social.first.headline": {
+      "format": "icu-mf1",
+      "text": "Government social security records compromised",
+      "arguments": {}
+    },
+    "missions.hacked.social.first.details": {
+      "format": "icu-mf1",
+      "text": "The Government run social security database has been hacked by an unknown cyber criminal.\n\nGovernment officials insist this is the first and only incident of its kind.\n\nThis occured on {occurred}\n\nIn theory, unlawful changes to this database could result in dead people being reported as alive, or alive people being reported as dead.  Other personal information could be stolen.\n\nA government federal agent today stated that this would not be allowed to happen again.\n\n",
+      "arguments": {
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.social.second.headline": {
+      "format": "icu-mf1",
+      "text": "Social security hacked twice in less than a month",
+      "arguments": {}
+    },
+    "missions.hacked.social.second.details": {
+      "format": "icu-mf1",
+      "text": "The Government run social security database has once again been hacked by an unknown cyber criminal.  \n\nThis is the second time in less than a month that this system has been attacked.  It is not known if these two incidents are connected.\n\nThis occured on {occurred}\n\nA hacker gaining access to this system could do untold damage by modifying crucial personal data.\n\nThe government today launched an investigation into these recent security problems.\n\n",
+      "arguments": {
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.social.third.headline": {
+      "format": "icu-mf1",
+      "text": "Government held Files compromised for the third time",
+      "arguments": {}
+    },
+    "missions.hacked.social.third.details": {
+      "format": "icu-mf1",
+      "text": "For the third time in less than a month, the government owned Social Security Database has been hacked.\n\n\n\nThis occured on {occurred}\n\nThe system holds key personal data on millions of people and has been the cause of some embarrasment recently for the government.\n\nThe potential for damage on this system is huge, prompting calls by opposition parties for a full review of all security protocols.\n\n",
+      "arguments": {
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.social.again.headline": {
+      "format": "icu-mf1",
+      "text": "{choice1, select, 0{Government Social Security files accessed again} 1{Social Security computer once again hacked} other{Government maintained Social Security documents come under attack again}}",
+      "arguments": {
+        "choice1": "string"
+      }
+    },
+    "missions.hacked.social.again.details": {
+      "format": "icu-mf1",
+      "text": "{choice3, select, 0{Government social security documents have been accessed once again.} 1{Government maintained Social Security documents have come under attack yet again.} other{The Goverment owned Social Security computer has once again been hacked by an unknown Cyber criminal.}}\n\n{choice2, select, 0{This system has been hacked multiple times in the last month, prompting heavy critisism from some opposition parties.} 1{This is not the first time this has happened; this system has been tampered with more than once recently.} other{The Government is once again on the defensive as this system seems to be almost wide open to abuse.}}\n\nThis occured on {occurred}\n\n{choice1, select, 0{The system holds personal data on the general population, but could be maliciously used to create new identities or tamper with existing ones.} 1{It is feared that the many recent hacks of this system may lead to a lack of trust in its data, which is used all over industry for many purposes.} other{In theory, a skilled hacker could manufacture a new identity, or tamper with an existing record to cause damage to a person''s records.  }}\n\n{choice3, select, 0{Government spokesmen today insisted they had the situation under control, despite recent history.} 1{The government is said to be considering many options on how to stop these attacks.} other{Federal agents have been called in to help catch the criminals responsible for this action.}}\n\n",
+      "arguments": {
+        "choice1": "string",
+        "choice2": "string",
+        "choice3": "string",
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.academic.first.headline": {
+      "format": "icu-mf1",
+      "text": "Government run academic database hacked",
+      "arguments": {}
+    },
+    "missions.hacked.academic.first.details": {
+      "format": "icu-mf1",
+      "text": "The International Academic Database has been compromised by  malicious hacker.\n\nUntil today this system was thought to be secure against this type of attack.\n\nThis occured on {occurred}\n\nThe motives of the hacker are not clear but it is thought he was attempting to forge qualifications for an unknown recipient.\n\nGovernment agents made it clear they would not tolerate this action and have already taken steps to secure the database against future action.\n\n",
+      "arguments": {
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.academic.second.headline": {
+      "format": "icu-mf1",
+      "text": "Academic records hacked again",
+      "arguments": {}
+    },
+    "missions.hacked.academic.second.details": {
+      "format": "icu-mf1",
+      "text": "The International Academic Database has been hacked for the second time in less than a month.\n\n\n\nThis occured on {occurred}\n\nIt is not known if the two attacks are connected.\n\nThe government today began an investigation into these attacks.\n\n",
+      "arguments": {
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.academic.third.headline": {
+      "format": "icu-mf1",
+      "text": "Government academic database hacked again",
+      "arguments": {}
+    },
+    "missions.hacked.academic.third.details": {
+      "format": "icu-mf1",
+      "text": "The Government is on the defensive again today as its International Academic Database is hacked again.\n\nThis attack comes less than a week after a recent hack and is the third this month.\n\nThis occured on {occurred}\n\nIt is believed that an individual or small group is attempting to create new academic details and qualifications, perhaps offering this as a service.\n\nFederal agents have been brought in to investigate.\n\n",
+      "arguments": {
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.academic.again.headline": {
+      "format": "icu-mf1",
+      "text": "{choice1, select, 0{Government embarresed over repeated security failures} 1{International Academic Database hacked again} other{Federal Agents investigate Academic Database hacks}}",
+      "arguments": {
+        "choice1": "string"
+      }
+    },
+    "missions.hacked.academic.again.details": {
+      "format": "icu-mf1",
+      "text": "{choice3, select, 0{The Government Academic Database has been hacked again by an unknown intruder.} 1{Hackers have again penetrated the International Acadmic Database.} other{The International Academic Database has been attacked by hackers again.}}\n\n{choice2, select, 0{Security on this computer has been bypassed repeadly in the last month.} 1{This attack is the latest in a string of hacks performed in the last month.} other{Federal agents seem unable to stop a torrent of recent hacks on this system.}}\n\nThis occured on {occurred}\n\n{choice3, select, 0{The system is used to store the Academic history of millions of people.} 1{In theory a skilled hacker could create new qualifications for any person he wished.} other{The exact motives of the hackers are not clear, but it is believed they may be running some kind of buisiness offering new qualifications for people for a price.}}\n\n{choice1, select, 0{The Government has again promised to put a stop to these hacks quickly.} 1{The Government seems to be at a loss as to what to do about these recent attacks.} other{Federal Agents from the computer crimes division where today tasked with catching the criminals involved and determining what damage has been done.}}\n\n",
+      "arguments": {
+        "choice1": "string",
+        "choice2": "string",
+        "choice3": "string",
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.criminal.first.headline": {
+      "format": "icu-mf1",
+      "text": "Global Criminal Records attacked by hackers",
+      "arguments": {}
+    },
+    "missions.hacked.criminal.first.details": {
+      "format": "icu-mf1",
+      "text": "The Government managed Global Criminal Database has been penetrated by an unknown computer hacker.\n\nSecurity on the system is so tight that hacks of this kind were thought to be impossible.\n\nThis occured on {occurred}\n\nIt appears from a preliminary investigation that an unknown criminal record was modified, prompting calls from human rights groups for higher security on personal records of this kind.\n\nThe Government has said they have begun an investigation and have taken steps to stop this from happening again.\n\n",
+      "arguments": {
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.criminal.second.headline": {
+      "format": "icu-mf1",
+      "text": "Criminal Records opened to the public domain",
+      "arguments": {}
+    },
+    "missions.hacked.criminal.second.details": {
+      "format": "icu-mf1",
+      "text": "Despite the installation of a brand new high security system, the Global Criminal Database has again been attacked and penetrated by a hacker or group of hackers.\n\nGovernment agents are said to be amazed that their new system has failed so soon.\n\nThis occured on {occurred}\n\nThis is the second time criminal records have been modified by hackers masquerading as officers.\n\nThe newly installed system will no doubt be tested in light of this new breach.\n\n",
+      "arguments": {
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.criminal.third.headline": {
+      "format": "icu-mf1",
+      "text": "Hackers take advantage of Global Criminal Database",
+      "arguments": {}
+    },
+    "missions.hacked.criminal.third.details": {
+      "format": "icu-mf1",
+      "text": "The Government owned Global Criminal Database system has recently suffered a couple of high security hacks, and it would seem more and more hackers are taking advantage of the system.\n\nFor the third time in less than a month a hacker gained adminstrative access to the system and modified criminal records within the system.\n\nThis occured on {occurred}\n\nThe Government now believes a group of individuals are offering modifications to personal records such as criminal records for a price, perhaps advertising through the underground anarchist group Uplink Corporation.\n\nThe Government has now clamped down on accesses to the system, claiming it is safer than ever.\n\n",
+      "arguments": {
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.criminal.again.headline": {
+      "format": "icu-mf1",
+      "text": "{choice1, select, 0{Global Criminal Database smashed open again} 1{Government criminal records system hacked yet again} other{Criminal Records modified by hackers again}}",
+      "arguments": {
+        "choice1": "string"
+      }
+    },
+    "missions.hacked.criminal.again.details": {
+      "format": "icu-mf1",
+      "text": "{choice3, select, 0{The Government run Global Criminal Database has again been hacked wide open.} 1{The Global Criminal Database has been successfully attacked once again.} other{Once again the Global Criminal Database has been hacked.}}\n\n{choice2, select, 0{Security at this server system has been compromised numerous times in the past month.} 1{This news service has unfortunately lost count of the number of hacks at this site in recent times.} other{The system appears to have more security holes than popular ''Micro software'' written in the late 20th century.}}\n\nThis occured on {occurred}\n\n{choice3, select, 0{It is believed an underground organisation is selling the service of modifying records.} 1{Hackers could clear existing records or could have innocent people thrown in jail.} other{A number of cases have now arisen of people in prison who claim they were framed in this way.}}\n\n{choice1, select, 0{The Government appears to be unable to put a stop to these attacks.} 1{The Government appear to be at a loss as to what to do.} other{The Government is now considering shutting down the Global Criminal Database until this can be resolved.}}\n\n",
+      "arguments": {
+        "choice1": "string",
+        "choice2": "string",
+        "choice3": "string",
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.bank.first.headline": {
+      "format": "icu-mf1",
+      "text": "{name} hacked",
+      "arguments": {
+        "name": "string"
+      }
+    },
+    "missions.hacked.bank.first.details": {
+      "format": "icu-mf1",
+      "text": "The financial computer system {name} has been penetrated from an unknown source.\n\nThis is the first incident of its kind for the owner, {company}.\n\nThis occured on {occurred}\n\nHackers gaining access to this system could perform any number of fund transfers.\n\n{company} are investigating the incident.\n\n",
+      "arguments": {
+        "company": "string",
+        "name": "string",
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.bank.second.headline": {
+      "format": "icu-mf1",
+      "text": "{name} comes under attack again",
+      "arguments": {
+        "name": "string"
+      }
+    },
+    "missions.hacked.bank.second.details": {
+      "format": "icu-mf1",
+      "text": "The {name} computer system has been hacked for the second time.\n\n\n\nThis occured on {occurred}\n\nIt is believed that some unauthorised money transfers were performed by the hackers.\n\nThis incident has lead to a fall in investor trust, and  the Bank is currently searching for clues as to the identity of the hackers responsible.\n\n",
+      "arguments": {
+        "name": "string",
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.bank.third.headline": {
+      "format": "icu-mf1",
+      "text": "{name} hacked for the third time",
+      "arguments": {
+        "name": "string"
+      }
+    },
+    "missions.hacked.bank.third.details": {
+      "format": "icu-mf1",
+      "text": "{company} are at a loss today as their online trading system, {name} was hacked for the third time in less than a month.\n\n\n\nThis occured on {occurred}\n\nFunds are being illegally transfered but {company} are unable to provide any further details at this time.\n\nEarlier today they issued a statement, saying that Federal Agents had been brought in to try to catch these hackers before they cause serious damage.\n\n",
+      "arguments": {
+        "company": "string",
+        "name": "string",
+        "occurred": "string"
+      }
+    },
+    "missions.hacked.bank.again.headline": {
+      "format": "icu-mf1",
+      "text": "{choice1, select, 0{{name} is hacked again} 1{{name} security fails once again} other{{name} is penetrated by hackers again}}",
+      "arguments": {
+        "choice1": "string",
+        "name": "string"
+      }
+    },
+    "missions.hacked.bank.again.details": {
+      "format": "icu-mf1",
+      "text": "{choice2, select, 0{The {name} has been attacked and penetrated again by unknown cyber-criminals.} 1{Earlier today the {name} system was attacked again by Computer hackers.} other{{company} suffered another embarrasing security problem today as their {name} system was hacked from an unknown source.}}\n\n{choice1, select, 0{This system has been hacked at least 4 times in the last month.} 1{This is the latest in a long list of security failures for {company}.} other{Investor confidence is low as this system has been hacked many times recently.}}\n\nThis occured on {occurred}\n\n{choice3, select, 0{It is believed the hackers were attempting to transfer funds without authorisation.} 1{Records indicate the hackers performed some kind of financial transfer, then attempted to remove any traces of their actions.} other{Hackers gaining access to this system could perform any number of fund transfers between accounts.}}\n\n{choice3, select, 0{{company} have hired freelance computer specialists in an attempt to catch the guilty parties.} 1{{company} say they are are confident they will catch the hacker.} other{{company} are said to be considering further action in light of the number of recent hacks.}}\n\n",
+      "arguments": {
+        "choice1": "string",
+        "choice2": "string",
+        "choice3": "string",
+        "company": "string",
+        "name": "string",
+        "occurred": "string"
+      }
+    }
   }
 }

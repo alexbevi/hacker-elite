@@ -2,9 +2,9 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.227.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v212`, 67 Lua providers, 61 scripts and 137 exports.
-The English catalogue has 1640 messages. All state schemas are null. Every VM
+The base manifest is 0.228.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v213`, 67 Lua providers, 61 scripts and 137 exports.
+The English catalogue has 1672 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 46
 stores canonical company/computer facts, ordered world-event deadlines and
@@ -12,8 +12,8 @@ optional Contact terms/player-conviction/financial data, non-Player incoming
 queues/connections and type-1/2/3/4/6/7 missions.
 Type 6 retains its captured hacker and optional captured receiver. Mission-owned codes and NPC priority default
 to empty/false when omitted. Breach sweeps publish selected investigation admission
-with banks, credentials, counters and RNG. Selected NPC investigator/offer choices
-now prepare private candidates. Optional NPC status/queues/grants and named events
+with banks, credentials, counters, hacked-computer news and RNG. Selected NPC
+investigator/offer choices now prepare private candidates. Optional NPC status/queues/grants and named events
 are saved. Opening initializes missing status through the selected rule only with
 known population; known facts skip that rule. Live dispatch remains unsupported.
 The selected type-7 account-change query prepares read-only original-evidence
@@ -90,7 +90,7 @@ none owns a screen, input focus, animation or UI audio.
 | missions.account-change | evaluate | Read-only type-7 original-evidence/balance predicate over a captured objective and current account snapshots. Typed objectives are saved separately; no admission, settlement or reward publication. |
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
 | missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
-| missions.generate | initialize, generate, computer_hacked, money_transferred, next_deadline | Initial/live theft/deletion/academic/social/criminal/Balance/Loan/TraceTransfer offers and breach-driven type-6 investigations, temporary accounts/codes, counters, terms, placement and cadence. The separate bank investigation command captures existing source credentials and receiver, with a new-offer/RNG-only candidate. Known boards/schedules restore without reseeding. |
+| missions.generate | initialize, generate, computer_hacked, money_transferred, next_deadline | Initial/live theft/deletion/academic/social/criminal/Balance/Loan/TraceTransfer offers and breach-driven type-6 investigations, temporary accounts/codes, counters, hacked-computer news, terms, placement and cadence. The separate bank investigation command captures existing source credentials and receiver, with a new-offer/RNG-only candidate. Known boards/schedules restore without reseeding. |
 | missions.npc-dispatch | initialize, choose_agent, choose_mission, next_deadline | Selected missing player/person status preparation, private investigator preorder/status/rating selection, agent-factory requests, priority/age/difficulty assignment choices and attempt/recurrence dates. C++ validates candidates without live queues, grants or event publication. |
 | world.incoming-mail | prepare, consume | Explicit empty missing-history policy and notice-head retention. C++ owns canonical delivery, counters, combined submission/notice ordering and atomic updates. [Contract](content/npc.md#selected-incoming-notices-and-update-order). |
 | world.caught-immediate | prepare | Private counter/criminal/rating/notice composition before caught action bits. [Contract](content/security.md#immediate-caught-effect-candidates). |

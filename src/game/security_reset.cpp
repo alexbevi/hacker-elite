@@ -239,7 +239,7 @@ SecurityResetCandidate SecurityResetRule::prepare(bool disconnect, std::span<con
                     const auto [c,s] = logSlot(a,true); require(bool(breach) && incidents.emplace(c,s).second);
                     candidate.randomSeed = random.state();
                     TraceAdmissionResult result;
-                    try { result = breach({c,std::int32_t(s),banks[c][s].visible->owner,random.state(),candidate}); }
+                    try { result = breach({c,std::int32_t(s),*banks[c][s].visible,random.state(),candidate}); }
                     catch (...) { nestedError = std::current_exception(); throw; }
                     active(); require(result.randomSeed != 0); random = SessionRandom(result.randomSeed);
                     candidate.observations.emplace_back(SecurityHackAdmission{c,std::int32_t(s),result}); return {};

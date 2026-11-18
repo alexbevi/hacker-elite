@@ -55,7 +55,7 @@ void breachRules(const ContentSet &content,SecurityResetComputer computer,const 
     const std::array missions{SecurityResetMission{6,computer.address}};
     SecurityResetRule rule(content);unsigned calls=0;
     const auto result=rule.sweep(std::span(&computer,1),12345,source,missions,[&](const SecurityBreachRequest &request) {
-        require(request.computer==0&&request.slot==2&&request.hacker=="PLAYER"&&request.randomSeed==12345&&
+        require(request.computer==0&&request.slot==2&&request.incident==ready&&request.randomSeed==12345&&
             request.prefix.passwords.empty()&&request.prefix.logs.empty(),"Breach admission ignored slot order or reset after-scan ordering");
         ++calls;SessionRandom next(request.randomSeed);next.draw(7,7);
         return TraceAdmissionResult{TraceAdmissionOutcome::Declined,next.state(),0,false};

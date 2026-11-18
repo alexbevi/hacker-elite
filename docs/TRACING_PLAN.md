@@ -41,8 +41,11 @@ names alone do not prove the rule.
    recipes remain immutable. Before admitting their editing, recover canonical
    evidence ownership and publication rather than changing a catalog-derived view.
    Raw NPC-account and computer log banks already use checked selected edits.
-2. Add the separate completed-ALL-file-mission investigation path and hacked-computer
-   news. The existing security-reset sweep now stages paired 1/2/3 suspicion,
+2. Add the separate completed-ALL-file-mission investigation path. Hacked-computer
+   news now publishes through the existing breach transaction, with native
+   category/count variants, triggering-log dates and shared RNG order before
+   eligibility. News UI remains separate. The security-reset sweep stages paired
+   1/2/3 suspicion,
    the player-mission exemption and selected ComputerHacked admission, including
    counters, pending-board deduplication, temporary accounts and generation RNG.
    It publishes these facts atomically and saves pending type-6 jobs/codes/priority.

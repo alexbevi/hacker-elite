@@ -90,7 +90,7 @@ return nil end}''',
     live = gameplay_pack(root / "live-transfer")
     live["id"] = "org.example.financial-opening-live"
     live["dependencies"] = {"org.hackerelite.base": model["version"]}
-    live["requires"] += ["mission-generation-v11", "messageformat-v1"]
+    live["requires"] += ["mission-generation-v12", "messageformat-v1"]
     declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
     declaration["script"] = "scripts/flow.lua"
     live["behaviors"] = {"generate": declaration}

@@ -451,10 +451,58 @@ selected generation/reset APIs. C++ publishes paired banks, reset prefixes,
 temporary records, pending jobs, counters and RNG in one checked world transaction.
 Unknown legacy banks skip evidence scanning with an explicit unavailable observation.
 Empty/NUL pools, duplicate temporary names, capacity and invalid output fail without
-publication; they do not reroll or synthesize success. New hacked-computer news,
-completed-ALL-file admission, NPC queues/attempts and legal consequences remain
+publication; they do not reroll or synthesize success. Selected hacked-computer
+news now shares that transaction, as described below. Completed-ALL-file admission,
+NPC queues/attempts and legal consequences remain
 unsupported. Non-self type-6 player acceptance/completion is explicitly unsupported;
 self targets retain the native denial. Private lookup candidates remain uncommitted.
+
+## Hacked-computer news
+
+Read-only recovery on 2026-11-18 used the same pinned Linux program. The caller at
+0x081228b0 increments recent hacks before NewsGenerator::ComputerHacked at
+0x08142770, which finishes before the numeric trace-action gate or actor lookup.
+Computer::NumRecentHacks at 0x08109a90 reads the recent counter at Computer+4.
+No separate news chance draw occurs.
+
+News compares exact names in order: International Social Security Database,
+International Academic Database, Global Criminal Database. Other computers emit
+news only for TYPE 8. Thus a matching named database takes precedence over bank
+type. Each category has fixed variants for signed counts 0/1, 2 and 3. Counts
+outside 0..3, including a negative wrapped counter, take the repeated-hack branch
+and consume three RandomNumber(3) draws. Social uses draw one for headline/third
+paragraph, draw two for the second paragraph, and draw three for first/fourth.
+Academic and criminal use draw one for headline/fourth, draw two for second,
+and draw three for first/third. Bank uses draw one for headline/second, draw two
+for first and draw three for third/fourth. Other categories return without draws.
+
+The common tail obtains Date::GetLongString from AccessLog+8, not the current
+world date. Date::GetLongString at 0x08121a00 formats hour:minute.second, day,
+English month and year. The stream order at 0x08142a80..0x08142b70 is first,
+second, occurrence sentence, third, fourth, then an empty final stream, separated
+by two newlines. Absent paragraphs keep their separators. Text retains native
+spelling and spacing. News receives type 1, the target address and no second
+metadata value. CompanyUplink::CreateNews at 0x08103730 supplies the current date
+when unset and prepends the entry, including for equal dates.
+
+The standalone keeps these game choices in missions.generate under
+mission-generation-v12. C++ carries the actual visible incident through the
+sweep callback; the owner and occurrence date no longer travel as a name alone.
+The news host declares one bounded SessionNews and validates selected catalog
+recipes before the outer publication. The English calendar is rendered when
+captured, while headline/details recipes and selected branch arguments persist.
+Known history is required; unknown/full history, unauthorized/malformed text or a
+later failed world effect rejects the whole candidate. This atomic rollback and
+bounded history are standalone integrity contracts, not recovered native limits.
+Body 46 is unchanged; runtime v213 records the added host surface.
+
+[Independent news vectors](../../tests/computer_hacked_news.py) cover category
+precedence, count branches, wrapped counters, all draw values, occurrence dates,
+pre-chance RNG order, unknown/full history, retained entry order and save round
+trips. [Live breach checks](../../tests/trace_breach.py) cover default/custom
+selection, stale/duplicate/failed publication, invalid news arguments, logging
+equality and fresh-process continuation. No native executable run or news-screen
+UI parity is established; the news UI and all-files news remain unsupported.
 
 ## Investigator selection and scheduling
 
