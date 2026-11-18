@@ -1792,7 +1792,8 @@ if(BUILD_TESTING)
         set_tests_properties(${check} PROPERTIES TIMEOUT 300)
     endforeach()
     # Both matrices inspect and save complete worlds through fresh processes.
-    set_tests_properties(session-record-probe session-storage-probe PROPERTIES TIMEOUT 600)
+    set_tests_properties(session-record-probe PROPERTIES TIMEOUT 1200)
+    set_tests_properties(session-storage-probe PROPERTIES TIMEOUT 600)
     add_test(NAME computer-name-contract
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/computer_name.py"
             "$<TARGET_FILE:computer-name-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")

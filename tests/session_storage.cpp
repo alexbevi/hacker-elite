@@ -7,6 +7,7 @@
 #include "access_log_fixture.h"
 #include "npc_world_fixture.h"
 #include "account_change_fixture.h"
+#include "fine_objective_fixture.h"
 #include "actor_world_fixture.h"
 #include "seizure_state_fixture.h"
 #include "legal_news_state_fixture.h"
@@ -64,6 +65,18 @@ void run(const ContentSet &content, const fs::path &root) {
     Test::addPlayerFinancialAccounts(state);
     Test::addNpcWorld(state);
     Test::addAccountChangeObjectives(state);
+    // Retain the account-change and trace jobs alongside the fine captures.
+    auto fines = state;
+    Test::addFineObjectives(fines);
+    auto playerFine = fines.missions.front();
+    playerFine.id = state.missionBoard->nextMissionId++;
+    state.missions.push_back(std::move(playerFine));
+    auto offeredFine = fines.missionBoard->offers.back();
+    offeredFine.mission.id = state.missionBoard->nextMissionId++;
+    state.missionBoard->offers.push_back(std::move(offeredFine));
+    auto npcFine = fines.npcWorld->people.front().missions.front();
+    npcFine.id = state.missionBoard->nextMissionId++;
+    state.npcWorld->people.front().missions.push_back(std::move(npcFine));
     Test::addActorWorld(state);
     Test::addSeizureState(state);
     Test::addLegalNewsState(state);
@@ -122,6 +135,8 @@ void run(const ContentSet &content, const fs::path &root) {
     state.account.balance = 4567; state.bootComplete = true; state.draft.body = "Pending Unicode draft 👩🏽‍💻";
     state.findPerson(state.financial->people[0].person)->ratings.credit = -13;
     state.missions.front().accountChange->destinationBalance = INT32_MIN;
+    state.missions.back().fine->amount = INT32_MAX;
+    state.missions.back().fine->dueDate = UINT32_MAX;
     state.npcWorld->people[0].missions[1].traceReceiver = "Saved receiver é";
     state.actorWorld->mailboxes[0].status = INT32_MAX;
     auto secondNotice = notice; secondNotice.id = 3; secondNotice.date -= 1;
@@ -181,7 +196,7 @@ void run(const ContentSet &content, const fs::path &root) {
     require(state.generation == 4 && final.slot == 1 && state.randomSeed == random && state.date == date,
         "Storage retry regenerated session randomness/date");
     restored = storage.load(profile, content);
-    require(restored && restored->state.messages.size() == 1 && restored->state.missions.size() == 1
+    require(restored && restored->state.messages.size() == 1 && restored->state.missions.size() == 2
         && restored->state.draft.body == state.draft.body, "Retry redelivered or lost content");
     for (const auto &entry : fs::directory_iterator(root))
         require(!entry.path().filename().string().starts_with(".he-session-"), "Owned staging directory leaked");
@@ -226,13 +241,19 @@ void inspectLogs(const ContentSet &content, const fs::path &root) {
             "Fresh-process inspection lost canonical actor order or mailbox facts");
     require(state.npcWorld && state.npcWorld->playerStatus == INT32_MIN && state.npcWorld->people.size() == 2 &&
                 state.npcWorld->people[0].status == -3 && state.npcWorld->people[1].status == INT32_MAX &&
-                state.npcWorld->people[0].missions.size() == 2 &&
-                state.npcWorld->people[0].missions[0].type == 6 &&
-                state.npcWorld->people[0].missions[0].traceReceiver == "Saved receiver é" &&
-                state.npcWorld->people[0].missions[1].type == 7 &&
-                state.npcWorld->people[0].missions[1].accountChange &&
+                state.npcWorld->people[0].missions.size() == 3 &&
+                state.npcWorld->people[0].missions[0].fine &&
+                state.npcWorld->people[0].missions[1].type == 6 &&
+                state.npcWorld->people[0].missions[1].traceReceiver == "Saved receiver é" &&
+                state.npcWorld->people[0].missions[2].type == 7 &&
+                state.npcWorld->people[0].missions[2].accountChange &&
                 state.missions.front().accountChange &&
                 state.missions.front().accountChange->destinationBalance == INT32_MIN && state.worldSchedule &&
+                state.missions.back().fine && state.missions.back().fine->amount == INT32_MAX &&
+                state.missions.back().fine->dueDate == UINT32_MAX &&
+                state.missions.back().fine->destination == FinancialAccountReference{Test::companyInternal,INT32_MIN} &&
+                state.missions.back().fine->payer == "Captured old payer é" &&
+                state.missionBoard->offers.back().mission.fine &&
                 std::ranges::count_if(state.worldSchedule->events, [&](const auto &event) {
                     return event.kind == WorldEventKind::NpcMissionAttempt &&
                            event.agent == state.population->people[0].name;

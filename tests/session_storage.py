@@ -1232,11 +1232,14 @@ if __name__ == "__main__":
             assert npc["player_status"] == -(2**31)
             assert [p["person"] for p in npc["people"]] == [7, 9]
             assert [p["status"] for p in npc["people"]] == [-3, 2**31 - 1]
-            assert [m["id"] for m in npc["people"][0]["missions"]] == [3, 2]
-            assert [m["type"] for m in npc["people"][0]["missions"]] == [6, 7]
-            assert npc["people"][0]["missions"][0]["trace_receiver"] == "Saved receiver é"
+            assert [m["id"] for m in npc["people"][0]["missions"]] == [7, 3, 2]
+            assert [m["type"] for m in npc["people"][0]["missions"]] == [20, 6, 7]
+            assert npc["people"][0]["missions"][1]["trace_receiver"] == "Saved receiver é"
             assert npc["people"][1]["missions"] == []
-            assert wire["state"]["mission_board"]["next_mission_id"] == 5
+            assert wire["state"]["mission_board"]["next_mission_id"] == 8
+            assert wire["state"]["missions"][-1]["fine"]["amount"] == 2**31-1
+            assert wire["state"]["missions"][-1]["fine"]["due_date"] == 2**32-1
+            assert npc["people"][0]["missions"][0]["fine"]["amount"] == 2**31-1
             events = wire["state"]["world_schedule"]["events"]
             attempts = [e for e in events if e["kind"] == "npc-attempt"]
             assert attempts == [
@@ -1259,18 +1262,41 @@ if __name__ == "__main__":
             assert json.loads(replaced.stdout)["player_accounts"] == player
             assert "player-account-private-marker" not in replaced.stdout + replaced.stderr
             assert read_before == {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.iterdir() if p.is_file()}
+            fine_root = root / "fine-reselection"
+            fine_root.mkdir()
+            fixture.checkpoint(fine_root, [BASE])
+            (fine_root / "Agent.state0").write_bytes(records.record(wire))
+            saved_fine = subprocess.run([str(STORAGE), "--save-current", str(fine_root), "Agent", "4",
+                str(DATA), str(BASE), str(replacement)], capture_output=True, text=True, encoding="utf-8", timeout=30, check=True)
+            output = json.loads(saved_fine.stdout)
+            assert output["generation"] == 5
+            newer = json.loads((fine_root / f"Agent.state{output['storage']['slot']}").read_bytes()[8:-4])
+            def fine_values(state):
+                missions = [*state["missions"], *(o["mission"] for o in state["mission_board"]["offers"]),
+                            *(m for p in state["npc_world"]["people"] for m in p["missions"])]
+                return [(m["id"], m["target"], m["fine"]) for m in missions if m["type"] == 20]
+            assert fine_values(newer["state"]) == fine_values(wire["state"])
+            assert newer["state"]["random_state"] == wire["state"]["random_state"]
+            assert newer["state"]["date"] == wire["state"]["date"]
             live_root = root / "extra-player-opening"
             live_root.mkdir()
             fixture.checkpoint(live_root, [BASE])
             live_body = copy.deepcopy(wire)
             live_body["state"].pop("obituary", None)
-            (live_root / "Agent.state0").write_bytes(records.record(live_body))
-            live_before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in live_root.iterdir()}
-            refused = subprocess.run([str(STORAGE), "--open", str(live_root), "Agent", str(root / "absent-mask.tif"),
-                "12345", str(DATA), str(BASE)], capture_output=True, text=True, encoding="utf-8", timeout=30)
-            assert refused.returncode == 1 and "Additional Player account gameplay is unavailable" in refused.stderr
-            assert not refused.stdout
-            assert live_before == {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in live_root.iterdir()}
+            for reason in ["Fine mission execution is unavailable", "Additional Player account gameplay is unavailable"]:
+                if reason.startswith("Additional"):
+                    state = live_body["state"]
+                    state["missions"] = [m for m in state["missions"] if m["type"] != 20]
+                    state["mission_board"]["offers"] = [o for o in state["mission_board"]["offers"] if o["mission"]["type"] != 20]
+                    for person in state["npc_world"]["people"]:
+                        person["missions"] = [m for m in person["missions"] if m["type"] != 20]
+                (live_root / "Agent.state0").write_bytes(records.record(live_body))
+                live_before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in live_root.iterdir()}
+                refused = subprocess.run([str(STORAGE), "--open", str(live_root), "Agent", str(root / "absent-mask.tif"),
+                    "12345", str(DATA), str(BASE)], capture_output=True, text=True, encoding="utf-8", timeout=30)
+                assert refused.returncode == 1 and reason in refused.stderr
+                assert not refused.stdout
+                assert live_before == {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in live_root.iterdir()}
             saved = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.iterdir() if p.is_file()}
             subprocess.run([str(binary), str(DATA), str(BASE), str(root), "--inspect-logs"], check=True, timeout=30)
             assert saved == {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.iterdir() if p.is_file()}
