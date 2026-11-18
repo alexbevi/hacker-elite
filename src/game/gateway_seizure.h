@@ -9,7 +9,8 @@
 
 namespace HackerElite {
 struct GatewaySeizureFacts {
-    // The caller has resolved the event's named person before classifying it.
+    // Resolve requires the caller to resolve the named person first. Warning
+    // observes the captured name without a person lookup or ID guard.
     bool player;
     std::int32_t capturedId;
     std::optional<std::int32_t> currentId;

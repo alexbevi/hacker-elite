@@ -35,7 +35,10 @@ until the remaining balance consumers are implemented.
 Saved dead profiles open the frozen obituary report and return to Login without
 a live session or save rewrite. C++ canonical terminal capture now assembles known
 current facts through selected balance/calculation rules without publishing them.
-Live game-over/seizure publication and its timed interstitial remain unfinished.
+Supported pending Player seizures now save the complete fatal candidate before
+Desktop retirement and the timed Disavowed interstitial. Return opens Login; later
+loads use the frozen report. Caught-event admission, escape rating/mail effects
+and other ending variants remain unfinished.
 [Report scope](evidence/obituary-ui.md).
 
 ## Open acceptance and reported defects

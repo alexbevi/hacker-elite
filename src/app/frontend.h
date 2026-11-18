@@ -10,6 +10,7 @@
 #include "app/registration_screen.h"
 #include "app/desktop.h"
 #include "app/obituary_screen.h"
+#include "app/disavowed_screen.h"
 #include "ui/loading_sequence.h"
 #include "ui/nearest_gateway.h"
 #include "ui/gateway_explanation.h"
@@ -52,6 +53,7 @@ public:
     GatewayBoot *boot() const { return _boot.get(); }
     Desktop *desktop() const { return _desktop.get(); }
     ObituaryScreen *obituary() const { return _obituary.get(); }
+    DisavowedScreen *disavowed() const { return _disavowed.get(); }
     const SessionState *session() const { return _session.state(); }
     RegistrationScreen *registration() const { return _registration.get(); }
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
@@ -76,6 +78,7 @@ private:
     void consumeBoot(std::uint32_t now);
     void enterDesktop(std::uint32_t now);
     void consumeDesktop(std::uint32_t now);
+    void bindTerminalPublication(Desktop &desktop);
     void serviceAutosave(std::uint32_t now);
     void serviceSaveNotices(std::uint32_t now);
     void enterRegistration(std::uint32_t now);
@@ -109,6 +112,7 @@ private:
     std::optional<SessionCompletion> _completion;
     std::unique_ptr<Desktop> _pendingDesktop, _desktop;
     std::unique_ptr<ObituaryScreen> _obituary;
+    std::unique_ptr<DisavowedScreen> _disavowed, _pendingDisavowed;
     bool _retryDesktop = false;
     std::optional<OnboardingProfile> _restoreProfile;
     std::unique_ptr<GatewayBoot> _boot;

@@ -164,6 +164,7 @@ label_test_domain(audio
 
 label_test_domain(startup
     obituary-screen-contract
+    seizure-ending-contract
     startup-routing-contract
     login-restore-contract
     session-startup-contract

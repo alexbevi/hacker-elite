@@ -139,14 +139,14 @@ SessionGateway also owns an optional raw instance counter, independently of its
 definition and hardware. Unknown identity remains unknown during decoding;
 complete-world guards and slot publication preserve known IDs. Selected player-runtime
 preparation now supplies missing new-session facts. Identity advances and delayed
-seizure execution remain separate.
+caught-event admission remain separate.
 [Contract](docs/content/sessions.md#gateway-instance-identity).
 GatewaySeizureRule prepares selected deadline, warning-increment and terminal
 outcome candidates over captured identity facts. Lua owns delays, ID comparison
 and semantic score/outcome choices; C++ validates typed results and supported
 operations. Queries publish no event or world/UI state. The
 [policy contract](docs/content/security.md#gateway-seizure-candidates) remains
-separate from the future checked executor and live terminal presenter.
+separate from the [checked pending-event executor](docs/content/security.md#pending-seizure-execution-and-ordinary-endings).
 Pending seizures and warnings now own captured payload values in the world queue,
 including the warning's separate wrapped-event date. SessionGateway keeps optional
 raw proximity. SessionObituary owns the point-in-time terminal result, independently
@@ -154,8 +154,10 @@ of later world statistics. Shared SessionText moved into a value header for queu
 and session use; catalog validation/rendering remain with the session/content owner.
 Pure decoding initializes nothing. Gameplay opening rejects known terminal state;
 Frontend separately prepares a frozen report without a live GameSession. It checks
-original saved bytes after preparing the report and before replacing Login. Due
-legal execution and live terminal publication remain unavailable.
+original saved bytes after preparing the report and before replacing Login.
+Supported pending fatal seizures now save the complete candidate before Desktop
+retirement and the timed Disavowed screen. The source model stays alive through
+view teardown. Escape effects and admission of caught events remain unfinished.
 [Report presentation](docs/evidence/obituary-ui.md).
 [Storage contract](docs/content/sessions.md#saved-seizures-and-terminal-results).
 Selected prepareObituary calculates a private terminal result from explicit captured

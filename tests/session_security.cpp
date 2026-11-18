@@ -211,15 +211,18 @@ void unsupportedNpcEvents(const ContentSet &content, const fs::path &root) {
     for (const auto kind : {WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning}) {
         GatewaySeizureEventData payload{"PLAYER", -1, s.state()->missions.front().description};
         if (kind == WorldEventKind::GatewaySeizureWarning) payload.wrappedDate = now + 1;
+        const auto proximity = s.state()->gateway.proximity;
+        if (kind == WorldEventKind::GatewaySeizureWarning) s.state()->gateway.proximity.reset();
         s.state()->worldSchedule->insertSeizure(kind, now - 1, payload);
         s.state()->worldNextUpdate = 0;
         s.state()->validate(content);
         const auto before = *s.state();
         const auto files = disk(f.home);
-        rejects([&] { s.prepareWorldUpdate(); }, "Gateway seizure execution is unavailable");
+        rejects([&] { s.prepareWorldUpdate(); }, "Scheduled world event evaluation failed");
         require(s.state()->sameWorld(before) && disk(f.home) == files && !s.security(),
             "Unsupported seizure execution published earlier due work or consumed saved evidence");
         std::erase_if(s.state()->worldSchedule->events, [&](const auto &event) { return event.kind == kind; });
+        s.state()->gateway.proximity = proximity;
     }
 }
 void lifecycle(const ContentSet &content, const fs::path &root) {

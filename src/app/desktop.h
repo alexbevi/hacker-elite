@@ -70,6 +70,11 @@ public:
     bool animating() const;
     bool takeLogoffRequest();
     void storeState();
+    // The frontend outlives this borrowed callback. It preflights and saves the
+    // terminal destination, and retires Desktop only after update returns.
+    void setTerminalPublication(std::function<void(SessionSecurityChange &, std::uint32_t)> callback) {
+        _terminalPublication = std::move(callback);
+    }
     std::optional<std::string> takeError();
     std::vector<SoundCommand> takeSoundCommands();
     void reportSaveFailure(std::uint32_t now);
@@ -223,6 +228,7 @@ private:
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
     GameSession *_session;
+    std::function<void(SessionSecurityChange &, std::uint32_t)> _terminalPublication;
     std::uint64_t _revision = 0;
     std::uint32_t _now = 0;
     TaskClock _taskClock;

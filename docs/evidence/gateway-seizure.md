@@ -11,9 +11,10 @@ execution, annotation or binary mutation was performed.
 This extends the [passive caught boundary](npc-trace-publication.md#passive-caught-consequences).
 Body 34 stores only the optional current gateway identity. Selected gateway-seizure
 policy prepares private schedule/warning/outcome candidates. Body 36 now preserves
-pending captures, proximity and terminal snapshots. Seizure execution,
-replacement/destruction and live game-over presentation remain separate.
-[Saved obituary presentation](obituary-ui.md) is implemented independently of live execution.
+pending captures, proximity and terminal snapshots. Supported pending fatal
+seizures now use the [ordinary terminal handoff](obituary-ui.md#live-ordinary-handoff).
+Caught-event admission, escape consequences and gateway replacement/destruction
+remain separate. Saved obituary presentation keeps its independent read-only route.
 
 ## Native gateway identity
 
@@ -67,8 +68,9 @@ invent gateway, account or inventory confiscation in the empty consequence hook.
 
 A warning is not a saved warned-bit on the terminal event. Its serialized wrapped
 copy and independent run date can survive a restart. Native pointer identity is
-not a required standalone save reference. The scheduler's outer update loop and
-terminal save/presentation still need mapping before live execution can publish.
+not a required standalone save reference. The existing outer scheduler loop
+retains its native pass limit. The [ordinary terminal handoff](obituary-ui.md#live-ordinary-handoff)
+maps checked saving and presentation for supported pending fatal events.
 
 GameObituary::Evaluate (`0x0805c430`) copies the Player handle, balance and several
 rating/progress values into the obituary when GameOver runs. Its Print method
@@ -242,12 +244,13 @@ references are standalone representations of captured narrative data; native
 obituaries save a rendered reason string. A warning can retain its wrapped
 seizure's nominal date independently of its own due date. No native pointer alias
 is needed across serialization, and raw captured names are resolved only when a
-future executor runs.
+executor runs.
 
 C++ owns these values, numeric/reference validation and atomic slot publication.
 Lua policy still owns deadlines, increments and outcomes. The codec executes no
 rule and invents no ID, proximity, victim or score. Normal opening rejects a
-captured terminal result before world preparation, and due legal events reject
-the entire private update while execution is unavailable. Record/slot/restart,
-opening and security checks establish these boundaries. No seizure event or
-terminal presenter is enabled by accepting its stored data.
+captured terminal result before world preparation. Unsupported legal branches
+reject the entire private update. Supported pending warnings/fatal seizures use the
+[checked executor](../content/security.md#pending-seizure-execution-and-ordinary-endings). Record/slot/restart,
+opening and security checks establish these boundaries. Decoding alone enables
+no event or presenter; checked execution owns their publication.

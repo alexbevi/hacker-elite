@@ -330,8 +330,9 @@ absent facts without Lua, world resources, RNG or writes. Read-only probes repor
 known proximity and obituary fields using their existing compact reason inspection
 format. Gameplay opening rejects a captured terminal result before remote-file or
 world-rule preparation. Frontend uses the separate saved-report route below. Due
-seizure/warning execution remains unavailable and discards the whole private update,
-including earlier due work, until the checked executor is implemented.
+[seizure/warning execution](security.md#pending-seizure-execution-and-ordinary-endings)
+uses the checked world candidate and ordinary terminal handoff. Unsupported
+branches discard the whole update, including earlier due work.
 
 [Native mapping](../evidence/gateway-seizure.md) establishes this data boundary.
 Record, slot/restart, opening and world-update checks cover strict fields, old
@@ -359,9 +360,10 @@ The native makers icon reports unavailable until its separate credits screen exi
 
 Text uses the English obituary.* catalog entries and the existing status rating
 labels. This is a C++ UI contract with no new Lua behavior, host, provider schema or
-runtime version. Base 0.206.0 retains v199/body38. Live game-over first uses a separate
-interstitial, which remains unfinished along with seizure execution and terminal
-fact capture/publication. [Native mapping and limits](../evidence/obituary-ui.md).
+runtime version. Current storage remains body 39/runtime v201. Live ordinary
+game-over first saves its complete candidate and uses the separate timed
+Disavowed interstitial; its Return opens Login. A later load opens this report.
+[Native mapping and limits](../evidence/obituary-ui.md).
 
 ## Current progress storage
 
@@ -465,8 +467,9 @@ publishes it through the existing checked session boundary.
 This adds runtime contract v198. The existing high-security count remains its
 separate owner; its raw creation-time zero in createSession is still C++ policy
 and remains extraction work. This provider does not add a second rule for it.
-Identity advance/exchange, assembling live obituary inputs, seizure execution
-and live terminal presentation remain unfinished.
+Identity advance/exchange and caught-hack event admission remain unfinished.
+Canonical capture and supported pending-seizure execution use the separate
+[terminal boundary](security.md#pending-seizure-execution-and-ordinary-endings).
 
 [Native mapping](../evidence/gateway-seizure.md#player-runtime-preparation) and
 [focused vectors](../../tests/player_runtime.py) cover new/restore context,

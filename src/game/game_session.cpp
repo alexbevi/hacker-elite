@@ -203,7 +203,7 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     return result;
 }
 void GameSession::updateClock(std::uint32_t now) {
-    if (_state && _state->bootComplete && _clock) _clock->update(*_state, now);
+    if (_state && !_state->obituary && _state->bootComplete && _clock) _clock->update(*_state, now);
 }
 void GameSession::commitConnection(SessionConnectionChange &change) {
     if (!_state || !_state->bootComplete || change._owner != this || change._revision != _revision ||
@@ -304,7 +304,7 @@ void GameSession::publishAuthentication(SessionAuthentication &value) noexcept {
              _state->route.back().c_str(), _remoteAccess->_access == SessionAuthentication::Access::Full ? "full" : "child");
 }
 const RemotePrincipal *GameSession::remoteIdentity() {
-    if (!_remoteAccess) return nullptr;
+    if (!_state || _state->obituary || !_remoteAccess) return nullptr;
     if (!currentAuthentication(*_remoteAccess) || !_authentication || !_authentication->checkActive()) {
         revokeAuthentication();
         return nullptr;
@@ -382,7 +382,7 @@ TaskHandle GameSession::startTutorial(const ContentSet &content, std::string loc
 std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view title, float version,
                                                             const ContentSet &content, std::string locale,
                                                             const GatewayDefinitions *gateways) {
-    if (!_state || !_state->bootComplete || !_tasks)
+    if (!_state || _state->obituary || !_state->bootComplete || !_tasks)
         throw std::logic_error("Software launch requires an active booted session");
     if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
     if (!std::isfinite(version) || version <= 0 || version > 1000) return {};
@@ -427,7 +427,7 @@ void GameSession::tutorialEvent(TaskHandle handle, TutorialEvent event, Tutorial
     catch (...) { if (_tasks->active()) _tasks->remove(handle); else task->cancel(); throw; }
 }
 void GameSession::updateTasks(const TaskClock &clock, TutorialObservation observation) {
-    if (!_state || !_state->bootComplete || !_tasks) return;
+    if (!_state || _state->obituary || !_state->bootComplete || !_tasks) return;
     if (_taskDispatchClock) throw std::logic_error("Task dispatch cannot be reentered");
     _taskDispatchClock = &clock;
     struct DispatchClock {

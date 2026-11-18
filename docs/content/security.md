@@ -17,11 +17,13 @@ resolve() -> nil
 warning increments and semantic terminal outcomes. The caller supplies stable
 captured facts: whether the event names canonical PLAYER, its signed-int32 captured
 gateway ID and the optional current gateway ID. This is not the registered handle.
-The caller must resolve the named person first; a non-Player classification is
-not a substitute for a failed lookup.
-The API grants no live event, score, mail, profile or UI authority. C++ event
-publication, identity initialization/advance and terminal presentation remain
-separate. [Native contract](../evidence/gateway-seizure.md).
+Resolve requires a successful named-person lookup first; a non-Player
+classification is not a substitute for a failed lookup. Warning performs no such
+lookup, matching its unconditional native increment.
+The API grants no live event, score, mail, profile or UI authority. The live C++
+executor and presentation contract are described below. Identity advance and
+admission of new caught events remain separate.
+[Native contract](../evidence/gateway-seizure.md).
 
 schedule receives a nonzero uint32 session date. Its sole domain host is
 `schedule(kind: string, date: integer) -> nil`. Kinds are seizure/warning protocol
@@ -44,8 +46,8 @@ current_id() -> integer
 Reading an unknown current ID fails rather than supplying zero. warning receives
 raw signed-int32 proximity and returns a signed-int32 increment. It cannot schedule
 or resolve an outcome. The default returns two without checking current/captured
-IDs or target identity, matching the native warning method. C++ will own applying
-the increment to its canonical counter; this query changes nothing.
+IDs or target identity, matching the native warning method. C++ applies the
+increment with signed-int32 wrapping; this query changes nothing.
 
 resolve exposes `outcome(kind: string, uplink_delta, neuromancer_delta: integer) -> nil`
 and must emit exactly once before returning nil. Kinds are none/escape/disavow;
@@ -69,6 +71,56 @@ and custom vectors across signed-ID/proximity extremes, unknown IDs, date bounds
 request order and fresh queries. It also covers selected-provider
 errors and incompatible declarations. These are candidate checks; no recurring
 save/reload/UI acceptance or live seizure execution is established here.
+
+## Pending seizure execution and ordinary endings
+
+SessionSecurity dispatches saved warning/seizure payloads in the existing strictly
+due, insertion-stable, at-most-two-pass scheduler. Warning requires known current
+proximity and applies the selected increment with signed-int32 wrapping. It does
+not resolve the captured name or compare IDs. Seizure resolves canonical PLAYER
+or a member of the saved actor cohort before invoking selected resolve. Unknown
+names reject; a non-Player none outcome consumes the event without changing status.
+
+A disavow outcome with zero score deltas captures canonical obituary facts at that
+explicit call. C++ constructs the native reason using the current world date and
+captured cause, then calls captureObituary through selected balance/calculation
+rules. Later due work in the detached pass continues. A further explicit fatal
+call replaces reason/statistics; ordinary queue continuation does not reevaluate
+that result. The final candidate has speed zero. Any later failure discards the
+whole private update, including earlier warnings and terminal capture.
+
+Escape outcomes and nonzero score effects remain explicit unavailable operations
+until rating/mail consequences can publish together. Missing ID/proximity/financial
+or progress history is never inferred. The default rule still owns ID equality;
+custom providers can decline or request disavowal under different conditions.
+C++ does not recheck the default equality after a valid selected outcome.
+
+Ordinary commitSecurity rejects terminal candidates. Desktop delegates them to
+Frontend, which prepares Disavowed text/images and the first frame before calling
+GameSession::completeTerminal. The method rechecks full-world, session, connection,
+access, cancellation/rule-lifetime and gameplay-selection guards, then saves the
+complete candidate through checked two-slot storage. After successful publication,
+only nonthrowing state publication remains; a later cancellation cannot undo a
+published file. Generation and revision advance with that accepted result.
+
+Views continue borrowing the stable old storage until Desktop returns; Frontend
+then retires Desktop and resets the session before installing the prepared screen.
+No clocks, tasks or autosaves survive that transition. Save/preflight failure
+retains Desktop, the live world and the due events. Unsupported demo/warez, nuke
+and plot-specific interstitials remain separate.
+
+Disavowed starts blank. Native whole-second timing requires strictly more than
+four seconds before starting the caption and another four before registering
+Return, even while the caption is still typing. C++ uses the supplied monotonic
+millisecond clock with whole-second comparisons; byte length still chooses the
+native 50 ms-per-byte duration, while CaptionReveal advances complete graphemes.
+Return opens Login. A later load opens the frozen obituary through its existing
+read-only route. [Presentation and native mapping](../evidence/obituary-ui.md),
+[focused publication/UI check](../../tests/seizure_ending.py).
+
+This enables execution of existing pending events. Caught-hack admission, escape
+rating/mail consequences, gateway ID advance and other legal outcomes remain
+unfinished. No Lua host, provider, state schema or runtime-contract change is added.
 
 ## Obituary calculation candidates
 
@@ -122,8 +174,8 @@ runtime contract is v201.
 [independent check](../../tests/obituary.py) cover cap/division/overflow boundaries,
 raw masks, flags, custom replacement, fresh queries and failed publication.
 These are private calculations. Canonical capture below assembles known current
-facts; running legal events and live terminal save/reload/UI acceptance remain
-unfinished.
+facts. Supported pending-event execution and the ordinary live terminal route
+use the checked boundary above.
 
 ## Canonical obituary capture
 
@@ -155,9 +207,9 @@ points remain separate work.
 
 Explicit capture is distinct from reading a saved report. Codec, slot inspection
 and obituary UI keep the frozen result without calling either rule. This adds no
-Lua host, provider or persistent field and keeps body 39/runtime v201. Live
-seizure execution, game-over publication and its timed interstitial remain
-unfinished. [Native mapping](../evidence/gateway-seizure.md#terminal-calculation),
+Lua host, provider or persistent field and keeps body 39/runtime v201. The
+pending-event executor above publishes supported ordinary terminal requests.
+[Native mapping](../evidence/gateway-seizure.md#terminal-calculation),
 [focused check](../../tests/obituary_capture.py).
 
 ## Security rule

@@ -1,4 +1,4 @@
-# Saved obituary presentation
+# Obituary and Disavowed presentation
 
 ## Native identity and routes
 
@@ -27,9 +27,10 @@ execution or database changes were performed.
 | PlotGenerator::SpecialMissionTitle | `0x08144070` | Asserts an index in 0..15 and reads the title pointer table at `0x08205d40`. |
 | Uplink/Neuromancer rating labels | `0x08166800`, `0x08166790` | Require indices 0..16 and 0..10, respectively. |
 
-The saved-report route and live interstitial are separate native contracts. This
-slice implements the saved-report route. Live seizure dispatch, terminal fact
-assembly/publication and the timed Disavowed route remain unfinished.
+The saved-report route and live interstitial are separate native contracts.
+Supported saved fatal seizure events now use the ordinary Disavowed route after
+checked save and canonical capture. Admission of new caught events and the escape,
+demo/warez, nuke and plot branches remain separate work.
 
 ## Captions and geometry
 
@@ -79,14 +80,56 @@ catalog key tables in rating_labels.h.
 All added text is in the English `obituary.*` catalog namespace. Numeric MF1
 patterns use ungrouped decimal formatting to retain native signed `%d` output.
 Selected catalogs and complete UTF-8 handles use the existing shaping path; no
-partial-byte caption reveal is introduced. No Lua behavior, host, schema or VM
-contract changes. Base version 0.206.0 retains runtime v199 and record body 38.
+partial-byte caption reveal is introduced. No Lua UI behavior, host or schema is
+added. The current runtime inventory owns content/version counts; the stored
+result remains body 39.
 
 The native makers action opens TheTeam, which is outside this slice. The icon and
 native tooltip are present, but activation explicitly reports that credits are
 unavailable. Demo/warez/plot-specific live interstitials are also unsupported.
 The standalone record retains other saved world data alongside the obituary;
 this UI route does not rewrite it into the native terminal-only format.
+
+## Live ordinary handoff
+
+Read-only follow-up at the same binary/revision verifies Disavowed's body control
+at 120,130,450,200, initial single-space caption and delayed 32x32 Return at the
+usual bottom-right position. Update uses time() and a strict greater-than-four
+comparison for both stages. EclRegisterCaptionChange (`0x08178780`) supplies the
+shared target-byte-length times 50 ms caption duration. Return can therefore
+appear while the narrative is still typing. It uses the exitgame up/hover/pressed
+bitmaps and the existing Return to Main Menu tooltip. The literal narrative,
+including the native spelling siezed, lives in English disavowed.body.
+
+[DisavowedScreen](../../src/app/disavowed_screen.h) preflights full text, logo,
+Return images/tooltip and detached control before publication. Its C++ owner
+preserves whole-second thresholds with a monotonic display clock and uses
+CaptionReveal for complete-grapheme updates. Cancelling retires callbacks and work.
+
+Desktop retains the world candidate and delegates terminal publication to Frontend.
+The prepared first frame precedes completeTerminal's full-world/rule checks and
+checked slot save. Nonthrowing publication then swaps the accepted state and
+retires its revision. Desktop destruction precedes GameSession reset, so borrowed
+world values stay alive through view teardown. Frontend installs Disavowed with a
+fresh post-save presentation origin and stops old effects. No live model remains.
+A failure before storage publication retains the old screen, state and due work.
+
+Game::Update (`0x0805ab80`) checks positive speed once, then invokes World,
+View and Interface in order. View::Update (`0x080ff490`) is empty;
+Interface::Update (`0x08062ef0`) calls local, remote and task owners.
+TaskManager::Update (`0x080dbbf0`) can enter SvbCycle after its 100 ms admission
+check. Native App notices game-over on its next update and saves the terminal-only
+record. The standalone handoff instead saves immediately after the complete world
+candidate and retires Desktop before its remaining UI/task pass. It retains the
+full world alongside the frozen result, as documented for standalone saves.
+This is a deliberate frame-boundary adaptation, not proof of final native task or
+pixel parity. World-scheduler continuation and repeated explicit fatal capture
+remain preserved independently of that UI teardown.
+
+[The execution contract](../content/security.md#pending-seizure-execution-and-ordinary-endings)
+records supported warnings, named-person resolution, repeated fatal calls and
+continued same-pass work. This does not add caught-event admission or escape
+rating/mail consequences.
 
 ## Verification
 
@@ -101,5 +144,7 @@ signed extrema, literal argument content and the unusual award denominator.
 Existing Login restore and Status checks cover affected consumers.
 
 Software-rendered captures are inspected for layout. These checks do not establish
-physical input, audible music or full native pixel/gameplay parity. Live terminal
-publication and the timed interstitial require their own acceptance checks.
+physical input, audible music or full native pixel/gameplay parity.
+[The ending check](../../tests/seizure_ending.py) separately covers the live
+ordinary handoff, failed view/save preservation, strict timing, return without
+rewriting and changed-provider frozen reload.

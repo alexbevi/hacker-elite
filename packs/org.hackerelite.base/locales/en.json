@@ -2,6 +2,15 @@
   "format_version": 1,
   "locale": "en",
   "messages": {
+    "seizure.disavowed.reason": {
+      "format": "icu-mf1",
+      "text": "Disavowed by Uplink Corporation at {date}\nFor {reason}\n",
+      "arguments": {
+        "date": "string",
+        "reason": "string"
+      }
+    },
+    "disavowed.body": "We have recently been informed by a large corporation that you have \nbeen caught hacking into one of their primary computer systems.\n\nAs such, we have been forced to disavow all knowledge of your actions \nand strike you off the active agents list.\n\nYour gateway and accounts have already been siezed.\n\nLet this be a warning to be more careful next time.",
     "login.new-user.label": "New User",
     "login.new-user.tooltip": "Create a new user's account",
     "login.retire.label": "Retire",

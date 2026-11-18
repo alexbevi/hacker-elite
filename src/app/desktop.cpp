@@ -2534,6 +2534,7 @@ void Desktop::update(std::uint32_t now) {
         return;
     _now = now;
     serviceSecurity();
+    if (!live()) return;
     _toolbar->update(now);
     _header->update(now);
     _notifications->update(now);
@@ -2661,6 +2662,12 @@ void Desktop::serviceSecurity() {
         if (pending) {
             auto &change = *pending;
             const auto &after = change.state();
+            if (after.obituary) {
+                stage = "terminal-publication";
+                if (!_terminalPublication) throw std::runtime_error("Terminal presenter is unavailable");
+                _terminalPublication(change,_now);
+                return;
+            }
             stage = "world-presentation";
             auto notifications = change.dispatchesWorld() ? prepareWorldPresentation(after) : std::nullopt;
             for (std::uint32_t i = 0; i < change.completedMissions(); ++i)

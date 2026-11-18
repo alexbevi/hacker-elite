@@ -207,6 +207,8 @@ void Frontend::enterLogin(std::uint32_t now) {
     try {
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
         _obituary.reset();
+        _disavowed.reset();
+        _pendingDisavowed.reset();
         _pendingDesktop.reset();
         _completion.reset();
         _retryDesktop = false;
@@ -269,6 +271,7 @@ void Frontend::consumeMenu(std::uint32_t now) {
     }
 }
 ButtonManager &Frontend::activeButtons() {
+    if (_disavowed) return _disavowed->buttons;
     if (_obituary) return _obituary->buttons;
     if (_desktop) return _desktop->buttons();
     if (_boot) return _boot->buttons;
@@ -284,6 +287,7 @@ ButtonManager &Frontend::activeButtons() {
     throw std::logic_error("Frontend has no active screen");
 }
 MessageBox &Frontend::activeMessages() {
+    if (_disavowed) return _disavowed->messages;
     if (_obituary) return _obituary->messages;
     if (_desktop) return _desktop->messages();
     if(_boot)return _boot->messages;
@@ -512,6 +516,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             failure = "org.hackerelite.base:session.open.desktop-failed";
             desktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_opening->state(), now,
                                                 Desktop::Entry::Restored, [] { return static_cast<std::uint32_t>(SDL_GetTicks()); });
+            bindTerminalPublication(*desktop);
             desktop->draw();
         } else {
             failure = "org.hackerelite.base:session.open.boot-failed";
@@ -630,6 +635,7 @@ void Frontend::enterDesktop(std::uint32_t now) {
         if (!_pendingDesktop)
             _pendingDesktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_completion->state(), now,
                 Desktop::Entry::Booted, [] { return static_cast<std::uint32_t>(SDL_GetTicks()); });
+        bindTerminalPublication(*_pendingDesktop);
         _pendingDesktop->draw();
         const auto result = _session.complete(*_completion, *_shared->sessions, *_shared->content);
         if (_autosaveNotice == std::string_view("org.hackerelite.base:session.autosave.failed"))
@@ -661,7 +667,30 @@ void Frontend::enterDesktop(std::uint32_t now) {
             [this] { _boot->messages.close(); });
     }
 }
+void Frontend::bindTerminalPublication(Desktop &desktop) {
+    desktop.setTerminalPublication([this](SessionSecurityChange &change,std::uint32_t now) {
+        if (!_shared->sessions || !change.state().obituary || change.state().obituary->demo || change.state().obituary->warez)
+            throw std::runtime_error("Ordinary terminal publication is unavailable");
+        const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
+        auto next=std::make_unique<DisavowedScreen>(*_renderer,*_shared,now);
+        next->draw();
+        const auto result=_session.completeTerminal(change,*_shared->sessions,*_shared->content);
+        next->start(now+static_cast<std::uint32_t>(SDL_GetTicks()-started));
+        _pendingDisavowed=std::move(next);
+        if (result.cleanup) std::fputs("Hacker Elite: Terminal session saved; staging cleanup needs attention\n",stderr);
+    });
+}
 void Frontend::consumeDesktop(std::uint32_t now) {
+    if (_pendingDisavowed) {
+        _desktop.reset();
+        _session.reset();
+        _audio.stopEffects();
+        _disavowed=std::move(_pendingDisavowed);
+        _autosaveNotice.reset(); _exitSaveFailed=false;
+        _onboardingProfile.reset(); _registrationDraft.reset();
+        HE_DEBUG(1,Debug::Component::Ui,"Frontend entered view=disavowed");
+        return;
+    }
     serviceSounds(_desktop->takeSoundCommands());
     if (auto error = _desktop->takeError()) {
         _failed = true;
@@ -787,6 +816,11 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     activeButtons().setPressFeedback([this] {
         if (!_close && _audioPreferencesReady) _click.play();
     });
+    if (_disavowed) {
+        _disavowed->event(event,now);
+        if (_disavowed->takeReturnRequest()) enterLogin(now);
+        return;
+    }
     if (_obituary) {
         _obituary->event(event,now);
         if (_obituary->takeReturnRequest()) enterLogin(now);
@@ -849,7 +883,11 @@ void Frontend::update(std::uint32_t now) {
         std::fprintf(stderr, "Hacker Elite: Session clock failed; time is stopped: %s\n", why.what());
         if (_desktop) _desktop->reportClockFailure(now);
     }
-    if (_obituary) {
+    if (_disavowed) {
+        _disavowed->update(now);
+        if (_disavowed->takeReturnRequest()) enterLogin(now);
+    }
+    else if (_obituary) {
         _obituary->update(now);
         if (_obituary->takeReturnRequest()) enterLogin(now);
     }
@@ -879,7 +917,8 @@ void Frontend::update(std::uint32_t now) {
     servicePreferences(now);
 }
 void Frontend::draw(std::int64_t unixSeconds) {
-    if (_obituary) _obituary->draw();
+    if (_disavowed) _disavowed->draw();
+    else if (_obituary) _obituary->draw();
     else if (_desktop) _desktop->draw();
     else if (_boot) _bootView->draw(*_boot);
     else if (_connection) _connectionView->draw(*_connection);
@@ -893,6 +932,7 @@ void Frontend::draw(std::int64_t unixSeconds) {
     else _membershipView->draw(*_membership);
 }
 bool Frontend::animating() const {
+    if (_disavowed) return _disavowed->animating();
     if (_obituary) return _obituary->animating();
     if (_desktop) return _desktop->animating();
     if (_boot) return _boot->animating();

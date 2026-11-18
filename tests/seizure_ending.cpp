@@ -1,0 +1,224 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/frontend.h"
+#include "game/session_creation.h"
+#include "game/company_world.h"
+#include "game/terminal_session.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include "financial_world_fixture.h"
+#include <SDL3/SDL_main.h>
+#include <bit>
+#include <fstream>
+#include <iostream>
+#include <map>
+
+namespace {
+using namespace HackerElite;
+namespace fs=std::filesystem;
+std::string stage="initialization";
+void require(bool value,const char *why) { if (!value) throw std::runtime_error(why); }
+template<class F> void rejects(F operation) {
+    try { operation(); } catch (const std::exception &e) {
+        require(std::string_view(e.what()).find("private-seizure-error")==std::string_view::npos,"Private seizure error escaped");
+        return;
+    }
+    throw std::runtime_error("Expected seizure publication rejection");
+}
+auto files(const fs::path &home) {
+    std::map<fs::path,std::vector<std::uint8_t>> result;
+    for (const auto &p:fs::directory_iterator(home)) if(p.is_regular_file())
+        result[p.path().filename()]=Detail::readFile(p.path(),4*1024*1024);
+    return result;
+}
+void checkpoint(const fs::path &home,OnboardingProfile &profile) {
+    fs::create_directory(home); profile.stage=OnboardingProfile::Stage::GatewaySelected;
+    OnboardingProfiles saved(home);
+    require(saved.create(profile).succeeded() && saved.complete(profile).succeeded(),"Checkpoint setup failed");
+    profile.stage=OnboardingProfile::Stage::GatewayConnected;
+}
+void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
+    const auto content=ContentSet::load({base},&icu);
+    const auto selected=[&](std::string_view key){return ContentSet::load({base,root/key},&icu);};
+    enum class Scenario { Default, Declined, Failure, Forced };
+    const auto exercise=[&](const ContentSet &rules,const fs::path &home,Scenario scenario) {
+        const bool declined=scenario==Scenario::Declined, failed=scenario==Scenario::Failure;
+        stage=home.filename().string();
+        OnboardingProfile profile{{"Agent","ending-private-key"},{3,true},
+            OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(rules)};
+        checkpoint(home,profile);
+        auto seed=createSession(rules,profile,{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
+        Test::addFinancialWorld(seed);
+        seed.companyWorld->companies.front().administrator="";
+        seed.gateway.instanceId=7; seed.gateway.proximity=INT32_MAX; seed.gateway.definitionValue=15000;
+        seed.progress=SessionProgress{3,4,5}; seed.bootComplete=true; seed.speed=1;
+        SessionStorage storage(home); storage.save(seed,rules);
+        auto opening=prepareSession(storage,rules,profile,{});
+        GameSession game; game.publish(opening,rules);
+        auto &state=*game.state();
+        state.worldSchedule->events.clear(); state.loanInterestNext=state.date+1000;
+        state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
+        const auto payload=[&](std::string name,std::int32_t id) {
+            return GatewaySeizureEventData{std::move(name),id,state.missions.front().description};
+        };
+        auto warning=payload("Unresolved warning target",INT32_MIN); warning.wrappedDate=state.date+1;
+        state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizureWarning,state.date-2,warning);
+        state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-2,payload(state.population->people.front().name,7));
+        const auto id=scenario==Scenario::Forced?8:7;
+        state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-1,payload("PLAYER",id));
+        state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizureWarning,state.date-1,warning);
+        auto last=payload("PLAYER",id);
+        last.reason={"org.hackerelite.base:session.initialize","org.hackerelite.base:session.mail.welcome.from",{}};
+        state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-1,last);
+        state.worldNextUpdate=0;
+        auto before=encodeSessionRecord(state,rules);
+        const auto disk=files(home);
+        if (failed) {
+            rejects([&]{game.prepareWorldUpdate();});
+            require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Late rule failure published earlier warning or ending");
+            return;
+        }
+        if (!declined) {
+            state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
+            const auto blocked=encodeSessionRecord(state,rules);
+            rejects([&]{game.prepareWorldUpdate();});
+            require(encodeSessionRecord(state,rules)==blocked && files(home)==disk,
+                    "Later unsupported event published an earlier fatal result");
+            std::erase_if(state.worldSchedule->events,[](const auto &event){return event.kind==WorldEventKind::NpcMissionDispatch;});
+            before=encodeSessionRecord(state,rules);
+        }
+        auto change=game.prepareWorldUpdate();
+        require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Seizure preparation published early");
+        const auto expected=std::bit_cast<std::int32_t>(std::uint32_t(INT32_MAX)+std::uint32_t(declined?-6:4));
+        require(change.state().gateway.proximity==expected,"Warning lookup, ID guard, order or wrapping differs");
+        if (declined) {
+            require(!change.state().obituary,"Custom refusal fell back to fatal policy");
+            game.commitSecurity(change);
+            require(state.gateway.proximity==expected && !state.obituary && files(home)==disk,"Custom warning/refusal did not publish atomically");
+            return;
+        }
+        require(change.state().obituary && change.state().speed==0 && change.state().obituary->highSecurityHacks==0,
+                "Due same-ID seizure omitted canonical ending or stopped before later due warning");
+        const auto captured=*change.state().obituary;
+        require(captured.reason.key=="org.hackerelite.base:seizure.disavowed.reason" && captured.date==state.date &&
+                    std::get<std::string>(captured.reason.arguments.at("reason"))=="Uplink public access system",
+                "Repeated seizure reason or processing date differs");
+        rejects([&]{game.commitSecurity(change);});
+        state.account.balance+=1;
+        rejects([&]{game.completeTerminal(change,storage,rules);});
+        state.account.balance-=1;
+        require(files(home)==disk,"Stale terminal command touched storage");
+        fs::create_directory(home/"Agent.state1");
+        rejects([&]{game.completeTerminal(change,storage,rules);});
+        fs::remove(home/"Agent.state1");
+        require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Failed terminal save changed live world or saved ending");
+        const auto revision=game.revision();
+        game.completeTerminal(change,storage,rules);
+        require(game.revision()!=revision && state.obituary==captured && state.speed==0 && state.gateway.proximity==expected &&
+                    encodeSessionRecord(state,rules)==storage.load(profile,rules)->record,"Terminal save and accepted candidate differ");
+        const auto frozen=encodeSessionRecord(state,rules);
+        game.updateClock(900000); game.updateTasks([]{return 900000u;},{});
+        require(encodeSessionRecord(state,rules)==frozen,"Terminal state advanced clock or tasks");
+        rejects([&]{game.prepareWorldUpdate();});
+        rejects([&]{game.completeTerminal(change,storage,rules);});
+        require(prepareTerminalSession(storage,rules,profile)->obituary()==captured,"Saved terminal route reevaluated result");
+        game.reset();
+    };
+    exercise(content,root/"kernel-default",Scenario::Default);
+    const auto declined=selected("declined"); exercise(declined,root/"kernel-custom",Scenario::Declined);
+    const auto failed=selected("failure"); exercise(failed,root/"kernel-failure",Scenario::Failure);
+    const auto forced=selected("forced"); exercise(forced,root/"kernel-forced",Scenario::Forced);
+}
+void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &fallback) {
+    require(SDL_Init(SDL_INIT_VIDEO),"SDL startup failed");
+    struct Sdl { ~Sdl(){SDL_Quit();} } sdl;
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Seizure ending",1024,768,0),SDL_DestroyWindow);
+    std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
+    require(window && renderer,"SDL renderer failed");
+    std::vector<std::string> args{"test","--login","macos",root.string(),data.string(),base.string(),"--profiles",(root/"active").string(),"--fallback",fallback.string()};
+    std::vector<char *> argv; for(auto &s:args) argv.push_back(s.data());
+    auto shared=loadCatalogLogin(int(argv.size()),argv.data(),1);
+    kernel(root,shared->data,base);
+    stage="interstitial";
+    {
+        DisavowedScreen screen(*renderer,*shared,1000);
+        screen.draw(); require(screen.buttons.get("disavowed")->caption==" " && !screen.buttons.get("disavowed_mainmenu"),"Interstitial did not start blank");
+        screen.update(5000); require(screen.buttons.get("disavowed")->caption==" ","Native strict whole-second delay changed");
+        screen.update(6000); screen.update(6500);
+        require(screen.buttons.get("disavowed")->caption!=" " && !screen.buttons.get("disavowed_mainmenu"),"Narrative or delayed Return differs");
+        screen.update(10000); require(!screen.buttons.get("disavowed_mainmenu"),"Return appeared at exact four-second boundary");
+        screen.update(11000); require(bool(screen.buttons.get("disavowed_mainmenu")),"Return did not appear after second delay");
+        require(screen.buttons.get("disavowed")->caption.size()<shared->content->catalogs().lookup(shared->locale,"org.hackerelite.base:disavowed.body").message.text.size(),"Return waited for the complete caption");
+        screen.update(40000); screen.draw();
+        std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> picture(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);
+        require(picture && SDL_SaveBMP(picture.get(),(root/"disavowed-ready.bmp").string().c_str()),"Interstitial capture failed");
+        screen.cancel(); require(!screen.animating() && !screen.takeReturnRequest(),"Cancelled interstitial retained work");
+    }
+    stage="live setup";
+    OnboardingProfile profile{{"EndingAgent","ending-private-key"},{3,true},
+        OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(*shared->content)};
+    auto temporary=profile; temporary.stage=OnboardingProfile::Stage::GatewaySelected;
+    require(shared->onboarding->create(temporary).succeeded() && shared->onboarding->complete(temporary).succeeded(),"Live ending checkpoint failed");
+    const auto read=shared->resources->reader();
+    const CompanyWorldSource source{[&]{return loadSessionMask(*shared->resources,true);},[&](std::string_view key){return read.read(key);}};
+    auto opening=prepareSession(*shared->sessions,*shared->content,profile,[&](auto cancellation){
+        return createSession(*shared->content,profile,source.mask(),SessionRandom(12345),cancellation,SessionCreationFacts::PendingWorld);
+    },{},&source,read);
+    GameSession seed; seed.publish(opening,*shared->content);
+    seed.state()->bootComplete=true; seed.state()->speed=1; seed.state()->worldNextUpdate=0;
+    seed.state()->worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.state()->date-1,
+        {"PLAYER",*seed.state()->gateway.instanceId,seed.state()->missions.front().description});
+    seed.save(*shared->sessions,*shared->content); seed.reset();
+    const auto login=[&](Frontend &front) {
+        require(front.login()->input.replace("userid_name","EndingAgent") && front.login()->input.replace("userid_code","irrelevant"),"Login fields failed");
+        SDL_Event event{}; event.type=SDL_EVENT_KEY_DOWN; event.key.key=SDLK_RETURN; event.key.windowID=SDL_GetWindowID(window.get()); front.event(event,100);
+    };
+    {
+        Frontend front(*window,*renderer,*shared,0); login(front);
+        require(front.desktop() && front.session(),"Ending fixture did not restore Desktop");
+        const auto old=files(root/"active");
+        const auto icon=root/"graphics/mainmenu/exitgame_c.tif", heldIcon=root/"exitgame_c.held";
+        fs::rename(icon,heldIcon);
+        front.update(100);
+        require(front.desktop() && front.session() && !front.session()->obituary && files(root/"active")==old,
+                "Failed ending presentation retired Desktop or changed slots");
+        fs::rename(heldIcon,icon);
+        const auto slot=root/"active/EndingAgent.state0", held=root/"active/EndingAgent.held";
+        fs::rename(slot,held); fs::create_directory(slot);
+        const auto blocked=files(root/"active");
+        front.update(100);
+        require(front.desktop() && front.session() && !front.session()->obituary && files(root/"active")==blocked,
+                "Failed ending save retired Desktop or changed slots");
+        fs::remove(slot); fs::rename(held,slot);
+        require(files(root/"active")==old,"Terminal save failure altered protected slots");
+    }
+    const auto old=files(root/"active");
+    SessionObituary captured{};
+    {
+        Frontend front(*window,*renderer,*shared,0); login(front); front.update(100);
+        require(front.disavowed() && !front.desktop() && !front.session() && !front.obituary(),"Live seizure did not retire to Disavowed");
+        const auto stored=shared->sessions->load(profile,*shared->content);
+        require(stored && stored->state.obituary && files(root/"active")!=old,"Live ending was not saved before presentation");
+        captured=*stored->state.obituary;
+        const auto saved=files(root/"active");
+        front.update(100000); front.update(105000); front.draw(0);
+        auto button=front.disavowed()->buttons.get("disavowed_mainmenu"); require(bool(button),"Live Return is missing");
+        float x,y; SDL_RenderCoordinatesToWindow(renderer.get(),float(button->bounds.x+2),float(button->bounds.y+2),&x,&y);
+        for(auto type:{SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_EVENT_MOUSE_BUTTON_UP}) {
+            SDL_Event event{};event.type=type;event.button.windowID=SDL_GetWindowID(window.get());event.button.button=SDL_BUTTON_LEFT;event.button.x=x;event.button.y=y;front.event(event,105001);
+        }
+        require(front.login() && !front.disavowed() && !front.session() && files(root/"active")==saved,"Return opened report automatically or rewrote the terminal slot");
+    }
+    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"failed-rules"},&shared->data));
+    {
+        const auto saved=files(root/"active");
+        Frontend front(*window,*renderer,*shared,0); login(front);
+        require(front.obituary() && !front.session() && !front.disavowed() && files(root/"active")==saved,"Reloaded ending activated gameplay or entered the live interstitial");
+        require(prepareTerminalSession(*shared->sessions,*shared->content,profile)->obituary()==captured,"Saved statistics changed under failing providers");
+    }
+    std::cout<<"Default/custom seizure publication, warning order, save rollback, Disavowed timing and frozen reload passed\n";
+}
+}
+int main(int argc,char **argv) {
+    try {require(argc==5,"Expected ROOT DATA BASE FALLBACK");run(argv[1],argv[2],argv[3],argv[4]);return 0;}
+    catch(const std::exception &error){std::cerr<<stage<<": "<<error.what()<<'\n';return 1;}
+}

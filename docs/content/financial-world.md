@@ -161,8 +161,9 @@ explicit selected preparation chooses to replace them. Additional-account live
 opening remains unavailable until the other balance consumers are wired; this
 query does not grant purchases, transfers or UI access.
 [Canonical terminal capture](security.md#canonical-obituary-capture) now uses this
-query; live publication remains unfinished. The save schema remains body 39; the
-new host surface uses runtime v201. [Native mapping](../evidence/player-financial-policy.md).
+query. Supported pending fatal seizures now use the
+[checked handoff](security.md#pending-seizure-execution-and-ordinary-endings).
+The save schema remains body 39 and the host surface uses runtime v201. [Native mapping](../evidence/player-financial-policy.md).
 
 ### Selected financial world preparation
 

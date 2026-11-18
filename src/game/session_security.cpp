@@ -5,6 +5,9 @@
 #include "game/game_session.h"
 #include "game/access_codes.h"
 #include "game/high_security.h"
+#include "game/gateway_seizure.h"
+#include "game/obituary.h"
+#include "game/game_date_text.h"
 #include "game/session_creation.h"
 #include <algorithm>
 #include <array>
@@ -350,10 +353,36 @@ bool SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBre
         for (const auto &event : due) {
             if (event.kind == WorldEventKind::NpcMissionDispatch || event.kind == WorldEventKind::NpcMissionAttempt)
                 throw std::runtime_error("NPC event execution is unavailable");
-            if (event.kind == WorldEventKind::GatewaySeizure || event.kind == WorldEventKind::GatewaySeizureWarning)
-                throw std::runtime_error("Gateway seizure execution is unavailable");
             try {
-                if (event.kind == WorldEventKind::LoanInterest) {
+                if (event.kind == WorldEventKind::GatewaySeizureWarning) {
+                    if (!after.gateway.proximity) throw std::runtime_error("Gateway proximity history is unknown");
+                    GatewaySeizureRule rule(*_content,_cancellation);
+                    const auto &payload = *event.seizure;
+                    const auto delta = rule.warning({payload.name == "PLAYER",payload.gatewayId,after.gateway.instanceId},
+                                                    *after.gateway.proximity);
+                    after.gateway.proximity = std::bit_cast<std::int32_t>(
+                        std::uint32_t(*after.gateway.proximity) + std::uint32_t(delta));
+                } else if (event.kind == WorldEventKind::GatewaySeizure) {
+                    const auto &payload = *event.seizure;
+                    bool resolved = payload.name == "PLAYER";
+                    if (!resolved && after.actorWorld)
+                        for (const auto &actor : after.actorWorld->order) {
+                            const auto person = after.actorFacts(actor);
+                            if (person && person->name == payload.name) { resolved = true; break; }
+                        }
+                    if (!resolved) throw std::runtime_error("Seizure person is unavailable");
+                    GatewaySeizureRule rule(*_content,_cancellation);
+                    const auto outcome = rule.resolve({payload.name == "PLAYER",payload.gatewayId,after.gateway.instanceId});
+                    if (outcome.kind == GatewaySeizureKind::Escaped || outcome.uplinkDelta || outcome.neuromancerDelta)
+                        throw std::runtime_error("Gateway escape rating consequences are unavailable");
+                    if (outcome.kind == GatewaySeizureKind::Disavowed) {
+                        SessionText reason{"org.hackerelite.base:world.gateway-seizure",
+                            "org.hackerelite.base:seizure.disavowed.reason",
+                            {{"date",formatGameDate(_content->catalogs(),"en",GameDate(after.date)).longText.message.text},
+                             {"reason",formatSessionText(*_content,"en",payload.reason)}}};
+                        after.obituary = captureObituary(*_content,after,std::move(reason),_cancellation);
+                    }
+                } else if (event.kind == WorldEventKind::LoanInterest) {
                     after.loanInterestNext = event.date;
                     prepareInterest(after);
                     schedule.insert(event.kind, *after.loanInterestNext);
@@ -379,6 +408,7 @@ bool SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBre
         if (oldCount - due.size() == schedule.events.size()) break;
     }
     after.worldSchedule = std::move(schedule);
+    if (after.obituary) after.speed = 0;
     after.validate(*_content);
     return reset;
 }
@@ -446,7 +476,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
     return d.targetInput && live.address == d.targetInput->first && live.recentHacks == d.targetInput->second;
 }
 const SessionSecuritySnapshot *GameSession::security() {
-    if (!_state || !_security || !_authentication || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) ||
+    if (!_state || _state->obituary || !_security || !_authentication || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) ||
         !_state->connected || !_security->_connection || !_security->_rule.checkActive())
         return nullptr;
     const auto &binding = *_security->_connection;
@@ -852,7 +882,7 @@ SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest r
 SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const SessionState &source, std::string login,
                                                   SecurityPreparation preparation, std::optional<std::int32_t> loginSecurity) {
     const bool world = preparation != SecurityPreparation::SecurityOnly;
-    if (!_state || !_state->bootComplete || !_security || !_authentication || !_authentication->checkActive() ||
+    if (!_state || _state->obituary || !_state->bootComplete || !_security || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX ||
         source.account.bank != _security->_bank || !_authentication->matchesWorld(source.companyWorld, source.initializedWorld, source.criminal))
         throw std::logic_error("Security preparation requires a live supported session");
@@ -972,7 +1002,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     recipients();
     return finish();
 }
-void GameSession::commitSecurity(SessionSecurityChange &change) {
+void GameSession::validateSecurityPublication(const SessionSecurityChange &change) {
     if (!currentSecurity(change) || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() || (!change._data->logs.empty() && !_security->_logs.checkActive()) ||
         (change._data->computers && change._data->computers->reset && !_security->_reset.checkActive()) ||
@@ -983,6 +1013,28 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
         HE_DEBUG(1, Debug::Component::Tracing, "Security publication rejected reason=stale-consumed-or-inactive");
         throw std::logic_error("Security preparation is stale, consumed or inactive");
     }
+}
+void GameSession::commitSecurity(SessionSecurityChange &change) {
+    validateSecurityPublication(change);
+    if (change._data->after && change._data->after->obituary)
+        throw std::logic_error("Terminal world requires checked save and presentation");
+    publishSecurity(change);
+}
+SessionPublication GameSession::completeTerminal(SessionSecurityChange &change, const SessionStorage &storage,
+                                                 const ContentSet &content) {
+    validateSecurityPublication(change);
+    auto &d = *change._data;
+    if (!d.world || !d.after || !d.after->obituary || content.sha256() != _gameplayFingerprint || _revision == UINT64_MAX)
+        throw std::logic_error("Terminal publication requires a current complete candidate");
+    d.after->generation = _state->generation;
+    const auto result = storage.save(*d.after,content);
+    const auto generation = d.after->generation;
+    publishSecurity(change);
+    _state->generation = generation;
+    ++_revision;
+    return result;
+}
+void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
     auto &d = *change._data;
     const auto previous = _security->_connection ? std::optional(_security->_connection->snapshot) : std::nullopt;
     if ((!d.logs.empty() || !d.breaches.empty()) && d.after->companyWorld) {
@@ -1016,6 +1068,10 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
         static_assert(std::is_nothrow_swappable_v<std::optional<SessionFinancialWorld>>);
         swap(_state->account, d.after->account);
         _state->financial.swap(d.after->financial);
+        static_assert(std::is_nothrow_swappable_v<std::optional<SessionObituary>>);
+        _state->obituary.swap(d.after->obituary);
+        _state->gateway.proximity = d.after->gateway.proximity;
+        _state->speed = d.after->speed;
         _state->messages.swap(d.after->messages);
         _state->missions.swap(d.after->missions);
         _state->mail.swap(d.after->mail);

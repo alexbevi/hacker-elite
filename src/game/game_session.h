@@ -354,6 +354,10 @@ public:
     SessionSecurityChange prepareSystemDisable(SecurityDisableRequest request, ScriptCancellation cancellation = {});
     SessionSecurityChange prepareSecurityReset(ScriptCancellation cancellation = {});
     void commitSecurity(SessionSecurityChange &change);
+    // Preflight the terminal screen first. Success publishes the saved candidate
+    // and retires the revision; destroy borrowed UI before resetting this session.
+    SessionPublication completeTerminal(SessionSecurityChange &change, const SessionStorage &storage,
+                                       const ContentSet &content);
     // Bind selected failure effects to one assigned ID and the captured world.
     SessionMailSend prepareMissionAbandonment(std::uint32_t id);
     // Capture an owned visible draft, then preflight the proposed UI. Publication
@@ -553,6 +557,8 @@ private:
     bool currentCypherTarget(const std::shared_ptr<CypherTargetState> &target) const;
     bool currentCypherAuthentication(const SessionAuthentication &authentication) const;
     bool currentSecurity(const SessionSecurityChange &change) const;
+    void validateSecurityPublication(const SessionSecurityChange &change);
+    void publishSecurity(SessionSecurityChange &change) noexcept;
     std::vector<std::int32_t> securityAccounts(const SessionState &state);
     std::vector<std::int32_t> securityAccounts(const SessionState &state, WorldAuthentication &authentication);
     SessionSecurityChange prepareSecurityReset(std::optional<std::int32_t> cursor, ScriptCancellation cancellation);
