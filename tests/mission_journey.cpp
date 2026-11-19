@@ -1900,13 +1900,14 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
 
 void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
                  const std::string &scenario,std::string_view mode) {
-    require(mode=="journey"||mode=="restart","Unknown fine journey mode");
+    require(mode=="journey"||mode=="restart"||mode=="unpaid","Unknown fine journey mode");
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit {~Quit(){SDL_Quit();}} quit;
     const bool custom=scenario.ends_with("custom"),restart=mode=="restart";
     const auto home=root/(scenario+"-profiles");fs::create_directories(home);
     std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(home),
         "--fallback",utf8(font),"--pack",utf8(root/"fine-no-offers")};
     if(custom)args.insert(args.end(),{"--pack",utf8(root/"fine-custom")});
+    if(custom && mode=="unpaid")args.insert(args.end(),{"--pack",utf8(root/"fine-expiry-custom")});
     std::vector<char*> argv;for(auto &arg:args)argv.push_back(arg.data());
     auto shared=loadCatalogLogin(int(argv.size()),argv.data(),1);
     const CompanyWorldSource source{[]{return Image{594,315,std::vector<std::uint8_t>(594*315*4,255)};},
@@ -1975,6 +1976,13 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
         t.assignedBrief(fine,"fine-assigned");
         t.clockRuns=true;t.submit(fine.id,{},Tour::Submission::Retry);t.clockRuns=false;
         const auto balance=state.account.balance,score=state.mail->uplinkScore,neuro=state.mail->neuromancerScore;
+        if(mode=="unpaid") {
+            t.click("hud_speed 0");session.save(*shared->sessions,*shared->content);
+            std::ofstream(checkpoint)<<Json{{"state",theftState(state,*shared->content)},
+                {"mission",fine.id},{"amount",amount},{"balance",balance},{"score",score},{"neuro",neuro}}.dump();
+            std::cout<<scenario<<" earned unpaid fine checkpoint passed\n";
+            return;
+        }
         const FinancialAccountReference from{state.account.bank,std::int32_t(state.account.number)};
         const auto destination=state.financialAccount(fine.fine->destination);
         require(destination.has_value(),"Fine destination has no account");

@@ -12,8 +12,9 @@ is implemented separately from the native observations. Software-overdraft
 assignment, saved Player-fine opening and supported saved type-6 caught fines are
 implemented. Active tracing now composes the same selected caught phases.
 [Earned primary-account payment](#earned-primary-account-payment) has default/custom
-saved UI checks. Additional-account payment, earned expiry/abandonment UI and
-changed-provider reload remain open.
+saved UI checks. [Earned expiry](#earned-unpaid-fine-expiry) covers the unpaid
+daily path, saved warnings and terminal UI. Additional-account payment, earned
+abandonment UI and broader changed-provider reload remain open.
 
 | Qualified function | Address | Contract |
 | --- | --- | --- |
@@ -593,7 +594,7 @@ Selected startup policy is implemented below. Complete active/saved caught
 publication composes disconnect/response/legal effects with RNG, assignments,
 mail and queue changes atomically. The live primary-account bank-transfer path
 now has earned default/custom payment and confirmation UI checks below. Finish
-current-account selection, additional-account consumers, earned expiry/abandonment
+current-account selection, additional-account consumers, earned abandonment
 UI and changed-provider reload before claiming complete fine acceptance.
 The linked mission and mail contracts define the public APIs. Native evidence
 establishes default behavior, not the meaning of the new modding interfaces.
@@ -630,9 +631,48 @@ boundaries, including bank logs, RNG, assignments, messages and schedule order.
 Read-only continuation preserves profile bytes and modification times. Both
 providers passed locally. The fixture supplies payment funds and installed
 software, suppresses unrelated offers and postpones other recurring events.
-It uses generated SDL input and synthetic assets. Earned failure UI,
-additional-account selection/payment, provider-change reload, physical input,
+It uses generated SDL input and synthetic assets. Earned expiry has its separate
+check below. Earned abandonment UI, additional-account selection/payment,
+broader provider-change reload, physical input,
 audible output and native executable/pixel parity remain unverified.
+
+## Earned unpaid-fine expiry
+
+Read-only reinspection on 2026-11-19 retained the pinned reference and revision
+above. Agent::CheckMissionDueDates `0x08100be0` calls DidntPayFine for an overdue
+type-20 assignment, then removes it. It does not call ordinary MissionFailed.
+NotificationEvent::CheckMissionDueDates `0x0816c4c0` advances its previous date by
+1,440 minutes. DidntPayFine `0x08122b80` captures the Player gateway and fine
+amount, scheduling the warning 178 minutes after processing and seizure two
+minutes after that. The [seizure contract](gateway-seizure.md#native-seizure-event)
+owns warning proximity and equal-ID disavowal.
+
+[fine-expiry-journey-contract](../../tests/fine_expiry_journey.py) uses the existing
+payment journey's unpaid checkpoint mode. Password Breaker and active tracing
+earn the fine from an ordinary action-5 host; an unpaid confirmation retains it.
+Frontend then presents its terms, advances daily checks through HUD
+speed controls, removes the expired HUD entry and preserves money, receipt
+history, messages, ratings and RNG. Default cadence is daily; a selected custom
+expiry rule uses 12 hours, alongside the existing custom caught amount of 777.
+The fast clock retains its separate one-second queue-head adjustment.
+
+Separate processes resume accepted pending and warned checkpoints. Their saved
+payloads, warning proximity, consumed requests and terminal worlds agree with
+the uninterrupted expiry continuation, with tracing disabled and enabled. Only
+the storage generation differs between independent checkpoint slots and is
+excluded from gameplay comparisons. Opening and report viewing separately retain
+exact profile bytes and modification times. A further pending reload selects an
+expiry provider that fails on activation: known phase and owned legal requests
+continue without invoking or regenerating expiry.
+
+The committed removal emits one tracing expiry summary and mission ID; restored
+requests emit neither again. Warning increments proximity by two, then the live
+terminal handoff saves before entering Disavowed. Return opens Login, and loading
+again presents the frozen report with the earned fine amount in its reason.
+These synthetic input/assets checks change no production rule, controller, VM or
+save schema. Earned abandonment, additional-account and broader changed-provider
+acceptance remain open. Physical input, audible output and native
+executable/raster parity remain unverified.
 
 ## Saved daily phase
 

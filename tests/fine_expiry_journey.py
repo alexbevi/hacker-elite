@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Earned unpaid fines through daily expiry, saved legal requests and terminal UI."""
+import copy
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import write_json
+from fine_journey import fixtures
+from gameplay_pack_fixture import gameplay_pack
+from tiff_probe import tiff
+
+
+def prepare(root, base):
+    fixtures(root, base)
+    model = json.loads((base / 'manifest.json').read_text())
+    native = (base / 'scripts/fine_expiry.lua').read_text()
+    for name, source in (
+        ('fine-expiry-custom', native.replace('1440*60', '720*60')),
+        ('fine-retired-expiry', 'error("unpaid-fine-private-provider")'),
+    ):
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack['id'] = 'org.example.' + name
+        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['requires'].append('fine-expiry-v2')
+        declaration = copy.deepcopy(model['behaviors']['missions.fine-expiry'])
+        declaration['script'] = 'scripts/flow.lua'
+        pack['behaviors'] = {'rule': declaration}
+        pack['replacements'] = {'org.hackerelite.base:missions.fine-expiry': 'rule'}
+        write_json(folder / 'manifest.json', pack)
+        (folder / declaration['script']).write_text(source)
+    for name, size in [('mainmenu/pi', 16), ('mainmenu/exitgame_c', 40),
+                       *[(f'awards/award{i}', 16) for i in range(16)]]:
+        for suffix in ('', '_h', '_c') if name == 'mainmenu/pi' else ('',):
+            path = root / f'graphics/{name}{suffix}.tif'
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(tiff(size, size, 3, bytes((40, 100, 190)) * size * size))
+
+
+def invoke(command):
+    result = subprocess.run(list(map(str, command)), capture_output=True, text=True, timeout=300)
+    assert all(secret not in result.stdout + result.stderr
+               for secret in ['fine-journey-private-key', 'unpaid-fine-private-provider'])
+    assert result.returncode == 0, (command[-3:], result.stderr)
+    print(result.stdout, end='', flush=True)
+    return result
+
+
+if __name__ == '__main__':
+    binary, seed, data, base = [Path(p).resolve() for p in sys.argv[1:5]]
+    font = Path(__file__).parent.resolve() / 'fixtures/calendar-fallback.ttf'
+    with tempfile.TemporaryDirectory(prefix='he earned expiry ') as directory:
+        root = Path(directory)
+        prepare(root, base)
+        scenarios = ['fine-expiry-default', 'fine-expiry-custom']
+        if '--scenario' in sys.argv:
+            scenarios = [sys.argv[sys.argv.index('--scenario') + 1]]
+        for scenario in scenarios:
+            invoke([seed, root, data, base, font, scenario, 'unpaid'])
+            source = root / (scenario + '-profiles')
+            protected = {p.name: (p.read_bytes(), p.stat().st_mtime_ns)
+                         for p in source.iterdir() if p.is_file()}
+            for logging in ['off', 'on']:
+                prefix = scenario + '-' + logging
+                shutil.copytree(source, root / (prefix + '-continuous-profiles'))
+                for phase in ['continuous', 'pending', 'warned', 'changed']:
+                    if phase == 'changed':
+                        # Preserve the pending slots before that run reaches terminal.
+                        shutil.copytree(root / (prefix + '-pending-original'),
+                                        root / (prefix + '-changed-profiles'))
+                    if phase == 'pending':
+                        shutil.copytree(root / (prefix + '-pending-profiles'),
+                                        root / (prefix + '-pending-original'))
+                    result = invoke([binary, root, data, base, font, scenario, phase, logging])
+                    expected_expiry = int(logging == 'on' and phase == 'continuous')
+                    assert result.stderr.count('Fine expiry published removed=1 legal-requests=2') == expected_expiry
+                    assert result.stderr.count('Fine expiry committed id=') == expected_expiry
+                    if logging == 'off':
+                        assert '[tracing]' not in result.stderr
+                results = {phase: json.loads((root / (prefix + '-' + phase + '-result.json')).read_text())
+                           for phase in ['continuous', 'pending', 'warned', 'changed']}
+                for phase in ['pending', 'warned', 'changed']:
+                    for boundary in ['pending', 'warned', 'terminal']:
+                        assert results[phase][boundary] == results['continuous'][boundary], (scenario, phase, boundary)
+            assert json.loads((root / (scenario + '-off-continuous-result.json')).read_text()) == json.loads(
+                (root / (scenario + '-on-continuous-result.json')).read_text()), 'Tracing changed earned fine consequences'
+            assert protected == {p.name: (p.read_bytes(), p.stat().st_mtime_ns)
+                                 for p in source.iterdir() if p.is_file()}, 'Expiry checks changed the earned source checkpoint'
+        if '--capture' in sys.argv:
+            output = Path(sys.argv[sys.argv.index('--capture') + 1])
+            output.mkdir(parents=True, exist_ok=True)
+            for image in root.glob('*.bmp'):
+                shutil.copyfile(image, output / image.name)
+        print(', '.join(scenarios) + ' earned expiry, pending/warned restart, changed-provider and tracing comparison passed')

@@ -454,6 +454,18 @@ invalid higher-generation records that must not fall back. Pair with
 mission-board-contract and mission-contact-contract for the supported-operation
 gates; a stored objective cannot enable negotiation, upfront payment or grants.
 
+fine-expiry-journey-contract owns earned unpaid-fine continuation through the real
+Frontend. Its two executable arguments are the expiry driver and the shared
+mission journey's unpaid checkpoint mode. It checks native daily removal and
+warning/seizure captures, custom half-day cadence, pending/warned process restarts,
+known-phase reload under a failing expiry provider, committed diagnostic counts,
+Disavowed and the frozen report. Gameplay comparisons exclude only independent
+storage generations; opening/report checks retain exact file bytes and mtimes.
+Use tools/check.py for both targets and CTest's environment. The Python driver
+accepts --scenario fine-expiry-default or fine-expiry-custom and --capture DIR.
+Pair with fine-payment-journey-contract when changing their shared earned-fine
+setup. These checks use synthetic assets and generated input.
+
 ## Financial account values
 
 financial-access-contract owns the authenticated customer read boundary. It checks

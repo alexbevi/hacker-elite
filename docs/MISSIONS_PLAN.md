@@ -12,7 +12,7 @@ and [financial missions](evidence/financial-missions.md).
    [Player balance changes](content/financial-world.md#selected-player-balance-changes).
    Verify additional-account payment, failure, changed-provider reload and saved
    continuation in the existing UI, using original receipts and the selected
-   daily due, expiry and legal paths. Finish earned expiry/abandonment UI checks.
+   daily due, expiry and legal paths. Finish earned abandonment UI checks.
    [Fine payment](content/missions.md#selected-fine-payment-query),
    [saved fines](content/sessions.md#saved-fine-objectives),
    [caught prerequisites](TRACING_PLAN.md).
