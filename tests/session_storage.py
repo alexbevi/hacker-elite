@@ -205,7 +205,7 @@ class SessionStorage(unittest.TestCase):
             wire = json.loads((self.profiles / "Agent.state1").read_bytes()[8:-4])
             expected = current_wire_state(state)
             expected.update(generation=generation + 1, financial=fact)
-            self.assertEqual(wire["version"], 53)
+            self.assertEqual(wire["version"], 54)
             self.assertEqual(wire["state"], expected)
             self.invoke(readonly=True)
 
@@ -261,7 +261,7 @@ class SessionStorage(unittest.TestCase):
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
             expected = current_wire_state(state)
             expected["generation"] = generation
-            self.assertEqual(wire["version"], 53)
+            self.assertEqual(wire["version"], 54)
             self.assertEqual(wire["state"], expected)
             before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.profiles.iterdir()}
             self.invoke(readonly=True)
@@ -337,7 +337,7 @@ class SessionStorage(unittest.TestCase):
                 for computer in expected["company_world"]["computers"]:
                     computer["high_security"] = None
             expected["generation"] = generation
-            self.assertEqual(wire["version"], 53)
+            self.assertEqual(wire["version"], 54)
             self.assertEqual(wire["state"], expected)
             before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.profiles.iterdir()}
             restored = self.invoke(readonly=True)
@@ -377,7 +377,7 @@ class SessionStorage(unittest.TestCase):
                 expected = current_wire_state(state)
                 expected["financial"] = None
                 expected["generation"] = saved_generation
-                self.assertEqual(wire["version"], 53)
+                self.assertEqual(wire["version"], 54)
                 self.assertEqual(wire["state"], expected)
                 before = snapshot(self.profiles)
                 self.invoke(readonly=True)
@@ -458,7 +458,7 @@ class SessionStorage(unittest.TestCase):
                 self.assertEqual(saved[key], loaded[key])
             self.assertNotIn(password, json.dumps(saved))
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
-            self.assertEqual(wire["version"], 53)
+            self.assertEqual(wire["version"], 54)
             self.assertEqual(wire["state"]["initialized_world"], fact)
             self.assertEqual(wire["state"]["company_world"], current_wire_state(state)["company_world"])
             self.assertEqual(self.invoke(readonly=True)["initialized_world"], fact)
@@ -485,7 +485,7 @@ class SessionStorage(unittest.TestCase):
             self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
             self.assertEqual(self.invoke(readonly=True)["social_security"], fact)
             wire = json.loads((self.profiles / "Agent.state1").read_bytes()[8:-4])
-            self.assertEqual(wire["version"], 53)
+            self.assertEqual(wire["version"], 54)
             self.assertEqual(wire["state"]["social_security"], fact)
 
     def test_social_role_and_canonical_records_survive_fresh_process_saves(self):
@@ -524,7 +524,7 @@ class SessionStorage(unittest.TestCase):
                 self.assertEqual(saved[key], loaded[key])
             self.assertNotIn(password, json.dumps(saved))
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
-            self.assertEqual(wire["version"], 53)
+            self.assertEqual(wire["version"], 54)
             self.assertEqual(wire["state"]["generation"], generation)
             self.assertEqual(wire["state"]["social_security"], fact)
             self.assertEqual(wire["state"]["company_world"], current_wire_state(state)["company_world"])
@@ -553,7 +553,7 @@ class SessionStorage(unittest.TestCase):
         self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
         for slot, generation in [(1, 6), (0, 7)]:
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
-            self.assertEqual(wire["version"], 53)
+            self.assertEqual(wire["version"], 54)
             self.assertEqual(wire["state"]["population"], current_wire_state(state)["population"])
             self.assertEqual(wire["state"]["generation"], generation)
             self.assertEqual(self.invoke(readonly=True)["generation"], generation)
@@ -575,7 +575,7 @@ class SessionStorage(unittest.TestCase):
         restored = self.invoke(readonly=True)
         self.assertEqual(restored["loan_interest_next"], saved["loan_interest_next"])
         body = json.loads((self.profiles / "Agent.state1").read_bytes()[8:-4])
-        self.assertEqual(body["version"], 53)
+        self.assertEqual(body["version"], 54)
         self.assertEqual(body["state"]["loan_interest_next"], saved["loan_interest_next"])
 
     def test_world_capacity_survives_inspection_and_saves(self):
@@ -590,7 +590,7 @@ class SessionStorage(unittest.TestCase):
             wire = json.loads((self.profiles/f"Agent.state{slot}").read_bytes()[8:-4])
             expected = current_wire_state(body["state"])
             expected["generation"] = generation
-            self.assertEqual(wire["version"], 53)
+            self.assertEqual(wire["version"], 54)
             self.assertEqual(wire["state"], expected)
             if slot==1:self.assertEqual((self.profiles/"Agent.state0").read_bytes(), original)
 
@@ -621,7 +621,7 @@ class SessionStorage(unittest.TestCase):
                 self.invoke("--save-current",current-1,packs=packs)
                 wire=json.loads((self.profiles/f"Agent.state{slot}").read_bytes()[8:-4])
                 expected=current_wire_state(body["state"]);expected["generation"]=current
-                self.assertEqual(wire["version"],53)
+                self.assertEqual(wire["version"],54)
                 self.assertEqual(wire["state"],expected)
                 if slot==1:self.assertEqual((self.profiles/"Agent.state0").read_bytes(),original)
 
@@ -659,7 +659,7 @@ class SessionStorage(unittest.TestCase):
                 wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
                 expected = current_wire_state(body["state"])
                 expected["generation"] = current
-                self.assertEqual(wire["version"],53)
+                self.assertEqual(wire["version"],54)
                 self.assertEqual(wire["state"],expected)
                 self.assertEqual(self.invoke(readonly=True,packs=packs)["random_state"],body["state"]["random_state"])
                 if slot == 1:
@@ -686,7 +686,7 @@ class SessionStorage(unittest.TestCase):
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
             expected_wire = current_wire_state(body["state"])
             expected_wire["generation"] = generation
-            self.assertEqual(wire, {**body, "version": 53, "state": expected_wire})
+            self.assertEqual(wire, {**body, "version": 54, "state": expected_wire})
             self.assertEqual(self.invoke(packs=packs, readonly=True)["obituary"], expected)
             self.assertEqual(self.invoke(packs=packs, readonly=True)["progress"], body["state"]["progress"])
             self.assertEqual(self.invoke(packs=[BASE], readonly=True)["obituary"], expected)
@@ -728,7 +728,7 @@ class SessionStorage(unittest.TestCase):
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
             expected = current_wire_state(body["state"])
             expected["generation"] = generation
-            self.assertEqual(wire, {**body, "version": 53, "state": expected})
+            self.assertEqual(wire, {**body, "version": 54, "state": expected})
             expected_output = {**loaded, "generation": generation, "storage": {**loaded["storage"], "slot": slot}}
             self.assertEqual(inspect(packs), expected_output)
             self.assertEqual(inspect([BASE]), expected_output)
@@ -764,7 +764,7 @@ class SessionStorage(unittest.TestCase):
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
             expected = current_wire_state(body["state"])
             expected["generation"] = generation
-            self.assertEqual(wire, {**body, "version": 53, "state": expected})
+            self.assertEqual(wire, {**body, "version": 54, "state": expected})
             expected_output = {**loaded, "generation": generation, "storage": {**loaded["storage"], "slot": slot}}
             self.assertEqual(inspect(packs), expected_output)
             self.assertEqual(inspect([BASE]), expected_output)
@@ -796,7 +796,7 @@ class SessionStorage(unittest.TestCase):
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
             expected = current_wire_state(body["state"])
             expected["generation"] = generation
-            self.assertEqual(wire, {**body, "version": 53, "state": expected})
+            self.assertEqual(wire, {**body, "version": 54, "state": expected})
             expected_output = {**loaded, "generation": generation, "storage": {**loaded["storage"], "slot": slot}}
             self.assertEqual(inspect(packs), expected_output)
             self.assertEqual(inspect([BASE]), expected_output)
@@ -841,7 +841,7 @@ class SessionStorage(unittest.TestCase):
             self.invoke("--save-current", generation - 1, packs=selected)
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
             expected = copy.deepcopy(body)
-            expected["version"] = 53
+            expected["version"] = 54
             expected["state"]["generation"] = generation
             self.assertEqual(wire, expected)
             observed = self.invoke(packs=selected, readonly=True)
@@ -885,13 +885,44 @@ class SessionStorage(unittest.TestCase):
             self.invoke("--save-current", generation - 1, packs=selected)
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
             expected = copy.deepcopy(body)
-            expected["version"] = 53
+            expected["version"] = 54
             expected["state"]["generation"] = generation
             self.assertEqual(wire, expected)
             expected_output = {**loaded, "generation": generation, "storage": {**loaded["storage"], "slot": slot}}
             self.assertEqual(self.invoke(packs=selected, readonly=True), expected_output)
             if slot == 1:
                 self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
+
+    def test_mailbox_remote_host_survives_readonly_and_saved_publication(self):
+        body = records.actor_body(self.body)
+        body["state"] = current_wire_state(body["state"])
+        body["version"] = 54
+        mailbox = body["state"]["actor_world"]["mailboxes"][0]
+        mailbox["remote_host"] = body["state"]["population"]["people"][0]["local_host"]
+        original = self.write(0, 5, body).read_bytes()
+        replacement = self.root / "never-run-remote-storage"
+        records.custom(replacement)
+        for name in ("flow.lua", "locations.lua", "date.lua"):
+            (replacement / "scripts" / name).write_text('error("remote host inspection must not execute Lua")', encoding="utf-8")
+        packs = [BASE, replacement]
+        before = snapshot(self.profiles)
+        self.invoke(packs=packs, readonly=True)
+        self.assertEqual(snapshot(self.profiles), before)
+        blocked = self.profiles / "Agent.state1"
+        blocked.mkdir()
+        blocked_before = snapshot(self.profiles)
+        self.invoke("--save-current", 5, packs=packs, error="not-regular")
+        self.assertEqual(snapshot(self.profiles), blocked_before)
+        blocked.rmdir()
+        self.invoke("--save-current", 5, packs=packs)
+        wire = json.loads((self.profiles / "Agent.state1").read_bytes()[8:-4])
+        expected = copy.deepcopy(body)
+        expected["state"]["generation"] = 6
+        self.assertEqual(wire, expected)
+        self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
+        legacy = copy.deepcopy(body); legacy["version"] = 53
+        self.write(0, 7, legacy)
+        self.invoke(packs=packs, readonly=True, error="invalid-fields")
 
     def test_actor_ratings_survive_changed_rules_and_failed_publication(self):
         body = records.actor_body(self.body)
@@ -920,7 +951,7 @@ class SessionStorage(unittest.TestCase):
         self.invoke("--save-current", 5, packs=packs)
         saved = json.loads((self.profiles / "Agent.state1").read_bytes()[8:-4])
         expected = copy.deepcopy(body)
-        expected["version"] = 53
+        expected["version"] = 54
         expected["state"]["generation"] = 6
         self.assertEqual(saved, expected)
         self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
@@ -952,7 +983,7 @@ class SessionStorage(unittest.TestCase):
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
             expected = current_wire_state(state)
             expected["generation"] = generation
-            self.assertEqual(wire, {**body, "version": 53, "state": expected})
+            self.assertEqual(wire, {**body, "version": 54, "state": expected})
             expected_output = {**loaded, "generation": generation, "storage": {**loaded["storage"], "slot": slot}}
             self.assertEqual(inspect(packs), expected_output)
             self.assertEqual(inspect([BASE]), expected_output)
@@ -989,7 +1020,7 @@ class SessionStorage(unittest.TestCase):
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
             expected = current_wire_state(state)
             expected["generation"] = generation
-            self.assertEqual(wire, {**body, "version": 53, "state": expected})
+            self.assertEqual(wire, {**body, "version": 54, "state": expected})
             expected_output = {**loaded, "generation": generation,
                                "storage": {**loaded["storage"], "slot": slot}}
             self.assertEqual(inspect(packs), expected_output)
@@ -1015,7 +1046,7 @@ class SessionStorage(unittest.TestCase):
                 for slot, generation in [(1, 6), (0, 7)]:
                     saved = self.invoke("--save-current", generation-1)
                     wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
-                    self.assertEqual(wire["version"], 53)
+                    self.assertEqual(wire["version"], 54)
                     self.assertEqual(wire["state"]["world_schedule"], queue)
                     self.assertEqual(saved.get("mission_due"), loaded.get("mission_due"))
                     self.assertEqual(saved["random_state"], loaded["random_state"])
@@ -1056,7 +1087,7 @@ class SessionStorage(unittest.TestCase):
             self.invoke("--save-current",generation-1,packs=packs)
             wire = json.loads((self.profiles/f"Agent.state{slot}").read_bytes()[8:-4])
             expected = current_wire_state(body["state"]);expected["generation"] = generation
-            self.assertEqual(wire["version"],53)
+            self.assertEqual(wire["version"],54)
             self.assertEqual(wire["state"],expected)
             self.assertEqual(inspect()["missions"],loaded["missions"])
             self.assertEqual(self.invoke(readonly=True)["missions"],loaded["missions"])
@@ -1099,7 +1130,7 @@ class SessionStorage(unittest.TestCase):
             self.invoke("--save-current", generation-1, packs=packs)
             wire = json.loads((self.profiles/f"Agent.state{slot}").read_bytes()[8:-4])
             expected = current_wire_state(body["state"]);expected["generation"] = generation
-            self.assertEqual(wire["version"],53)
+            self.assertEqual(wire["version"],54)
             self.assertEqual(wire["state"],expected)
             self.assertEqual(inspect()["missions"],loaded["missions"])
             self.assertEqual(self.invoke(readonly=True)["missions"],loaded["missions"])
@@ -1132,7 +1163,7 @@ class SessionStorage(unittest.TestCase):
         loaded = inspect(packs)
         self.assertEqual(loaded["missions"][0]["account_change"], state["missions"][0]["account_change"])
         for error, edit in [("invalid-fields", lambda value: value["state"]["missions"][0]["account_change"].update(amount=1.0)),
-                            ("version", lambda value: value.update(version=54))]:
+                            ("version", lambda value: value.update(version=55))]:
             invalid = copy.deepcopy(body)
             edit(invalid)
             bad_slot = self.write(1, 6, invalid)
@@ -1144,7 +1175,7 @@ class SessionStorage(unittest.TestCase):
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
             expected = current_wire_state(state)
             expected["generation"] = generation
-            self.assertEqual(wire["version"], 53)
+            self.assertEqual(wire["version"], 54)
             self.assertEqual(wire["state"], expected)
             self.assertEqual(inspect(packs)["missions"], loaded["missions"])
             self.assertEqual(inspect([BASE])["missions"], loaded["missions"])
@@ -1172,7 +1203,7 @@ class SessionStorage(unittest.TestCase):
             self.assertEqual(loaded["missions"][0]["financial_query"], {**objective, "receiver": receiver})
             self.invoke("--save-current", 5)
             wire = json.loads((self.profiles / "Agent.state1").read_bytes()[8:-4])
-            self.assertEqual(wire["version"], 53)
+            self.assertEqual(wire["version"], 54)
             expected = current_wire_state(state)
             expected["generation"] = 6
             self.assertEqual(wire["state"], expected)
@@ -1200,7 +1231,7 @@ class SessionStorage(unittest.TestCase):
             self.assertEqual(saved["random_state"], loaded["random_state"])
             self.assertEqual(saved["date"], loaded["date"])
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
-            self.assertEqual(wire["version"], 53)
+            self.assertEqual(wire["version"], 54)
             self.assertEqual(wire["state"]["missions"], state["missions"])
             self.assertEqual(wire["state"]["generation"], generation)
             restored = self.invoke(readonly=True)
@@ -1237,7 +1268,7 @@ class SessionStorage(unittest.TestCase):
         self.write(0, 1)
         changes = []
         body = copy.deepcopy(self.body)
-        body["version"] = 54
+        body["version"] = 55
         changes.append((records.record(body), "version"))
         body = copy.deepcopy(self.body)
         body["profile"]["registration"]["password"] = "another code"
@@ -1334,7 +1365,7 @@ class SessionStorage(unittest.TestCase):
         legacy['state']['world_schedule']['events'] = events
         self.write(0, 17, legacy)
         self.invoke(packs=packs, error='invalid-fields', readonly=True)
-        future = copy.deepcopy(body); future['version'] = 54
+        future = copy.deepcopy(body); future['version'] = 55
         self.write(0, 17, future)
         self.invoke(packs=packs, error='version', readonly=True)
         full = copy.deepcopy(body)
@@ -1394,7 +1425,7 @@ class SessionStorage(unittest.TestCase):
         self.assertEqual(loaded['account'], saved['account'])
         self.assertEqual(self.invoke(packs=packs, readonly=True), saved)
         wire = json.loads((self.profiles / 'Agent.state1').read_bytes()[8:-4])
-        self.assertEqual(wire['version'], 53)
+        self.assertEqual(wire['version'], 54)
         self.assertEqual(wire['state']['account']['logs'], body['state']['account']['logs'])
         self.assertEqual(original.read_bytes(), original_bytes)
         invalid = copy.deepcopy(wire)
@@ -1433,7 +1464,7 @@ if __name__ == "__main__":
                 [str(binary), str(DATA), str(BASE), str(root)], check=True, timeout=90
             )
             wire = json.loads((root / "Agent.state1").read_bytes()[8:-4])
-            assert wire["version"] == 53
+            assert wire["version"] == 54
             people = wire["state"]["population"]["people"]
             assert people[0]["connection"] == {"trace": 255, "cursor": -(2**31),
                 "route": ["10.20.30.41", "10.20.30.40", "10.20.30.41"]}
@@ -1524,7 +1555,7 @@ if __name__ == "__main__":
             saved_slot = json.loads(saved_theft.stdout)["storage"]["slot"]
             new_theft = json.loads((theft_root/f"Agent.state{saved_slot}").read_bytes()[8:-4])
             expected_theft = copy.deepcopy(theft_state);expected_theft["generation"] = 5
-            assert new_theft["version"]==53 and new_theft["state"]==expected_theft
+            assert new_theft["version"]==54 and new_theft["state"]==expected_theft
             live_root = root / "extra-player-opening"
             live_root.mkdir()
             fixture.checkpoint(live_root, [BASE])

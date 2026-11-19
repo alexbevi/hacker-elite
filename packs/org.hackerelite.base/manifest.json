@@ -77,7 +77,7 @@
     "actor-connections-v1",
     "person-legal-v1",
     "caught-legal-v1",
-    "caught-response-v2",
+    "caught-response-v3",
     "actor-history-preservation-v1",
     "optional-exports-v1",
     "fine-mission-v2",
@@ -2000,6 +2000,13 @@
             "integer"
           ],
           "result": "string"
+        },
+        "disconnect": {
+          "function": "disconnect",
+          "arguments": [
+            "integer"
+          ],
+          "result": "nil"
         }
       },
       "state_schema": null,

@@ -32,6 +32,12 @@ missing/duplicate references, invented tags or extra fields reject atomically.
 `mailboxes` contains exactly one object per nonempty company mailbox, with
 `company`, nullable `local_host`, nullable signed-int32 `status` and the body-41
 `ratings` object and nullable body-42 `incoming_mail` queue described below.
+Body 54 also permits optional `remote_host`, an existing host address or null for
+unknown. Canonical encoding omits unknown remote hosts. Earlier bodies reject
+this key and decode remote history as unknown, independently of local host and
+Connection. The non-Player caught disconnect operation records its accepted
+local-host result here; decoding, opening and mailbox creation do not infer an
+older remote host.
 Known hosts must resolve the saved host table. Null differs from an empty/invalid host and
 from status zero. These facts are owned here; mailbox names/targetability still
 come from the company. No public-server address or native constructor default is

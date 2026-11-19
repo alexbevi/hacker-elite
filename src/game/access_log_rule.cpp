@@ -49,14 +49,7 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
         state.validate(*_content);
         const auto facts = state.actorFacts(context.actor);
         require(facts && state.findActor(facts->name) == context.actor);
-        const std::optional<SessionActorConnection> *connection = nullptr;
-        if (const auto *person = std::get_if<PersonActor>(&context.actor))
-            connection = &state.findPerson(person->person)->connection;
-        else {
-            const auto &company = std::get<MailboxActor>(context.actor).company;
-            const auto mailbox = std::ranges::find(state.actorWorld->mailboxes, company, &SessionMailboxPerson::company);
-            require(mailbox != state.actorWorld->mailboxes.end()); connection = &mailbox->connection;
-        }
+        const auto *connection = state.findActorConnection(context.actor);
         require(connection && connection->has_value());
         route = (*connection)->route; owner = facts->name;
         tracing = (*connection)->trace != 0;
@@ -188,6 +181,8 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
         const bool handled = preparation || std::get<bool>(result);
         state.companyWorld.swap(candidate.companyWorld);
         return handled;
+    } catch (const ScriptError &error) {
+        _failed = true; throw ScriptError(error.reason, "Access-log policy " + std::string(stage) + " failed: " + _provider);
     } catch (...) {
         _failed = true; throw std::runtime_error("Access-log policy " + std::string(stage) + " failed: " + _provider);
     }

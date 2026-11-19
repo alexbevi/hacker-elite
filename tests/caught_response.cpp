@@ -148,9 +148,48 @@ Json observe(const ContentSet &content,const SessionState &before,const SessionS
     return {{"passwords",passwords},{"systems",systems},{"seed",after.randomSeed},{"messages",messages},{"position",position},
         {"fines",fines},{"next",after.missionBoard->nextMissionId}};
 }
+void connections(const ContentSet &content, const fs::path &root, const Json &cases) {
+    Json results = Json::array();
+    for (const auto &test : cases) {
+        auto state = fixture(content); configure(state,test);
+        for (auto &computer : state.companyWorld->computers) if (!computer.logs) computer.logs.emplace();
+        const auto reference = actor(test.value("actor","person"));
+        const auto trace = test.value("trace",1), cursor = test.value("cursor",0);
+        const auto route = test.value("route",std::vector<std::string>{Test::companyPublic,target});
+        if (auto *value = state.findActorConnection(reference); value && !test.value("unknown_connection",false))
+            *value = SessionActorConnection{std::uint8_t(trace),cursor,route};
+        if (test.value("unknown_local",false)) state.actorWorld->mailboxes[0].localHost.reset();
+        if (test.value("remote_known",false)) state.actorWorld->mailboxes[0].remoteHost = target;
+        const auto name = std::string(state.actorFacts(reference)->name);
+        AccessLogBank logs;
+        logs.append({state.date-300,Test::companyPublic,name,2,0,{}});
+        logs.append({state.date,Test::companyPublic,"PLAYER",2,0,{}});
+        if (test.value("full_logs",false)) while (logs.entries().size()<AccessLogBank::maxSlots)
+            logs.append({state.date,Test::companyPublic,"other",1,0,{}});
+        state.companyWorld->computers.back().logs = logs;
+        state.validate(content);
+        const auto before = encodeSessionRecord(state,content);
+        Json result{{"before",Json::parse(before.begin()+8,before.end()-4)["state"]}};
+        auto token = std::make_shared<std::atomic_bool>(test.value("cancelled",false));
+        try {
+            const auto after = prepareCaughtConnection(content,state,reference,target,token);
+            const auto bytes = encodeSessionRecord(after,content);
+            require(decodeSessionRecord(bytes,state.profile,content).sameWorld(after),"Caught connection round trip changed its result");
+            result["after"] = Json::parse(bytes.begin()+8,bytes.end()-4)["state"];
+        } catch (const ScriptError &error) { result["error"] = true; result["failure"] = int(error.reason); }
+        catch (const std::exception &error) {
+            require(std::string_view(error.what()).find("connection-private-marker")==std::string_view::npos,"Private connection error escaped");
+            result["error"] = true;
+        }
+        require(encodeSessionRecord(state,content)==before,"Caught connection preparation changed its input");
+        results.push_back(std::move(result));
+    }
+    std::ofstream(root/"observed.json") << results.dump();
+}
 void run(const ContentSet &content,const fs::path &root,const std::string &variant,const std::string &mode) {
     Json cases;std::ifstream(root/"cases.json")>>cases;
     stage="fixture";const auto seed=fixture(content);Json result=Json::array();
+    if(mode=="connection") {connections(content,root,cases);return;}
     std::ofstream(root/"facts.json")<<Json{{"date",seed.date},{"current_bank",seed.account.bank},
         {"current_account",seed.account.number},{"next",seed.missionBoard->nextMissionId}};
     if(mode=="inspect") {

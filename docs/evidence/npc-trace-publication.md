@@ -388,11 +388,11 @@ No native executable, physical input, visual or audio parity was checked.
 
 ## Caught disconnect connection facts
 
-Further read-only recovery at the same binary/revision follows the bit-1 branch
-before legal scheduling. These facts define the complete adapter requirement. Selected
-[actor log capture](access-log-tracing.md#connection-login-and-disconnect-writes)
-now prepares evidence from canonical Connection history; reset, remote-host
-changes and complete live caught publication remain unfinished.
+Read-only recovery at the same verified Linux binary/revision establishes the
+bit-1 branch before warning/code and legal scheduling. The selected private
+non-Player stage now composes evidence, remote-host change and Connection reset.
+Complete caught/NPC live publication and Player monitor/code/UI composition
+remain unfinished.
 
 | Qualified function | Address | Observed contract |
 | --- | --- | --- |
@@ -401,6 +401,7 @@ changes and complete live caught publication remain unfinished.
 | Connection::TraceInProgress / Traced | `0x0811fa20`, `0x0811fa50` | Observe Connection+0x58; traced additionally compares the cursor at +0x5c with route size minus one. |
 | Connection::Disconnect | `0x0811fff0` | Resolves the target computer, appends disconnect evidence with the previous route source, applies trace-dependent suspicion, then resets remote host/trace state. The Player branch also ends monitors and rotates exposed-route account codes. |
 | Connection::Reset | `0x08120a40` | Deletes the route entries, adds the owner's local host and clears trace byte/cursor. |
+| Person::SetRemoteHost | `0x08164b50` | Copies the supplied address to Person+0xa8, terminates the 24-byte field and requires its world location. |
 | Person::Save | `0x08163d60` | Saves its embedded Connection before Rating, independently of local/remote/phone strings and incoming-message lists. |
 | Connection::Save | `0x0811fc00` | Saves the bounded owner name, trace byte, four-byte cursor and ordered route list. |
 
@@ -425,9 +426,15 @@ Connection's route at Person+0x148. Current population/mailbox local/remote fact
 grants and mission first links cannot reconstruct its current route, trace byte
 or cursor. Player has its existing route/security owners. Body 45 now retains
 independent canonical non-Player connection facts as described below. General
-caught bit-1 composition still needs checked disconnect/reset execution and
-captured mailbox remote-host history. Selected birth/missing-history policy
-and the shared actor log writer do not publish those effects. No live fact is
+caught bit-1 composition now has a private selected non-Player disconnect/reset
+stage. C++ resolves canonical facts, the selected access-log writer prepares
+owner/source evidence first, then C++ sets remote host to local host and replaces
+the route with that one local hop, trace byte zero and cursor zero. It does not
+infer the old remote host or require it before overwriting it. Body 54 retains
+new mailbox remote-host observations and leaves absent older history unknown.
+The stage requires a two-hop matching route and known local location; malformed
+native previous-hop failures remain outside this supported scope. Complete
+prefix/response/legal publication remains separate. No live fact is
 inferred from an NPC grant or current remote-host string.
 
 

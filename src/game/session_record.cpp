@@ -674,11 +674,14 @@ Json actorWorldJson(const SessionActorWorld &world) {
             else if constexpr (std::is_same_v<T, PersonActor>) return {{"kind", "person"}, {"person", actor.person}};
             else return {{"kind", "mailbox"}, {"company", actor.company}};
         }, reference));
-    for (const auto &mailbox : world.mailboxes)
-        mailboxes.push_back({{"company", mailbox.company},
+    for (const auto &mailbox : world.mailboxes) {
+        Json value = {{"company", mailbox.company},
             {"local_host", mailbox.localHost ? Json(*mailbox.localHost) : Json(nullptr)},
             {"status", mailbox.status ? Json(*mailbox.status) : Json(nullptr)}, {"ratings", personRatingsJson(mailbox.ratings)},
-            {"incoming_mail", incomingMailJson(mailbox.incomingMail)}, {"connection", actorConnectionJson(mailbox.connection)}});
+            {"incoming_mail", incomingMailJson(mailbox.incomingMail)}, {"connection", actorConnectionJson(mailbox.connection)}};
+        if (mailbox.remoteHost) value["remote_host"] = *mailbox.remoteHost;
+        mailboxes.push_back(std::move(value));
+    }
     return {{"order", std::move(order)}, {"mailboxes", std::move(mailboxes)}};
 }
 SessionActorWorld actorWorldValue(const Json &value, unsigned version) {
@@ -690,7 +693,8 @@ SessionActorWorld actorWorldValue(const Json &value, unsigned version) {
         require(kind == "mailbox"); fields(reference, {"kind", "company"});
         return MailboxActor{string(reference.at("company"))};
     }, SessionActorWorld::maxActors), array(value.at("mailboxes"), [version](const Json &mailbox) {
-        if (version >= 45) fields(mailbox, {"company", "local_host", "status", "ratings", "incoming_mail", "connection"});
+        if (version >= 45) fields(mailbox, {"company", "local_host", "status", "ratings", "incoming_mail", "connection"},
+            version >= 54 && mailbox.contains("remote_host") ? "remote_host" : nullptr);
         else if (version >= 42) fields(mailbox, {"company", "local_host", "status", "ratings", "incoming_mail"});
         else if (version >= 41) fields(mailbox, {"company", "local_host", "status", "ratings"});
         else fields(mailbox, {"company", "local_host", "status"});
@@ -699,7 +703,9 @@ SessionActorWorld actorWorldValue(const Json &value, unsigned version) {
             mailbox.at("status").is_null() ? std::nullopt : std::optional(signed32(mailbox.at("status"))),
             version >= 41 ? personRatingsValue(mailbox.at("ratings")) : SessionRatings{},
             version >= 42 ? incomingMailValue(mailbox.at("incoming_mail"), version) : std::nullopt,
-            version >= 45 ? actorConnectionValue(mailbox.at("connection")) : std::nullopt};
+            version >= 45 ? actorConnectionValue(mailbox.at("connection")) : std::nullopt,
+            version >= 54 && mailbox.contains("remote_host") && !mailbox.at("remote_host").is_null()
+                ? std::optional(string(mailbox.at("remote_host"))) : std::nullopt};
     })};
 }
 Json populationJson(const SessionPopulation &population) {
@@ -1217,7 +1223,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 53}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 54}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1238,7 +1244,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 53))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 54))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

@@ -64,20 +64,41 @@ bit-8/16 legal scheduling still need composition before NPC/type-7 publication.
 
 [prepareCaughtResponse](../../src/game/caught_response.h) composes warnings, fine
 assignments and credential changes after disconnect and before legal requests. Selected
-org.hackerelite.base:world.caught-response requires caught-response-v2,
-behaviors-v1, API 1/Lua 5.5 and null state_schema. Its export is:
+org.hackerelite.base:world.caught-response requires caught-response-v3,
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Its exports are:
 
 ```text
+disconnect(action: integer) -> nil
 respond(action: integer, player: boolean, now: integer, company_size: integer) -> string
 ```
 
-The invocation-only hosts are:
+The respond invocation-only hosts are:
 
 ```text
 warning(subject_key, body_key: string) -> nil
 fine(amount: integer, due: integer, offence_key: string) -> nil
 change_codes() -> nil
 ```
+
+[prepareCaughtConnection](../../src/game/caught_response.h) invokes disconnect in
+its own fresh VM for a canonical non-Player. Its only hosts are
+`target_matches() -> boolean` and `disconnect() -> nil`. target_matches requires
+known saved Connection history and compares its last hop with the captured caught
+computer, independently of trace state; an empty route returns false. The default
+calls disconnect only for bit 1 and a match. An action without bit 1 leaves unknown
+history untouched. A custom provider may request disconnect for another mask.
+
+The disconnect operation requires a matching target, known local host, at least
+two captured hops and an available selected [log writer](logs.md#selected-access-log-writes).
+It prepares disconnect evidence before setting remote host to local host and
+replacing the Connection with trace 0, cursor 0 and one local-host hop. It accepts
+one disconnect per invocation. Other actor, Player, grant, rating, warning, code,
+RNG, clock and queue facts remain unchanged. Missing facts, unavailable writes,
+late errors, cancellation and limits discard the whole candidate. Nested log
+failures retain their typed category without exposing provider payloads.
+Mailbox remote-host results use [body-54 storage](npc.md#canonical-actor-cohort-storage).
+Player's live monitor/code/UI teardown and complete caught publication remain
+separate. v3 requires both exports; retired v2 requirements reject at load.
 
 C++ captures the canonical actor and computer; scripts cannot substitute another
 recipient or target. warning validates catalog recipes and stages canonical notice
@@ -94,7 +115,7 @@ systems, native type/address and existing canonical role mapping. It invokes the
 selected security-reset change_codes command and applies its validated record,
 enabled-system and RNG candidate to the same private world. Every invocation is
 fresh; successive calls observe the previous staged systems and RNG. There are no
-log, route, score, counter, legal, UI or raw-password observation hosts.
+log, route, score, counter, legal, UI or raw-password observation hosts in respond.
 Resource ownership and bounds follow the reset contract below. Borrowed sources
 last only through the synchronous query.
 

@@ -109,9 +109,10 @@ without borrowing Player route/connected state. Lua uses connection_owner for
 append and matching; C++ resolves immutable actor/history facts and derives the
 two trace observations. Tests vary raw trace bytes and signed cursor boundaries,
 including an unrelated newer PLAYER record, custom rules, rollback and saved
-round trips. This only prepares evidence. CaughtHacking target matching and
-Disconnect/Reset state changes require the complete caller. Mailbox remote-host
-history is not currently stored, and cannot be inferred from its local host.
+round trips. The separate selected
+[caught connection stage](../content/security.md#caught-warning-and-code-change-candidates)
+now composes target matching, evidence and reset in one private candidate. Full
+caught/NPC publication remains unfinished.
 
 The [selected standalone API](../content/logs.md#selected-access-log-writes) maps
 this policy to world.access-logs in access_logs.lua and checked SessionSecurity

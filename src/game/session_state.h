@@ -172,6 +172,7 @@ struct SessionMailboxPerson {
     SessionRatings ratings{};
     std::optional<SessionIncomingMail> incomingMail{};
     std::optional<SessionActorConnection> connection{};
+    std::optional<std::string> remoteHost{};
     bool operator==(const SessionMailboxPerson &) const = default;
 };
 struct SessionActorWorld {
@@ -444,6 +445,8 @@ struct SessionState {
     // Borrowed until population/actor storage changes. Null pointer is Player/unresolved;
     // disengaged optional is unknown history.
     std::optional<SessionIncomingMail> *findIncomingMail(const SessionActorReference &actor);
+    const std::optional<SessionActorConnection> *findActorConnection(const SessionActorReference &actor) const;
+    std::optional<SessionActorConnection> *findActorConnection(const SessionActorReference &actor);
     const std::optional<SessionIncomingMail> *findIncomingMail(const SessionActorReference &actor) const;
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;

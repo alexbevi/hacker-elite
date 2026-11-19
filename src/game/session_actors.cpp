@@ -55,6 +55,20 @@ std::optional<SessionActorReference> SessionState::findActor(std::string_view ra
     }
     return {};
 }
+const std::optional<SessionActorConnection> *SessionState::findActorConnection(const SessionActorReference &actor) const {
+    if (const auto *reference = std::get_if<PersonActor>(&actor)) {
+        const auto *person = findPerson(reference->person);
+        return person ? &person->connection : nullptr;
+    }
+    if (const auto *reference = std::get_if<MailboxActor>(&actor); reference && actorWorld) {
+        const auto found = std::ranges::find(actorWorld->mailboxes, reference->company, &SessionMailboxPerson::company);
+        if (found != actorWorld->mailboxes.end()) return &found->connection;
+    }
+    return nullptr;
+}
+std::optional<SessionActorConnection> *SessionState::findActorConnection(const SessionActorReference &actor) {
+    return const_cast<std::optional<SessionActorConnection> *>(std::as_const(*this).findActorConnection(actor));
+}
 const std::optional<SessionIncomingMail> *SessionState::findIncomingMail(const SessionActorReference &actor) const {
     if (const auto *reference = std::get_if<PersonActor>(&actor)) {
         const auto *person = findPerson(reference->person);
@@ -84,6 +98,7 @@ void SessionActorWorld::validate(const SessionState &state) const {
         const auto owner = std::ranges::find(state.companyWorld->companies, mailbox.company, &SessionCompany::name);
         require(owner != state.companyWorld->companies.end() && !owner->mailbox.empty());
         require(!mailbox.localHost || state.findHost(*mailbox.localHost));
+        require(!mailbox.remoteHost || state.findHost(*mailbox.remoteHost));
     }
     std::set<std::string_view> names;
     std::size_t person = 0;

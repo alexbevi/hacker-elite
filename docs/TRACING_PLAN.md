@@ -12,6 +12,8 @@ cursor and passive lookup contracts.
    security-code rotations, Player fine generation and independent legal
    requests. Preserve native action-bit order, actor-specific effects,
    current-ID captures and rollback. Bit 1 uses captured Connection history.
+   The private non-Player disconnect stage now composes canonical target matching,
+   evidence and local-host reset. Player teardown and complete publication remain.
    Bank action 9 requires the delayed gateway-ID-bound consequence. Reuse the
    existing selected legal scheduler and checked publication.
    [Caught recovery](evidence/npc-trace-publication.md),

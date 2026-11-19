@@ -113,7 +113,7 @@ def fixtures(root, base):
         manifest['id']='org.example.caught-response'
         manifest['dependencies']={'org.hackerelite.base': model['version']}
         manifest['requires'].append('messageformat-v1')
-        if name!='feature':manifest['requires'].append('caught-response-v1' if name=='retired' else 'caught-response-v2')
+        if name!='feature':manifest['requires'].append('caught-response-v2' if name=='retired' else 'caught-response-v3')
         declaration=copy.deepcopy(model['behaviors']['world.caught-response']);declaration['script']='scripts/flow.lua'
         if name=='schema':declaration['state_schema']=1
         if name=='signature':declaration['exports']['respond']['arguments']=[]
@@ -123,6 +123,7 @@ def fixtures(root, base):
         write_json(folder/'locales/en.json',{'format_version':1,'locale':'en','messages':{'subject':'Lua warning','body':'Lua response',
             'offence':{'format':'icu-mf1','text':'Lua offence {computer}','arguments':{'computer':'string'}},
             'long':{'format':'icu-mf1','text':'x'*192+'{computer}','arguments':{'computer':'string'}}}})
+        script=script.replace('return {respond=function','return {disconnect=function()return nil end,respond=function')
         (folder/'scripts/flow.lua').write_text(script)
     reset=(base/'scripts/security_reset.lua').read_text()
     for name, script in {
@@ -196,7 +197,7 @@ if __name__=='__main__':
         for variant in ['signature','extra']:
             invoke(binary,data,base,root,[bad],variant,reject_selection=True)
         rejected=subprocess.run([str(binary),str(data),str(base),str(root),'retired','vectors'],capture_output=True,text=True,timeout=180)
-        assert rejected.returncode!=0 and "unsupported or duplicate required feature 'caught-response-v1'" in rejected.stderr,rejected
+        assert rejected.returncode!=0 and "unsupported or duplicate required feature 'caught-response-v2'" in rejected.stderr,rejected
         for variant,reads in {'fine-scope':0,'fine-amount':1,'fine-date':1,'fine-key':1,'fine-long':1,'fine-error':1,
                               'fine-instructions':1,'fine-heap':1}.items():
             case=dict(action=6,actor='person' if variant=='fine-scope' else 'player')

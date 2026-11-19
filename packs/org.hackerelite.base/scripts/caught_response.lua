@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-return {respond=function(action, player, now, size)
+local function respond(action, player, now, size)
     if action & 2 ~= 0 then
         host.warning("org.hackerelite.base:caught.warning.subject", "org.hackerelite.base:caught.warning.body")
         host.change_codes()
@@ -13,4 +13,9 @@ return {respond=function(action, player, now, size)
         host.change_codes()
     end
     return "prepared"
-end}
+end
+local function disconnect(action)
+    if action & 1 ~= 0 and host.target_matches() then host.disconnect() end
+    return nil
+end
+return {respond=respond, disconnect=disconnect}

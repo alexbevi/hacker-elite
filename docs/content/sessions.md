@@ -501,7 +501,7 @@ C++ defines the shared limit in [world_limits.h](../../src/game/world_limits.h).
 World birth, authentication, reset, log lookup and actor-connection captures use
 that bound. Session publication reserves stable host/computer storage before a
 view borrows it. Preparation and publication both reject growth beyond available
-stable capacity. Known old data decodes without Lua or RNG and resaves as body 53;
+stable capacity. Known old data decodes without Lua or RNG and resaves as body 54;
 there is no population or layout migration during inspection.
 
 [Wire checks](../../tests/session_record.py) accept 512 entries in body 53, reject
@@ -786,8 +786,14 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..50 and normal saves emit body 51. Bodies 9/10 require
+conversion accepts bodies 1..53 and normal saves emit body 54. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 54 adds optional canonical mailbox remote-host observations. Missing/null
+remains unknown, and older bodies reject the field. It records the accepted
+[non-Player disconnect result](security.md#caught-warning-and-code-change-candidates)
+without reconstructing old connection history.
+Body 53 increases physical host/computer capacity to 512; earlier bodies retain
+256-entry arrays. Body 52 adds optional dedicated file-server layouts.
 Body 51 adds [saved bank robbery events](financial-world.md#saved-bank-robbery-events).
 Body 50 adds [paired current-account log storage](financial-world.md#current-account-log-storage).
 Body 49 adds [saved ALL file-theft objectives](#saved-all-file-theft-objectives).

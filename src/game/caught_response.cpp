@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/caught_response.h"
 #include "game/fine_assignment.h"
+#include "game/access_log_rule.h"
 #include "game/incoming_mail.h"
 #include <algorithm>
 #include <array>
@@ -9,6 +10,17 @@ namespace HackerElite {
 namespace {
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid caught-response contract or scope");
+}
+ResolvedBehavior policy(const ContentSet &content) {
+    const auto selected = content.behavior(caughtResponseTarget);
+    const auto &exports = selected.declaration.exports;
+    const auto response = exports.find("respond"), disconnect = exports.find("disconnect");
+    require(selected.requirements.contains("caught-response-v3") && !selected.declaration.stateSchema &&
+        exports.size() == 2 && response != exports.end() && disconnect != exports.end() &&
+        response->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Integer, ScriptKind::Integer} &&
+        response->second.result == ScriptKind::String &&
+        disconnect->second.arguments == std::vector{ScriptKind::Integer} && disconnect->second.result == ScriptKind::Nil);
+    return selected;
 }
 SessionState changeCodes(const ContentSet &content, const SessionState &state, std::string_view address,
     const SecurityResetSource &source, ScriptCancellation cancellation) {
@@ -38,6 +50,56 @@ SessionState changeCodes(const ContentSet &content, const SessionState &state, s
     after.validate(content); return after;
 }
 }
+SessionState prepareCaughtConnection(const ContentSet &content, const SessionState &state,
+        const SessionActorReference &actor, std::string_view address, ScriptCancellation cancellation) {
+    const auto stopped = [&] {
+        if (cancellation && cancellation->load())
+            throw ScriptError(ScriptFailure::Cancelled, "Caught connection preparation cancelled");
+    };
+    stopped(); state.validate(content);
+    const auto facts = state.actorFacts(actor);
+    const auto *computer = state.findComputer(address);
+    require(!std::holds_alternative<PlayerActor>(actor) && facts &&
+        state.findActor(facts->name) == actor && computer);
+    const auto *connection = state.findActorConnection(actor);
+    const auto selected = policy(content);
+    auto after = state;
+    bool running = false, disconnected = false;
+    std::optional<ScriptFailure> nestedFailure;
+    const auto active = [&] { stopped(); require(running); };
+    const auto matches = [&] {
+        require(connection && connection->has_value());
+        return !(*connection)->route.empty() && (*connection)->route.back() == address;
+    };
+    std::vector<ScriptHostFunction> hosts{
+        {"target_matches", {}, ScriptKind::Boolean, [&](std::span<const ScriptValue>) -> ScriptValue {
+            active(); return matches();
+        }},
+        {"disconnect", {}, ScriptKind::Nil, [&](std::span<const ScriptValue>) -> ScriptValue {
+            active(); require(!disconnected && matches() && facts->localHost && state.findHost(*facts->localHost));
+            try {
+                AccessLogRule logs(content,cancellation);
+                require(logs.evaluate(after,AccessLogEvent::Disconnect,{.actor=actor}));
+            } catch (const ScriptError &error) { nestedFailure = error.reason; throw; }
+            *after.findActorConnection(actor) = SessionActorConnection{0,0,{std::string(*facts->localHost)}};
+            if (const auto *person = std::get_if<PersonActor>(&actor))
+                after.findPerson(person->person)->remoteHost = *facts->localHost;
+            else {
+                const auto &company = std::get<MailboxActor>(actor).company;
+                std::ranges::find(after.actorWorld->mailboxes,company,&SessionMailboxPerson::company)->remoteHost = *facts->localHost;
+            }
+            disconnected = true; return {};
+        }}
+    };
+    try {
+        auto instance = content.activate(caughtResponseTarget,std::move(hosts),cancellation); running = true;
+        const std::array<ScriptValue,1> args{std::int64_t(computer->security.action)};
+        (void)instance->invoke("disconnect",args,cancellation);
+        running = false; stopped(); after.validate(content); stopped(); return after;
+    } catch (const ScriptError &error) {
+        throw ScriptError(nestedFailure.value_or(error.reason),"Caught connection preparation failed: " + selected.provider);
+    } catch (...) { throw std::runtime_error("Caught connection preparation failed: " + selected.provider); }
+}
 SessionState prepareCaughtResponse(const ContentSet &content, const SessionState &state,
         const SessionActorReference &actor, std::string_view address,
         const SecurityResetSource &source, ScriptCancellation cancellation) {
@@ -50,12 +112,7 @@ SessionState prepareCaughtResponse(const ContentSet &content, const SessionState
     require(state.actorFacts(actor).has_value() && computer && state.findHost(address));
     const auto company = std::ranges::find(state.companyWorld->companies, computer->company, &SessionCompany::name);
     require(company != state.companyWorld->companies.end());
-    const auto selected = content.behavior(caughtResponseTarget);
-    const auto entry = selected.declaration.exports.find("respond");
-    require(selected.requirements.contains("caught-response-v2") && !selected.declaration.stateSchema &&
-        selected.declaration.exports.size() == 1 && entry != selected.declaration.exports.end() &&
-        entry->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Integer, ScriptKind::Integer} &&
-        entry->second.result == ScriptKind::String);
+    const auto selected = policy(content);
     auto after = state;
     bool running = false;
     std::string result;

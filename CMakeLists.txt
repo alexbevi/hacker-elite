@@ -229,6 +229,9 @@ if(BUILD_TESTING)
     add_test(NAME caught-response-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/caught_response.py"
         "$<TARGET_FILE:caught-response-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(caught-response-contract PROPERTIES TIMEOUT 420)
+    add_test(NAME caught-connection-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/caught_connection.py"
+        "$<TARGET_FILE:caught-response-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(caught-connection-contract PROPERTIES TIMEOUT 300)
 
     add_executable(caught-legal-contract tests/caught_legal.cpp)
     target_link_libraries(caught-legal-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)

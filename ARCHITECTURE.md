@@ -360,9 +360,12 @@ bounds and compatibility. Selected AccessLogRule owns missing-bank capture and
 connection/login/disconnect decisions. SessionSecurity stages its edits with
 connection/authentication/teardown and publishes only bank values after a complete
 world check. Non-Player disconnect evidence uses the same selected rule with
-canonical saved Connection history and its raw owner. The capture changes no
-Player connection or actor route/remote-host state; complete caught publication
-must compose those effects. C++ formats login metadata through catalogs.
+canonical saved Connection history and its raw owner. The separate selected
+caught-response disconnect invocation composes this evidence with remote-host
+change and reset for non-Players. Body 54 retains optional mailbox remote-host
+observations; old history remains unknown. The complete parent still owns
+prefix/response/legal order and live publication. C++ formats login metadata
+through catalogs.
 LogScreenPage owns the shared computer/statement view and captured read scope. Current-account
 rows format the existing immutable catalog recipes without another raw log bank;
 rows never become a second evidence owner. RemoteComputerPage owns the company
