@@ -830,8 +830,9 @@ File completion uses MissionGeneration::fileCompleted with the NPC's canonical
 identity. Theft news precedes the NPC chance draw; deletion uses its distinct
 chance/admission path. A successful investigation retains its new offer,
 temporary credentials and RNG. Formatting uses FileBank::format, retaining
-capacity and the monotonic FileId counter. Destruction-news production remains
-separate from this attempt. Whole-world publication adopts files, evidence,
+capacity and the monotonic FileId counter. Destruction reports follow through
+[ordered breach checks](security.md#all-deletion-news-candidates), separately
+from this attempt. Whole-world publication adopts files, evidence,
 Connection state, any new relay authority, news/offers and queue consumption
 together, preserving borrowed owners. Success diagnostics appear only after
 that publication and omit raw owners, credentials and log payloads.

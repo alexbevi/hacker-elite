@@ -113,7 +113,9 @@ without enough distinct relays rejects through bounds/budget instead of inventin
 a clamp, relay or successful route. Earlier private births and RNG are discarded.
 Unknown required domains/banks and late selected child errors also reject the
 complete command. FileBank::format retains its independent monotonic FileId
-counter. Destruction-news production and types 7/8 remain separate work.
+counter. Destruction reports now run through
+[ordered breach checks](file-deleter.md#all-generation-and-destruction-news),
+separately from NPC file-completion consequences. Types 7/8 remain unfinished.
 Runtime v254 records the new commands/non-Player connect binding; base remains
 0.1.0. These commands add no stored fields. Current body 55 separately retains
 captured ALL-deletion categories.

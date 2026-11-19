@@ -25,7 +25,9 @@ cursor and passive lookup contracts.
    [attempt contract](content/npc.md#saved-trace-attempt-execution),
    [native scheduling](evidence/access-log-tracing.md#investigator-selection-and-scheduling).
 2. **Finish the remaining callers and views.** Complete live ALL-deletion
-   admission and destruction-news publication in the [mission plan](MISSIONS_PLAN.md).
+   admission and paid generated journeys in the [mission plan](MISSIONS_PLAN.md).
+   Ordered breach checks now publish selected destruction reports, acknowledge
+   pending flags and rotate credentials with logs and RNG in one publication.
    Selected private ALL-deletion generation and protected-source ALL-theft
    default/custom UI journeys are checked.
    ALL-theft generation, including empty-pool target creation, now uses checked
