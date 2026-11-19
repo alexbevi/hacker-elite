@@ -8,8 +8,9 @@ Read-only recovery on 2026-11-18 uses `/Users/alex/Uplink.gpr`, program
 Responses retain revision `1792877132011:770c9b27:4`, unsaved false. No native
 execution or database mutation was performed. This records the fine prerequisite
 for [complete caught effects](caught-legal-events.md). The storage mapping below
-is implemented separately from the native observations. Selected private
-generation is described below; live admission and native parity remain unproven.
+is implemented separately from the native observations. Software-overdraft
+assignment and saved Player-fine opening are implemented; caught admission and
+full earned payment/failure UI acceptance remain open.
 
 | Qualified function | Address | Contract |
 | --- | --- | --- |
@@ -110,7 +111,10 @@ SWSalesScreenInterface::AcceptClick at 0x080b5770 checks Person::GetBalance
 before installing the purchase, then debits through Person::ChangeBalance.
 The total and the current debit are separate observations. A sufficient total
 can therefore leave the current account negative and create the overdraft fine.
-Standalone purchase publication still rejects that incomplete live path.
+Software purchase preparation now composes this selected balance candidate after
+delivery. Checked publication includes the current debit, paired log, fine,
+mission ID and RNG, with Desktop notification/Finance preflight. Additional-account
+opening and selection remain gated.
 
 preparePlayerBalanceChange implements one owned current-account change/log
 candidate and activates selected player.balance-change for the consequence.
@@ -123,6 +127,13 @@ candidates use existing log/fine shapes, not a new selector or live account UI.
 The [canonical API](../content/financial-world.md#selected-player-balance-changes)
 and [focused check](../../tests/player_balance_change.py) describe default versus
 custom consequences, the independent child RNG oracle and rollback boundaries.
+The [purchase check](../../tests/software_market.cpp) covers native aggregate
+affordability with a current-account debit in an authored additional-account
+world, separately from custom single-account overdraft eligibility. The
+[controller check](../../tests/software_market_page.cpp) exercises the custom
+eligibility through Internal Services, fine notification publication, failed
+notification rollback and saved reopening. These synthetic paths do not close
+additional-account live opening or earned fine payment/failure UI acceptance.
 
 ## Destination order and missing-bank fallback
 
@@ -264,12 +275,15 @@ RNG, receipt checks or event creation. Older bodies acquire no fine. Native
 payment/difficulty/grant defaults belong to the Lua factory below, not schema constants.
 The [save contract](../content/sessions.md#saved-fine-objectives) owns the shape.
 
-Live opening and automatic/Contact admission reject stored fines until the
-complete lifecycle exists. Explicit abandonment is implemented below.
+Live opening permits assigned Player fines without regeneration. Fine offers
+and NPC queues remain gated, as does automatic/Contact fine admission. Software
+overdrafts use direct selected factory/assignment composition. Explicit
+abandonment is implemented below.
 These gates preserve files, accepted state and healthy rule ownership. Checks cover
 strict wire failures, all mission owners, complete-world guards, alternate slots,
 changed-provider inspection with an erroring mail script, and fresh-process
-resaving. No live fine, payment or physical UI parity is claimed.
+resaving. Software purchase checks cover a live overdraft fine and saved
+continuation; full earned payment/failure UI and physical parity remain open.
 
 ## Selected fine generation
 
@@ -278,7 +292,8 @@ ContentSet activation path for default and replacement providers. Its request
 captures a canonical payer, employer company, signed amount, due date and offence.
 The parent owns assignment, nextMissionId and RNG publication together. Generation
 does not create an offer, grant credentials or links, credit money, start a daily
-event or publish a committed trace. Live fine gates remain in place.
+event or publish a committed trace. Software purchase is a live consumer;
+caught-event fine admission remains gated.
 
 The default reconstructs the name tree from the saved computer sequence, then
 filters type bit 8, targetable, running and non-Government ownership. Account
@@ -362,7 +377,8 @@ the modding API. [Checks](../../tests/fine_payment.py) cover original/visible
 disagreement, nullable fields, exact amount/name tokens, signed extremes, deferred
 missing/unavailable facts, maximum bounds, private rollback, custom outcomes,
 fresh activations, typed resource failures and cancellation. Primary-account raw
-history and live fine admission remain unfinished. Selected due processing
+receipt history and software-overdraft admission are implemented; full payment UI
+acceptance and caught admission remain unfinished. Selected due processing
 is implemented below. Confirmation
 composition is described below. These checks do not establish interactive native parity.
 
@@ -607,8 +623,9 @@ to compare default/custom expiry and cadence, current processing-time requests,
 strict event/mission equality, two-pass backlog, equal-date insertion, selected
 paid-mail removal before expiry, late child/deadline/capacity failure rollback,
 stale publication and saved continuation. Existing private expiry/failure checks
-retain their complete-world APIs. Fine opening/admission gates remain;
-this does not establish earned live fines or recurring UI/gameplay acceptance.
+retain their complete-world APIs. Assigned Player fines now reopen, while
+board/Contact and NPC fine admission remain gated. These dispatch checks do not
+establish earned fine payment or recurring UI/gameplay acceptance.
 The [canonical contract](../content/missions.md#known-daily-phase-dispatch) defines
 this composition without a new Lua host, feature, save schema or runtime version.
 

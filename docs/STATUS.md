@@ -27,8 +27,8 @@ and [test-selection policy](TESTING.md).
   generation, incomplete mission families, caught responses and live NPC attempts.
 - Additional Player-owned bank accounts have saved storage and ordered balance
   queries. Live opening remains gated on the remaining balance consumers.
-  Finish purchase/reward/advance integration and checked
-  [overdraft-fine publication](content/financial-world.md#selected-player-balance-changes).
+  Finish reward/advance integration and remaining balance consumers through the
+  [selected balance change](content/financial-world.md#selected-player-balance-changes).
   See the [account contract](content/financial-world.md#player-account-storage).
 - Incoming PLAYER evaluation and opening unknown mixed inbox history remain
   unsupported. See the [NPC contract](content/npc.md) for queue and actor ownership.

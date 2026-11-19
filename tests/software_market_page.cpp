@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "software_market_world_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -44,7 +45,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const auto scenario :
-         {"default", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access"}) {
+         {"default", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access",
+          "overdraft", "bad-fine-row"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const auto home = root / (test + "-profiles");
@@ -54,7 +56,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                            "--fallback", utf8(font), "--locale",   test == "fallback" ? "fr" : "en"};
         if (test == "custom")
             arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.software-market")});
-        if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error" || test == "discount")
+        if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error" || test == "discount" ||
+            test == "overdraft" || test == "bad-fine-row")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         std::vector<char *> argv;
         for (auto &value : arguments)
@@ -72,6 +75,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                           SessionRandom(12345));
         state.bootComplete = true;
         if (test == "discount") state.account.balance = 1000;
+        if (test == "overdraft" || test == "bad-fine-row") {
+            Test::addFinancialMarketWorld(state);
+            state.account.balance = 1000;
+        }
         shared->sessions->save(state, *shared->content);
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
@@ -163,6 +170,35 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(button("swsales_details")->caption.find("texte localisé") != std::string::npos,
                     "Description reveal lost the selected translation");
         const auto beforePurchase = snapshot();
+        if (test == "overdraft" || test == "bad-fine-row") {
+            const auto before = *session.state();
+            click("swsales_accept");
+            if (test == "bad-fine-row") {
+                require(snapshot() == beforePurchase && desktop.messages().visible(),
+                    "Failed fine notification preflight charged money or installed software");
+                require(diskSnapshot(home) == disk, "Failed fine preflight wrote storage");
+                continue;
+            }
+            const auto &after = *session.state();
+            require(after.account.balance == -500 && after.account.logs.size() == before.account.logs.size()+1 &&
+                    after.missions.size() == before.missions.size()+1 && after.missions.back().type == 20 &&
+                    desktop.buttons().get("hud_mission " + std::to_string(after.missions.size()-1)),
+                "Overdraft purchase did not publish its fine notification with software and debit");
+            click("hud_mission " + std::to_string(after.missions.size()-1));
+            advance(4000);
+            require(!desktop.messages().visible() && button("mission_description")->caption.find("500") != std::string::npos &&
+                    desktop.buttons().get("mission_details box"), "Overdraft fine did not open its mission details");
+            click("mission_close");
+            session.save(*shared->sessions, *shared->content);
+            auto restored = prepareSession(*shared->sessions, *shared->content, profile, {});
+            GameSession replay; replay.publish(restored, *shared->content);
+            require(replay.state()->account == after.account && replay.state()->missions == after.missions &&
+                    replay.state()->gateway.files == after.gateway.files && replay.state()->randomSeed == after.randomSeed &&
+                    replay.state()->worldSchedule == after.worldSchedule,
+                "Live overdraft software/fine changed on reopening");
+            require(diskSnapshot(home) != disk, "Explicit fine save did not write the slot");
+            continue;
+        }
         if (test == "discount") {
             const auto rowUses = [&](Rgb color) {
                 desktop.draw();

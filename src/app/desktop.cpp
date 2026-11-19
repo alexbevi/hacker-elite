@@ -1406,7 +1406,12 @@ void Desktop::installMarket(std::uint32_t now) {
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
-    auto next=std::make_unique<SoftwareMarketPage>(*_renderer,*_shared,_buttons,_messages,*_session,now);
+    auto next=std::make_unique<SoftwareMarketPage>(*_renderer,*_shared,_buttons,_messages,*_session,now,
+        [this](SessionSoftwarePurchase &purchase) {
+            auto notifications = prepareWorldPresentation(*purchase.state());
+            _session->commitSoftwarePurchase(purchase, *_shared->content);
+            if (notifications) _notifications->publishChange(*notifications);
+        });
     next->draw();
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;

@@ -30,6 +30,9 @@ def variants(root, base):
         "bad-feedback": {
             "software.market.ui.feedback.purchased": message("\U0010ffff")
         },
+        "bad-fine-row": {
+            "missions.fine.description": {"format": "icu-mf1", "text": "\U0010ffff {amount}", "arguments": {"amount": "integer"}}
+        },
     }
     for name, entries in values.items():
         manifest, _ = translation_fixture(
@@ -40,6 +43,8 @@ def variants(root, base):
             replaces=list(entries),
         )
         manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        if name == "bad-fine-row":
+            manifest["requires"].append("messageformat-v1")
         write_json(root / name / "manifest.json", manifest)
     folder = root / "rule-error"
     manifest = gameplay_pack(folder)
@@ -60,6 +65,25 @@ def variants(root, base):
         + '  purchase=function() error("market test failure") end,\n}\n'
     )
     (folder / "scripts/flow.lua").write_text(source)
+
+    for name in ["overdraft", "bad-fine-row"]:
+        folder = root / name
+        manifest = (json.loads((folder / "manifest.json").read_text()) if name == "bad-fine-row"
+                    else gameplay_pack(folder))
+        manifest["requires"].extend(["behaviors-v1", "software-market-v1"])
+        manifest["requires"] = list(dict.fromkeys(manifest["requires"]))
+        manifest["script_api"], manifest["lua"] = 1, "5.5"
+        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["software.market"])
+        del behavior["exports"]["quote"]
+        del behavior["exports"]["purchase"]["optional"]
+        behavior["script"] = "scripts/flow.lua"
+        manifest["behaviors"] = {"market": behavior}
+        manifest["replacements"] = {"org.hackerelite.base:software.market": "market"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts").mkdir(exist_ok=True)
+        (folder / "scripts/flow.lua").write_text((base / "scripts/software_market.lua").read_text()
+            .replace("if price <= balance then", "if true then"))
 
     folder = root / "discount"
     manifest = gameplay_pack(folder)

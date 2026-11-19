@@ -48,13 +48,13 @@ The final quote argument is the frozen catalogue price. During evaluation,
 `host.owns_upgrade(id)` reads current ownership. The rule must call
 `host.price(credits)` exactly once with an integer from zero through INT32_MAX,
 including for a decline. Its string result uses the purchase outcomes below.
-The engine renders the quoted amount, dims rows above the current balance and
+The engine renders the quoted amount, dims rows above the selected total and
 uses that same amount for the checked debit. Quotes have no RNG, clock, account
 mutation or UI hosts. The quote VM starts with module state only. Catalogue
 callbacks run separately.
 
 A v1 provider omits `quote`. Browsing displays its catalogue price and never
-calls its purchase callback. At checkout, `purchase` receives the captured account
+calls its purchase callback. At checkout, `purchase` receives the captured total
 balance, actual first-fit memory result and canonical HUD ownership. It returns exactly one semantic string: purchased,
 memory, credits, connection-analysis, lan-view or denied. It cannot mutate files,
 accounts, clocks, RNG or UI. Unknown offers/versions reject before rule execution.
@@ -67,9 +67,12 @@ prices, categories, description bytes and [failure order](../evidence/software-m
 Repeated purchases remain allowed. Product upgrades select a supported mechanism
 independently of their launcher category; defaults map native category 9 to HUD.
 C++ does not own the price table or bypasser/LAN prerequisite decisions. A custom
-provider may change prices and eligibility but cannot request invalid placement
-or an unsupported negative-balance/fine effect. Overdrafts and multiple/current
-accounts remain unimplemented. The [test fixture](../../tests/fixtures/rule-packs/org.example.software-market/manifest.json)
+provider may change prices and eligibility but cannot request invalid placement.
+With captured financial history, affordability and displayed row dimming use
+selected world.player-financial totals. Worlds without financial history retain
+the existing single-account purchase adapter. Unknown links in a captured world
+reject rather than substitute the primary balance. Additional-account opening
+and current-account selection remain gated. The [test fixture](../../tests/fixtures/rule-packs/org.example.software-market/manifest.json)
 changes two prices and owns its saved charge text.
 
 GameSession prepares a move-only SessionSoftwarePurchase only with the current
@@ -78,28 +81,30 @@ candidate state, semantic outcome and an optional new FileId. Preparation change
 no live state. Catalogue references last until session reset/republication;
 preview pointers last until successful commit, move or destruction. C++ stages
 ordinary type-2 Data with full metadata, or idempotent
-canonical gateway.upgrades ownership, then the debit and log. First-fit insertion
+canonical gateway.upgrades ownership, then composes the selected
+[Player balance change](financial-world.md#selected-player-balance-changes).
+The current account receives the debit, including zero-cost logs and wrapped
+int32 arithmetic. Any overdraft fine, assignment advance, mission ID and RNG
+remain in the same candidate as the installed software. First-fit insertion
 keeps the existing sparse bank/IDs. Repeated HUD purchases charge/log again without
 adding duplicate ownership. Full file/log/upgrade bounds fail without publication.
 
 Commit consumes the handle and rechecks owner, session revision, access epoch,
-route/connection, registration, date, account, gateway, active market, content
-and current permission. It validates against the live world before no-throw
-account/gateway swaps. It does not replace unrelated mail, RNG or save generation.
-Cancelled, stale, foreign, consumed or failed candidates cannot charge/install/log.
-SoftwareMarketPage preflights presentation before commit. Declines publish
+the complete captured world, active market, content and current permission,
+ignoring only storage generation. Validated no-throw swaps publish gateway,
+account, assigned missions, board IDs and RNG without replacing other world
+owners or rewinding save generation. Cancelled, stale, foreign, consumed or
+failed candidates publish none of those effects.
+SoftwareMarketPage preflights feedback and rows, then Desktop preflights affected
+HUD notifications and Finance before commit. Declines publish
 no game-state difference. There is no forced save or UI callback in this API.
 
-HESESS01 body **version 4** adds required account.logs, up to 256 immutable
-purchase entries, each `{date:uint32, source:string, owner:string, type:int32,
-suspicious:int32, description:SessionText}`. Date is nonzero, source is unknown,
-owner nonempty UTF-8 at most 127 bytes, type 1 and suspicious 0. Description is
-engine-stamped with the selected software.market target and its authorized ID.
-It localizes when read, including after restart. There is no native amount field.
-Native data2/data3 are null, and an unedited original equals the visible record;
-editing, deletion, sparse log indices and separate modified originals are not
-implemented by this subset. Versions 1/2/3 decode with empty logs without rules,
-RNG draws, invented history or inspection writes. Current normal saves write version 7.
+Charges retain software.market producer authority for their catalog descriptions.
+The [paired account-log contract](financial-world.md#player-account-storage) owns
+storage and editing; the [fine contract](sessions.md#saved-fine-objectives) owns
+saved objectives. Reopening assigned Player fines preserves their captured
+destination, payer, terms, money, software, RNG and daily-check cursor without
+regeneration. Fine offers and NPC queues remain unsupported in live opening.
 
 T7b3's C++ SoftwareMarketPage owns authenticated entry, selection, version and
 scroll controls, description/feedback reveals, failure audio and Exit/Escape.

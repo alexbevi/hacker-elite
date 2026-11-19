@@ -112,7 +112,8 @@ become raw text only in edited visible entries.
 Purchases, advances and rewards append catalog-backed pairs through the same
 bank. Live primary-account transfers and robbery dispatch use this same history.
 Selected private [overdraft composition](#selected-player-balance-changes) is
-implemented; live consumer integration and additional-account consumers remain unfinished.
+implemented and used by software purchases; reward/advance integration and
+additional-account consumers remain unfinished.
 No Lua host, feature, provider, pack version or runtime contract changes are
 needed for this storage/edit adapter.
 [Native mapping](../evidence/financial-missions.md#current-account-paired-storage),
@@ -189,10 +190,12 @@ limits and typed failures. Existing body-50 logs and typed fines persist without
 new save fields. This API requires a catalog description; the native null/raw
 description entry point is not exposed.
 
-This candidate does not start a daily phase or grant live purchase authority.
-Purchase/mail/advance consumers, multiple-account selection and live fine
-admission still need their checked publication integration. Existing consumers
-retain their execution gates until that composition is complete.
+This candidate does not start a daily phase or grant purchase authority.
+[Software purchases](software.md#software-market-contract) compose it after
+delivery preparation and publish its account, fine, mission ID and RNG effects
+together. Opening preserves assigned Player fines and the selected daily phase.
+Reward/advance consumers and multiple-account selection remain unfinished;
+fine offers, NPC fines and additional-account opening retain their gates.
 [Native contract](../evidence/fines.md#player-balance-change-candidates),
 [default/custom and rollback checks](../../tests/player_balance_change.py).
 

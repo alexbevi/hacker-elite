@@ -1,9 +1,9 @@
 # Software market
 
-T7b1 recovers the catalogue, purchase handler, payment effects and sales view.
-It changes no runtime API or saved state. T7b2 implements the selected rule and
-atomic purchase; T7b3 connects the C++ view. T7b remains incomplete until those
-operations work through the real Internal Services route.
+This record covers the catalogue, purchase handler, payment effects and sales
+view. The [current contract](../content/software.md#software-market-contract)
+defines selected quotes, balance-change composition and checked publication
+through the real Internal Services route.
 
 ## Reference and method
 
@@ -136,13 +136,16 @@ The balance-change call does **not** put the delta or resulting balance in that
 AccessLog. Its second and third data strings remain null from the constructor,
 `0x0811b2b0`. Do not claim an amount-bearing transaction record is native.
 
-Eligibility therefore can succeed using other accounts' funds while charging
-the current account into overdraft. The standalone model currently has one
-SessionAccount and no bank log, current-account selector or fine mechanism.
-T7b2 must persist the purchase log together with the debit and item. The initial
-single-account path covers the tutorial's ordinary purchase; it does not prove
-multi-account spending, overdraft fines, log editing or bank-statement parity.
-Keep those mechanisms queued rather than silently skipping their native effects.
+Eligibility can therefore succeed using other accounts' funds while charging
+the current account into overdraft. Read-only reconfirmation on 2026-11-18,
+revision `1792877132011:770c9b27:4`, retains this AcceptClick ordering. Standalone
+purchases now use selected aggregate queries for captured financial history and
+the selected [balance change](fines.md#player-balance-change-candidates) for the
+current debit, paired log and any fine. Software, account, fine, mission ID and
+RNG publish together after view preflight. Additional-account opening and
+current-account selection remain gated. Synthetic default aggregate and custom
+single-account eligibility checks remain distinct from complete earned fine UI
+acceptance and native runtime parity.
 
 ## C++ sales view
 
@@ -244,12 +247,12 @@ account/gateway publication. Record version 4 adds the immutable purchase-log
 subset; native null data2/data3 and unchanged originals need no second mutable
 authority. Older records convert to empty logs without inventing history.
 
-This implements the tutorial's single-account ordinary purchase and HUD grants,
-with default failure order and custom prices/text. It rejects unsupported
-overdraft effects, invalid storage and stale authorization. The native
-multi-account/fine and mutable-log contracts remain unimplemented. T7b3 still
-owns real market entry, presentation/feedback and launcher label integration;
-no visual or runnable-tool result is claimed here. [historical slice log](../STATUS.md#historical-checks) records checks.
+The current transaction preserves default failure order and custom prices/text.
+Selected balance changes now own overdraft effects. Invalid storage and stale
+complete-world/access facts reject publication. Mutable paired logs use the
+[account contract](../content/financial-world.md#player-account-storage).
+The C++ controller below owns market entry, presentation and launcher labels;
+additional-account opening and account selection remain unfinished.
 
 ## T7b3 C++ market
 

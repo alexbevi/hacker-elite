@@ -637,16 +637,18 @@ and rendered offence without credentials. Saved fingerprints remain diagnostic;
 provider reselection does not regenerate fines or daily events. No new Lua API,
 base-pack version or script runtime contract is introduced by this storage change.
 
-Live opening rejects any stored type-20 assignment, offer or NPC queue before
-preparation. Automatic/Contact admission also rejects it.
+Live opening permits saved Player type-20 assignments without regenerating them.
+Fine offers and NPC queues still reject before preparation. Automatic/Contact
+admission also rejects fines; direct assignment through software overdraft
+composition uses the selected factory and assignment rules.
 [Explicit abandonment](mission-contact.md#explicit-fine-abandonment) now composes
 selected rating, legal-request and failure-mail consequences for an assigned fine.
-The remaining gates prevent incomplete live admission or payment. The
-[selected factory](missions.md#selected-fine-generation) returns a private mission/RNG
+The [selected factory](missions.md#selected-fine-generation) returns a private mission/RNG
 candidate. [Queued confirmation](mail.md#fine-confirmation-mail) composes selected
 receipt queries, replies and removal without ordinary rewards. Assignment
-composition and daily due processing are implemented; live payment remains
-unfinished. [Native mapping](../evidence/fines.md#standalone-fine-storage),
+composition and daily due processing are implemented. Complete earned
+payment/confirmation/failure UI acceptance remains unfinished.
+[Native mapping](../evidence/fines.md#standalone-fine-storage),
 [codec checks](../../tests/session_record.cpp), [independent wire checks](../../tests/session_record.py),
 [slot/reselection checks](../../tests/session_storage.py), [opening](../../tests/session_opening.cpp),
 [admission](../../tests/mission_contact.cpp), [abandonment](../../tests/session_mail.cpp).

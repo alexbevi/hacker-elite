@@ -29,6 +29,9 @@ def fixtures(root, base):
         "budget": original.replace('local product = assert(offers[id])', 'while true do end'),
         "purchase-host": original.replace('local product = assert(offers[id])', 'host.charge_description("invalid")'),
         "overdraft": original.replace('if price <= balance then', 'if true then'),
+        "suppress-fine": original.replace('if price <= balance then', 'if true then'),
+        "balance-error": original.replace('if price <= balance then', 'if true then'),
+        "assignment-error": original.replace('if price <= balance then', 'if true then'),
         "no-memory": original.replace('if can_place or product.upgrade ~= "" then', 'if true then'),
     }
     # Replacements must remain syntactically valid Lua after an unconditional
@@ -68,6 +71,19 @@ def fixtures(root, base):
             behavior["exports"]["purchase"]["result"] = "boolean"
         manifest["behaviors"] = {"market": behavior}
         manifest["replacements"] = {"org.hackerelite.base:software.market": "market"}
+        if name in {"suppress-fine", "balance-error", "assignment-error"}:
+            assignment = name == "assignment-error"
+            target = "missions.fine-assignment" if assignment else "player.balance-change"
+            manifest["requires"].append("fine-assignment-v1" if assignment else "player-balance-change-v1")
+            child = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"][target])
+            child["script"] = "scripts/balance.lua"
+            manifest["behaviors"]["balance"] = child
+            manifest["replacements"]["org.hackerelite.base:" + target] = "balance"
+            body = 'return nil' if name == "suppress-fine" else 'error("late balance failure")'
+            if name == "balance-error":
+                body = 'host.fine(500, host.date()+604800, "org.hackerelite.base:bank.overdraft.offence"); ' + body
+            (folder / "scripts/balance.lua").write_text('return {' + ('assign' if assignment else 'changed')
+                + '=function() ' + body + ' end}')
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(source)
 

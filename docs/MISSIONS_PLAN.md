@@ -22,8 +22,9 @@ and [financial missions](evidence/financial-missions.md).
    [deletion consequences](content/missions.md#all-deletion-investigation-admission).
 2. **Fines.** Connect complete caught admission to live fine generation and
    assignment. Wire the selected [Player balance changes](content/financial-world.md#selected-player-balance-changes)
-   into purchase/reward/advance consumers, preserving aggregate affordability and
-   current-account debits. Finish live payment and confirmation through the original
+   into remaining reward/advance consumers, preserving current-account changes.
+   Keep additional-account live opening gated until those consumers are complete.
+   Finish live payment and confirmation through the original
    receipts and existing selected daily due, expiry and legal paths. Verify
    payment, failure and saved continuation in the existing UI.
    [Fine payment](content/missions.md#selected-fine-payment-query),

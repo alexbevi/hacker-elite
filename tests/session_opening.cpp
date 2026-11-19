@@ -207,9 +207,16 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
         const SessionStorage fineStorage(fineRoot);fineStorage.save(state,content);
         const auto original=bytes(fineRoot/"Agent.state0");const auto modified=fs::last_write_time(fineRoot/"Agent.state0");
         const auto previousCalls=calls;bool rejected=false;
-        try {(void)prepareSession(fineStorage,content,profile,forbidden,{},nullptr,reader);}
-        catch(const std::exception &error){rejected=std::string_view(error.what())=="Fine mission execution is unavailable";}
-        require(rejected&&calls==previousCalls&&!session.state()&&bytes(fineRoot/"Agent.state0")==original&&
+        try {
+            auto opened = prepareSession(fineStorage,content,profile,forbidden,{},nullptr,reader);
+            require(std::string_view(owner)=="player" && opened.state()->missions==state.missions,
+                "Opening changed a saved Player fine or admitted an unsupported owner");
+        }
+        catch(const std::exception &error){
+            if(std::string_view(error.what())!="Fine offer or NPC execution is unavailable")throw;
+            rejected=true;
+        }
+        require(rejected==(std::string_view(owner)!="player")&&calls==previousCalls&&!session.state()&&bytes(fineRoot/"Agent.state0")==original&&
             fs::last_write_time(fineRoot/"Agent.state0")==modified&&fineStorage.load(profile,content)->state.sameWorld(state),
             "Unsupported fine owner entered gameplay, changed raw facts or rewrote storage");
     }

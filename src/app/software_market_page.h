@@ -5,13 +5,15 @@
 #include "game/game_session.h"
 #include "ui/button_manager.h"
 #include "ui/message_box.h"
+#include <functional>
 
 namespace HackerElite {
 class SoftwareMarketPage {
   public:
     // Shared services, renderer and stable session outlive this embedded page.
     SoftwareMarketPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                       MessageBox &messages, GameSession &session, std::uint32_t now);
+                       MessageBox &messages, GameSession &session, std::uint32_t now,
+                       std::function<void(SessionSoftwarePurchase &)> publishPurchase);
     ~SoftwareMarketPage();
     SoftwareMarketPage(const SoftwareMarketPage &) = delete;
     SoftwareMarketPage &operator=(const SoftwareMarketPage &) = delete;

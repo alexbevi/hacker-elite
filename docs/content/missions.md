@@ -429,8 +429,8 @@ Due removal adds no completed-mission count, so it does not stage the completion
 success cue. Rendered and audible acceptance remains separate from these checks.
 
 Opening retains known phase dates and enabled/disabled history without running
-expiry. The initialization policy below prepares only unknown history. The existing type-20 opening/admission
-gates remain until the complete fine lifecycle is available. This
+expiry. The initialization policy below prepares only unknown history. Assigned
+Player fines may reopen; fine offers and NPC queues retain their opening gates. This
 executes the saved mechanism without adding a Lua host, feature or schema.
 [Checks](../../tests/fine_due_dispatch.py) cover default/custom due policy and
 cadence, processing-time legal dates, adjacent removals, confirmation before due
@@ -456,8 +456,8 @@ the whole opening candidate without a default fallback.
 
 The existing [body-48 representation](sessions.md#saved-mission-due-check-phase)
 and [queue-aware dispatcher](#known-daily-phase-dispatch) remain the owners of
-saved state and execution. No second phase field or clock is added. Live fine
-opening/admission gates remain until the complete lifecycle exists.
+saved state and execution. No second phase field or clock is added. Assigned
+Player fines may reopen; board/Contact and NPC fine admission remain gated.
 
 Committed tracing v1 reports actual expiry removal/request counts and both
 selected providers; v2 reports removed IDs. Empty scans, preparation, dropped or

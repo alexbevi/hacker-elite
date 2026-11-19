@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/software_market_page.h"
+#include "game/player_financial.h"
 #include "ui/caption_reveal.h"
 #include "ui/legacy_text.h"
 #include "ui/public_server_controls.h"
@@ -40,6 +41,7 @@ struct Page {
     std::vector<std::int32_t> memory;
     std::vector<std::string> upgrades;
     std::optional<std::int32_t> selectedPrice;
+    std::optional<SessionFinancialWorld> financial;
 };
 } // namespace
 struct SoftwareMarketPage::State {
@@ -66,16 +68,18 @@ struct SoftwareMarketPage::State {
     std::uint64_t revision;
     std::uint32_t now;
     SoundCommandQueue sounds;
+    std::function<void(SessionSoftwarePurchase &)> publishPurchase;
     std::optional<std::string> error;
     bool started = false, failed = false, returning = false, publishing = false;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          std::uint32_t time)
+          std::uint32_t time, std::function<void(SessionSoftwarePurchase &)> publication)
         : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           backgrounds(r, s.assets->theme), glyphs(r, s.assets->fonts.cascade(FontRole::Small)),
           selectedBackground(r, makeButtonBackground(624, 17, s.assets->theme.color("PanelHighlightB"),
                                                      s.assets->theme.color("PanelHighlightA"))),
-          revision(game.revision()), now(time) {
+          revision(game.revision()), now(time), publishPurchase(std::move(publication)) {
+        if (!publishPurchase) throw std::logic_error("Software market requires a publication owner");
         if (!game.state() || !game.state()->bootComplete || !game.usesGameplay(*s.content) ||
             !game.state()->connected || game.state()->route.size() < 2 || !game.state()->isInternalServices(game.state()->route.back()) ||
             !game.permitsRemote(RemoteOperation::PurchaseSoftware))
@@ -162,7 +166,8 @@ struct SoftwareMarketPage::State {
                                   CatalogSelection body) const {
         auto next = std::make_unique<Page>(
             Page{{}, text(std::move(body), detailsBounds, true), {}, offset, selected, version, state.account.balance,
-                 state.gateway.files.memory(), state.gateway.upgrades, {}});
+                 state.gateway.files.memory(), state.gateway.upgrades, {}, state.financial});
+        const auto balance = state.financial ? playerBalance(*shared->content, state) : state.account.balance;
         next->detailsCaption = next->details.caption.message.text;
         const auto &products = session->softwareCatalogue();
         if (page && selected == page->selected && version == page->version)
@@ -180,7 +185,7 @@ struct SoftwareMarketPage::State {
                  text(catalog("size", {{"size", std::int64_t(product.upgrade.empty() ? value.size : 0)}}),
                       {355, y, 57, 17})},
                 {},
-                price > state.account.balance};
+                price > balance};
             for (const auto &cell : row.cells) {
                 if (!row.caption.empty()) row.caption += "    ";
                 row.caption += cell.caption.message.text;
@@ -284,7 +289,7 @@ struct SoftwareMarketPage::State {
             if (pending.outcome() != SoftwarePurchaseOutcome::Purchased)
                 sounds.stage(PlaySound{"sounds/failure.wav", .25f});
             sounds.preparePublication();
-            session->commitSoftwarePurchase(pending, *shared->content);
+            publishPurchase(pending);
             publish(std::move(next));
             reveal = std::move(caption);
             sounds.publish();
@@ -326,8 +331,9 @@ struct SoftwareMarketPage::State {
     }
 };
 SoftwareMarketPage::SoftwareMarketPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                                       MessageBox &messages, GameSession &session, std::uint32_t now)
-    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now)) {
+                                       MessageBox &messages, GameSession &session, std::uint32_t now,
+                                       std::function<void(SessionSoftwarePurchase &)> publishPurchase)
+    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, std::move(publishPurchase))) {
     auto &s = *_state;
     s.self = _state;
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
@@ -432,6 +438,7 @@ void SoftwareMarketPage::update(std::uint32_t now) {
     try {
         const auto &state = *s.session->state();
         const bool pricesChanged = s.page->balance != state.account.balance ||
+            s.page->financial != state.financial ||
             s.page->upgrades != state.gateway.upgrades || s.page->memory != state.gateway.files.memory();
         const bool revealing = s.reveal && s.reveal->active();
         if (!pricesChanged && !revealing) return;

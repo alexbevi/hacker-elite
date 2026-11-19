@@ -56,7 +56,8 @@ Matching archive/member names do not imply matching bytes or executable behavior
 
 [Player balance changes and overdrafts](docs/evidence/fines.md#player-balance-change-candidates)
 map Person::ChangeBalance, BankAccount::ChangeBalance and software-sale total
-versus current-account debit ordering to the selected private balance candidate.
+versus current-account debit ordering to the selected balance candidate and live
+software purchase publication.
 
 ## Native anchors
 

@@ -622,7 +622,11 @@ Host operations expose semantic inputs and candidate outputs, not writable
 world pointers or UI controls. The [pack guide](docs/CONTENT_PACKS.md) owns
 manifest structure, authoring APIs, schemas and compatibility.
 
-The [software market](docs/content/software.md#software-market-contract) uses the same selected Lua quote for the displayed price and the purchase debit. C++ rechecks the offer against current facts and atomically publishes delivery, payment and the ledger entry.
+The [software market](docs/content/software.md#software-market-contract) uses the
+same selected Lua quote for the displayed price and purchase debit. C++ composes
+the selected Player balance change after delivery preparation and checks the
+complete captured world. Delivery, money, paired log, overdraft fine, assignment
+ID and RNG publish together after Desktop preflights affected presentation.
 
 The restricted Lua VM has bounded memory/instructions/host calls and no general
 filesystem, networking, process or wall-clock access. Session RNG and recovered

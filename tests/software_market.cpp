@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "session_account_fixture.h"
+#include "software_market_world_fixture.h"
 #include "content/sha256.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
@@ -66,9 +67,91 @@ struct Fixture {
         return file;
     }
 };
+void balanceChanges(const IcuData &data, const std::filesystem::path &base, const std::filesystem::path &root) {
+    for (const auto variant : {"default", "overdraft", "suppress-fine", "balance-error", "assignment-error"}) {
+        const auto content = std::string_view(variant) == "default" ? ContentSet::load({base}, &data)
+            : ContentSet::load({base, root / variant}, &data);
+        Fixture live(content, root / (std::string(variant) + "-balance"));
+        Test::addFinancialMarketWorld(*live.session.state());
+        live.session.save(SessionStorage(live.home), content);
+        auto ready = prepareSession(SessionStorage(live.home), content, live.profile, {});
+        live.session.publish(ready, content);
+        live.login();
+        auto &state = *live.session.state();
+        state.account.balance = 1000;
+        const bool aggregate = std::string_view(variant) == "default";
+        if (aggregate) {
+            auto &bank = state.financial->banks.front().accounts;
+            auto entries = bank.entries();
+            for (auto &entry : entries) if (entry.number == 3) entry.value = PlayerFinancialAccount{5000,0,{}};
+            bank = FinancialBank::restore(std::move(entries), bank.previousNumber());
+            auto &former = state.financial->people[1]; former.accounts.clear(); former.currentAccount.reset();
+            state.financial->playerAccounts->push_back({Test::companyInternal,3});
+        }
+        state.validate(content);
+        const auto original = encodeSessionRecord(state, content);
+        if (std::string_view(variant).ends_with("error")) {
+            rejects([&] { live.prepare("password-breaker"); });
+            require(encodeSessionRecord(state, content) == original, "Late balance child failure installed software or charged money");
+            continue;
+        }
+        auto pending = live.prepare("password-breaker");
+        const bool suppressed = std::string_view(variant) == "suppress-fine";
+        require(pending.outcome() == SoftwarePurchaseOutcome::Purchased && pending.state()->account.balance == -500 &&
+                pending.state()->account.logs.size() == state.account.logs.size()+1 &&
+                pending.state()->missions.size() == state.missions.size() + (suppressed ? 0 : 1) &&
+                encodeSessionRecord(state, content) == original,
+            "Purchase did not prepare the selected current-account debit and fine atomically");
+        if (!suppressed) {
+            const auto &fine = *pending.state()->missions.back().fine;
+            require(fine.amount == 500 && fine.payer == "Agent" &&
+                    fine.dueDate == ((std::uint64_t(state.date)+604800)/86400)*86400 &&
+                    pending.state()->missionBoard->nextMissionId == state.missionBoard->nextMissionId+1 &&
+                    pending.state()->randomSeed != state.randomSeed,
+                "Live purchase lost the native overdraft fine, ID or RNG");
+        }
+        const auto prepared = *pending.state();
+        const auto generation = state.generation;
+        live.session.save(SessionStorage(live.home), content);
+        live.session.commitSoftwarePurchase(pending, content);
+        require(state.sameWorld(prepared) && state.generation == generation+1,
+            "Purchase publication lost balance effects or rewound transport generation");
+        require(!aggregate || std::get<PlayerFinancialAccount>(state.financial->banks.front().accounts.find(3)->value).balance == 5000,
+            "Purchase debited the linked aggregate instead of the current account");
+        live.session.save(SessionStorage(live.home), content);
+        if (aggregate) {
+            rejects([&] { (void)prepareSession(SessionStorage(live.home), content, live.profile, {}); });
+        } else {
+            auto opened = prepareSession(SessionStorage(live.home), content, live.profile, {});
+            GameSession replay; replay.publish(opened, content);
+            require(replay.state()->account == state.account && replay.state()->gateway == state.gateway &&
+                    replay.state()->missions == state.missions && replay.state()->randomSeed == state.randomSeed &&
+                    replay.state()->worldSchedule == state.worldSchedule,
+                "Saved software purchase regenerated its fine, money, software, RNG or daily cursor");
+        }
+        if (aggregate) for (int changed=0; changed<4; ++changed) {
+            auto stale = live.prepare("file-copier");
+            const auto before = state;
+            if (changed==0) ++state.randomSeed;
+            if (changed==1) ++state.missionBoard->nextMissionId;
+            if (changed==2) ++state.worldSchedule->nextSequence;
+            if (changed==3) {
+                auto &bank = state.financial->banks.front().accounts;
+                auto entries = bank.entries();
+                for (auto &entry : entries) if (entry.number == 3) ++std::get<PlayerFinancialAccount>(entry.value).balance;
+                bank = FinancialBank::restore(std::move(entries), bank.previousNumber());
+            }
+            const auto bytes = encodeSessionRecord(state, content);
+            rejects([&] { live.session.commitSoftwarePurchase(stale, content); });
+            require(encodeSessionRecord(state, content) == bytes, "Stale whole-world purchase published partial effects");
+            state = before;
+        }
+    }
+}
 void run(const std::filesystem::path &root, const IcuData &data, const std::filesystem::path &base,
          const std::filesystem::path &evidence, const std::filesystem::path &example) {
     const auto content = ContentSet::load({base}, &data);
+    balanceChanges(data, base, root);
     SoftwareMarket market(content);
     nlohmann::json native;
     std::ifstream(evidence) >> native;

@@ -7,6 +7,7 @@
 #include "game/high_security.h"
 #include "game/player_runtime.h"
 #include "game/player_financial.h"
+#include "game/player_balance_change.h"
 #include "resources/gateway_definitions.h"
 #include "game/world_population.h"
 #include "game/npc_mission_dispatch.h"
@@ -132,12 +133,11 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     }
     if (state->obituary) throw std::runtime_error("Terminal session presentation is unavailable");
     const auto fine = [](const SessionMission &mission) { return mission.type == 20; };
-    if (std::ranges::any_of(state->missions, fine) ||
-        (state->missionBoard && std::ranges::any_of(state->missionBoard->offers,
+    if ((state->missionBoard && std::ranges::any_of(state->missionBoard->offers,
             [&](const auto &offer) { return fine(offer.mission); })) ||
         (state->npcWorld && std::ranges::any_of(state->npcWorld->people,
             [&](const auto &person) { return std::ranges::any_of(person.missions, fine); })))
-        throw std::runtime_error("Fine mission execution is unavailable");
+        throw std::runtime_error("Fine offer or NPC execution is unavailable");
     if (state->financial && state->financial->playerAccounts && state->financial->playerAccounts->size() > 1)
         throw std::runtime_error("Additional Player account gameplay is unavailable");
     GatewayValueSource gatewayValue;
@@ -574,7 +574,8 @@ std::int32_t GameSession::softwarePrice(const SoftwareProduct &product, const So
     if (!_market || !usesGameplay(content)) throw std::logic_error("Software quote requires a prepared market");
     if (!_market->hasQuotes()) return version.cost;
     const bool canPlace = preview.gateway.files.findPlacement(product.file(version)).has_value();
-    return _market->quote(content, product.id, version.version, preview.account.balance, canPlace, preview.gateway.upgrades).price;
+    const auto balance = preview.financial ? playerBalance(content, preview) : preview.account.balance;
+    return _market->quote(content, product.id, version.version, balance, canPlace, preview.gateway.upgrades).price;
 }
 SessionSoftwarePurchase GameSession::prepareSoftwarePurchase(std::string_view offer, std::int32_t version,
     const ContentSet &content, ScriptCancellation cancellation) {
@@ -590,21 +591,17 @@ SessionSoftwarePurchase GameSession::prepareSoftwarePurchase(std::string_view of
     const auto owns = [&](std::string_view upgrade) {
         return std::ranges::find(before->gateway.upgrades, upgrade) != before->gateway.upgrades.end();
     };
-    const auto quote = _market->quote(content, offer, version, before->account.balance, placement.has_value(),
+    const auto balance = before->financial ? playerBalance(content, *before, cancellation) : before->account.balance;
+    const auto quote = _market->quote(content, offer, version, balance, placement.has_value(),
                                       before->gateway.upgrades);
     std::optional<FileId> file;
     if (quote.outcome == SoftwarePurchaseOutcome::Purchased) {
-        // Overdraft/fine effects are not supported by the single-account adapter.
-        // A custom rule cannot request a debit whose required effects are missing.
-        if (std::int64_t(before->account.balance) - quote.price < 0 || before->account.logs.size() >= 256)
-            throw std::runtime_error("Purchase exceeds supported account or log bounds");
         if (product.upgrade.empty()) {
             if (!placement || !(file = after->gateway.files.insert(product.file(selected), placement)))
                 throw std::runtime_error("Purchased software cannot be placed");
         } else if (!owns(product.upgrade)) after->gateway.upgrades.push_back(product.upgrade);
-        after->account.balance -= quote.price;
-        after->account.logs.append({before->date, "unknown", before->profile.registration.name, 1, 0,
-            {std::string(softwareMarketTarget), _market->chargeDescription(), {}}});
+        *after = preparePlayerBalanceChange(content, *after, -quote.price,
+            {std::string(softwareMarketTarget), _market->chargeDescription(), {}}, cancellation);
     }
     after->validate(content);
     checkCancellation(cancellation);
@@ -616,24 +613,21 @@ void GameSession::commitSoftwarePurchase(SessionSoftwarePurchase &purchase, cons
     checkCancellation(cancellation);
     if (owner != this || !_state || !_state->bootComplete || purchase._revision != _revision ||
         purchase._epoch != _accessEpoch || !usesGameplay(content) || !_market || !_market->checkActive() ||
-        !purchase._before || !purchase._after || purchase._before->route != _state->route ||
-        purchase._before->connected != _state->connected || purchase._before->profile.registration != _state->profile.registration ||
-        purchase._before->date != _state->date || purchase._before->account != _state->account ||
-        purchase._before->gateway != _state->gateway || !permitsRemote(RemoteOperation::PurchaseSoftware))
+        !purchase._before || !purchase._after || !purchase._before->sameWorld(*_state) ||
+        !permitsRemote(RemoteOperation::PurchaseSoftware))
         throw std::runtime_error("Software purchase preparation is stale, consumed or unauthorized");
-    // Validate against the current world without replacing unrelated state that
-    // may have advanced during preview, such as save generation or mail.
-    auto candidate = *_state;
-    candidate.gateway = purchase._after->gateway;
-    candidate.account = purchase._after->account;
-    candidate.validate(content);
+    purchase._after->validate(content);
     checkCancellation(cancellation);
     using std::swap;
-    static_assert(std::is_nothrow_swappable_v<SessionGateway> && std::is_nothrow_swappable_v<SessionAccount>);
-    swap(_state->gateway, candidate.gateway);
-    swap(_state->account, candidate.account);
+    static_assert(std::is_nothrow_swappable_v<SessionGateway> && std::is_nothrow_swappable_v<SessionAccount> &&
+                  std::is_nothrow_swappable_v<decltype(_state->missionBoard)>);
+    swap(_state->gateway, purchase._after->gateway);
+    swap(_state->account, purchase._after->account);
+    _state->missions.swap(purchase._after->missions);
+    _state->missionBoard.swap(purchase._after->missionBoard);
+    swap(_state->randomSeed, purchase._after->randomSeed);
     HE_DEBUG(1, Debug::Component::World, "Software purchase published balance=%d previous=%d files=%zu",
-             _state->account.balance, candidate.account.balance, _state->gateway.files.entries().size());
+             _state->account.balance, purchase._after->account.balance, _state->gateway.files.entries().size());
     purchase._after.reset();
     purchase._before.reset();
 }
