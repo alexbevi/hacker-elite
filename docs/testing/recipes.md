@@ -492,6 +492,16 @@ Send Mail over that point. Select --additional --scenario fine-additional-expiry
 --additional --abandon --scenario fine-additional-abandon-custom for a focused case.
 These checks use synthetic assets and generated input.
 
+account-change-generation-contract owns default type-7 initial/live generation.
+It compares independent numeric/RNG/order vectors, native texts and Contact,
+source-only links, same-account/cross-bank selection, owner-name rejection,
+unknown/empty banks and no account mutations. Default/custom saved objectives,
+selected negative amounts/terms/cadence, invalid arguments, late/module failure
+and legacy/cadence host isolation cover the v18 publication boundary. Pair with
+financial-mission-generation-contract and mission-generation-contract when
+changing their shared parent/host context. These synthetic vectors do not prove
+native libc-seed parity or earned recurring paid UI acceptance.
+
 account-change-mail-contract uses the session-mail executable with typed assigned
 jobs and canonical financial accounts. Its fixture suppresses unrelated startup
 generation while retaining the default investigation factory. It checks exact
@@ -500,9 +510,9 @@ already-paid rewards, -10 moral changes and consequence ordering before link hid
 and removal. Selected predicate/declined-factory cases, nested/late errors, missing
 accounts, legacy mail and stale publication preserve their explicit outcomes.
 Fresh processes replay saved queued claims into byte-identical worlds; tracing
-on/off agrees and source profile bytes/mtimes remain unchanged. Default generation
-and earned paid UI acceptance remain separate. It also accepts typed offers
-through automatic/Contact publication, checks native/custom advances and grants,
+on/off agrees and source profile bytes/mtimes remain unchanged. Earned paid UI
+acceptance remains separate from these typed admission/claim checks. It also
+accepts typed offers through automatic/Contact publication, checks native/custom advances and grants,
 rejects stale objective changes, executes the source-account transfer and then
 continues the paid claim across a fresh process. Pair with world-mail-contract,
 session-mail-contract and all-theft-completion-contract when changing shared mail

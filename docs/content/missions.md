@@ -4,7 +4,7 @@
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v17,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v18,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
@@ -25,6 +25,42 @@ prepares private missions and [caught response](security.md#caught-warning-and-c
 composes private Player assignment. [Queued confirmation](mail.md#fine-confirmation-mail)
 composes payment queries with replies/removal. Unpaid-fine legal requests are
 described below; daily due processing and live callers remain unimplemented.
+
+### Account-change generation
+
+mission-generation-v18 retains the six exports and v17 bindings. It adds two
+hosts in initialize/generate calls only:
+
+| Host | Result and scope |
+| --- | --- |
+| financial_balance(computer, account: integer) -> integer | Read the canonical signed int32 balance for an existing account. Computer indices are one-based. Missing accounts reject. |
+| account_change_offer(employer, source, source_account, destination, destination_account, amount, difficulty, payment, minimum, accept, date: integer, employer_key, description_key, public_key, details_key: string) -> integer | Append a typed ordinary type-7 offer using current computer/account identities and capture both current balances. Return the allocated offer ID. Amount/payment are signed int32; difficulty/minimum are 0..65535, accept is -1..65535 and date is positive uint32. |
+
+The offer owns only its source link, source target and employer mailbox. It has
+no access codes, fine or expiry objective. Details initially contain contact;
+existing named offer setters supply the other catalog arguments. v18 also admits
+contact-target in those setters after offer_contact has supplied that answer.
+Duplicate/missing arguments, unauthorized recipes and invalid dates/identities
+reject the candidate. Older v15/v16/v17 providers retain
+their existing bindings. Incident, cadence and module-time calls cannot use the
+new hosts. Runtime v266 records the binding changes; base remains 0.1.0 and saves
+remain body 58.
+
+Lua owns the native rank weights, independent bank/account draws, owner-name
+rejection, Normal arithmetic, payment/amount rounding, acceptance, backdate draws,
+Contact terms and stable newest-first insertion. It permits the same source and
+destination account. Missing known account lists fail without publication;
+unknown canonical banks leave the attempt unsupported. No rejected attempt is
+rerolled or reweighted. Generation does not transfer money or change loans,
+logs or passwords. C++ owns canonical lookup, objective capture, IDs, validation
+and the existing private publication boundary. Custom providers can change
+selection, amounts, terms, texts and cadence through these same operations.
+
+[Native arithmetic/order](../evidence/account-change-missions.md#generation-and-arithmetic)
+and [independent default/custom checks](../../tests/account_change_generation.py)
+cover initial/live offers and typed save/load. Automatic/Contact assignment and
+claims use their existing contracts below. Earned recurring paid UI acceptance
+remains open.
 
 ### ALL theft generation candidates
 
@@ -1524,8 +1560,9 @@ Typed account-change offers retain source/destination references, amount and bot
 captured balances through that same mechanism. Admission performs no transfer
 or completion query. Full/half advances precede link/code grants, and later
 [deferred claims](mail.md#account-change-completion-mail) settle the captured
-remaining payment and selected investigation. Default type-7 generation and
-earned paid UI acceptance remain separate work.
+remaining payment and selected investigation. The default now generates typed
+[account-change offers](#account-change-generation); earned paid UI acceptance
+remains separate work.
 
 Only admit may call `pay(amount: integer, description_id: string) -> nil`, at
 most once and only with an accepted outcome. Amount is signed int32, including

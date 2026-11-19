@@ -332,6 +332,59 @@ local function financial(date, employer, target, initial, banks)
     end
 end
 
+local function account_change(date, employer, source, destination, initial)
+    if not host.financial_bank(source) or not host.financial_bank(destination) then return end
+    local difficulty = truncate(normal(7.0, 2.0))
+    local mean, variation = 11900.0, 3570.0
+    if difficulty < 7 then difficulty = 7
+    else
+        mean = stored(integer(difficulty * 1700))
+        variation = stored(mul(integer(difficulty * 1700), number(0.3)))
+    end
+    local payment = stored(normal(mean, variation))
+    local acceptance = math.min(10, difficulty + host.random(0, 2))
+    local source_count, destination_count = host.financial_count(source), host.financial_count(destination)
+    if source_count == 0 or destination_count == 0 then error("Account-change bank has no accounts") end
+    local from = host.financial_number(source, host.random(1, source_count))
+    local to = host.financial_number(destination, host.random(1, destination_count))
+    local owner = host.financial_owner(source, from)
+    if owner == host.player_name() or host.financial_owner(destination, to) == host.player_name() then return end
+    local balance = host.financial_balance(source, from)
+    local amount = truncate(normal(stored(mul(integer(balance), number(0.5))),
+        stored(mul(integer(balance), number(0x1.99999ap-2)))))
+    amount = amount < 0 and -((-amount) // 500) * 500 or (amount // 500) * 500
+    if amount <= 0 then return end
+    if amount > balance then amount = truncate(mul(integer(balance), number(0.9))) end
+    payment = truncate(number(payment))
+    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
+    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    if not initial then created = date end
+    local prefix = "org.hackerelite.base:missions.account-change."
+    local id = host.account_change_offer(employer, source, from, destination, to, amount,
+        difficulty, payment, math.min(10, difficulty), acceptance, created,
+        "org.hackerelite.base:world.company.name", prefix .. "description",
+        prefix .. "public", prefix .. "details")
+    host.offer_contact(id, truncate(mul(integer(payment), number(1.1))),
+        prefix .. "money", prefix .. "target", prefix .. "security")
+    host.offer_text(id, "employer", "company", host.company_name(employer))
+    host.offer_integer(id, "public-details", "payment", payment)
+    host.offer_integer(id, "public-details", "difficulty", difficulty)
+    host.offer_reference(id, "public-details", "rank",
+        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+    host.offer_text(id, "details", "location", host.computer_text(source, "name"))
+    host.offer_text(id, "details", "address", host.computer_text(source, "address"))
+    host.offer_text(id, "details", "owner", owner)
+    host.offer_integer(id, "details", "account", from)
+    host.offer_integer(id, "details", "amount", amount)
+    host.offer_text(id, "details", "destination", host.computer_text(destination, "name"))
+    host.offer_text(id, "details", "destination_address", host.computer_text(destination, "address"))
+    host.offer_integer(id, "details", "destination_account", to)
+    host.offer_text(id, "contact-target", "location", host.computer_text(source, "name"))
+    for position = 1, host.offer_count() do
+        if host.offer_date(position) < created then host.offer_move(id, position); break end
+    end
+end
+
 local function attempts(date, rank, count, initial, connected)
     if rank < 0 or rank > 16 then error("Unsupported generation rank") end
     local companies, targets, eligible, banks = {}, {}, {}, {}
@@ -394,6 +447,10 @@ local function attempts(date, rank, count, initial, connected)
             end
         elseif kind == 3 and #banks > 0 then
             financial(date, employer, banks[host.random(1, #banks)], initial, banks)
+        elseif kind == 7 and #banks > 0 then
+            local source = banks[host.random(1, #banks)]
+            local destination = banks[host.random(1, #banks)]
+            account_change(date, employer, source, destination, initial)
         elseif kind == 4 then
             local family = host.random(0, 2)
             if family == 0 then academic(date, employer, initial)

@@ -17,11 +17,10 @@ and [financial missions](evidence/financial-missions.md).
 2. **Account-change jobs (type 7).** Typed deferred claims now compose the
    evidence-or-balance predicate, payment, moral delta and bank investigation
    with captured receiver, grant and priority. Typed offers now use automatic and
-   Contact admission. Finish default generation and earned paid UI acceptance.
-   Preserve native
-   bank/account draws, same-reference handling, amount conversion, payment and
-   backdating without rerolling a rejected owner. Distinguish scoped NPC-to-NPC
-   settlement as Player from general Player-account robbery. Check earned
+   Contact admission. Default generation now preserves native bank/account draws,
+   same-reference handling, amount/payment conversions and backdate RNG without
+   rerolling rejected attempts. Finish earned paid recurring UI acceptance.
+   Distinguish scoped NPC-to-NPC settlement as Player from general Player-account robbery. Check earned
    default/custom acceptance, transfer, retry, reward and investigation across
    saved restarts. [Native contract](evidence/account-change-missions.md),
    [financial recovery](evidence/financial-missions.md#standalone-ownership-and-implementation-gates).

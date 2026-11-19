@@ -13,8 +13,9 @@ Type-7 account-change generation, completion and required investigations are
 objective persistence and scoped NPC-account transfer controls are implemented.
 Typed type-7 claims now compose completion and investigations through
 [deferred mail](account-change-missions.md#deferred-player-claims). Stored typed
-offers now use ordinary automatic/Contact admission. Default generation and
-earned UI acceptance remain unavailable. General
+offers now use ordinary automatic/Contact admission and
+[default generation](account-change-missions.md#selected-ordinary-generation).
+Earned recurring UI acceptance remains open. General
 Player transfer/robbery admission, account creation/closure UI,
 loan mutations and bank administration remain separate implementation work.
 

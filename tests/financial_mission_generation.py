@@ -148,6 +148,9 @@ def fixtures(root, base):
     end = parent.index('        elseif kind == 3 and #banks > 0 then', start)
     # Retain the default rank/employer/family draws; this matrix owns financial jobs.
     parent = parent[:start] + '        if kind == 1 or kind == 2 then\n            host.random(0, 1)\n' + parent[end:]
+    start = parent.index('        elseif kind == 7 and #banks > 0 then')
+    end = parent.index('        elseif kind == 4 then', start)
+    parent = parent[:start] + parent[end:]
     folder = root / 'financial-parent'
     manifest = gameplay_pack(folder)
     manifest['id'] = 'org.example.financial-parent'

@@ -5,7 +5,8 @@
 This recovers ordinary type-7 ChangeAccount generation, completion and its
 required money-transfer investigation. Typed deferred Player claims now compose
 rewards and investigations. Typed offers now use automatic/Contact admission;
-default type-7 generation remains gated.
+default type-7 generation now publishes these typed offers. Earned recurring paid
+UI acceptance remains open.
 Scoped customer transfers are implemented separately below. Type-3 Balance/Loan/TraceTransfer remains
 covered by [financial missions](financial-missions.md).
 
@@ -85,6 +86,37 @@ and the initial positivity test are at `0x081339d0..0x081339f0`. The optional
 0.9 replacement at `0x08133a00..0x08133a19` follows that test. Constant reads
 confirm binary64 0.3/0.9 at `0x081b8988`/`0x081b8990`, binary32 0.4 at
 `0x081b84a8` and binary32 0.5 at `0x0818ea4c`.
+
+## Selected ordinary generation
+
+Fresh read-only decompilation of GenerateMission and Generate_ChangeAccount and
+bounded inspection of its existing disassembly confirm the generation contract
+above at the same revision. Default missions.generate now dispatches type 7
+without changing rank weights or rerolling rejected attempts. Its Lua
+account_change factory owns selection, numeric/RNG order and catalog recipes
+missions.account-change.*. MissionGeneration's v18 financial_balance observation
+and account_change_offer operation resolve canonical identities and capture
+both balances into the existing AccountChangeObjective. Contact's source-name
+answer uses the new contact-target field in the ordinary named offer setters.
+There is no transfer during generation and no additional saved field.
+[The authoring contract](../content/missions.md#account-change-generation) is the
+canonical API definition.
+
+[Independent vectors](../../tests/account_change_generation.py) use rational
+arithmetic with explicit binary80 operations/binary32 stores and the standalone
+RNG stream. They compare initial/live rank-10 bank/account order, both captured
+balances, amount, payment, ratings, all English texts, Contact and stable dates.
+They distinguish the payment binary32 store and direct amount truncation, permit
+same-account offers, cover cross-bank and case-sensitive owner-name selection,
+reject both Player-name positions and preserve negative/nonpositive handling.
+Unknown/empty banks, missing accounts, provider/module/late failures, invalid
+arguments and legacy/cadence host isolation retain their explicit outcomes.
+Generated default/custom objectives survive byte-identical encode/decode while
+caller, money, loans, logs and credentials remain unchanged. Custom terms,
+negative amount and cadence prove selected policy without native-policy fallback.
+The native 0.9 replacement remains in the rule; the default Normal bounds do not
+reach it for these positive-balance vectors. No native executable comparison,
+libc-seed equivalence or earned recurring UI play is claimed.
 
 ## Completion and original evidence
 
@@ -303,7 +335,8 @@ authoring host, feature, VM contract, provider or catalog is added by storage.
 
 The completion query, typed persistence and Player settlement candidates are
 implemented. Scheduled NPC type-7 attempts now execute through checked publication.
-Default generation and earned paid UI acceptance remain unfinished:
+Default generation is implemented above; earned paid recurring UI acceptance
+remains unfinished. The ownership boundary is:
 
 - Lua owns type-7 generation, terms, account choices, captured balance policy,
   original-evidence matching, balance fallback, retry result, -10 moral delta,
@@ -326,8 +359,8 @@ Default generation and earned paid UI acceptance remain unfinished:
   default/custom transfers with exact input and saved continuation.
   [Deferred typed claims](#deferred-player-claims) now integrate selected
   money-transfer investigations and completion atomically. Typed offers use
-  ordinary automatic/Contact admission. Default generation and earned UI
-  acceptance remain separate work.
+  ordinary automatic/Contact admission and [default generation](#selected-ordinary-generation).
+  Earned recurring UI acceptance remains separate work.
   [Scheduled NPC attempts](npc-trace-publication.md#npc-bank-transfer-attempts) now
   compose bounce evidence, selected settlement and this investigation factory using
   the existing typed queue objective.

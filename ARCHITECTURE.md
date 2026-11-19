@@ -450,7 +450,10 @@ source/target identity and canonical hosts without replacing missing historical
 accounts. Decoding runs no rule. Typed offers now use the shared automatic/Contact
 assignment publisher, preserving captured references/balances, selected advances
 and grants. Deferred completion composes remaining payment and the required
-bank investigation atomically; default generation remains separate work.
+bank investigation atomically. Default mission generation now chooses the bank
+accounts and terms in Lua; its narrow host captures canonical references and both
+balances into that same objective without transferring money.
+[Generation contract](docs/content/missions.md#account-change-generation).
 
 LogDeleterRule evaluates selected admission, work and evidence changes in Lua.
 C++ validates one copied log bank, work values and session RNG candidate; ordered

@@ -75,7 +75,8 @@ Runtime v265 records the added VM surface; base 0.1.0 and body 58 are unchanged.
 [Native mapping](../evidence/account-change-missions.md#deferred-player-claims),
 [publication and restart checks](../../tests/account_change_mail.py).
 Typed offers now use [automatic/Contact admission](missions.md#automatic-admission).
-Default generation and earned paid UI acceptance remain separate gates.
+[Default generation](missions.md#account-change-generation) now publishes these
+typed offers. Earned paid UI acceptance remains a separate gate.
 
 ### ALL theft completion mail
 

@@ -31,6 +31,7 @@ label_test_domain(missions
     money-transfer-investigation-contract
     financial-mission-generation-contract
     financial-mission-contract
+    account-change-generation-contract
     account-change-mission-contract
     account-change-mail-contract
     academic-mission-generation-contract

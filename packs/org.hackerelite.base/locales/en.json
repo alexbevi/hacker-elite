@@ -3206,6 +3206,40 @@
     "remote.bank-records.close.tooltip": "Close the records screen",
     "remote.bank-records.error.title": "Error",
     "remote.bank-records.proxy.body": "Denied access by Proxy Server",
-    "remote.bank-records.access.body": "Access denied"
+    "remote.bank-records.access.body": "Access denied",
+    "missions.account-change.description": "Our esteemed colleague wishes to make a donation.",
+    "missions.account-change.public": {
+      "format": "icu-mf1",
+      "text": "Payment for this job is {payment,number,::precision-integer group-off} credits.\nThis job has been assigned an Uplink difficulty of {difficulty,number,::precision-integer group-off}.\nAn UplinkRating of {rank} or above will be sufficient for automatic acceptance.\n\n",
+      "arguments": {
+        "payment": "integer",
+        "difficulty": "integer",
+        "rank": "string"
+      }
+    },
+    "missions.account-change.money": "Financial systems are always well guarded.",
+    "missions.account-change.security": "The bank will be using Proxys and Monitors.",
+    "missions.account-change.target": {
+      "format": "icu-mf1",
+      "text": "{location}",
+      "arguments": {
+        "location": "string"
+      }
+    },
+    "missions.account-change.details": {
+      "format": "icu-mf1",
+      "text": "Break into the following well known financial institute:\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n\n\nGain access to account number {account,number,::precision-integer group-off},\nwhich is in the name of {owner}.\nTransfer {amount,number,::precision-integer group-off} credits to the following account:\n   LOCATION: {destination}\n   IP      : {destination_address}\n   ACCNO   : {destination_account,number,::precision-integer group-off}\n\n\nSend a notice of completion to\n{contact}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "account": "integer",
+        "owner": "string",
+        "amount": "integer",
+        "destination": "string",
+        "destination_address": "string",
+        "destination_account": "integer",
+        "contact": "string"
+      }
+    }
   }
 }
