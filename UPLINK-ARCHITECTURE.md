@@ -54,6 +54,10 @@ The current startup resources resolve as follows without loose overrides:
 
 Matching archive/member names do not imply matching bytes or executable behavior.
 
+[Player balance changes and overdrafts](docs/evidence/fines.md#player-balance-change-candidates)
+map Person::ChangeBalance, BankAccount::ChangeBalance and software-sale total
+versus current-account debit ordering to the selected private balance candidate.
+
 ## Native anchors
 
 Every row belongs to `/Linux/uplink.bin.x86`. Function entries and their current

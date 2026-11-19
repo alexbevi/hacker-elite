@@ -111,7 +111,8 @@ become raw text only in edited visible entries.
 
 Purchases, advances and rewards append catalog-backed pairs through the same
 bank. Live primary-account transfers and robbery dispatch use this same history.
-Overdraft fine generation and additional-account consumers remain unfinished.
+Selected private [overdraft composition](#selected-player-balance-changes) is
+implemented; live consumer integration and additional-account consumers remain unfinished.
 No Lua host, feature, provider, pack version or runtime contract changes are
 needed for this storage/edit adapter.
 [Native mapping](../evidence/financial-missions.md#current-account-paired-storage),
@@ -145,13 +146,55 @@ money/log storage; current values continue to come only from SessionAccount.
 This is storage support. Current selection changes, extra-account customer/log UI,
 creation, borrowing and withdrawal remain unavailable. Selected link preparation
 and total-balance policy are described below.
-Player transfers involving either the current alias or additional Player accounts
-reject before rules until legal consequences are implemented. Live session opening
+The [Player attempt](#player-bank-transfer-attempts) handles the current alias
+and additional Player accounts in private settlement/admission candidates. Live session opening
 with additional Player accounts also rejects before preparation until the remaining
 balance consumers are implemented. Pure storage/inspection and saved terminal
 reporting remain available. The storage representation itself adds no Lua surface;
 selected policy below uses the same body-39 values.
 [Native mapping and checks](../evidence/player-financial-accounts.md).
+
+### Selected Player balance changes
+
+`org.hackerelite.base:player.balance-change` requires player-balance-change-v1
+and behaviors-v1, API 1, null state_schema, and exactly
+`changed(amount: integer, balance: integer) -> nil`. The caller supplies a signed
+int32 change and a producer-authorized catalog description to
+preparePlayerBalanceChange. C++ applies the change to SessionAccount with int32
+wrapping and appends an independent catalog-backed visible/original type-1 pair,
+including for zero changes. This is the existing current account, never a debit
+spread over the linked aggregate. The selected callback observes the requested
+amount and the resulting balance before any fine-assignment advance.
+
+| Host operation | Contract |
+| --- | --- |
+| date() -> integer | Immutable captured game date; available only inside changed. |
+| fine(amount: integer, due: integer, offence_key: string) -> nil | At most once. Amount must fit signed int32 and due must be 1..UINT32_MAX. Resolve the current bank computer and its canonical company, then run selected missions.fine and missions.fine-assignment against the private changed account. Offence receives named string arguments bank and account. |
+
+The default requests a 500-credit fine only when the change and resulting
+balance are both negative. It advances the captured date seven days and rounds
+down to midnight. Overflowing dates reject. bank.overdraft.offence owns the
+English notice. Replacements can suppress a fine or change its amount, due date
+and offence key; the factory and assignment are independently replaceable.
+Source bank/company lookup occurs only if the selected callback requests a fine.
+No callback host changes money directly, touches another account or publishes UI.
+The caller's original catalog description retains its producer authority.
+
+The private result owns current money/logs, any new fine, mission ID and RNG
+together. Full logs, unavailable required bank/history, exhausted IDs, child or
+parent errors, cancellation and typed VM limits discard the entire candidate.
+There is no default fallback. Fresh VMs share no Lua locals. The base limits are
+1 MiB heap, 100000 instructions and 16 host calls; child rules keep their own
+limits and typed failures. Existing body-50 logs and typed fines persist without
+new save fields. This API requires a catalog description; the native null/raw
+description entry point is not exposed.
+
+This candidate does not start a daily phase or grant live purchase authority.
+Purchase/mail/advance consumers, multiple-account selection and live fine
+admission still need their checked publication integration. Existing consumers
+retain their execution gates until that composition is complete.
+[Native contract](../evidence/fines.md#player-balance-change-candidates),
+[default/custom and rollback checks](../../tests/player_balance_change.py).
 
 ### Selected Player links and balance
 
@@ -460,11 +503,13 @@ choose another deadline. Custom settlement may change funds/amount decisions;
 C++ still requires real canonical endpoints before writing values. Neither child
 is replaced by a C++ fallback. Their unchanged public exports use fresh VMs.
 
-The existing writable facts cover all three canonical representations. The bank.transfer
+Writable facts cover all three canonical representations. The bank.transfer
 export remains the same eight-argument v1 contract; no domain hosts, state schema
 or save body are added. Private preparation supports known additional accounts;
 opening with additional Player accounts remains gated on its other consumers.
-Current-account log editing and complete type-7 gameplay remain unfinished.
+Current-account log editing uses the shared selected tool; complete type-7
+gameplay remains unfinished. Current execution identity is recorded in the
+[runtime inventory](../runtime-inventory.md).
 
 [Native order](../evidence/financial-missions.md#player-bank-transfer-attempts),
 [owner/attempt oracle](../../tests/player_bank_transfer.py),

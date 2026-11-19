@@ -15,6 +15,7 @@ label_test_domain(missions
     obituary-contract
     obituary-capture-contract
     player-financial-contract
+    player-balance-change-contract
     player-runtime-contract
     fine-generation-contract
     fine-assignment-contract

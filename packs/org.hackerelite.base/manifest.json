@@ -87,7 +87,8 @@
     "fine-expiry-v2",
     "bank-robbery-admission-v1",
     "bank-robbery-outcome-v1",
-    "all-theft-generation-v1"
+    "all-theft-generation-v1",
+    "player-balance-change-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -2192,6 +2193,25 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 65536
+      }
+    },
+    "player.balance-change": {
+      "script": "scripts/player_balance_change.lua",
+      "exports": {
+        "changed": {
+          "function": "changed",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 16
       }
     }
   }

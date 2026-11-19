@@ -91,7 +91,37 @@ bank's owner company, constructs the overdraft offence with bank name and accoun
 number, and supplies amount 500 and current date +10,080 minutes normalized to
 midnight. It gives that fine to Player. This confirms that destination generation
 is shared while amounts and offences belong to the trigger. The overdraft caller
-remains separate financial work; this tracing plan requires the caught caller.
+now has the private candidate below; live purchase/financial publication remains
+separate from the caught caller.
+
+### Player balance-change candidates
+
+Read-only follow-up on the pinned Linux program retains revision
+1792877132011:770c9b27:4, unsaved false. Person::ChangeBalance at 0x08164610
+resolves list entry current_account at Person+0x100, then calls
+BankAccount::ChangeBalance at 0x08107ff0 before testing the signed amount and
+new balance. The account method wraps the 32-bit balance at +0xcc, then appends
+type 1/source unknown/owner account-name/suspicion zero with the supplied data1
+and null data2/data3. A null description instead stores Unknown. Zero changes
+still append a pair. Missing selected references/accounts assert or abort.
+
+SWSalesScreenInterface::AcceptClick at 0x080b5770 checks Person::GetBalance
+before installing the purchase, then debits through Person::ChangeBalance.
+The total and the current debit are separate observations. A sufficient total
+can therefore leave the current account negative and create the overdraft fine.
+Standalone purchase publication still rejects that incomplete live path.
+
+preparePlayerBalanceChange implements one owned current-account change/log
+candidate and activates selected player.balance-change for the consequence.
+The Lua provider owns the predicate, 500 amount, midnight deadline and offence
+key; C++ owns wrapped mutation, paired recipe storage and child factory/assignment
+composition. Source metadata is resolved only when a fine is requested. Catalog
+descriptions are the explicit API boundary; native raw/null descriptions remain
+unexposed. Input state, other owners and queues remain intact on failure. Saved
+candidates use existing log/fine shapes, not a new selector or live account UI.
+The [canonical API](../content/financial-world.md#selected-player-balance-changes)
+and [focused check](../../tests/player_balance_change.py) describe default versus
+custom consequences, the independent child RNG oracle and rollback boundaries.
 
 ## Destination order and missing-bank fallback
 

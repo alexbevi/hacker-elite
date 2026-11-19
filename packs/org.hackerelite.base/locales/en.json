@@ -2955,6 +2955,7 @@
     },
     "missions.fine-failure.player.reason": {"format": "icu-mf1", "text": "For refusing to pay a {amount,number,::precision-integer group-off}c fine.\n", "arguments": {"amount": "integer"}},
     "missions.fine-failure.person.reason": {"format": "icu-mf1", "text": "For refusing to pay a {amount,number,::precision-integer group-off}c fine.\nSend to jail for {years,number,::precision-integer group-off} years.\n", "arguments": {"amount": "integer", "years": "integer"}},
+    "bank.overdraft.offence": {"format": "icu-mf1", "text": "It has come to our attention that your bank account below has gone overdrawn, without authorisation.\n\n{bank}\nAccNo: {account}\n", "arguments": {"bank": "string", "account": "string"}},
     "caught.fine.offence": {"format": "icu-mf1", "text": "Our system security agents have caught you making unauthorised access to our computer system {computer}.", "arguments": {"computer": "string"}},
     "caught.warning.from": {
       "text": "{company}",

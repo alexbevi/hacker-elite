@@ -390,6 +390,11 @@ under body 50. Statements format visible recipes/raw rows; fine payment reads
 owned originals without converting catalog text to receipts. Old flat catalog
 entries gain identical copies through structural decoding, with no Lua or new
 script interface. [Storage](docs/content/financial-world.md#current-account-log-storage).
+[Player balance-change candidates](docs/content/financial-world.md#selected-player-balance-changes)
+apply a requested current-account change with wrapped arithmetic and one paired
+catalog log. Selected Lua owns overdraft eligibility, fine terms and the offence;
+C++ composes the selected fine factory/assignment, mission ID and RNG in the same
+private world. This supplies no live purchase, daily phase or account selection.
 Live primary-account transfers now preserve their admitted robbery events with
 money/evidence. Current-account editing uses the shared Log Deleter below;
 additional-account opening remains separate. BankTransferPage owns customer form/result flow and
