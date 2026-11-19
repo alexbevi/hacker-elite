@@ -388,7 +388,8 @@ cancellation, saved rule reselection and opening. Parent mail and codec/slot
 checks cover the affected boundaries. Private caught/rating candidates now compose
 this delivery. Saved type-6 callers now publish supported caught effects and
 queue removal. Checked uptake now publishes selected assignment, grants and
-scheduling; other attempt kinds remain unfinished.
+scheduling. ALL-file and bank-transfer attempts also execute through this owner;
+shutdown remains unfinished.
 
 ### Opening actor-history ownership
 
@@ -492,8 +493,8 @@ parent rollback, limits, cancellation, saved reselection and the complete
 [criminal records](../../tests/criminal_world.py) and
 [opening](../../tests/financial_opening.py) check the affected callers.
 The adapter itself publishes no attempt. Saved type-6 execution is described
-below. Checked uptake uses the same canonical ratings. Other attempt types and
-type-7 completion remain unfinished.
+below. Checked uptake and ALL-file/bank-transfer connection setup use the same
+canonical ratings. Shutdown and Player type-7 completion remain unfinished.
 
 ### Selected actor preparation
 

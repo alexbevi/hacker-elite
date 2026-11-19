@@ -1197,8 +1197,9 @@ Clock stepping and its head mutation are a preceding atomic operation, described
 below. Normal save/autosave owns storage. No VM closure or UI timer is persisted.
 
 See [native recovery and checks](../evidence/ordinary-missions.md#ms5a-scheduled-generation).
-[Checked NPC uptake](npc.md#checked-npc-uptake) shares this dispatcher. Other
-NPC attempt types and remaining native event families stay unsupported.
+[Checked NPC uptake](npc.md#checked-npc-uptake) and selected trace, ALL-file and
+bank-transfer attempts share this dispatcher. NPC shutdown and remaining native
+event families stay unsupported.
 
 ## Offer ageing and expiry
 

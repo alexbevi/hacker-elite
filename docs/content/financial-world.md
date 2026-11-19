@@ -874,7 +874,7 @@ callbacks without publishing money, evidence or a queued attempt. Closed/replace
 token and retire callbacks/editors. Accepted money/evidence survives ordinary
 save/reload; unfinished forms and commands do not. Primary-account transfers and
 successful/refused robbery admission use this path. Additional-account opening
-and complete type-7 mission consequences remain unsupported.
+and complete Player type-7 mission consequences remain unsupported.
 
 The controller check covers native parsing/keyboard, default and selected access/
 settlement decisions, result preflight rollback, original Player evidence and a

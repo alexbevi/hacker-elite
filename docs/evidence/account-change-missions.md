@@ -155,8 +155,9 @@ reads the culprit at mission+0x184 and first attached link, scans Computer's
 visible array at +0x11c and originals at +0x12c, and follows Computer log-bank
 sources. It does not read the factory's receiver field or a BankAccount log bank.
 Do not infer a new account-bank walk or subtype timer from the factory name.
-Shared computer-log attempt publication and terminal consequences still need
-their tracing integration before live type-7 completion is enabled.
+Scheduled NPC bank-transfer consequences now reach the shared computer-log attempt
+and caught publisher. Player type-7 completion still requires its separate
+objective, reward and consequence integration.
 
 ### Selected money-transfer factory
 
@@ -188,8 +189,10 @@ aliases/current accounts, duplicate admission and exact complete offer/text
 values. Separate replacement checks cover changed payment/priority, refusal,
 late errors, wrong/missing grants, unavailable mutation hosts, module-load calls,
 budget failure and unchanged input state. Saved candidates retain their body-31
-receiver/code facts. These checks run on macOS; native execution, live type-7
-claim publication and NPC terminal consequences remain unverified or unfinished.
+receiver/code facts. These checks run on macOS. Scheduled NPC settlement,
+investigation and terminal follow-up are checked in the
+[NPC attempt composition](npc-trace-publication.md#npc-bank-transfer-attempts).
+Native execution and Player type-7 claim publication remain unverified or unfinished.
 
 ### Captured investigation receiver
 
