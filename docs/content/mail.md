@@ -5,12 +5,13 @@
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current provider requires world-mail-v12, behaviors-v1 and
+The current provider requires world-mail-v13, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
 independently selected missions.file-copy, missions.file-delete, missions.record-change,
-missions.financial-query, missions.fine-payment and missions.all-file-theft queries
+missions.financial-query, missions.fine-payment, missions.all-file-theft and
+missions.account-change queries
 through ContentSet::activate.
 Replacing file acceptance therefore changes the result seen by world.mail.
 There is no default fallback after a provider fails.
@@ -37,6 +38,43 @@ SessionCompanyWorld company mailboxes. No parsing, case folding, suffix matching
 or trimming occurs. Removing a job does not remove its employer mailbox. Other
 native people and plot hooks remain outside this supported population; selected
 replacements can define additional known IDs.
+
+### Account-change completion mail
+
+world-mail-v13 retains the four exports and all v12 hosts. It adds two
+recipient-process operations for captured type-7 assignments:
+
+| Host | Contract |
+| --- | --- |
+| `account_change_result(index: integer) -> string` | Run the selected missions.account-change query against the typed objective and lazy current source/destination balance and original-log projections. Return completed, not-transferred, incorrect-amount or unsupported. An unknown objective returns unsupported without looking up accounts. |
+| `transfer_consequence(index: integer) -> nil` | At most once per assignment in an invocation. Compose the selected Player money-transfer investigation with the parent's current private effects. It requires a typed objective and a bound completion mechanism. Return after child effects; a child error rejects the parent even if Lua catches it. |
+
+The default requires sender PLAYER, exact contact/mailbox equality, a captured
+claim and its description substring. Reply subject, remaining body and attachments
+do not affect the query. Current originals on either account or the native
+captured-balance fallback can complete the job. Visible deletion alone does not
+erase original evidence. Retry results send mail.incomplete.not-transferred or
+mail.incomplete.incorrect-amount with the native automated-response suffix,
+retaining the assignment without rewards, RNG draws or investigation.
+
+Success uses common full/half/already-paid settlement, difficulty as the Uplink
+delta and -10 as the Neuromancer delta. The default invokes transfer_consequence
+after payment and ratings, before hiding links and removing the assignment.
+SessionMail applies those accumulated private effects before invoking the
+existing selected money-transfer factory. SessionSecurity supplies the actual
+Player actor and captured source/destination/amount. Rewards, replies, logs,
+removal, offers, grants, receiver, priority and RNG publish atomically at the
+existing world boundary. This query performs no transfer. Abandonment uses the
+ordinary selected failure path and creates no transfer investigation.
+
+Legacy v8..v12 host sets remain unchanged; copies of the current default source
+report matched type-7 claims and abandonment as unsupported without v13 hosts.
+Custom v13 parents can change rewards and whether to request a consequence;
+the predicate and factory remain independently replaceable, with no fallback.
+Runtime v265 records the added VM surface; base 0.1.0 and body 58 are unchanged.
+[Native mapping](../evidence/account-change-missions.md#deferred-player-claims),
+[publication and restart checks](../../tests/account_change_mail.py).
+Live admission, generation and earned paid UI acceptance remain separate gates.
 
 ### ALL theft completion mail
 

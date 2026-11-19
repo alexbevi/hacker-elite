@@ -3,8 +3,9 @@
 ## Scope and reference
 
 This recovers ordinary type-7 ChangeAccount generation, completion and its
-required money-transfer investigation. Live type-7 offers/consequences remain
-gated; scoped customer transfers are implemented separately below. Type-3 Balance/Loan/TraceTransfer remains
+required money-transfer investigation. Typed deferred Player claims now compose
+rewards and investigations; live type-7 admission/generation remain gated.
+Scoped customer transfers are implemented separately below. Type-3 Balance/Loan/TraceTransfer remains
 covered by [financial missions](financial-missions.md).
 
 Read-only MCP calls identify project Uplink, exact open program
@@ -205,7 +206,8 @@ budget failure and unchanged input state. Saved candidates retain their body-31
 receiver/code facts. These checks run on macOS. Scheduled NPC settlement,
 investigation and terminal follow-up are checked in the
 [NPC attempt composition](npc-trace-publication.md#npc-bank-transfer-attempts).
-Native execution and Player type-7 claim publication remain unverified or unfinished.
+Native execution remains unverified. Player claim publication is implemented
+[below](#deferred-player-claims).
 
 ### Captured investigation receiver
 
@@ -300,7 +302,8 @@ authoring host, feature, VM contract, provider or catalog is added by storage.
 
 The completion query, typed persistence and Player settlement candidates are
 implemented. Scheduled NPC type-7 attempts now execute through checked publication.
-Remaining integration does not yet enable Player type-7 mission gameplay:
+Remaining admission/generation and earned acceptance do not yet enable complete
+Player type-7 mission gameplay:
 
 - Lua owns type-7 generation, terms, account choices, captured balance policy,
   original-evidence matching, balance fallback, retry result, -10 moral delta,
@@ -321,11 +324,12 @@ Remaining integration does not yet enable Player type-7 mission gameplay:
   retain the native editable source and actual Player identity. Scoped session
   authority binds selected access/Proxy rules, and the customer form now presents
   default/custom transfers with exact input and saved continuation.
-  Integrate selected money-transfer investigations and
-  live completion atomically before exposing ordinary type-7 admission/generation.
+  [Deferred typed claims](#deferred-player-claims) now integrate selected
+  money-transfer investigations and completion atomically. Ordinary type-7
+  admission/generation remain gated until their own integration and acceptance.
   [Scheduled NPC attempts](npc-trace-publication.md#npc-bank-transfer-attempts) now
   compose bounce evidence, selected settlement and this investigation factory using
-  the existing typed queue objective. This does not enable Player mission claims.
+  the existing typed queue objective.
 - Default arithmetic/order/evidence vectors must be independent of the shipped
   rule. Cover either-side originals, missing/malformed facts, substring and
   decimal equality, balance-only completion, aliasing, signed overflow, retry
@@ -336,8 +340,57 @@ Remaining integration does not yet enable Player type-7 mission gameplay:
 
 This is native decompilation, disassembly, constant-data and current-source
 mapping evidence with separately checked query, persistence and settlement candidates.
-Player mail, admission and default generation still exclude type 7. Scheduled NPC
+Player mail now consumes typed type-7 assignments; admission and default
+generation still exclude type 7. Scheduled NPC
 attempts execute saved typed type-7 heads and their money-transfer consequences. Scoped transfer
 controls are available independently of type-7 mission rewards/investigations.
 It does not establish native execution,
 standalone gameplay, visual/audio parity or another platform's behavior.
+
+## Deferred Player claims
+
+Read-only reinspection on 2026-11-19 retained the pinned binary and revision
+above. IsMissionComplete_ChangeAccount at 0x08130fa0 resolves both accounts,
+tests original evidence or captured balances, then calls MissionCompleted or
+MissionNotCompleted. MissionNotCompleted at 0x0812f380 appends exactly two
+newlines and THIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY. to its supplied
+reason, uses subject Mission NOT completed and sends to the submitting Player.
+MissionCompleted at 0x0812f480 sends its success response, applies full/half/no
+remaining payment, changes Player Uplink/Neuromancer scores and dispatches the
+consequence before hiding links and requesting success audio. The type-7 moral
+delta remains the -10 table value recovered above. MissionCompleted_ChangeAccount
+at 0x08122240 bypasses the NPC chance draw for the actual Player, resolves both
+account endpoints and calls the existing money-transfer factory even when the
+predicate completed through balances alone.
+
+[The mail contract](../content/mail.md#account-change-completion-mail) defines
+world-mail-v13 independently of the native function layout. C++ supplies lazy
+delivery-time balances and original-only account projections; Lua retains the
+description match, selected predicate, retry, payment/status, scores and
+consequence order. mail.incomplete.not-transferred and
+mail.incomplete.incorrect-amount own the exact reason/suffix text. The explicit
+transfer_consequence operation applies current private payment/rating effects
+before the selected factory, while the captured assignment and displayed link
+still exist. It runs before hiding/removal. Nested failure cannot be swallowed
+with pcall to consume a queued claim. The checked world publisher commits all
+effects and labels actual investigation creation/decline through tracing v1.
+Legacy host sets remain unchanged. Runtime v265 records the new VM surface;
+base 0.1.0 and save body 58 are unchanged.
+
+[account-change-mail-contract](../../tests/account_change_mail.py) uses authored
+assigned jobs and canonical bank accounts. It suppresses unrelated startup
+generation and postpones other recurring events, retaining the default
+predicate/factory body. It checks either-side original evidence, forged visible
+values and deleted-visible originals, balance fallback,
+both retry reasons, unmatched descriptions, full/odd-half/already-paid rewards,
+-10 moral changes and exact factory offer/RNG composition without an NPC gate.
+A direct callback assertion checks payment/ratings before consequence and link
+hiding/removal afterward. Independent custom predicate and declined-factory
+cases retain selected behavior. Custom consequence omission adds no default
+request, and ordinary abandonment creates no investigation. Query/late consequence failures, caught nested
+errors and stale publication retain the queue and original world. Fresh processes
+replay saved queued claims into byte-identical worlds, and tracing disabled/enabled
+runs agree. Diagnostics retain the captured source bank even when another link
+precedes it. Opening and continuation preserve source profile bytes/mtimes.
+Live admission/generation, earned transfers, recurring default/custom paid UI
+acceptance, physical input, audio and native execution remain separate gates.

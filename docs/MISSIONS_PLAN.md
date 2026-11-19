@@ -13,10 +13,10 @@ and [financial missions](evidence/financial-missions.md).
    [Fine payment](content/missions.md#selected-fine-payment-query),
    [saved fines](content/sessions.md#saved-fine-objectives),
    [caught prerequisites](TRACING_PLAN.md).
-2. **Account-change jobs (type 7).** Compose the evidence-or-balance predicate,
-   deferred outcomes, payment, moral delta and the bank-specific investigation
-   with its captured receiver, grant and priority. Gate live admission and
-   default generation on complete settlement and consequences. Preserve native
+2. **Account-change jobs (type 7).** Typed deferred claims now compose the
+   evidence-or-balance predicate, payment, moral delta and bank investigation
+   with captured receiver, grant and priority. Finish live admission and
+   default generation, then earned paid UI acceptance. Preserve native
    bank/account draws, same-reference handling, amount conversion, payment and
    backdating without rerolling a rejected owner. Distinguish scoped NPC-to-NPC
    settlement as Player from general Player-account robbery. Check earned

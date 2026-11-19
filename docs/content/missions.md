@@ -681,8 +681,9 @@ checked separately by [money-transfer-investigation-contract](../../tests/money_
 The [native mapping](../evidence/account-change-missions.md#selected-money-transfer-factory)
 records numeric/order evidence. [Scheduled NPC type-7 attempts](npc.md#npc-file-attempts-and-bounce-evidence)
 now compose this factory after selected settlement, including a refused settlement
-under the default policy. Player type-7 claims and default generation remain gated
-on their complete objective, reward and consequence transactions.
+under the default policy. [Typed Player claims](mail.md#account-change-completion-mail)
+now compose the query, reward and this factory in one checked transaction.
+Live admission, default generation and earned paid UI acceptance remain gated.
 
 ### Breach investigation admission
 

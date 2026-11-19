@@ -971,6 +971,9 @@ if(BUILD_TESTING)
     add_test(NAME session-mail-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_mail.py"
         "$<TARGET_FILE:session-mail-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(session-mail-contract PROPERTIES TIMEOUT 360)
+    add_test(NAME account-change-mail-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/account_change_mail.py"
+        "$<TARGET_FILE:session-mail-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(account-change-mail-contract PROPERTIES TIMEOUT 900)
     add_test(NAME all-deletion-completion-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/all_deletion_completion.py"
         "$<TARGET_FILE:session-mail-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(all-deletion-completion-contract PROPERTIES TIMEOUT 360)

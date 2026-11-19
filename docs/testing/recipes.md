@@ -484,6 +484,20 @@ fine-abandon-default/fine-abandon-custom, and --capture DIR. Pair with
 fine-payment-journey-contract when changing their shared earned-fine setup.
 These checks use synthetic assets and generated input.
 
+account-change-mail-contract uses the session-mail executable with typed assigned
+jobs and canonical financial accounts. Its fixture suppresses unrelated startup
+generation while retaining the default investigation factory. It checks exact
+native retry bodies, original-only evidence, captured-balance fallback, full/odd-half/
+already-paid rewards, -10 moral changes and consequence ordering before link hiding
+and removal. Selected predicate/declined-factory cases, nested/late errors, missing
+accounts, legacy mail and stale publication preserve their explicit outcomes.
+Fresh processes replay saved queued claims into byte-identical worlds; tracing
+on/off agrees and source profile bytes/mtimes remain unchanged. This is not live
+admission/generation or earned paid UI acceptance. Pair with world-mail-contract,
+session-mail-contract and all-theft-completion-contract when changing shared mail
+hosts or the completion callback. The independent predicate and factory vectors
+remain account-change-mission-contract and money-transfer-investigation-contract.
+
 ## Financial account values
 
 financial-access-contract owns the authenticated customer read boundary. It checks

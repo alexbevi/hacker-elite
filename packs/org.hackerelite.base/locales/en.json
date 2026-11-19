@@ -2053,6 +2053,8 @@
     "remote.academic.denied.body": "Access denied",
     "remote.academic.unavailable.title": "Unavailable",
     "remote.academic.unavailable.body": "This operation is not available yet.",
+    "mail.incomplete.not-transferred": "The transfer has not occured.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+    "mail.incomplete.incorrect-amount": "A transfer seem to have occured, verify the amount transfered.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
     "mail.incomplete.not-changed": "You haven't changed the data yet\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
     "missions.academic.description.degree": "Generate a University Degree for a friend",
     "missions.academic.money.degree": "We really need this qualification",

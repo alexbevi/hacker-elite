@@ -120,8 +120,9 @@ Purchases, advances and rewards append catalog-backed pairs through the same
 bank. Live primary-account transfers and robbery dispatch use this same history.
 Selected private [overdraft composition](#selected-player-balance-changes) is
 implemented and used by software purchases, automatic/Contact advances,
-deferred rewards and fine-assignment advances. Current-account selection and
-additional-account consumers remain unfinished.
+deferred rewards and fine-assignment advances. Finance now publishes current-account
+selection and opens known additional Player accounts through the checked owner
+mechanism below.
 No Lua host, feature, provider, pack version or runtime contract changes are
 needed for this storage/edit adapter.
 [Native mapping](../evidence/financial-missions.md#current-account-paired-storage),
@@ -947,8 +948,10 @@ command. Failed layout/provider work retains the old fields, Tab order and live
 callbacks without publishing money, evidence or a queued attempt. Closed/replaced pages cancel their
 token and retire callbacks/editors. Accepted money/evidence survives ordinary
 save/reload; unfinished forms and commands do not. Primary-account transfers and
-successful/refused robbery admission use this path. Additional-account opening
-and complete Player type-7 mission consequences remain unsupported.
+successful/refused robbery admission use this path. Known additional Player
+accounts now open live. [Typed Player type-7 claims](mail.md#account-change-completion-mail)
+now compose rewards and investigation consequences; live admission/generation
+and earned UI acceptance remain separate work.
 
 The controller check covers native parsing/keyboard, default and selected access/
 settlement decisions, result preflight rollback, original Player evidence and a

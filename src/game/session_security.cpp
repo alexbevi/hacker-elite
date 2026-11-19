@@ -1178,6 +1178,12 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             throw std::runtime_error("World event rules are inactive");
         const MissionGenerationSource generationSource = [read = owner->_resources](std::string_view key) { return read.read(key); };
         auto delivered = owner->_mail.prepare(*data->after, [&](const SessionState &after, const SessionMission &mission) {
+            if (mission.type == 7) {
+                if (!mission.accountChange) throw std::runtime_error("Account-change completion requires a typed objective");
+                const auto &objective = *mission.accountChange;
+                return owner->_generation.playerMoneyTransferred(after,
+                    {objective.source, objective.destination, objective.amount});
+            }
             return owner->_generation.fileCompleted(after, mission, {}, generationSource);
         });
         data->completed = delivered.completed;
@@ -1484,7 +1490,8 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         constexpr std::array outcomes{"created", "trace-action", "chance", "duplicate", "declined"};
         const auto outcome = static_cast<std::size_t>(investigation.result.outcome);
         HE_DEBUG(1, Debug::Component::Tracing,
-            "File-completion investigation committed source-mission=%u target=%s outcome=%s mission=%u date=%u provider=%s",
+            "%s investigation committed source-mission=%u target=%s outcome=%s mission=%u date=%u provider=%s",
+            investigation.sourceType == 7 ? "Account-change" : "File-completion",
             investigation.sourceMission, investigation.target.c_str(), outcome < outcomes.size() ? outcomes[outcome] : "unknown",
             investigation.result.mission, _state->date, _security->_generation.provider().c_str());
     }

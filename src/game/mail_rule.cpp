@@ -49,7 +49,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    const bool allTheft = selected.requirements.contains("world-mail-v12");
+    const bool accountChange = selected.requirements.contains("world-mail-v13");
+    const bool allTheft = accountChange || selected.requirements.contains("world-mail-v12");
     _fineAbandonment = allTheft || selected.requirements.contains("world-mail-v11");
     const bool fineConfirmation = _fineAbandonment || selected.requirements.contains("world-mail-v10");
     _gatewayEscape = fineConfirmation || selected.requirements.contains("world-mail-v9");
@@ -87,6 +88,34 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
     read("analysis", ScriptKind::Boolean, [this] { return _input->connectionAnalysis; });
     read("mission_count", ScriptKind::Integer, [this] { return std::int64_t(_remaining.size()); });
     read("balance", ScriptKind::Integer, [this] { return std::int64_t(_pending->balance); });
+    if (accountChange) {
+        hosts.push_back({"account_change_result", {ScriptKind::Integer}, ScriptKind::String,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &facts = mission(a[0]);
+                require(_event == MailEvent::Recipient && facts.mission.type == 7);
+                if (!facts.mission.accountChange) return std::string("unsupported");
+                require(bool(facts.accountChangeSource));
+                const auto &objective = *facts.mission.accountChange;
+                try {
+                    const auto source = facts.accountChangeSource(objective.source);
+                    const auto destination = facts.accountChangeSource(objective.destination);
+                    constexpr std::array outcomes{"completed", "not-transferred", "incorrect-amount", "unsupported"};
+                    return std::string(outcomes[static_cast<unsigned>(evaluateAccountChangeMission(
+                        *_content, objective, source, destination, _cancellation))]);
+                } catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
+                catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
+            }});
+        hosts.push_back({"transfer_consequence", {ScriptKind::Integer}, ScriptKind::Nil,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &value = mission(a[0]).mission;
+                require(_event == MailEvent::Recipient && value.type == 7 && value.accountChange &&
+                    _input->completion && _transferConsequences.emplace(value.id).second);
+                try { _pending->balance = _input->completion(*_pending, value); }
+                catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
+                catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
+                return {};
+            }});
+    }
     if (allTheft) {
         hosts.push_back({"all_theft", {ScriptKind::Integer}, ScriptKind::Boolean,
             [this](std::span<const ScriptValue> a) -> ScriptValue {
@@ -311,7 +340,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
              require(_event == MailEvent::Recipient);
              const auto id = mission(a[0]).mission.id;
              _pending->completed.push_back(id);
-             if (_input->completion) {
+             if (_input->completion && mission(a[0]).mission.type != 7) {
                  try { _pending->balance = _input->completion(*_pending, mission(a[0]).mission); }
                  catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
                  catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
@@ -365,6 +394,7 @@ void MailRule::idle() noexcept {
     _initialized = false;
     _nestedFailure.reset();
     _fineFailureRequested = false;
+    _transferConsequences.clear();
 }
 void MailRule::fail() noexcept {
     _failed = true;

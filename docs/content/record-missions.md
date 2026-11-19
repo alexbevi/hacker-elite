@@ -161,10 +161,10 @@ cancellation reject without fallback, preserving safe ScriptError categories.
 No query changes its input snapshots or publishes an effect.
 
 This candidate remains independent of the typed persistence contract below.
-Board authoring, admission, deferred mail and generation do not enable type 7.
-No catalog text is added before a controller consumes the result. Scoped
-settlement, the -10 moral delta and required money-transfer investigation must
-publish together before live completion. This query is not paid gameplay acceptance.
+[Deferred mail](mail.md#account-change-completion-mail) now composes typed claims,
+retry text, rewards, the -10 moral delta and the selected money-transfer
+investigation through one checked world transaction. Board authoring, admission
+and generation retain their gates. This query is not earned paid UI acceptance.
 
 ### Account-change objective storage
 
@@ -202,7 +202,8 @@ This changes no Lua feature, export, host, provider state or runtime contract.
 No Lua authoring host is added here. C++ rejects automatic/Contact admission of
 stored type-7 offers as an unsupported operation, including upfront payments
 and grants; generic Contact negotiation cannot bypass the missing mechanisms.
-Deferred completion, settlement and investigations remain separate work.
+Deferred completion and investigations now use the linked mail transaction;
+scoped customer settlement remains a separate operation.
 The record/storage checks cover signed objectives, aliasing, three owners,
 old-body preservation, malformed fields, failed/stale saves and fresh-process
 inspection under a replacement query that errors if activated. Inspection keeps

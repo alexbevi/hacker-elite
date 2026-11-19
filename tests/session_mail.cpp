@@ -6,6 +6,7 @@
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "company_world_fixture.h"
+#include "financial_world_fixture.h"
 #include "debug/log.h"
 #include <fstream>
 #include <iostream>
@@ -82,6 +83,185 @@ struct Fixture {
         destination.publish(opening, active);
     }
 };
+void accountChangeMail(const IcuData &icu, const fs::path &base, const fs::path &root, bool restart, bool logging) {
+    if (logging) Debug::configure({3, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Tracing)});
+    const auto selected = [&](std::string_view scenario) {
+        const auto pack = root / ("claim-" + std::string(scenario));
+        return ContentSet::load({base, fs::exists(pack) ? pack : root / "claim-default"}, &icu);
+    };
+    const auto output = [&](std::string_view scenario, const SessionState &state, const ContentSet &content) {
+        const auto bytes = encodeSessionRecord(state, content);
+        const auto path = root / (std::string(scenario) + "-continued.bin");
+        if (restart) {
+            std::ifstream input(path, std::ios::binary);
+            const std::vector<std::uint8_t> expected(std::istreambuf_iterator<char>(input), {});
+            if (bytes != expected) {
+                std::ofstream actual(root / (std::string(scenario) + "-actual.bin"), std::ios::binary);
+                actual.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+                throw std::runtime_error("Fresh-process account-change continuation differs: " + std::string(scenario));
+            }
+        } else {
+            std::ofstream file(path, std::ios::binary);
+            file.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+        }
+    };
+    for (const auto name : {"balance", "outgoing", "incoming", "deleted", "half", "paid", "unchanged", "incorrect",
+                            "visible", "unmatched", "custom", "declined", "omitted", "abandon", "stale", "query-error",
+                            "late-error", "caught-error", "caught-late-error", "legacy", "missing"}) {
+        const std::string_view scenario = name;
+        const auto content = selected(scenario);
+        const auto home = root / (std::string(name) + "-saved");
+        if (restart) {
+            if (scenario == "stale" || scenario == "abandon" || scenario.ends_with("error") || scenario == "legacy" || scenario == "missing") continue;
+            OnboardingProfile profile;
+            require(OnboardingProfiles(home).load("Agent", profile).succeeded(), "Missing saved account-change claim");
+            auto opening = prepareSession(SessionStorage(home), content, profile, {});
+            GameSession session; session.publish(opening, content);
+            auto change = session.prepareWorldUpdate(); session.commitSecurity(change);
+            output(scenario, *session.state(), content);
+            continue;
+        }
+        Fixture f(content, home, {}, false, [](SessionState &state) {
+            Test::addFinancialWorld(state); Test::useCompanyMission(state);
+        });
+        auto &session = f.session; auto &state = *session.state();
+        auto &mission = state.missions.front();
+        mission.type = 7; mission.data.clear(); mission.displayFile.clear();
+        mission.accountChange = AccountChangeObjective{{Test::companyInternal, 50}, {Test::companyInternal, 3}, 500, 2000, 300};
+        if (scenario == "missing") mission.accountChange->source.number = 99999;
+        mission.difficulty = 2; mission.payment = 1001;
+        if (scenario == "incoming") mission.links.insert(mission.links.begin(), Test::companyPublic);
+        mission.paymentStatus = scenario == "half" ? 1 : scenario == "paid" ? 2 : 0;
+        state.mail->uplinkScore = 35; state.uplinkRating = 5;
+        state.mail->neuromancerScore = 0; state.neuromancerRating = 5;
+        state.missionBoard = SessionMissionBoard{2, {}};
+        const auto due = state.worldSchedule->missionDueEnabled;
+        state.worldSchedule = WorldSchedule{}; state.worldSchedule->missionDueEnabled = due;
+        for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry,
+                                WorldEventKind::LoanInterest, WorldEventKind::NpcMissionDispatch})
+            state.worldSchedule->insert(kind, state.date + 100000);
+        if (due && *due) state.worldSchedule->insert(WorldEventKind::MissionDueCheck, state.date + 100000);
+        state.loanInterestNext = state.date + 100000;
+        auto &bank = state.financial->banks.front(); auto entries = bank.accounts.entries();
+        for (auto &entry : entries) if (entry.number == 50 || entry.number == 3) {
+            auto &value = std::get<OwnedFinancialAccount>(entry.value);
+            value.balance = entry.number == 50 ? 2000 : 300; value.logs = {};
+            if (scenario == "balance" || scenario == "half" || scenario == "paid" || scenario == "declined" ||
+                scenario == "stale" || scenario == "omitted" || scenario == "late-error" || scenario == "caught-late-error")
+                value.balance += entry.number == 50 ? -500 : 500;
+            if (scenario == "incorrect") value.balance += entry.number == 50 ? -200 : 100;
+            if ((entry.number == 50 && (scenario == "outgoing" || scenario == "deleted" || scenario == "visible")) ||
+                (entry.number == 3 && scenario == "incoming")) {
+                value.logs.append({state.date, "unknown", "claim-private-actor", entry.number == 50 ? 6 : 7, 0,
+                    {std::string(Test::companyInternal) + (entry.number == 50 ? " 3" : " 50"), "500", "claim-private-owner"}});
+                auto pairs = value.logs.entries();
+                if (scenario == "deleted") pairs[0].visible.reset();
+                if (scenario == "visible") pairs[0].original->data[1] = "499";
+                value.logs = AccessLogBank::restore(std::move(pairs));
+            }
+        }
+        bank.accounts = FinancialBank::restore(std::move(entries), bank.accounts.previousNumber());
+        const auto assigned = mission;
+        if (scenario == "abandon") {
+            const auto before = encodeSessionRecord(state, content);
+            auto failure = session.prepareMissionAbandonment(assigned.id);
+            require(encodeSessionRecord(state, content) == before && failure.state().missions.empty() &&
+                    failure.state().account == state.account && failure.state().financial == state.financial &&
+                    failure.state().missionBoard == state.missionBoard && failure.state().randomSeed == state.randomSeed &&
+                    failure.state().mail->uplinkScore == 31 && failure.state().mail->neuromancerScore == 0 &&
+                    formatSessionText(content, "en", failure.state().messages.back().subject) == "Mission FAILED",
+                    "Typed account-change abandonment lost ordinary failure or created transfer consequences");
+            session.commitMailSend(failure);
+            continue;
+        }
+        const auto description = formatSessionText(content, "en", assigned.description);
+        SessionDraft draft{assigned.contact, "claim-private-subject", scenario == "unmatched" ? "other claim" : description, {}, {{assigned.id, description}}};
+        auto sent = session.prepareMailSend(std::move(draft), "en"); session.commitMailSend(sent);
+        state.date = state.worldNextUpdate + 1;
+        session.save(SessionStorage(home), content);
+        const auto before = encodeSessionRecord(state, content);
+        const auto files = disk(home);
+        if (scenario.ends_with("error") || scenario == "legacy" || scenario == "missing") {
+            rejects([&] { session.prepareWorldUpdate(); });
+            require(encodeSessionRecord(state, content) == before && disk(home) == files,
+                    "Failed account-change query/consequence consumed the claim or published partial effects");
+            continue;
+        }
+        auto dropped = session.prepareWorldUpdate();
+        require(encodeSessionRecord(state, content) == before && disk(home) == files,
+                "Account-change preparation published or saved early");
+        if (scenario == "stale") {
+            ++state.account.balance;
+            const auto changed = encodeSessionRecord(state, content);
+            rejects([&] { session.commitSecurity(dropped); });
+            require(encodeSessionRecord(state, content) == changed && disk(home) == files,
+                    "Stale account-change completion published a reward or offer");
+            continue;
+        }
+        auto change = session.prepareWorldUpdate();
+        const auto &after = change.state();
+        const bool retry = scenario == "unchanged" || scenario == "incorrect" || scenario == "visible" || scenario == "unmatched";
+        require(change.completedMissions() == (retry ? 0u : 1u) && after.mail->pending.empty() &&
+                after.financial == state.financial && after.worldSchedule == state.worldSchedule,
+                "Claim did not preserve actual account values, histories, loans or scheduled events");
+        if (retry) {
+            require(after.missions == state.missions && after.account == state.account && after.missionBoard == state.missionBoard &&
+                    after.randomSeed == state.randomSeed && after.mail->uplinkScore == 35 && after.mail->neuromancerScore == 0,
+                    "Retry/unmatched claim changed gameplay");
+            if (scenario != "unmatched")
+                require(formatSessionText(content, "en", after.messages.back().subject) == "Mission NOT completed" &&
+                    formatSessionText(content, "en", after.messages.back().body) == std::string(scenario == "incorrect" ?
+                        "A transfer seem to have occured, verify the amount transfered." : "The transfer has not occured.") +
+                        "\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+                    "Account-change retry lost its native reason");
+            else require(after.messages == state.messages, "Unmatched description produced a reply");
+        } else {
+            const auto reward = scenario == "half" ? 500 : scenario == "paid" ? 0 : 1001;
+            require(after.missions.empty() && after.account.balance == state.account.balance + reward &&
+                    after.account.logs.size() == state.account.logs.size() + (scenario == "paid" ? 0 : 1) &&
+                    after.mail->uplinkScore == 37 && after.mail->neuromancerScore == -10 &&
+                    after.neuromancerRating == 4 && after.findHost(assigned.target)->display == 0,
+                    "Account-change completion lost native payment/status, scores, link hiding or removal");
+            const auto &objective = *assigned.accountChange;
+            if (scenario == "omitted") {
+                require(after.missionBoard == state.missionBoard && after.randomSeed == state.randomSeed,
+                        "Omitted custom consequence silently invoked the default factory");
+            } else {
+                const auto expected = MissionGeneration(content).playerMoneyTransferred(state,
+                    {objective.source, objective.destination, objective.amount});
+                require(after.missionBoard == expected.state.missionBoard && after.randomSeed == expected.state.randomSeed,
+                        "Player completion rerolled an NPC chance gate or changed factory facts/RNG");
+            }
+            if (scenario != "declined" && scenario != "omitted") {
+                const auto &investigation = after.missionBoard->offers.back();
+                require(investigation.mission.traceReceiver == "Other owner" && investigation.mission.npcPriority == true &&
+                        investigation.mission.traceHacker == "PLAYER" && investigation.mission.codes.size() == 1,
+                        "Account-change investigation lost receiver, Player culprit, priority or grant");
+            }
+            if (scenario == "balance") {
+                unsigned calls = 0;
+                SessionMail direct(content);
+                const auto result = direct.prepare(state, [&](const SessionState &candidate, const SessionMission &captured) {
+                    ++calls;
+                    require(candidate.account.balance == state.account.balance + 1001 && candidate.mail->uplinkScore == 37 &&
+                            candidate.mail->neuromancerScore == -10 && candidate.missions == state.missions &&
+                            candidate.findHost(captured.target)->display == 1,
+                            "Investigation ran before payment/ratings or after hiding/removal");
+                    return MissionGeneration(content).playerMoneyTransferred(candidate,
+                        {captured.accountChange->source, captured.accountChange->destination, captured.accountChange->amount});
+                });
+                require(calls == 1 && result.completed == 1, "Account-change consequence did not compose once");
+            }
+        }
+        session.commitSecurity(change);
+        const auto accepted = encodeSessionRecord(state, content);
+        rejects([&] { session.commitSecurity(dropped); });
+        require(encodeSessionRecord(state, content) == accepted && disk(home) == files,
+                "Duplicate completion changed state or implicitly saved");
+        output(scenario, state, content);
+    }
+    std::cout << "Account-change deferred claims, rewards, investigations, rollback and saved continuation passed\n";
+}
 void defaults(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "default");
     auto &s = f.session;
@@ -1400,6 +1580,9 @@ int main(int argc, char *argv[]) {
         if (argc != 5) return 2;
         const IcuData icu{fs::path(argv[1])};
         const auto base = fs::path(argv[2]), root = fs::path(argv[3]), example = fs::path(argv[4]);
+        if (example == "--account-change" || example == "--account-change-logged" || example == "--account-change-restart") {
+            accountChangeMail(icu, base, root, example == "--account-change-restart", example == "--account-change-logged"); return 0;
+        }
         if(example=="--all"||example=="--all-logged"||example=="--all-restart") {
             allDeletion(icu,base,root,example=="--all-restart",example=="--all-logged");return 0;
         }

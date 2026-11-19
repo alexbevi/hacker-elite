@@ -42,7 +42,12 @@ and [test-selection policy](TESTING.md).
   [combined tracing journey](evidence/access-log-tracing.md#combined-diagnostic-journey)
   now compares live bounces, versioned deletion, due investigation and warning UI
   across two saved boundaries and logging modes for default/custom recovery.
-  Player remove-computer gameplay and the remaining callers/views stay open.
+  [Typed Player account-change claims](evidence/account-change-missions.md#deferred-player-claims)
+  now compose delivery-time evidence/balances, retries, rewards, native moral delta
+  and bank investigations atomically, with default/custom, rollback, tracing and
+  fresh-process checks. Their live admission/generation and earned paid UI
+  acceptance remain open, along with Player remove-computer gameplay and the
+  remaining callers/views.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

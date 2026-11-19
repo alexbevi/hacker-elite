@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/all_file_theft.h"
+#include "game/account_change_mission.h"
 #include "game/file_delete_mission.h"
 #include "game/mail_response.h"
 #include "game/file_mission.h"
 #include "game/financial_mission.h"
 #include "game/fine_payment.h"
 #include "game/record_change_mission.h"
+#include <set>
 
 namespace HackerElite {
 inline constexpr std::string_view mailRuleTarget = "org.hackerelite.base:world.mail";
@@ -30,6 +32,8 @@ struct MailMission {
     std::function<FinePaymentSource()> fineSource{};
     // Borrowed delivery-time source, valid through synchronous process().
     std::function<AllFileTheftInput()> theftSource{};
+    // Borrowed account lookup over the private delivery-time world.
+    std::function<std::optional<AccountChangeMissionValues>(const FinancialAccountReference &)> accountChangeSource{};
 };
 struct MailRatingDelta {
     std::int32_t uplink, neuromancer;
@@ -101,6 +105,7 @@ class MailRule {
     std::optional<MailEvaluation> _pending;
     std::vector<std::size_t> _remaining;
     std::map<std::uint32_t, AllFileTheftResult> _theftResults;
+    std::set<std::uint32_t> _transferConsequences;
     std::vector<std::string> _mailboxes;
     Phase _phase = Phase::Idle;
     MailEvent _event = MailEvent::Recipient;

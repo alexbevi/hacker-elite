@@ -95,6 +95,19 @@ MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmissi
                     facts.financialAccount = FinancialMissionValues{account->balance, account->loan};
             if (mission.type == 20 && mission.fine)
                 facts.fineSource = [&after] { return finePaymentSource(after); };
+            if (mission.type == 7 && mission.accountChange)
+                facts.accountChangeSource = [&after](const FinancialAccountReference &reference)
+                    -> std::optional<AccountChangeMissionValues> {
+                    const auto value = after.financialAccount(reference);
+                    const auto *bank = after.findFinancialBank(reference.bank);
+                    const auto *entry = bank ? bank->find(reference.number) : nullptr;
+                    if (!value || !entry) return {};
+                    if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry->value))
+                        return AccountChangeMissionValues{value->balance, owned->logs};
+                    if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry->value))
+                        return AccountChangeMissionValues{value->balance, player->logs.originalEvidence()};
+                    return AccountChangeMissionValues{value->balance, after.account.logs.originalEvidence()};
+                };
             if (mission.type == 1 && mission.data == "ALL" && mission.allFileTheft)
                 facts.theftSource = [&after, captured = mission] {
                     const auto &objective = *captured.allFileTheft;
@@ -191,7 +204,7 @@ SessionState prepareMailState(const ContentSet &content, const SessionState &sta
 }
 SessionMail::SessionMail(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)), _rule(content, _cancellation) {}
-MailDispatch SessionMail::prepare(const SessionState &state, const FileCompletionCallback &completion) {
+MailDispatch SessionMail::prepare(const SessionState &state, const MissionCompletionCallback &completion) {
     state.validate(*_content);
     if (!state.mail || !_rule.checkActive())
         throw std::runtime_error("Mail dispatch requires initialized active rules");
@@ -234,10 +247,12 @@ MailDispatch SessionMail::prepare(const SessionState &state, const FileCompletio
             AppliedMail applied;
             input.completion = [&](const MailEvaluation &effects, const SessionMission &mission) {
                 applyMailEffects(after, effects, applied);
-                if ((mission.type == 1 || mission.type == 2) && mission.data == "ALL") {
-                    if (!completion) throw std::runtime_error("ALL completion requires investigation admission");
+                if (mission.type == 7 || ((mission.type == 1 || mission.type == 2) && mission.data == "ALL")) {
+                    if (!completion) throw std::runtime_error("Mission completion requires investigation admission");
                     auto admitted = completion(after, mission);
-                    prepared.investigations.push_back({mission.id, mission.links.empty() ? std::string{} : mission.links.front(), admitted.result});
+                    const auto target = mission.type == 7 ? mission.target :
+                        mission.links.empty() ? std::string{} : mission.links.front();
+                    prepared.investigations.push_back({mission.id, target, admitted.result, mission.type});
                     after = std::move(admitted.state);
                 }
                 return after.account.balance;

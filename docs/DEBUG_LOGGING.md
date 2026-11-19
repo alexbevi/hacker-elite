@@ -205,6 +205,13 @@ dropped/stale candidates and failures emit no successful expiry record. These
 records do not claim that queued legal requests have executed or found a hop.
 No offence, payer, destination, receipt or message text is logged.
 
+Account-change claim consequences report source mission, bank target, selected
+factory outcome, created investigation ID and date at tracing v1, with provider
+attribution. These records publish only with the checked world. Retry/unmatched
+claims, dropped candidates, stale publication and failures emit no successful
+investigation record. A declined factory is labelled declined. No account number,
+owner, transfer amount, credential or claim text is logged.
+
 Explicit fine abandonment reports its committed fine ID, added message/request
 counts, date, mail provider and selected failure provider at tracing v1.
 failure-selection names the configured child even when a custom parent omits

@@ -10,12 +10,13 @@ cursor and passive lookup contracts.
 1. **Finish the remaining callers and views.** Follow the remaining
    [mission work](MISSIONS_PLAN.md) for Player claims and fine acceptance.
    NPC type-7 consequences now create bank-target investigations, which use the
-   shared computer-log walk. Complete Player type-7 claims/generation and
-   additional-account consumers before broader banking.
-   Primary-account earned fine payment/confirmation now has default/custom saved
-   UI checks. Finish additional-account payment and broader changed-provider fine
-   acceptance. The disconnected view now presents the existing owned lost-login
-   captures with independent native-timed reveal and checked publication.
+   shared computer-log walk. Typed Player type-7 claims now compose rewards and
+   bank investigations atomically. Finish their live admission/generation and
+   earned paid UI acceptance before broader banking.
+   Primary- and additional-account earned fine payment/confirmation have
+   default/custom saved UI checks. Finish additional-account failure and broader
+   changed-provider fine acceptance. The disconnected view now presents the
+   existing owned lost-login captures with independent native-timed reveal and checked publication.
 
 ## Diagnostic acceptance
 

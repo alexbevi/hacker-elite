@@ -9,7 +9,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | --- | --- |
 | Ownership and recovery | [content/overview.md](content/overview.md) |
 | Lua execution and replacement | [content/runtime.md](content/runtime.md) |
-| Mail routing, mission results and gateway escape effects | [content/mail.md](content/mail.md) |
+| Mail routing, mission results and gateway escape effects | [content/mail.md](content/mail.md), [account-change claims](content/mail.md#account-change-completion-mail) |
 | Mission failure and contacts | [content/mission-contact.md](content/mission-contact.md) |
 | Mission generation, fine factories/assignments, payment/failure queries, investigations and offers | [content/missions.md](content/missions.md), [live ALL theft generation](content/missions.md#live-all-theft-generation), [ALL deletion generation](content/missions.md#live-all-deletion-generation), [fine assignment](content/missions.md#selected-player-fine-assignment), [fine payment](content/missions.md#selected-fine-payment-query), [unpaid-fine requests](content/missions.md#unpaid-fine-legal-requests), [fine expiry](content/missions.md#selected-fine-expiry), [known daily dispatch](content/missions.md#known-daily-phase-dispatch), [saved daily phase](content/sessions.md#saved-mission-due-check-phase) |
 | File tools, security-disabling work candidates, file missions and ALL theft delivery queries | [content/file-tools.md](content/file-tools.md) |

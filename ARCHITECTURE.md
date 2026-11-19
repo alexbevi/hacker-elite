@@ -551,6 +551,14 @@ now composes its selected child through the existing checked world publisher.
 covers default/custom low-security targets, transfers, rewards and saved recurring
 boundaries through the existing controllers. [Contract](docs/content/mail.md#all-theft-completion-mail).
 
+world-mail-v13 adds typed account-change queries and an explicit transfer
+consequence operation. The default composes payment and ratings before the
+selected bank investigation, then hides links and removes the assignment.
+C++ supplies current canonical account facts and publishes the complete private
+world through SessionSecurity; Lua owns the completion decision, rewards and
+investigation request. No transfer is performed by a claim. Legacy mail host
+sets remain unchanged. [Contract](docs/content/mail.md#account-change-completion-mail).
+
 A separate selected world.file-server factory now prepares the delivery-host
 prerequisite. It shares the Lua company location policy and the C++ world-birth
 mechanism. C++ permits immutable captured-name lookup and one new computer/bank;

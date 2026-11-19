@@ -13,12 +13,13 @@ struct MailDispatch {
         std::uint32_t sourceMission;
         std::string target;
         TraceAdmissionResult result;
+        unsigned sourceType = 0;
     };
     SessionState state;
     std::uint32_t completed = 0;
     std::vector<Investigation> investigations{};
 };
-using FileCompletionCallback = std::function<TraceAdmissionCandidate(const SessionState &, const SessionMission &)>;
+using MissionCompletionCallback = std::function<TraceAdmissionCandidate(const SessionState &, const SessionMission &)>;
 enum class MailAdmission { Queued, Delivered, Bounced, MissionAbandoned };
 struct MailSendResult {
     SessionState state;
@@ -48,7 +49,7 @@ class SessionMailSend {
 class SessionMail {
   public:
     explicit SessionMail(const ContentSet &content, ScriptCancellation cancellation = {});
-    MailDispatch prepare(const SessionState &state, const FileCompletionCallback &completion = {});
+    MailDispatch prepare(const SessionState &state, const MissionCompletionCallback &completion = {});
     // Notice without attachments/grants. Canonical delivery stamps IDs/date/recipient.
     SessionState prepareNotice(const SessionState &state, const SessionActorReference &recipient, MailResponse notice);
     SessionState prepareGatewayEscape(const SessionState &state, MailRatingDelta delta);
