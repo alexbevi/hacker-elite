@@ -10,8 +10,10 @@ execution or database mutation was performed. This records the fine prerequisite
 for [complete caught effects](caught-legal-events.md). The storage mapping below
 is implemented separately from the native observations. Software-overdraft
 assignment, saved Player-fine opening and supported saved type-6 caught fines are
-implemented. Active tracing now composes the same selected caught phases. Full
-earned payment/failure UI acceptance remains open.
+implemented. Active tracing now composes the same selected caught phases.
+[Earned primary-account payment](#earned-primary-account-payment) has default/custom
+saved UI checks. Additional-account payment, earned expiry/abandonment UI and
+changed-provider reload remain open.
 
 | Qualified function | Address | Contract |
 | --- | --- | --- |
@@ -400,10 +402,10 @@ the modding API. [Checks](../../tests/fine_payment.py) cover original/visible
 disagreement, nullable fields, exact amount/name tokens, signed extremes, deferred
 missing/unavailable facts, maximum bounds, private rollback, custom outcomes,
 fresh activations, typed resource failures and cancellation. Primary-account raw
-receipt history and software-overdraft admission are implemented; full payment UI
-acceptance and caught admission remain unfinished. Selected due processing
-is implemented below. Confirmation
-composition is described below. These checks do not establish interactive native parity.
+receipt history, software-overdraft admission and complete active/saved caught
+publication are implemented. Primary-account payment UI acceptance is described
+below; additional-account and failure UI acceptance remain open. Selected due
+processing and confirmation composition are described below. These checks do not establish interactive native parity.
 
 ## Queued fine confirmation
 
@@ -587,13 +589,50 @@ mail and Finance controllers retain navigation and presentation ownership.
 
 Typed fine storage and private caught assignment composition are implemented as
 described above. Saved daily phases now compose expiry beside queued confirmation.
-Selected startup policy is implemented below. Before live caught bit 4, compose the complete
-disconnect/response/legal candidate. Preserve rollback of earlier caught
-effects, RNG, assignments, mail, queue insertion and removals together. Complete
-the live bank-transfer path needed by the instructions and check default/custom
-transfer, confirmation, rejection, expiry, abandonment and changed-provider reload.
+Selected startup policy is implemented below. Complete active/saved caught
+publication composes disconnect/response/legal effects with RNG, assignments,
+mail and queue changes atomically. The live primary-account bank-transfer path
+now has earned default/custom payment and confirmation UI checks below. Finish
+current-account selection, additional-account consumers, earned expiry/abandonment
+UI and changed-provider reload before claiming complete fine acceptance.
 The linked mission and mail contracts define the public APIs. Native evidence
 establishes default behavior, not the meaning of the new modding interfaces.
+
+## Earned primary-account payment
+
+Read-only reinspection of IsMissionComplete_PayFine 0x081300f0 and
+Person::ChangeBalance 0x08164610 retains the pinned Linux reference/revision
+above. Confirmation reads original incoming receipts and has no ordinary reward;
+current-account changes remain distinct from total linked money. No production
+rule, controller, public API, runtime contract or save schema changes in this
+acceptance check.
+
+[fine-payment-journey-contract](../../tests/fine_journey.py) exercises default and
+custom policy through Desktop. A native-generated ordinary computer with action
+5 supplies the fine/disconnect trigger. Real Password Breaker work begins tracing;
+the fixture advances each active deadline until the existing caught publisher
+assigns the fine and retires access. The default amount and midnight seven-day
+due date are checked; a public caught-response replacement changes the fine to
+777. The mission UI displays the generated terms. An unpaid Reply/Send retains
+the assignment and money.
+
+The Player logs into the current customer account and uses the real transfer
+form to pay the captured destination and exact amount. The result page, source
+debit and destination credit agree. Transfer leaves the fine assigned. The
+checkpoint retains the actual receipt and fine before confirmation. A fresh
+process opens that complete state unchanged and sends the confirmation through
+the existing mail UI. Both paths remove the assignment and present Fine paid,
+with no additional balance, Uplink or Neuromancer reward. Finance displays the
+actual post-payment balance.
+
+Uninterrupted and restored runs agree after confirmation and two daily due-check
+boundaries, including bank logs, RNG, assignments, messages and schedule order.
+Read-only continuation preserves profile bytes and modification times. Both
+providers passed locally. The fixture supplies payment funds and installed
+software, suppresses unrelated offers and postpones other recurring events.
+It uses generated SDL input and synthetic assets. Earned failure UI,
+additional-account selection/payment, provider-change reload, physical input,
+audible output and native executable/pixel parity remain unverified.
 
 ## Saved daily phase
 

@@ -1897,6 +1897,131 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
     std::cout<<scenario<<" "<<mode<<" paid ALL files/UI and recurrence passed\n";
 }
 
+
+void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
+                 const std::string &scenario,std::string_view mode) {
+    require(mode=="journey"||mode=="restart","Unknown fine journey mode");
+    check(SDL_Init(SDL_INIT_VIDEO));struct Quit {~Quit(){SDL_Quit();}} quit;
+    const bool custom=scenario.ends_with("custom"),restart=mode=="restart";
+    const auto home=root/(scenario+"-profiles");fs::create_directories(home);
+    std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(home),
+        "--fallback",utf8(font),"--pack",utf8(root/"fine-no-offers")};
+    if(custom)args.insert(args.end(),{"--pack",utf8(root/"fine-custom")});
+    std::vector<char*> argv;for(auto &arg:args)argv.push_back(arg.data());
+    auto shared=loadCatalogLogin(int(argv.size()),argv.data(),1);
+    const CompanyWorldSource source{[]{return Image{594,315,std::vector<std::uint8_t>(594*315*4,255)};},
+        [&](std::string_view key){return shared->resources->read(key);}};
+    OnboardingProfile profile;GameSession session;
+    if(restart) {
+        require(shared->onboarding->load("Agent",profile).succeeded(),"Missing fine profile");
+        auto opening=prepareSession(*shared->sessions,*shared->content,profile,{}, {},&source,shared->resources->reader());
+        session.publish(opening,*shared->content);
+    } else {
+        profile={{"Agent","fine-journey-private-key"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(*shared->content)};
+        require(shared->onboarding->create(profile).succeeded()&&shared->onboarding->complete(profile).succeeded(),"Cannot create fine profile");
+        profile.stage=OnboardingProfile::Stage::GatewayConnected;
+        auto opening=prepareSession(*shared->sessions,*shared->content,profile,[&](ScriptCancellation token){
+            return createSession(*shared->content,profile,source.mask(),SessionRandom(12345),token);
+        },{},&source,shared->resources->reader());session.publish(opening,*shared->content);
+        auto &state=*session.state();state.bootComplete=true;state.speed=1;state.account.balance=20000;state.missions.clear();
+        FileBank workspace(state.gateway.files.memory().size());
+        for(const auto &file:state.gateway.files.entries())if(file&&file->data.title!="Tutorial")
+            require(workspace.insert(file->data).has_value(),"Cannot retain fine software");
+        require(workspace.insert({"Password_Breaker",2,2,0,0,1,4}).has_value(),"Cannot install fine Password Breaker");
+        state.gateway.files=std::move(workspace);
+        for(auto &event:state.worldSchedule->events)if(event.kind!=WorldEventKind::MissionDueCheck)event.date=state.date+1000000;
+        state.loanInterestNext=state.date+1000000;
+        std::ranges::sort(state.worldSchedule->events,[](const auto &a,const auto &b){return a.date!=b.date?a.date<b.date:a.sequence<b.sequence;});
+        const auto target=std::ranges::find_if(state.companyWorld->computers,[](const auto &c){return c.security.type==2&&c.security.action==5&&c.company!="Uplink";});
+        require(target!=state.companyWorld->computers.end(),"Fine journey has no ordinary target");
+        if(std::ranges::find(state.links,target->address)==state.links.end())state.links.push_back(target->address);
+    }
+    Json expected;
+    const auto checkpoint=root/(scenario+"-checkpoint.json");
+    if(restart) {std::ifstream(checkpoint)>>expected;require(theftState(*session.state(),*shared->content)==expected.at("state"),"Fine opening changed saved receipts or assignment");}
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Fine payment",1024,768,0),SDL_DestroyWindow);check(bool(window));
+    std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    Tour t{*renderer,*shared,session,{},false};auto &state=*session.state();
+    SessionMission fine;
+    if(!restart) {
+        const auto target=std::ranges::find_if(state.companyWorld->computers,[](const auto &c){return c.security.type==2&&c.security.action==5&&c.company!="Uplink";});
+        require(target!=state.companyWorld->computers.end(),"Fine journey has no ordinary target");
+        const auto address=target->address;
+        t.connect(address);
+        const auto password=target->accounts().front().password;
+        const auto breaker=t.launch("Password_Breaker",4);t.click("useridscreen_image");
+        t.until([&]{return t.button("useridscreen_name")->caption=="admin"&&t.button("useridscreen_code")->caption==password;},
+            "Fine target password discovery did not finish");
+        if(session.passwordBreaker(breaker))t.click("passwordbreaker_close "+std::to_string(breaker.instance));
+        t.click("useridscreen_proceed");t.wait(12);
+        require(session.remotePrincipal()&&session.permitsRemote(RemoteOperation::ListFiles),"Fine target login did not grant ordinary access");
+        require(session.security()&&session.security()->progress.tracing,"Fine journey did not begin active tracing");
+        const auto owner=std::ranges::find(state.companyWorld->companies,target->company,&SessionCompany::name);
+        require(owner!=state.companyWorld->companies.end(),"Caught target has no employer");
+        const auto amount=custom?777:(owner->size/10+1)*1000;
+        for(unsigned hop=0;hop<8&&state.connected;++hop) {
+            require(session.security()&&session.security()->progress.tracing,"Fine trace stopped before catching the Player");
+            state.date=std::max(state.worldNextUpdate,session.security()->progress.deadline)+1;
+            t.now+=2000;t.clockRuns=true;t.frame(1001);t.clockRuns=false;
+        }
+        require(!state.connected&&!session.remotePrincipal()&&!session.security(),"Caught fine did not retire the connection and authority");
+        const auto caughtDate=state.date;
+        const auto assigned=std::ranges::find(state.missions,20u,&SessionMission::type);
+        require(assigned!=state.missions.end()&&assigned->fine&&assigned->fine->amount==amount&&
+            assigned->fine->dueDate==((std::uint64_t(caughtDate)+604800)/86400)*86400,
+            "Active tracing did not assign the selected amount and native due date");
+        fine=*assigned;t.click("disconnectedscreen_click 0 127.0.0.1");t.wait(12);
+        t.assignedBrief(fine,"fine-assigned");
+        t.clockRuns=true;t.submit(fine.id,{},Tour::Submission::Retry);t.clockRuns=false;
+        const auto balance=state.account.balance,score=state.mail->uplinkScore,neuro=state.mail->neuromancerScore;
+        const FinancialAccountReference from{state.account.bank,std::int32_t(state.account.number)};
+        const auto destination=state.financialAccount(fine.fine->destination);
+        require(destination.has_value(),"Fine destination has no account");
+        const auto destinationBalance=destination->balance;
+        t.connect(from.bank);t.click("menuscreentext 2 2 "+from.bank);
+        t.click("useridscreen_name");t.text(std::to_string(from.number));
+        t.click("useridscreen_code");t.text(profile.registration.password);t.click("useridscreen_proceed");t.wait(12);
+        require(session.remoteBankAccount()&&session.remoteBankAccount()->reference==from,"Fine payer did not reach current customer management");
+        t.click("bank_option2");t.wait(12);
+        const auto fill=[&](std::string_view id,const std::string &value){t.desktop.buttons().highlight(t.button(id));t.key(SDLK_ESCAPE);t.text(value);};
+        fill("t_ip_value 0 0",fine.fine->destination.bank);fill("t_accno_value 0 0",std::to_string(fine.fine->destination.number));
+        fill("amount_value 0 0",std::to_string(amount));t.click("transfer 10 -1 "+from.bank);t.wait(20);
+        require(t.button("messagescreen_subtitle")->caption=="Transfer completed"&&state.account.balance==balance-amount&&
+            state.financialAccount(fine.fine->destination)->balance==destinationBalance+amount,
+            "Fine transfer UI did not publish its actual debit and credit");
+        t.key(SDLK_RETURN);t.wait(12);t.disconnect();
+        require(std::ranges::find(state.missions,fine.id,&SessionMission::id)!=state.missions.end(),"Transfer removed a fine before confirmation");
+        session.save(*shared->sessions,*shared->content);
+        expected={{"state",theftState(state,*shared->content)},{"mission",fine.id},{"balance",state.account.balance},
+            {"score",score},{"neuro",neuro},{"contact",fine.contact},{"amount",amount}};
+        std::ofstream(checkpoint)<<expected.dump();
+    } else {
+        const auto found=std::ranges::find(state.missions,expected.at("mission").get<std::uint32_t>(),&SessionMission::id);
+        require(found!=state.missions.end()&&found->fine,"Saved fine was lost before confirmation");fine=*found;
+    }
+    t.assignedBrief(fine,"fine-pending-confirmation");t.now+=2000;t.clockRuns=true;t.submit(fine.id);t.clockRuns=false;
+    require(state.account.balance==expected.at("balance")&&state.mail->uplinkScore==expected.at("score")&&
+        state.mail->neuromancerScore==expected.at("neuro"),"Fine confirmation applied ordinary mission rewards or changed money");
+    t.click("hud_finance");t.wait(6);
+    require(t.button("finance_balance")->caption=="Balance : "+std::to_string(state.account.balance)+" credits","Finance lost the actual fine debit");t.click("hud_finance");
+    const auto reply=std::ranges::find_if(state.messages,[&](const auto &m){return m.sender==fine.contact&&formatSessionText(*shared->content,"en",m.subject)=="Fine paid";});
+    require(reply!=state.messages.end(),"Paid fine has no confirmation mail");
+    t.click("hud_message "+std::to_string(reply-state.messages.begin()));
+    const auto body=formatSessionText(*shared->content,"en",reply->body);
+    t.until([&]{return t.button("email_subject")->caption=="Subject : Fine paid"&&t.button("email_body box")->caption==body;},"Fine confirmation did not reach the mail UI");t.click("email_close");
+    Json result{{"paid",theftState(state,*shared->content)}};
+    for(unsigned boundary=0;boundary<2;++boundary) {
+        const auto previous=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind)->date;
+        state.date=previous+1;t.now+=2000;t.clockRuns=true;t.frame(1001);t.clockRuns=false;
+        require(std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind)->date==previous+86400,
+            "Paid fine continuation lost its daily cadence");
+        result["boundaries"].push_back(theftState(state,*shared->content));
+    }
+    std::ofstream(root/(scenario+(restart?"-resumed.json":"-continuous.json")))<<result.dump();
+    std::cout<<scenario<<" "<<mode<<" active catch, bank payment, confirmation UI and daily continuation passed\n";
+}
+
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          std::string scenario, bool restart, std::string variant, const fs::path &retail,bool reselected,
          bool paidOnly) {
@@ -2160,6 +2285,7 @@ int main(int argc, char **argv) {
             (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Mission))});
         if(std::getenv("HE_MISSION_TASK_DEBUG"))Debug::configure({2,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tasks)});
         const auto mode=std::string_view(argv[6]);
+        if(std::string_view(argv[5]).starts_with("fine-")) {fineJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("all-theft-")||std::string_view(argv[5]).starts_with("all-deletion-")) {allFileJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(mode!="journey" && mode!="restart" && mode!="reselected" && mode!="paid")return 2;
         run(argv[1],argv[2],argv[3],argv[4],argv[5],mode=="restart" || mode=="reselected",

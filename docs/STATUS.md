@@ -36,6 +36,10 @@ and [test-selection policy](TESTING.md).
   now compose selected settlement and investigation consequences, with refusal,
   saved recurring default/custom balance UI checks and computer-log follow-up.
   Shutdown attempts and complete default/custom diagnostic journeys remain open.
+- [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
+  default/custom active-catch, bank-transfer, confirmation-mail and saved daily
+  continuation checks. Additional-account payment, earned expiry/abandonment UI
+  and changed-provider reload remain open.
 - Additional Player-owned bank accounts have saved storage and ordered balance
   queries. Live opening remains gated on current-account selection and remaining
   additional-account consumers. Use the

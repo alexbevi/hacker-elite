@@ -26,20 +26,22 @@ cursor and passive lookup contracts.
    [NPC uptake](content/npc.md#checked-npc-uptake),
    [attempt contract](content/npc.md#saved-trace-attempt-execution),
    [native scheduling](evidence/access-log-tracing.md#investigator-selection-and-scheduling).
-2. **Finish the remaining callers and views.** Complete live ALL-deletion
-   admission and paid generated journeys in the [mission plan](MISSIONS_PLAN.md).
+2. **Finish the remaining callers and views.** Follow the [mission plan](MISSIONS_PLAN.md)
+   for incomplete mission families and fine acceptance.
    Ordered breach checks now publish selected destruction reports, acknowledge
    pending flags and rotate credentials with logs and RNG in one publication.
-   Selected private ALL-deletion generation and protected-source ALL-theft
-   default/custom UI journeys are checked.
+   Default/custom generated ALL-deletion ordinary type-2 paid UI continuation
+   and protected-source ALL-theft journeys are checked.
    ALL-theft generation, including empty-pool target creation, now uses checked
    opening/recurring publication.
    NPC type-7 consequences now create bank-target investigations, which use the
    shared computer-log walk. Complete Player type-7 claims/generation and
    additional-account consumers before broader banking. Recover the native
    View All Accounts behavior separately from Bank Administration and host Logs.
-   Finish fine payment/failure UI acceptance and the disconnected view
-   lost-login list, using the existing owned address captures.
+   Primary-account earned fine payment/confirmation now has default/custom saved
+   UI checks. Finish additional-account payment and earned fine failure UI
+   acceptance, plus the disconnected view lost-login list using the existing
+   owned address captures.
 
 ## Diagnostic acceptance
 

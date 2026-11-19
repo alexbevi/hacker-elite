@@ -7,13 +7,12 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Fines.** Connect complete caught admission to live fine generation and
-   assignment. Finish current-account selection and remaining additional-account
+1. **Fines.** Finish current-account selection and remaining additional-account
    consumers before enabling their live opening; preserve the selected
    [Player balance changes](content/financial-world.md#selected-player-balance-changes).
-   Finish live payment and confirmation through the original
-   receipts and existing selected daily due, expiry and legal paths. Verify
-   payment, failure and saved continuation in the existing UI.
+   Verify additional-account payment, failure, changed-provider reload and saved
+   continuation in the existing UI, using original receipts and the selected
+   daily due, expiry and legal paths. Finish earned expiry/abandonment UI checks.
    [Fine payment](content/missions.md#selected-fine-payment-query),
    [saved fines](content/sessions.md#saved-fine-objectives),
    [caught prerequisites](TRACING_PLAN.md).

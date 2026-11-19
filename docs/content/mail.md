@@ -121,12 +121,18 @@ linked-owner observations. Missing linked accounts differ from unavailable banks
 The [current-account bank](financial-world.md#current-account-log-storage) now
 exposes raw originals, preserving holes and independent visible edits. Its
 catalog-backed type-1 entries expose metadata without formatting descriptions
-into transfer receipts. Raw current-account transfers
-and editing remain separate work. Failed evaluation discards replies, removals
-and earlier effects from the complete mail candidate. Saved queued mail resumes
+into transfer receipts.
+[Current-account transfers](financial-world.md#player-bank-transfer-attempts) and
+[log editing](financial-world.md#current-account-log-storage) are implemented.
+Failed evaluation discards replies, removals and earlier effects from the complete mail candidate. Saved queued mail resumes
 through the same owner without a new record body. Selected private assignment,
 daily due dispatch and [explicit abandonment](mission-contact.md#explicit-fine-abandonment)
-are implemented; live opening/admission gates remain in place.
+are implemented. Assigned Player fines reopen; board/Contact and NPC fine
+admission retain their gates.
+[Earned primary-account payment](../evidence/fines.md#earned-primary-account-payment)
+checks actual bank transfers and default/custom confirmation through saved UI
+continuation without ordinary rewards. Additional-account and failure UI
+acceptance remain separate.
 
 Legacy world-mail-v8/v9 replacements retain their existing host sets and policy;
 v10 provides the new hosts without imposing the default fine predicate on custom

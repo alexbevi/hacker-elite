@@ -388,8 +388,11 @@ late rollback and saved continuation. The binding change updates the execution
 contract without adding saved fields.
 [Saved type-6 attempts](npc.md#saved-trace-attempt-execution) now publish supported
 Player caught fines. [Active tracing](security.md#active-caught-publication) now
-uses the same response phase. Complete fine payment/failure UI acceptance remains
-open; these checks do not prove native parity.
+uses the same response phase.
+[Earned primary-account payment](../evidence/fines.md#earned-primary-account-payment)
+now has default/custom saved UI checks. Additional-account payment, earned
+expiry/abandonment UI and changed-provider reload remain open. These synthetic
+checks do not prove native parity.
 
 ### Selected fine payment query
 
