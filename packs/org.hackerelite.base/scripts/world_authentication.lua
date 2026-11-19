@@ -82,7 +82,7 @@ return {
         elseif role == "internic" then
             threshold = (operation == "logs.read" or operation == "host.admin") and 10 or nil
         elseif role == "player-bank" then
-            threshold = (operation == "bank.account.read" or operation == "bank.account.manage" or operation == "bank.statement.read" or
+            threshold = (operation == "bank.account.read" or operation == "bank.account.manage" or operation == "bank.statement.read" or operation == "records.read" or
                 operation == "logs.read" or operation == "host.admin") and 10 or nil
         elseif role ~= "" then threshold = nil
         elseif host.computer_type() >= 0 then
@@ -90,7 +90,7 @@ return {
             elseif host.computer_type() == 0 then
                 threshold = ({["records.read"]=3, ["logs.read"]=1})[operation]
             elseif host.computer_type() == 8 then
-                threshold = (operation == "bank.account.read" or operation == "bank.account.manage" or operation == "bank.statement.read" or
+                threshold = (operation == "bank.account.read" or operation == "bank.account.manage" or operation == "bank.statement.read" or operation == "records.read" or
                     operation == "logs.read" or operation == "host.admin") and 10 or nil
             end
         elseif not host.initialized_known() then

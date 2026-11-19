@@ -61,7 +61,11 @@ and [test-selection policy](TESTING.md).
   login-name/account-number and duplicate-match contracts needed by View All Accounts.
   Canonical validation, authentication and customer reads now preserve those
   distinctions, with renamed-credential codec, default/custom access and saved customer
-  UI checks. The Records view and its Commit/log publication remain unavailable.
+  UI checks. The bank Records view now browses inherited records, projects owners
+  without editing, and publishes selected Proxy-gated Commit, paired evidence and
+  authentication updates together. Default/custom refusal, failure rollback and
+  fresh-process accepted/denied continuation are checked; other generic record
+  screens remain unavailable.
   Use the
   [selected balance change](content/financial-world.md#selected-player-balance-changes)
   for current-account changes.

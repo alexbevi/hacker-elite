@@ -298,6 +298,12 @@ saved partial parent. The 17 new remote.bank/public-service.bank.admin English
 IDs own these captions. Base 0.227.0 keeps runtime v212 and body 46 unchanged.
 Synthetic captures do not establish native raster, physical-input or audible parity.
 
+Bank administration separately permits records.read at security <=10 in the
+default provider. C++ requires its complete administration scope for bank Records,
+host Logs and AdministerHost. Customer identity cannot supply these operations.
+The [bank record contract](records.md#bank-administration-records) owns View All
+Accounts and Commit policy, presentation and publication.
+
 ### Customer bank account authority
 
 The operation vocabulary includes `bank.account.read`, `bank.account.manage`

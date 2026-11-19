@@ -641,8 +641,10 @@ transfer_receiver(), transfer_password(), transfer_code() -> string
 
 `transfer_source` returns the one-based source-computer index. Account and amount
 return the captured signed values. Receiver is the destination owner's captured
-name. Password is the existing source account's canonical password; code is its
-numeric UserID protocol grant. Account lookup is lazy, so an NPC chance refusal
+name. Password comes from the credential record with that exact Account Number,
+independently of its current Name. Noncredential rows do not supply passwords.
+Code remains the numeric UserID protocol grant, including after a record Name
+rewrite. Account lookup is lazy, so an NPC chance refusal
 can finish before resolving missing accounts. A fact query requiring an absent
 account fails explicitly. No credential is generated or account created.
 

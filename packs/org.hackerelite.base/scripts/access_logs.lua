@@ -74,4 +74,20 @@ local function file_server()
     return true
 end
 
-return {prepare = prepare, connect = connect, login = login, password = password, file_server = file_server, disconnect = disconnect}
+local function records()
+    local last = host.route_count() - 1
+    local c = host.route_computer(last)
+    if c == -1 then return false end
+    append(c, host.route_address(last - 1), 1, 0, host.records_text())
+    return true
+end
+
+local function record_commit(ordinal)
+    local last = host.route_count() - 1
+    local c = host.route_computer(last)
+    if c == -1 then return false end
+    append(c, host.route_address(last - 1), 1, 0, host.record_commit_text(ordinal))
+    return true
+end
+
+return {prepare = prepare, connect = connect, login = login, password = password, file_server = file_server, disconnect = disconnect, records = records, record_commit = record_commit}

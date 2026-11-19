@@ -195,12 +195,19 @@ returns, then preflights administration before publishing the aggregate/reset/co
 A separate transient bank-administration scope authorizes bank host Logs;
 customer identity and partial children cannot supply it. Lua still owns the
 permission threshold and selected denial. Bank menus, Logs return and installed
-Log Deleter use these scoped operations. View All Accounts remains unavailable.
+Log Deleter use these scoped operations. The same administration scope now
+protects View All Accounts and Commit. BankRecordPage owns the noneditable
+ordinal browser and cached owner projection; selected records.bank-access owns
+Commit permission, and world.access-logs owns its entry/Commit evidence.
+GameSession publishes record/log banks and the authentication capture together
+after presentation preflight and complete-world/lifetime guards.
 Bank customer Names are independent of unique numeric account references.
 Selected Lua authentication finds the first joint Name/Password match; C++
 customer reads independently resolve the first sanitized Name match to its
 Account Number. Duplicate bank Names retain record order through saves.
 [Native boundary](docs/evidence/password-administration.md#bank-parent-scope-and-state).
+[The bank record contract](docs/content/records.md#bank-administration-records)
+defines its saved-field ordering adaptation and the distinct login/account keys.
 
 Actor-history opening phases share one private candidate and validate its complete
 world before and after ratings, connections and incoming-mail preparation.

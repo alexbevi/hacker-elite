@@ -12,12 +12,6 @@ cursor and passive lookup contracts.
    NPC type-7 consequences now create bank-target investigations, which use the
    shared computer-log walk. Complete Player type-7 claims/generation and
    additional-account consumers before broader banking.
-   View All Accounts uses the [recovered generic record browser](evidence/bank-records.md),
-   separately from Bank Administration and host Logs. Its permitted Commit can
-   rewrite the login Name to the displayed owner. Canonical facts now preserve
-   separate Names/numbers and duplicate bank Names, with native joint credential
-   matching and separate first-Name account resolution. Wire the record view,
-   scoped mutations and access-log events; define its saved-field ordering adaptation.
    Primary-account earned fine payment/confirmation now has default/custom saved
    UI checks. Finish additional-account payment and earned fine failure UI
    acceptance. The disconnected view now presents the existing owned lost-login

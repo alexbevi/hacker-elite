@@ -38,7 +38,8 @@ namespace {
 bool bankAdministrationOperation(const SessionState &state, RemoteOperation operation) {
     const auto *computer=state.route.empty()?nullptr:state.findComputer(state.route.back());
     return computer && computer->security.type==8 &&
-        (operation==RemoteOperation::ReadLogs || operation==RemoteOperation::AdministerHost);
+        (operation==RemoteOperation::ReadLogs || operation==RemoteOperation::ReadRecords ||
+         operation==RemoteOperation::AdministerHost);
 }
 void checkCancellation(const ScriptCancellation &cancellation) {
     if (cancellation && cancellation->load()) throw std::runtime_error("Session opening cancelled");

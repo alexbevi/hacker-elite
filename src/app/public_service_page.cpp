@@ -163,12 +163,13 @@ struct PublicServicePage::State {
             const auto key=administration?std::string("admin.")+(bankAdmin?std::array{"accounts","logs","exit"}[i]:std::array{"logs","exit"}[i]):std::string("menu.")+(kind==PublicServiceKind::InterNic?std::array{"browse","admin"}[i]:
                 std::array{"about","create","manage","admin"}[i]);
             const bool logs=administration && i==(bankAdmin?1U:0U);
-            const bool permitted=!logs || administrationAccess->logsPermitted;
+            const bool records=bankAdmin && i==0;
+            const bool permitted=logs ? administrationAccess->logsPermitted : records ? administrationAccess->recordsPermitted : true;
             const auto suffix=std::to_string(i)+" "+std::to_string(next)+" "+route.back();
             auto icon=controls.add("menuscreenimage "+suffix,{-350,120+30*int(i),16,16});
             auto row=label("menuscreentext "+suffix,prepare(key+".label",permitted?RemoteTextStyle::MenuOption:RemoteTextStyle::DimmedMenuOption,{-300,115+30*int(i),300,32}));
             const auto tooltip=lookup(key+".tooltip").message.text;buttons.validateTooltip(tooltip);icon->tooltip=row->tooltip=tooltip;
-            const auto intent = administration ? (logs?PublicServiceRequest::Logs:bankAdmin && i==0?PublicServiceRequest::Unavailable:PublicServiceRequest::Menu)
+            const auto intent = administration ? (logs?PublicServiceRequest::Logs:records?PublicServiceRequest::Records:PublicServiceRequest::Menu)
                                   : kind == PublicServiceKind::Bank && i == 0 ? PublicServiceRequest::About
                                   : passwordAvailable && i==1 ? PublicServiceRequest::Password
                                   : kind == PublicServiceKind::Bank && i == 2 && customer

@@ -283,6 +283,26 @@ void failure(const ContentSet &content, const fs::path &root, bool loginFailure)
     rejects([&] { if (loginFailure) (void)f.session.prepareAuthentication("reader", "read-code"); else f.connect(); });
     require(f.record() == before, "Inactive log writer fell back to a default rule");
 }
+void recordEvents(SessionState state, const ContentSet &content) {
+    state.connected = true; state.route = {"127.0.0.1",Test::companyPublic,Test::companyInternal};
+    for (const auto ordinal : {0,17,INT32_MAX}) for (const auto event : {AccessLogEvent::Records,AccessLogEvent::RecordCommit}) {
+        auto candidate = state;
+        const auto count = bank(candidate).entries().size();
+        AccessLogRule rule(content);
+        require(rule.evaluate(candidate,event,{.record=ordinal}),"Canonical record evidence was unavailable");
+        const auto &pair = bank(candidate).entries().back();
+        require(bank(candidate).entries().size() == count+1 && pair.visible && pair.original &&
+                    *pair.visible == *pair.original && pair.visible->type == 1 && pair.visible->suspicious == 0 &&
+                    pair.visible->owner == "PLAYER" && pair.visible->source == Test::companyPublic &&
+                    pair.visible->data[0] == (event == AccessLogEvent::Records ? "Accessed logs" : "Changed Record #"+std::to_string(ordinal)) &&
+                    !pair.visible->data[1] && !pair.visible->data[2], "Record evidence changed its pair, source, type or ordinal text");
+        computer(candidate).logs = computer(state).logs;
+        require(candidate.sameWorld(state),"Record evidence changed facts outside its target bank");
+    }
+    AccessLogRule invalid(content); const auto before = encodeSessionRecord(state,content);
+    rejects([&] { invalid.evaluate(state,AccessLogEvent::RecordCommit,{.record=-1}); });
+    require(invalid.checkActive() && encodeSessionRecord(state,content) == before,"Invalid record ordinal changed the writer or world");
+}
 void inspect(const ContentSet &content, const fs::path &root) {
     const auto home = root / "default";
     OnboardingProfile profile; require(OnboardingProfiles(home).load("Agent",profile).succeeded(), "Saved log profile is absent");
@@ -313,6 +333,24 @@ int main(int argc, char *argv[]) {
         failure(selected("connect-error"),root/"connect-error",false);
         failure(selected("login-error"),root/"login-error",true);
         failure(selected("scope-error"),root/"scope-error",false);
+        recordEvents(*actorFixture.session.state(),content);
+        for (const auto *name : {"record-scope-error","record-number-error"}) {
+            auto state = *actorFixture.session.state(); state.connected = true;
+            state.route = {"127.0.0.1",Test::companyInternal};
+            const auto before = encodeSessionRecord(state,content);
+            const auto replacement = selected(name);
+            AccessLogRule rule(replacement);
+            rejects([&] { rule.evaluate(state,std::string_view(name)=="record-scope-error" ? AccessLogEvent::Records : AccessLogEvent::RecordCommit); });
+            require(!rule.checkActive() && encodeSessionRecord(state,content) == before,"Invalid record text scope published or retained a writer");
+        }
+        bool retired = false;
+        try { selected("retired-v4"); }
+        catch (const std::exception &error) {
+            require(std::string_view(error.what()).find("access-logs-v4") != std::string_view::npos,
+                    "Old log provider failed for an unrelated reason");
+            retired = true;
+        }
+        require(retired,"Old access-log surface was accepted");
         return 0;
     } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }

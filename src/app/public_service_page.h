@@ -7,11 +7,11 @@
 namespace HackerElite {
 enum class PublicServiceKind { InterNic, Bank };
 std::optional<PublicServiceKind> publicServiceKind(const SessionState &state, std::string_view address);
-enum class PublicServiceRequest { Menu, About, Manage, Password, Logs, Unavailable, Administration };
+enum class PublicServiceRequest { Menu, About, Manage, Password, Logs, Records, Unavailable, Administration };
 class PublicServicePage {
 public:
     enum class Entry { Initial, Menu, Administration };
-    struct AdministrationAccess { RemotePrincipal principal; bool logsPermitted = false; };
+    struct AdministrationAccess { RemotePrincipal principal; bool logsPermitted = false, recordsPermitted = false; };
     // Shared services, renderer and stable session outlive this embedded page.
     PublicServicePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                       MessageBox &messages, GameSession &session, const SessionState &snapshot,

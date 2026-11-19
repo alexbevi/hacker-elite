@@ -7,9 +7,11 @@ Read-only Ghidra inspection on 2026-11-19 used the verified Uplink project at
 `x86:LE:32:default`/gcc, base `0x08048000`, SHA-256
 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
 Function responses retained revision `1792877132011:770c9b27:4`, unsaved false.
-No database changes or native execution occurred. These findings establish the
-next bank-records contract; the standalone View All Accounts entry is still
-unimplemented. This is separate from customer Account/Statement and host Logs.
+No database changes or native execution occurred. The bank-only standalone View
+All Accounts path now uses these findings. It is separate from customer
+Account/Statement and host Logs; generic record screens on other families remain
+unsupported. The [current contract](../content/records.md#bank-administration-records)
+owns the authoring API and C++ publication boundary.
 
 | Qualified native function | Address | Responsibility |
 | --- | --- | --- |
@@ -20,15 +22,18 @@ unimplemented. This is separate from customer Account/Statement and host Logs.
 | RecordScreenInterface::CommitClick | `0x080ad750` | Proxy gate, copy displayed fields back to the record and append Changed Record evidence. |
 | RecordScreenInterface::Update / CloseClick / Remove | `0x080aca10`, `0x080adae0`, `0x080ad190` | No polling; configured Close return; remove registered fields and controls. |
 | RecordBank::GetRecord(int) | `0x0811c3c0` | Resolve the list ordinal, returning null outside the list. |
+| BankAccount::GetAccount(char*, char*) | `0x08108230` | Resolve the exact bank and raw account-number string through its account tree; no numeric-prefix conversion. |
 | BankComputer::CreateBankAccount(BankAccount*) | `0x08109300` | Create Name/Password/Security/Account Number fields and insert the record sorted by Name. |
 | Record::ChangeField(char*, char*) | `0x0811cc20` | Replace the stored field value, or add a missing field; no bank-account owner/balance mutation. |
 | UserIDScreenInterface::ProceedClick / RecordBank::GetRecordFromNamePassword | `0x080b75b0`, `0x0811d7c0` | Authenticate by the joint Name/Password query and retain the entered name as the remote principal. |
 | AccountScreenInterface::Create / RecordBank::GetRecord(char*) | `0x0808a4a0`, `0x0811d590` | Resolve the first Name-only match, then its Account Number; duplicate query matches return the first record. |
 | BankComputer::Save / Load | `0x08108f80`, `0x08108ff0` | Delegate base Computer storage and save/load the separate account tree; these wrappers do not call CreateBankAccount. |
 | Computer::ChangeSecurityCodes | `0x0810ac40` | TYPE 8 takes the no-password-change path, returns false and still enables every nonnull system. |
+| MissionGenerator::Generate_TraceUser_MoneyTransfer | `0x081363e0` | Read the source BankAccount password and number directly; create a numeric account grant independently of the record Name. |
 | BTree<char*>::PutData / RecursiveConvertIndexToDArray / RecursiveConvertToDArray | `0x0805a090`, `0x080599e0`, `0x08059ab0` | Unbalanced string-key insertion and matching key/value preorder: current node, left subtree, right subtree. |
 | button_click / EclClickButton / EclMakeButtonEditable | `0x08053840`, `0x08178030`, `0x08178130` | Ordinary click state/audio is separate from editable-button registration. |
 | keyboard | `0x08050e80` | Ordinary text input requires EclIsButtonEditable on the highlighted button. |
+| textbutton_draw / clear_draw / text_draw | `0x080554b0`, `0x08052ae0`, `0x08054f10` | Scissor each cell, clear solid Background, wrap at the field width, draw at x+10/y+10 in 15-pixel steps, and add TextBorder only on hover/press. Editable cursor handling is separate. |
 
 ## Browse and publication
 
@@ -48,6 +53,9 @@ five pixels. Keys and values use matching field-tree preorder. Native account
 creation adds Name, Password, Security and Account Number in that order. Together
 with the unbalanced tree traversal, this derives the default display order Name,
 Account Number, Password, Security. It is not alphabetical map iteration.
+The ordinary text-button drawing path clears a solid cell, wraps its caption and
+clips the result to the original bounds. It does not allocate or draw a gradient
+background for each value. Passive titles have no hover/press border.
 
 For the exact key Name, CreateRecord searches the same record for Account Number,
 then resolves BankAccount using the connected bank and that raw number. If found,
@@ -113,10 +121,15 @@ The standalone model now retains that distinction:
   confirms that this path enables bank systems without looking up or rotating
   bank credentials. [Reset checks](../../tests/security_reset.cpp) retain that
   no-password/no-RNG result and reject duplicate IDs or ordinary duplicate Names.
+- [Money-transfer investigation preparation](../../src/game/mission_generation.cpp)
+  resolves the source password by its unique password-bearing Account Number
+  record, skipping noncredential rows. The native factory still uses the numeric
+  username after Name changes. [The factory evidence](account-change-missions.md#selected-money-transfer-factory)
+  records that behavior; the standalone does not invent an owner-name grant.
 
-The existing wire fields preserve both keys and record order. This changes
-validation and default policy, without adding a saved field, script binding,
-export or VM execution semantics. Body 58, runtime v262 and base 0.1.0 remain.
+The existing wire fields preserve both keys and record order. Body 58 and base
+0.1.0 remain. Runtime v264 records the bank Commit permission target and the two
+selected access-log events/text hosts; no transient page state is serialized.
 [Authentication checks](../../tests/world_authentication.cpp) cover duplicate
 password selection, first-Name credentials, case, sanitization, ordinary-name
 uniqueness and full-capacity queries. [Account checks](../../tests/financial_access.cpp)
@@ -125,29 +138,34 @@ under default/denying providers. [Codec checks](../../tests/session_record.cpp)
 preserve renamed duplicates and reject duplicate/orphan numeric mappings.
 [Customer UI checks](../../tests/financial_customer.py) exercise stored owner-name
 login, Password Breaker, account/statement pages and a fresh-process continuation.
-These checks prepare renamed facts; they do not exercise a live Records Commit.
+[Bank administration checks](../../tests/bank_administration.py) now open the live
+record page after parent completion, browse inherited order, publish actual
+Name rewrites/logs, retain duplicates and restore the captured accepted/denied
+worlds in another process. Default Proxy refusal and custom permission through
+Proxy are checked separately from custom denial. Failed entry rendering, late
+entry/Commit writers, empty Commit, cancellation and stale publication preserve
+the accepted world. Prepared worlds agree with diagnostics disabled/enabled.
 
-View All Accounts still needs its controller, scoped mutation and evidence
-publication. [RecordFields](../../src/game/record_bank.h) is a map and retains no historical field-tree
-insertion order; define an ordering adaptation for saved records. Preserve the
-mutable login Name, numeric account reference and financial owner separately.
+[RecordFields](../../src/game/record_bank.h) retains no historical field-tree
+insertion order. BankRecordView therefore displays existing Name, Account Number,
+Password and Security fields first, then extra keys in map order. This matches
+default bank creation without inventing saved tree history. It preserves stored
+record order, IDs, unknown fields and raw financial facts. Known labels use
+catalogs independently of protocol keys, as required by the standalone boundary.
 
-C++ owns the record controller, navigation, noneditable values, catalog lookup,
+C++ BankRecordPage owns navigation, noneditable values, catalog lookup,
 scoped references, preflight, lifetime and checked publication. Selected rules
-must own commit permission/game effects and access-log production. The existing
-bank-administration scope must protect the read and commit operations, including
-against a numerically permitted customer principal. Reuse the access-log owner
-for the two semantic events rather than adding a second evidence bank. Candidate
-record changes, logs and rebuilt authentication facts must publish together after
-view/authority/world guards. No record values, passwords or owner text belong in
-debug diagnostics.
+own commit permission and access-log production. The bank-administration scope
+protects read and commit operations, including against a numerically permitted
+customer principal. Both semantic events use the existing access-log owner. Candidate
+record changes, logs and updated authentication facts publish together after
+view/authority/world guards through GameSession::commitBankRecords. No record
+values, passwords or owner text belong in debug diagnostics.
 
-The implementation checks must cover owner projection without mutation on entry,
-native default field order and ordinal boundaries, Proxy refusal without a log,
-permitted Name rewrite with its changed-record log, subsequent authentication,
-default/custom outcomes, stale/failing publication and saved continuation.
-Define compatibility changes for the remaining Commit API when it is implemented.
-Do not add saved UI state to preserve a transient page.
+The page has no polling update or saved UI state. Multiline raw height, no-op
+repeated Commit evidence, customer-scope rejection and retired callback behavior
+are covered by the same synthetic checks. They do not establish native execution,
+physical input, audible output or complete retail raster parity.
 
 The RecordScreen vtable at `0x081a02c8`, recovered through its destructor at
 `0x080adbd0`, resolves offsets +0x3c/+0x40 to the base Return/Escape handlers at

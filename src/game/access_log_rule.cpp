@@ -25,12 +25,14 @@ AccessLogRule::AccessLogRule(const ContentSet &content, ScriptCancellation cance
         const auto found = selected.declaration.exports.find(name);
         return found != selected.declaration.exports.end() && found->second.arguments == arguments && found->second.result == result;
     };
-    require(selected.requirements.contains("access-logs-v4") && !selected.declaration.stateSchema &&
-        selected.declaration.exports.size() == 6 && signature("prepare", {}, ScriptKind::Nil) &&
+    require(selected.requirements.contains("access-logs-v5") && !selected.declaration.stateSchema &&
+        selected.declaration.exports.size() == 8 && signature("prepare", {}, ScriptKind::Nil) &&
         signature("connect", {}, ScriptKind::Boolean) &&
         signature("login", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Boolean) &&
         signature("password", {}, ScriptKind::Boolean) &&
         signature("file_server", {}, ScriptKind::Boolean) &&
+        signature("records", {}, ScriptKind::Boolean) &&
+        signature("record_commit", {ScriptKind::Integer}, ScriptKind::Boolean) &&
         signature("disconnect", {ScriptKind::Boolean, ScriptKind::Boolean}, ScriptKind::Boolean));
 }
 bool AccessLogRule::checkActive() {
@@ -41,6 +43,7 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
     if (!checkActive()) throw std::runtime_error("Access-log rule is inactive");
     const bool preparation = event == AccessLogEvent::Prepare;
     const bool player = std::holds_alternative<PlayerActor>(context.actor);
+    require(event != AccessLogEvent::RecordCommit || context.record >= 0);
     std::span<const std::string> route = state.route;
     std::string_view owner = "PLAYER";
     bool tracing = context.tracing, traced = context.traced;
@@ -143,6 +146,16 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
             {"file_server_text", {}, ScriptKind::String, [&](auto) -> ScriptValue {
                 running(); require(event == AccessLogEvent::FileServer);
                 return _content->format(target, "en", "org.hackerelite.base:access-log.file-server", {}).message.text;
+            }},
+            {"records_text", {}, ScriptKind::String, [&](auto) -> ScriptValue {
+                running(); require(event == AccessLogEvent::Records);
+                return _content->format(target, "en", "org.hackerelite.base:access-log.records", {}).message.text;
+            }},
+            {"record_commit_text", {ScriptKind::Integer}, ScriptKind::String,
+             [&](std::span<const ScriptValue> a) -> ScriptValue {
+                running(); require(event == AccessLogEvent::RecordCommit && integer(a[0]) == context.record);
+                return _content->format(target, "en", "org.hackerelite.base:access-log.record-commit",
+                    {{"record", std::to_string(context.record)}}).message.text;
             }}
         };
         const auto field = [&](std::string name, ScriptKind kind, auto read) {
@@ -157,13 +170,19 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
         auto instance = _content->activate(target, std::move(hosts), _cancellation); active = true;
         stage = preparation ? "prepare" : event == AccessLogEvent::Connect ? "connect" :
                 event == AccessLogEvent::Login ? "login" : event == AccessLogEvent::Password ? "password" :
-                event == AccessLogEvent::FileServer ? "file_server" : "disconnect";
+                event == AccessLogEvent::FileServer ? "file_server" : event == AccessLogEvent::Records ? "records" :
+                event == AccessLogEvent::RecordCommit ? "record_commit" : "disconnect";
         ScriptValue result;
         switch (event) {
         case AccessLogEvent::Prepare: result = instance->invoke("prepare", {}, _cancellation); break;
         case AccessLogEvent::Connect: result = instance->invoke("connect", {}, _cancellation); break;
         case AccessLogEvent::Password: result = instance->invoke("password", {}, _cancellation); break;
         case AccessLogEvent::FileServer: result = instance->invoke("file_server", {}, _cancellation); break;
+        case AccessLogEvent::Records: result = instance->invoke("records", {}, _cancellation); break;
+        case AccessLogEvent::RecordCommit: {
+            const std::array<ScriptValue, 1> args{std::int64_t(context.record)};
+            result = instance->invoke("record_commit", args, _cancellation); break;
+        }
         case AccessLogEvent::Login: {
             const std::array<ScriptValue, 2> args{context.name, std::int64_t(context.security)};
             result = instance->invoke("login", args, _cancellation); break;

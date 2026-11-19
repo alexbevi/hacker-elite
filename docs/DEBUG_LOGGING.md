@@ -81,6 +81,12 @@ Bank parent completion reports the committed bank-administration access scope un
 connections v1. Password/voice/cypher returns retain the child scope until final
 aggregation. Entered credentials, sample names and verification-caption reveal
 stay out of diagnostics. Computer-log deletion uses the existing tracing records.
+Bank Records entry and Commit report committed target, ordinal, stable record ID,
+field count, appended-log count, handled/unavailable scope and selected providers
+under tracing v2. A denied permission preparation names Proxy or access at v1
+and is labeled as preparation.
+Displayed field keys/values, owner names and passwords stay private. Discarded
+allowed candidates emit no publication success.
 
 Trace triggers name the actual security input, not an inferred Lua reason.
 Failed Desktop world/security updates identify the evaluation, presentation or

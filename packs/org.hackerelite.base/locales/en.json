@@ -3173,6 +3173,37 @@
         "occurrence": "string",
         "category": "string"
       }
-    }
+    },
+    "access-log.records": "Accessed logs",
+    "access-log.record-commit": {
+      "format": "icu-mf1",
+      "text": "Changed Record #{record}",
+      "arguments": {
+        "record": "string"
+      }
+    },
+    "remote.bank-records.subtitle": "Bank accounts",
+    "remote.bank-records.value": {
+      "format": "icu-mf1",
+      "text": "{value}",
+      "arguments": {
+        "value": "string"
+      }
+    },
+    "remote.bank-records.field.name": "Name",
+    "remote.bank-records.field.account-number": "Account Number",
+    "remote.bank-records.field.password": "Password",
+    "remote.bank-records.field.security": "Security",
+    "remote.bank-records.prev": "Prev",
+    "remote.bank-records.prev.tooltip": "Scroll to the previous record",
+    "remote.bank-records.next": "Next",
+    "remote.bank-records.next.tooltip": "Scroll to the next record",
+    "remote.bank-records.commit": "Commit",
+    "remote.bank-records.commit.tooltip": "Commit the changes you have made",
+    "remote.bank-records.close": "Close",
+    "remote.bank-records.close.tooltip": "Close the records screen",
+    "remote.bank-records.error.title": "Error",
+    "remote.bank-records.proxy.body": "Denied access by Proxy Server",
+    "remote.bank-records.access.body": "Access denied"
   }
 }

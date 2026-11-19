@@ -30,6 +30,14 @@ std::int32_t integer(const ScriptValue &value, std::int32_t minimum = INT32_MIN,
     return static_cast<std::int32_t>(n);
 }
 const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
+const std::string *passwordForAccount(const SessionComputer &computer, std::int32_t number) {
+    const auto key = std::to_string(number);
+    // The account password remains available after its login Name is rewritten.
+    for (const auto &record : computer.records.entries())
+        if (const auto *stored = record.field("Account Number"); stored && *stored == key)
+            if (const auto *password = record.field("Password")) return password;
+    return nullptr;
+}
 // Rebuilding preserves FileIds and validates every memory reference before the
 // candidate bank replaces its predecessor. Scripts only choose indices/order.
 FileBank bankWith(const FileBank &bank, std::vector<std::optional<FileInstance>> files,
@@ -546,8 +554,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
             const auto from = candidate.financialAccount(given.source), to = candidate.financialAccount(given.destination);
             require(source != computers.end() && from && to,
                     "Money-transfer investigation requires both canonical accounts");
-            const auto *record = source->records.first("Name", std::to_string(given.source.number));
-            const auto *password = record ? record->field("Password") : nullptr;
+            const auto *password = passwordForAccount(*source,given.source.number);
             require(password, "Money-transfer source credentials are unavailable");
             capturedTransfer = TransferFacts{std::size_t(source - computers.begin()), std::string(to->owner),
                 *password, userIdAccessCode(std::to_string(given.source.number), *password)};
@@ -1012,8 +1019,7 @@ TraceAdmissionCandidate MissionGeneration::moneyTransferred(const SessionState &
                 found->mission.codes.size() == 1 && found->mission.codes.front().address == request.source.bank,
                 "Money-transfer investigation requires the captured receiver and source-account grant");
             const auto *computer = state.findComputer(request.source.bank);
-            const auto *record = computer ? computer->records.first("Name", std::to_string(request.source.number)) : nullptr;
-            const auto *password = record ? record->field("Password") : nullptr;
+            const auto *password = computer ? passwordForAccount(*computer,request.source.number) : nullptr;
             require(password && found->mission.codes.front().value == userIdAccessCode(std::to_string(request.source.number), *password),
                     "Money-transfer investigation changed the source-account grant");
             offers.erase(found);

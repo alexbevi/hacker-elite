@@ -3,13 +3,14 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-enum class AccessLogEvent { Prepare, Connect, Login, Password, FileServer, Disconnect };
+enum class AccessLogEvent { Prepare, Connect, Login, Password, FileServer, Records, RecordCommit, Disconnect };
 struct AccessLogContext {
     std::string name;
     std::int32_t security = 0;
     bool tracing = false, traced = false;
     // Non-Player disconnects read the canonical saved Connection and trace facts.
     SessionActorReference actor = PlayerActor{};
+    std::int32_t record = 0;
 };
 // Stateless selected policy. Every invocation edits a private candidate; the
 // caller owns publication together with connection/authentication/security.

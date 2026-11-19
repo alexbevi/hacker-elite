@@ -488,12 +488,14 @@ These limits and stable IDs are adaptations, not recovered population rules.
 Existing account observations are a typed projection of records containing
 Password. Those records must also contain Name and Security. Name/password retain
 the preceding nonempty 127/63-byte bounds; Security must be canonical decimal
-text for a nonnegative int32. At most 256 such records may exist, with unique
-account names. Other records may use the same Name without Password. Security
+text for a nonnegative int32. At most 256 such records may exist. TYPE-8 banks
+permit duplicate account Names; other computers require unique account names.
+Other records may use the same Name without Password. Security
 alone does not make a record an account. Invalid account-shaped records reject
 session validation and authentication preparation. The frozen authentication
-owner derives its query observations from its copied bank; changing the bank
-invalidates the preceding authority through the existing world comparison.
+owner derives its query observations from its copied bank. Bank authority also
+captures Name-only rows and Account Number fields. Changes outside checked
+publication invalidate it through the world comparison.
 
 Bodies 10..14 require their original accounts layout and convert it in order to
 records with Name, Password and decimal Security, IDs 1..N and next_id N+1. Empty
@@ -505,8 +507,8 @@ non-string fields and malformed account records reject.
 
 This is a C++ storage mechanism. Lua still chooses world content and game
 outcomes. Existing company-generation/account and authentication hosts retain
-their signatures and observations. Base 0.151.0/runtime v145 now provide
-30 behaviors/60 exports with null schemas.
+their signatures and observations. The [runtime inventory](../runtime-inventory.md)
+owns the current selected rules and their contracts.
 The selected academic candidate API below adds no live bank host, academic
 edit UI or type-4 mission rule. Selected population preparation follows below.
 See [native evidence and remaining work](../evidence/academic-records.md).
@@ -859,6 +861,65 @@ clipping pixels and separate-process saved captions without storage writes.
 Its entry fixture locks cypher cells through the existing C++ mechanism; the
 separate purchased-Decypher check owns that tool's full entry workflow.
 
+### Bank administration records
+
+The bank-administration menu opens C++ [BankRecordPage](../../src/app/bank_record_page.h).
+The existing selected world.authentication permission records.read defaults to
+security <=10 on banks. C++ additionally requires the complete bank-administration
+scope: customer logins and password/voice/cypher children cannot read or commit
+records even when their numeric level would pass the selected permission.
+
+`org.hackerelite.base:records.bank-access` requires bank-record-access-v1 and
+behaviors-v1, with null state_schema. Its only export is
+`permits(operation: string, security: integer, proxy_running: boolean) -> string`.
+The bank caller supplies commit, a nonnegative signed-32 security level and the
+live Proxy observation (type 1, enabled, not bypassed). Results are allowed,
+access-denied or proxy-denied. Default Lua rejects a running Proxy and otherwise
+allows Commit, independently of the security value. Other operations deny.
+Each query uses ContentSet::activate without hosts, RNG, clock or UI access.
+The limits are 256 KiB heap, 4,096 instructions and eight host calls. Invalid
+features/signatures/results, errors, cancellation and budgets reject without
+fallback. A replacement can deny a native-allowed Commit or permit it through Proxy;
+it cannot make these controls editable or supply administration authority.
+
+[GameSession](../../src/game/bank_records.cpp) captures an owned BankRecordView
+from the inherited RecordBank ordinal, separately from financial-account tree
+order and stable RecordId. Name displays the financial owner only when the same
+record's canonical Account Number resolves in the connected bank; otherwise the
+raw value remains. The view retains its original stored fields privately for
+stale-display checks. Native fields have no editable registration. Each row's
+height uses the original value's newline count, including a projected Name.
+Values wrap and clip inside solid Background cells with TextBorder on hover or
+press; navigation controls remain above the cells. Prev/Next stop at the ends,
+Close returns to the administration menu, and Enter/Escape have no page action.
+No timer polls or rewrites displayed fields.
+
+Saved maps retain no native field-tree insertion history. The standalone display
+uses Name, Account Number, Password, Security first when present, then extra keys
+in map order. Stored records, IDs, fields and ordinal order stay unchanged.
+Known labels and controls use remote.bank-records catalog IDs; protocol keys
+remain independent of those captions. Extra field keys display as literal data.
+This ordering is an explicit adaptation, not recovered historical tree state.
+
+prepareBankRecords composes the selected records access-log event before Desktop
+preflights the page. prepareBankRecordCommit accepts only a session-created display,
+queries the selected permission, verifies its ID/ordinal/original fields and copies
+the captured displayed values into one private record. It composes record_commit
+with that mutation. Missing records reject without a write; native asserts after
+its Proxy check. Both commands retain the complete world, gameplay selection,
+session/access/security epochs, task registry and cancellation for publication.
+commitBankRecords swaps validated record/log banks and the authentication capture
+together. Failure or stale authority preserves the accepted world and controls.
+An allowed no-op Commit still writes its evidence. Browse/Close do not log.
+
+The [access-log contract](logs.md#selected-access-log-writes) owns both event APIs
+and their strings. No financial owner, balance, loan, account log, principal,
+security grant, RNG or clock is changed by Commit. Accepted Name rewrites and
+paired logs use the existing body-58 fields; pure restore creates no transient
+page or grant. Runtime v264 records the added Lua surface; base remains 0.1.0.
+[Native findings and checks](../evidence/bank-records.md) distinguish these
+mechanisms from the still-unsupported generic record views on other families.
+
 ### Academic edit permissions and publication
 
 `org.hackerelite.base:records.academic-access` uses academic-access-v1,
@@ -909,8 +970,8 @@ academic-access query and restores no transient authentication.
 
 WorldAuthentication now compares company/computer metadata, security and the
 projected Name/Password/Security accounts when checking its captured authority.
-Noncredential data-record fields and IDs/counters do not revoke login, tracing or
-password authority. Account projection changes and malformed credentials still
+Outside TYPE-8 banks, noncredential data-record fields and IDs/counters do not
+revoke login, tracing or password authority. Account projection changes and malformed credentials still
 invalidate them. Whole-world transaction snapshots continue to include all data,
 so this does not weaken stale effect/record-publication checks.
 

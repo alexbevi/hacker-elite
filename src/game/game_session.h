@@ -4,6 +4,7 @@
 #include "game/session_storage.h"
 #include "game/academic_access.h"
 #include "game/bank_transfer_access.h"
+#include "game/bank_records.h"
 #include "game/criminal_edit.h"
 #include "game/social_security_access.h"
 #include "game/world_link_policy.h"
@@ -483,6 +484,11 @@ public:
                                                   ScriptCancellation cancellation = {});
     void commitBankTransfer(SessionBankTransfer &transfer, const ContentSet &content);
     std::optional<RemoteBankStatement> remoteBankStatement();
+    std::optional<BankRecordView> remoteBankRecord(std::size_t ordinal);
+    SessionBankRecords prepareBankRecords(const ContentSet &content, ScriptCancellation cancellation = {});
+    SessionBankRecords prepareBankRecordCommit(const BankRecordView &view, const ContentSet &content,
+                                               ScriptCancellation cancellation = {});
+    void commitBankRecords(SessionBankRecords &change, const ContentSet &content);
     std::optional<RemoteComputerLogs> remoteComputerLogs();
     std::uint64_t remoteAccessEpoch() const noexcept { return _accessEpoch; }
     // Presentation preflight for an unpublished grant; never authorizes an operation.
@@ -542,6 +548,9 @@ public:
                               ScriptCancellation cancellation = {});
 private:
     std::optional<RemoteBankAccount> readRemoteBankAccount(RemoteOperation operation);
+    BankRecordView captureBankRecord(const SessionState &state, std::size_t ordinal) const;
+    SessionBankRecords prepareBankRecordsChange(const BankRecordView *view, const ContentSet &content,
+                                                ScriptCancellation cancellation);
     class PasswordTask;
     TaskHandle addPasswordTask(const ContentSet &content, float version);
     class VoiceAnalyserTask;

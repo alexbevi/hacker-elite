@@ -212,6 +212,17 @@ preparation and unchanged storage. Its driver accepts --capture DIR and optional
 still runs on macOS. This checks assets and the standalone renderer, not execution
 of the native Linux program.
 
+bank-administration-contract owns the three-child parent and its separate host
+Logs and View All Accounts paths. The record journey checks inherited ordinals,
+owner projection, noneditable fields, Proxy denial/custom permission, atomic
+Name/log/authentication publication, duplicate Names, repeated Commit evidence,
+retired callbacks and late rendering/rule failure. Fresh processes open captured
+accepted/custom-denied record worlds without rewriting their stored files.
+Prepared candidates agree with tracing disabled/enabled. The driver accepts
+--capture DIR using CTest's executable/data/base arguments. Pair with
+session-access-logs-contract when changing the selected record events/hosts,
+and money-transfer-investigation-contract for numeric grants after Name rewrites.
+
 initialized-service-journey-contract uses mission_journey.py --initialized, with
 --scenario initialized-default or initialized-custom for a named path. Its journey
 and restart phases cover all supported initialized targets, actual bank/InterNIC

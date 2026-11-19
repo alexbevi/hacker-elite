@@ -173,6 +173,19 @@ Player wrapper consumes no admission draw, even when an NPC shares its display
 name. No transfer execution, computer-breach counter or temporary account is
 part of this factory. The caller still owns live completion publication.
 
+Read-only reinspection on 2026-11-19 retained revision
+`1792877132011:770c9b27:4` and the pinned binary identity. The factory at
+`0x081363e0` reads the source BankAccount password at +0x84 and number at +0xc8
+directly. Its brief says the username is the account number, and its
+GenerateAccessCode call uses that number/password pair. It never queries the
+RecordBank Name. A bank administration Commit can therefore rename a login while
+the generated investigation still carries its numeric grant. This native quirk
+is preserved rather than replacing the grant with an owner-name login.
+The standalone credential owner is the unique password-bearing record with the
+matching Account Number. Noncredential metadata rows with the same number are
+skipped. Renamed current/owned accounts and a preceding metadata row retain the
+same complete factory results in the focused checks.
+
 | Catalog suffix under missions.trace.transfer | Native source |
 | --- | --- |
 | description | `0x081b5fe8` |

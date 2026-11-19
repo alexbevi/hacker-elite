@@ -40,6 +40,13 @@ void run(const ContentSet &content, const fs::path &root) {
         if (test.value("same", false)) request.destination = request.source;
         if (test.value("current", false)) request.source = {state.account.bank, std::int32_t(state.account.number)};
         if (test.value("cross", false)) request.destination = {state.account.bank, std::int32_t(state.account.number)};
+        if (test.value("renamed", false) || test.value("shadow", false)) {
+            auto &computer = *std::ranges::find(state.companyWorld->computers,request.source.bank,&SessionComputer::address);
+            const auto key = std::to_string(request.source.number);
+            const auto *record = computer.records.first("Account Number",key);
+            require(record && computer.records.setField(record->id,"Name","Stored owner"),"Cannot rename source credentials");
+            if (test.value("shadow",false)) computer.records.insertSorted({{"Name","0 metadata"},{"Account Number",key}},"Name");
+        }
         if (test.value("duplicate", false)) {
             auto previous = MissionGeneration(content).playerMoneyTransferred(state, request);
             state = std::move(previous.state);

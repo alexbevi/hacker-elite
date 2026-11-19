@@ -36,6 +36,13 @@ def packs(root, base):
         (folder / declaration["script"]).parent.mkdir(parents=True, exist_ok=True)
         (folder / declaration["script"]).write_text(source)
     write_json(folder / "manifest.json", manifest)
+    declaration = copy.deepcopy(model["behaviors"]["records.bank-access"])
+    declaration["script"] = "scripts/bank-access.lua"
+    manifest["requires"].append("bank-record-access-v1")
+    manifest["behaviors"]["bank-access"] = declaration
+    manifest["replacements"]["org.hackerelite.base:records.bank-access"] = "bank-access"
+    (folder / declaration["script"]).write_text('return {permits=function() return "access-denied" end}')
+    write_json(folder / "manifest.json", manifest)
     folder = root / "denied"
     manifest = gameplay_pack(folder)
     manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
@@ -72,6 +79,41 @@ def packs(root, base):
         write_json(folder / "manifest.json", manifest)
         write_json(folder / "locales/override.json", {"format_version": 1, "locale": "en", "messages": {key: message("\U0010ffff")}})
 
+    for name in ("records-denied", "record-log-error", "commit-log-error", "proxy-records", "allow-proxy"):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["behaviors"] = {}
+        manifest["replacements"] = {}
+        if name == "records-denied":
+            target, feature = "world.authentication", "world-authentication-v10"
+            source = (base / "scripts/world_authentication.lua").read_text().replace(
+                "permits = function(address, name, security, operation)",
+                'permits = function(address, name, security, operation)\n        if operation == "records.read" then return false end')
+        elif name in ("record-log-error", "commit-log-error"):
+            target, feature = "world.access-logs", "access-logs-v5"
+            operation = "records" if name == "record-log-error" else "record_commit"
+            source = (base / "scripts/access_logs.lua").read_text()
+            marker = f"{operation} = {operation}"
+            replacement = f'{operation} = function(...) {operation}(...); error("bank-private-marker") end'
+            assert marker in source
+            source = source.replace(marker, replacement)
+        else:
+            target, feature = "records.bank-access", "bank-record-access-v1"
+            source = 'return {permits=function(operation,security,proxy) return "allowed" end}' if name == "allow-proxy" else (base / "scripts/bank_record_access.lua").read_text()
+        manifest["requires"].append(feature)
+        declaration = copy.deepcopy(model["behaviors"][target]); declaration["script"] = "scripts/flow.lua"
+        manifest["behaviors"]["selected"] = declaration
+        manifest["replacements"]["org.hackerelite.base:" + target] = "selected"
+        (folder / declaration["script"]).write_text(source)
+        write_json(folder / "manifest.json", manifest)
+    folder = root / "bad-records"
+    manifest = gameplay_pack(folder); manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["requires"].append("translations-v1")
+    manifest["translations"] = [{"namespace":"org.hackerelite.base","locale":"en","path":"locales/override.json","replaces":["remote.bank-records.subtitle"]}]
+    write_json(folder / "manifest.json",manifest)
+    write_json(folder / "locales/override.json",{"format_version":1,"locale":"en","messages":{"remote.bank-records.subtitle":message("\U0010ffff")}})
+
 
 if __name__ == "__main__":
     binary, data, base = (Path(value).resolve() for value in sys.argv[1:4])
@@ -89,12 +131,17 @@ if __name__ == "__main__":
                 (root / f"graphics/{name}{suffix}.tif").write_bytes(
                     tiff(width, height, 3, bytes([50, 80 + index * 50, 130]) * width * height))
         font = Path(__file__).parent / "fixtures/calendar-fallback.ttf"
-        for mode in ([], ["restore"]):
+        for mode in ([], ["restore"], ["records-restore"]):
+            before = {str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for home in root.glob("*-records") for p in home.iterdir() if p.is_file()}
             result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), *mode],
                                     capture_output=True, text=True, timeout=300)
             assert "bank-private-marker" not in result.stdout + result.stderr
             assert "bank-private-secret" not in result.stdout + result.stderr
+            assert "private-bank-password" not in result.stdout + result.stderr
+            assert "Must not edit" not in result.stdout + result.stderr
             assert result.returncode == 0, (result.returncode, result.stderr)
+            if mode == ["records-restore"]:
+                assert before == {str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for home in root.glob("*-records") for p in home.iterdir() if p.is_file()}, "Record restore rewrote captured files"
             print(result.stdout, end="")
         if "--capture" in sys.argv:
             out = Path(sys.argv[sys.argv.index("--capture") + 1])

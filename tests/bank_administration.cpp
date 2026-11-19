@@ -4,8 +4,10 @@
 #include "financial_world_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
+#include "debug/log.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
+#include <atomic>
 #include <iostream>
 
 namespace {
@@ -46,12 +48,13 @@ struct Fixture {
         fs::create_directory(home);
         std::vector<std::string> args{"test",     "--login",    "macos",    path(root),   path(data),
                                       path(base), "--profiles", path(home), "--fallback", path(font)};
-        if (name != "default" && name != "guards")
+        if (name != "default" && name != "guards" && name != "empty-records")
             args.insert(args.end(), {"--pack", path(root / name)});
         std::vector<char *> argv;
         for (auto &a : args)
             argv.push_back(a.data());
         shared = loadCatalogLogin(argv.size(), argv.data(), 1);
+        Debug::configure({3,std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Tracing)});
         OnboardingProfile profile{{"Agent", "bank-private-marker"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -64,46 +67,58 @@ struct Fixture {
                     "Cannot create bank profile");
             profile.stage = OnboardingProfile::Stage::GatewayConnected;
         }
-        auto opening = prepareSession(
-            *shared->sessions, *shared->content, profile,
-            [&](ScriptCancellation cancellation) {
-                auto s =
-                    createSession(*shared->content, profile, {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
-                                  SessionRandom(42), cancellation);
-                Test::addFinancialWorld(s);
-                auto &bank = s.companyWorld->computers[1];
-                bank.security.systems.clear();
-                bank.passwordChallenge = SessionPasswordChallenge{"bank-private-secret", 300};
-                bank.cypherDifficulty = 300;
-                if (name == "bad-final" || name == "denied")
-                    bank.highSecurity = std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Password, 1},
-                                                                              {SecurityChallengeKind::Voice, 1},
-                                                                              {SecurityChallengeKind::Cypher, 1}};
-                s.highSecurityHacks = 0;
-                s.companyWorld->companies[0].administrator = "Speaker";
-                s.companyWorld->companies[0].managingDirector = "Speaker";
-                auto &person = s.population->people[0];
-                person.name = "Speaker";
-                person.phone = phone;
-                s.companyWorld->companies.push_back({"Speaker", {}, {}, 0, 0, 0, 0, false, "Unlisted", "Unlisted"});
-                s.companyWorld->computers.push_back(
-                    {phone, "Speaker phone", "Speaker", {32, 0, 1, {}}, 0, true, true, {}});
-                auto host = *s.findHost(Test::companyPublic);
-                host.address = phone;
-                host.location = {300, 100};
-                s.hosts.push_back(std::move(host));
-                s.links.push_back(Test::companyInternal);
-                s.links.push_back(phone);
-                s.gateway.memory = 128;
-                Test::resizeBank(s.gateway.files, 128);
-                for (const auto &file : std::array{
-                         FileData{"Voice_Analyser", 2, 5, 0, 0, 2, 10}, FileData{"Password_Breaker", 2, 2, 0, 0, 1, 4},
-                         FileData{"Decypher", 2, 2, 0, 0, 3, 4}, FileData{"Log_Deleter", 2, 1, 0, 0, 4, 3},
-                         FileData{std::string(phone) + " ignored suffix", 1, 1, 0, 0, 1, 0}})
-                    require(s.gateway.files.insert(file).has_value(), "Cannot install bank fixture");
-                return s;
-            },
-            {}, nullptr, shared->resources->reader());
+        const auto makeNew = [&](ScriptCancellation cancellation) {
+            auto s =
+                createSession(*shared->content, profile, {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                              SessionRandom(42), cancellation);
+            Test::addFinancialWorld(s);
+            auto &bank = s.companyWorld->computers[1];
+            bank.security.systems.clear();
+            if (name == "proxy-records" || name == "allow-proxy") bank.security.systems = {{1,1,true,false}};
+            bank.records.append({{"Name","Detached record"},{"Memo","First line\nSecond line"}});
+            bank.passwordChallenge = SessionPasswordChallenge{"bank-private-secret", 300};
+            bank.cypherDifficulty = 300;
+            if (name == "bad-final" || name == "denied" || name == "records-denied" ||
+                name == "bad-records" || name == "record-log-error" || name == "commit-log-error" ||
+                name == "proxy-records" || name == "allow-proxy" || name == "empty-records")
+                bank.highSecurity = std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Password, 1},
+                                                                          {SecurityChallengeKind::Voice, 1},
+                                                                          {SecurityChallengeKind::Cypher, 1}};
+            if (name == "empty-records") {
+                bank.records = {};
+                s.financial->banks[0].accounts = FinancialBank(999);
+                for (auto &person : s.financial->people) { person.accounts.clear(); person.currentAccount.reset(); }
+            }
+            s.highSecurityHacks = 0;
+            s.companyWorld->companies[0].administrator = "Speaker";
+            s.companyWorld->companies[0].managingDirector = "Speaker";
+            auto &person = s.population->people[0];
+            person.name = "Speaker";
+            person.phone = phone;
+            s.companyWorld->companies.push_back({"Speaker", {}, {}, 0, 0, 0, 0, false, "Unlisted", "Unlisted"});
+            s.companyWorld->computers.push_back(
+                {phone, "Speaker phone", "Speaker", {32, 0, 1, {}}, 0, true, true, {}});
+            auto host = *s.findHost(Test::companyPublic);
+            host.address = phone;
+            host.location = {300, 100};
+            s.hosts.push_back(std::move(host));
+            s.links.push_back(Test::companyInternal);
+            s.links.push_back(phone);
+            s.gateway.memory = 128;
+            Test::resizeBank(s.gateway.files, 128);
+            for (const auto &file : std::array{
+                     FileData{"Voice_Analyser", 2, 5, 0, 0, 2, 10}, FileData{"Password_Breaker", 2, 2, 0, 0, 1, 4},
+                     FileData{"Decypher", 2, 2, 0, 0, 3, 4}, FileData{"Log_Deleter", 2, 1, 0, 0, 4, 3},
+                     FileData{std::string(phone) + " ignored suffix", 1, 1, 0, 0, 1, 0}})
+                require(s.gateway.files.insert(file).has_value(), "Cannot install bank fixture");
+            return s;
+        };
+        if (name == "empty-records") {
+            auto captured = makeNew({});
+            shared->sessions->save(captured,*shared->content);
+        }
+        auto opening = prepareSession(*shared->sessions,*shared->content,profile,makeNew,
+                                      {},nullptr,shared->resources->reader());
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
         session.state()->speed = 1;
@@ -287,6 +302,118 @@ void capture(SDL_Renderer &r, Desktop &desktop, const fs::path &file) {
     check(bool(surface));
     check(SDL_SaveBMP(surface.get(), path(file).c_str()));
 }
+void records(Tour &t, const fs::path &root, bool save) {
+    auto &f = t.f;
+    const auto &content = *f.shared->content;
+    const auto snapshot = *f.session.state();
+    const auto bank = snapshot.findComputer(Test::companyInternal)->records;
+    const auto logCount = snapshot.findComputer(Test::companyInternal)->logs->entries().size();
+    const auto principal = *f.session.remotePrincipal();
+    const auto speed = f.session.state()->speed;
+    f.session.state()->speed = 0;
+    t.click("menuscreentext 0 17 " + std::string(Test::companyInternal));
+    const auto logs = [&]() -> const auto & { return *f.session.state()->findComputer(Test::companyInternal)->logs; };
+    const auto paired = [&](std::string_view description) {
+        const auto &pair = logs().entries().back();
+        require(pair.visible && pair.original && *pair.visible == *pair.original && pair.visible->type == 1 &&
+                    pair.visible->suspicious == 0 && pair.visible->source == "127.0.0.1" &&
+                    pair.visible->owner == "PLAYER" && pair.visible->data[0] == description &&
+                    !pair.visible->data[1] && !pair.visible->data[2],
+                "Record evidence lost its native paired fields or used record data");
+    };
+    require(t.button("recordscreen_subtitle")->caption == "Bank accounts" &&
+                t.button("recordscreen_title 0")->caption == "Name" &&
+                t.button("recordscreen_title 1")->caption == "Account Number" &&
+                t.button("recordscreen_title 2")->caption == "Password" &&
+                t.button("recordscreen_title 3")->caption == "Security" &&
+                t.button("recordscreen_value 0")->caption == "Other owner" &&
+                t.button("recordscreen_value 1")->caption == "3" && logs().entries().size() == logCount+1 &&
+                f.session.state()->findComputer(Test::companyInternal)->records == bank,
+            "Record entry changed storage, enumerated financial order or lost owner projection/default fields");
+    paired("Accessed logs");
+    t.click("recordscreen_scrollleft");
+    require(t.button("recordscreen_value 1")->caption == "3", "Record Prev wrapped at ordinal zero");
+    t.click("recordscreen_scrollright");
+    require(t.button("recordscreen_value 0")->caption == "Speaker" &&
+                t.button("recordscreen_value 1")->caption == "50" && logs().entries().size() == logCount+1,
+            "Record Next did not use inherited bank order or wrote browse evidence");
+    const auto visible = t.button("recordscreen_value 0");
+    t.click(visible->id()); t.text("Must not edit");
+    for (const auto key : {SDLK_RETURN,SDLK_ESCAPE}) {
+        SDL_Event e{}; e.type=SDL_EVENT_KEY_DOWN; e.key.key=key;
+        e.key.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&t.renderer));
+        t.desktop.event(e,++f.now);
+    }
+    require(t.desktop.buttons().contains(visible) && visible->caption == "Speaker" &&
+                f.session.state()->findComputer(Test::companyInternal)->records == bank,
+            "Record values became editable or inherited an unsupported Enter/Escape action");
+    capture(t.renderer,t.desktop,root/(f.custom?"bank-records-custom.bmp":"bank-records.bmp"));
+    auto source = *f.session.remoteBankRecord(1);
+    Debug::configure({});
+    auto first = f.session.prepareBankRecordCommit(source,content);
+    Debug::configure({3,std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Tracing)});
+    auto traced = f.session.prepareBankRecordCommit(source,content);
+    require(encodeSessionRecord(*first.state(),content) == encodeSessionRecord(*traced.state(),content),
+            "Record diagnostics changed a prepared record/log world");
+    auto cancelled = std::make_shared<std::atomic_bool>(false);
+    auto pending = f.session.prepareBankRecordCommit(source,content,cancelled);
+    cancelled->store(true);
+    const auto before = f.record();
+    rejects([&] { f.session.commitBankRecords(pending,content); });
+    require(f.record() == before, "Cancelled record candidate published part of its world");
+    t.click("recordscreen_commit");
+    if (f.custom) {
+        require(t.desktop.messages().visible() && f.session.state()->findComputer(Test::companyInternal)->records == bank &&
+                    logs().entries().size() == logCount+1,
+                "Selected bank Commit denial changed records or appended a success log");
+        t.desktop.messages().close();
+    } else {
+        const auto *renamed = f.session.state()->findComputer(Test::companyInternal)->records.first("Name","Speaker");
+        require(!t.desktop.messages().visible() &&
+                    renamed && renamed->field("Account Number") && *renamed->field("Account Number") == "50",
+                "Commit did not retain the projected owner as the login Name");
+        paired("Changed Record #1");
+        const auto accepted = f.record();
+        rejects([&] { f.session.commitBankRecords(first,content); });
+        require(f.record() == accepted, "A stale record candidate published records or logs");
+        t.click("recordscreen_commit");
+        paired("Changed Record #1");
+    }
+    t.click("recordscreen_scrollright");
+    require(t.button("recordscreen_value 1")->caption == "6", "Record Next lost ordinal two");
+    t.click("recordscreen_commit");
+    if (f.custom) t.desktop.messages().close(); else paired("Changed Record #2");
+    t.click("recordscreen_scrollright");
+    require(t.button("recordscreen_value 0")->caption == "Detached record" &&
+                t.button("recordscreen_title 1")->caption == "Memo" &&
+                t.button("recordscreen_value 1")->caption == "First line\nSecond line" &&
+                t.button("recordscreen_value 1")->bounds.h == 30,
+            "Record browser skipped a noncredential row, invented an owner or lost stored newline height");
+    t.click("recordscreen_scrollright");
+    require(t.button("recordscreen_value 0")->caption == "Detached record", "Record Next wrapped at the final ordinal");
+    require(f.session.state()->financial == snapshot.financial && f.session.state()->account == snapshot.account &&
+                f.session.state()->randomSeed == snapshot.randomSeed && *f.session.remotePrincipal() == principal,
+            "Record browsing/Commit changed money, account history, RNG or administrator authority");
+    if (save) {
+        const auto home = root/(f.custom?"custom-records":"default-records"); fs::create_directory(home);
+        auto captured = *f.session.state(); captured.generation = 0;
+        auto profile = captured.profile;
+        profile.stage = OnboardingProfile::Stage::GatewaySelected;
+        const OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
+                "Cannot create record continuation checkpoint");
+        SessionStorage(home).save(captured,content);
+    }
+    t.click("recordscreen_click 16 " + std::string(Test::companyInternal)); t.frames(12);
+    require(t.desktop.buttons().get("menuscreentext 0 17 " + std::string(Test::companyInternal)) &&
+                !t.desktop.buttons().get("recordscreen_commit"), "Record Close did not return to bank administration");
+    const auto unchanged = f.record();
+    { ButtonManager::Replacement old(t.desktop.buttons(),{}); const std::array retired{visible}; old.attach(retired); old.commit(); }
+    t.desktop.buttons().activate(visible->id()); t.desktop.update(f.now);
+    require(f.record() == unchanged && !t.desktop.buttons().get("recordscreen_commit"),
+            "Retired record callbacks acted after Close");
+    t.desktop.buttons().remove(visible); f.session.state()->speed = speed;
+}
 void journey(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool restore) {
     stage = f.custom ? "custom journey" : restore ? "restored journey" : "default journey";
     Tour t(f, renderer);
@@ -323,6 +450,7 @@ void journey(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool rest
     require(t.button("menuscreentext 0 17 " + std::string(Test::companyInternal))->caption == "View All Accounts",
             "Admin menu lost native first row");
     capture(renderer, t.desktop, root / (f.custom ? "bank-admin-custom.bmp" : "bank-admin.bmp"));
+    records(t,root,!restore);
     t.click("menuscreentext 1 18 " + std::string(Test::companyInternal));
     require(bool(t.desktop.buttons().get("logscreen_close")), "Bank admin did not open computer Logs");
     const auto extent = f.session.state()->findComputer(Test::companyInternal)->logs->entries().size();
@@ -406,8 +534,10 @@ void guards(Fixture &f, SDL_Renderer &renderer) {
                 !f.accepted(),
             "Customer login captured administrator requirements or raw password evidence");
     require(!f.session.permitsRemote(RemoteOperation::ReadLogs) &&
+                !f.session.permitsRemote(RemoteOperation::ReadRecords) && !f.session.remoteBankRecord(0) &&
                 !f.session.permitsRemote(RemoteOperation::AdministerHost) && !f.session.remoteComputerLogs(),
             "Customer identity bypassed the bank administration scope");
+    rejects([&] { f.session.prepareBankRecords(*f.shared->content); });
 }
 void denied(Fixture &f, SDL_Renderer &renderer) {
     Tour t(f, renderer);
@@ -423,6 +553,83 @@ void denied(Fixture &f, SDL_Renderer &renderer) {
     t.desktop.update(f.now);
     require(t.desktop.buttons().contains(row) && !t.desktop.buttons().get("logscreen_close") && f.record() == before,
             "Dimmed bank Logs row invoked a denied operation");
+}
+void recordFailure(Fixture &f, SDL_Renderer &renderer, std::string_view mode) {
+    Tour t(f,renderer); t.connect(); t.parent(); t.click("highsecurity_proceed"); t.frames(12);
+    f.session.state()->speed = 0;
+    const auto menu = t.button("menuscreentext 0 17 " + std::string(Test::companyInternal));
+    const auto before = f.record();
+    if (mode == "records-denied") {
+        require(!f.session.permitsRemote(RemoteOperation::ReadRecords) && f.session.permitsRemote(RemoteOperation::ReadLogs),
+                "Record permission was coupled to bank Logs");
+        t.desktop.buttons().activate(menu->id()); t.desktop.update(f.now);
+        require(t.desktop.buttons().contains(menu) && !t.desktop.buttons().get("recordscreen_commit") && f.record() == before,
+                "Denied record row retained an active callback");
+        return;
+    }
+    if (mode == "bad-records" || mode == "record-log-error") {
+        t.desktop.buttons().activate(menu->id()); t.desktop.update(f.now);
+        require(t.desktop.takeError().has_value() && t.desktop.messages().visible() &&
+                    t.desktop.buttons().contains(menu) && !t.desktop.buttons().get("recordscreen_commit") &&
+                    f.session.remotePrincipal() && f.record() == before,
+                "Failed record entry published evidence or replaced the current menu/authority");
+        return;
+    }
+    t.click(menu->id());
+    const auto shown = t.button("recordscreen_commit");
+    const auto entered = f.record();
+    if (mode == "empty-records") {
+        require(!t.desktop.buttons().get("recordscreen_value 0"), "Empty bank fabricated a record");
+        t.click("recordscreen_scrollleft"); t.click("recordscreen_scrollright");
+    }
+    if (mode == "commit-log-error" || mode == "empty-records") {
+        t.desktop.buttons().activate(shown->id()); t.desktop.update(f.now);
+        require(t.desktop.takeError().has_value() && t.desktop.messages().visible() &&
+                    t.desktop.buttons().contains(shown) && f.session.remotePrincipal() && f.record() == entered,
+                "Failed record Commit published records, logs or authentication facts");
+        return;
+    }
+    t.click(shown->id());
+    const auto &bank = f.session.state()->findComputer(Test::companyInternal)->records;
+    if (mode == "proxy-records") {
+        require(t.desktop.messages().visible() && f.record() == entered, "Proxy refusal changed records/logs");
+        for (unsigned i=0; i<100 && t.desktop.messages().animating(); ++i) t.frame();
+        require(t.desktop.messages().text() == "Denied access by Proxy Server", "Proxy refusal lost its native reason");
+    } else {
+        require(!t.desktop.messages().visible() && bank.entries()[0].field("Name") &&
+                    *bank.entries()[0].field("Name") == "Other owner" && f.record() != entered &&
+                    f.session.permitsRemote(RemoteOperation::ReadRecords),
+                "Selected Commit permission could not allow the live Proxy case");
+    }
+}
+void restoreRecords(const fs::path &root,const fs::path &dataPath,const fs::path &base) {
+    const IcuData data(dataPath);
+    for (const auto *name : {"default","custom"}) {
+        stage = std::string(name) + " record restore";
+        const auto content = std::string_view(name) == "default" ? ContentSet::load({base},&data) :
+                             ContentSet::load({base,root/name},&data);
+        const OnboardingProfile profile{{"Agent","bank-private-marker"},{3,true},
+            OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(content)};
+        const SessionStorage storage(root/(std::string(name)+"-records"));
+        const auto saved = storage.load(profile,content); require(bool(saved),"Missing committed record checkpoint");
+        auto expected = saved->state; expected.connected = false; expected.route = {"127.0.0.1"};
+        auto opening = prepareSession(storage,content,profile,{});
+        require(encodeSessionRecord(*opening.state(),content) == encodeSessionRecord(expected,content),
+                "Restore changed committed records, financial facts, log pairs, RNG or saved schedules");
+        GameSession game; game.publish(opening,content);
+        require(!game.remotePrincipal(),"Record restore recreated administrator authority");
+        auto connection = game.prepareConnection({"127.0.0.1",Test::companyInternal},true,content);
+        game.commitConnection(connection);
+        const bool custom = std::string_view(name) == "custom";
+        auto login = game.prepareAuthentication(custom?"50":"Speaker",custom?"private-bank-password-50":"private-bank-password-6");
+        require(bool(login),"Stored record Commit outcome lost subsequent credentials");
+        game.commitAuthentication(*login);
+        const auto account = game.remoteBankAccount();
+        require(account && account->reference.number == 50 && account->balance == -200 &&
+                    !game.permitsRemote(RemoteOperation::ReadRecords) && storage.load(profile,content)->record == saved->record,
+                "Restored duplicate-name lookup selected the password row, granted admin records or rewrote storage");
+    }
+    std::cout << "Saved accepted/denied record Commits retained exact facts and required new customer authorization\n";
 }
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font, bool restore) {
     check(SDL_Init(SDL_INIT_VIDEO));
@@ -467,6 +674,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         Fixture f(root, data, base, font, "denied");
         denied(f, *renderer);
     }
+    for (const auto *name : {"records-denied","bad-records","record-log-error","commit-log-error","proxy-records","allow-proxy","empty-records"}) {
+        Fixture f(root,data,base,font,name); recordFailure(f,*renderer,name);
+    }
     std::cout << "Default/custom bank password, voice, cypher, final authority, computer Logs and saved continuation "
                  "passed\n";
 }
@@ -475,7 +685,8 @@ int main(int argc, char *argv[]) {
     try {
         if (argc != 5 && argc != 6)
             return 2;
-        run(argv[1], argv[2], argv[3], argv[4], argc == 6);
+        if (argc == 6 && std::string_view(argv[5]) == "records-restore") restoreRecords(argv[1],argv[2],argv[3]);
+        else run(argv[1], argv[2], argv[3], argv[4], argc == 6);
         return 0;
     } catch (const std::exception &e) {
         std::cerr << stage << ": " << e.what() << '\n';

@@ -20,9 +20,9 @@ def replacements(root,base):
     for name,target,feature,source in [
         ("denied","world.authentication","world-authentication-v10",(base/"scripts/world_authentication.lua").read_text().replace(
             'if role == "file-server" then return operation == "files.list" end','if role == "file-server" then return false end')),
-        ("custom-log","world.access-logs","access-logs-v4",(base/"scripts/access_logs.lua").read_text().replace(
+        ("custom-log","world.access-logs","access-logs-v5",(base/"scripts/access_logs.lua").read_text().replace(
             'host.route_address(last - 1), 1, 0, host.file_server_text()','host.route_address(last - 1), 42, 0, host.file_server_text()')),
-        ("log-error","world.access-logs","access-logs-v4",(base/"scripts/access_logs.lua").read_text().replace(
+        ("log-error","world.access-logs","access-logs-v5",(base/"scripts/access_logs.lua").read_text().replace(
             'file_server = file_server,','file_server = function() file_server();error("delivery-private-log") end,')),
     ]:
         folder=root/("delivery-"+name);manifest=gameplay_pack(folder)

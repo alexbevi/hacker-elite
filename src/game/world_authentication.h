@@ -68,7 +68,8 @@ class WorldAuthentication {
     bool permits(std::string_view address, const RemotePrincipal &principal, RemoteOperation operation);
     ConnectionOutcome connection(std::string_view address, std::string_view sourceAddress);
     bool checkActive();
-    // Capture account/security authority, excluding mutable data-record content.
+    // Capture account/security authority, including the full TYPE-8 record bank.
+    // Other computer families exclude mutable data-record content.
     // External account/metadata/security/role changes invalidate this authority.
     bool matchesWorld(const std::optional<SessionCompanyWorld> &world,
                       const std::optional<SessionInitializedWorld> &initialized = {},

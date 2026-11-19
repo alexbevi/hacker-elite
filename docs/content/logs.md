@@ -36,15 +36,16 @@ record the recovered computer/account owner and standalone bounds.
 
 ### Selected access-log writes
 
-The stateless target org.hackerelite.base:world.access-logs requires access-logs-v4.
-Its six exports are prepare() -> nil, connect() -> boolean, login(name: string,
-security: integer) -> boolean, password() -> boolean, file_server() -> boolean
-and disconnect(tracing: boolean, traced: boolean) -> boolean. The
+The stateless target org.hackerelite.base:world.access-logs requires access-logs-v5.
+Its eight exports are prepare() -> nil, connect() -> boolean, login(name: string,
+security: integer) -> boolean, password() -> boolean, file_server() -> boolean,
+records() -> boolean, record_commit(ordinal: integer) -> boolean and
+disconnect(tracing: boolean, traced: boolean) -> boolean. The
 [runtime inventory](../runtime-inventory.md) owns current selection counts. Every call
 activates the selected provider through ContentSet. An error or cancellation
 discards all candidate edits and makes the live writer inactive; there is no
 default fallback. The rule cannot change the clock, RNG, credentials or route.
-Body 25 and all provider-state schemas remain unchanged.
+These events add no saved fields or provider-state schemas.
 The base budgets are 8 MiB heap, one million instructions and 32768 host calls,
 covering all 512 computers and a complete 4096-slot bank traversal.
 
@@ -71,8 +72,10 @@ The per-invocation host API uses zero-based computer, route, slot and data indic
 | password_text() | Password only; formats org.hackerelite.base:access-log.password through the selected target's catalog authority. It receives no entered caption or credential. |
 | login_text(name, security) | Login only; formats org.hackerelite.base:access-log.login through the selected target's catalog authority. Level uses ungrouped signed decimal text. |
 | file_server_text() | File-server entry only; formats org.hackerelite.base:access-log.file-server without receiving input fields, filenames or credentials. |
+| records_text() | Record entry only; formats org.hackerelite.base:access-log.records without receiving record values. |
+| record_commit_text(ordinal) | Record Commit only; the argument must match the captured nonnegative signed-32 context ordinal. Formats org.hackerelite.base:access-log.record-commit using ungrouped decimal text. |
 
-Mutation is limited to route computers for connect and the target for login, password, file-server entry or
+Mutation is limited to route computers for connect and the target for login, password, file-server/record entry, record Commit or
 disconnect. Preparation cannot use append/set_data/mark_suspicious. Boolean
 results report the selected writer's handled/unavailable outcome, independently
 of how many records it chooses to append. The default skips noncanonical route
@@ -110,7 +113,17 @@ The [saved trace-attempt publisher](npc.md#saved-trace-attempt-execution) now
 composes these changes with caught effects. Selected
 [NPC file attempts](npc.md#npc-file-attempts-and-bounce-evidence) now compose
 connect, visible cleanup and disconnect evidence through the same writer.
-The v4 contract adds connection_owner; retired v3 requirements reject at load.
+The v5 contract retains connection_owner and adds the two record events/text hosts.
+Retired v4 requirements reject at load; replacements must declare both new exports.
+
+Record entry appends one type-1/suspicion-0 pair with the preceding source,
+owner PLAYER and data[0] Accessed logs. Record Commit similarly writes Changed
+Record #N, where N is the captured zero-based ordinal, not a RecordId or account
+number. Other data fields remain null. Browsing does not write another event.
+The [bank record publisher](records.md#bank-administration-records) composes these
+events with view preflight and any record mutation. Denied/failed preparation
+publishes no log or changed authentication facts. The log writer chooses evidence;
+it cannot change record fields or the Commit permission.
 
 Dedicated file-server UserID acceptance next runs file_server in the same private
 authentication candidate. The default appends type 1/suspicion 0, owner PLAYER,

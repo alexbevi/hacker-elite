@@ -167,6 +167,7 @@ Desktop::~Desktop() {
     _bankView.reset();
     _bank.reset();
     _records.reset();
+    _bankRecords.reset();
     _criminalRecords.reset();
     _files.reset();
     _logs.reset();
@@ -500,6 +501,11 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 throw std::runtime_error("Administration log permission changed");
             _effect=Effect::Logs;
         }
+        else if (action=="records" && _service->isAdministration() && _service->kind()==PublicServiceKind::Bank) {
+            if (!_session->permitsRemote(RemoteOperation::ReadRecords))
+                throw std::runtime_error("Bank record permission changed");
+            _effect=Effect::Records;
+        }
         else if (action == "about" && _service->kind() == PublicServiceKind::Bank &&
                  !_service->isWelcome() && !_service->isAdministration()) _effect = Effect::CompanyContacts;
         else if (action == "manage" && _service->kind() == PublicServiceKind::Bank &&
@@ -665,6 +671,11 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 else _session->tasks()->completeTarget(selected);
             }
         } else throw std::logic_error("Unsupported high-security navigation");
+    } else if (source == "bank-records" && action == "menu") {
+        if (!_bankRecords || destination() != "bank-public")
+            throw std::runtime_error("Bank records return requires its current connection");
+        _nextServiceAccess=serviceAdministrationAccess();
+        _effect=Effect::PublicAdministration;
     } else if ((source == "software-market" || source == "file-server" || source == "logs" || source == "mission-board" ||
                 source == "help" || source == "gateway-catalogue" || source == "academic" || source == "social-security" || source == "criminal") &&
                action == "menu") {
@@ -1221,6 +1232,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_market)
         return _market->registrations();
     if (_records) return _records->registrations();
+    if (_bankRecords) return _bankRecords->registrations();
     if (_criminalRecords) return _criminalRecords->registrations();
     if (_files) return _files->registrations();
     if (_logs) return _logs->registrations();
@@ -1244,6 +1256,7 @@ void Desktop::clearRemote() {
     _contact.reset();
     _gateways.reset();
     _records.reset();
+    _bankRecords.reset();
     _criminalRecords.reset();
     _files.reset();
     _logs.reset();
@@ -1306,8 +1319,10 @@ PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(con
     const auto *principal=pending?&pending->principal():_session->remotePrincipal();
     if (!principal || (destination()!="internic" && destination()!="bank-public"))
         throw std::logic_error("Public administration requires an authenticated principal");
-    return {*principal,pending?_session->permitsRemote(*pending,RemoteOperation::ReadLogs):
-                                _session->permitsRemote(RemoteOperation::ReadLogs)};
+    return {.principal=*principal,.logsPermitted=pending?_session->permitsRemote(*pending,RemoteOperation::ReadLogs):
+                                _session->permitsRemote(RemoteOperation::ReadLogs),
+            .recordsPermitted=destination()=="bank-public" && (pending?_session->permitsRemote(*pending,RemoteOperation::ReadRecords):
+                                                     _session->permitsRemote(RemoteOperation::ReadRecords))};
 }
 void Desktop::installPasswordScreen(std::uint32_t now) {
     const bool bank=_highSecurity && _highSecurity->kind()==HighSecurityPage::Kind::Parent && destination()=="bank-public";
@@ -1330,7 +1345,7 @@ void Desktop::installPasswordScreen(std::uint32_t now) {
 }
 void Desktop::installPublicService(std::uint32_t now, Connection *connection, PublicServicePage::Entry entry) {
     if (!live() ||
-        (!connection && !_companyContacts && !_passwordScreen && !_highSecurity && !_logs &&
+        (!connection && !_companyContacts && !_passwordScreen && !_highSecurity && !_logs && !_bankRecords &&
          (!_service || (!_service->isWelcome() && !_service->isAdministration())) && !(_bankCustomer && bankAvailable())))
         throw std::logic_error("Public service publication requires its current source page");
     auto removed=remoteRegistrations();
@@ -1509,7 +1524,13 @@ void Desktop::installRecords(std::uint32_t now) {
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     std::unique_ptr<CriminalRecordPage> criminal;
     std::unique_ptr<PersonRecordPage> next;
-    if (destination()=="criminal") {
+    std::unique_ptr<BankRecordPage> bank;
+    std::optional<SessionBankRecords> change;
+    if (destination()=="bank-public") {
+        change.emplace(_session->prepareBankRecords(*_shared->content));
+        bank=std::make_unique<BankRecordPage>(*_renderer,*_shared,_buttons,_messages,*_session,change->view(),now);
+        bank->draw();
+    } else if (destination()=="criminal") {
         criminal=std::make_unique<CriminalRecordPage>(*_renderer,*_shared,_buttons,_messages,*_session,now);
         criminal->draw();
     } else {
@@ -1518,10 +1539,12 @@ void Desktop::installRecords(std::uint32_t now) {
             destination()=="social-security"?_socialScanTick:_academicScanTick);
         next->draw();
     }
+    if (change) _session->commitBankRecords(*change,*_shared->content);
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
     clearRemote();
-    if (criminal) { _criminalRecords=std::move(criminal); _criminalRecords->start(); }
+    if (bank) { _bankRecords=std::move(bank); _bankRecords->start(); }
+    else if (criminal) { _criminalRecords=std::move(criminal); _criminalRecords->start(); }
     else { _records=std::move(next); _records->start(); }
     _attachTaskViews=true;
     replacement.commit();
@@ -2365,6 +2388,7 @@ void Desktop::consume(std::uint32_t now) {
                           : *request == PublicServiceRequest::Manage ? "manage"
                           : *request == PublicServiceRequest::Password ? "password"
                           : *request == PublicServiceRequest::Logs ? "logs"
+                          : *request == PublicServiceRequest::Records ? "records"
                           : *request == PublicServiceRequest::Administration ? "administration" : "unavailable",
                           now);
     }
@@ -2416,6 +2440,10 @@ void Desktop::consume(std::uint32_t now) {
     if (_records) {
         if (auto error=_records->takeError()) { record("desktop.records",*error); _fileFailure=true; }
         if (_records->takeMenuRequest()) request(_records->kind()==PersonRecordKind::Academic?"academic":"social-security","menu",now);
+    }
+    if (_bankRecords) {
+        if (auto error=_bankRecords->takeError()) { record("desktop.bank-records",*error); _fileFailure=true; }
+        if (_bankRecords->takeMenuRequest()) request("bank-records","menu",now);
     }
     if (_transfer) {
         if (auto error = _transfer->takeError()) { record("desktop.bank-transfer", *error); _fileFailure = true; }
@@ -2742,6 +2770,7 @@ void Desktop::update(std::uint32_t now) {
     if (_market)
         _market->update(now);
     if (_records) _records->update(now);
+    if (_bankRecords) _bankRecords->update(now);
     if (_criminalRecords) _criminalRecords->update(now);
     if (_files) _files->update(now);
     if (_logs) _logs->update(now);
@@ -3035,6 +3064,7 @@ void Desktop::draw() {
         _market->draw();
     else if (_criminalRecords) _criminalRecords->draw();
     else if (_records) _records->draw();
+    else if (_bankRecords) _bankRecords->draw();
     else if (_files) _files->draw();
     else if (_logs) _logs->draw();
     else if (_transfer) _transfer->draw();
@@ -3104,7 +3134,7 @@ TutorialObservation Desktop::tutorialObservation() const {
                       : _board                         ? TutorialRemotePage::MissionBoard
                       : _help                          ? helpPage
                       : _gateways                      ? TutorialRemotePage::GatewayCatalogue
-                      : (_public || _bank || _account || _logs || _transfer || _passwordScreen) ? TutorialRemotePage::Other
+                      : (_public || _bank || _account || _logs || _bankRecords || _transfer || _passwordScreen) ? TutorialRemotePage::Other
                                                        : TutorialRemotePage::None;
     const auto attachment = _composer ? _composer->draft().attachment : std::nullopt;
     return {pane,

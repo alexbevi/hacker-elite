@@ -54,7 +54,7 @@
     "criminal-edit-v1",
     "financial-world-v2",
     "financial-mission-v2",
-    "access-logs-v4",
+    "access-logs-v5",
     "log-deleter-v1",
     "log-trace-v2",
     "npc-mission-dispatch-v3",
@@ -95,7 +95,8 @@
     "all-deletion-generation-v1",
     "npc-connection-v1",
     "npc-mission-attempt-v1",
-    "all-deletion-news-v1"
+    "all-deletion-news-v1",
+    "bank-record-access-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -1446,6 +1447,18 @@
           "function": "file_server",
           "arguments": [],
           "result": "boolean"
+        },
+        "records": {
+          "function": "records",
+          "arguments": [],
+          "result": "boolean"
+        },
+        "record_commit": {
+          "function": "record_commit",
+          "arguments": [
+            "integer"
+          ],
+          "result": "boolean"
         }
       },
       "state_schema": null,
@@ -2378,6 +2391,26 @@
         "instructions": 100000,
         "host_calls": 1024
       }
+    },
+    "records.bank-access": {
+      "script": "scripts/bank_record_access.lua",
+      "exports": {
+        "permits": {
+          "function": "permits",
+          "arguments": [
+            "string",
+            "integer",
+            "boolean"
+          ],
+          "result": "string"
+        }
+      },
+      "limits": {
+        "heap_bytes": 262144,
+        "instructions": 4096,
+        "host_calls": 8
+      },
+      "state_schema": null
     }
   }
 }

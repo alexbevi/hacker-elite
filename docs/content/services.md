@@ -1,5 +1,9 @@
 # Record screens and Internal Services
 
+The bank's View All Accounts uses C++ BankRecordPage and the
+[bank record contract](records.md#bank-administration-records), including
+noneditable values, owner projection, ordinal browsing and checked Commit/logs.
+
 [All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
 
 ### Social-security screens

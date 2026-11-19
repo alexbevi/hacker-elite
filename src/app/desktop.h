@@ -41,6 +41,7 @@
 #include "app/remote_computer.h"
 #include "app/high_security_page.h"
 #include "app/public_service_page.h"
+#include "app/bank_record_page.h"
 #include "app/password_screen_page.h"
 #include "app/software_market_page.h"
 #include "app/file_server_page.h"
@@ -259,6 +260,7 @@ private:
     std::unique_ptr<LogScreenPage> _logs;
     std::unique_ptr<BankTransferPage> _transfer;
     std::unique_ptr<PersonRecordPage> _records;
+    std::unique_ptr<BankRecordPage> _bankRecords;
     std::unique_ptr<CriminalRecordPage> _criminalRecords;
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
     std::unique_ptr<MissionBoardPage> _board;

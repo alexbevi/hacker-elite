@@ -13,7 +13,7 @@ from gameplay_pack_fixture import gameplay_pack
 def fixtures(root, base):
     manifest = json.loads((base / "manifest.json").read_text())
     source = (base / "scripts/access_logs.lua").read_text()
-    marker = "return {prepare = prepare, connect = connect, login = login, password = password, file_server = file_server, disconnect = disconnect}"
+    marker = "return {prepare = prepare, connect = connect, login = login, password = password, file_server = file_server, disconnect = disconnect, records = records, record_commit = record_commit}"
     for name, script in {
         "custom": source.replace('host.route_address(hop - 1), 2, 0', 'host.route_address(hop - 1), 42, 0'),
         "connect-error": source.replace(marker, marker.replace('connect = connect',
@@ -25,10 +25,12 @@ def fixtures(root, base):
             'disconnect = function(tracing, traced) disconnect(tracing, traced); error("access-log-private-body") end')),
         "scope-error": source.replace(marker, marker.replace('connect = connect',
             'connect = function() host.mark_suspicious(host.route_computer(0), 0, 1); return true end')),
+        "record-scope-error": source.replace('records = records', 'records = function() host.password_text(); return true end'),
+        "record-number-error": source.replace('record_commit = record_commit', 'record_commit = function(n) host.record_commit_text(n + 1); return true end'),
     }.items():
         path = root / name
         pack = gameplay_pack(path)
-        pack["requires"].append("access-logs-v4")
+        pack["requires"].append("access-logs-v5")
         pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
         declaration = copy.deepcopy(manifest["behaviors"]["world.access-logs"])
         declaration["script"] = "scripts/flow.lua"
@@ -36,6 +38,10 @@ def fixtures(root, base):
         pack["replacements"] = {"org.hackerelite.base:world.access-logs": "logs"}
         write_json(path / "manifest.json", pack)
         (path / "scripts/flow.lua").write_text(script)
+    manifest = gameplay_pack(root / "retired-v4")
+    manifest["requires"].append("access-logs-v4")
+    manifest["dependencies"] = {"org.hackerelite.base": json.loads((base / "manifest.json").read_text())["version"]}
+    write_json(root / "retired-v4/manifest.json", manifest)
 
 
 if __name__ == "__main__":

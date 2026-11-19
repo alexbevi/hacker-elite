@@ -117,6 +117,9 @@ if __name__ == "__main__":
         cases += [{"seed": 12345, "amount": amount} for amount in (-(2**31), -1, 0, 2**31-1)]
         cases += [{"seed": seed, "player": player, "unknown_world": True} for seed in seeds for player in (True, False)]
         cases += [{"seed": seed, "player": False, "missing": True} for seed in seeds]
+        cases += [{"seed":3,"renamed":True,"current":current,"shadow":shadow}
+                  for current in (True,False) for shadow in (True,False)]
+        cases += [{"seed":3,"player":False,"renamed":True,"shadow":True}]
         coverage = set()
         values = run(binary, data, base, root, cases)
         for case, vector in zip(cases, values, strict=True):
