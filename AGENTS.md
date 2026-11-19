@@ -127,6 +127,8 @@ modding API. Define that API explicitly from the recovered use case.
   paste reverse-engineering sessions into source. Use plain, concise prose in
   docs and commit messages. Keep diagnostics disabled by default and focused on
   failures or meaningful state changes. Avoid per-frame and entered-text logs.
+- Keep the `org.hackerelite.base` release at `0.1.0` during development. Bump it
+  only when a release or an exact dependency needs a distinct pack version.
 - Update `scriptRuntimeContract` when Lua, its numeric patches, binding semantics
   or the exposed VM surface change. Gameplay digests rely on that execution
   contract; do not use a per-pack digest as a resolved session identity.

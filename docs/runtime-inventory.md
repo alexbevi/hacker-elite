@@ -2,7 +2,7 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.252.0 with runtime contract
+The base manifest is 0.1.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v238`, 80 Lua providers, 72 scripts and 158 exports.
 The English catalogue has 1712 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;

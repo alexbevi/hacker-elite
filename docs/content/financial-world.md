@@ -460,8 +460,7 @@ choose another deadline. Custom settlement may change funds/amount decisions;
 C++ still requires real canonical endpoints before writing values. Neither child
 is replaced by a C++ fallback. Their unchanged public exports use fresh VMs.
 
-The runtime contract is v237 and base version 0.252.0 because the existing
-writable facts now cover all three canonical representations. The bank.transfer
+The existing writable facts cover all three canonical representations. The bank.transfer
 export remains the same eight-argument v1 contract; no domain hosts, state schema
 or save body are added. Private preparation supports known additional accounts;
 opening with additional Player accounts remains gated on its other consumers.
