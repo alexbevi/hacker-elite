@@ -9,6 +9,7 @@
 #include "game/security_reset.h"
 #include "game/access_log_rule.h"
 #include "game/npc_mission_attempt.h"
+#include "game/npc_mission_dispatch.h"
 #include "resources/resources.h"
 #include <map>
 #include <span>
@@ -43,8 +44,9 @@ class SessionSecurity {
     void prepareInterest(SessionState &after);
     struct EventEffects {
         bool reset = false, legal = false;
-        bool generated = false, npcCaught = false;
+        bool generated = false, npcCaught = false, npcBorn = false;
         std::vector<NpcAttemptObservation> npcAttempts;
+        std::vector<NpcDispatchObservation> npcDispatches;
         std::vector<std::uint32_t> expiredFines;
         std::size_t fineRequests = 0;
     };

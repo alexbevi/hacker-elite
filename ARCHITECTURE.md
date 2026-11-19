@@ -453,8 +453,9 @@ active caught caller, which composes the shared prefix, connection, response and
 legal phases without passive status admission. world-security-v10 removes the
 duplicate caught export; canonical computer action owns consequences independently
 of the selected trace description. Desktop preflights the disconnected view before
-world publication, including a matching draft route. NPC uptake and other attempt
-kinds are still gated.
+world publication, including a matching draft route. Checked NPC uptake now
+publishes selected investigator creation, assignment, advances, grants and timing.
+Other attempt kinds are still gated.
 [Execution contract](docs/content/npc.md#saved-trace-attempt-execution).
 
 LogTraceRule prepares passive log-chain and target-attempt candidates. Selected
@@ -483,8 +484,9 @@ fresh VM and shares only the candidate and portable RNG. The world publisher
 rechecks the full captured state before adopting all effects and emitting ordered
 diagnostics. Appending a temporary account preserves an unchanged connected
 principal; changing or removing existing credentials still revokes it. Pending
-type-6 missions use the ordinary board and save owner. Live NPC dispatch,
-news UI and NPC-triggered legal consequences remain unsupported.
+type-6 missions use the ordinary board and save owner. Checked NPC uptake and
+saved type-6 attempts now publish through the same world owner, including caught
+legal requests. Other attempt kinds and news UI remain unfinished.
 ALL deletion claims now use selected news predicates and a separate selected
 completion factory. C++ captures their mission and publishes rewards, removal,
 temporary records, trace offers and RNG through the same checked world boundary;
@@ -558,12 +560,16 @@ candidate may add one offer and change RNG, with all other world facts retained.
 It neither settles the transfer nor records a computer breach. Live completion
 publication remains separate. [Contract](docs/content/missions.md#money-transfer-investigation-candidates).
 
-NpcMissionDispatchRule prepares selected investigator and mission choices from
-captured status/rating and board facts. Lua owns tree-order eligibility, priority,
-age/difficulty selection and game-time deadlines. C++ validates captured indices,
-one assignment request and the returned RNG. Separate fresh exports preserve
-agent-before-board ordering and leave an explicit agent-factory request when the
-eligible cohort is empty. These are private candidates. The independent optional
+NpcMissionDispatchRule controls investigator and mission choices from the complete
+Player/population/mailbox cohort and board facts. Lua owns tree-order eligibility,
+priority, age/difficulty selection and game-time deadlines. C++ validates captured
+indices and runs a synchronous private assignment at the selected boundary before
+later attempt-delay draws. A -1 investigator choice composes the independently
+selected Agent factory without rerunning eligibility. The owned uptake candidate
+moves one offer to the queue tail, applies selected NPC advance/grant operations
+and prepares the named attempt plus recurring deadline. The advance uses that
+person's captured current account and shared paired-log/code storage mechanisms.
+This adds no UI Lua or second actor/account owner. The independent optional
 [NPC domain](docs/content/npc.md#npc-status-queues-and-attempt-storage) saves raw
 player/person status, grants and ordered mission queues against canonical people.
 Named attempt events share the ordered world queue and resolve its current head
@@ -571,17 +577,19 @@ at execution. Pure decoding leaves missing status unknown. When population is
 known, opening asks selected NPC initialization for player/person status and
 constructs empty grants/queues. The default's zero is explicit legacy policy;
 known domains skip the provider. C++ validates all writes before checked opening
-publication. Agent creation, grants/payment and live event publication/execution
-remain separate; due NPC events reject world preparation until their executor is
-implemented.
+publication. The shared schedule seeds missing uptake through the selected
+deadline rule, after the daily fine phase and before expiry. Known phases stay
+unchanged; the default restored migration waits eight hours. Checked event
+publication retains births, authority, grants, queues, accounts and RNG together
+without moving borrowed person/computer/host owners. Other NPC attempt types
+remain explicitly unsupported.
 Selected [actor preparation](docs/content/npc.md#selected-actor-preparation) follows
 NPC status preparation. Lua chooses missing combined attribution order and mailbox
 host/status facts. C++ exposes immutable canonical references, protects known facts
 and validates complete coverage before opening publication. Unknown owner domains
-remain unknown; pure decoding activates no rules. Checked passive publication
-and delayed caught effects remain separate.
-The [dispatch contract](docs/content/npc.md#npc-mission-dispatch-candidates)
-defines the inputs without assigning a live mission.
+remain unknown; pure decoding activates no rules.
+The [dispatch contract](docs/content/npc.md#checked-npc-uptake) defines checked
+uptake, native operation order and the remaining actor/attempt limits.
 
 Financial banks bind canonical computer credentials to person-owned accounts,
 ordered account references and raw paired logs. The player's current-account

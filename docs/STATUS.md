@@ -24,9 +24,11 @@ and [test-selection policy](TESTING.md).
 
 - Follow the [mission plan](MISSIONS_PLAN.md) and [tracing plan](TRACING_PLAN.md)
   for protected-source ALL theft acceptance and ALL deletion
-  generation, incomplete mission families and NPC uptake/remaining attempt kinds.
+  generation, incomplete mission families and remaining NPC attempt kinds.
   Active tracing and saved type-6 attempts now compose selected caught effects,
-  matching Player teardown and committed tracing diagnostics.
+  matching Player teardown and committed tracing diagnostics. Checked uptake now
+  composes selected investigator creation, advances/grants, named attempts and
+  recurring timing; complete default/custom diagnostic journeys remain open.
 - Additional Player-owned bank accounts have saved storage and ordered balance
   queries. Live opening remains gated on current-account selection and remaining
   additional-account consumers. Use the

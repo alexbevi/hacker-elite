@@ -5,6 +5,7 @@
 #include "game/session_creation.h"
 #include "game/session_storage.h"
 #include "game/world_population.h"
+#include "game/world_limits.h"
 #include "profiles/onboarding_identity.h"
 #include <algorithm>
 #include <array>
@@ -189,7 +190,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     rejects([&] { auto input = state; input.actorWorld.reset(); preparePersonCreation(content, input, source, PersonKind::Ordinary); });
     rejects([&] { auto input = state; input.npcWorld.reset(); preparePersonCreation(content, input, source, PersonKind::Ordinary); });
     auto full = state;
-    while (full.hosts.size() < 256) {
+    while (full.hosts.size() < maxWorldHosts) {
         auto h = full.hosts.front(); h.address = "full-" + std::to_string(full.hosts.size()); full.hosts.push_back(std::move(h));
     }
     const auto fullRecord = encodeSessionRecord(full, content);

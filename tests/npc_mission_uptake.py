@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Live NPC uptake, assignment ordering and saved named-attempt continuation."""
+import copy
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from archive_probe import archive
+from catalog_fixture import write_json
+from catalog_selection_fixture import translation_fixture
+from gameplay_pack_fixture import gameplay_pack
+from tiff_probe import tiff
+
+
+def fixtures(root, base):
+    dataset = root / 'dataset'
+    dataset.mkdir()
+    data = [('data/wordlist.txt', b'amber birch cedar dawn ember'),
+            ('data/fornames.txt', b'Ada Robin discarded'),
+            ('data/surnames.txt', ' '.join(f'Surname{i}' for i in range(160)).encode() + b' discarded'),
+            ('data/agentaliases.txt', ' '.join(f'Alias{i}' for i in range(80)).encode() + b' discarded')]
+    for name in ['data', 'graphics', 'loading', 'sounds', 'music', 'fonts']:
+        entries = data if name == 'data' else [('graphics/worldmaplarge_mask_defcon.tif', tiff(1, 1, 3, bytes([255, 255, 255])))] if name == 'graphics' else []
+        (dataset / (name + '.dat')).write_bytes(archive(entries))
+    model = json.loads((base / 'manifest.json').read_text())
+    dispatch = (base / 'scripts/npc_mission_dispatch.lua').read_text()
+    assignment = (base / 'scripts/npc_mission_assignment.lua').read_text()
+
+    def wrap(body):
+        return 'local m=(function() ' + dispatch + ' end)();' + body + ';return m'
+
+    for name, replacements in {
+        'custom': {
+            'missions.npc-dispatch': ('npc-mission-dispatch-v3', wrap('''m.choose_agent=function()return 1 end;
+m.choose_mission=function(now,notified)host.assign(0);host.attempt(notified+17);return nil end''')),
+            'missions.npc-assignment': ('npc-mission-assignment-v1', '''return {assign=function()
+host.pay(host.random(-7,-7),"org.hackerelite.base:mail.payment.description");return nil end}'''),
+        },
+        'assignment-error': {'missions.npc-assignment': ('npc-mission-assignment-v1', assignment.replace('return nil', 'error("npc-uptake-private")'))},
+        'assignment-budget': {'missions.npc-assignment': ('npc-mission-assignment-v1', assignment.replace('return nil', 'while true do end'))},
+        'assignment-double': {'missions.npc-assignment': ('npc-mission-assignment-v1', assignment.replace('host.links()', 'host.links();host.links()'))},
+        'delay-error': {'missions.npc-dispatch': ('npc-mission-dispatch-v3', wrap('m.choose_mission=function()host.assign(0);host.attempt(0);return nil end'))},
+        'cadence-error': {'missions.npc-dispatch': ('npc-mission-dispatch-v3', wrap('m.next_deadline=function()error("npc-uptake-private")end'))},
+        'factory-error': {'world.person-factory': ('person-factory-v1', 'error("npc-uptake-private")')},
+    }.items():
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack['id'] = 'org.example.uptake-' + name
+        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['behaviors'], pack['replacements'] = {}, {}
+        for index, (target, (feature, code)) in enumerate(replacements.items()):
+            pack['requires'].append(feature)
+            declaration = copy.deepcopy(model['behaviors'][target])
+            declaration['script'] = f'scripts/rule{index}.lua'
+            pack['behaviors'][f'rule{index}'] = declaration
+            pack['replacements']['org.hackerelite.base:' + target] = f'rule{index}'
+            (folder / declaration['script']).write_text(code)
+        write_json(folder / 'manifest.json', pack)
+    key = 'desktop.bank.account.balance.label'
+    pack, _ = translation_fixture(root / 'translation', namespace='org.hackerelite.base', locale='en',
+                                  messages={key: 'NPC balance'}, replaces=[key])
+    pack['dependencies']['org.hackerelite.base'] = model['version']
+    write_json(root / 'translation/manifest.json', pack)
+
+
+if __name__ == '__main__':
+    binary, data, base, font = (Path(p).resolve() for p in sys.argv[1:])
+    with tempfile.TemporaryDirectory(prefix='he npc uptake é ') as temporary:
+        root = Path(temporary)
+        fixtures(root, base)
+        results = []
+        for run, flags in [('on', ['--logging']), ('off', [])]:
+            result = subprocess.run([str(binary), str(data), str(base), str(root), run, str(font), *flags], capture_output=True, text=True, timeout=240)
+            assert result.returncode == 0, result.stderr
+            assert len(result.stdout.splitlines()) == 9 and all(re.fullmatch(r'[0-9a-f]{64}', line) for line in result.stdout.splitlines()), result.stdout
+            assert all(secret not in result.stderr for secret in ['npc-uptake-private', 'old-npc-secret', 'new-npc-secret', 'new-public-secret', 'ordinary-private-key']), result.stderr
+            if flags:
+                assert result.stderr.count('NPC uptake committed') == 9, result.stderr
+                assert 'created=1' in result.stderr and 'advance-known=1 advance=-7' in result.stderr, result.stderr
+                assert 'NPC attempt committed' in result.stderr and 'outcome=caught' in result.stderr, result.stderr
+            else:
+                assert not result.stderr, result.stderr
+            results.append(result.stdout)
+        assert results[0] == results[1], results
+        for phase in ['recurring', 'recurring-restart']:
+            result = subprocess.run([str(binary), str(data), str(base), str(root), phase, str(font)], capture_output=True, text=True, timeout=180)
+            assert result.returncode == 0 and not result.stderr, result.stderr
+        homes = ['on', 'off', 'default-uninterrupted', 'default-restarted', 'custom-uninterrupted', 'custom-restarted']
+        before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for home in homes for p in (root / home).rglob('*') if p.is_file()}
+        result = subprocess.run([str(binary), str(data), str(base), str(root), 'inspect', str(font)], capture_output=True, text=True, timeout=120)
+        assert result.returncode == 0 and not result.stderr, result.stderr
+        assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in before}, 'Fresh inspection rewrote saved uptake'
+    print('NPC uptake, rollback, logging equality and default/custom recurring process-restart/account-UI acceptance passed')

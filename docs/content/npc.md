@@ -386,7 +386,8 @@ interleaved order, missing history, failed later recipients, typed limits,
 cancellation, saved rule reselection and opening. Parent mail and codec/slot
 checks cover the affected boundaries. Private caught/rating candidates now compose
 this delivery. Saved type-6 callers now publish supported caught effects and
-queue removal; uptake and other attempt kinds remain unfinished.
+queue removal. Checked uptake now publishes selected assignment, grants and
+scheduling; other attempt kinds remain unfinished.
 
 ### Opening actor-history ownership
 
@@ -490,7 +491,8 @@ parent rollback, limits, cancellation, saved reselection and the complete
 [criminal records](../../tests/criminal_world.py) and
 [opening](../../tests/financial_opening.py) check the affected callers.
 The adapter itself publishes no attempt. Saved type-6 execution is described
-below; NPC uptake, other attempt types and type-7 completion remain unfinished.
+below. Checked uptake uses the same canonical ratings. Other attempt types and
+type-7 completion remain unfinished.
 
 ### Selected actor preparation
 
@@ -602,12 +604,12 @@ missing domain during opening when population is known. The default supplies
 zero player/person status and empty grants/queues. This is an explicit standalone
 legacy policy, not proof of an older person's native status. Known NPC facts skip
 the provider and remain unchanged; unknown population stays unknown. Agent
-creation and mission transfer/payment/grants remain separate. Saved type-6
-attempt execution is described below; other attempt kinds remain unavailable.
-Opening does not seed NPC events. A due npc-dispatch event currently fails the complete
-world preparation atomically; it cannot fall through to offer expiry. The
-[private selected dispatch candidates](#npc-mission-dispatch-candidates) do not
-publish these facts. [Native persistence and adaptations](../evidence/access-log-tracing.md#npc-persistence)
+creation and mission transfer/payment/grants now compose in
+[checked uptake](#checked-npc-uptake). Saved type-6 attempt execution is described
+below; other attempt kinds remain unavailable. Opening prepares a missing uptake
+phase when NPC facts are known, through the selected deadline export. Known
+phases remain unchanged. Due uptake and its named attempts use the same checked
+world command as security, mail and offer expiry. [Native persistence and adaptations](../evidence/access-log-tracing.md#npc-persistence)
 define the recovered source mapping. Body 28 is unchanged by selected preparation;
 the initialization export and scoped hosts are part of the script runtime contract.
 
@@ -736,15 +738,15 @@ mailbox, host and record owners keep their addresses. Stale, discarded and faile
 commands produce no committed trace diagnostics. The live Player operation uses
 prepared security progress and returns its pre-teardown trace snapshot for
 committed hop/retirement diagnostics. Opening preserves known queues
-and does not replay attempts. NPC uptake/factory publication and other attempt
-types remain unfinished. Active tracing composes the same caught phases without
+and does not replay attempts. Checked uptake now supplies new named attempts;
+other attempt types remain unfinished. Active tracing composes the same caught phases without
 this caller's selected status admission.
 [Native order](../evidence/npc-trace-publication.md#native-call-order),
 [checked default/custom coverage](../../tests/npc_mission_attempt.py).
 
 ### NPC mission dispatch candidates
 
-`org.hackerelite.base:missions.npc-dispatch` requires npc-mission-dispatch-v2 and
+`org.hackerelite.base:missions.npc-dispatch` requires npc-mission-dispatch-v3 and
 behaviors-v1, API 1/Lua 5.5 and null state_schema. It exports exactly:
 
 ```text
@@ -759,9 +761,10 @@ investigator and assignment choices. The caller first chooses an investigator,
 then passes that choice or a separately generated agent and the resulting RNG to
 mission selection. This preserves native agent-before-board ordering and permits
 the native factory to return a new agent without rerunning eligibility selection.
-The rule does not create people, grant payment/links/codes, move board entries,
-modify saved queues, publish attempt events or emit committed tracing diagnostics.
-Those effects require the later checked session publisher.
+The exports evaluate selection and timing. The checked publisher below supplies
+a synchronous assignment operation at the selected boundary, before later delay
+draws. Direct candidate calls without that operation only record the choice.
+Neither mode emits a successful tracing diagnostic before world publication.
 [Canonical status and administrator consequences](records.md#selected-status-and-administrator-replacement)
 use a separate owned candidate. They do not publish an NPC assignment or attempt.
 
@@ -796,9 +799,11 @@ RNG even if the newly selected initializer fails. Unknown population remains
 unknown without activating the provider. The normal C++ opening invokes this
 phase after optional world preparation, including financial records. Publication
 uses the existing checked opening/save path; restore preparation writes no files.
-No NPC dispatch/attempt event is seeded here.
+NPC-domain initialization itself seeds no event. The later shared schedule
+preparation owns the uptake phase described below.
 
-choose_agent receives a captured creation-order cohort through these hosts:
+choose_agent receives the complete captured actor cohort in creation order
+through these hosts:
 
 ```text
 person_count() -> integer
@@ -810,11 +815,17 @@ person_status(index: integer) -> integer
 random(minimum, maximum: integer) -> integer
 ```
 
-Indices are zero-based and bounded to the captured cohort, at most 256 people.
+Indices are zero-based and bounded to the captured cohort, at most 513 actors.
+The live adapter uses actorWorld.order, including Player, population and mailbox
+entries. Player is untargetable in the standalone model, matching GeneratePlayer;
+population and mailbox targetability come from their saved canonical owners.
 Names are unique, nonempty UTF-8 without NUL and at most 127 bytes. Comparison
-uses their raw bytes and returns -1/0/1. Rating is nonnegative int32. Status is
+uses their raw bytes and returns -1/0/1. A captured rating is nonnegative int32;
+reading an unknown rating fails. Untargetable actors need no rating query. Status is
 optional signed int32; reading an unknown status fails rather than inventing zero.
-The default reconstructs native tree preorder, retains targetable people with
+The default sorts immutable indices by raw-name comparison, then reconstructs
+the native creation-order tree using those numeric ranks. This retains native
+preorder without exhausting host-call limits at 513 actors. It retains targetable people with
 rating greater than zero and status zero, and draws one uniform index, including
 a singleton draw. It does not require an Agent subclass or handle. Unknown status
 on an otherwise eligible person fails explicitly. No eligible person returns -1,
@@ -830,7 +841,8 @@ offer_hacker(index: integer) -> string
 offer_priority(index: integer) -> boolean
 random(minimum, maximum: integer) -> integer
 random31() -> integer
-assign(index, attempt_date: integer) -> nil
+assign(index: integer) -> nil
+attempt(attempt_date: integer) -> nil
 ```
 
 This context also supplies the existing extended numeric bindings and binary32
@@ -838,16 +850,22 @@ store. Offers have distinct nonzero uint32 IDs, nonzero uint32 dates, type and
 difficulty 0..65535, minimum rating 0..65535 and, for type 6, a nonempty captured
 hacker of at most 63 UTF-8 bytes. Other types have no hacker. The investigator
 name is bounded to 127 bytes and rating to nonnegative int32. assign may be called
-once and records one captured mission ID plus a nonzero uint32 attempt date.
-Returning explicit nil without assign is a valid no-assignment result. C++ checks
-identity and bounds; eligibility, age, priority and delay are selected Lua policy.
+once and records one captured mission ID. If supplied, the synchronous C++
+assignment operation runs there against the private world and returns its resulting
+RNG. Subsequent random calls observe that state. attempt must then be called
+exactly once with a nonzero uint32 date. Calling it before assignment, duplicating
+either operation or returning an incomplete pair rejects. Returning explicit nil
+without either operation is a valid no-assignment result. C++ checks identity and
+bounds; eligibility, age, priority, operation order and delay are selected Lua policy.
 
 The default scans board order, excluding type 0, excessive minimum rating and
 self-target type-6 missions. The first eligible priority job wins without an age
-check; its attempt date is notification_date plus a one-to-two-hour draw. Otherwise
+check. It assigns that job before drawing an attempt date at notification_date
+plus one or two hours. Otherwise
 jobs whose date plus seven days is strictly before now are sorted by increasing
 difficulty, retaining ties. Selection truncates native normal(N>>2,N>>1) toward
-zero and clamps negative indices to zero. It then draws a one-to-four-hour delay
+zero and clamps negative indices to zero. It assigns the selected mission, then
+draws a one-to-four-hour delay
 from notification_date. Even N=1 consumes the twelve normal draws. Overdue attempt
 dates are retained rather than changed to frame time. The native cadence returns
 the initial date or prior notification date plus 480 minutes.
@@ -858,8 +876,83 @@ provider, budget and cancellation failures discard the candidate and retire its
 owner without fallback. Caller fact errors reject before activation and leave a
 healthy owner active. Error messages retain safe VM categories and selected
 provider identity without raw names or private payloads. Logging configuration
-cannot change the candidate or RNG. The provider budget is 4 MiB, four million
+cannot change the candidate or RNG. The provider budget is 4 MiB, eight million
 instructions and 65536 host calls; maximum-cohort/offer checks cover tree and
-stable insertion bounds. Body 27, saved statuses/queues and live dispatch remain
-unchanged. [Native scheduling](../evidence/access-log-tracing.md#investigator-selection-and-scheduling)
-and [the tracing plan](../TRACING_PLAN.md) retain the integration requirements.
+stable insertion bounds. Retired v2 requirements reject. These binding changes
+and checked uptake are recorded by runtime v252; base remains 0.1.0. No saved
+field or catalog entry is added.
+[Native scheduling](../evidence/access-log-tracing.md#investigator-selection-and-scheduling),
+[selection checks](../../tests/npc_mission_dispatch.py).
+
+
+### Checked NPC uptake
+
+[prepareNpcMissionDispatch](../../src/game/npc_mission_dispatch.h) takes a private
+world without an attached schedule and the event owner's remaining queue. It
+selects from the complete canonical cohort before looking at offers. A -1 choice
+calls the independently selected world.person-factory for an Agent, preserving its
+full person/computer/record/account/RNG result and returned identity. It does not
+rerun selection. Required unknown history or unavailable birth resources reject.
+A selected population person uses that existing owner regardless of Agent subclass;
+C++ does not reapply targetability/status eligibility. Player and mailbox queue
+assignment are explicitly unsupported, with no fallback to another investigator.
+
+The selected mission moves from the board to the investigator's queue tail under
+its existing ID. This occurs before the selected
+org.hackerelite.base:missions.npc-assignment operation. That stateless behavior
+requires npc-mission-assignment-v1 and behaviors-v1, and exports exactly
+`assign(payment, status: integer) -> nil`. Its invocation-only hosts are:
+
+```text
+account_count() -> integer
+pay(amount: integer, description_key: string) -> nil
+links() -> nil
+codes() -> nil
+random(minimum, maximum: integer) -> integer
+```
+
+account_count requires captured financial history for this person. pay accepts
+one signed-int32 change and an authorized catalog recipe. It resolves the saved
+current-account index, requires that person's owned account, adds with int32
+wrapping and appends an independent visible/original raw type-1 log. The log has
+the current date, source unknown, raw person name, suspicion zero and the rendered
+historical description in data1; data2/data3 stay null. It changes no Player money,
+credit, fine or account selector. Empty account lists are known absence, not
+unknown financial history. links and codes each accept one request for the
+captured mission's grants. Links prepend only new addresses and reveal every
+referenced location. Codes use the shared native account-key replacement mechanism
+and NPC storage bounds. Scripts cannot substitute a different recipient or mission.
+
+The default pays half with division toward zero for status 1, or the full signed
+payment for status 2, only when an account exists. It uses the existing
+org.hackerelite.base:mail.payment.description recipe, then grants links and codes
+in that order. Custom rules may change/omit the advance or grants and draw RNG.
+Those draws precede the dispatch provider's later attempt-delay draw. Module
+calls, duplicate operations, foreign/unknown accounts, full logs/queues, malformed
+codes, late errors, limits and cancellation reject the whole candidate. The
+assignment budget is 1 MiB, 20000 instructions and 1024 host calls.
+
+The publisher schedules an npc-attempt with the raw investigator name and a
+recurring npc-dispatch from the prior notification date. A later attempt resolves
+the current queue head; its event stores no mission ID. Even no-assignment uptake
+retains investigator selection/birth and its RNG, then schedules the next uptake.
+The shared dispatcher retains strict due boundaries and its bounded two passes.
+Opening seeds a missing phase after the daily fine check and before expiry. The
+default uses now for a new world and now plus eight hours for restored unknown
+scheduling history. This restored delay is explicit standalone migration policy.
+Known phases skip deadline activation, including under a failing replacement.
+
+GameSession publishes board/queues, advances, grants, visibility, births, authority,
+RNG and scheduling under one complete-world/access/security guard. Existing borrowed
+host/computer/person/NPC owners keep their addresses. Stale commands, later event
+failure, cancellation or failed Desktop preflight publish none of these effects.
+Committed tracing records report IDs, operation counts, selected providers and
+scheduled/actual dates without names, credentials or log data.
+[Live default/custom and saved checks](../../tests/npc_mission_uptake.py) also
+compare uninterrupted worlds with a process restart across three uptake boundaries.
+They retain world/RNG/schedule/event order and display the resulting default/custom
+balances through the existing C++ account page. A catalog-only selection changes
+its balance label without changing the captured world. This bounded advance
+acceptance uses action 1; it does not establish the full bounce/deletion journey.
+Other attempt types and the complete gameplay journey remain in the
+[tracing plan](../TRACING_PLAN.md).

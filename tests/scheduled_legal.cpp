@@ -83,11 +83,6 @@ void exercise(const ContentSet &rules, const fs::path &home, Resources::Reader r
         require(encodeSessionRecord(state,rules) == record, "Failed due legal evaluation published partial effects");
         return;
     }
-    state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
-    const auto blocked = state;
-    rejects([&] { (void)game.prepareWorldUpdate(); });
-    require(state.sameWorld(blocked), "Later unsupported event published prior legal effects");
-    state.worldSchedule = before.worldSchedule;
     state.worldSchedule->insertLegal(WorldEventKind::Arrest,state.date-1,payload(state,"Missing legal target"));
     const auto missing = state;
     rejects([&] { (void)game.prepareWorldUpdate(); });

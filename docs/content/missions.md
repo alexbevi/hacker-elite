@@ -649,8 +649,9 @@ SessionSecurity applies staged reset prefixes before nested admission, shares th
 resulting RNG with the remaining sweep and returns all changed log banks once.
 Checked world publication adopts accounts, counters, news, board, logs and RNG
 together. Dropped/stale/failed candidates publish none of them. Separate
-completed-ALL-theft admission, NPC uptake/attempts, news UI and legal outcomes remain
-unsupported. [News vectors](../../tests/computer_hacked_news.py) check native
+completion callers retain their own admission contracts. Checked NPC uptake and
+saved type-6 attempts now consume the resulting offers, including caught legal
+requests; other attempt types and news UI remain unfinished. [News vectors](../../tests/computer_hacked_news.py) check native
 variants, occurrence dates, draw order and save round trips; the
 [live breach check](../../tests/trace_breach.py) checks default/replacement
 publication, stale/error rollback and fresh-process continuation.
@@ -1080,8 +1081,10 @@ Body 11 introduced optional `world_schedule`, containing `next_sequence` and ord
 Body 19 also supports [security-reset](security.md#scheduled-security-resets).
 Body 28 adds the [saved NPC dispatch/attempt forms](npc.md#npc-status-queues-and-attempt-storage).
 Body 36 adds [captured seizure/warning forms](sessions.md#saved-seizures-and-terminal-results)
-with independent owned payloads. These captured forms have no default seed or
-executor yet; encountering a due unsupported form discards the private update.
+with independent owned payloads. Selected uptake initialization and saved type-6
+execution use the [NPC contract](npc.md#checked-npc-uptake); captured legal outcomes
+use the [security contract](security.md#caught-legal-request-candidates). A due
+unsupported form discards the private update.
 Arbitrary callback/module names are invalid. Dates are
 nonzero uint32 seconds; insertion sequences are distinct nonzero uint64 values
 below next_sequence. The queue holds at most 256 events, with exactly one interest
@@ -1139,7 +1142,8 @@ Clock stepping and its head mutation are a preceding atomic operation, described
 below. Normal save/autosave owns storage. No VM closure or UI timer is persisted.
 
 See [native recovery and checks](../evidence/ordinary-missions.md#ms5a-scheduled-generation).
-NPC uptake and other scheduled native events remain unsupported.
+[Checked NPC uptake](npc.md#checked-npc-uptake) shares this dispatcher. Other
+NPC attempt types and remaining native event families stay unsupported.
 
 ## Offer ageing and expiry
 

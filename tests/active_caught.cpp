@@ -31,7 +31,7 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
     auto opening=prepareSession(storage,content,profile,{}, {},nullptr,reader);GameSession game;game.publish(opening,content);
     auto &before=*game.state();
     before.worldSchedule->events.clear();before.loanInterestNext=before.date+100000;
-    for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry})
+    for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::NpcMissionDispatch})
         before.worldSchedule->insert(kind,before.date+100000);
     const auto target=Test::npcTraceTarget;
     const auto password=*before.findComputer(target)->records.first("Name","admin")->field("Password");

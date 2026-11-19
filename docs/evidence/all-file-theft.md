@@ -564,7 +564,9 @@ steps; this acceptance adds no Lua/UI interface or second completion rule.
 [The Desktop journey](../../tests/all_theft_journey.py) starts with captured rank
 6, installed tools, two ordinary companies, one current financial account and
 80 discovered relay computers. This fixture isolates ordinary ALL theft from
-onboarding, purchases, other mission families and caught outcomes. A scheduled
+onboarding, purchases, other mission families and caught outcomes. Its captured
+NPC-uptake phase stays beyond these generation boundaries, so restored opening
+retains the same isolated schedule. A scheduled
 default attempt selects either an existing target or a new Internal Services
 machine after the captured target pool is made empty. Independent constructor
 and theft models select bounded native seeds and check payment and resulting RNG.

@@ -47,8 +47,11 @@ std::string passwordAccessCode(std::string_view code) {
     return value;
 }
 bool SessionState::rememberCode(SessionCode incoming) {
-    if (!findHost(incoming.address) || codes.size() > 256)
-        throw std::invalid_argument("Access code requires a known host and bounded code bank");
+    if (!findHost(incoming.address)) throw std::invalid_argument("Access code requires a known host");
+    return rememberAccessCode(codes,std::move(incoming));
+}
+bool rememberAccessCode(std::vector<SessionCode> &codes, SessionCode incoming) {
+    if (codes.size() > 256) throw std::invalid_argument("Access code requires a bounded code bank");
     checkValue(incoming.value, 128);
     const auto parsed = parseAccessCode(incoming.value);
     auto replaced = codes.size();

@@ -136,7 +136,7 @@ def vectors():
         add([person("Actor", rating=0, status=status)], [offer(1)])
     add([], [offer(1)])
     for ordered in [False, True]:
-        cohort = [person(f"Person {i:03}", i % 15, i % 7 != 0, i % 3) for i in range(256)]
+        cohort = [person(f"Person {i:03}", i % 15, i % 7 != 0, i % 3) for i in range(513)]
         if not ordered:
             cohort = cohort[128:] + list(reversed(cohort[:128]))
         add(cohort, [offer(1, priority=True)])
@@ -148,14 +148,14 @@ def fixtures(root, base):
     model = json.loads((base / "manifest.json").read_text())
     source = '''return {
       choose_agent=function()return 0 end,
-      choose_mission=function(now,notified,name,rating)host.random(5,5);host.assign(host.offer_count()-1,notified+17);return nil end,
+      choose_mission=function(now,notified,name,rating)host.random(5,5);host.assign(host.offer_count()-1);host.attempt(notified+17);return nil end,
       next_deadline=function(date,initial)return date+17 end
     }'''
     scripts = {
         "custom": source,
         "fresh": '''local count=0;return {
           choose_agent=function()count=count+1;return count-1 end,
-          choose_mission=function(now,notified)count=count+1;host.assign(0,notified+count);return nil end,
+          choose_mission=function(now,notified)count=count+1;host.assign(0);host.attempt(notified+count);return nil end,
           next_deadline=function(date)count=count+1;return date+count end}''',
         "module": "host.person_count();" + source,
         "agent-index": source.replace("return 0 end", "return 256 end"),
@@ -166,7 +166,10 @@ def fixtures(root, base):
         "agent-budget": source.replace("return 0 end", "while true do end end"),
         "mission-index": source.replace("host.offer_count()-1", "256"),
         "mission-date": source.replace("notified+17", "4294967296"),
-        "mission-duplicate": source.replace("return nil end", "host.assign(0,notified+1);return nil end"),
+        "mission-duplicate": source.replace("return nil end", "host.assign(0);host.attempt(notified+1);return nil end"),
+        "mission-missing-attempt": source.replace("host.attempt(notified+17);", ""),
+        "mission-early-attempt": source.replace("host.assign(host.offer_count()-1)", "host.attempt(notified+17);host.assign(host.offer_count()-1)"),
+        "mission-double-attempt": source.replace("return nil end", "host.attempt(notified+17);return nil end"),
         "mission-return": source.replace("return nil end", "return true end"),
         "mission-host": source.replace("host.random(5,5)", "host.person_count()"),
         "mission-late": source.replace("return nil end", 'error("npc-dispatch-private-marker") end'),
@@ -175,7 +178,7 @@ def fixtures(root, base):
         "cadence-equal": source.replace("return date+17", "return date"),
         "cadence-overflow": source.replace("return date+17", "return 4294967296"),
     }
-    scripts.update({k: source for k in ["feature", "schema", "signature", "extra-export", "init-signature"]})
+    scripts.update({k: source for k in ["feature", "retired-v2", "schema", "signature", "extra-export", "init-signature"]})
     initialize = 'initialize=function(count)host.set_player_status(0);for i=0,count-1 do host.set_person_status(i,0) end;return nil end,'
     initializers = {
         "init-custom": 'host.set_player_status(-2147483648);for i=0,count-1 do assert(host.person_name(i)~= "");host.set_person_status(i,host.person_targetable(i) and -host.person_id(i) or host.person_id(i)) end;return nil',
@@ -202,8 +205,10 @@ def fixtures(root, base):
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.npc-dispatch"
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
-        if key != "feature":
+        if key == "retired-v2":
             manifest["requires"].append("npc-mission-dispatch-v2")
+        elif key != "feature":
+            manifest["requires"].append("npc-mission-dispatch-v3")
         declaration = copy.deepcopy(model["behaviors"]["missions.npc-dispatch"])
         declaration["script"] = "scripts/flow.lua"
         if key == "schema":
@@ -216,6 +221,15 @@ def fixtures(root, base):
             declaration["exports"]["extra"] = declaration["exports"]["choose_agent"]
         manifest["behaviors"] = {"rule": declaration}
         manifest["replacements"] = {"org.hackerelite.base:missions.npc-dispatch": "rule"}
+        if key == "init-custom":
+            # The opening fixture exercises NPC initialization without mission births.
+            manifest["requires"].append("mission-generation-v16")
+            generation = copy.deepcopy(model["behaviors"]["missions.generate"])
+            generation["script"] = "scripts/generation.lua"
+            manifest["behaviors"]["generation"] = generation
+            manifest["replacements"]["org.hackerelite.base:missions.generate"] = "generation"
+            original = (base / "scripts/mission_generation.lua").read_text()
+            (folder / "scripts/generation.lua").write_text('local m=(function() ' + original + ' end)();m.initialize=function()return nil end;return m')
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script)
 

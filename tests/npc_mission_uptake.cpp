@@ -1,0 +1,316 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "npc_trace_fixture.h"
+#include "game/game_session.h"
+#include "game/npc_mission_dispatch.h"
+#include "game/session_creation.h"
+#include "game/world_population.h"
+#include "profiles/onboarding_identity.h"
+#include "content/sha256.h"
+#include "debug/log.h"
+#include "resources/detail.h"
+#include "ui/bank_account.h"
+#include <SDL3/SDL_main.h>
+#include <algorithm>
+#include <atomic>
+#include <bit>
+#include <fstream>
+#include <iostream>
+
+namespace {
+using namespace HackerElite;
+namespace fs=std::filesystem;
+void require(bool value,const char *why) {if(!value)throw std::runtime_error(why);}
+struct Options {
+    std::int32_t payment=101,status=0,action=9;
+    bool factory=false,empty=false,oldHead=false,custom=false,journey=false,noAccounts=false;
+};
+std::string hash(const SessionState &state,const ContentSet &content) {
+    const auto bytes=encodeSessionRecord(state,content);
+    return ContentDetail::sha256(std::string(bytes.begin(),bytes.end()));
+}
+const SessionNpcPerson &queue(const SessionState &state,PersonId id) {
+    return *std::ranges::find(state.npcWorld->people,id,&SessionNpcPerson::person);
+}
+void quiet(SessionState &state,std::uint32_t dispatchDate) {
+    state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=false;
+    state.loanInterestNext=state.date+100000;
+    for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
+        state.worldSchedule->insert(kind,*state.loanInterestNext);
+    state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,dispatchDate);
+}
+struct Fixture {
+    const ContentSet &content;fs::path home;OnboardingProfile profile;
+    Resources::Reader reader;GameSession game;std::shared_ptr<std::atomic_bool> cancellation;
+    std::uint32_t mission=0,oldMission=0,notified=0;PersonId investigator=7;
+    Fixture(const ContentSet &selected,const Resources::Reader &resources,fs::path directory,Options options={})
+        :content(selected),home(std::move(directory)),
+         profile{{"Agent","npc-uptake-private"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(content)},
+         reader(resources),cancellation(std::make_shared<std::atomic_bool>(false)) {
+        fs::create_directories(home);OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded()&&profiles.complete(profile).succeeded(),"Cannot create uptake profile");
+        profile.stage=OnboardingProfile::Stage::GatewayConnected;
+        auto state=createSession(content,profile,{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
+        Test::addNpcTraceWorld(state,options.action);Test::attributeNpcTraceToPlayer(state);
+        auto offered=state.npcWorld->people[1].missions.front();
+        for(auto &person:state.npcWorld->people) {person.status=0;person.missions.clear();}
+        for(auto &person:state.population->people) {person.targetable=false;person.ratings.uplink=0;}
+        state.findPerson(7)->ratings.uplink=9;state.findPerson(7)->targetable=!options.factory&&!options.custom;
+        state.uplinkRating=30;state.actorWorld->mailboxes[0].ratings.uplink=20;
+        if(options.noAccounts) {
+            auto &first=state.financial->people[0],&other=state.financial->people[1];
+            auto &bank=state.financial->banks[0].accounts;auto accounts=bank.entries();
+            for(auto &account:accounts)if(auto *owned=std::get_if<OwnedFinancialAccount>(&account.value);owned&&owned->person==7)owned->person=9;
+            bank=FinancialBank::restore(std::move(accounts),bank.previousNumber());
+            other.accounts.insert(other.accounts.end(),first.accounts.begin(),first.accounts.end());
+            first.accounts.clear();first.currentAccount.reset();
+        }
+        state.missionBoard->offers.clear();offered.npcPriority=true;offered.payment=options.payment;offered.paymentStatus=options.status;
+        offered.links={Test::npcTraceTarget,Test::companyPublic};
+        offered.codes={{Test::npcTraceTarget,"NAME:'same', CODE:'new-npc-secret'"},
+                       {Test::companyPublic,"CODE:'new-public-secret'"}};
+        mission=offered.id;
+        auto &owner=*std::ranges::find(state.npcWorld->people,7,&SessionNpcPerson::person);
+        owner.links={Test::companyPublic};owner.codes={{Test::npcTraceTarget,"NAME:'same', CODE:'old-npc-secret'"}};
+        if(options.oldHead) {
+            auto previous=offered;previous.id=state.missionBoard->nextMissionId++;previous.links={Test::npcTraceTarget};
+            previous.codes.clear();previous.paymentStatus=0;oldMission=previous.id;owner.missions.push_back(std::move(previous));
+        }
+        if(!options.empty)state.missionBoard->offers.push_back({offered,state.date,offered.details,0,-1});
+        for(auto &host:state.hosts)if(host.address==Test::npcTraceTarget||host.address==Test::companyPublic)host.display=0;
+        state.generation=0;quiet(state,state.date+100000);
+        SessionStorage storage(home);storage.save(state,content);
+        auto opening=prepareSession(storage,content,profile,{},cancellation,nullptr,reader);game.publish(opening,content);
+        auto &live=*game.state();live.randomSeed=12345;live.bootComplete=true;live.speed=1;
+        notified=live.date-1;quiet(live,notified);live.worldNextUpdate=0;live.validate(content);
+    }
+};
+CompanyWorldSource source(const Resources::Reader &reader) {
+    return {[reader]{return loadSessionMask(reader,true);},[reader](std::string_view key){return reader.read(key);}};
+}
+void exercise(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,Options options={}) {
+    Fixture f(content,reader,home,options);auto &state=*f.game.state();const auto original=hash(state,content);
+    const auto population=state.population->people.size();const auto *person=&state.population->people[0];
+    const auto *npc=&state.npcWorld->people[0];const auto *computer=&state.companyWorld->computers[0];const auto *host=&state.hosts[0];
+    SessionRandom random(12345);std::optional<PersonCreation> born;
+    if(options.factory) {
+        auto detached=state;detached.worldSchedule.reset();born=preparePersonCreation(content,detached,source(reader),PersonKind::Agent);
+        random=SessionRandom(born->state.randomSeed);f.investigator=born->person;
+    } else if(!options.custom)random.draw(0,0);
+    std::optional<std::int32_t> advance;
+    if(!options.empty) {
+        if(options.custom) {random.draw(-7,-7);advance=-7;}
+        else if(options.status==1&&!options.noAccounts)advance=options.payment/2;
+        else if(options.status==2&&!options.noAccounts)advance=options.payment;
+    }
+    const auto attemptDate=options.empty?0u:options.custom?f.notified+17:f.notified+std::uint32_t(random.draw(1,2))*3600;
+    const auto expectedSeed=random.state();
+    auto pending=f.game.prepareWorldUpdate();const auto expected=pending.state();
+    require(pending.dispatchesWorld()&&hash(state,content)==original,"Uptake preparation changed the accepted world");
+    require(expected.randomSeed==expectedSeed,"Assignment and attempt-delay RNG order differs");
+    require(expected.population->people.size()==population+std::size_t(options.factory),"Uptake lost or repeated its factory request");
+    const auto &assigned=queue(expected,f.investigator);
+    require(assigned.missions.size()==std::size_t(!options.empty)+std::size_t(options.oldHead),"Uptake did not append one queue entry");
+    if(!options.empty) {
+        require(assigned.missions.back().id==f.mission&&expected.missionBoard->offers.empty(),"Assigned identity remained on the board or changed");
+        require(assigned.links==(options.custom?std::vector<std::string>{Test::companyPublic}:options.factory?
+            std::vector<std::string>{Test::companyPublic,Test::npcTraceTarget}:
+            std::vector<std::string>{Test::npcTraceTarget,Test::companyPublic}),"Selected link grants were replaced or reordered");
+        require(assigned.codes.size()==(options.custom?1u:2u)&&assigned.codes.front().value==
+            (options.custom?"NAME:'same', CODE:'old-npc-secret'":"NAME:'same', CODE:'new-npc-secret'"),"Code replacement lost captured account identity");
+        require(expected.findHost(Test::npcTraceTarget)->display==unsigned(!options.custom)&&
+            expected.findHost(Test::companyPublic)->display==unsigned(!options.custom),"NPC grants lost shared location visibility");
+        const auto event=std::ranges::find(expected.worldSchedule->events,WorldEventKind::NpcMissionAttempt,&WorldEvent::kind);
+        require(event!=expected.worldSchedule->events.end()&&event->date==attemptDate&&event->agent==expected.findPerson(f.investigator)->name,
+            "Attempt event captured the wrong owner or notification-relative date");
+    }
+    const auto recurring=std::ranges::find(expected.worldSchedule->events,WorldEventKind::NpcMissionDispatch,&WorldEvent::kind);
+    require(recurring!=expected.worldSchedule->events.end()&&recurring->date==f.notified+28800,
+        "Uptake cadence used frame time or omitted a no-assignment successor");
+    if(advance) {
+        const auto initial=state.financial->banks[0].accounts.find(50);
+        const auto actual=expected.financial->banks[0].accounts.find(50);
+        const auto &before=std::get<OwnedFinancialAccount>(initial->value),&after=std::get<OwnedFinancialAccount>(actual->value);
+        require(after.balance==std::bit_cast<std::int32_t>(std::uint32_t(before.balance)+std::uint32_t(*advance))&&
+            after.logs.entries().size()==before.logs.entries().size()+1&&after.logs.entries().back().visible==after.logs.entries().back().original&&
+            after.logs.entries().back().visible->data[0]=="Anonymous benefactor"&&
+            expected.financial->banks[0].accounts.find(6)->value==state.financial->banks[0].accounts.find(6)->value,
+            "Advance did not use the captured selected account, wrapping value and paired native log");
+        if(options.payment==INT32_MIN&&options.status==2)require(after.balance==2147483448,"NPC advance lost native signed wrapping");
+    }
+    if(options.noAccounts)require(expected.financial==state.financial,"Known empty account history fabricated an advance");
+    require(expected.account==state.account&&expected.missions==state.missions,"NPC uptake changed Player assignments or money");
+    auto stale=f.game.prepareWorldUpdate();++state.creditRating;
+    bool rejected=false;try{f.game.commitSecurity(stale);}catch(...){rejected=true;}--state.creditRating;
+    require(rejected,"Stale uptake world was accepted");f.game.commitSecurity(pending);
+    require(state.sameWorld(expected)&&&state.population->people[0]==person&&&state.npcWorld->people[0]==npc&&
+        &state.companyWorld->computers[0]==computer&&&state.hosts[0]==host,"Uptake omitted effects or moved borrowed owners");
+    if(options.journey) {
+        SessionStorage storage(home);f.game.save(storage,content);
+        auto opening=prepareSession(storage,content,f.profile,{}, {},nullptr,reader);f.game.publish(opening,content);
+        auto &live=*f.game.state();live.date=attemptDate;live.worldNextUpdate=0;
+        auto equal=f.game.prepareWorldUpdate();require(queue(equal.state(),f.investigator).missions==queue(live,f.investigator).missions,
+            "Attempt ran at deadline equality");f.game.commitSecurity(equal);
+        live.date=attemptDate+3;live.worldNextUpdate=0;
+        auto attempted=f.game.prepareWorldUpdate();const auto &after=queue(attempted.state(),f.investigator);
+        require(after.missions.size()==std::size_t(options.oldHead)&&(!options.oldHead||after.missions.front().id==f.mission)&&
+            attempted.state().findHost(Test::npcTraceTarget)->recentHacks.recent==1,"Named attempt did not execute the current head and apply caught effects");
+        f.game.commitSecurity(attempted);
+    }
+    SessionStorage storage(home);f.game.save(storage,content);
+    const auto saved=storage.load(f.profile,content);require(saved.has_value(),"Uptake result did not save");
+    auto opening=prepareSession(storage,content,f.profile,{}, {},nullptr,reader);f.game.publish(opening,content);
+    require(f.game.state()->sameWorld(saved->state),"Opening replayed uptake, grants or payments");
+    std::cout<<hash(*f.game.state(),content)<<'\n';
+}
+void failures(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,Options options={},
+        std::string_view target="org.hackerelite.base:missions.npc-dispatch") {
+    Fixture f(content,reader,home,options);const auto before=hash(*f.game.state(),content);
+    bool rejected=false;try{(void)f.game.prepareWorldUpdate();}catch(const std::exception &error) {
+        require(std::string_view(error.what()).find("npc-uptake-private")==std::string_view::npos,"Provider payload escaped uptake failure");rejected=true;
+        require(std::string_view(error.what()).find(content.behavior(target).provider)!=std::string_view::npos,
+            "Uptake failure lost the actual failing child provider");
+    }
+    require(rejected&&hash(*f.game.state(),content)==before,"Failed uptake published birth, queue, grants, money, RNG or schedule");
+}
+void boundaries(const ContentSet &content,const Resources::Reader &reader,const fs::path &root) {
+    for(const auto kind:{"queue-full","log-full","unknown-rank","unknown-finance","unknown-cohort"}) {
+        Fixture f(content,reader,root/kind,{.status=2});auto &state=*f.game.state();
+        if(std::string_view(kind)=="queue-full") {
+            auto &pending=*std::ranges::find(state.npcWorld->people,7,&SessionNpcPerson::person);
+            while(pending.missions.size()<256) {
+                auto mission=state.missionBoard->offers.front().mission;mission.id=state.missionBoard->nextMissionId++;
+                pending.missions.push_back(std::move(mission));
+            }
+        } else if(std::string_view(kind)=="log-full") {
+            auto *logs=state.financial->banks[0].accounts.ownedLogs(50);require(logs,"Missing fixture account logs");
+            while(logs->entries().size()<AccessLogBank::maxSlots)logs->append({state.date,"unknown","fixture",1,0,{}});
+        } else if(std::string_view(kind)=="unknown-rank")state.findPerson(7)->ratings.uplink.reset();
+        else if(std::string_view(kind)=="unknown-finance")state.financial.reset();
+        else state.actorWorld.reset();
+        state.validate(content);const auto before=hash(state,content);bool rejected=false;
+        try{(void)f.game.prepareWorldUpdate();}catch(...){rejected=true;}
+        require(rejected&&hash(state,content)==before,"A capacity or required-history failure published partial uptake");
+    }
+}
+void showAccount(const IcuData &icu,const ContentSet &content,GameSession &game,const FontSet &fonts,
+        SDL_Renderer &renderer,std::int32_t expected,bool translated=false) {
+    auto connection=game.prepareConnection({"127.0.0.1",Test::companyInternal},true,content);game.commitConnection(connection);
+    const auto *record=game.state()->findComputer(Test::companyInternal)->records.first("Name","50");require(record,"Account credential missing");
+    auto login=game.prepareAuthentication("50",*record->field("Password"));require(bool(login),"Cannot authenticate the captured current account");
+    game.commitAuthentication(*login);
+    ButtonManager buttons;MessageBox messages(icu,buttons,fonts,content.catalogs(),"en",1024,768);
+    BankAccountPage page(icu,content,"en",fonts,buttons,messages,game,1000,false,{},FinancialAccountReference{Test::companyInternal,50});
+    page.update(7000);require(!page.takeError(),"Existing account page rejected the saved NPC result");
+    const auto value=buttons.get("accountscreen_balance"),label=buttons.get("accountscreen_balance_title");
+    require(value&&value->caption==std::to_string(expected)&&label&&label->caption==(translated?"NPC balance":"Balance"),
+        "Existing C++ account page did not display the retained selected advance or catalog-only label");
+    Theme theme;BankAccountView view(renderer,fonts,theme);
+    require(SDL_SetRenderDrawColor(&renderer,255,255,255,255)&&SDL_RenderClear(&renderer),"Cannot clear recurring UI frame");
+    view.draw(page);require(SDL_RenderPresent(&renderer),"Cannot present recurring account page");
+}
+void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,const Resources::Reader &reader,
+        const fs::path &font,bool restart) {
+    require(SDL_Init(SDL_INIT_VIDEO),"Cannot initialize recurring UI");
+    struct Quit {~Quit(){SDL_Quit();}} quit;
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("NPC uptake",1024,768,SDL_WINDOW_HIDDEN),SDL_DestroyWindow);
+    require(bool(window),"Cannot create recurring UI window");
+    std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
+    require(bool(renderer),"Cannot create recurring UI renderer");
+    FontSet fonts(Detail::readFile(font,16*1024*1024));
+    for(const auto name:{"default","custom"}) {
+        const bool custom=std::string_view(name)=="custom";
+        const auto content=custom?ContentSet::load({base,root/"custom"},&icu):ContentSet::load({base},&icu);
+        const auto step=[&](GameSession &game,const fs::path &home) {
+            auto &state=*game.state();const auto notification=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionDispatch,&WorldEvent::kind);
+            require(notification!=state.worldSchedule->events.end(),"Saved recurring uptake phase is absent");
+            state.date=notification->date+3;state.worldNextUpdate=0;
+            auto prepared=game.prepareWorldUpdate();game.commitSecurity(prepared);game.save(SessionStorage(home),content);
+        };
+        const auto expectedBalance=custom?-221:103;
+        const auto expectedFile=root/(std::string(name)+"-recurring.bin");
+        if(!restart) {
+            for(const auto mode:{"uninterrupted","restarted"}) {
+                // Keep recurring advance acceptance on the native nonfatal action.
+                Fixture f(content,reader,root/(std::string(name)+"-"+mode),{.status=2,.action=1,.custom=custom});
+                auto &state=*f.game.state();
+                for(unsigned i=0;i<2;++i) {
+                    auto offer=state.missionBoard->offers.front();offer.mission.id=state.missionBoard->nextMissionId++;
+                    state.missionBoard->offers.push_back(std::move(offer));
+                }
+                step(f.game,f.home);
+                if(std::string_view(mode)=="uninterrupted") {
+                    step(f.game,f.home);step(f.game,f.home);
+                    const auto bytes=encodeSessionRecord(*f.game.state(),content);
+                    std::ofstream output(expectedFile,std::ios::binary);output.write(reinterpret_cast<const char *>(bytes.data()),bytes.size());
+                    require(bool(output),"Cannot retain uninterrupted comparison");
+                    showAccount(icu,content,f.game,fonts,*renderer,expectedBalance);
+                }
+            }
+        } else {
+            const auto home=root/(std::string(name)+"-restarted");SessionStorage storage(home);OnboardingProfile profile;
+            require(OnboardingProfiles(home).load("Agent",profile).succeeded(),"Recurring checkpoint is absent");
+            auto opening=prepareSession(storage,content,profile,{}, {},nullptr,reader);GameSession game;game.publish(opening,content);
+            step(game,home);step(game,home);
+            require(encodeSessionRecord(*game.state(),content)==Detail::readFile(expectedFile,4*1024*1024),
+                "Process restart changed recurring world, RNG, schedule or event order");
+            showAccount(icu,content,game,fonts,*renderer,expectedBalance);
+            const auto translated=custom?ContentSet::load({base,root/"custom",root/"translation"},&icu):ContentSet::load({base,root/"translation"},&icu);
+            const auto saved=storage.load(profile,translated);require(saved.has_value(),"Translated recurring save is absent");
+            auto changed=prepareSession(storage,translated,profile,{}, {},nullptr,reader);GameSession translatedGame;translatedGame.publish(changed,translated);
+            require(translatedGame.state()->sameWorld(saved->state),"Catalog-only selection changed captured gameplay");
+            showAccount(icu,translated,translatedGame,fonts,*renderer,expectedBalance,true);
+        }
+    }
+}
+void inspect(const ContentSet &changed,const fs::path &root,const Resources::Reader &reader) {
+    for(const auto run:{"on","off"})for(const auto name:{"default","half","negative","wrapped","no-account","empty","birth","birth-empty","custom"}) {
+        SessionStorage storage(root/run/name);OnboardingProfile profile;
+        require(OnboardingProfiles(root/run/name).load("Agent",profile).succeeded(),"Saved uptake profile is absent");
+        const auto saved=storage.load(profile,changed);require(saved.has_value(),"Saved uptake state is absent");
+        auto opening=prepareSession(storage,changed,profile,{}, {},nullptr,reader);GameSession game;game.publish(opening,changed);
+        require(game.state()->sameWorld(saved->state),"Fresh changed-provider opening replayed a known uptake phase");
+    }
+    for(const auto name:{"default-uninterrupted","default-restarted","custom-uninterrupted","custom-restarted"}) {
+        SessionStorage storage(root/name);OnboardingProfile profile;
+        require(OnboardingProfiles(root/name).load("Agent",profile).succeeded(),"Recurring inspection profile is absent");
+        const auto saved=storage.load(profile,changed);require(saved.has_value(),"Recurring inspection save is absent");
+        auto opening=prepareSession(storage,changed,profile,{}, {},nullptr,reader);GameSession game;game.publish(opening,changed);
+        require(game.state()->sameWorld(saved->state),"Changed provider replayed a completed recurring effect");
+    }
+}
+}
+int main(int argc,char **argv) {
+    try {
+        if(argc!=6&&argc!=7)return 2;
+        const IcuData icu{fs::path(argv[1])};const fs::path base=argv[2],root=argv[3];
+        const auto content=ContentSet::load({base},&icu);Resources resources;resources.load(root/"dataset",ResourceVariant::MacOS);
+        const auto selected=[&](const char *name){return ContentSet::load({base,root/name},&icu);};
+        if(std::string_view(argv[4])=="inspect") {inspect(selected("cadence-error"),root,resources.reader());return 0;}
+        if(std::string_view(argv[4]).starts_with("recurring")) {
+            recurring(icu,base,root,resources.reader(),argv[5],std::string_view(argv[4])=="recurring-restart");return 0;
+        }
+        if(argc==7)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
+        const auto home=root/argv[4];
+        exercise(content,resources.reader(),home/"default",{.oldHead=true,.journey=true});
+        exercise(content,resources.reader(),home/"half",{.payment=101,.status=1});
+        exercise(content,resources.reader(),home/"negative",{.payment=-101,.status=1});
+        exercise(content,resources.reader(),home/"wrapped",{.payment=INT32_MIN,.status=2});
+        exercise(content,resources.reader(),home/"no-account",{.status=2,.noAccounts=true});
+        exercise(content,resources.reader(),home/"empty",{.empty=true});
+        exercise(content,resources.reader(),home/"birth",{.factory=true});
+        exercise(content,resources.reader(),home/"birth-empty",{.factory=true,.empty=true});
+        exercise(selected("custom"),resources.reader(),home/"custom",{.status=2,.custom=true});
+        if(argc==6) {
+            for(const auto name:{"assignment-error","assignment-budget","assignment-double","delay-error","cadence-error"})
+                failures(selected(name),resources.reader(),root/(std::string("failed-")+name),{.status=2},
+                    std::string_view(name).starts_with("assignment")?"org.hackerelite.base:missions.npc-assignment":"org.hackerelite.base:missions.npc-dispatch");
+            failures(selected("factory-error"),resources.reader(),root/"failed-factory",{.factory=true},"org.hackerelite.base:world.person-factory");
+            boundaries(content,resources.reader(),root/"boundaries");
+            Fixture cancelled(content,resources.reader(),root/"cancelled");const auto before=hash(*cancelled.game.state(),content);
+            auto prepared=cancelled.game.prepareWorldUpdate();cancelled.cancellation->store(true);bool rejected=false;
+            try{cancelled.game.commitSecurity(prepared);}catch(...){rejected=true;}
+            require(rejected&&hash(*cancelled.game.state(),content)==before,"Cancelled uptake published partial effects");
+        }
+        return 0;
+    }catch(const std::exception &error){std::cerr<<error.what()<<'\n';return 1;}
+}

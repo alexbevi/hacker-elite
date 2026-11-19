@@ -106,6 +106,10 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         result.worldSchedule->missionDueEnabled = deadline.has_value();
         if (deadline) result.worldSchedule->insert(WorldEventKind::MissionDueCheck, *deadline);
     }
+    if (state.npcWorld && !has(WorldEventKind::NpcMissionDispatch)) {
+        NpcMissionDispatchRule dispatch(content,cancellation);
+        result.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,dispatch.nextDeadline(state.date,newWorld));
+    }
     if (!has(WorldEventKind::OfferExpiry)) {
         MissionExpiry expiry(content, cancellation);
         result.worldSchedule->insert(WorldEventKind::OfferExpiry, expiry.nextDeadline(state.date, newWorld));
@@ -173,7 +177,7 @@ struct SessionSecurityChange::Data {
     std::unique_ptr<SessionSecurity::Connection> connection;
     std::vector<std::int32_t> accounts;
     bool world = false, dispatchAllowed = false, caught = false, legal = false;
-    bool generated = false, passiveDisconnect = false;
+    bool generated = false, passiveDisconnect = false, npcBorn = false;
     std::uint32_t completed = 0;
     struct CaughtRules {
         std::int32_t action;
@@ -190,6 +194,7 @@ struct SessionSecurityChange::Data {
     std::vector<LogOperation> logs;
     std::vector<SecurityBreachObservation> breaches;
     std::vector<NpcAttemptObservation> npcAttempts;
+    std::vector<NpcDispatchObservation> npcDispatches;
     std::vector<std::uint32_t> expiredFines;
     std::size_t fineRequests = 0;
     std::string fineExpiryProvider, fineFailureProvider;
@@ -433,10 +438,15 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
         const auto oldCount = schedule.events.size();
         const auto due = schedule.detachDue(after.date);
         for (const auto &event : due) {
-            if (event.kind == WorldEventKind::NpcMissionDispatch)
-                throw std::runtime_error("NPC event execution is unavailable");
             try {
-                if (event.kind == WorldEventKind::NpcMissionAttempt) {
+                if (event.kind == WorldEventKind::NpcMissionDispatch) {
+                    auto dispatched=prepareNpcMissionDispatch(*_content,after,schedule,event.date,source,_cancellation);
+                    after=std::move(dispatched.state);schedule=std::move(dispatched.schedule);
+                    dispatched.observation.eventSequence=event.sequence;dispatched.observation.scheduledDate=event.date;
+                    effects.npcBorn=effects.npcBorn||dispatched.observation.created;
+                    effects.generated=effects.generated||dispatched.observation.created;
+                    effects.npcDispatches.push_back(std::move(dispatched.observation));
+                } else if (event.kind == WorldEventKind::NpcMissionAttempt) {
                     const SecurityResetSource resetSource = [read = _resources](std::string_view key) { return read.read(key); };
                     auto attempt = prepareNpcMissionAttempt(*_content,after,schedule,*event.agent,resetSource,disconnectPlayer,_cancellation);
                     after = std::move(attempt.state);
@@ -512,10 +522,10 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     throw std::runtime_error("Unknown scheduled world event");
                 }
             } catch (const ScriptError &error) {
-                if (event.kind == WorldEventKind::NpcMissionAttempt) throw;
+                if (event.kind == WorldEventKind::NpcMissionAttempt || event.kind == WorldEventKind::NpcMissionDispatch) throw;
                 throw ScriptError(error.reason, "Scheduled world event evaluation failed");
             } catch (...) {
-                if (event.kind == WorldEventKind::NpcMissionAttempt) throw;
+                if (event.kind == WorldEventKind::NpcMissionAttempt || event.kind == WorldEventKind::NpcMissionDispatch) throw;
                 throw std::runtime_error("Scheduled world event evaluation failed");
             }
         }
@@ -1157,7 +1167,9 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         scheduled = owner->prepareEvents(*data->after,data->breaches,disconnectPlayer);
         data->legal = scheduled.legal;
         data->generated = scheduled.generated;
+        data->npcBorn = scheduled.npcBorn;
         data->npcAttempts = std::move(scheduled.npcAttempts);
+        data->npcDispatches = std::move(scheduled.npcDispatches);
         data->expiredFines = std::move(scheduled.expiredFines);
         data->fineRequests = scheduled.fineRequests;
         if (!data->expiredFines.empty()) {
@@ -1328,9 +1340,13 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                 swap(person.ratings,after.ratings); person.remoteHost.swap(after.remoteHost);
                 person.connection.swap(after.connection);
             }
-            for (std::size_t i = 0; i < _state->npcWorld->people.size(); ++i)
-                _state->npcWorld->people[i].missions.swap(d.after->npcWorld->people[i].missions);
         }
+        if (!d.npcAttempts.empty() || !d.npcDispatches.empty())
+            for (std::size_t i = 0; i < _state->npcWorld->people.size(); ++i) {
+                auto &person=_state->npcWorld->people[i];auto &after=d.after->npcWorld->people[i];
+                person.missions.swap(after.missions);
+                if (!d.npcDispatches.empty()) {person.links.swap(after.links);person.codes.swap(after.codes);}
+            }
         if ((d.legal || d.generated) && _state->companyWorld) {
             auto &world = *_state->companyWorld;
             auto &after = *d.after->companyWorld;
@@ -1339,7 +1355,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             appendOwners(world.companies, after.companies);
             appendOwners(world.computers, after.computers);
         }
-        if (d.legal) {
+        if (d.legal || d.npcBorn) {
             if (_state->population) {
                 _state->population->nextPersonId = d.after->population->nextPersonId;
                 appendOwners(_state->population->people, d.after->population->people);
@@ -1435,6 +1451,15 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                     event.result.newsPublished ? "published" : "skipped");
             }
         },observation);
+    }
+    for (const auto &dispatch : d.npcDispatches) {
+        HE_DEBUG(dispatch.mission ? 1 : 2,Debug::Component::Tracing,
+            "NPC uptake committed investigator=%u mission=%u created=%d attempt-date=%u next-date=%u links-added=%zu codes-changed=%zu advance-known=%d advance=%d cohort=%zu offers=%zu provider=%s assignment=%s factory=%s event=%llu due=%u now=%u",
+            dispatch.investigator,dispatch.mission,int(dispatch.created),dispatch.attemptDate,dispatch.nextDate,
+            dispatch.linksAdded,dispatch.codesChanged,int(dispatch.advance.has_value()),dispatch.advance.value_or(0),
+            dispatch.cohort,dispatch.offers,dispatch.provider.c_str(),
+            dispatch.assignment.empty()?"none":dispatch.assignment.c_str(),dispatch.factory.empty()?"none":dispatch.factory.c_str(),
+            static_cast<unsigned long long>(dispatch.eventSequence),dispatch.scheduledDate,_state->date);
     }
     for (const auto &attempt : d.npcAttempts) {
         for (const auto &observation : attempt.trace) {

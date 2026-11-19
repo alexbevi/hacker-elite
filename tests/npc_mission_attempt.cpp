@@ -94,7 +94,7 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     auto opening=prepareSession(storage,content,p,{}, {},nullptr,reader);GameSession game;game.publish(opening,content);
     auto &state=*game.state();state.worldSchedule->events.clear();state.loanInterestNext=state.date+100000;
     state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
-    for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry})
+    for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::NpcMissionDispatch})
         state.worldSchedule->insert(kind,state.date+100000);
     std::optional<std::string> password;
     if(options.route!=PlayerRoute::None) {

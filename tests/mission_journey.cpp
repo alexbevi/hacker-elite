@@ -1745,7 +1745,7 @@ void allTheftJourney(const fs::path &root,const fs::path &data,const fs::path &b
         auto &state=*session.state();state.bootComplete=true;state.speed=1;
         state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
         state.worldSchedule->insert(WorldEventKind::MissionGeneration,state.date+3600);
-        for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset})
+        for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset,WorldEventKind::NpcMissionDispatch})
             state.worldSchedule->insert(kind,state.date+1000000);
         state.loanInterestNext=state.date+1000000;state.worldNextUpdate=state.date;state.randomSeed=test.value("seed",1u);
         if(mode=="probe") {std::ofstream(root/(scenario+"-before.json"))<<theftState(state,*shared->content);return;}

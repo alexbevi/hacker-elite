@@ -1054,6 +1054,13 @@ if(BUILD_TESTING)
     add_test(NAME npc-mission-dispatch-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/npc_mission_dispatch.py"
         "$<TARGET_FILE:npc-mission-dispatch-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(npc-mission-dispatch-contract PROPERTIES TIMEOUT 180)
+    add_executable(npc-mission-uptake-contract tests/npc_mission_uptake.cpp)
+    target_link_libraries(npc-mission-uptake-contract PRIVATE hacker-elite-login)
+    list(APPEND project_targets npc-mission-uptake-contract)
+    add_test(NAME npc-mission-uptake-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/npc_mission_uptake.py"
+        "$<TARGET_FILE:npc-mission-uptake-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/calendar-fallback.ttf")
+    set_tests_properties(npc-mission-uptake-contract PROPERTIES TIMEOUT 600 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(log-trace-contract tests/log_trace.cpp)
     target_link_libraries(log-trace-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets log-trace-contract)

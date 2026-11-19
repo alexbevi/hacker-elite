@@ -89,9 +89,10 @@ scripts retain their separate safe error categories. A stale security command
 reports rejected publication, without a successful trace outcome. Accepted access
 log writes report action, target, appended/marked counts, handled/unavailable scope
 and provider at v2. They omit raw log metadata and entered text. Saved type-6
-passive attempts report committed log-led discovery below. NPC uptake
-and remaining attempts stay in the [tracing plan](TRACING_PLAN.md); active hops
-do not claim log-led discovery.
+passive attempts report committed log-led discovery below. NPC uptake reports
+its published assignment and schedule. Remaining attempts and the complete
+journey stay in the [tracing plan](TRACING_PLAN.md); active hops do not claim
+log-led discovery.
 
 Log targeting reports Proxy, immutable-current-account and stale-preparation
 rejection at v1, with the selected security provider. Allowed clicks with no
@@ -139,7 +140,15 @@ candidate-slot reasons. Only captured host IDs are printed for hops; raw owners,
 log data, credentials and message text are omitted. Evidence-operation records
 describe accepted operations, including clearing that a later caught disconnect
 may mark again. Dropped, stale and failed preparations emit no successful attempt
-record. NPC uptake and other attempt types remain in the tracing plan.
+record. Other attempt types remain in the tracing plan.
+
+NPC uptake reports accepted assignments at v1 and no-assignment notifications at
+v2. Records include investigator/mission IDs, birth status, attempted/recurring
+dates, actual grant counts, optional advance amount, cohort/offer counts, selected
+providers and event sequence/due/execution dates. A no-assignment notification can
+still create an investigator, matching native ordering. Preparation, dropped
+commands and failed later phases emit no successful uptake record. Actor names,
+account identities, credentials and rendered log descriptions remain private.
 
 Matching Player teardown additionally reports a committed v1 target, reached
 cursor/route extent and lost-login count. A trace hop prepared before passive

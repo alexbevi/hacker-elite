@@ -570,8 +570,9 @@ GenerateAgentAlias 0x081405d0 removes the selected alias. LoadNames 0x0813ff40
 refills each empty process list from its resource and removes the last loaded
 token. Initialise 0x0813f440 is empty; Shutdown 0x081409c0 clears these lists and
 is called by World destructors. These findings establish mutable factory inputs,
-not their standalone save/migration contract. Dynamic agent creation still needs
-that contract and the social/criminal/academic/financial record effects.
+not their standalone save/migration contract. The independently selected person factory prepares its
+naming pools, constructor, social/criminal/academic/financial records and RNG;
+checked uptake composes that complete candidate.
 
 The skill used by AttemptMission_TraceUser is the Uplink rating, not an additional
 statistic: Person constructs Rating at +0x188 (0x08165250), GenerateAgent passes
@@ -605,10 +606,12 @@ calls RandomNormalNumber(0,0), consuming its twelve draws before the attempt del
 
 The standalone [NPC dispatch contract](../content/npc.md#npc-mission-dispatch-candidates)
 implements private selected investigator, board-selection and cadence candidates.
-Captured optional status is explicit; an eligible unknown status fails and an
-empty eligible cohort requests the separate agent factory. No board entry moves,
-NPC queue/grant/event is published or committed progress is logged by these calls.
-Default/custom candidate checks do not establish live dispatch or native execution.
+Captured optional rank/status is explicit. Unknown observations reject when the
+selected rule reads them; an empty eligible cohort requests the independently
+selected Agent factory. Checked uptake now composes that result, assignment,
+advances, grants, attempt scheduling and cadence under one world guard. Successful
+progress is logged only after publication. Synthetic checks do not establish
+native execution or the complete interactive diagnostic journey.
 
 GiveMission appends to the agent's queue: LList<Mission*>::PutData 0x081023d0
 delegates to PutDataAtEnd. It applies half/full advance payment for payment
@@ -620,10 +623,81 @@ that a particular attempt event will execute.
 
 ScheduleStartingEvents inserts native type 3 (breaches) before type 6 (NPC
 uptake), both at the current world date. For these event kinds the native opening
-order is generation, breach/reset, NPC uptake, expiry, interest.
+order is generation, breach/reset, daily fine checks, NPC uptake, expiry, interest.
 This ordering belongs in the shared saved queue; neither notification supplies
 a separate catch-up loop or per-hop timer. Initial scheduling for restored
 standalone worlds lacking these facts remains an explicit migration decision.
+
+### Checked uptake and assignment order
+
+Read-only recovery on 2026-11-19 reused the verified `/Users/alex/Uplink.gpr`,
+exact `/Linux/uplink.bin.x86`, x86:LE:32:default/gcc, base `0x08048000`, SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Responses retained revision `1792877132011:770c9b27:4`, unsaved false. The instance
+and program stayed unchanged; no native execution or database mutation occurred.
+
+Fresh decompilation of GiveMissionToNPC (`0x0816bcf0`) confirms that both priority
+and aged-job branches call Agent::GiveMission and remove the board entry before
+drawing the attempt delay. The priority branch skips normal selection draws.
+The recurring event is created after assignment/attempt scheduling, independently
+of whether a job was selected, from the notification's prior date plus 480 minutes.
+Agent::GiveMission (`0x08101cf0`) appends before applying an advance, then grants
+links in mission order and codes through the mission's converted tree arrays.
+Status 1 uses signed integer division toward zero for half payment; status 2 uses
+the full signed payment. Neither branch changes the stored payment terms.
+
+Person::ChangeBalance (`0x08164610`) resolves the independently saved selected
+account index, does nothing for a known empty account list and calls
+BankAccount::ChangeBalance (`0x08107ff0`) for a real account. The bank adds with
+32-bit arithmetic and appends a type-1, suspicion-zero log at the current game
+date with source unknown, raw owner and the supplied description in data1. Its
+Player-only overdraft/fine branch does not run for NPC advances. Native NPC
+advances draw no RNG; a selected custom assignment can, so dispatch must resume
+its RNG after that child and before the delay draw.
+
+GiveLink (`0x08100cf0`) prepends only a newly owned link, but always reveals its
+shared location. GiveCode (`0x08101540`) leaves exact duplicates unchanged and
+removes/reinserts a same-host parsed account-key match; distinct accounts can share
+a host. The existing Player code mechanism now serves the NPC code owner too,
+without adding a second protocol or credential authority.
+
+GetRandomAgent (`0x08156aa0`) observes the complete people-tree conversion, not
+only generated population. GeneratePlayer (`0x08155e70`) explicitly calls
+SetIsTargetable(false); mailbox generation has the separate untargetable contract
+above. The standalone adapter observes the full saved actor insertion order,
+keeps Player untargetable, and uses saved population/mailbox targetability plus
+nullable canonical rank/status. It does not filter to Agent subclasses or
+substitute zero for an observation the selected rule requests. Selection of a
+Player/mailbox queue is explicitly unsupported by this standalone assignment API.
+
+ScheduleStartingEvents (`0x0816b5a0`) and NotificationEvent::Run (`0x0816d1f0`)
+confirm type 2 generation, type 3 breaches, type 4 daily mission checks, type 6
+uptake, type 8 expiry and type 9 interest in the supported opening subset. The
+shared standalone queue now prepares a missing uptake phase at that position.
+Default restored missing history uses the selected eight-hour cadence as explicit
+migration policy; it is not proof of an older native deadline. Known phases skip
+activation and remain captured.
+
+[The current contract](../content/npc.md#checked-npc-uptake) maps this mixed native
+callback to selected missions.npc-dispatch v3, world.person-factory and the new
+missions.npc-assignment behavior. C++ owns scoped storage, log formatting, borrowed
+lifetimes and checked publication. Lua owns choices, advances, grants and timing.
+The split assign/attempt hosts preserve the assignment boundary before delay
+RNG, including under replacement children. Runtime v252 records these bindings;
+base stays 0.1.0 and body 54 is unchanged.
+
+[Independent selection vectors](../../tests/npc_mission_dispatch.py) cover native
+order/numerics and the complete 513-actor bound. [Live uptake checks](../../tests/npc_mission_uptake.py)
+cover default/custom assignment, non-first current-account advances, signed terms,
+paired logs, known empty accounts, code/link grants, no-offer factory requests,
+borrowed owner stability,
+late/stale/cancel/limit/history rollback, named queue-head execution, saved
+continuation and logging on/off equality. Three uptake boundaries compare
+uninterrupted execution with a separate process restart for default and custom
+rules. The existing C++ account page displays balances 103 and -221, and a
+catalog-only label change retains gameplay state. This bounded recurring advance
+proof uses action 1. The complete interactive bounce/deletion
+journey, other attempt types and native execution remain unverified.
 
 ## NPC persistence
 
@@ -658,10 +732,11 @@ share the existing checked date/sequence queue. Selected initialization prepares
 with known population and preserves known grants/queues/events without another
 rule call. Independent default/custom coverage, invalid/late writes, cancellation,
 publication retry and read-only fresh-process restart checks cover that boundary.
-Factory, payments, grants and live execution still need their selected owners
-and integration checks.
-Unsupported due NPC events reject the full world candidate instead of accidentally
-running offer expiry. Normal opening does not seed those events yet.
+The [checked uptake contract](../content/npc.md#checked-npc-uptake) now composes
+selected factory/assignment/grant/payment operations and publishes the named attempt
+plus recurring phase. Opening initializes a missing phase through selected timing;
+known phases skip activation. Other attempt kinds still reject complete world
+preparation rather than falling through to expiry.
 
 ## Investigation attempts and attribution
 

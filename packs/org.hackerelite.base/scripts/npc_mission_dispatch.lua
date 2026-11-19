@@ -18,13 +18,17 @@ end
 local function choose_agent()
     local count, root = host.person_count(), nil
     if count == 0 then error("Investigator selection requires captured people") end
+    local ordered, rank = {}, {}
+    for i = 0, count - 1 do ordered[i + 1] = i end
+    table.sort(ordered, function(a, b) return host.person_compare(a, b) < 0 end)
+    for position, i in ipairs(ordered) do rank[i] = position end
     for i = 0, count - 1 do
         local node = {index=i}
         if not root then root = node
         else
             local at = root
             while true do
-                local side = host.person_compare(i, at.index) <= 0 and "left" or "right"
+                local side = rank[i] <= rank[at.index] and "left" or "right"
                 if not at[side] then at[side] = node; break end
                 at = at[side]
             end
@@ -51,7 +55,8 @@ local function choose_mission(now, notified, investigator, rating)
         if host.offer_minimum(i) <= rating and kind ~= 0 and
             (kind ~= 6 or host.offer_hacker(i) ~= investigator) then
             if host.offer_priority(i) then
-                host.assign(i, notified + host.random(1, 2) * 3600)
+                host.assign(i)
+                host.attempt(notified + host.random(1, 2) * 3600)
                 return nil
             end
             if host.offer_date(i) + 7 * 86400 < now then
@@ -66,7 +71,8 @@ local function choose_mission(now, notified, investigator, rating)
     end
     if #eligible > 0 then
         local at = math.max(0, truncate(normal(#eligible >> 2, #eligible >> 1)))
-        host.assign(eligible[at + 1].index, notified + host.random(1, 4) * 3600)
+        host.assign(eligible[at + 1].index)
+        host.attempt(notified + host.random(1, 4) * 3600)
     end
     return nil
 end

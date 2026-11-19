@@ -7,20 +7,22 @@ cursor and passive lookup contracts.
 
 ## Remaining slices
 
-1. **Complete NPC uptake and remaining attempts.** Saved type-6 events now
-   publish recovery, attribution, supported caught effects and head removal
-   atomically. Wire selected NPC choices and other attempt mechanisms to
-   the canonical Player/population/mailbox cohort and saved world queue.
-   Preserve priority, age and rating selection, factory requests, first-link
-   lookup, queue-head dispatch and deadlines measured from the prior event date.
-   Reject unknown required history or use the explicit selected opening policy.
-   Apply terminal consequences before head removal in the same checked
-   publication. Exhausted attempts still remove the head. NPC attempts call the
-   consequence dispatcher directly and receive no player claim reward.
-   [NPC contract](content/npc.md#npc-mission-dispatch-candidates),
+1. **Complete remaining NPC attempts.** Checked uptake now selects from the
+   canonical actor cohort, composes requested investigator births, transfers one
+   offer with selected advances/grants and schedules named attempts plus the
+   next notification. Saved type-6 attempts publish recovery, attribution,
+   caught effects and head removal atomically. Recover and wire the other native
+   attempt mechanisms and consequence callers. Preserve current-head dispatch,
+   native no-op/removal cases and operation order; exhausted attempts still
+   remove the head. Apply terminal consequences before head removal in the same
+   checked publication. NPC attempts call the consequence dispatcher directly
+   and receive no player claim reward. Unknown required history must reject or
+   use the explicit selected opening policy.
+   [NPC uptake](content/npc.md#checked-npc-uptake),
+   [attempt contract](content/npc.md#saved-trace-attempt-execution),
    [native scheduling](evidence/access-log-tracing.md#investigator-selection-and-scheduling).
-2. **Finish the remaining callers and views.** Complete the paid default/custom
-   ALL-theft UI journey and ALL deletion generation/destruction news in the
+2. **Finish the remaining callers and views.** Complete protected-source
+   ALL-theft UI journeys and ALL deletion generation/destruction news in the
    [mission plan](MISSIONS_PLAN.md).
    ALL-theft generation, including empty-pool target creation, now uses checked
    opening/recurring publication.

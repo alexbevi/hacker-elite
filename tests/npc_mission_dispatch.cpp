@@ -29,7 +29,7 @@ void vectors(const ContentSet &content,const fs::path &root) {
     for(const auto &input:inputs) {
         std::vector<NpcInvestigator> people;
         for(const auto &p:input.at("people")) people.push_back({p.at("name").get<std::string>(),p.at("targetable").get<bool>(),
-            p.at("rating").get<std::int32_t>(),p.at("status").is_null()?std::nullopt:std::optional(p.at("status").get<std::int32_t>())});
+            p.at("rating").is_null()?std::nullopt:std::optional(p.at("rating").get<std::int32_t>()),p.at("status").is_null()?std::nullopt:std::optional(p.at("status").get<std::int32_t>())});
         std::vector<NpcMissionOffer> offers;
         for(const auto &o:input.at("offers")) offers.push_back({o.at("id").get<std::uint32_t>(),o.at("date").get<std::uint32_t>(),
             o.at("type").get<std::uint32_t>(),o.at("difficulty").get<std::uint32_t>(),o.at("minimum").get<std::int32_t>(),
@@ -39,7 +39,7 @@ void vectors(const ContentSet &content,const fs::path &root) {
         catch(...) {require(!rule.checkActive(),"Failed NPC selection retained its owner");output.push_back({{"error","agent"}});continue;}
         NpcMissionChoice mission{0,0,agent.randomSeed};
         if(agent.person>=0)try {
-            const auto &p=people[agent.person];mission=rule.chooseMission(offers,p.name,p.rating,input.at("now").get<std::uint32_t>(),
+            const auto &p=people[agent.person];mission=rule.chooseMission(offers,p.name,*p.rating,input.at("now").get<std::uint32_t>(),
                 input.at("notified").get<std::uint32_t>(),agent.randomSeed);
         }catch(...) {require(!rule.checkActive(),"Failed NPC assignment retained its owner");output.push_back({{"error","mission"}});continue;}
         require(rule.checkActive(),"Valid NPC selection retired its owner");
@@ -60,14 +60,14 @@ void replacements(const IcuData &data,const fs::path &base,const fs::path &root)
     for(unsigned i=0;i<3;++i)require(freshRule.chooseAgent(people,12345)==NpcInvestigatorChoice{0,12345}&&
         freshRule.chooseMission(offers,people[0].name,0,900000,800000,12345)==NpcMissionChoice{42,800001,12345}&&
         freshRule.nextDeadline(100)==101,"NPC exports retained a Lua heap between calls");
-    for(const auto name:{"feature","schema","signature","extra-export"})
+    for(const auto name:{"feature","retired-v2","schema","signature","extra-export"})
         rejects([&]{const auto content=selected(name);NpcMissionDispatchRule failed(content);});
     for(const auto name:{"module","agent-index","agent-return","agent-host","agent-status","agent-late","agent-budget"}) {
         const auto content=selected(name);NpcMissionDispatchRule failed(content);
         rejects([&]{failed.chooseAgent(people,12345);});require(!failed.checkActive(),"Invalid NPC selection retained its owner");
         rejects([&]{failed.nextDeadline(100);});
     }
-    for(const auto name:{"mission-index","mission-date","mission-duplicate","mission-return","mission-host","mission-late","mission-budget"}) {
+    for(const auto name:{"mission-index","mission-date","mission-duplicate","mission-return","mission-host","mission-late","mission-budget","mission-missing-attempt","mission-early-attempt","mission-double-attempt"}) {
         const auto content=selected(name);NpcMissionDispatchRule failed(content);
         rejects([&]{failed.chooseMission(offers,people[0].name,0,900000,800000,12345);});
         require(!failed.checkActive(),"Invalid NPC assignment retained its owner");
@@ -78,6 +78,12 @@ void replacements(const IcuData &data,const fs::path &base,const fs::path &root)
     }
     const auto baseContent=ContentSet::load({base},&data);NpcMissionDispatchRule native(baseContent);
     require(native.nextDeadline(100,true)==100&&native.nextDeadline(100)==28900,"Native NPC deadlines differ");
+    const std::vector<NpcInvestigator> unknown{{"Untargetable",false,{},{}},{"Known",true,1,0}};
+    SessionRandom one(12345);one.draw(0,0);
+    require(native.chooseAgent(unknown,12345)==NpcInvestigatorChoice{1,one.state()},
+        "Untargetable unknown ratings became fabricated eligibility facts");
+    auto uncaptured=unknown;uncaptured[0].targetable=true;NpcMissionDispatchRule missing(baseContent);
+    rejects([&]{missing.chooseAgent(uncaptured,12345);});require(!missing.checkActive(),"Unknown requested rank retained its owner");
     auto invalid=people;invalid[1].name=invalid[0].name;rejects([&]{native.chooseAgent(invalid,12345);});
     invalid=people;invalid[0].name=std::string(1,char(255));rejects([&]{native.chooseAgent(invalid,12345);});
     auto badOffers=offers;badOffers[1].id=42;rejects([&]{native.chooseMission(badOffers,"Npc",1,100,100,12345);});
@@ -168,13 +174,15 @@ void opening(const IcuData &data,const fs::path &base,const fs::path &root,const
         require(!state.npcWorld&&pending.state()->npcWorld==SessionNpcWorld{INT32_MIN,{{7,-7,{},{},{}},{9,-9,{},{},{}}}}&&
             !pending.state()->worldSchedule->events.empty()&&disk(home)==files,
             "Opening published status early or bypassed selected initialization");
-        require(std::ranges::none_of(pending.state()->worldSchedule->events,[](const auto &event) {
-            return event.kind==WorldEventKind::NpcMissionDispatch||event.kind==WorldEventKind::NpcMissionAttempt;
-        }),"Status preparation seeded an unavailable NPC executor");
+        require(std::ranges::count(pending.state()->worldSchedule->events,WorldEventKind::NpcMissionDispatch,&WorldEvent::kind)==1 &&
+            std::ranges::none_of(pending.state()->worldSchedule->events,[](const auto &event){return event.kind==WorldEventKind::NpcMissionAttempt;}),
+            "Opening did not initialize exactly one uptake phase without attempting a mission");
         fs::create_directory(home/"Agent.state0");rejects([&]{session.publish(pending,custom);});
         require(!session.state()&&pending.state()&&disk(home)==files,"Failed NPC publication consumed preparation");
         fs::remove(home/"Agent.state0");session.publish(pending,custom);
-        session.state()->npcWorld.reset();session.save(SessionStorage(home),custom);
+        session.state()->npcWorld.reset();
+        std::erase_if(session.state()->worldSchedule->events,[](const auto &event){return event.kind==WorldEventKind::NpcMissionDispatch;});
+        session.save(SessionStorage(home),custom);
         const auto legacyFiles=disk(home);
         const auto legacyRandom=session.state()->randomSeed;
         auto migrating=prepareSession(SessionStorage(home),custom,profile,{});
@@ -183,6 +191,7 @@ void opening(const IcuData &data,const fs::path &base,const fs::path &root,const
             "Restored missing NPC facts reran RNG, skipped selected migration or rewrote saved records");
         session.publish(migrating,custom);
         require(disk(home)==legacyFiles,"Publishing restored NPC preparation wrote a save implicitly");
+        std::erase_if(session.state()->worldSchedule->events,[](const auto &event){return event.kind==WorldEventKind::NpcMissionDispatch;});
         Test::addNpcWorld(*session.state());session.state()->npcWorld->people[0].status=-19;
         session.save(SessionStorage(home),custom);
     }

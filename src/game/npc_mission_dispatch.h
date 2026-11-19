@@ -2,6 +2,8 @@
 #pragma once
 #include "content/content_set.h"
 #include "game/session_state.h"
+#include "game/company_world.h"
+#include <functional>
 #include <optional>
 #include <span>
 
@@ -9,7 +11,7 @@ namespace HackerElite {
 struct NpcInvestigator {
     std::string name;
     bool targetable;
-    std::int32_t rating;
+    std::optional<std::int32_t> rating;
     std::optional<std::int32_t> status;
 };
 struct NpcMissionOffer {
@@ -19,7 +21,7 @@ struct NpcMissionOffer {
     bool priority;
 };
 struct NpcInvestigatorChoice {
-    // Captured creation-order index, or -1 to request an agent factory.
+    // Captured actor-cohort index, or -1 to request an agent factory.
     std::int32_t person;
     std::uint32_t randomSeed;
     bool operator==(const NpcInvestigatorChoice &) const = default;
@@ -29,8 +31,10 @@ struct NpcMissionChoice {
     std::uint32_t mission, attemptDate, randomSeed;
     bool operator==(const NpcMissionChoice &) const = default;
 };
-// Inputs are borrowed only for synchronous preparation. These candidates do not
-// move a board entry, grant codes/payment, create an agent or publish an event.
+// Invoked at the selected assignment boundary, before subsequent delay draws.
+// The callback owns a private world and returns its resulting RNG state.
+using NpcMissionAssignment = std::function<std::uint32_t(std::uint32_t, std::uint32_t)>;
+// Inputs and callbacks are borrowed only during synchronous preparation.
 class NpcMissionDispatchRule {
   public:
     explicit NpcMissionDispatchRule(const ContentSet &content, ScriptCancellation cancellation = {});
@@ -39,7 +43,8 @@ class NpcMissionDispatchRule {
     SessionNpcWorld initialize(const SessionPopulation &population);
     NpcInvestigatorChoice chooseAgent(std::span<const NpcInvestigator> people, std::uint32_t seed);
     NpcMissionChoice chooseMission(std::span<const NpcMissionOffer> offers, std::string_view investigator,
-        std::int32_t rating, std::uint32_t now, std::uint32_t notificationDate, std::uint32_t seed);
+        std::int32_t rating, std::uint32_t now, std::uint32_t notificationDate, std::uint32_t seed,
+        const NpcMissionAssignment &assign = {});
     std::uint32_t nextDeadline(std::uint32_t date, bool initial = false);
     bool checkActive();
     void cancel() noexcept { _failed = true; }
@@ -53,4 +58,24 @@ class NpcMissionDispatchRule {
 // Missing population remains unknown. Known NPC facts skip selected preparation.
 SessionState prepareNpcWorld(const ContentSet &content, const SessionState &state,
                              ScriptCancellation cancellation = {});
+
+struct NpcDispatchObservation {
+    PersonId investigator = 0;
+    std::uint32_t mission = 0, attemptDate = 0, nextDate = 0, scheduledDate = 0;
+    std::uint64_t eventSequence = 0;
+    std::size_t cohort = 0, offers = 0, linksAdded = 0, codesChanged = 0;
+    bool created = false;
+    std::optional<std::int32_t> advance;
+    std::string provider, assignment, factory;
+};
+struct NpcMissionDispatchCandidate {
+    SessionState state;
+    WorldSchedule schedule;
+    NpcDispatchObservation observation;
+};
+// The event owner detaches the due batch and recombines the complete schedule.
+// No success diagnostic is emitted until that complete command publishes.
+NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content, const SessionState &state,
+    const WorldSchedule &schedule, std::uint32_t notificationDate, const CompanyWorldSource &source = {},
+    ScriptCancellation cancellation = {});
 } // namespace HackerElite

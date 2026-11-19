@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/npc_mission_dispatch.h"
 #include "game/access_log.h"
+#include "game/access_codes.h"
 #include "game/session_random.h"
+#include "game/world_population.h"
 #include "scripts/extended_math.h"
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <set>
 
 namespace HackerElite {
@@ -33,7 +36,7 @@ NpcMissionDispatchRule::NpcMissionDispatchRule(const ContentSet &content,ScriptC
         const auto found=exports.find(key);
         return found!=exports.end()&&found->second.arguments==arguments&&found->second.result==result;
     };
-    require(selected.requirements.contains("npc-mission-dispatch-v2")&&!selected.declaration.stateSchema&&exports.size()==4&&
+    require(selected.requirements.contains("npc-mission-dispatch-v3")&&!selected.declaration.stateSchema&&exports.size()==4&&
         matches("initialize",{ScriptKind::Integer},ScriptKind::Nil)&&
         matches("choose_agent",{},ScriptKind::Integer)&&
         matches("choose_mission",{ScriptKind::Integer,ScriptKind::Integer,ScriptKind::String,ScriptKind::Integer},ScriptKind::Nil)&&
@@ -87,9 +90,9 @@ SessionNpcWorld NpcMissionDispatchRule::initialize(const SessionPopulation &popu
     } catch(...) {cancel();throw std::runtime_error("NPC status preparation failed: "+_provider);}
 }
 NpcInvestigatorChoice NpcMissionDispatchRule::chooseAgent(std::span<const NpcInvestigator> people,std::uint32_t seed) {
-    require(people.size()<=256&&seed!=0);
+    require(people.size()<=SessionActorWorld::maxActors&&seed!=0);
     std::set<std::string_view> names;
-    for(const auto &person:people) { name(person.name);require(person.rating>=0&&names.emplace(person.name).second); }
+    for(const auto &person:people) { name(person.name);require((!person.rating||*person.rating>=0)&&names.emplace(person.name).second); }
     if(!checkActive())throw std::runtime_error("NPC mission dispatch is inactive");
     try {
         SessionRandom random(seed);bool running=false;
@@ -104,7 +107,9 @@ NpcInvestigatorChoice NpcMissionDispatchRule::chooseAgent(std::span<const NpcInv
             {"person_targetable",{ScriptKind::Integer},ScriptKind::Boolean,
                 [&](std::span<const ScriptValue> a)->ScriptValue{return person(a[0]).targetable;}},
             {"person_rating",{ScriptKind::Integer},ScriptKind::Integer,
-                [&](std::span<const ScriptValue> a)->ScriptValue{return std::int64_t(person(a[0]).rating);}},
+                [&](std::span<const ScriptValue> a)->ScriptValue {
+                    const auto &value=person(a[0]);require(value.rating.has_value());return std::int64_t(*value.rating);
+                }},
             {"person_status_known",{ScriptKind::Integer},ScriptKind::Boolean,
                 [&](std::span<const ScriptValue> a)->ScriptValue{return person(a[0]).status.has_value();}},
             {"person_status",{ScriptKind::Integer},ScriptKind::Integer,
@@ -123,7 +128,8 @@ NpcInvestigatorChoice NpcMissionDispatchRule::chooseAgent(std::span<const NpcInv
     } catch(...) {cancel();throw std::runtime_error("NPC investigator selection failed: "+_provider);}
 }
 NpcMissionChoice NpcMissionDispatchRule::chooseMission(std::span<const NpcMissionOffer> offers,std::string_view investigator,
-    std::int32_t rating,std::uint32_t now,std::uint32_t notificationDate,std::uint32_t seed) {
+    std::int32_t rating,std::uint32_t now,std::uint32_t notificationDate,std::uint32_t seed,
+    const NpcMissionAssignment &assign) {
     name(investigator);require(offers.size()<=256&&rating>=0&&now&&notificationDate&&seed);
     std::set<std::uint32_t> ids;
     for(const auto &offer:offers) {
@@ -132,6 +138,7 @@ NpcMissionChoice NpcMissionDispatchRule::chooseMission(std::span<const NpcMissio
         if(offer.type==6) {name(offer.hacker);require(offer.hacker.size()<=63);}else require(offer.hacker.empty());
     }
     if(!checkActive())throw std::runtime_error("NPC mission dispatch is inactive");
+    std::optional<ScriptFailure> nestedFailure;
     try {
         SessionRandom random(seed);ScriptExtendedMath math;bool running=false;
         NpcMissionChoice result{0,0,seed};
@@ -149,19 +156,28 @@ NpcMissionChoice NpcMissionDispatchRule::chooseMission(std::span<const NpcMissio
             {"random",{ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Integer,
                 [&](std::span<const ScriptValue> a)->ScriptValue {active();return std::int64_t(random.draw(integer(a[0]),integer(a[1])));}},
             {"random31",{},ScriptKind::Integer,[&](std::span<const ScriptValue>)->ScriptValue {active();return std::int64_t(random.draw(0,INT32_MAX));}},
-            {"assign",{ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Nil,
+            {"assign",{ScriptKind::Integer},ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a)->ScriptValue {
-                    const auto &chosen=offer(a[0]);const auto date=std::get<std::int64_t>(a[1]);
-                    require(!result.mission&&date>0&&date<=UINT32_MAX);result.mission=chosen.id;result.attemptDate=std::uint32_t(date);return {};
+                    const auto &chosen=offer(a[0]);require(!result.mission);result.mission=chosen.id;
+                    if(assign)try { random=SessionRandom(assign(chosen.id,random.state())); }
+                    catch(const ScriptError &error) {nestedFailure=error.reason;throw;}
+                    return {};
+                }},
+            {"attempt",{ScriptKind::Integer},ScriptKind::Nil,
+                [&](std::span<const ScriptValue> a)->ScriptValue {
+                    active();const auto date=std::get<std::int64_t>(a[0]);
+                    require(result.mission&&!result.attemptDate&&date>0&&date<=UINT32_MAX);
+                    result.attemptDate=std::uint32_t(date);return {};
                 }}
         };
         hosts.insert(hosts.end(),std::make_move_iterator(domain.begin()),std::make_move_iterator(domain.end()));
         auto instance=_content->activate(target,std::move(hosts),_cancellation);math.begin();running=true;
         const std::array<ScriptValue,4> args{std::int64_t(now),std::int64_t(notificationDate),std::string(investigator),std::int64_t(rating)};
-        (void)instance->invoke("choose_mission",args,_cancellation);require(checkActive());running=false;math.end();
+        (void)instance->invoke("choose_mission",args,_cancellation);
+        require(checkActive()&&bool(result.mission)==bool(result.attemptDate));running=false;math.end();
         result.randomSeed=random.state();return result;
     } catch(const ScriptError &error) {
-        cancel();throw ScriptError(error.reason,"NPC mission selection failed: "+_provider);
+        cancel();throw ScriptError(nestedFailure.value_or(error.reason),"NPC mission selection failed: "+_provider);
     } catch(...) {cancel();throw std::runtime_error("NPC mission selection failed: "+_provider);}
 }
 std::uint32_t NpcMissionDispatchRule::nextDeadline(std::uint32_t date,bool initial) {
@@ -182,5 +198,136 @@ SessionState prepareNpcWorld(const ContentSet &content,const SessionState &state
     result.npcWorld=rule.initialize(*state.population);
     result.validate(content);
     return result;
+}
+namespace {
+constexpr std::string_view assignmentTarget="org.hackerelite.base:missions.npc-assignment";
+void assignMission(const ContentSet &content,SessionState &after,PersonId investigator,std::uint32_t missionId,
+        NpcDispatchObservation &observation,const ScriptCancellation &cancellation) {
+    require(after.missionBoard&&after.npcWorld);
+    auto &offers=after.missionBoard->offers;
+    const auto found=std::ranges::find(offers,missionId,[](const auto &offer){return offer.mission.id;});
+    require(found!=offers.end());const auto mission=found->mission;
+    const auto queue=std::ranges::find(after.npcWorld->people,investigator,&SessionNpcPerson::person);
+    require(queue!=after.npcWorld->people.end()&&queue->missions.size()<256);
+    offers.erase(found);queue->missions.push_back(mission);
+    const auto selected=content.behavior(assignmentTarget);
+    const auto entry=selected.declaration.exports.find("assign");
+    require(selected.requirements.contains("npc-mission-assignment-v1")&&!selected.declaration.stateSchema&&
+        selected.declaration.exports.size()==1&&entry!=selected.declaration.exports.end()&&
+        entry->second.arguments==std::vector{ScriptKind::Integer,ScriptKind::Integer}&&entry->second.result==ScriptKind::Nil);
+    observation.assignment=selected.provider;
+    bool running=false,paid=false,linked=false,coded=false;
+    SessionRandom random(after.randomSeed);
+    const auto active=[&] {
+        if(cancellation&&cancellation->load())throw ScriptError(ScriptFailure::Cancelled,"NPC assignment cancelled");
+        require(running);
+    };
+    const auto financial=[&]() -> const SessionPersonFinancial & {
+        require(after.financial.has_value());
+        const auto person=std::ranges::find(after.financial->people,investigator,&SessionPersonFinancial::person);
+        require(person!=after.financial->people.end());return *person;
+    };
+    std::vector<ScriptHostFunction> hosts{
+        {"account_count",{},ScriptKind::Integer,[&](auto)->ScriptValue {active();return std::int64_t(financial().accounts.size());}},
+        {"pay",{ScriptKind::Integer,ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> args)->ScriptValue {
+            active();require(!paid);paid=true;
+            const auto amount=integer(args[0]);const auto &person=financial();
+            require(person.currentAccount&&*person.currentAccount<person.accounts.size());
+            const auto &account=person.accounts[*person.currentAccount];
+            const auto bank=std::ranges::find(after.financial->banks,account.bank,&SessionFinancialBank::host);
+            require(bank!=after.financial->banks.end());
+            auto entries=bank->accounts.entries();const auto value=std::ranges::find(entries,account.number,&FinancialAccount::number);
+            require(value!=entries.end());auto *owned=std::get_if<OwnedFinancialAccount>(&value->value);
+            require(owned&&owned->person==investigator);
+            SessionText description{std::string(assignmentTarget),std::get<std::string>(args[1]),{}};
+            auto rendered=formatSessionText(content,"en",description);
+            owned->balance=std::bit_cast<std::int32_t>(std::uint32_t(owned->balance)+std::uint32_t(amount));
+            owned->logs.append({after.date,"unknown",after.findPerson(investigator)->name,1,0,{std::move(rendered),{},{}}});
+            bank->accounts=FinancialBank::restore(std::move(entries),bank->accounts.previousNumber());
+            observation.advance=amount;return {};
+        }},
+        {"links",{},ScriptKind::Nil,[&](auto)->ScriptValue {
+            active();require(!linked);linked=true;
+            for(const auto &address:mission.links) {
+                const auto host=std::ranges::find(after.hosts,address,&SessionHost::address);require(host!=after.hosts.end());
+                if(std::ranges::find(queue->links,address)==queue->links.end()) {
+                    require(queue->links.size()<256);queue->links.insert(queue->links.begin(),address);++observation.linksAdded;
+                }
+                if(!host->display)host->display=1;
+            }
+            return {};
+        }},
+        {"codes",{},ScriptKind::Nil,[&](auto)->ScriptValue {
+            active();require(!coded);coded=true;
+            for(const auto &code:mission.codes)if(rememberAccessCode(queue->codes,code))++observation.codesChanged;
+            return {};
+        }},
+        {"random",{ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Integer,
+            [&](std::span<const ScriptValue> args)->ScriptValue {active();return std::int64_t(random.draw(integer(args[0]),integer(args[1])));}}
+    };
+    try {
+        auto instance=content.activate(assignmentTarget,std::move(hosts),cancellation);running=true;
+        const std::array<ScriptValue,2> args{std::int64_t(mission.payment),std::int64_t(mission.paymentStatus)};
+        (void)instance->invoke("assign",args,cancellation);active();running=false;
+        after.randomSeed=random.state();after.validate(content);
+    } catch(const ScriptError &error) {
+        throw ScriptError(error.reason,"NPC mission assignment failed: "+selected.provider);
+    } catch(...) {throw std::runtime_error("NPC mission assignment failed: "+selected.provider);}
+}
+}
+NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content,const SessionState &state,
+        const WorldSchedule &schedule,std::uint32_t notificationDate,const CompanyWorldSource &source,
+        ScriptCancellation cancellation) {
+    const char *stage="world-history";std::string provider;
+    const auto stopped=[&] {
+        if(cancellation&&cancellation->load())throw ScriptError(ScriptFailure::Cancelled,"NPC dispatch cancelled");
+    };
+    try {
+        stopped();state.validate(content);schedule.validate();
+        require(!state.worldSchedule&&state.population&&state.npcWorld&&state.actorWorld&&state.companyWorld&&state.missionBoard&&notificationDate);
+        NpcMissionDispatchCandidate result{state,schedule,{}};auto &after=result.state;auto &observed=result.observation;
+        std::vector<NpcInvestigator> cohort;
+        for(const auto &actor:state.actorWorld->order) {
+            const auto facts=state.actorFacts(actor);require(facts.has_value());bool targetable=false;
+            if(const auto *person=std::get_if<PersonActor>(&actor))targetable=state.findPerson(person->person)->targetable;
+            else if(const auto *mailbox=std::get_if<MailboxActor>(&actor)) {
+                const auto company=std::ranges::find(state.companyWorld->companies,mailbox->company,&SessionCompany::name);
+                require(company!=state.companyWorld->companies.end());targetable=company->mailboxTargetable;
+            }
+            cohort.push_back({std::string(facts->name),targetable,facts->ratings.uplink,facts->status});
+        }
+        observed.cohort=cohort.size();observed.offers=after.missionBoard->offers.size();
+        NpcMissionDispatchRule rule(content,cancellation);provider=rule.provider();observed.provider=provider;
+        stage="investigator-selection";const auto choice=rule.chooseAgent(cohort,after.randomSeed);after.randomSeed=choice.randomSeed;
+        if(choice.person==-1) {
+            stage="investigator-creation";observed.factory=content.behavior(personFactoryTarget).provider;
+            provider=observed.factory;
+            auto created=preparePersonCreation(content,after,source,PersonKind::Agent,cancellation);
+            observed.investigator=created.person;observed.created=true;after=std::move(created.state);
+        } else {
+            stage="investigator-owner";const auto *person=std::get_if<PersonActor>(&state.actorWorld->order[choice.person]);
+            require(person);observed.investigator=person->person;
+        }
+        const auto *person=after.findPerson(observed.investigator);require(person&&person->ratings.uplink);
+        std::vector<NpcMissionOffer> offers;
+        for(const auto &offer:after.missionBoard->offers)offers.push_back({offer.mission.id,offer.date,offer.mission.type,
+            offer.mission.difficulty,offer.minimumRating,offer.mission.traceHacker.value_or(""),offer.mission.npcPriority});
+        const NpcMissionAssignment assign=[&](std::uint32_t mission,std::uint32_t seed) {
+            stage="mission-assignment";provider=content.behavior(assignmentTarget).provider;after.randomSeed=seed;
+            assignMission(content,after,observed.investigator,mission,observed,cancellation);
+            stage="attempt-delay";provider=rule.provider();
+            return after.randomSeed;
+        };
+        stage="mission-selection";provider=rule.provider();const auto mission=rule.chooseMission(offers,person->name,*person->ratings.uplink,
+            after.date,notificationDate,after.randomSeed,assign);
+        after.randomSeed=mission.randomSeed;observed.mission=mission.mission;observed.attemptDate=mission.attemptDate;
+        stage="attempt-scheduling";
+        if(mission.mission)result.schedule.insert(WorldEventKind::NpcMissionAttempt,mission.attemptDate,person->name);
+        stage="recurring-deadline";observed.nextDate=rule.nextDeadline(notificationDate);
+        result.schedule.insert(WorldEventKind::NpcMissionDispatch,observed.nextDate);
+        stage="validation";stopped();after.validate(content);result.schedule.validate();stopped();return result;
+    } catch(const ScriptError &error) {
+        throw ScriptError(error.reason,std::string("NPC mission dispatch failed: ")+stage+" provider="+(provider.empty()?"none":provider));
+    } catch(...) {throw std::runtime_error(std::string("NPC mission dispatch failed: ")+stage+" provider="+(provider.empty()?"none":provider));}
 }
 } // namespace HackerElite

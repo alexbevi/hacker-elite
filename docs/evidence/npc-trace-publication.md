@@ -13,7 +13,8 @@ existing selected [log-attempt candidates](../content/logs.md#target-bank-attemp
 Saved type-6 NPC attempt events now execute through checked world publication.
 Active tracing now uses the same selected caught phases, with its
 [separate native trigger](connection-tracing.md#shared-active-caught-composition).
-NPC uptake and other attempt kinds remain unfinished.
+[Checked uptake](../content/npc.md#checked-npc-uptake) now publishes investigator
+selection/birth, assignment and attempt scheduling. Other attempt kinds remain unfinished.
 
 ## Native call order
 

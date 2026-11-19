@@ -57,7 +57,7 @@
     "access-logs-v4",
     "log-deleter-v1",
     "log-trace-v2",
-    "npc-mission-dispatch-v2",
+    "npc-mission-dispatch-v3",
     "account-change-mission-v1",
     "bank-transfer-access-v1",
     "actor-world-v1",
@@ -90,7 +90,8 @@
     "bank-robbery-admission-v1",
     "bank-robbery-outcome-v1",
     "all-theft-generation-v1",
-    "player-balance-change-v1"
+    "player-balance-change-v1",
+    "npc-mission-assignment-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -1545,7 +1546,7 @@
       },
       "limits": {
         "heap_bytes": 4194304,
-        "instructions": 4000000,
+        "instructions": 8000000,
         "host_calls": 65536
       }
     },
@@ -2265,6 +2266,25 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 512
+      },
+      "state_schema": null
+    },
+    "missions.npc-assignment": {
+      "script": "scripts/npc_mission_assignment.lua",
+      "exports": {
+        "assign": {
+          "function": "assign",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 20000,
+        "host_calls": 1024
       },
       "state_schema": null
     }
