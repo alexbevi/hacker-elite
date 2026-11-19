@@ -321,6 +321,7 @@ Json missionJson(const SessionMission &mission) {
         result["fine"] = {{"destination", accountReferenceJson(fine.destination)}, {"payer", fine.payer},
             {"amount", fine.amount}, {"due_date", fine.dueDate}, {"offence", textJson(fine.offence)}};
     }
+    if (mission.allDeletionCategory) result["all_deletion_category"] = *mission.allDeletionCategory;
     if (mission.allFileTheft) {
         const auto &objective = *mission.allFileTheft;
         result["all_file_theft"] = {{"delivery", objective.delivery}, {"file_count", objective.fileCount},
@@ -348,7 +349,8 @@ SessionMission missionValue(const Json &item, unsigned version) {
                version >= 27 && item.contains("codes") ? "codes" : nullptr,
                version >= 27 && item.contains("npc_priority") ? "npc_priority" : nullptr,
                version >= 31 && kind == 6 && item.contains("trace_receiver") ? "trace_receiver" : nullptr,
-               version >= 49 && kind == 1 && item.contains("all_file_theft") ? "all_file_theft" : nullptr);
+               version >= 49 && kind == 1 && item.contains("all_file_theft") ? "all_file_theft" : nullptr,
+               version >= 55 && kind == 2 && item.contains("all_deletion_category") ? "all_deletion_category" : nullptr);
     else fields(item, {"id", "type", "difficulty", "payment", "employer", "contact", "description", "details", "target", "data", "display_file", "links"}, version >= 7 ? "payment_status" : nullptr);
     SessionMission result{unsigned32(item.at("id")), unsigned32(item.at("type")), unsigned32(item.at("difficulty")), signed32(item.at("payment")),
             text(item.at("employer"), version), text(item.at("description"), version), text(item.at("details"), version),
@@ -393,6 +395,8 @@ SessionMission missionValue(const Json &item, unsigned version) {
             signed32(fine.at("amount")), unsigned32(fine.at("due_date")), text(fine.at("offence"), version)};
         result.fine->validate();
     }
+    if (version >= 55 && kind == 2 && item.contains("all_deletion_category"))
+        result.allDeletionCategory = string(item.at("all_deletion_category"));
     if (version >= 49 && kind == 1 && item.contains("all_file_theft")) {
         const auto &objective = item.at("all_file_theft");
         fields(objective, {"delivery", "file_count", "total_size", "category"});
@@ -1223,7 +1227,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 54}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 55}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1244,7 +1248,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 54))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 55))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

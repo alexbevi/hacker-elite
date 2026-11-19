@@ -124,9 +124,18 @@ five and adds one for TYPE 4 or two for TYPE 64. Its payment mean is difficulty
 times 1400, rather than theft's 1500. It draws the acceptance offset with R(2),
 then the category with R(4), file count from Normal(10,5), encryption from
 Normal(difficulty,difficulty), and each size from Normal(10,5). The recovered
-branch has no theft-style seven-level encryption cap. Exact x87 stores,
-truncation and payment/Contact rounding still need assembly verification before
-implementation.
+branch has no theft-style seven-level encryption cap. Assembly at
+0x0813b856..0x0813b878 truncates difficulty directly from the extended result.
+At 0x0813b8a9..0x0813b8e3, integer difficulty*1400 is converted to binary32 mean;
+its extended product with the binary64 0.3 literal at 0x081b8988 is stored to
+binary32 variation. The returned normal payment is stored to binary32 before the
+R(2) draw. At 0x0813b9b8..0x0813ba05, it is reloaded and truncated under the x87
+control word; signed division toward zero and multiplication by 100 finish the
+payment. File count, encryption and each size truncate directly from extended
+results at 0x0813bc63..0x0813bcc7 and 0x0813bd91..0x0813bdba. Contact maximum at
+0x0813c0a3..0x0813c0dc multiplies the integer payment by binary64 1.1 at
+0x081b29c8 and truncates without an intermediate binary32 store. Raw memory reads
+verify both double literals.
 
 Generated titles use the first four owner bytes plus rsrch/corp/custmr/softw and
 an index. Memory reads at 0x081b839a and 0x081b83a6 verify the decompiler's unnamed
@@ -158,7 +167,16 @@ The live breach owner does not yet publish deletion news or consume this flag.
 Lua must own generation/selection, RNG order, news decisions and catalog IDs;
 C++ must own bank/offer integrity, flag storage and atomic publication with logs,
 credentials, news and RNG. Default ALL offers remain gated on that composition.
-This recovery adds no active provider, binding, save field or success path.
+Mission::SetCompletion at 0x08104e80 copies the third nonnull argument into
+Mission+0x204, asserts a length below 64 and terminates the 64-byte field. This
+is the ALL-deletion category passed by Generate_DestroyAllFiles, separate from
+the target at +0x184 and raw ALL at +0x1c4. Missing source data remains unknown
+in standalone older saves rather than being reconstructed from text.
+
+[Body 55 category storage](../content/sessions.md#saved-all-deletion-categories)
+now retains the raw category independently of display text on assignments,
+offers and NPC queues, with absent older history left unknown. No active
+generation/news provider, binding or new success path is added by that storage.
 
 ## Mission contract
 

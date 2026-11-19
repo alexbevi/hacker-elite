@@ -466,6 +466,33 @@ class SessionRecord(unittest.TestCase):
             body["version"] = version
             self.assertNotIn("all_file_theft", self.restore(body=body)["missions"][0])
 
+    def test_all_deletion_category_retains_raw_or_unknown_history(self):
+        body = all_file_theft_body(self.body)
+        body["version"] = 55
+        owners = [*body["state"]["missions"], body["state"]["mission_board"]["offers"][0]["mission"]]
+        for mission in owners:
+            del mission["all_file_theft"]
+            mission.update(type=2, all_deletion_category="Unknown category é")
+        owners[-1]["all_deletion_category"] = ""
+        loaded = self.restore(body=body)
+        self.assertEqual(loaded["missions"][0]["all_deletion_category"], "Unknown category é")
+        for value in [None, 1, True, [], {}, "x"*64, "é"*32, "x\0y"]:
+            invalid = copy.deepcopy(body)
+            invalid["state"]["missions"][0]["all_deletion_category"] = value
+            self.restore(body=invalid, error="invalid-fields")
+        for version in [54,49,48]:
+            invalid = copy.deepcopy(body); invalid["version"] = version
+            self.restore(body=invalid, error="invalid-fields")
+        for kind in [1,3,4,6,7,20]:
+            invalid = copy.deepcopy(body); invalid["state"]["missions"][0]["type"] = kind
+            self.restore(body=invalid, error="invalid-fields")
+        invalid = copy.deepcopy(body); invalid["state"]["missions"][0]["data"] = "Named file"
+        self.restore(body=invalid, error="invalid-fields")
+        for mission in owners: del mission["all_deletion_category"]
+        for version in [54,55]:
+            body["version"] = version
+            self.assertNotIn("all_deletion_category", self.restore(body=body)["missions"][0])
+
     def test_fine_wire_preserves_captured_facts_and_rejects_mixed_shapes(self):
         body = fine_body(self.body)
         loaded = self.restore(body=body)
@@ -1096,7 +1123,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 55, "version"),
+            ("version", 56, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -1200,7 +1227,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 54
+            assert log_body["version"] == 55
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -1216,7 +1243,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 54
+            assert body["version"] == 55
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

@@ -501,7 +501,7 @@ C++ defines the shared limit in [world_limits.h](../../src/game/world_limits.h).
 World birth, authentication, reset, log lookup and actor-connection captures use
 that bound. Session publication reserves stable host/computer storage before a
 view borrows it. Preparation and publication both reject growth beyond available
-stable capacity. Known old data decodes without Lua or RNG and resaves as body 54;
+stable capacity. Known old data decodes without Lua or RNG and resaves as body 55;
 there is no population or layout migration during inspection.
 
 [Wire checks](../../tests/session_record.py) accept 512 entries in body 53, reject
@@ -594,6 +594,29 @@ Inspection/resaving do not run that live path.
 [codec and restored-query checks](../../tests/session_record.cpp),
 [wire checks](../../tests/session_record.py) and
 [slot/reselection checks](../../tests/session_storage.py).
+
+## Saved ALL deletion categories
+
+Body 55 adds optional all_deletion_category to the shared mission representation
+used by Player assignments, board offers and ordered NPC queues. It is valid only
+on type-2 missions whose raw data field is ALL. Missing means unknown, including
+when decoding older records; an empty string is a known raw value. Neither the
+description, generated filenames, existing news nor current rules infer it.
+Bodies 1..54 reject the new field while preserving absent history.
+
+The value is UTF-8, at most 63 bytes, without NUL. Storage does not restrict it to
+the four default native tokens or normalize custom values. The typed category
+keeps protocol state independent of the older contact/target_file argument copies;
+each display recipe still validates against its selected catalog. Shared mission
+equality includes it, so changing any owner's category invalidates complete-world
+preparations. No Lua instance, timing or RNG work runs in the codec.
+
+[Native recovery](../evidence/file-deleter.md#all-generation-and-destruction-news)
+locates the category passed to Mission::SetCompletion. The record and wire checks
+cover assignment/offer/NPC preservation, unknown older history, malformed and
+mixed-family fields. This storage adds no generator, news producer or new
+completion rule. Authored/restored ALL deletion still uses its
+[existing news predicate](file-tools.md#file-deletion-mission-claims).
 
 ## Saved fine objectives
 
@@ -786,8 +809,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..53 and normal saves emit body 54. Bodies 9/10 require
+conversion accepts bodies 1..54 and normal saves emit body 55. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 55 adds [optional ALL-deletion categories](#saved-all-deletion-categories).
 Body 54 adds optional canonical mailbox remote-host observations. Missing/null
 remains unknown, and older bodies reject the field. It records the accepted
 [non-Player disconnect result](security.md#caught-warning-and-code-change-candidates)

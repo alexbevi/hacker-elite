@@ -87,6 +87,7 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
             value["fine"] = {{"destination", {{"bank", fine.destination.bank}, {"number", fine.destination.number}}},
                 {"payer", fine.payer}, {"amount", fine.amount}, {"due_date", fine.dueDate}, {"offence", text(fine.offence)}};
         }
+        if (mission.allDeletionCategory) value["all_deletion_category"] = *mission.allDeletionCategory;
         if (mission.allFileTheft) {
             const auto &objective = *mission.allFileTheft;
             value["all_file_theft"] = {{"delivery", objective.delivery}, {"file_count", objective.fileCount},

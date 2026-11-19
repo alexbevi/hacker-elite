@@ -301,6 +301,8 @@ struct SessionMission {
     std::optional<FineObjective> fine{};
     // Unknown in older ALL theft missions; never infer this from display text.
     std::optional<AllFileTheftObjective> allFileTheft{};
+    // Raw ALL-deletion category; absent in older or authored unknown history.
+    std::optional<std::string> allDeletionCategory{};
     bool operator==(const SessionMission &) const = default;
 };
 struct SessionMissionOffer {
