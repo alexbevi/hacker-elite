@@ -91,7 +91,8 @@
     "bank-robbery-outcome-v1",
     "all-theft-generation-v1",
     "player-balance-change-v1",
-    "npc-mission-assignment-v1"
+    "npc-mission-assignment-v1",
+    "all-deletion-generation-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -2287,6 +2288,26 @@
         "host_calls": 1024
       },
       "state_schema": null
+    },
+    "missions.all-deletion-generation": {
+      "script": "scripts/mission_generation.lua",
+      "exports": {
+        "create": {
+          "function": "all_deletion",
+          "arguments": [
+            "integer",
+            "boolean",
+            "string"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 65536
+      }
     }
   }
 }

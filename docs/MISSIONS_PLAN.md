@@ -7,8 +7,9 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **ALL deletion generation.** Add default generation and destruction-news
-   production. Mainframe/LAN navigation remains unsupported.
+1. **ALL deletion generation.** The selected private factory is implemented.
+   Compose default parent generation and destruction-news production.
+   Mainframe/LAN navigation remains unsupported.
    Preserve the distinct completion investigation chance and eligibility gates.
    Keep order, RNG and real Data changes together.
    [Generation/news recovery](evidence/file-deleter.md#all-generation-and-destruction-news),

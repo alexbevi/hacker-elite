@@ -175,8 +175,24 @@ in standalone older saves rather than being reconstructed from text.
 
 [Body 55 category storage](../content/sessions.md#saved-all-deletion-categories)
 now retains the raw category independently of display text on assignments,
-offers and NPC queues, with absent older history left unknown. No active
-generation/news provider, binding or new success path is added by that storage.
+offers and NPC queues, with absent older history left unknown. Storage itself
+runs no provider. The selected
+[private generation factory](../content/missions.md#all-deletion-generation-candidates)
+now maps Generate_DestroyAllFiles to missions.all-deletion-generation, using
+mission_generation.lua's all_deletion entry and shared C++ all_file_generation
+mechanisms. Runtime v253 exposes captured source/contact, scoped bank operations,
+one typed offer and ordered text/position operations. It omits theft delivery,
+resource and account hosts. Display strings use missions.delete.all.* in the
+English catalog; the raw category remains protocol state.
+
+[Default/custom checks](../../tests/all_deletion_generation.py) compare independent
+numeric/RNG and placement vectors, all four descriptions/full details/public
+terms, encryption above seven, initial/live dates, sparse banks, source-only
+links, custom/empty categories and save round-trips. Failure checks retain the
+borrowed world across invalid scope, budgets, cancellation and late script errors.
+The unchanged theft contract has its own regression check for the shared C++
+mechanisms. These checks do not prove live parent admission, destruction-news
+publication or a paid interactive deletion journey; those remain open.
 
 ## Mission contract
 

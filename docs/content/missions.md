@@ -36,7 +36,7 @@ generation commands through a separate selected activation.
 The default declares limits of 8 MiB heap, 1000000 instructions and 65536 host
 calls, matching the existing mission generator's bounded arithmetic work.
 
-[prepareAllTheftGeneration](../../src/game/all_theft_generation.h) takes an exact
+[prepareAllFileGeneration](../../src/game/all_file_generation.h) takes an exact
 captured employer name, source-computer address and initial/live flag. The source
 must have a file bank and the mission board must be known. The parent owns target
 selection and same-company admission. The result owns the complete private world,
@@ -96,6 +96,52 @@ compose this child for captured and empty-pool targets. The
 covers captured/newborn ordinary targets and native-generated protected Internal
 Services sources through the Firewall tool. Mainframe/LAN journeys remain outside
 that check.
+
+### ALL deletion generation candidates
+
+`org.hackerelite.base:missions.all-deletion-generation` requires
+all-deletion-generation-v1, behaviors-v1, API 1/Lua 5.5 and null state_schema.
+Its sole export is `create(date: integer, initial: boolean, connected: string) -> nil`.
+The default uses the same limits and numeric helpers as ALL theft. C++
+[prepareAllFileGeneration](../../src/game/all_file_generation.h) selects this
+provider for AllFileGenerationKind::Deletion. The parent captures the employer,
+source address and initial/live flag; it owns target selection and same-company
+admission. The source must have a known file bank and the board must be known.
+
+The returned private world contains one new type-2/raw-ALL board offer, its
+captured raw category, source bank and resulting RNG. It does not publish a live
+world or create news. [Body 55](sessions.md#saved-all-deletion-categories) retains
+the category independently of display recipes. Missing old categories remain
+unknown. Theft and deletion share C++ bank/offer mechanisms through distinct
+selected activations. No theft provider is invoked by deletion.
+
+Deletion supplies the theft factory's employer/source observations, RNG/extended
+math, source-bank placement/compaction, text-argument and board-position hosts.
+Its `contact() -> string` observes the captured employer mailbox. Its offer host is
+`offer(difficulty, payment, minimum, accept, date: integer, category,
+description_key, public_key, details_key, money_key: string, maximum: integer) -> nil`.
+It captures employer/contact, the exact source, one source link and no access
+codes or theft objective. The target recipe is missions.delete.all.target.
+There are no file_server, delivery_name, resource, account, delivery_capacity or
+delivery_resize hosts. Providers cannot create an unrelated host/account or
+change financial/person facts. Module-load host calls fail. Missing/duplicate
+results, invalid values/catalog authority, identity/capacity exhaustion,
+cancellation and script failures discard the candidate without fallback.
+
+Lua owns native difficulty and type increments, payment mean difficulty*1400,
+binary32 payment storage and truncation, acceptance draw, category, file-count,
+uncapped encryption and per-file sizes. It preserves source growth and connected
+shuffle suppression. Both backdate draws occur for initial/live work; live uses
+the current date. It supplies native description/full details, public terms with
+the optional LAN line, maximum negotiation payment and stable-equal/newest-first
+insertion. English IDs use missions.delete.all.*. Custom providers can change
+these rules and raw categories within the same one-offer/source scope.
+Runtime v253 adds this activation/host contract; the base version remains 0.1.0.
+[Native evidence](../evidence/file-deleter.md#all-generation-and-destruction-news)
+and [independent default/custom vectors](../../tests/all_deletion_generation.py)
+cover generated files, exact texts, saved state and rollback. Default parent
+admission remains gated until destruction-news production is composed with
+security processing. This private factory does not establish a paid UI journey.
 
 ### Live ALL theft generation
 

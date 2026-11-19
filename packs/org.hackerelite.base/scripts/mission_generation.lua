@@ -613,6 +613,51 @@ local function all_theft(date, initial, connected)
     return nil
 end
 
+local function all_deletion(date, initial, connected)
+    local difficulty = math.max(5, truncate(normal(5.0, 2.0)))
+    local kind = host.source_kind()
+    if kind == 4 then difficulty = difficulty + 1
+    elseif kind == 64 then difficulty = difficulty + 2 end
+    local mean = difficulty * 1400
+    local payment = truncate(number(stored(normal(mean, stored(mul(integer(mean), number(0.3)))))))
+    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
+    local acceptance = math.min(10, difficulty + host.random(0, 1))
+    local categories, suffixes = {"SCIENTIFIC", "CORPORATE", "CUSTOMER", "SOFTWARE"}, {"rsrch", "corp", "custmr", "softw"}
+    local category = host.random(1, 4)
+    local count = truncate(normal(10.0, 5.0))
+    local encrypted = truncate(normal(difficulty, difficulty))
+    for index = 0, count - 1 do
+        local title = string.sub(host.source_text("company"), 1, 4) .. "-" .. suffixes[category] .. " " .. index .. ".dat"
+        local size = truncate(normal(10.0, 5.0))
+        while not host.file_fits(size) do host.file_resize(host.file_capacity() + size) end
+        host.file_put(title, size, encrypted)
+    end
+    if connected ~= host.source_text("address") then
+        host.file_pack()
+        local live = host.file_count()
+        for _ = 1, live do host.file_swap(host.random(0, live - 1), host.random(0, live - 1)) end
+        host.file_pack()
+    end
+    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    if not initial then created = date end
+    local prefix = "org.hackerelite.base:missions.delete.all."
+    local variant = ({"scientific", "corporate", "customer", "software"})[category]
+    host.offer(difficulty, payment, math.min(10, difficulty), acceptance, created, categories[category],
+        prefix .. "description." .. variant, prefix .. "public" .. (kind == 64 and ".lan" or ""),
+        prefix .. "details." .. variant, prefix .. "money", truncate(mul(integer(payment), number(1.1))))
+    host.text_integer("public", "payment", payment)
+    host.text_integer("public", "difficulty", difficulty)
+    host.text_reference("public", "rank", "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+    host.text("target", "company", host.source_text("company"))
+    host.text("details", "location", host.source_text("name"))
+    host.text("details", "address", host.source_text("address"))
+    host.text("details", "contact", host.contact())
+    local position = host.offer_count()
+    for index = 0, position - 1 do if host.offer_date(index) < created then position = index; break end end
+    host.offer_position(position)
+    return nil
+end
+
 return {
     initialize=function(date, rank) return attempts(date, rank, 20, true, "") end,
     generate=function(date, rank, connected) return attempts(date, rank, 1, false, connected) end,
@@ -625,5 +670,6 @@ return {
         return "created"
     end,
     money_transferred=money_transferred,
-    all_theft=all_theft
+    all_theft=all_theft,
+    all_deletion=all_deletion
 }

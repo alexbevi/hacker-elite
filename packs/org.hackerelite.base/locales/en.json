@@ -3088,6 +3088,72 @@
     "firewall-disable.ui.progress.tooltip": "Shows the progress of the disable",
     "firewall-disable.ui.close.tooltip": "Close the Firewall disabler",
     "firewall-disable.ui.status.success": "Success",
-    "firewall-disable.ui.status.failed": "Failed"
+    "firewall-disable.ui.status.failed": "Failed",
+    "missions.delete.all.description.scientific": "Destroy scientific research currently in progress",
+    "missions.delete.all.details.scientific": {
+      "format": "icu-mf1",
+      "text": "One of our competitors has unfortunately gained a lead and has nearly completed some scientific research which will be damaging to our corporate agenda.\nBreak into the computer system below and destroy ALL files you find on their file server.  You must also ensure all backups are totally wiped out.\nIt would be in your interests to remove any traces of your actions, as the company will not be pleased when they discover what you have done.\n\nTARGET COMPUTER : \nLOCATION: {location}\nIP      : {address}\n\nSend a notice of completion to\n{contact}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "contact": "string"
+      }
+    },
+    "missions.delete.all.description.corporate": "Destroy corporate data of a rival company",
+    "missions.delete.all.details.corporate": {
+      "format": "icu-mf1",
+      "text": "We are becoming tired of the competition provided by a rival firm and we have decided to put an end to their activities.\nBreak into their main computer system (ip below) and destroy ALL files on their system.\nIt would be in your interests to remove any traces of your actions, as the company will not be pleased when they discover what you have done.\n\nTARGET COMPUTER : \nLOCATION: {location}\nIP      : {address}\n\nSend a notice of completion to\n{contact}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "contact": "string"
+      }
+    },
+    "missions.delete.all.description.customer": "Destroy customer records on a sales system",
+    "missions.delete.all.details.customer": {
+      "format": "icu-mf1",
+      "text": "We are in direct competition with another rival sales system and wish to bring our conflict to a quick end.  Break into their primary sales system shown below and delete all files on their computer.\nIt would be in your interests to remove any traces of your actions, as the company will not be pleased when they discover what you have done.\n\nTARGET COMPUTER : \nLOCATION: {location}\nIP      : {address}\n\nSend a notice of completion to\n{contact}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "contact": "string"
+      }
+    },
+    "missions.delete.all.description.software": "Destroy rival software in development",
+    "missions.delete.all.details.software": {
+      "format": "icu-mf1",
+      "text": "As you may be aware we are trying to promote our new software system but another corporation has developed a rival tool which we feel may harm our sales.  Gain access to their main development server (below) and destroy ALL files you find.  You must also ensure all backups are totally destroyed.\nIt would be in your interests to remove any traces of your actions, as the company will not be pleased when they discover what you have done.\n\nTARGET COMPUTER : \nLOCATION: {location}\nIP      : {address}\n\nSend a notice of completion to\n{contact}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "contact": "string"
+      }
+    },
+    "missions.delete.all.public": {
+      "format": "icu-mf1",
+      "text": "Payment for this job is {payment, number, ::precision-integer group-off} credits.\nThis job has been assigned an Uplink difficulty of {difficulty, number, ::precision-integer group-off}.\nAn UplinkRating of {rank} or above will be sufficient for automatic acceptance.\n\n",
+      "arguments": {
+        "payment": "integer",
+        "difficulty": "integer",
+        "rank": "string"
+      }
+    },
+    "missions.delete.all.public.lan": {
+      "format": "icu-mf1",
+      "text": "Payment for this job is {payment, number, ::precision-integer group-off} credits.\nThis job has been assigned an Uplink difficulty of {difficulty, number, ::precision-integer group-off}.\nAn UplinkRating of {rank} or above will be sufficient for automatic acceptance.\n\n\nThe data is stored on a LAN.\n",
+      "arguments": {
+        "payment": "integer",
+        "difficulty": "integer",
+        "rank": "string"
+      }
+    },
+    "missions.delete.all.money": "The data will be well protected.",
+    "missions.delete.all.target": {
+      "format": "icu-mf1",
+      "text": "The data is owned by {company}",
+      "arguments": {
+        "company": "string"
+      }
+    }
   }
 }

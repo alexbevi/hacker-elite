@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "company_world_fixture.h"
 #include "debug/log.h"
-#include "game/all_theft_generation.h"
+#include "game/all_file_generation.h"
 #include "game/all_file_theft.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
@@ -51,6 +51,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     original.missionBoard.emplace(); original.missionBoard->nextMissionId=2;
     Json cases;std::ifstream(root/"cases.json")>>cases;Json results=Json::array();
     for(const auto &test:cases) {
+        const bool deletion=test.value("deletion",false);
         auto state=original;state.randomSeed=test.value("seed",1u);
         writableComputer(state,target).security.type=test.value("kind",2);
         if(test.value("sparse",false)) {
@@ -88,7 +89,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
         Json result;std::optional<SessionState> candidate;bool failed=false;int reason=-1;
         try {
             if(test.contains("provider")) {replacement.emplace(ContentSet::load({base,root/test.at("provider").get<std::string>()},&icu));content=&*replacement;}
-            candidate=prepareAllTheftGeneration(*content,state,{"Fixture Company",target,test.value("initial",false)},source,cancelled);
+            candidate=prepareAllFileGeneration(*content,state,{"Fixture Company",target,test.value("initial",false),deletion?AllFileGenerationKind::Deletion:AllFileGenerationKind::Theft},source,cancelled);
         }catch(const ScriptError &error){failed=true;reason=int(error.reason);require(std::string_view(error.what()).find("all-theft-private-marker")==std::string_view::npos,"Private script error leaked");}
         catch(const std::exception &error){failed=true;require(std::string_view(error.what()).find("all-theft-private-marker")==std::string_view::npos,"Private source error leaked");}
         if(failed)result={{"error",true},{"reason",reason}};
@@ -98,47 +99,52 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
                 [](const auto &value){return std::uint64_t(value.mission.id);});
             require(found!=after.missionBoard->offers.end(),"Generated offer has no allocated identity");
             const auto &offer=*found;const auto &mission=offer.mission;
-            require(mission.allFileTheft.has_value(),"Generated ALL objective is missing");const auto &objective=*mission.allFileTheft;
             auto retained=after;retained.randomSeed=state.randomSeed;retained.missionBoard=state.missionBoard;
             writableHost(retained,target).files=state.findHost(target)->files;
-            if(!state.findComputer(objective.delivery)) {
-                const auto &delivery=*after.findHost(objective.delivery);
-                require(!delivery.listed&&delivery.display==1&&!delivery.targetable.value(),
-                    "ALL delivery birth lost its native independent visibility flags");
-                retained.hosts.pop_back();retained.companyWorld->computers.pop_back();
-            }
-            else {
-                writableComputer(retained,objective.delivery)=*state.findComputer(objective.delivery);
-                writableHost(retained,objective.delivery)=*state.findHost(objective.delivery);
-            }
-            require(retained.sameWorld(state),"ALL generator changed unrelated world facts");
-            const auto &accounts=after.findComputer(objective.delivery)->accounts();const auto &account=accounts.back();
             const auto &bank=*after.findHost(target)->files;
             result={{"seed",after.randomSeed},{"maps",maps},{"reads",reads},{"date",offer.date},{"world_date",state.date},
                 {"position",found-after.missionBoard->offers.begin()},
                 {"payment",mission.payment},{"difficulty",mission.difficulty},{"minimum",offer.minimumRating},{"accept",offer.acceptRating},
-                {"category",objective.category},{"count",objective.fileCount},{"total",objective.totalSize},
-                {"delivery",objective.delivery},{"username",account.name},{"password",account.password},{"security",account.security},
-                {"files",files(bank)},{"capacity",bank.memory().size()},{"delivery_capacity",after.findHost(objective.delivery)->files->memory().size()},
-                {"maximum",mission.contactTerms->maximumPayment},{"links",mission.links},{"code",mission.codes.front().value},
+                {"files",files(bank)},{"capacity",bank.memory().size()},
+                {"maximum",mission.contactTerms->maximumPayment},{"links",mission.links},
                 {"description",formatSessionText(*content,"en",mission.description)},
                 {"public",formatSessionText(*content,"en",offer.publicDetails)},
                 {"details",formatSessionText(*content,"en",mission.details)},
                 {"reason",formatSessionText(*content,"en",*mission.contactTerms->moneyReason)},
                 {"target",formatSessionText(*content,"en",*mission.contactTerms->targetInformation)}};
-            require(mission.type==1&&mission.data=="ALL"&&mission.contact=="internal@Fixture Company.net"&&mission.target==target&&
-                mission.codes.front().address==objective.delivery,"ALL offer lost protocol fields");
-            FileBank delivered(objective.totalSize);
-            const auto firstId=state.findHost(target)->files->nextId();
-            for(const auto &file:bank.entries())if(file&&file->id>=firstId) {
-                auto value=file->data;value.encrypted=0;require(delivered.insert(value).has_value(),"Cannot stage ALL delivery");
+            require(mission.data=="ALL"&&mission.contact=="internal@Fixture Company.net"&&mission.target==target,
+                "ALL offer lost common protocol fields");
+            if (deletion) {
+                require(mission.type==2&&mission.allDeletionCategory&&!mission.allFileTheft&&mission.codes.empty()&&
+                    mission.links==std::vector<std::string>{target},"ALL deletion lost scoped protocol fields");
+                result["category"]=*mission.allDeletionCategory;
+            } else {
+                require(mission.type==1&&mission.allFileTheft&&!mission.allDeletionCategory,"ALL theft objective is missing");
+                const auto &objective=*mission.allFileTheft;
+                if(!state.findComputer(objective.delivery)) {
+                    const auto &delivery=*after.findHost(objective.delivery);
+                    require(!delivery.listed&&delivery.display==1&&!delivery.targetable.value(),
+                        "ALL delivery birth lost its native independent visibility flags");
+                    retained.hosts.pop_back();retained.companyWorld->computers.pop_back();
+                } else {
+                    writableComputer(retained,objective.delivery)=*state.findComputer(objective.delivery);
+                    writableHost(retained,objective.delivery)=*state.findHost(objective.delivery);
+                }
+                const auto account=after.findComputer(objective.delivery)->accounts().back();
+                result.update({{"category",objective.category},{"count",objective.fileCount},{"total",objective.totalSize},
+                    {"delivery",objective.delivery},{"username",account.name},{"password",account.password},{"security",account.security},
+                    {"delivery_capacity",after.findHost(objective.delivery)->files->memory().size()},{"code",mission.codes.front().value}});
+                require(mission.codes.front().address==objective.delivery,"ALL theft lost delivery code address");
+                FileBank delivered(objective.totalSize);
+                const auto firstId=state.findHost(target)->files->nextId();
+                for(const auto &file:bank.entries())if(file&&file->id>=firstId) {
+                    auto value=file->data;value.encrypted=0;require(delivered.insert(value).has_value(),"Cannot stage ALL delivery");
+                }
+                const auto completion=evaluateAllFileTheft(*content,{objective.fileCount,objective.totalSize,mission.payment,objective.category,
+                    std::string("Victim Company"),delivered});
+                require(completion.outcome==AllFileTheftOutcome::Completed&&!completion.payment,"ALL theft completion query failed");
             }
-            const auto completion=evaluateAllFileTheft(*content,{objective.fileCount,objective.totalSize,mission.payment,objective.category,
-                std::string("Victim Company"),delivered});
-            if(completion.outcome!=AllFileTheftOutcome::Completed||completion.payment)
-                throw std::runtime_error("ALL candidate case "+std::to_string(results.size())+" completion="+
-                    std::string(allFileTheftOutcomeName(completion.outcome))+" count="+std::to_string(objective.fileCount)+
-                    " total="+std::to_string(objective.totalSize));
+            require(retained.sameWorld(state),"ALL generator changed unrelated world facts");
             const auto bytes=encodeSessionRecord(after,*content);
             require(decodeSessionRecord(bytes,state.profile,*content).sameWorld(after),"ALL candidate changed on restore");
         }

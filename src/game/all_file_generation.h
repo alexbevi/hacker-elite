@@ -4,14 +4,17 @@
 
 namespace HackerElite {
 inline constexpr std::string_view allTheftGenerationTarget = "org.hackerelite.base:missions.all-theft-generation";
-struct AllTheftGenerationInput {
+inline constexpr std::string_view allDeletionGenerationTarget = "org.hackerelite.base:missions.all-deletion-generation";
+enum class AllFileGenerationKind { Theft, Deletion };
+struct AllFileGenerationInput {
     std::string employer, source;
     bool initial = false;
+    AllFileGenerationKind kind = AllFileGenerationKind::Theft;
 };
 // Borrows content/source only during this synchronous call. The parent selects
 // the employer/target and publishes the returned world after checking live facts.
-// Contract: docs/content/missions.md#all-theft-generation-candidates.
-SessionState prepareAllTheftGeneration(const ContentSet &content, const SessionState &state,
-    const AllTheftGenerationInput &input, const CompanyWorldSource &source,
+// Contracts: docs/content/missions.md, ALL theft/deletion generation candidates.
+SessionState prepareAllFileGeneration(const ContentSet &content, const SessionState &state,
+    const AllFileGenerationInput &input, const CompanyWorldSource &source,
     ScriptCancellation cancellation = {});
 } // namespace HackerElite

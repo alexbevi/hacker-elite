@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_generation.h"
-#include "game/all_theft_generation.h"
+#include "game/all_file_generation.h"
 #include "game/bank_transfer.h"
 #include "game/access_codes.h"
 #include "game/game_date.h"
@@ -802,7 +802,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     if (!incident) domain.push_back({"all_theft", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
         [&](std::span<const ScriptValue> a) -> ScriptValue {
             try {
-                const AllTheftGenerationInput input{company(a[0]).name, computer(a[1]).address, initial};
+                const AllFileGenerationInput input{company(a[0]).name, computer(a[1]).address, initial};
                 HE_DEBUG(3, Debug::Component::Mission,
                     "ALL theft generation candidate target=%s provider=%s bank=%s resources=%s hosts=%zu computers=%zu",
                     input.source.c_str(), content.behavior(allTheftGenerationTarget).provider.c_str(),
@@ -810,7 +810,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                     request.worldSource ? "supplied" : "unavailable", candidate.hosts.size(), candidate.companyWorld->computers.size());
                 require(request.worldSource, "ALL theft generation resources are unavailable");
                 auto captured = candidate; captured.randomSeed = random.state();
-                auto result = prepareAllTheftGeneration(content, captured, input, *request.worldSource, cancellation);
+                auto result = prepareAllFileGeneration(content, captured, input, *request.worldSource, cancellation);
                 candidate.hosts = std::move(result.hosts);
                 candidate.companyWorld = std::move(result.companyWorld);
                 board = std::move(*result.missionBoard);
