@@ -138,9 +138,9 @@ validation does not retire a healthy owner. Clearing an observed cancellation
 token cannot revive it. Default limits are 1 MiB heap, 100,000 instructions and
 512 host calls.
 
-The private API adds no saved field, UI host or caption. Proxy's
-[live task](security.md#playable-proxy-disable-on-canonical-targets) already owns
-checked publication. Firewall task/controls/publication remain unwired. The
+The work API adds no saved field, UI host or caption. Both tools use the shared
+[live task](security.md#playable-security-disabling-tools-on-canonical-targets) for checked
+publication and C++ presentation. The
 [Proxy recovery](../evidence/proxy-disable.md) and
 [Firewall recovery](../evidence/firewall-disable.md) separate native rules,
 lifecycle and the private checks from live acceptance.

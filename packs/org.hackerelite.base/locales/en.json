@@ -3081,6 +3081,13 @@
       "arguments": {
         "company": "string"
       }
-    }
+    },
+    "firewall-disable.ui.title": "Firewall Disable",
+    "desktop.software.program.firewall_disable": "Firewall_Disable",
+    "firewall-disable.ui.go.tooltip": "Disable any firewalls running on this machine",
+    "firewall-disable.ui.progress.tooltip": "Shows the progress of the disable",
+    "firewall-disable.ui.close.tooltip": "Close the Firewall disabler",
+    "firewall-disable.ui.status.success": "Success",
+    "firewall-disable.ui.status.failed": "Failed"
   }
 }

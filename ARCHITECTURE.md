@@ -7,8 +7,8 @@ owners and hosts. Read the contract for the affected module rather than a slice 
 
 The selected Proxy/Firewall work rules share SecurityDisableRule's captured
 system observations and private result validation. Each Lua provider owns its
-budgets, eligibility and trace policy. Proxy has a live task; Firewall task/UI
-wiring remains a prerequisite for protected file missions.
+budgets, eligibility and trace policy. Both tools use the same C++ task and
+window lifecycle; checked security publication keeps live permissions consistent.
 [Contract](docs/content/file-tools.md#security-disable-work-candidates).
 
 ## Runtime ownership

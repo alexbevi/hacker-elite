@@ -57,11 +57,11 @@ struct Tour {
         require(!id.empty(),"Missing Proxy launcher");click(id);
         const auto task=game.tasks()->first("Proxy_Disable");require(bool(task),"Proxy launcher did not create a task");
         const auto suffix=" "+std::to_string(task.instance);click("proxydisable_title"+suffix);
-        for(unsigned i=0;i<400 && (!game.proxyDisable(task) || game.proxyDisable(task)->phase!=ProxyDisablePhase::Success);++i) advance(110);
-        require(game.proxyDisable(task) && game.proxyDisable(task)->phase==ProxyDisablePhase::Success,"Real Proxy work did not complete");
+        for(unsigned i=0;i<400 && (!game.securityDisable(task) || game.securityDisable(task)->phase!=SecurityDisablePhase::Success);++i) advance(110);
+        require(game.securityDisable(task) && game.securityDisable(task)->phase==SecurityDisablePhase::Success,"Real Proxy work did not complete");
         for(unsigned i=0;i<20 && button("proxydisable_progress"+suffix)->caption!="Success";++i)advance(110);
         require(button("proxydisable_progress"+suffix)->caption=="Success","Proxy terminal caption did not reveal");
-        click("proxydisable_close"+suffix);advance(220);require(!game.proxyDisable(task),"Proxy Close retained task");
+        click("proxydisable_close"+suffix);advance(220);require(!game.securityDisable(task),"Proxy Close retained task");
     }
     void photograph(const fs::path &path) {
         desktop.draw();

@@ -137,6 +137,7 @@ label_test_domain(security
     log-deleter-ui-contract
     session-system-security-contract
     proxy-disable-task-contract
+    firewall-disable-task-contract
     session-security-reset-contract
     security-reset-schedule-contract
     security-reset-journey-contract

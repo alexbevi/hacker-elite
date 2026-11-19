@@ -69,7 +69,8 @@ GiveMission's append-before-ChangeBalance order, including nested overdraft fine
 
 [Firewall Disable](docs/evidence/firewall-disable.md) maps its separate 40/80 work
 budgets, type-2 selection and disable-phase trace requests to a selected Lua rule.
-Its live lifecycle and protected mission caller remain unwired.
+Its C++ lifecycle now uses the shared security-disabling task and controls.
+Protected-source paid mission acceptance remains open.
 
 ## Native anchors
 

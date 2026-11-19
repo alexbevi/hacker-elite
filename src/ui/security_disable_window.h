@@ -6,17 +6,17 @@
 #include "ui/text_renderer.h"
 
 namespace HackerElite {
-class ProxyDisableWindow {
+class SecurityDisableWindow {
   public:
     // Services and session outlive this view. Destruction hides the controls;
     // only Close or a visible terminal/endpoint tick removes the task.
-    ProxyDisableWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
+    SecurityDisableWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
         const FontSet &fonts, const Resources &resources, ButtonManager &buttons, GameSession &session,
         TaskHandle task, std::uint32_t now, bool localized,
         std::function<void(const SessionState &, const std::function<void()> &)> publishWorld);
-    ~ProxyDisableWindow();
-    ProxyDisableWindow(const ProxyDisableWindow &) = delete;
-    ProxyDisableWindow &operator=(const ProxyDisableWindow &) = delete;
+    ~SecurityDisableWindow();
+    SecurityDisableWindow(const SecurityDisableWindow &) = delete;
+    SecurityDisableWindow &operator=(const SecurityDisableWindow &) = delete;
     TaskHandle task() const;
     bool active() const;
     bool animating() const;
@@ -28,5 +28,5 @@ class ProxyDisableWindow {
     struct State;
     std::shared_ptr<State> _state;
 };
-std::int32_t proxyDisableProgressWidth(const SecurityDisableWork &work);
+std::int32_t securityDisableProgressWidth(const SecurityDisableWork &work);
 } // namespace HackerElite

@@ -160,10 +160,10 @@ struct Tour {
         require(!id.empty(),"Public service launcher lost Proxy Disable");click(id);
         const auto task=f.session.tasks()->first("Proxy_Disable");require(bool(task),"Public service launcher did not create its task");
         const auto suffix=" "+std::to_string(task.instance);click("proxydisable_title"+suffix);wait(empty?8:2);
-        require(f.session.proxyDisable(task) && f.session.proxyDisable(task)->phase==(empty?ProxyDisablePhase::Success:ProxyDisablePhase::Analyze) &&
-                    (empty?button("proxydisable_progress"+suffix)->caption=="Success":f.session.proxyDisable(task)->required==100),
+        require(f.session.securityDisable(task) && f.session.securityDisable(task)->phase==(empty?SecurityDisablePhase::Success:SecurityDisablePhase::Analyze) &&
+                    (empty?button("proxydisable_progress"+suffix)->caption=="Success":f.session.securityDisable(task)->required==100),
                 "Public service Go did not observe canonical systems/native work");
-        click("proxydisable_close"+suffix);wait(2);require(!f.session.proxyDisable(task),"Public service tool Close retained task");
+        click("proxydisable_close"+suffix);wait(2);require(!f.session.securityDisable(task),"Public service tool Close retained task");
     }
     void unavailable(const std::string &target) {
         const auto &links=f.session.state()->links;const auto at=std::ranges::find(links,target);
@@ -323,7 +323,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 t.desktop.update(f.now+=110);
                 require(t.desktop.takeError().has_value(),"Unknown read-only Proxy did not report rejection");
                 require(t.desktop.messages().visible(),"Unknown read-only Proxy rejection has no feedback");
-                require(!f.session.proxyDisable(task),"Unknown read-only Proxy retained a mutable task");
+                require(!f.session.securityDisable(task),"Unknown read-only Proxy retained a mutable task");
                 require(f.record()==beforeGo,"Unknown read-only Proxy changed saved state");
                 t.desktop.messages().close();
             }

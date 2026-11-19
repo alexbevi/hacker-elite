@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/proxy_disable_window.h"
+#include "ui/security_disable_window.h"
 #include "math/extended_float.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
@@ -9,7 +9,7 @@
 namespace HackerElite {
 namespace {
 void check(bool ok) { if (!ok) throw std::runtime_error(SDL_GetError()); }
-struct Commit final : ProxyDisableCommit {
+struct Commit final : SecurityDisableCommit {
     std::function<void()> operation;
     explicit Commit(std::function<void()> value) : operation(std::move(value)) {}
     void publish() noexcept override { operation(); }
@@ -41,8 +41,8 @@ struct RenderState {
     RenderState &operator=(const RenderState &) = delete;
 };
 }
-std::int32_t proxyDisableProgressWidth(const SecurityDisableWork &work) {
-    if (work.required < 0 || work.completed < 0) throw std::invalid_argument("Invalid Proxy Disable progress counters");
+std::int32_t securityDisableProgressWidth(const SecurityDisableWork &work) {
+    if (work.required < 0 || work.completed < 0) throw std::invalid_argument("Invalid Security Disable progress counters");
     // Native zero division produces x87 integer-indefinite. Bound only drawing.
     if (!work.required) return INT32_MIN;
     try {
@@ -52,11 +52,12 @@ std::int32_t proxyDisableProgressWidth(const SecurityDisableWork &work) {
         return width.truncate();
     } catch (const std::range_error &) { return INT32_MIN; }
 }
-struct ProxyDisableWindow::State final : ProxyDisablePresentation, std::enable_shared_from_this<State> {
+struct SecurityDisableWindow::State final : SecurityDisablePresentation, std::enable_shared_from_this<State> {
     SDL_Renderer &renderer;
     const IcuData &data;
     const ContentSet &content;
     std::string locale;
+    std::string catalogPrefix, controlPrefix;
     const FontSet &fonts;
     ButtonManager &buttons;
     GameSession &session;
@@ -74,20 +75,27 @@ struct ProxyDisableWindow::State final : ProxyDisablePresentation, std::enable_s
         ButtonManager &b, GameSession &s, TaskHandle h, std::uint32_t time, bool local)
         : renderer(r), data(d), content(c), locale(std::move(l)), fonts(f), buttons(b), session(s), handle(h),
           revision(s.revision()), now(time), reference(!local && locale == "en"),
-          legacy(r, f.get(FontRole::Small)), shaped(r, f.cascade(FontRole::Small)) {}
+          legacy(r, f.get(FontRole::Small)), shaped(r, f.cascade(FontRole::Small)) {
+        const auto record = session.tasks() ? session.tasks()->record(h) : std::nullopt;
+        if (!record || (record->title != "Proxy_Disable" && record->title != "Firewall_Disable"))
+            throw std::invalid_argument("Invalid security-disabling task");
+        const bool firewall = record->title == "Firewall_Disable";
+        catalogPrefix = firewall ? "firewall-disable" : "proxy-disable";
+        controlPrefix = firewall ? "firewalldisable_" : "proxydisable_";
+    }
     ~State() { retire(); }
     bool active() const noexcept override {
         return alive && session.revision() == revision && session.tasks() && session.tasks()->active() &&
-            session.proxyDisable(handle) && std::ranges::all_of(controls, [&](const auto &b) {return b && buttons.contains(b);});
+            session.securityDisable(handle) && std::ranges::all_of(controls, [&](const auto &b) {return b && buttons.contains(b);});
     }
     void retire() noexcept { alive = false; for (const auto &control : controls) buttons.remove(control); }
     CatalogSelection selected(std::string_view key) const {
-        return content.catalogs().lookup(locale, "org.hackerelite.base:proxy-disable.ui." + std::string(key));
+        return content.catalogs().lookup(locale, "org.hackerelite.base:" + catalogPrefix + ".ui." + std::string(key));
     }
     void shape(Caption &value) {
         const auto &text = value.reveal.text();
         if (value.reference) (void)fonts.get(FontRole::Small).layoutLegacy(text);
-        else value.shaped = prepareTextLine(data, text, value.language, "proxy-disable.caption", fonts,
+        else value.shaped = prepareTextLine(data, text, value.language, catalogPrefix + ".caption", fonts,
             {0, 0, 120, 13}, FontRole::Small);
     }
     void paint(const Caption &value, int x, int y, std::uint8_t opacity = 255) {
@@ -102,7 +110,7 @@ struct ProxyDisableWindow::State final : ProxyDisablePresentation, std::enable_s
     std::unique_ptr<Caption> prepareCaption(std::string_view key, bool animate) {
         const auto message = selected(key);
         const auto &text = message.message.text;
-        if (text.find_first_of("\r\n\v\f") != text.npos) throw std::runtime_error("Proxy Disable caption must be a single line");
+        if (text.find_first_of("\r\n\v\f") != text.npos) throw std::runtime_error("Security Disable caption must be a single line");
         auto result = std::make_unique<Caption>(data, text);
         result->language = message.message.locale;
         result->reference = reference && message.provider == "org.hackerelite.base" && message.message.locale == "en" &&
@@ -110,21 +118,21 @@ struct ProxyDisableWindow::State final : ProxyDisablePresentation, std::enable_s
         shape(*result); paint(*result,0,0,0);
         if (animate) {
             const TextBuffer buffer(data, text);
-            if (buffer.graphemes() > INT32_MAX / 50) throw std::runtime_error("Proxy Disable caption duration exhausted");
+            if (buffer.graphemes() > INT32_MAX / 50) throw std::runtime_error("Security Disable caption duration exhausted");
             result->reveal = CaptionReveal(data, caption->reveal.text());
             result->reveal.start(text, now, buffer.graphemes() * 50);
             shape(*result);
         }
         return result;
     }
-    std::unique_ptr<ProxyDisableCommit> prepare(const ProxyDisableChange &change) override {
-        if (!active()) throw std::runtime_error("Proxy Disable view is inactive");
+    std::unique_ptr<SecurityDisableCommit> prepare(const SecurityDisableChange &change) override {
+        if (!active()) throw std::runtime_error("Security Disable view is inactive");
         auto next = std::make_shared<std::unique_ptr<Caption>>();
         if (!change.retired && change.work && change.before.phase != change.after.phase) {
-            if (change.after.phase == ProxyDisablePhase::Success) *next = prepareCaption("status.success", true);
-            if (change.after.phase == ProxyDisablePhase::Failed) *next = prepareCaption("status.failed", true);
+            if (change.after.phase == SecurityDisablePhase::Success) *next = prepareCaption("status.success", true);
+            if (change.after.phase == SecurityDisablePhase::Failed) *next = prepareCaption("status.failed", true);
         }
-        const auto width = change.work ? proxyDisableProgressWidth(*change.work) : controls[2]->bounds.w;
+        const auto width = change.work ? securityDisableProgressWidth(*change.work) : controls[2]->bounds.w;
         return std::make_unique<Commit>([self = shared_from_this(), next, width, retired = change.retired]() mutable {
             self->controls[2]->bounds.w = width;
             if (*next) self->caption = std::move(*next);
@@ -132,25 +140,25 @@ struct ProxyDisableWindow::State final : ProxyDisablePresentation, std::enable_s
         });
     }
     void publishWorld(const SessionState &preview, const std::function<void()> &publish) override {
-        if (!active() || !world) throw std::runtime_error("Proxy Disable world presentation is inactive");
+        if (!active() || !world) throw std::runtime_error("Security Disable world presentation is inactive");
         world(preview, publish);
     }
 };
-ProxyDisableWindow::ProxyDisableWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
+SecurityDisableWindow::SecurityDisableWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
     std::string locale, const FontSet &fonts, const Resources &resources, ButtonManager &buttons, GameSession &session,
     TaskHandle task, std::uint32_t now, bool localized,
     std::function<void(const SessionState &, const std::function<void()> &)> publishWorld)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, session, task, now, localized)) {
     auto &s = *_state; s.world = std::move(publishWorld);
-    if (!session.proxyDisable(task) || !s.world) throw std::runtime_error("Proxy Disable task is not current");
+    if (!session.securityDisable(task) || !s.world) throw std::runtime_error("Security Disable task is not current");
     ButtonManager::Replacement replacement(buttons, {});
     constexpr std::array names{"title ", "border ", "progress ", "close "};
     constexpr std::array boxes{SDL_Rect{265,422,20,15}, SDL_Rect{285,422,120,15},
         SDL_Rect{285,423,0,13}, SDL_Rect{405,423,13,13}};
     const std::weak_ptr<State> weak = _state;
     for (std::size_t i = 0; i < s.controls.size(); ++i) {
-        const auto id = "proxydisable_" + std::string(names[i]) + std::to_string(task.instance);
-        if (buttons.get(id)) throw std::runtime_error("Proxy Disable control is already registered");
+        const auto id = s.controlPrefix + std::string(names[i]) + std::to_string(task.instance);
+        if (buttons.get(id)) throw std::runtime_error("Security Disable control is already registered");
         s.controls[i] = buttons.add(id, boxes[i]);
         for (const auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up}) s.controls[i]->on(action, {});
         if (i == 1 || i == 2) continue;
@@ -180,21 +188,21 @@ ProxyDisableWindow::ProxyDisableWindow(SDL_Renderer &renderer, const IcuData &da
         auto tip = s.selected(key).message.text; buttons.validateTooltip(tip); s.controls[i]->tooltip = std::move(tip);
     }
     s.caption = s.prepareCaption("title", false); s.controls[2]->caption = s.caption->reveal.text();
-    session.attachProxyDisable(task, _state);
+    session.attachSecurityDisable(task, _state);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
-ProxyDisableWindow::~ProxyDisableWindow() { _state->retire(); }
-TaskHandle ProxyDisableWindow::task() const { return _state->handle; }
-bool ProxyDisableWindow::active() const { return _state->active(); }
-bool ProxyDisableWindow::animating() const { return active() && _state->caption->reveal.active(); }
-void ProxyDisableWindow::update(std::uint32_t now, bool blocked) {
+SecurityDisableWindow::~SecurityDisableWindow() { _state->retire(); }
+TaskHandle SecurityDisableWindow::task() const { return _state->handle; }
+bool SecurityDisableWindow::active() const { return _state->active(); }
+bool SecurityDisableWindow::animating() const { return active() && _state->caption->reveal.active(); }
+void SecurityDisableWindow::update(std::uint32_t now, bool blocked) {
     auto &s = *_state; s.now = now;
     if (!active()) {s.retire(); return;}
     const auto go = std::exchange(s.go, false), close = std::exchange(s.closeRequested, false);
     if (blocked) return;
     try {
         if (close) { s.session.tasks()->remove(s.handle); s.retire(); return; }
-        if (go) s.session.goProxyDisable(s.handle);
+        if (go) s.session.goSecurityDisable(s.handle);
         (void)s.caption->reveal.update(now);
         if (s.controls[2]->caption != s.caption->reveal.text()) {
             s.shape(*s.caption); s.controls[2]->caption = s.caption->reveal.text();
@@ -208,10 +216,10 @@ void ProxyDisableWindow::update(std::uint32_t now, bool blocked) {
         throw;
     }
 }
-void ProxyDisableWindow::raise() {
+void SecurityDisableWindow::raise() {
     if (active()) for (const auto &control : _state->controls) _state->buttons.bringToFront(control->id());
 }
-void ProxyDisableWindow::draw() {
+void SecurityDisableWindow::draw() {
     if (!active()) return;
     auto &s = *_state; RenderState restore(s.renderer); check(SDL_SetRenderClipRect(&s.renderer, nullptr));
     const auto &icon = s.controls[0]->bounds, &border = s.controls[1]->bounds, &bar = s.controls[2]->bounds, &close = s.controls[3]->bounds;

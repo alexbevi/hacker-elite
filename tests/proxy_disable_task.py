@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Installed Proxy Disable task, checked flags and native C++ controls."""
+"""Installed security-disabling task, checked flags and native C++ controls."""
 import copy
 import json
 from pathlib import Path
@@ -16,7 +16,9 @@ from tiff_probe import tiff
 
 if __name__ == '__main__':
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
-    with tempfile.TemporaryDirectory(prefix='hacker élite proxy task ') as directory:
+    firewall = "--firewall" in sys.argv
+    tool = "firewall" if firewall else "proxy"
+    with tempfile.TemporaryDirectory(prefix='hacker élite security task ') as directory:
         root = Path(directory)
         fixtures(root, base)
         (root/'graphics/software/go.tif').write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
@@ -41,12 +43,12 @@ advance=function(s,r,c,u,v)
         for name, source in scripts.items():
             folder = root/name
             manifest = gameplay_pack(folder)
-            manifest['requires'].append('proxy-disable-v1')
+            manifest['requires'].append(tool+'-disable-v1')
             manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-            declaration = copy.deepcopy(model['behaviors']['tasks.proxy-disable'])
+            declaration = copy.deepcopy(model['behaviors']['tasks.'+tool+'-disable'])
             declaration['script'] = 'scripts/flow.lua'
             manifest['behaviors'] = {'rule': declaration}
-            manifest['replacements'] = {'org.hackerelite.base:tasks.proxy-disable': 'rule'}
+            manifest['replacements'] = {'org.hackerelite.base:tasks.'+tool+'-disable': 'rule'}
             write_json(folder/'manifest.json', manifest)
             (folder/'scripts/flow.lua').write_text(source)
         folder = root/'initialized-local-trace'
@@ -66,10 +68,11 @@ advance=function(s,r,c,u,v)
         write_json(folder/'manifest.json', manifest)
         (folder/'scripts/flow.lua').write_text(source)
         manifest, _ = translation_fixture(root/'bad-caption', namespace='org.hackerelite.base', locale='en',
-            messages={'proxy-disable.ui.status.failed': message('\U0010ffff')}, replaces=['proxy-disable.ui.status.failed'])
+            messages={tool+'-disable.ui.status.failed': message('\U0010ffff')}, replaces=[tool+'-disable.ui.status.failed'])
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         write_json(root/'bad-caption/manifest.json', manifest)
         command = [str(binary), str(root), str(data), str(base), str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
+        if firewall: command.append('--firewall')
         def snapshot():
             return {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns)
                     for folder in root.glob('*-saved') for p in folder.rglob('*') if p.is_file()}
@@ -80,4 +83,4 @@ advance=function(s,r,c,u,v)
             assert 'proxy-task-private-marker' not in result.stdout+result.stderr
             assert result.returncode == 0, result.stderr
             if mode:
-                assert snapshot() == before, 'Proxy restore wrote storage'
+                assert snapshot() == before, 'Security-tool restore wrote storage'

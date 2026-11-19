@@ -41,7 +41,7 @@ There is no intermediate binary32 quotient store. Rendering remains C++ work.
 Success/Failed uses caption reveal and records time(NULL)+2. A later visible
 admitted Tick removes the task only after strict greater-than comparison.
 Hidden controls defer endpoint and terminal checks. Close does not enable systems
-or change codes. These lifecycle facts are recovered for the future live caller;
+or change codes. C++ owns these lifecycle facts in the shared live task;
 they are not effects of the private work API.
 
 The controls use firewalldisable_title/border/progress/close instance names and
@@ -76,7 +76,29 @@ failure. Separate custom providers change budgets, work, type selection and trac
 requests. Invalid declarations, values, host ordering, duplicate indices, errors,
 budgets, heap and cancellation check failure retirement without fallback.
 
-The rule introduces no saved field or English caption. Live task admission,
-controls, checked publication, saved flags and protected-source paid ALL-theft
-acceptance still need wiring. The rule checks alone do not establish those paths,
-physical input, audible output, native startup or full gameplay parity.
+## Live task and controls
+
+[SecurityDisableTask](../../src/game/security_disable_task.cpp) and
+[SecurityDisableWindow](../../src/ui/security_disable_window.cpp) share the
+recovered lifecycle with Proxy Disable. Installed Firewall_Disable launches its
+selected rule and native firewalldisable_ controls through Security category 3.
+C++ owns visible admission, endpoint checks, Go restart, progress conversion,
+caption reveal, strict terminal retirement and checked security publication.
+Accepted flags use the existing save representation; task/view state is transient.
+No Lua export, host, schema or runtime contract changes in the live wiring.
+
+Seven English IDs use firewall-disable.ui for the title, go/progress/close
+tooltips and success/failed captions, plus desktop.software.program.firewall_disable.
+Their native source is CreateInterface/Tick above; the raw installed title comes
+from the existing software catalogue. Display text does not choose rules or IDs.
+
+[The task driver](../../tests/proxy_disable_task.py), selected with --firewall,
+checks default/custom launch, one-unit phases, partial flags, trace requests,
+hidden/endpoint/timer lifetime, stale/failing publication, Go restart, zero work,
+caption failure, passive controls and generated Desktop input. A fresh process
+restores accepted flags without recreating a task or writing the save. Proxy
+runs the same lifecycle checks independently.
+
+Protected-source paid ALL-theft acceptance remains open. Synthetic task checks
+alone do not establish physical input, audible output, native startup or full
+gameplay parity.

@@ -453,11 +453,11 @@ struct Tour {
     void disableProxy() {
         const auto task=launch("Proxy_Disable",3);const auto suffix=" "+std::to_string(task.instance);
         click("proxydisable_title"+suffix);
-        until([&]{return session.proxyDisable(task) && session.proxyDisable(task)->phase==ProxyDisablePhase::Success;},
+        until([&]{return session.securityDisable(task) && session.securityDisable(task)->phase==SecurityDisablePhase::Success;},
               "Social Proxy work did not finish");
         until([&]{return button("proxydisable_progress"+suffix)->caption=="Success";},"Proxy success did not reveal");
         capture("social-proxy");click("proxydisable_close"+suffix);wait(3);
-        require(!session.proxyDisable(task),"Proxy Close retained task");
+        require(!session.securityDisable(task),"Proxy Close retained task");
     }
     void socialResult(std::string_view expected) {
         click("ss_commit");require(desktop.messages().visible(),"Social Commit omitted its result");
@@ -1522,11 +1522,11 @@ void initializedJourney(Tour &t,const fs::path &home,bool custom,bool restart,co
     const auto proxy=[&] {
         const auto task=t.launch("Proxy_Disable",3);const auto suffix=" "+std::to_string(task.instance);
         t.click("proxydisable_title"+suffix);
-        t.until([&]{return session.proxyDisable(task) && session.proxyDisable(task)->phase==ProxyDisablePhase::Success;},
+        t.until([&]{return session.securityDisable(task) && session.securityDisable(task)->phase==SecurityDisablePhase::Success;},
                 "Initialized Proxy window did not complete native work");
         t.until([&]{return t.button("proxydisable_progress"+suffix)->caption=="Success";},"Initialized Proxy terminal caption did not reveal");
         t.capture("initialized-proxy");t.click("proxydisable_close"+suffix);t.wait(3);
-        require(!session.proxyDisable(task),"Initialized Proxy Close retained its task");
+        require(!session.securityDisable(task),"Initialized Proxy Close retained its task");
     };
     const auto exposed=[&] {
         t.until([&]{return session.security() && session.security()->progress.cursor>=static_cast<std::int32_t>(state.route.size()/2+1);},
@@ -1614,7 +1614,7 @@ void initializedJourney(Tour &t,const fs::path &home,bool custom,bool restart,co
         require(state.route.back()==bank && t.desktop.buttons().get("bank_maintitle"),"Initialized bank identity lost Finance routing");
         const auto bankTask=t.launch("Proxy_Disable",3);const auto suffix=" "+std::to_string(bankTask.instance);
         t.click("proxydisable_title"+suffix);t.wait(3);
-        require(session.proxyDisable(bankTask) && session.proxyDisable(bankTask)->required==100 && enabled(bank)==!custom,
+        require(session.securityDisable(bankTask) && session.securityDisable(bankTask)->required==100 && enabled(bank)==!custom,
                 "Bank Go did not observe two canonical systems before cancellation");
         t.click("proxydisable_close"+suffix);t.click("hud_finance");t.disconnect();
     }

@@ -26,7 +26,7 @@
 #include "game/log_deleter_task.h"
 #include "game/decrypter_task.h"
 #include "game/decypher_task.h"
-#include "game/proxy_disable_task.h"
+#include "game/security_disable_task.h"
 #include "scripts/program.h"
 #include <functional>
 #include <stdexcept>
@@ -408,9 +408,9 @@ public:
     const DecypherState *decypher(TaskHandle handle) const;
     void attachDecypher(TaskHandle handle, std::shared_ptr<DecypherPresentation> view);
     void targetDecypher(TaskHandle handle);
-    const ProxyDisableState *proxyDisable(TaskHandle handle) const;
-    void attachProxyDisable(TaskHandle handle, std::shared_ptr<ProxyDisablePresentation> view);
-    void goProxyDisable(TaskHandle handle);
+    const SecurityDisableState *securityDisable(TaskHandle handle) const;
+    void attachSecurityDisable(TaskHandle handle, std::shared_ptr<SecurityDisablePresentation> view);
+    void goSecurityDisable(TaskHandle handle);
     const FileDeleterState *fileDeleter(TaskHandle handle) const;
     void attachFileDeleter(TaskHandle handle, std::shared_ptr<FileDeleterPresentation> view);
     const LogDeletionWork *logDeleter(TaskHandle handle) const;
@@ -554,8 +554,8 @@ private:
     class DecrypterTask;
     class DecypherTask;
     TaskHandle addDecypherTask(const ContentSet &content, float version);
-    class ProxyDisableTask;
-    TaskHandle addProxyDisableTask(const ContentSet &content, float version);
+    class SecurityDisableTask;
+    TaskHandle addSecurityDisableTask(const ContentSet &content, SecurityDisableKind kind, float version);
     TaskHandle addDecrypterTask(const ContentSet &content, float version);
     std::unique_ptr<FileTaskTargetCommit> prepareDecrypterTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);

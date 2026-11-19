@@ -7,8 +7,8 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **ALL-file generation.** Wire the selected Firewall Disable rule into a live
-   task and controls, then finish protected-source paid ALL theft acceptance.
+1. **ALL-file generation.** Finish protected-source paid ALL theft acceptance
+   through the playable Proxy/Firewall tools and canonical file permissions.
    Mainframe/LAN navigation remains unsupported.
    ALL deletion still needs default generation and destruction-news production.
    Preserve the distinct completion investigation chance and eligibility gates.

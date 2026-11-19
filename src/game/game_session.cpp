@@ -475,7 +475,8 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == "Password_Breaker") return addPasswordTask(content, (*found)->data.version);
     if (title == "Decrypter") return addDecrypterTask(content, (*found)->data.version);
     if (title == "Decypher") return addDecypherTask(content, (*found)->data.version);
-    if (title == "Proxy_Disable") return addProxyDisableTask(content, (*found)->data.version);
+    if (title == "Firewall_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Firewall, (*found)->data.version);
+    if (title == "Proxy_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Proxy, (*found)->data.version);
     if (title == "File_Deleter") return addFileDeleterTask(content, (*found)->data.version);
     if (title == "Log_Deleter") return addLogDeleterTask(content, (*found)->data.version);
     if (title == "Trace_Tracker") {

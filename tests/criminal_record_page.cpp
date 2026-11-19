@@ -439,11 +439,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             t.advance(101);
             const auto suffix = " " + std::to_string(task->instance);
             t.click("proxydisable_title" + suffix);
-            for (unsigned i = 0; i < 250 && game.proxyDisable(*task) &&
-                                 game.proxyDisable(*task)->phase != ProxyDisablePhase::Success;
+            for (unsigned i = 0; i < 250 && game.securityDisable(*task) &&
+                                 game.securityDisable(*task)->phase != SecurityDisablePhase::Success;
                  ++i)
                 t.advance(110);
-            require(game.proxyDisable(*task) && game.proxyDisable(*task)->phase == ProxyDisablePhase::Success,
+            require(game.securityDisable(*task) && game.securityDisable(*task)->phase == SecurityDisablePhase::Success,
                     "Actual Proxy work did not complete");
             game.tasks()->remove(*task);
             t.advance(1);

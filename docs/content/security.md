@@ -1073,13 +1073,14 @@ Offline repair, general legal/log effects and lost-login presentation remain
 unsupported. [Evidence and checks](../evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence)
 separate kernel/codec behavior from the live UI acceptance.
 
-### Playable Proxy Disable on canonical targets
+### Playable security-disabling tools on canonical targets
 
-MS8d3b1 connects the existing tasks.proxy-disable required/advance exports to
-[ProxyDisableTask](../../src/game/proxy_disable_task.cpp) and
-[ProxyDisableWindow](../../src/ui/proxy_disable_window.cpp). The installed raw title
-Proxy_Disable selects the task through the normal owned-file/version admission.
-It appears in Security, matching the retail catalogue's category 3. This adds no
+The selected tasks.proxy-disable and tasks.firewall-disable exports connect to
+[SecurityDisableTask](../../src/game/security_disable_task.cpp) and
+[SecurityDisableWindow](../../src/ui/security_disable_window.cpp). The installed raw titles
+Proxy_Disable and Firewall_Disable select their independent rules through normal
+owned-file/version admission. Both appear in Security, matching the retail
+catalogue's category 3. Live wiring adds no
 Lua binding, signature, behavior, state schema or presentation host.
 
 Lua still owns work budgets, advancement, trace requests, version/eligibility
@@ -1112,12 +1113,14 @@ canonical facts, selected descriptions and authentication consistent. A failed,
 stale, cancelled or unrenderable preparation publishes no candidate effects and
 retires the failed task. Successful existing disables survive failure of later
 work. Tool/view/clock state is transient; explicit saves retain only the accepted
-canonical world effects under body 20. Reopen does not recreate a task.
+canonical world effects under the current save body. Reopen does not recreate a task.
 
-The C++ window uses proxydisable_title/border/progress/close identities plus task
-instance, independently of text. Seven English IDs add proxy-disable.ui.title,
-go.tooltip, progress.tooltip, close.tooltip, status.success, status.failed and
-desktop.software.program.proxy_disable under org.hackerelite.base. Work bars use
+The C++ window uses proxydisable_ or firewalldisable_ followed by
+title/border/progress/close and task instance, independently of text. Each tool
+uses its proxy-disable.ui or firewall-disable.ui catalog prefix for title,
+go.tooltip, progress.tooltip, close.tooltip, status.success and status.failed,
+plus desktop.software.program.proxy_disable or program.firewall_disable under
+org.hackerelite.base. Work bars use
 the recovered extended division and truncation. Zero required work retains native
 integer-indefinite conversion; rendering bounds the resulting rectangle to the
 viewport. English terminal captions use the existing 50-ms reveal contract;
@@ -1136,6 +1139,10 @@ including unknown/empty role restoration and changed live reset rules. This clos
 the supported initialized-target gate. The social generator remains gated on its
 search/edit controller and generated-job acceptance. See the [initial task mapping](../evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window)
 and [initialized routing integration](authentication.md#initialized-opening-and-local-tool-routing).
+[Firewall recovery](../evidence/firewall-disable.md) records its native lifecycle,
+40/80 costs and extra disable-phase trace requests. The shared task check runs
+separately for each selected rule, including custom providers and fresh-process
+flag restoration. Protected-source paid mission acceptance remains separate.
 
 ### Initialized-computer recovery boundary
 

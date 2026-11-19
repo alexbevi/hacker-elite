@@ -761,7 +761,7 @@ retained; work/version policy remains the previously checked selected rule.
 
 ### Standalone mapping and remaining scope
 
-[ProxyDisableTask](../../src/game/proxy_disable_task.cpp) uses the normal
+[SecurityDisableTask](../../src/game/security_disable_task.cpp) uses the normal
 installed-file/version admission, shared CPU dispatcher and selected
 tasks.proxy-disable rule. C++ retains transient phase, endpoint, visibility,
 presentation and cancellation state. Analysis/disable budgets and semantic
