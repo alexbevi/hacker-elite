@@ -14,6 +14,7 @@ was performed.
 | FirewallDisable::FirewallDisable | 0x080c4a30 | Construct a task with idle phase zero. |
 | FirewallDisable::GoClick | 0x080c4aa0 | Capture the current endpoint, enter analysis, clear work and set all-system count times 40. No login check. |
 | FirewallDisable::Tick | 0x080c4500 | Hidden work deferral, endpoint retirement, one work unit per admitted call, analysis/disable transitions and terminal retirement. |
+| FirewallDisable::SetTarget / ProxyDisable::SetTarget | 0x080c3bf0 / 0x080d7210 | Ignore DataBank targets; task-manager completion still clears explicit selection. |
 | FirewallDisable::CreateInterface | 0x080c4160 | Native Go, passive border/progress and Close controls. |
 | FirewallDisable::ProgressDraw / BorderDraw | 0x080c4cb0 / 0x080c4e70 | Existing disable-tool bar and border drawing. |
 
@@ -87,6 +88,12 @@ caption reveal, strict terminal retirement and checked security publication.
 Accepted flags use the existing save representation; task/view state is transient.
 No Lua export, host, schema or runtime contract changes in the live wiring.
 
+DataBank targeting follows TaskManager::SetProgramTarget at 0x080dbce0. It
+calls the selected task's vtable slot +0x20, then records last-target completion
+and clears selection. Firewall's slot at 0x081a2a88 points to its no-op SetTarget.
+The shared C++ dispatcher returns Ignored for both disablers without changing
+work, flags or Data.
+
 Seven English IDs use firewall-disable.ui for the title, go/progress/close
 tooltips and success/failed captions, plus desktop.software.program.firewall_disable.
 Their native source is CreateInterface/Tick above; the raw installed title comes
@@ -94,8 +101,9 @@ from the existing software catalogue. Display text does not choose rules or IDs.
 
 [The task driver](../../tests/proxy_disable_task.py), selected with --firewall,
 checks default/custom launch, one-unit phases, partial flags, trace requests,
-hidden/endpoint/timer lifetime, stale/failing publication, Go restart, zero work,
-caption failure, passive controls and generated Desktop input. A fresh process
+hidden/endpoint/timer lifetime, stale/failing publication, Go restart, ignored
+DataBank targets, zero work, caption failure, passive controls and generated
+Desktop input. A fresh process
 restores accepted flags without recreating a task or writing the save. Proxy
 runs the same lifecycle checks independently.
 

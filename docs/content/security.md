@@ -1097,6 +1097,9 @@ the selected disable budget from the current systems, clears work and publishes
 any selected trace/system candidate before entering that phase. Terminal outcomes
 publish successful partial disables even when the overall result is Failed.
 Close removes the task and controls without re-enabling systems or rotating codes.
+DataBank clicks while either disabler is selected consume the target selection
+without changing its work or the file bank. Remote Firewall denial still runs
+before task dispatch.
 
 Hidden/detached views return before endpoint or deadline checks. A visible
 positive-phase tick removes the task when its endpoint differs. A same-endpoint

@@ -192,7 +192,16 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     for(const auto name:{"default","custom"}) {
         Fixture f(root,data,base,font,name);auto &s=f.session;f.connect();
         const auto task=f.launch();auto view=std::make_shared<View>();s.attachSecurityDisable(task,view);
-        const auto original=f.record();view->visible=false;s.goSecurityDisable(task);f.step();
+        const auto original=f.record();
+        const auto *software=s.state()->gateway.files.atMemory(21);
+        auto ignored=s.prepareGatewayFileTarget({software->id,21});
+        require(ignored.outcome()==FileTargetOutcome::Ignored && !ignored.bankAfter(),
+                "Security disabler did not ignore an unrelated DataBank target");
+        s.commitFileTarget(ignored);
+        require(!s.tasks()->selected() && s.tasks()->isLastTarget(task) &&
+                    *s.securityDisable(task)==SecurityDisableState{} && f.record()==original,
+                "Ignored file target changed work/world or retained explicit selection");
+        view->visible=false;s.goSecurityDisable(task);f.step();
         require(*s.securityDisable(task)==SecurityDisableState{}&&f.record()==original,"Hidden Proxy task advanced");
         view->visible=true;s.goSecurityDisable(task);
         require(s.securityDisable(task)->required==(std::string_view(name)=="custom"?2:(firewall?160:200)),"Selected analysis cost differs");
