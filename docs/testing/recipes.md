@@ -482,6 +482,14 @@ both executable targets and CTest's environment. The shared Python driver accept
 --abandon, --scenario fine-expiry-default/fine-expiry-custom or
 fine-abandon-default/fine-abandon-custom, and --capture DIR. Pair with
 fine-payment-journey-contract when changing their shared earned-fine setup.
+The additional-account registrations, fine-additional-expiry-journey-contract and
+fine-additional-abandonment-journey-contract, pass --additional to the same driver.
+Their unpaid checkpoint selects the second-bank account, retains unequal balances
+and checks combined Finance/terminal money alongside complete account/history
+preservation. Wait until Finance owns its click point while paused: Frontend
+rebases toolbar presentation after loading, so a fixed frame count can leave
+Send Mail over that point. Select --additional --scenario fine-additional-expiry-default or
+--additional --abandon --scenario fine-additional-abandon-custom for a focused case.
 These checks use synthetic assets and generated input.
 
 account-change-mail-contract uses the session-mail executable with typed assigned

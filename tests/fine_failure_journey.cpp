@@ -61,7 +61,9 @@ struct Journey {
         throw std::runtime_error("Fine journey has no active controls");
     }
     std::shared_ptr<Button> button(const std::string &id) {
-        auto b=buttons().get(id); require(bool(b),"Missing fine journey control"); return b;
+        auto b=buttons().get(id);
+        if (!b) throw std::runtime_error("Missing fine journey control: "+id);
+        return b;
     }
     void click(const std::string &id) {
         front.draw(0);require(SDL_RenderPresent(&renderer),"Cannot present fine controls");
@@ -109,7 +111,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     const bool continuous=phase=="continuous",pending=phase=="pending"||phase=="changed";
     require(continuous||pending||phase=="warned","Unknown fine expiry phase");
     const bool custom=scenario.ends_with("custom");
-    const bool abandon=scenario.starts_with("fine-abandon-");
+    const bool abandon =
+        scenario.starts_with("fine-abandon-") || scenario.starts_with("fine-additional-abandon-");
+    const bool additional = scenario.starts_with("fine-additional-");
     const auto suffix=tracing?"on":"off";
     const auto prefix=scenario+"-"+suffix;
     const auto home=root/(prefix+"-"+phase+"-profiles");
@@ -147,10 +151,31 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     t.click("okbutton 0 0 127.0.0.1");for(unsigned i=0;i<12;++i)t.frame();
     Json result;
     if(continuous) {
+        if (additional) {
+            const auto &state = *t.front.session();
+            require(state.financial && state.financial->playerAccounts &&
+                        state.financial->playerAccounts->size() == 2 &&
+                        state.account.bank == state.financial->playerAccounts->back().bank &&
+                        state.account.number == -17 && state.account.balance == 17000,
+                    "Failure journey did not restore its selected second-bank account");
+            t.until([&] {
+                const auto icon = t.button("hud_finance");
+                return t.buttons().findAt({icon->bounds.x + 2, icon->bounds.y + 2}) == icon;
+            }, "Restored Finance icon did not become clickable");
+            t.fast();
+            t.click("hud_speed 1");
+            t.click("hud_finance");
+            t.frame();
+            require(t.button("finance_balance")->caption ==
+                        "Balance : " + std::to_string(expected.at("total").get<int>()) + " credits",
+                    "Failure journey Finance lost its combined balance");
+            t.click("hud_finance");
+        }
         const auto before=*t.front.session();
         require(before.missions.size()==1 && before.missions.front().id==expected.at("mission") && before.missions.front().fine,
                 "Fine checkpoint did not retain the earned unpaid assignment");
         const auto fine=before.missions.front();
+        auto failureDate=before.date;
         t.click("hud_mission 0");
         t.until([&]{return t.button("mission_description")->caption==formatSessionText(content,"en",fine.description) &&
             t.button("mission_details box")->caption.find(formatSessionText(content,"en",fine.details))!=std::string::npos;},
@@ -165,6 +190,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             t.click("mission_close");t.click("hud_mission 0");
             require(t.button("mission_abandon")->caption=="Abandon" && facts(*t.front.session(),content)==shown,
                     "Reopened fine retained transient abandonment confirmation");
+            failureDate=t.front.session()->date;
             t.click("mission_abandon");t.click("mission_abandon");t.frame();
             require(t.front.session()->missions.empty() && t.front.session()->date<fine.fine->dueDate &&
                     !t.buttons().get("mission_abandon"),"Confirmed fine abandonment did not publish before its deadline or retire its pane");
@@ -184,6 +210,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 }
             }
             require(t.front.session()->missions.empty(),"Earned unpaid fine did not expire");
+            failureDate=t.front.session()->date;
         }
         const auto &after=*t.front.session();
         require(after.account==before.account && after.financial==before.financial && after.randomSeed==before.randomSeed &&
@@ -209,7 +236,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         const auto warning=std::ranges::find(after.worldSchedule->events,WorldEventKind::GatewaySeizureWarning,&WorldEvent::kind);
         const auto terminal=std::ranges::find(after.worldSchedule->events,WorldEventKind::GatewaySeizure,&WorldEvent::kind);
         require(warning!=after.worldSchedule->events.end() && terminal!=after.worldSchedule->events.end() &&
-                warning->date==after.date+(abandon&&custom?179:178)*60 && terminal->date==after.date+(abandon&&custom?181:180)*60 && warning->seizure && terminal->seizure && warning->seizure->wrappedDate==terminal->date &&
+                warning->date==failureDate+(abandon&&custom?179:178)*60 && terminal->date==failureDate+(abandon&&custom?181:180)*60 && warning->seizure && terminal->seizure && warning->seizure->wrappedDate==terminal->date &&
                 warning->seizure->reason==terminal->seizure->reason && warning->seizure->gatewayId==after.gateway.instanceId && warning->seizure->name=="PLAYER" &&
                 formatSessionText(content,"en",terminal->seizure->reason)=="For refusing to pay a "+std::to_string(fine.fine->amount)+"c fine.\n",
                 "Fine failure lost expected warning/terminal timing, copied gateway or captured reason");
@@ -238,8 +265,14 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     require(!t.front.session() && !t.front.desktop() && !t.front.obituary(),"Fine terminal retained live gameplay");
     OnboardingProfile profile;require(shared->onboarding->load("Agent",profile).succeeded(),"Fine profile vanished");
     const auto saved=shared->sessions->load(profile,content);
-    require(saved && saved->state.obituary && saved->state.speed==0 && saved->state.missions.empty() &&
-            std::ranges::none_of(saved->state.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::GatewaySeizureWarning || e.kind==WorldEventKind::GatewaySeizure;}),
+    require(saved && saved->state.obituary &&
+                saved->state.obituary->money == expected.value("total", expected.at("balance").get<int>()) &&
+                saved->state.speed == 0 && saved->state.missions.empty() &&
+                std::ranges::none_of(saved->state.worldSchedule->events,
+                                     [](const auto &e) {
+                                         return e.kind == WorldEventKind::GatewaySeizureWarning ||
+                                                e.kind == WorldEventKind::GatewaySeizure;
+                                     }),
             "Fine terminal was not saved with consumed assignment and legal requests");
     const auto terminalState=facts(saved->state,content);result["terminal"]=terminalState;
     const auto terminalFiles=files(home);

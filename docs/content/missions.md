@@ -396,8 +396,10 @@ and custom cadence. [Earned abandonment](../evidence/fines.md#earned-fine-abando
 also checks confirmation, failure mail and saved legal/UI follow-up.
 [Additional-account payment](../evidence/fines.md#earned-additional-account-payment)
 checks a retained second-bank payer, actual debit/credit and saved original receipt
-through confirmation and two daily boundaries. Additional-account failure and
-broader changed-provider reload remain open. These synthetic
+through confirmation and two daily boundaries.
+[Additional-account failure](../evidence/fines.md#earned-additional-account-failure)
+covers saved expiry/abandonment and the combined balance in terminal reports.
+Broader changed-provider evaluation remains open. These synthetic
 checks do not prove native parity.
 
 ### Selected fine payment query

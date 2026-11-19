@@ -60,7 +60,10 @@ and [test-selection policy](TESTING.md).
   [Additional-account payment](evidence/fines.md#earned-additional-account-payment)
   now retains a second-bank payer across Finance selection, the actual transfer,
   saved receipt/confirmation mail and two daily boundaries under default/custom
-  caught rules. Additional-account failure and broader changed-provider reload remain open.
+  caught rules. [Additional-account failure](evidence/fines.md#earned-additional-account-failure)
+  now covers expiry and abandonment with second-account selection, unchanged
+  histories and the combined balance in saved terminal reports. Broader
+  changed-provider evaluation remains open.
 - Known additional Player-owned bank accounts now open live. Finance displays the
   ordered list and selected total; checked selection preserves signed money/loans,
   histories, connection/trace progress and customer scope. Dialing and open bank

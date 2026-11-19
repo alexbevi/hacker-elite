@@ -142,6 +142,8 @@ selected totals, non-first current selection, retained dialing/page ownership,
 stale/consumed commands, a failed selected security rebind, live interest effects
 and saved reopening. Active trace progress and access epoch remain unchanged.
 [Earned additional-account fine payment](fines.md#earned-additional-account-payment)
-now checks the actual transfer and saved confirmation UI. Account creation,
-additional-account failure and broader provider-change acceptance remain open.
+now checks the actual transfer and saved confirmation UI.
+[Additional-account failure](fines.md#earned-additional-account-failure) checks
+saved expiry/abandonment and combined terminal money. Account creation and broader
+provider-change acceptance remain open.
 Synthetic UI checks do not establish physical input or native gameplay parity.

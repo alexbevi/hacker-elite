@@ -16,7 +16,8 @@ saved UI checks. [Earned expiry](#earned-unpaid-fine-expiry) covers the unpaid
 daily path, saved warnings and terminal UI. [Earned abandonment](#earned-fine-abandonment)
 covers confirmation, failure mail and saved legal follow-up.
 [Additional-account payment](#earned-additional-account-payment) now has saved
-UI checks. Additional-account failure and broader changed-provider reload remain open.
+UI checks. [Additional-account failure](#earned-additional-account-failure) now
+covers saved expiry and abandonment. Broader changed-provider reload remains open.
 
 | Qualified function | Address | Contract |
 | --- | --- | --- |
@@ -372,9 +373,8 @@ logging equality and saved continuation. The
 [advance/balance check](../../tests/fine_advance_balance.py) uses an independent
 oracle for signed terms, sequential fine draws and current-account log ownership.
 It covers nested advances, capacity termination, typed child limits, rollback
-and codec continuation. Default fines still request no payment. Complete
-additional-account fine failure UI acceptance remains unfinished; payment is
-checked below.
+and codec continuation. Default fines still request no payment.
+Additional-account fine payment and failure now have their saved UI checks below.
 Current-account selection now publishes through the checked Finance boundary.
 These synthetic checks do not establish earned fine advances, physical input or
 native gameplay parity.
@@ -410,8 +410,7 @@ missing/unavailable facts, maximum bounds, private rollback, custom outcomes,
 fresh activations, typed resource failures and cancellation. Primary-account raw
 receipt history, software-overdraft admission and complete active/saved caught
 publication are implemented. Primary-account payment UI acceptance is described
-below; additional-account payment is checked separately below. Additional-account
-failure UI acceptance remains open. Selected due
+below; additional-account payment and failure are checked separately below. Selected due
 processing and confirmation composition are described below. These checks do not establish interactive native parity.
 
 ## Queued fine confirmation
@@ -600,8 +599,7 @@ Selected startup policy is implemented below. Complete active/saved caught
 publication composes disconnect/response/legal effects with RNG, assignments,
 mail and queue changes atomically. The live primary-account bank-transfer path
 now has earned default/custom payment and confirmation UI checks below. Finish
-additional-account failure and broader changed-provider reload before claiming
-complete fine acceptance.
+broader changed-provider reload before claiming complete fine acceptance.
 The linked mission and mail contracts define the public APIs. Native evidence
 establishes default behavior, not the meaning of the new modding interfaces.
 
@@ -669,8 +667,8 @@ The native evaluator at 0x081300f0 and original scan at 0x08107e30 were reinspec
 at the pinned binary/revision above. This acceptance changes no production rule,
 controller, script API, runtime contract or save schema. Fixtures supply funds,
 software and known accounts; synthetic assets and generated input do not establish
-physical input, audible output or native executable/raster parity. Additional-account
-failure and broader changed-provider reload remain open.
+physical input, audible output or native executable/raster parity. Broader
+changed-provider reload remains open.
 
 ## Earned unpaid-fine expiry
 
@@ -706,8 +704,8 @@ requests emit neither again. Warning increments proximity by two, then the live
 terminal handoff saves before entering Disavowed. Return opens Login, and loading
 again presents the frozen report with the earned fine amount in its reason.
 These synthetic input/assets checks change no production rule, controller, VM or
-save schema. Additional-account and broader changed-provider acceptance remain
-open. Physical input, audible output and native
+save schema. Additional-account failure has its separate check below; broader
+changed-provider acceptance remains open. Physical input, audible output and native
 executable/raster parity remain unverified.
 
 ## Earned fine abandonment
@@ -737,9 +735,37 @@ contract checks those discarded cases; the earned journey compares tracing
 disabled/enabled worlds and checks one record only on the committing run.
 Profile bytes/mtimes remain unchanged during opening and frozen-report viewing.
 The shared driver retains expiry as a separate scenario. No game rule, public
-script interface or saved field changes. Additional-account and broader
-changed-provider acceptance, physical input, audio and native executable/raster
-parity remain separate.
+script interface or saved field changes. Additional-account failure is checked
+below. Broader changed-provider acceptance, physical input, audio and native
+executable/raster parity remain separate.
+
+## Earned additional-account failure
+
+[fine-additional-expiry-journey-contract](../../tests/fine_failure_journey.py) and
+[fine-additional-abandonment-journey-contract](../../tests/fine_failure_journey.py)
+extend the earned failure paths above to a saved two-bank Player list. The fixture
+supplies unequal balances and selects the second account through Finance after
+an actual active-catch fine and unpaid confirmation. Opening retains that
+selection, the original starting-bank role, both account histories and the fine.
+Finance displays the combined 37,000 credits before failure.
+
+Default/custom expiry and abandonment retain their existing timing, confirmation,
+mail and committed diagnostic checks. Failure leaves every account value, history,
+rating and RNG unchanged. Independent processes resume pending and warned
+checkpoints, including pending requests under changed producers, with tracing
+off and on. They agree with uninterrupted continuation through warning,
+Disavowed and the frozen report. The terminal report
+captures the two-account total, independently of the selected account's 17,000
+credits. Opening and frozen-report viewing retain profile bytes and mtimes.
+
+Agent::CheckMissionDueDates 0x08100be0 and ConsequenceGenerator::DidntPayFine
+0x08122b80 were reinspected at the pinned binary/revision above. The due and legal
+contracts depend on the fine and gateway, independently of current-account
+selection. This adds acceptance coverage without a new game rule, script API,
+controller or saved field. Known accounts and funds remain fixture inputs.
+Changed pending producers are not activated; broader changed-provider evaluation
+remains open. Generated input and synthetic assets do not prove physical input,
+audio or native executable/raster parity.
 
 ## Saved daily phase
 

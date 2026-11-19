@@ -76,7 +76,9 @@ if __name__ == '__main__':
         root = Path(directory)
         prepare(root, base)
         abandon = '--abandon' in sys.argv
-        scenarios = ['fine-abandon-default', 'fine-abandon-custom'] if abandon else ['fine-expiry-default', 'fine-expiry-custom']
+        family = 'abandon' if abandon else 'expiry'
+        prefix = 'fine-additional-' if '--additional' in sys.argv else 'fine-'
+        scenarios = [prefix + family + '-' + provider for provider in ['default', 'custom']]
         if '--scenario' in sys.argv:
             scenarios = [sys.argv[sys.argv.index('--scenario') + 1]]
         for scenario in scenarios:

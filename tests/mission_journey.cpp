@@ -1904,12 +1904,14 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit {~Quit(){SDL_Quit();}} quit;
     const bool custom=scenario.ends_with("custom"),restart=mode=="restart";
     const bool additional = scenario.starts_with("fine-additional-");
+    const bool abandon =
+        scenario.starts_with("fine-abandon-") || scenario.starts_with("fine-additional-abandon-");
     const auto home=root/(scenario+"-profiles");fs::create_directories(home);
     std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(home),
         "--fallback",utf8(font),"--pack",utf8(root/"fine-no-offers")};
     if(custom)args.insert(args.end(),{"--pack",utf8(root/"fine-custom")});
     if(custom && mode=="unpaid")args.insert(args.end(),{"--pack",utf8(root/"fine-expiry-custom")});
-    if(custom && mode=="unpaid" && scenario.starts_with("fine-abandon-"))
+    if (custom && mode == "unpaid" && abandon)
         args.insert(args.end(),{"--pack",utf8(root/"fine-abandon-custom")});
     std::vector<char*> argv;for(auto &arg:args)argv.push_back(arg.data());
     auto shared=loadCatalogLogin(int(argv.size()),argv.data(),1);
@@ -1946,7 +1948,7 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
                     "Missing additional fine payer bank");
             const auto cursor = bank->accounts.previousNumber();
             auto accounts = FinancialBank::restore(bank->accounts.entries(), 0);
-            accounts.insert({-17, PlayerFinancialAccount{20000, 0, {}}});
+            accounts.insert({-17, PlayerFinancialAccount{mode == "unpaid" ? 17000 : 20000, 0, {}}});
             bank->accounts = FinancialBank::restore(accounts.entries(), cursor);
             std::ranges::find(state.companyWorld->computers, bank->host, &SessionComputer::address)
                 ->records.insertSorted({{"Name", "-17"},
@@ -2000,11 +2002,29 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
         fine=*assigned;t.click("disconnectedscreen_click 0 127.0.0.1");t.wait(12);
         t.assignedBrief(fine,"fine-assigned");
         t.clockRuns=true;t.submit(fine.id,{},Tour::Submission::Retry);t.clockRuns=false;
+        if (additional && mode == "unpaid") {
+            const auto selected = state.financial->playerAccounts->back();
+            t.click("hud_finance");
+            t.wait(6);
+            t.click("finance_account 1");
+            t.click("hud_finance");
+            require(!state.connected && state.account.bank == selected.bank &&
+                        state.account.number == selected.number && state.account.balance == 17000,
+                    "Unpaid fine checkpoint lost its selected additional account");
+        }
         const auto balance=state.account.balance,score=state.mail->uplinkScore,neuro=state.mail->neuromancerScore;
         if(mode=="unpaid") {
             t.click("hud_speed 0");session.save(*shared->sessions,*shared->content);
-            std::ofstream(checkpoint)<<Json{{"state",theftState(state,*shared->content)},
-                {"mission",fine.id},{"amount",amount},{"balance",balance},{"score",score},{"neuro",neuro}}.dump();
+            Json captured{{"state", theftState(state, *shared->content)},
+                          {"mission", fine.id},
+                          {"amount", amount},
+                          {"balance", balance},
+                          {"score", score},
+                          {"neuro", neuro}};
+            if (additional)
+                captured["total"] =
+                    balance + state.financialAccount(state.financial->playerAccounts->front())->balance;
+            std::ofstream(checkpoint) << captured.dump();
             std::cout<<scenario<<" earned unpaid fine checkpoint passed\n";
             return;
         }
