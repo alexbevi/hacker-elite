@@ -41,11 +41,13 @@ void rules(const fs::path &root, const fs::path &icu, const fs::path &base) {
     IcuData data(icu);
     const auto content = ContentSet::load({base}, &data);
     BankLoanTerms terms(content);
-    for (const auto [loan, rate] : std::array<std::pair<std::int32_t, int>, 8>{{{0,20},{3000,20},{3001,40},
+    for (const auto [loan, rate] : std::array<std::pair<std::int32_t, int>, 10>{{{INT32_MIN,20},{-1,20},{0,20},{3000,20},{3001,40},
             {7000,40},{7001,70},{10000,70},{10001,100},{2147483647,100}}})
         require(terms.annualRate(loan) == rate, "Default loan-rate threshold differs from native");
-    rejects([&] { terms.annualRate(-1); });
-    require(terms.annualRate(0) == 20, "Invalid caller input poisoned the terms owner");
+    const auto signedSelection = ContentSet::load({base, root / "account-signed"}, &data);
+    BankLoanTerms signedTerms(signedSelection);
+    require(signedTerms.annualRate(-7) == 23 && signedTerms.annualRate(INT32_MIN) == 29,
+            "Selected terms did not receive the signed principal exactly");
     const auto selected = ContentSet::load({base, root / "account-custom"}, &data);
     BankLoanTerms custom(selected);
     require(custom.annualRate(3000) == 17 && custom.annualRate(3001) == 40,
@@ -137,14 +139,16 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                                             &e.button.y));
         desktop.event(e, now);
     };
-    for (const auto variant : {"custom", "translation", "first-error", "later-error", "bad-title", "bad-tip",
+    for (const auto variant : {"custom", "default-negative", "signed", "translation", "first-error", "later-error", "bad-title", "bad-tip",
                                "bad-apr", "conflict", "cancel", "foreign"}) {
         const bool conflict = variant == std::string_view("conflict"), cancel = variant == std::string_view("cancel");
         const bool foreignChange = variant == std::string_view("foreign");
-        auto shared = sharedData(conflict || cancel || foreignChange ? "" : variant);
+        const bool defaultNegative = variant == std::string_view("default-negative");
+        auto shared = sharedData(conflict || cancel || foreignChange || defaultNegative ? "" : variant);
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
+        if (defaultNegative || variant == std::string_view("signed")) model.account.loan = -7;
         if (variant == std::string_view("custom")) {
             require(session.bankLoanRate(3000) == 17, "Custom game-owned terms require an account view");
             const auto revision = session.revision();
@@ -184,6 +188,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             if (variant == std::string_view("custom"))
                 require(buttons.get("accountscreen_loanrate")->caption == "(17% apr)",
                         "Custom terms did not reach the unchanged C++ view");
+            if (defaultNegative || variant == std::string_view("signed"))
+                require(buttons.get("accountscreen_loan")->caption == "-7" &&
+                    buttons.get("accountscreen_loanrate")->caption == (defaultNegative ? "(20% apr)" : "(23% apr)"),
+                    "Negative principal or selected APR did not reach the account page");
             if (variant == std::string_view("translation"))
                 require(buttons.get("accountscreen_subtitle")->caption == "Custom account" &&
                             buttons.get("accountscreen_loanrate")->caption == "20%",
@@ -220,7 +228,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Account cancellation retired foreign ownership or retained its dialog");
             if (replacement) require(buttons.contains(replacement), "Cancellation removed a replacement control");
             if (variant != std::string_view("later-error"))
-                require(session.bankLoanRate(3000) == (variant == std::string_view("custom") ? 17 : 20),
+                require(session.bankLoanRate(3000) == (variant == std::string_view("custom") ? 17 : variant == std::string_view("signed") ? 29 : 20),
                         "Closing an account view cancelled its game-owned terms");
         } else
             require(!buttons.get("accountscreen_close") && !messages.visible(), "Failed preparation published controls/dialog");

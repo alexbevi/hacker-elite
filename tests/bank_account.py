@@ -22,6 +22,7 @@ def fixtures(root, base):
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["bank.loan-terms"]
     source = (base / "scripts/bank_loan_terms.lua").read_text()
     variants = {
+        "signed": "return {annual_rate=function(loan) return loan == -7 and 23 or 29 end}",
         "first-error": 'return {annual_rate=function() error("private-loan-error") end}',
         "later-error": 'return {annual_rate=function(loan) if loan==7001 then error("private-loan-error") end; return 20 end}',
         "negative": "return {annual_rate=function() return -1 end}",

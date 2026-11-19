@@ -484,6 +484,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         t.button("accountscreen_loan")->caption == "7001" &&
                         t.button("accountscreen_loanrate")->caption == "(70% apr)",
                     "Customer polling did not observe canonical signed values and selected APR");
+            auto &negativeBank = std::ranges::find(f.session.state()->financial->banks, f.target.bank,
+                                                  &SessionFinancialBank::host)->accounts;
+            auto negativeEntries = negativeBank.entries();
+            std::get<OwnedFinancialAccount>(std::ranges::find(negativeEntries, f.target.number,
+                &FinancialAccount::number)->value).loan = INT32_MIN;
+            negativeBank = FinancialBank::restore(std::move(negativeEntries), negativeBank.previousNumber());
+            t.frame(6100);
+            require(t.button("accountscreen_loan")->caption == "-2147483648" &&
+                    t.button("accountscreen_loanrate")->caption == "(20% apr)" &&
+                    f.session.state()->account == finance,
+                    "Negative customer loan failed APR polling or changed the Finance account");
             t.click("accountscreen_close");
             t.wait(12);
             require(t.desktop.buttons().get("bank_option0") &&

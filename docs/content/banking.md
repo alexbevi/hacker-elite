@@ -36,9 +36,9 @@ range/text failures, rate dependency errors, budget errors and cancellation
 retire this owner and discard its candidate. There is no partial result or retry
 through the same failed owner. Invalid current caller input alone does not latch it.
 
-Runtime v261 accepts captured negative loans and signed account numbers. The
-selected annual-rate query retains its nonnegative input contract. The default
-Lua provider skips loans at or below zero, obtains the selected annual rate,
+Captured loans and account numbers are signed int32. The annual-rate query
+receives that principal without clamping. The default Lua interest provider
+skips loans at or below zero, obtains the selected annual rate,
 converts percent to a binary64 fraction, multiplies/divides with extended handles
 and truncates to an integer. A 100% rate skips multiplication. It emits a notice
 even for a zero-truncated positive charge, then advances the previous deadline
@@ -184,12 +184,15 @@ native runtime, physical/listening, localization and platform gates remain.
 
 Target org.hackerelite.base:bank.loan-terms requires behaviors-v1 and
 bank-loan-terms-v1. It declares null state_schema and exactly
-annual_rate(loan: integer) -> integer. The host supplies a validated nonnegative
-signed-32-bit principal and accepts a nonnegative signed-32-bit whole percentage.
+annual_rate(loan: integer) -> integer. The host supplies the exact signed-32-bit
+principal, including negative values, and accepts a nonnegative signed-32-bit
+whole percentage.
 There is no float coercion, implicit percent division, account mutation or host
 function. The default Lua rule uses inclusive thresholds 3000/7000/10000 for
-20/40/70, then 100. These are recovered displayed terms, not an implemented
-interest charge or proven accrual schedule.
+20/40/70, then 100. Negative principals display the first tier, 20%. Runtime v262
+records the signed input domain; base remains 0.1.0.
+[Interest charging](#l3b1-loan-interest-candidates) has separate eligibility,
+arithmetic and scheduling.
 
 BankLoanTerms activates the selected rule through ContentSet::activate. Prepare
 one owner with SessionOpening for created and restored sessions. Checked publish
@@ -197,15 +200,15 @@ transfers it to GameSession alongside state/clock/autosave; failed preparation o
 publication preserves the old session. GameSession::bankLoanRate supplies the same
 rule to game consumers and the account page. Closing a page cannot cancel or
 reactivate it. Invalid results, execution errors, budget failure or cancellation
-latch that owner inactive without fallback. Invalid caller principal rejects
-before execution and does not poison the owner. Reset/logoff or a new published
+latch that owner inactive without fallback. The signed principal is passed to
+the provider unchanged. Reset/logoff or a new published
 session retires it. The VM owns its selected program after activation.
 
 Providers must compute terms from the supplied principal. They receive no UI,
 wall clock, RNG or storage access and declare no persistent state. VM locals are
-not serialized; restore creates a fresh VM. A stateful economy needs the later
-explicit provider-state/scheduling contract. This slice does not satisfy L3's
-recurring gameplay/save/restart gate. Custom percentages deliberately differ
+not serialized; restore creates a fresh VM. Persistent provider state requires
+an explicit supported schema and scheduling contract. This stateless query has
+no gameplay timer. Custom percentages deliberately differ
 from native; [the test fixture](../../tests/fixtures/rule-packs/org.example.loan-terms/manifest.json)
 uses 17% through 3000, with the other thresholds unchanged. It uses the same
 public activation/evaluation path as base content.

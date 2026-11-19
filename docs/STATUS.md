@@ -49,7 +49,8 @@ and [test-selection policy](TESTING.md).
   and changed-provider reload remain open.
 - Additional Player-owned bank accounts have saved storage and ordered balance
   queries. Private C++ selection candidates now preserve signed money/loan fields,
-  ordered ownership and histories through promotion, demotion and saves.
+  ordered ownership and histories through promotion, demotion and saves. Account
+  pages now display negative current/customer loans through selected APR rules.
   Body 57 preserves mixed catalog/raw histories for every Player account,
   including older raw pairs and the shared 4,096-slot bound. Live Finance selection
   and additional-account opening remain gated on the remaining consumers.

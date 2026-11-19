@@ -24,8 +24,6 @@ bool BankLoanTerms::checkActive() {
     return !_failed;
 }
 std::int32_t BankLoanTerms::annualRate(std::int32_t loan) {
-    if (loan < 0)
-        throw std::invalid_argument("Loan principal must be nonnegative");
     if (!checkActive())
         throw std::runtime_error("Bank loan terms are inactive");
     try {

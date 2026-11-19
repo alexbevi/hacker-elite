@@ -201,8 +201,9 @@ This is a C++ ownership mechanism. Runtime v261 records the signed account/loan
 observations supplied to existing rules; no Lua export, host or feature is added.
 New-session account initialization keeps its existing number/loan bounds.
 Live Finance publication, security rebinding, retained bank-page identities,
-all-account interest dispatch and signed-loan APR queries still need composition
-before live additional-account opening is enabled.
+and interest across the Player list still need composition before live
+additional-account opening is enabled. [Selected APR queries](banking.md#l2a-bank-loan-terms-and-c-account-view)
+already accept signed loans for current and authenticated customer pages.
 
 ### Selected Player balance changes
 
