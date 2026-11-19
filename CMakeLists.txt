@@ -638,6 +638,9 @@ if(BUILD_TESTING)
     add_test(NAME mission-generation-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_generation.py"
         "$<TARGET_FILE:mission-generation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(mission-generation-contract PROPERTIES TIMEOUT 120)
+    add_test(NAME all-theft-dispatch-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/all_theft_dispatch.py"
+        "$<TARGET_FILE:mission-generation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(all-theft-dispatch-contract PROPERTIES TIMEOUT 600)
     add_executable(mission-expiry-contract tests/mission_expiry.cpp)
     target_link_libraries(mission-expiry-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets mission-expiry-contract)
@@ -1937,6 +1940,16 @@ if(BUILD_TESTING)
         "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
         SessionStorage.test_file_server_layout_survives_quiescent_reselection_and_saves)
     set_tests_properties(file-server-layout-record-contract file-server-layout-storage-contract PROPERTIES TIMEOUT 300)
+    add_test(NAME world-capacity-record-contract COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_record.py" "$<TARGET_FILE:hacker-elite-session-probe>"
+        "$<TARGET_FILE:hacker-elite-pack-probe>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        SessionRecord.test_world_host_capacity_and_body_52_boundary)
+    add_test(NAME world-capacity-storage-contract COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_storage.py" "$<TARGET_FILE:hacker-elite-session-storage-probe>"
+        "$<TARGET_FILE:hacker-elite-session-probe>" "$<TARGET_FILE:hacker-elite-pack-probe>"
+        "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        SessionStorage.test_world_capacity_survives_inspection_and_saves)
+    set_tests_properties(world-capacity-record-contract world-capacity-storage-contract PROPERTIES TIMEOUT 300)
     add_test(NAME bank-robbery-record-contract COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_storage.py" "$<TARGET_FILE:hacker-elite-session-storage-probe>"
         "$<TARGET_FILE:hacker-elite-session-probe>" "$<TARGET_FILE:hacker-elite-pack-probe>"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_limits.h"
 #include "game/actor_connections.h"
 #include "game/actor_history.h"
 #include "content/content_set.h"
@@ -35,7 +36,7 @@ std::optional<SessionActorConnection> evaluate(const ContentSet &content, const 
     ActorConnectionKind kind, std::optional<std::string_view> localHost, bool creation, ScriptCancellation cancellation) {
     stopped(cancellation);
     const auto name = kindName(kind);
-    require(world.hosts.size() <= 256 && (!localHost || world.findHost(*localHost)));
+    require(world.hosts.size() <= maxWorldHosts && (!localHost || world.findHost(*localHost)));
     const auto selected = connectionPolicy(content);
     bool running = false;
     std::optional<SessionActorConnection> result;

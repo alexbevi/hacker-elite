@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_limits.h"
 #include "game/log_trace.h"
 #include "game/session_state.h"
 #include <algorithm>
@@ -34,7 +35,7 @@ bool equalField(const AccessLog &visible, const AccessLog &original, std::string
     return text(visible, field) == text(original, field);
 }
 std::vector<std::string> validateWorld(const SessionCompanyWorld &world) {
-    require(world.computers.size() <= 256 && world.companies.size() <= 256);
+    require(world.computers.size() <= maxWorldHosts && world.companies.size() <= 256);
     std::vector<std::string> computers;
     std::set<std::string> addresses, companies;
     for (const auto &computer : world.computers) {
@@ -135,7 +136,7 @@ bool LogTraceRule::checkActive() {
 LogTraceStep LogTraceRule::step(const AccessLogBank &bank, const LogTraceContext &context,
                                std::span<const std::string> computers) {
     bank.validate(); address(context.destination);
-    require(context.date && context.computerType >= 0 && context.companyType >= 0 && computers.size() <= 256);
+    require(context.date && context.computerType >= 0 && context.companyType >= 0 && computers.size() <= maxWorldHosts);
     std::set<std::string, std::less<>> known;
     for (const auto &value : computers) { address(value); require(known.emplace(value).second); }
     if (!checkActive()) throw std::runtime_error("Log trace rule is inactive");

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_limits.h"
 #include "company_world_fixture.h"
 #include "game/company_world.h"
 #include "game/session_creation.h"
@@ -36,7 +37,7 @@ void run(const std::filesystem::path &data,const std::filesystem::path &base,con
             host.address="900.900.900."+std::to_string(state.hosts.size());host.location={point[0].get<int>(),point[1].get<int>()};
             state.hosts.push_back(std::move(host));
         }
-        if(test.value("full",false))while(state.hosts.size()<256) {
+        if(test.value("full",false))while(state.hosts.size()<maxWorldHosts) {
             auto host=*state.findHost(Test::companyPublic);host.address="900.900.900."+std::to_string(state.hosts.size());
             state.hosts.push_back(std::move(host));
         }

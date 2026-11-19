@@ -46,7 +46,7 @@ discards all candidate edits and makes the live writer inactive; there is no
 default fallback. The rule cannot change the clock, RNG, credentials or route.
 Body 25 and all provider-state schemas remain unchanged.
 The base budgets are 8 MiB heap, one million instructions and 32768 host calls,
-covering all 256 computers and a complete 4096-slot bank traversal.
+covering all 512 computers and a complete 4096-slot bank traversal.
 
 prepare runs after canonical domain/high-security preparation and before live
 owners are created, including on restore without a dataset. It must capture every
@@ -297,7 +297,7 @@ a provider error.
 Each step owns a copy of one computer AccessLogBank and observes a supplied set
 of canonical source-computer addresses. These are computer-owned logs, including
 on TYPE 8 computers, rather than a financial account's separate bank. Addresses
-are unique, nonempty bounded raw strings; at most 256 source computers are
+are unique, nonempty bounded raw strings; at most 512 source computers are
 captured. Incident dates are nonzero uint32 game seconds, skill is signed int32,
 and computer/company types are nonnegative int32. The rule has no RNG, clock,
 credential, UI, financial-value or live-world host.

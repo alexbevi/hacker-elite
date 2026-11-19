@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_limits.h"
 #include "game/log_trace.h"
 #include "game/session_state.h"
 #include "game/session_creation.h"
@@ -116,6 +117,16 @@ void chains(const ContentSet &content) {
         found.banks.size() == 1 && found.banks[0].address == relay && found.banks[0].bank == middle &&
         found.steps[0].next == gateway && found.steps[0].recoveries == std::vector{LogTraceRecovery{0, LogRecoveryKind::Marker, true}},
         "Recovery/continuation mutated the input or lost the native path");
+    {
+        auto large=original;
+        while(large.computers.size()<maxWorldHosts-1)
+            large.computers.push_back(computer("unused-"+std::to_string(large.computers.size()),2));
+        AccessLogBank origin,link;origin.append(routing("LOCAL",relay,4));link.append(routing("last-origin",target));
+        large.computers.push_back(computer("last-origin",16,origin));large.computers[1].logs=link;
+        const auto result=rule.trace(large,relay,target,100,7);
+        require(result.stop==LogTraceStop::Origin&&result.endpoint=="last-origin"&&result.steps.size()==2,
+            "Large-world lookup failed to follow evidence to the last computer");
+    }
     const auto weak = rule.trace(world, relay, target, 100, 6);
     require(weak.stop == LogTraceStop::Missing && weak.endpoint.empty() && weak.banks.empty(), "Skill six recovered a deleted marker");
     auto localPairs = local.entries(); localPairs[0].visible = AccessLog{100, "Unknown", " ", -1, 0, {}};

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "game/world_limits.h"
 #include "game/session_state.h"
 #include "game/access_codes.h"
 #include "content/content_set.h"
@@ -240,7 +241,7 @@ void SessionState::validate(const ContentSet &content) const {
                 require(keys.emplace(code.address, parsed->key).second);
         }
     };
-    require(!hosts.empty() && hosts.size() <= 256 && findHost("127.0.0.1"));
+    require(!hosts.empty() && hosts.size() <= maxWorldHosts && findHost("127.0.0.1"));
     std::set<std::string_view> seen;
     for (const auto &host : hosts) {
         require(!host.address.empty() && text(host.address, 23) && seen.emplace(host.address).second

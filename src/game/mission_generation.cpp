@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_generation.h"
+#include "game/all_theft_generation.h"
 #include "game/bank_transfer.h"
 #include "game/access_codes.h"
 #include "game/game_date.h"
@@ -46,6 +47,7 @@ struct GenerationRequest {
     bool initial = false;
     const AccessLog *incident = nullptr;
     const SessionMission *completed = nullptr;
+    const CompanyWorldSource *worldSource = nullptr;
 };
 static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &candidate,
                                       const GenerationRequest &request, ScriptCancellation cancellation) {
@@ -62,11 +64,11 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     require(candidate.missionBoard.has_value(), "Mission generation requires a prepared board");
     const auto selected = content.behavior(missionGenerationTarget);
     const auto operation = selected.declaration.exports.find("initialize");
-    require(selected.requirements.contains("mission-generation-v14") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-generation-v15") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 6 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
                 operation->second.result == ScriptKind::Nil,
-            "Mission generation requires mission-generation-v14 and stateless commands");
+            "Mission generation requires mission-generation-v15 and stateless commands");
     TraceAdmissionResult admission;
     auto &board = *candidate.missionBoard;
     const auto firstGeneratedId = board.nextMissionId;
@@ -74,7 +76,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     ScriptExtendedMath math;
     bool invoking = false;
     std::optional<SessionNews> news;
-    std::exception_ptr transferError;
+    std::exception_ptr childFailure;
     const auto active = [&] {
         stopped();
         require(invoking, "Mission generation hosts require an active attempt");
@@ -308,7 +310,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                  candidate.financial = std::move(settled.state->financial);
                  return std::string("transferred");
              } catch (...) {
-                 transferError = std::current_exception();
+                 childFailure = std::current_exception();
                  throw;
              }
          }},
@@ -780,6 +782,25 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
         domain.push_back({"transfer_code", {}, ScriptKind::String,
             [&](std::span<const ScriptValue>) -> ScriptValue { return transferFacts().code; }});
     }
+    if (!incident) domain.push_back({"all_theft", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+        [&](std::span<const ScriptValue> a) -> ScriptValue {
+            try {
+                const AllTheftGenerationInput input{company(a[0]).name, computer(a[1]).address, initial};
+                HE_DEBUG(3, Debug::Component::Mission,
+                    "ALL theft generation candidate target=%s provider=%s bank=%s resources=%s hosts=%zu computers=%zu",
+                    input.source.c_str(), content.behavior(allTheftGenerationTarget).provider.c_str(),
+                    candidate.findHost(input.source)->files ? "known" : "unavailable",
+                    request.worldSource ? "supplied" : "unavailable", candidate.hosts.size(), candidate.companyWorld->computers.size());
+                require(request.worldSource, "ALL theft generation resources are unavailable");
+                auto captured = candidate; captured.randomSeed = random.state();
+                auto result = prepareAllTheftGeneration(content, captured, input, *request.worldSource, cancellation);
+                candidate.hosts = std::move(result.hosts);
+                candidate.companyWorld = std::move(result.companyWorld);
+                board = std::move(*result.missionBoard);
+                random = SessionRandom(result.randomSeed);
+                return {};
+            } catch (...) { childFailure = std::current_exception(); throw; }
+        }});
     hosts.insert(hosts.end(), std::make_move_iterator(domain.begin()), std::make_move_iterator(domain.end()));
     auto instance = content.activate(missionGenerationTarget, std::move(hosts), cancellation);
     math.begin();
@@ -816,10 +837,10 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
             instance->invoke("generate", live, cancellation);
         }
     } catch (...) {
-        if (transferError) std::rethrow_exception(transferError);
+        if (childFailure) std::rethrow_exception(childFailure);
         throw;
     }
-    if (transferError) std::rethrow_exception(transferError);
+    if (childFailure) std::rethrow_exception(childFailure);
     invoking = false;
     math.end();
     stopped();
@@ -843,26 +864,26 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
         const auto found = exports.find(key);
         return found != exports.end() && found->second.arguments == args && found->second.result == result;
     };
-    require(selected.requirements.contains("mission-generation-v14") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-generation-v15") && !selected.declaration.stateSchema &&
             exports.size() == 6 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
             matches("generate", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil) &&
             matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer) &&
             matches("computer_hacked", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::String) &&
             matches("money_transferred", {ScriptKind::Integer, ScriptKind::String, ScriptKind::Boolean}, ScriptKind::String) &&
             matches("file_completed", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::String),
-            "Invalid mission-generation-v14 provider");
+            "Invalid mission-generation-v15 provider");
 }
 bool MissionGeneration::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();
     return !_failed;
 }
-SessionState MissionGeneration::generate(const SessionState &state, bool initial) {
+SessionState MissionGeneration::generate(const SessionState &state, bool initial, const CompanyWorldSource *source) {
     require(checkActive(), "Mission generation is inactive");
     try {
         state.validate(*_content);
         auto candidate = state;
         (void)runOffers(*_content, candidate,
-            {initial ? GenerationOperation::Initialize : GenerationOperation::Generate, 0, {}, nullptr}, _cancellation);
+            {.operation = initial ? GenerationOperation::Initialize : GenerationOperation::Generate, .worldSource = source}, _cancellation);
         candidate.validate(*_content);
         return prepareMissionContactFacts(*_content, candidate, _cancellation);
     }
@@ -997,7 +1018,7 @@ std::uint32_t MissionGeneration::nextDeadline(std::uint32_t date, bool initial) 
     }
 }
 SessionState prepareInitialMissionOffers(const ContentSet &content, const SessionState &state,
-                                        ScriptCancellation cancellation) {
-    return MissionGeneration(content, std::move(cancellation)).generate(state, true);
+                                        ScriptCancellation cancellation, const CompanyWorldSource *source) {
+    return MissionGeneration(content, std::move(cancellation)).generate(state, true, source);
 }
 } // namespace HackerElite

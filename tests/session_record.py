@@ -174,6 +174,28 @@ def password_challenge_body(body):
     return body
 
 
+def world_capacity_body(body, count):
+    body = password_challenge_body(body)
+    body["version"] = 53
+    state = body["state"]
+    state["initialized_world"]["roles"]["gateway"] = "127.0.0.1"
+    for host in state["hosts"]:host["targetable"] = False
+    prototype = copy.deepcopy(state["hosts"][0])
+    while len(state["hosts"]) < count:
+        host = copy.deepcopy(prototype)
+        host["address"] = f"capacity-{len(state['hosts'])}"
+        state["hosts"].append(host)
+    computers = state["company_world"]["computers"]
+    prototype = copy.deepcopy(computers[0])
+    known = {computer["address"] for computer in computers}
+    for host in state["hosts"]:
+        if host["address"] not in known:
+            computer = copy.deepcopy(prototype)
+            computer.update(address=host["address"], name="Capacity " + host["address"])
+            computers.append(computer)
+    return body
+
+
 def trace_receiver_body(body):
     body = password_challenge_body(body)
     body["version"] = 31
@@ -715,6 +737,18 @@ class SessionRecord(unittest.TestCase):
             older["state"]["mission_board"]["offers"][0]["mission"].pop("trace_receiver")
             self.assertEqual(self.restore(body=older), self.restore(body=body))
 
+    def test_world_host_capacity_and_body_52_boundary(self):
+        largest = world_capacity_body(self.body, 512)
+        self.restore(body=largest)
+        older = copy.deepcopy(largest)
+        older["version"] = 52
+        self.restore(body=older, error="invalid-fields")
+        for version in [52, 53]:
+            boundary = world_capacity_body(self.body, 256)
+            boundary["version"] = version
+            self.restore(body=boundary)
+        self.restore(body=world_capacity_body(self.body, 513), error="invalid-fields")
+
     def test_file_server_layout_and_body_51_boundary(self):
         body = password_challenge_body(self.body)
         body["version"] = 52
@@ -1062,7 +1096,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 52, "version"),
+            ("version", 54, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -1166,7 +1200,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 52
+            assert log_body["version"] == 53
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -1182,7 +1216,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 52
+            assert body["version"] == 53
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

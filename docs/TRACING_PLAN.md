@@ -27,9 +27,11 @@ cursor and passive lookup contracts.
    consequence dispatcher directly and receive no player claim reward.
    [NPC contract](content/npc.md#npc-mission-dispatch-candidates),
    [native scheduling](evidence/access-log-tracing.md#investigator-selection-and-scheduling).
-3. **Finish the remaining callers and views.** Connect the separate
-   file-completion investigation and default ALL-file generation paths in the
-   [mission plan](MISSIONS_PLAN.md). Complete type-7 bank-target investigations
+3. **Finish the remaining callers and views.** Complete ALL theft empty-pool
+   target creation, the paid default/custom UI journey and ALL deletion
+   generation/destruction news in the [mission plan](MISSIONS_PLAN.md).
+   Captured-pool theft generation now uses checked opening/recurring publication.
+   Complete type-7 bank-target investigations
    and additional-account consumers before broader banking. Recover the native
    View All Accounts behavior separately from Bank Administration and host Logs.
 

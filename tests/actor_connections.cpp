@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_limits.h"
 #include "game/actor_connections.h"
 #include "game/actor_world.h"
 #include "game/company_administrators.h"
@@ -43,6 +44,17 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root) {
     rejects([&]{create(content,ActorConnectionKind::Person,{});});
     rejects([&]{create(content,ActorConnectionKind(99));});
     require(prepareActorConnectionHistory(content,state).sameWorld(state),"Default preparation inferred old connection history");
+    {
+        auto large=state;
+        while(large.hosts.size()<maxWorldHosts) {
+            auto host=large.hosts.front();host.address="capacity-"+std::to_string(large.hosts.size());large.hosts.push_back(std::move(host));
+        }
+        const auto last=large.hosts.back().address;
+        require(createActorConnection(content,large,ActorConnectionKind::Person,last)==SessionActorConnection{0,0,{last}},
+            "Large-world Person birth lost its last captured host");
+        auto extra=large.hosts.back();extra.address="capacity-overflow";large.hosts.push_back(std::move(extra));
+        rejects([&]{(void)createActorConnection(content,large,ActorConnectionKind::Person,last);});
+    }
     const auto custom=selected("custom");
     for(auto kind:{ActorConnectionKind::Person,ActorConnectionKind::Agent,ActorConnectionKind::Mailbox})
         require(create(custom,kind,{})==SessionActorConnection{255,INT32_MIN,{state.hosts[0].address,state.hosts[0].address}},"Selected creation was normalized or fell back");

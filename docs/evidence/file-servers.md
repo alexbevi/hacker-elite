@@ -49,7 +49,8 @@ are caller responsibilities, not empty-server defaults. Generate_StealFile's ALL
 branch samples GetRandomComputer(0x46) and skips a same-company target without
 rerolling. [Selected caller preparation](all-file-theft.md#selected-generation-candidates)
 now covers account/file/offer composition and independent numeric/order vectors.
-Default target selection and checked live publication remain separate work.
+The later [parent selection/publication](all-file-theft.md#live-generation-selection-and-publication)
+now composes that child for supported captured worlds.
 
 ## Standalone mapping and adaptations
 
@@ -128,3 +129,7 @@ values or pre-52 keys without activating the factory. Existing company/test page
 authentication and log checks cover shared consumers. These checks do not prove
 default ALL target selection, checked generation publication, other file-page
 and row-access log producers, physical input/audio or native runtime parity.
+
+The later [parent integration](all-file-theft.md#live-generation-selection-and-publication)
+adds default ALL target selection and checked generation publication. Its checks
+remain distinct from this factory and interface evidence.

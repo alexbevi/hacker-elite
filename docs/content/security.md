@@ -776,7 +776,7 @@ lost_login rejects outside disconnect. No domain host is available to next_deadl
 and module initialization cannot use these hosts. Shared host.debug retains its
 existing contract; there is no UI, bank, filesystem or live-mutation host.
 
-Captured computers are in creation order, at most 256, with unique nonempty
+Captured computers are in creation order, at most 512, with unique nonempty
 addresses of at most 23 UTF-8 bytes. Known raw names are nonempty and at most
 63 bytes; equal names are allowed. Read-only adapters outside sweep may have an
 unknown raw name, represented by an empty captured field. computer_name and

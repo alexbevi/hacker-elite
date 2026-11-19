@@ -488,6 +488,28 @@ after source removal, negative-value restore, fresh-process reselection and
 unchanged saved slots. These are startup and persistence checks, not live seizure
 or terminal UI acceptance.
 
+## Saved world capacity
+
+Body 53 permits up to 512 physical hosts and matching canonical computers.
+Bodies 1..52 retain their 256-entry host/computer array bounds. Other collection
+and byte limits are unchanged, including companies, people, banks, routes and the
+4 MiB record envelope. This raises a standalone storage limit without changing
+native target selection, RNG or game timing. The full synthetic startup has
+252 hosts before ordinary missions; per-employer delivery creation exceeds 256.
+
+C++ defines the shared limit in [world_limits.h](../../src/game/world_limits.h).
+World birth, authentication, reset, log lookup and actor-connection captures use
+that bound. Session publication reserves stable host/computer storage before a
+view borrows it. Preparation and publication both reject growth beyond available
+stable capacity. Known old data decodes without Lua or RNG and resaves as body 53;
+there is no population or layout migration during inspection.
+
+[Wire checks](../../tests/session_record.py) accept 512 entries in body 53, reject
+513 and retain body 52's smaller boundary. [Slot checks](../../tests/session_storage.py)
+preserve the complete graph, RNG and absence of writes through fresh processes
+and alternating saves. [Live generation](missions.md#live-all-theft-generation)
+checks the larger world with checked birth, grants, login and recurrence.
+
 ## Saved computer layout
 
 Body 52 adds optional layout to each canonical computer. Its only supported

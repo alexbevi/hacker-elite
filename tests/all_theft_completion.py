@@ -51,7 +51,7 @@ def fixtures(root, base):
         else:
             command = ('    file_completed=function() return "declined" end,\n' if name == "theft-declined" else
                 native.replace('return "created"', 'error("theft-private-marker")'))
-            replace("missions.generate", "mission-generation-v14", generation[:first] + command + generation[last:])
+            replace("missions.generate", "mission-generation-v15", generation[:first] + command + generation[last:])
         write_json(folder / "manifest.json", manifest)
 
 

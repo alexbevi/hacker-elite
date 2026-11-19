@@ -36,8 +36,9 @@ separates immutable observations from rule policy. Body 49 now preserves the
 optional captured objective. Deferred typed claims now compose retry/partial
 notices, common rewards and the selected news/investigation consequence through
 checked publication. Automatic/Contact admission now supports known typed
-objectives; older unknown offers remain unsupported. Default generation stays
-gated. The existing named-file rule stays independent. This is a prerequisite for the tracing plan's completed-theft caller.
+objectives; older unknown offers remain unsupported. [Default theft generation](#live-generation-selection-and-publication)
+now composes the selected child through checked world publication. The existing
+named-file rule stays independent.
 
 ## Native observations
 
@@ -160,13 +161,12 @@ host references, not category/count gameplay eligibility. It does not capture a
 company-name prefix, file-bank copy, attachment, formatted text or parsed retail
 save blob. Computer/bank availability remains a later observation.
 
-This C++ storage mechanism has no new Lua provider/host or catalog IDs. The
-existing selected delivery query will consume those facts at the later claim
-boundary. Complete-world equality includes every field. Existing automatic/Contact
-admission and default claims remain unsupported; enabling the caller requires
-the complete news/investigation transaction. Storage adds no opening rejection
-or execution path. The existing gates describe missing capability, not native
-rejection policy.
+This C++ storage mechanism has no new Lua provider/host or catalog IDs.
+Complete-world equality includes every field. Known typed automatic/Contact
+admission and deferred claims now compose the selected delivery query and
+news/investigation transaction described below. Older offers without captured
+objectives remain unsupported. Storage decoding itself does not run those rules
+or add an opening execution path.
 
 Codec tests retain three mission owners, signed extremes, empty/unknown categories,
 unknown objectives, exact encoding and delivery-query results after restore.
@@ -370,5 +370,70 @@ physical input or native runtime parity. Mounted compact password pools, portabl
 RNG and explicit failure for unsupported raw bytes/collisions remain deliberate
 adaptations. The later [dedicated interface](file-servers.md#live-dedicated-file-servers)
 now captures/saves C++ layouts and checks UserID, direct page/log publication,
-transfers and restoration. Default ALL generation remains gated on random target
-selection and checked live generation publication.
+transfers and restoration. The later [parent integration](#live-generation-selection-and-publication)
+now supplies default selection and checked publication for supported worlds.
+
+## Live generation selection and publication
+
+Fresh read-only decompilation on the same pinned identity/revision follows
+MissionGenerator::Generate_StealFile 0x0813ed20 and
+WorldGenerator::GetRandomComputer 0x0815a0d0. StealFile first draws R(2). Zero
+uses GetRandomLowSecurityComputer(2); one uses GetRandomComputer(0x46). Both
+compare the chosen raw computer company with the employer and return null on a
+match, without retrying or invoking a file-generation child.
+
+GetRandomComputer traverses the converted computer index, retaining entries with
+nonzero type-mask intersection, targetable/running flags and non-Government raw
+ownership. It then draws once from that filtered pool. There is no external-open,
+Proxy, Firewall or trace-action gate on this branch. If the pool is empty, native
+GetRandomCompany and GenerateComputer create a new target. That fallback is still
+unsupported in the standalone subset; an empty captured pool produces no supported
+job. Ordered captured indices retain the existing standalone world-order contract;
+this does not infer native tree order by sorting names or addresses.
+
+The standalone default now makes that family/target choice and invokes
+missions.generate's new all_theft host. The selected child returns files,
+delivery birth/reuse/layout, temporary account/code, typed offer and RNG at the
+same point in the parent's sequence. C++ imports only those owned domains,
+retaining the board object and the child's recipe authority. Typed nested failures
+survive the Lua host boundary and retire the parent without a default retry.
+Lua owns eligibility and cadence. C++ owns source readers, validation and the
+existing checked world publisher. Atomic publication is a deliberate standalone
+mechanism, not a claim that native generation itself is transactional.
+
+The local default-world journey exposed a separate storage limit. Its normal
+population had 252 physical hosts before ordinary offers, and the fifth delivery
+birth failed when the world reached 256. This is a standalone observation, not a
+native count limit. Read-only recovery of World::CreateComputer(Computer*)
+0x08170b00 and World::CreateComputer(char*,char*,char*) 0x08170c80 shows insertion
+into the computer tree followed by existing VLocation binding/assertion, with no
+256-count guard in either entry point. This does not prove every native tree or
+save path is unbounded.
+
+The C++ storage/publication adaptation now uses one 512-host/computer bound.
+Body 53 permits those larger arrays; bodies through 52 retain their 256-entry
+wire limit. Companies, people, routes, codes and financial banks keep their
+independent limits. Generation and legal events share checked append publication,
+retaining existing borrowed file-bank owners and preparing new security descriptions
+and authentication facts before adoption. [Capacity checks](../content/sessions.md#saved-world-capacity)
+cover current/older wire limits, read-only inspection, save continuation and the
+changed mechanism consumers. This capacity is not a Lua gameplay rule or a claim
+of native numeric parity.
+
+Opening uses the supplied source or retained reader without populating unrelated
+unknown domains solely to make generation resources available. Restoring captured
+worlds skips initial generation, even under a changed failing parent. Recurring
+attempts use SessionSecurity's existing queue and predecessor-date cadence; they
+add no second clock. A failed parent, child, resource or successor cadence drops
+all prepared fields. Stale publication and source file-bank owner preservation
+use the same world transaction as ordinary generation.
+
+The parent oracle now composes the independent rational/binary32 child oracle
+with initial/live/sparse file work, storage and RNG. The private child's 71 vectors
+remain separate. [Live checks](../../tests/all_theft_dispatch.py) cover default
+opening and dispatch, protected/type-mask targets, selected custom children,
+no-job draw order, typed child failure, late parent/cadence failure, stale work,
+logging equality and fresh-process recurrence. The [canonical API](../content/missions.md#live-all-theft-generation)
+defines the extension and deliberate limits. These checks do not prove empty-pool
+computer fallback, the full paid transfer/UI journey, mainframe/LAN navigation,
+physical input/audio, passive NPC execution or native runtime parity.

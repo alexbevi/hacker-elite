@@ -80,7 +80,7 @@ def fixtures(root,base):
         folder=root/name
         manifest=gameplay_pack(folder)
         manifest['dependencies']={'org.hackerelite.base':model['version']}
-        if name!='feature':manifest['requires'].append('mission-generation-v14')
+        if name!='feature':manifest['requires'].append('mission-generation-v15')
         declaration=copy.deepcopy(model['behaviors']['missions.generate'])
         declaration['script']='scripts/flow.lua'
         manifest['behaviors']={'rule':declaration}

@@ -81,7 +81,8 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
             ++reads;require(key=="data/wordlist.txt","Unexpected password resource");
             if(test.value("throw_source",false))throw std::runtime_error("all-theft-private-marker");
             if(test.value("cancel_source",false))cancelled->store(true);
-            const std::string words=test.value("empty_words",false)?" \n\t":"alpha beta gamma\n";
+            std::string words=test.value("empty_words",false)?" \n\t":"alpha beta gamma\n";
+            if(test.value("long_words",false)){words.clear();for(unsigned i=0;i<1250;++i)words+="alpha bravo charlie\n";}
             return std::vector<std::uint8_t>(words.begin(),words.end());
         };
         Json result;std::optional<SessionState> candidate;bool failed=false;int reason=-1;

@@ -188,7 +188,7 @@ def fixtures(root, base):
         pack = gameplay_pack(folder)
         pack["id"] = "org.example.financial-generation"
         pack["dependencies"] = {"org.hackerelite.base": model["version"]}
-        pack["requires"].extend(["messageformat-v1", "mission-generation-v8" if name == "old-feature" else "mission-generation-v14"])
+        pack["requires"].extend(["messageformat-v1", "mission-generation-v8" if name == "old-feature" else "mission-generation-v15"])
         declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
         declaration["script"] = "scripts/generate.lua"
         pack["behaviors"] = {"generate": declaration}

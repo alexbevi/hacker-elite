@@ -108,7 +108,7 @@ def prepare_financial(root, base):
     folder = root/'changed-financial'
     changed = gameplay_pack(folder)
     changed['id'] = 'org.example.changed-financial'
-    changed['requires'] += ['mission-generation-v14', 'financial-mission-v2', 'financial-world-v2', 'financial-record-v1', 'world-mail-v8', 'messageformat-v1']
+    changed['requires'] += ['mission-generation-v15', 'financial-mission-v2', 'financial-world-v2', 'financial-record-v1', 'world-mail-v8', 'messageformat-v1']
     changed['dependencies'] = {'org.hackerelite.base':model['version']}
     changed['behaviors'] = {}
     for target, filename in [('missions.generate','generation.lua'), ('missions.financial-query','query.lua'),
@@ -214,11 +214,14 @@ end,
 disconnect=function(c)return nil end,
 next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         elif target == 'missions.generate':
+            # This fixture covers named-file and record journeys. ALL has separate acceptance.
+            original = original.replace('elseif family == 1 and kind == 1 then',
+                                        'elseif family == 1 and kind == 1 and false then')
             original = original.replace('initial and date or date + 720 * 60', 'initial and date or date + 1800')
             original = original.replace('    local acceptance = math.min(10, difficulty + host.random(0, 1))',
                                         '    local acceptance = 2; host.random(0, 1)')
             rounding = '    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100'
-            assert original.count(rounding) == 5
+            assert rounding in original
             original = original.replace(rounding, '    payment = 777')
             original = original.replace('    local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. host.random(0, 99998)',
                                         '    size = 4\n    local title = "Lua-owned-brief-" .. host.random(0, 99998)')
@@ -267,7 +270,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         (folder / declaration['script']).write_text(original)
     custom = {'format_version': 1, 'id': 'org.example.paid-missions', 'version': '1.0.0',
               'title': 'Changed generated jobs and company rewards', 'requires': ['catalogs-v1', 'messageformat-v1',
-              'behaviors-v1', 'mission-generation-v14', 'world-mail-v8', 'file-deleter-v1', 'decrypter-v1'], 'default_locale': None, 'catalogs': {},
+              'behaviors-v1', 'mission-generation-v15', 'world-mail-v8', 'file-deleter-v1', 'decrypter-v1'], 'default_locale': None, 'catalogs': {},
               'dependencies': {'org.hackerelite.base': manifest['version']}, 'script_api': 1, 'lua': '5.5',
               'behaviors': behaviors, 'replacements': {f'org.hackerelite.base:{key}': key for key in behaviors},
               'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
@@ -305,7 +308,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         from gameplay_pack_fixture import gameplay_pack
         changed = gameplay_pack(root/'changed-social')
         changed['id'] = 'org.example.changed-social'
-        changed['requires'] += ['mission-generation-v14', 'messageformat-v1']
+        changed['requires'] += ['mission-generation-v15', 'messageformat-v1']
         changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
         declaration = copy.deepcopy(manifest['behaviors']['missions.generate'])
         declaration['script'] = 'scripts/flow.lua'
@@ -343,7 +346,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         from gameplay_pack_fixture import gameplay_pack
         changed = gameplay_pack(root/'changed-criminal')
         changed['id'] = 'org.example.changed-criminal'
-        changed['requires'] += ['mission-generation-v14', 'messageformat-v1']
+        changed['requires'] += ['mission-generation-v15', 'messageformat-v1']
         changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
         declaration = copy.deepcopy(manifest['behaviors']['missions.generate'])
         declaration['script'] = 'scripts/flow.lua'

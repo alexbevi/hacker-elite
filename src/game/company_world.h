@@ -7,7 +7,7 @@
 namespace HackerElite {
 inline constexpr std::string_view companyWorldTarget = "org.hackerelite.base:world.companies";
 inline constexpr std::string_view fileServerFactoryTarget = "org.hackerelite.base:world.file-server";
-// Borrowed callbacks run synchronously only for an unknown world. The caller
+// Borrowed callbacks run synchronously during world/computer creation. The caller
 // chooses the mounted dataset; Lua chooses keys within its data/ resources.
 struct CompanyWorldSource {
     std::function<Image()> mask;

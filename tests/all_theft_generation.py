@@ -9,23 +9,12 @@ import sys
 import tempfile
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
-from mission_generation import binary32
+from mission_generation import binary32, Random
 
 
-def expected(case, date):
-    seed = case.get("seed", 1)
-    def draw(low, high):
-        nonlocal seed
-        seed ^= seed >> 13
-        seed ^= (seed << 21) & 0xffffffff
-        seed ^= seed >> 11
-        return low + ((seed * 0xDEADBF03) & 0xffffffff) % (high-low+1)
-    def normal(mean, variation):
-        total = F(0)
-        for _ in range(12):
-            last = total + F(draw(0, 0x7fffffff), 1 << 31)
-            total = binary32(last)
-        return max(mean-variation, min(mean+variation, mean+F(variation, 3)*(last-6)))
+def expected(case, date, random=None):
+    random = random or Random(case.get("seed", 1))
+    draw, normal = random.draw, random.normal
     kind = case.get("kind", 2)
     difficulty = max(5, int(normal(5, 2))) + {4:1,64:2}.get(kind, 0)
     mean = difficulty*1500
@@ -34,22 +23,23 @@ def expected(case, date):
     accept = min(10, difficulty+draw(0,1))
     reuse=case.get("reuse") or case.get("provider")=="child-custom"
     if reuse:
-        delivery = "10.20.30.40"
+        delivery = case.get("delivery_address", "10.20.30.40")
     else:
-        # All-land fixture locations are occupied only near (12,13), plus the
-        # initial session's fixed points. None of these seeds hits that square.
-        x,y = draw(0,592),draw(0,313)
-        assert not (11 <= x <= 13 and 12 <= y <= 14)
+        occupied = case.get("occupied", [(12,13)])
+        for _ in range(33):
+            x,y = draw(0,592),draw(0,313)
+            if not any(abs(x-a)<=1 and abs(y-b)<=1 for a,b in occupied):break
         parts=[draw(0,999) for _ in range(4)]
         delivery=".".join(map(str,reversed(parts)))
-    password=["alpha","beta","gamma"][draw(0,2)]
+    password=(["alpha","bravo","charlie"] if case.get("long_words") else ["alpha","beta","gamma"])[draw(0,2)]
     letters=[draw(0,25) for _ in range(4)]
     username="temp"+"".join(chr(97+n) for n in reversed(letters))
     variant=draw(0,3)
     count=int(normal(10,5));encrypted=min(7,int(normal(difficulty,difficulty)))
-    capacity=16 if case.get("sparse") else 20
+    capacity=case.get("capacity", 16 if case.get("sparse") else 20)
     files=[None,dict(id=2,title="background",size=2,encrypted=0,start=8)] if case.get("sparse") else [dict(id=1,title="Fixture data",size=2,encrypted=0,start=0)]
-    next_id=3 if case.get("sparse") else 2
+    files=copy.deepcopy(case.get("files", files))
+    next_id=max([file["id"] for file in files if file]+[0])+1
     memory=[-1]*capacity
     for index,file in enumerate(files):
         if file:
@@ -62,7 +52,7 @@ def expected(case, date):
         start=placement()
         while start is None:
             capacity+=size;memory.extend([-1]*size);start=placement()
-        file=dict(id=next_id,title="Vict-"+["rsrch","corp","custmr","softw"][variant]+f" {index}.dat",size=size,encrypted=encrypted,start=start)
+        file=dict(id=next_id,title=case.get("prefix","Vict")+"-"+["rsrch","corp","custmr","softw"][variant]+f" {index}.dat",size=size,encrypted=encrypted,start=start)
         next_id+=1
         slot=files.index(None) if None in files else len(files)
         if slot==len(files):files.append(file)
@@ -79,10 +69,12 @@ def expected(case, date):
         if file:file.update(type=1,compressed=0,version=1.0,software=0)
     created=date-draw(0,95)*3600-draw(0,59)*60
     if not case.get("initial"):created=date
-    return dict(seed=seed,payment=payment,difficulty=difficulty,minimum=min(10,difficulty),accept=accept,
+    result = dict(seed=random.state,payment=payment,difficulty=difficulty,minimum=min(10,difficulty),accept=accept,
         delivery=delivery,password=password,username=username,security=3,category=["SCIENTIFIC","CORPORATE","CUSTOMER","SOFTWARE"][variant],
-        count=count,total=total,files=files,capacity=capacity,delivery_capacity=max(30 if reuse else 100,total),
+        count=count,total=total,files=files,capacity=capacity,delivery_capacity=max(case.get("delivery_capacity",30 if reuse else 100),total),
         maximum=int(F(payment)*F(1.1)),date=created,maps=0 if reuse else 1,reads=1,position=1 if case.get("existing") else 0)
+    if "occupied" in case and not reuse:result["location"]=[x,y]
+    return result
 
 
 def fixtures(root, base):
@@ -142,6 +134,7 @@ if __name__=="__main__":
         cases += [dict(seed=seed,sparse=True,reuse=True,missing_mask=True,connected=connected) for seed in [1,42] for connected in [False,True]]
         cases += [dict(seed=42,existing=True,initial=initial) for initial in [True,False]]
         cases += [dict(seed=42,provider="child-custom",reuse_bank=True,missing_mask=True)]
+        cases += [dict(seed=42,long_words=True)]
         cases += [dict(**{key:True}) for key in ["full","cancelled","cancel_source","throw_source","empty_words","missing_mask"]]
         cases += [dict(provider=name) for name in ["custom","late","empty","budget","heap","resource","forbidden","wrong-code","bad-position","oversize","no-account","child-budget","module","feature","signature"]]
         write_json(root/"cases.json",cases);outputs=[]

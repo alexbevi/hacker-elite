@@ -612,8 +612,14 @@ void verify(const SessionState &state, const Json &expected) {
                 bankHash(computer->records)==expected.at("bank_hash").get<std::string>() && state.population &&
                 (expected.value("criminal",false) ? (state.criminal && state.criminal->host==target->address) : expected.value("social",false) ? (state.socialSecurity && state.socialSecurity->host==target->address) : state.population->academicHost==target->address),"Record completion/reload changed protected target or records");
     } else require(target->display==0 && target->files,"Completed file mission did not hide its target while retaining Data");
-    require(state.companyWorld && state.companyWorld->companies.size() == 120 &&
-                state.companyWorld->computers.size() == expected.value("computers",std::size_t(252)) && state.population &&
+    const auto originalComputers = expected.value("computers",std::size_t(252));
+    const bool retainedComputers = state.companyWorld && state.companyWorld->computers.size() >= originalComputers &&
+        std::all_of(state.companyWorld->computers.begin() + originalComputers, state.companyWorld->computers.end(),
+            [&](const auto &computer) {
+                const auto *host = state.findHost(computer.address);
+                return computer.layout == ComputerLayout::FileServer && host && host->files && !computer.accounts().empty();
+            });
+    require(retainedComputers && state.companyWorld->companies.size() == 120 && state.population &&
                 state.financial && state.financial->banks.size() == 8 && state.financial->people.size() == 80 &&
                 state.population->people.size() == 80 && state.population->academicHost &&
                 std::ranges::none_of(state.missionBoard->offers, [&](const auto &o) { return o.mission.id == expected.at("id"); }),
@@ -1887,9 +1893,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 int main(int argc, char **argv) {
     try {
         if (argc != 7 && argc != 9) return 2;
+        if(std::getenv("HE_MISSION_SCRIPT_DEBUG"))Debug::configure({3,
+            (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Scripts))|
+            (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Mission))});
         if(std::getenv("HE_MISSION_TASK_DEBUG"))Debug::configure({2,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tasks)});
         const auto mode=std::string_view(argv[6]);if(mode!="journey" && mode!="restart" && mode!="reselected" && mode!="paid")return 2;
         run(argv[1],argv[2],argv[3],argv[4],argv[5],mode=="restart" || mode=="reselected",
             argc == 9 ? argv[7] : "macos", argc == 9 ? fs::path(argv[8]) : fs::path{},mode=="reselected",mode=="paid"); return 0;
+    } catch (const HackerElite::ScriptError &error) {
+        std::cerr << "Mission journey: " << error.what() << " reason=" << static_cast<int>(error.reason) << '\n';return 1;
     } catch (const std::exception &error) { std::cerr << "Mission journey: " << error.what() << '\n'; return 1; }
 }

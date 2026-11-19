@@ -6,6 +6,7 @@
 #include <functional>
 
 namespace HackerElite {
+struct CompanyWorldSource;
 inline constexpr std::string_view missionGenerationTarget = "org.hackerelite.base:missions.generate";
 using MissionGenerationSource = std::function<std::vector<std::uint8_t>(std::string_view)>;
 struct TraceAdmissionCandidate {
@@ -23,7 +24,8 @@ class MissionGeneration {
     explicit MissionGeneration(const ContentSet &content, ScriptCancellation cancellation = {});
     MissionGeneration(const MissionGeneration &) = delete;
     MissionGeneration &operator=(const MissionGeneration &) = delete;
-    SessionState generate(const SessionState &state, bool initial = false);
+    // Source callbacks are borrowed only during nested delivery/file preparation.
+    SessionState generate(const SessionState &state, bool initial = false, const CompanyWorldSource *source = nullptr);
     TraceAdmissionCandidate computerHacked(const SessionState &state, std::string_view address,
         const AccessLog &incident, const MissionGenerationSource &source = {});
     TraceAdmissionCandidate playerMoneyTransferred(const SessionState &state,
@@ -52,5 +54,5 @@ class MissionGeneration {
 // Opening a newly created world calls this once, after company/board preparation.
 // Restoring an existing world never replays its initial population.
 SessionState prepareInitialMissionOffers(const ContentSet &content, const SessionState &state,
-                                        ScriptCancellation cancellation = {});
+                                        ScriptCancellation cancellation = {}, const CompanyWorldSource *source = nullptr);
 } // namespace HackerElite

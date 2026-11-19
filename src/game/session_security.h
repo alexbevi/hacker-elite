@@ -41,6 +41,7 @@ class SessionSecurity {
     void prepareInterest(SessionState &after);
     struct EventEffects {
         bool reset = false, legal = false;
+        bool generated = false;
         std::vector<std::uint32_t> expiredFines;
         std::size_t fineRequests = 0;
     };

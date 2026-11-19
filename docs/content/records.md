@@ -453,9 +453,10 @@ Default Lua processes cohort indices in order. InterNIC draws one pool word and
 uses difficulty 70. Banks use the existing complex-password draws and difficulty
 300. The pool retains its final token, parses ASCII whitespace and is read once
 per invocation. Empty/NUL pools and overlong native assertion cases reject.
-The larger host-call limit admits challenges on all 255 non-gateway hosts of
-the bounded 256-host world with a 65,536-byte resource. This is explicit standalone missing-fact preparation after financial
-world preparation, not full native startup order/RNG parity. Existing known facts
+The existing worst-case check admits challenges on 255 non-gateway targets with
+a 65,536-byte resource. [Body 53](sessions.md#saved-world-capacity) raises the
+physical host/computer bound to 512; financial-bank collection limits are unchanged.
+This is explicit standalone missing-fact preparation after financial world preparation, not full native startup order/RNG parity. Existing known facts
 and RNG are preserved when nothing is missing. Opening without the application's
 world source leaves missing challenges unknown. Pure codec/storage inspection
 never invokes this export. [Native mapping](../evidence/password-administration.md)

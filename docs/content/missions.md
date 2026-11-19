@@ -4,7 +4,7 @@
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v14,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v15,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
@@ -89,8 +89,61 @@ address collisions fail without fabricated success, truncation or rerolling.
 [Native recovery](../evidence/all-file-theft.md#selected-generation-candidates),
 [default/custom and saved-query checks](../../tests/all_theft_generation.py).
 [Captured dedicated layouts](authentication.md#dedicated-file-server-interface) now
-route through UserID and support live transfers. Default random-target generation
-and checked publication remain separate work.
+route through UserID and support live transfers. [Default target selection and checked publication](#live-all-theft-generation) now
+compose this child for supported captured worlds. Empty-pool computer fallback and
+full paid UI journeys remain separate work.
+
+### Live ALL theft generation
+
+mission-generation-v15 adds all_theft(employer, target: integer) -> nil to the
+initialize/generate host context. Both indices are one-based captured company/
+computer positions. It activates the selected missions.all-theft-generation child
+at the parent's current RNG state, imports its computer/host/board/RNG candidate,
+and preserves that child's text ownership. The child still owns its target-scoped
+writes. The parent cannot rewrite its recipes with the ordinary offer setters.
+There is no such host in incident or cadence calls. Module-time use rejects.
+
+The default type-1 path first draws the single/ALL family. Single-file work keeps
+its low-security selection. ALL builds the ordered pool whose type intersects
+0x46 and whose targetable/running flags are true, excluding raw Government
+ownership. It ignores Proxy, Firewall, trace action and external openness. One
+uniform target draw precedes the raw same-company check. A match consumes that
+draw and produces no job, with no reroll or child activation. Mainframe/LAN source
+kinds retain the child factory's native difficulty and LAN-text rules. Their full
+interactive interfaces remain unsupported. Empty-pool creation through native
+GenerateComputer remains outside this subset; no computer or completed offer is
+fabricated for that case. ALL deletion generation remains separate work.
+
+The C++ parent borrows CompanyWorldSource synchronously. Opening uses its explicit
+population source when supplied; otherwise it uses the retained mounted reader,
+with a lazy mask. Recurring generation uses that reader through the existing world
+dispatcher. An explicitly supplied source failure never selects a different
+source. Direct standalone calls without a source reject if the selected child
+needs one. Known saved offers and worlds do not rerun initialization or repair
+missing layout by guessing from an objective.
+
+GameSession publishes victim files, delivery birth/reuse, captured layout, paired
+empty log storage, account/code, typed offer, next ID and RNG with the existing
+world queue and prior-event recurrence. Preparation leaves live state and slots
+unchanged. Existing borrowed file-bank owners survive accepted appends. A failed
+child, parent, resource, Contact preparation or cadence discards the whole world;
+stale publication rejects it. Failed rule owners retire without a default retry.
+New computers get staged security descriptions and current account authority.
+Reserved owner capacity is checked before preparation completes and again before
+publication; legal-only actor edits remain separate. [Body 53](sessions.md#saved-world-capacity)
+allows 512 hosts, so normal population plus per-employer delivery births fits.
+Private generation and its diagnostics remain candidates, without claiming an
+access-log hop or investigation. Mission v3 diagnostics include target/provider,
+known-bank/resource availability and captured host/computer counts, without raw
+accounts, log bodies or file contents.
+
+[Parent numeric vectors](../../tests/mission_generation.py) compose the independent
+rational/binary32 child oracle with single-file work, source files and RNG.
+[Live dispatch checks](../../tests/all_theft_dispatch.py) cover selected children,
+opening, protected/type-mask targets, no-job draw order, failure/rollback, stale
+publication, logging equality and fresh-process recurrence. These synthetic checks
+do not establish a complete paid transfer/UI journey, other native target layouts
+or retail runtime parity. [Native mapping](../evidence/all-file-theft.md#live-generation-selection-and-publication).
 
 ### Selected fine generation
 
@@ -598,7 +651,7 @@ private consequence API. The caller must already establish completion, preserve
 the partial-payment notice/common rewards order and later publish the complete
 mail/news/investigation candidate together.
 
-mission-generation-v14 retains the six export signatures and adds these
+mission-generation-v15 retains the six export signatures and these
 invocation-only completion hosts:
 
 | Host | Contract |
@@ -867,9 +920,9 @@ copy, and an encrypted mail submission still gets a retry without payment or
 assignment removal. No generation, task or claim rule is duplicated in C++.
 See [native numeric and content mapping](../evidence/decrypter.md#ms8b3-generated-encrypted-theft).
 
-mission-generation-v14 retains criminal_computer, financial trace construction,
+mission-generation-v15 retains criminal_computer, financial trace construction,
 NPC settlement composition and the ordinary generation exports. Replacements
-must declare v14 explicitly. Retired features reject at load; invalid host calls discard the candidate without
+must declare v15 explicitly. Retired features reject at load; invalid host calls discard the candidate without
 fallback. Known saved offers, Data, IDs, RNG and schedules restore without
 replaying initialization; selected live attempts use the current rules. The
 runtime inventory owns current version/count/schema information.
@@ -1079,7 +1132,7 @@ cleanup, NPC competition and assigned-job failure are separate contracts. See
 
 ### Financial generation policy
 
-mission-generation-v14 observes canonical financial banks and stages NPC financial
+mission-generation-v15 observes canonical financial banks and stages NPC financial
 changes in the same private generation candidate as offers and RNG. The existing
 reads and new active-attempt hosts are:
 

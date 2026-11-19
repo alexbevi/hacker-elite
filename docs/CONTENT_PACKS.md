@@ -11,7 +11,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Lua execution and replacement | [content/runtime.md](content/runtime.md) |
 | Mail routing, mission results and gateway escape effects | [content/mail.md](content/mail.md) |
 | Mission failure and contacts | [content/mission-contact.md](content/mission-contact.md) |
-| Mission generation, fine factories/assignments, payment/failure queries, investigations and offers | [content/missions.md](content/missions.md), [fine payment](content/missions.md#selected-fine-payment-query), [unpaid-fine requests](content/missions.md#unpaid-fine-legal-requests), [fine expiry](content/missions.md#selected-fine-expiry), [known daily dispatch](content/missions.md#known-daily-phase-dispatch), [saved daily phase](content/sessions.md#saved-mission-due-check-phase) |
+| Mission generation, fine factories/assignments, payment/failure queries, investigations and offers | [content/missions.md](content/missions.md), [live ALL theft generation](content/missions.md#live-all-theft-generation), [fine payment](content/missions.md#selected-fine-payment-query), [unpaid-fine requests](content/missions.md#unpaid-fine-legal-requests), [fine expiry](content/missions.md#selected-fine-expiry), [known daily dispatch](content/missions.md#known-daily-phase-dispatch), [saved daily phase](content/sessions.md#saved-mission-due-check-phase) |
 | File tools, file missions and ALL theft delivery queries | [content/file-tools.md](content/file-tools.md) |
 | Security, caught warning/fine/code and legal request candidates, pending legal publication, gateway seizures and ordinary terminal handoff | [content/security.md](content/security.md) |
 | Software and challenges | [content/software.md](content/software.md), [market catalogue, quotes and purchases](content/software.md#software-market-contract) |
@@ -22,7 +22,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Bank loans and interest | [content/banking.md](content/banking.md) |
 | Pack manifests | [content/manifest.md](content/manifest.md) |
 | Catalogs and text | [content/catalogs.md](content/catalogs.md) |
-| Session lifecycle, player facts, legal/news storage, terminal reports and saves | [content/sessions.md](content/sessions.md) |
+| Session lifecycle, player facts, legal/news storage, terminal reports and saves | [content/sessions.md](content/sessions.md), [saved world capacity](content/sessions.md#saved-world-capacity) |
 | Canonical actors, opening history preservation, connection creation/history, rating changes, incoming notices and NPC dispatch | [content/npc.md](content/npc.md) |
 | Computer logs, canonical attempts and deletion | [content/logs.md](content/logs.md) |
 | Financial world, Player accounts, records, transfers and robbery evidence | [content/financial-world.md](content/financial-world.md), [current log storage](content/financial-world.md#current-account-log-storage), [robbery keys and evidence](content/financial-world.md#selected-bank-robbery-evidence), [saved robbery events](content/financial-world.md#saved-bank-robbery-events), [robbery admission](content/financial-world.md#selected-bank-robbery-admission), [Player attempts](content/financial-world.md#player-bank-transfer-attempts), [robbery outcomes](content/financial-world.md#selected-bank-robbery-outcomes), [live dispatch](content/financial-world.md#live-bank-robbery-dispatch) |

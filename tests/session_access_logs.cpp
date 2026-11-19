@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_limits.h"
 #include "company_world_fixture.h"
 #include "access_log_fixture.h"
 #include "content/sha256.h"
@@ -115,7 +116,7 @@ void vectors(SessionState state, const ContentSet &content) {
         prepared.findComputer(Test::companyInternal)->logs == expected && prepared.randomSeed == seed &&
         !trial.findComputer(Test::companyPublic)->logs, "Live preparation regenerated known evidence, drew RNG or changed its input");
     trial = state;
-    while (trial.hosts.size() < 256) {
+    while (trial.hosts.size() < maxWorldHosts) {
         auto host = *trial.findHost(Test::companyPublic);
         host.address = "budget-" + std::to_string(trial.hosts.size()); trial.hosts.push_back(std::move(host));
     }
@@ -129,7 +130,7 @@ void vectors(SessionState state, const ContentSet &content) {
     }
     for (auto &c : trial.companyWorld->computers) c.logs.reset();
     auto maximum = prepareComputerLogs(content, trial);
-    require(maximum.companyWorld->computers.size() == 256 && std::ranges::all_of(maximum.companyWorld->computers,
+    require(maximum.companyWorld->computers.size() == maxWorldHosts && std::ranges::all_of(maximum.companyWorld->computers,
         [](const auto &c) { return c.logs && c.logs->entries().empty(); }), "Supported maximum world exceeded preparation's VM budget");
     AccessLogBank fullScan;
     for (std::size_t i = 0; i < AccessLogBank::maxSlots - 1; ++i)

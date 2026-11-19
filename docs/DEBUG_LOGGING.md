@@ -119,6 +119,11 @@ completion record. These records do not imply that an NPC has accepted the job
 or traced a log. Mail-completion records precede breach-event records from the
 same world publication, matching their preparation order.
 
+Ordinary generation emits an ALL-theft candidate record at mission v3 with
+source target, selected child provider, resource/bank availability and current
+host/computer counts. It precedes child preparation and makes no committed
+publication claim. It omits file titles, account names and passwords.
+
 Caught warning/code preparation emits no tracing success. Its notices,
 credentials and RNG remain private until a complete caught transaction publishes.
 Unsupported fines and failed preparation must not be reported as sent warnings or

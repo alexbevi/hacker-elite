@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_limits.h"
 #include "game/world_authentication.h"
 #include <array>
 #include <limits>
@@ -129,7 +130,7 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
                                          const SessionCriminalDatabase *criminal)
     : _cancellation(std::move(cancellation)) {
     if (world) {
-        if (world->computers.size() > 256) throw std::invalid_argument("Invalid authentication world");
+        if (world->computers.size() > maxWorldHosts) throw std::invalid_argument("Invalid authentication world");
         std::set<std::string_view> addresses;
         for (const auto &computer : world->computers) {
             if (computer.address.empty() || !text(computer.address, 23) || !addresses.emplace(computer.address).second ||

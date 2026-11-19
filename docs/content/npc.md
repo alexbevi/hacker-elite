@@ -664,9 +664,10 @@ Computer targetability remains the existing `SessionHost.targetable` fact and
 must be known for every computer. File banks remain owned by SessionHost.
 
 C++ validates UTF-8/NUL exclusion, identities, references and bounds on both
-encode and decode. Companies are limited to 256; computers must reference
-distinct existing hosts and have unique raw names/addresses. Localhost requires
-the explicit initialized gateway role under body 20. Every owner must exist; a
+encode and decode. Companies are limited to 256; body 53 permits up to 512
+computers/physical hosts, while bodies 1..52 retain the older 256-entry arrays.
+Computers must reference distinct existing hosts and have unique raw names/addresses.
+Localhost requires the explicit initialized gateway role under body 20. Every owner must exist; a
 present company public host must be its own type-1 computer or the explicitly
 referenced initialized uplink-public computer. The exception follows the role,
 not an inferred computer type. Body 16 permits an empty public_host or mailbox

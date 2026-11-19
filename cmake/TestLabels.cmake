@@ -66,6 +66,7 @@ label_test_domain(missions
     mission-board-contract
     all-file-theft-contract
     all-theft-generation-contract
+    all-theft-dispatch-contract
     file-mission-contract
     mission-board-page-contract
     mission-contact-page-contract
@@ -237,6 +238,8 @@ label_test_domain(session
     all-file-theft-record-contract
     file-server-layout-record-contract
     file-server-layout-storage-contract
+    world-capacity-record-contract
+    world-capacity-storage-contract
     bank-robbery-record-contract
     record-bank-contract
     academic-edit-contract

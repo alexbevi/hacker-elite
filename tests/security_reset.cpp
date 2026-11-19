@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_limits.h"
 #include "game/security_reset.h"
 #include "game/session_random.h"
 #include <atomic>
@@ -138,6 +139,15 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     const SecurityResetSource source=[](std::string_view key) {
         require(key=="data/wordlist.txt","Unexpected default pool");return bytes("abcdefgh ab password x");
     };
+    {
+        std::vector<SecurityResetComputer> large;
+        for(std::size_t i=0;i<maxWorldHosts;++i)
+            large.push_back({"capacity-"+std::to_string(i),"Capacity computer","",2,true,true,{},{{77,"admin"}}});
+        SecurityResetRule expanded(content);
+        const auto changed=expanded.changeCodes(large,maxWorldHosts-1,12345,source);
+        require(changed.passwords.size()==1&&changed.passwords[0].computer==maxWorldHosts-1&&changed.passwords[0].record==77,
+            "Large-world direct reset could not address the last computer");
+    }
     breachRules(content,cs[0],source);
     const auto variant=[&](const char *name){return ContentSet::load({base,root/name},&data);};
     const auto custom=variant("custom"); SecurityResetRule selected(custom);

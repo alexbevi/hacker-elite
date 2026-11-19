@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_limits.h"
 #include "game/game_session.h"
+#include "game/session_creation.h"
 #include "game/high_security.h"
 #include "game/player_runtime.h"
 #include "game/player_financial.h"
@@ -43,10 +45,10 @@ void checkCancellation(const ScriptCancellation &cancellation) {
 // Canonical vectors have bounded saved sizes. Reserve before any view borrows
 // their elements so later checked births can append without moving old owners.
 void reserveWorldOwners(SessionState &state) {
-    state.hosts.reserve(256);
+    state.hosts.reserve(maxWorldHosts);
     if (state.companyWorld) {
         state.companyWorld->companies.reserve(256);
-        state.companyWorld->computers.reserve(256);
+        state.companyWorld->computers.reserve(maxWorldHosts);
     }
     if (state.population) state.population->people.reserve(256);
     if (state.npcWorld) state.npcWorld->people.reserve(256);
@@ -175,8 +177,14 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     *state = prepareComputerLogs(content, *state, cancellation);
     *state = prepareMailState(content, *state, cancellation);
     *state = prepareMissionBoard(content, *state, cancellation);
-    if (origin == SessionOrigin::Created && state->companyWorld)
-        *state = prepareInitialMissionOffers(content, *state, cancellation);
+    if (origin == SessionOrigin::Created && state->companyWorld) {
+        std::optional<Image> mask;
+        const CompanyWorldSource generationSource{[&] {
+            if (!mask) mask = loadSessionMask(runtimeResources, state->profile.gateway.defcon);
+            return *mask;
+        }, [read = runtimeResources](std::string_view key) { return read.read(key); }};
+        *state = prepareInitialMissionOffers(content, *state, cancellation, worldSource ? worldSource : &generationSource);
+    }
     *state = prepareCompanyAdministrators(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
     if (origin == SessionOrigin::Restored)
         *state = prepareCompanyAdministratorRepair(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);

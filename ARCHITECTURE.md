@@ -469,8 +469,8 @@ with this consequence through the existing checked world publisher. Its lazy
 source captures delivery-time facts; per-invocation identity caching avoids
 repeating a selected query. Automatic and Contact admission now pass known typed
 ALL theft offers through their existing selected rules and shared assignment
-helper. Older unknown objectives stay unsupported. Default ALL generation
-remains gated. [Contract](docs/content/mail.md#all-theft-completion-mail).
+helper. Older unknown objectives stay unsupported. Default ALL theft generation
+now composes its selected child through the existing checked world publisher. [Contract](docs/content/mail.md#all-theft-completion-mail).
 
 A separate selected world.file-server factory now prepares the delivery-host
 prerequisite. It shares the Lua company location policy and the C++ world-birth
@@ -489,8 +489,19 @@ The selected authentication rule owns file-list permission for the captured role
 C++ preflights the pending page before publishing its grant and paired login/page
 logs together. Dedicated Close/Escape preserves the native absent return page.
 Unknown layouts retain existing adapters. [Interface contract](docs/content/authentication.md#dedicated-file-server-interface).
-Default target selection and checked live generation publication remain
-prerequisites for enabling ALL generation. [Contract](docs/content/missions.md#all-theft-generation-candidates).
+The default parent now selects the ALL family and broader captured target pool,
+then imports the selected child at the shared RNG position. Opening and recurring
+dispatch supply scoped resources; the existing checked world transaction publishes
+files, appended delivery owners, accounts, offers and recurrence together. Saved
+opening does not replay generation. Empty-pool computer fallback and complete paid
+UI journeys remain open. [Contract](docs/content/missions.md#all-theft-generation-candidates).
+Normal population plus delivery births exceeds the old 256-host limit. C++ now
+uses one 512-host storage bound across birth, authentication, reset, lookup and
+actor captures. Body 53 versions the larger arrays; older bodies retain their
+original bounds. Generation stages new security descriptions and refreshed account
+authority, then shares stable append publication with legal births. The legal-only
+actor/status edits keep their separate owner. Both publication checks validate
+reserved capacity. [Save contract](docs/content/sessions.md#saved-world-capacity).
 
 The same selected generator has a distinct money-transfer investigation command.
 Lua owns its admission, terms, priority and RNG order; C++ captures canonical

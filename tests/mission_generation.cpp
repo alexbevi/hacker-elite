@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_generation.h"
+#include "game/company_world.h"
+#include "content/sha256.h"
+#include "resources/detail.h"
+#include "debug/log.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "company_world_fixture.h"
 #include <algorithm>
 #include <iostream>
+#include <map>
 #include <source_location>
 #include <nlohmann/json.hpp>
 
@@ -42,16 +47,33 @@ SessionState world(const ContentSet &content, const OnboardingProfile &profile) 
     state.validate(content);
     return state;
 }
+CompanyWorldSource generationSource() {
+    return {[]{return Image{594,315,std::vector<std::uint8_t>(594*315*4,255)};},
+        [](std::string_view key)->std::vector<std::uint8_t>{
+            require(key=="data/wordlist.txt","Unexpected generation resource");
+            constexpr std::string_view words="alpha beta gamma\n";return {words.begin(),words.end()};}};
+}
+SessionState initialOffers(const ContentSet &content,const SessionState &state,ScriptCancellation token={}) {
+    const auto source=generationSource();return prepareInitialMissionOffers(content,state,std::move(token),&source);
+}
+Json locations(const SessionState &state) {
+    auto result=Json::array();for(const auto &host:state.hosts)result.push_back({host.location.x,host.location.y});return result;
+}
 Json summary(const SessionState &state, const ContentSet &content) {
     Json offers = Json::array(), banks = Json::array();
     for (const auto &offer : state.missionBoard->offers) {
         const auto &m = offer.mission;
-        require(m.contactTerms && !m.contactTerms->targetInformation && !m.contactTerms->securityInformation,
+        require(m.contactTerms && (m.data=="ALL" || (!m.contactTerms->targetInformation && !m.contactTerms->securityInformation)),
                 "Generated offer omitted its selected Contact facts");
         offers.push_back({{"id", m.id}, {"type", m.type}, {"target", m.target}, {"title", m.data}, {"contact", m.contact},
             {"payment", m.payment}, {"maximum", m.contactTerms->maximumPayment}, {"difficulty", m.difficulty}, {"minimum", offer.minimumRating},
             {"accept", offer.acceptRating}, {"date", offer.date},
             {"description", formatSessionText(content, "en", m.description)}});
+        if(m.data=="ALL") {
+            require(m.allFileTheft&&state.findComputer(m.allFileTheft->delivery)->layout==ComputerLayout::FileServer,
+                "Generated ALL offer lost its captured destination layout");
+            continue;
+        }
         require(formatSessionText(content, "en", m.details).find(m.data) != std::string::npos,
                 "Assigned details lost generated filename");
         const auto &source = *state.findHost(m.target)->files;
@@ -226,6 +248,159 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
         session.commitSecurity(next);
     }
 }
+auto savedFiles(const fs::path &root) {
+    std::map<fs::path,std::pair<std::vector<std::uint8_t>,fs::file_time_type>> files;
+    for(const auto &entry:fs::directory_iterator(root))if(entry.is_regular_file())
+        files.emplace(entry.path().filename(),std::pair(Detail::readFile(entry.path(),maxSessionRecordBytes),entry.last_write_time()));
+    return files;
+}
+void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &root,
+                 const std::string &name,const std::string &phase) {
+    IcuData data(dataFile);
+    std::vector<fs::path> packs{base};
+    if(name=="opening"&&phase=="restore")packs.push_back(root/"poison");
+    if(name!="opening"&&name!="opening-error")packs.push_back(root/(name=="parent-error"||name=="cadence-error"?name:"generator"));
+    if(name=="custom"||name=="child-error"||name=="child-budget"||name=="opening-error")
+        packs.push_back(root/"children"/(name=="custom"?"custom":name=="child-error"||name=="opening-error"?"late":"budget"));
+    const auto content=ContentSet::load(packs,&data);
+    const auto home=root/"profiles";
+    Resources resources;resources.load(root/"resources",ResourceVariant::MacOS);
+    OnboardingProfile profile{{"Agent","generation-private-key"},{3,true},OnboardingProfile::Stage::GatewaySelected,
+        captureOnboardingIdentity(content)};
+    SessionStorage storage(home);GameSession session;
+    if(phase=="prepare") {
+        fs::create_directory(home);
+        OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded()&&profiles.complete(profile).succeeded(),"Cannot prepare ALL dispatch profile");
+        profile.stage=OnboardingProfile::Stage::GatewayConnected;
+        const auto factory=[&](ScriptCancellation){
+            auto state=world(content,profile);state.generation=0;state.gateway.definitionValue=0;
+            for(auto &computer:state.companyWorld->computers)if(computer.security.type==2) {
+                if(name=="mainframe")computer.security.type=4;
+                if(name=="lan")computer.security.type=64;
+                if(name=="protected") {computer.security.systems={{1,2,true,false},{2,2,true,false}};
+                    computer.security.action=9;computer.externallyOpen=false;}
+                if(computer.address=="10.20.30.43") {
+                    if(name=="same-company")computer.company="Fixture Company";
+                    if(name=="offline")computer.running=false;
+                }
+            }
+            if(name=="untargetable")std::ranges::find(state.hosts,"10.20.30.43",&SessionHost::address)->targetable=false;
+            if(name=="reuse")state=prepareFileServer(content,state,"Fixture Company",generationSource()).state;
+            if(name=="large")while(state.companyWorld->computers.size()<256) {
+                const auto address="large-"+std::to_string(state.companyWorld->computers.size());
+                auto host=state.hosts.front();host.address=address;host.targetable=false;state.hosts.push_back(std::move(host));
+                state.companyWorld->computers.push_back({address,address,"Fixture Company",{0,0,0,{}},0,true,true,{}});
+            }
+            return state;
+        };
+        if(name=="opening-error") {
+            const auto files=savedFiles(home);
+            rejects([&]{(void)prepareSession(storage,content,profile,factory,{},nullptr,resources.reader());});
+            require(!storage.load(profile,content)&&savedFiles(home)==files,"Failed ALL opening wrote partial world state");
+            std::cout<<"opening rejected\n";return;
+        }
+        auto opening=prepareSession(storage,content,profile,factory,{},nullptr,resources.reader());
+        session.publish(opening,content);session.state()->bootComplete=true;
+        if(name=="opening") {
+            require(std::ranges::any_of(session.state()->missionBoard->offers,[](const auto &o){return o.mission.allFileTheft.has_value();}),
+                "Native opening never published an ALL offer");
+        } else {
+            auto &state=*session.state();const auto first=state.date;
+            state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=false;
+            state.worldSchedule->insert(WorldEventKind::MissionGeneration,first);
+            for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset})
+                state.worldSchedule->insert(kind,first+1000000);
+            state.loanInterestNext=first+1000000;state.date=first+1;state.worldNextUpdate=first;state.randomSeed=11;
+            if(name=="capacity-prepare")state.hosts.shrink_to_fit();
+            const auto before=encodeSessionRecord(state,content);const auto files=savedFiles(home);
+            const auto *borrowed=&*state.findHost("10.20.30.43")->files;
+            const auto failure=name=="child-error"||name=="child-budget"||name=="parent-error"||name=="cadence-error"||name=="missing-mask"||name=="capacity-prepare";
+            if(failure) {
+                bool rejected=false;
+                try{(void)session.prepareWorldUpdate();}catch(const ScriptError &e){
+                    rejected=true;if(name=="child-budget")require(e.reason==ScriptFailure::Instructions,"Nested child lost instruction failure");
+                }catch(const std::exception&){rejected=true;require(name!="child-budget","Nested budget failure lost its type");}
+                require(rejected&&encodeSessionRecord(state,content)==before&&savedFiles(home)==files,
+                    "Failed ALL generation published files, accounts, offer, queue, RNG or storage");
+                rejects([&]{(void)session.prepareWorldUpdate();});
+                require(encodeSessionRecord(state,content)==before,"Failed ALL generation retried its provider");
+                std::cout<<ContentDetail::sha256(std::string(before.begin(),before.end()))<<'\n';return;
+            }
+            auto pending=session.prepareWorldUpdate();
+            if(name=="same-company"||name=="offline"||name=="untargetable") {
+                SessionRandom expected(11);expected.draw(0,INT32_MAX);expected.draw(1,2);expected.draw(0,1);
+                expected.draw(1,name=="same-company"?2:1);
+                require(pending.state().missionBoard->offers.empty()&&pending.state().hosts==state.hosts&&
+                    pending.state().randomSeed==expected.state()&&savedFiles(home)==files,
+                    "ALL target filtering rerolled, changed files or lost native no-job draw order");
+                session.commitSecurity(pending);const auto bytes=encodeSessionRecord(state,content);
+                std::cout<<ContentDetail::sha256(std::string(bytes.begin(),bytes.end()))<<'\n';return;
+            }
+            require(encodeSessionRecord(state,content)==before&&savedFiles(home)==files&&
+                pending.state().missionBoard->offers.size()==1&&pending.state().missionBoard->offers[0].mission.allFileTheft&&
+                pending.state().hosts.size()==state.hosts.size()+(name=="reuse"?0:1),"ALL dispatch did not prepare one complete private birth/offer");
+            const auto objective=*pending.state().missionBoard->offers[0].mission.allFileTheft;
+            if(name=="mainframe"||name=="lan")require(pending.state().missionBoard->offers[0].mission.difficulty>=
+                (name=="mainframe"?6u:7u),"ALL target mask lost its mainframe/LAN difficulty adjustment");
+            if(name=="lan")require(formatSessionText(content,"en",pending.state().missionBoard->offers[0].publicDetails).find(
+                "The data is stored on a LAN.")!=std::string::npos,"ALL LAN target lost its public hint");
+            require(pending.state().findComputer(objective.delivery)->layout==ComputerLayout::FileServer&&
+                !pending.state().findComputer(objective.delivery)->accounts().empty(),"Prepared delivery lost its layout or temporary account");
+            if(name=="stale"||name=="capacity") {
+                if(name=="capacity")state.hosts.shrink_to_fit();else ++state.age;
+                const auto changed=encodeSessionRecord(state,content);
+                rejects([&]{session.commitSecurity(pending);});
+                require(encodeSessionRecord(state,content)==changed&&savedFiles(home)==files,"Stale ALL dispatch published its candidate");
+                std::cout<<ContentDetail::sha256(std::string(changed.begin(),changed.end()))<<'\n';return;
+            }
+            session.commitSecurity(pending);
+            if(name=="large")require(state.companyWorld->computers.size()>256,"Large-world ALL birth stayed inside the old bound");
+            require(state.findHost(objective.delivery)&&state.findComputer(objective.delivery)&&
+                &*state.findHost("10.20.30.43")->files==borrowed&&state.missionBoard->offers[0].mission.allFileTheft==objective,
+                "ALL publication replaced a borrowed file bank or lost its typed offer");
+            if(name=="custom")require(state.missionBoard->offers[0].mission.payment==777,"Parent bypassed selected ALL child");
+            state.uplinkRating=16;
+            auto internal=session.prepareConnection({"127.0.0.1","128.185.0.8"},true,content);
+            session.commitConnection(internal);
+            auto login=session.prepareAuthentication(profile.registration.name,profile.registration.password);
+            require(bool(login),"Generated ALL admission could not enter Internal Services");session.commitAuthentication(*login);
+            auto admission=session.prepareMissionAdmission(state.missionBoard->offers[0].mission.id,content);
+            require(admission.outcome()==MissionAdmissionOutcome::Accepted,"Generated ALL offer could not grant its delivery code");
+            session.commitMissionAdmission(admission);
+            auto leave=session.prepareConnection({"127.0.0.1"},false,content);session.commitConnection(leave);
+            auto connection=session.prepareConnection({"127.0.0.1",objective.delivery},true,content);
+            session.commitConnection(connection);
+            const auto accounts=state.findComputer(objective.delivery)->accounts();
+            auto authentication=session.prepareAuthentication(accounts.back().name,accounts.back().password);
+            require(authentication&&session.permitsRemote(*authentication,RemoteOperation::ListFiles),
+                "Published ALL delivery could not use its selected account and authority");
+            session.commitAuthentication(*authentication);
+            require(session.permitsRemote(RemoteOperation::ListFiles),"Generated delivery lost its live file grant");
+            auto disconnect=session.prepareConnection({"127.0.0.1"},false,content);session.commitConnection(disconnect);
+            require(!session.remotePrincipal(),"Generated delivery retained access after disconnect");
+        }
+        session.save(storage,content);
+    } else {
+        require(phase=="restore","Unknown ALL dispatch phase");
+        require(OnboardingProfiles(home).load("Agent",profile).succeeded(),"Missing ALL dispatch profile");
+        const auto files=savedFiles(home);const auto stored=storage.load(profile,content);require(bool(stored),"Missing ALL dispatch slot");
+        auto opening=prepareSession(storage,content,profile,{}, {},nullptr,resources.reader());
+        require(opening.state()->sameWorld(stored->state)&&savedFiles(home)==files,"Fresh opening replayed ALL generation or wrote storage");
+        session.publish(opening,content);
+    }
+    if(name=="opening") {
+        const auto bytes=encodeSessionRecord(*session.state(),content);
+        std::cout<<ContentDetail::sha256(std::string(bytes.begin(),bytes.end()))<<'\n';return;
+    }
+    const auto event=std::ranges::find(session.state()->worldSchedule->events,WorldEventKind::MissionGeneration,&WorldEvent::kind);
+    require(event!=session.state()->worldSchedule->events.end(),"Published ALL generation lost recurrence");
+    session.state()->date=event->date+1;session.state()->worldNextUpdate=event->date;
+    const auto files=savedFiles(home);auto next=session.prepareWorldUpdate();
+    session.commitSecurity(next);const auto bytes=encodeSessionRecord(*session.state(),content);
+    require(savedFiles(home)==files,"ALL continuation implicitly saved");
+    std::cout<<ContentDetail::sha256(std::string(bytes.begin(),bytes.end()))<<'\n';
+}
 void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     IcuData data(dataFile);
     const auto content = ContentSet::load({base}, &data);
@@ -237,6 +412,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot create profile");
     profile.stage = OnboardingProfile::Stage::GatewayConnected;
     const auto initial = world(content, profile);
+    const auto source=generationSource();
     {
         auto token = std::make_shared<std::atomic_bool>(false);
         MissionGeneration stopped(content, token);
@@ -250,13 +426,13 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     for (const auto seed : {1u, 12345u, UINT32_MAX, 0xabcdef01u, 314159u, 1450u, 2022u}) {
         auto input = initial; input.randomSeed = seed;
         const auto before = encodeSessionRecord(input, content);
-        const auto generated = prepareInitialMissionOffers(content, input);
+        const auto generated = initialOffers(content, input);
         require(encodeSessionRecord(input, content) == before, "Generation mutated its input");
         auto saved = generated;
         const auto bytes = encodeSessionRecord(saved, content);
         require(encodeSessionRecord(decodeSessionRecord(bytes, profile, content), content) == bytes,
                 "Generated file/offer facts changed on record reload");
-        std::cout << Json{{"input", seed}, {"date", input.date}, {"result", summary(generated, content)}} << '\n';
+        std::cout << Json{{"input", seed}, {"date", input.date}, {"occupied", locations(input)}, {"result", summary(generated, content)}} << '\n';
     }
     for (const bool connected : {false, true})
         for (const auto seed : {4u, 10u, 12u, 35u, 37u, 50u, 21u, 72u, 295u, 419u}) {
@@ -265,10 +441,10 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
             if (connected) input.route.push_back("10.20.30.43");
             const auto before = encodeSessionRecord(input, content);
             MissionGeneration generation(content);
-            const auto generated = generation.generate(input);
+            const auto generated = generation.generate(input,false,&source);
             require(generation.nextDeadline(input.date) == input.date + 43200 &&
                         encodeSessionRecord(input, content) == before, "Default live cadence or candidate isolation differs");
-            std::cout << Json{{"input", seed}, {"date", input.date}, {"live", true},
+            std::cout << Json{{"input", seed}, {"date", input.date}, {"occupied", locations(input)}, {"live", true},
                 {"connected", connected ? Json("10.20.30.43") : Json(nullptr)},
                 {"result", summary(generated, content)}} << '\n';
         }
@@ -282,34 +458,40 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
             const auto removed = bank.insert({"removed", 1, 3}, 0);
             require(removed && bank.insert({"background", 1, 2}, 8) && bank.erase(*removed), "Cannot create sparse bank");
             const auto before = encodeSessionRecord(input, content);
-            const auto generated = MissionGeneration(content).generate(input);
+            const auto generated = MissionGeneration(content).generate(input,false,&source);
             require(encodeSessionRecord(input, content) == before, "Sparse generation changed its source");
-            std::cout << Json{{"input", seed}, {"date", input.date}, {"live", true}, {"sparse", true},
+            std::cout << Json{{"input", seed}, {"date", input.date}, {"occupied", locations(input)}, {"live", true}, {"sparse", true},
                 {"connected", connected ? Json("10.20.30.43") : Json(nullptr)},
                 {"result", summary(generated, content)}} << '\n';
         }
     }
+    {
+        auto unavailableSource=initial;unavailableSource.randomSeed=11;
+        const auto before=encodeSessionRecord(unavailableSource,content);MissionGeneration generation(content);
+        rejects([&]{(void)generation.generate(unavailableSource);});
+        require(encodeSessionRecord(unavailableSource,content)==before,"Missing ALL resources changed a standalone input");
+    }
     auto unknown = initial; unknown.companyWorld.reset();
     // Hosts may remain known independently of canonical company facts.
-    const auto unchanged = prepareInitialMissionOffers(content, unknown);
+    const auto unchanged = initialOffers(content, unknown);
     require(encodeSessionRecord(unchanged, content) == encodeSessionRecord(unknown, content),
             "Unknown world generated guessed targets or consumed RNG");
     auto unavailable = initial;
     for (auto &computer : unavailable.companyWorld->computers) computer.running = false;
-    require(prepareInitialMissionOffers(content, unavailable).missionBoard->offers.empty(),
+    require(initialOffers(content, unavailable).missionBoard->offers.empty(),
             "Unavailable population manufactured a job");
     auto open = initial;
     open.randomSeed = 12345;
-    const auto openJobs = prepareInitialMissionOffers(content, open);
+    const auto openJobs = initialOffers(content, open);
     auto privateWorld = open;
     for (auto &computer : privateWorld.companyWorld->computers)
         if (computer.security.type == 2) computer.externallyOpen = false;
-    const auto privateJobs = prepareInitialMissionOffers(content, privateWorld);
+    const auto privateJobs = initialOffers(content, privateWorld);
     require(!openJobs.missionBoard->offers.empty() && privateJobs.missionBoard == openJobs.missionBoard &&
                 privateJobs.randomSeed == openJobs.randomSeed,
             "Generator filtered private targets despite supported company relay admission");
     const auto custom = ContentSet::load({base, root / "custom"}, &data);
-    const auto altered = prepareInitialMissionOffers(custom, initial);
+    const auto altered = initialOffers(custom, initial);
     require(altered.missionBoard->offers.size() == 1 && altered.missionBoard->offers[0].mission.payment == 777 &&
                 altered.missionBoard->offers[0].minimumRating == 0 &&
                 altered.missionBoard->offers[0].mission.data == "Lua-owned-brief" &&
@@ -317,14 +499,14 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
                 altered.findHost("10.20.30.43")->files->memory().size() == 8,
             "Custom generation fell back or separated the file from its offer");
     const auto deletion = ContentSet::load({base, root / "custom-deletion"}, &data);
-    const auto deletionWorld = prepareInitialMissionOffers(deletion, initial);
+    const auto deletionWorld = initialOffers(deletion, initial);
     require(deletionWorld.missionBoard->offers.size() == 1 &&
                 deletionWorld.missionBoard->offers.front().mission.type == 2 &&
                 deletionWorld.missionBoard->offers.front().mission.payment == 777 &&
                 deletionWorld.findHost("10.20.30.43")->files->at(0)->data.title == "Lua-owned-brief",
             "Selected Lua objective type was discarded or changed to theft");
     const auto encrypted = ContentSet::load({base, root / "custom-encrypted"}, &data);
-    const auto encryptedWorld = prepareInitialMissionOffers(encrypted, initial);
+    const auto encryptedWorld = initialOffers(encrypted, initial);
     require(encryptedWorld.findHost("10.20.30.43")->files->at(0)->data.encrypted == 17,
             "C++ imposed the default encryption cap on selected content");
     const auto encryptedBytes = encodeSessionRecord(encryptedWorld, encrypted);
@@ -333,7 +515,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     auto exhausted = initial;
     exhausted.missionBoard->nextMissionId = std::uint64_t(UINT32_MAX) + 1;
     const auto exhaustedBefore = encodeSessionRecord(exhausted, custom);
-    rejects([&] { (void)prepareInitialMissionOffers(custom, exhausted); });
+    rejects([&] { (void)initialOffers(custom, exhausted); });
     require(encodeSessionRecord(exhausted, custom) == exhaustedBefore,
             "Exhausted mission IDs left file/capacity/RNG changes");
     auto full = initial;
@@ -343,7 +525,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
         require(fullBank.insert(FileData{"background-" + std::to_string(i), 1, 0}).has_value(),
                 "Cannot fill target entry capacity");
     const auto fullBefore = encodeSessionRecord(full, custom);
-    rejects([&] { (void)prepareInitialMissionOffers(custom, full); });
+    rejects([&] { (void)initialOffers(custom, full); });
     require(encodeSessionRecord(full, custom) == fullBefore, "Full target left an orphan offer or consumed RNG");
     for (const auto name : {"late-error", "budget", "module-host", "bad-title", "bad-bank", "bad-target",
                            "bad-date", "bad-catalog", "bad-signature", "no-feature", "old-feature", "bad-kind", "bad-move", "facts-error",
@@ -354,14 +536,14 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
         }
         const auto changed = ContentSet::load({base, root / name}, &data);
         const auto before = encodeSessionRecord(initial, changed);
-        rejects([&] { (void)prepareInitialMissionOffers(changed, initial); });
+        rejects([&] { (void)initialOffers(changed, initial); });
         require(encodeSessionRecord(initial, changed) == before, "Failed generation published files, IDs or RNG");
     }
     auto cancelled = std::make_shared<std::atomic_bool>(true);
-    rejects([&] { (void)prepareInitialMissionOffers(content, initial, cancelled); });
+    rejects([&] { (void)initialOffers(content, initial, cancelled); });
     auto connected = initial;
     connected.connected = true; connected.route.push_back("10.20.30.41");
-    rejects([&] { (void)prepareInitialMissionOffers(content, connected); });
+    rejects([&] { (void)initialOffers(content, connected); });
     const SessionStorage storage(home);
     const auto factory = [&](ScriptCancellation) { auto created = initial; created.generation = 0; return created; };
     const auto failing = ContentSet::load({base, root / "late-error"}, &data);
@@ -389,6 +571,13 @@ int wmain(int argc, wchar_t **argv) {
 int main(int argc, char **argv) {
 #endif
     try {
+        if(argc==7||argc==8) {
+            require(fs::path(argv[4])=="--all-dispatch","Unknown generation mode");
+            if(argc==8)Debug::configure({3,
+                (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing))|
+                (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Mission))});
+            dispatchAll(argv[1],argv[2],argv[3],fs::path(argv[5]).string(),fs::path(argv[6]).string());return 0;
+        }
         if (argc != 4) return 2;
         run(argv[1], argv[2], argv[3]); return 0;
     } catch (const std::exception &error) { std::cerr << "Mission generation: " << error.what() << '\n'; return 1; }

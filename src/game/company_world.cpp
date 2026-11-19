@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_limits.h"
 #include "game/company_world.h"
 #include "game/actor_ratings.h"
 #include "game/actor_connections.h"
@@ -238,7 +239,7 @@ GeneratedWorld prepareGeneratedWorld(PopulationDomain domain, const ContentSet &
             ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean,
             ScriptKind::Boolean}, ScriptKind::Nil, [&](std::span<const ScriptValue> a) -> ScriptValue {
                 writing();
-                require(candidate.hosts.size() < 256 && !candidate.findHost(string(a[0])), "Duplicate host or host limit exceeded");
+                require(candidate.hosts.size() < maxWorldHosts && !candidate.findHost(string(a[0])), "Duplicate host or host limit exceeded");
                 require(!fileServer || (created.empty() && string(a[2]) == serverCompany),
                         "File server creation is limited to one captured-company computer");
                 const auto text = [&](const ScriptValue &id, const ScriptValue &value) {

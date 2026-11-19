@@ -214,8 +214,9 @@ the string argument `company`. Raw names/owners remain independent of these
 recipes. The default uses `world.computer.public`, `world.computer.internal` and
 `world.company.name` in org.hackerelite.base. display is 0..2. system/account/bank
 can change only computers created by this invocation; bank creates one empty
-FileBank with capacity 0..65536. All body-10 limits above apply, and the whole
-session remains limited to 256 hosts. No file-placement or navigation host exists.
+FileBank with capacity 0..65536. Company/computer integrity limits apply, including
+the [512-host storage contract](sessions.md#saved-world-capacity). No file-placement
+or navigation host exists.
 
 The default Lua provider creates 30 ordinary type-2 companies and each company's
 public/type-1 and internal/type-2 hosts. It chooses `data/companya.txt`,
@@ -290,5 +291,6 @@ and codec round trips do not run the factory. Preparation emits no committed
 tracing success. [Native recovery](../evidence/file-servers.md) and
 [default/custom, reuse, rollback and saved-candidate checks](../../tests/file_server_factory.py)
 cover this API. [Dedicated routing](authentication.md#dedicated-file-server-interface)
-uses captured layout. Checked live generation publication and default ALL target
-selection remain separate work.
+uses captured layout. [Default ALL selection/publication](missions.md#live-all-theft-generation)
+now composes the factory through its selected parent. Empty-pool target creation
+and complete paid UI journeys remain separate work.

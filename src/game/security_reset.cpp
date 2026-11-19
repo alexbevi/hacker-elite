@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_limits.h"
 #include "game/security_reset.h"
 #include "game/session_random.h"
 #include "resources/detail.h"
@@ -29,7 +30,7 @@ std::int32_t integer(const ScriptValue &value) {
     require(result >= INT32_MIN && result <= INT32_MAX); return static_cast<std::int32_t>(result);
 }
 void validate(std::span<const SecurityResetComputer> computers, bool allowUnknownName) {
-    require(computers.size() <= 256);
+    require(computers.size() <= maxWorldHosts);
     std::set<std::string_view> addresses;
     for (const auto &c : computers) {
         require(!c.address.empty() && text(c.address,23) && addresses.emplace(c.address).second &&
@@ -87,7 +88,7 @@ SecurityResetCandidate SecurityResetRule::disconnect(std::span<const SecurityRes
 }
 SecurityResetCandidate SecurityResetRule::changeCodes(std::span<const SecurityResetComputer> computers,
     std::size_t computer, std::uint32_t seed, const SecurityResetSource &source) {
-    require(computer < computers.size() && computer < 256 && computers[computer].writable);
+    require(computer < computers.size() && computer < maxWorldHosts && computers[computer].writable);
     return prepare(Operation::ChangeCodes, computers, {}, std::int32_t(computer), seed, source);
 }
 SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span<const SecurityResetComputer> computers,

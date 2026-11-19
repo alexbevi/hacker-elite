@@ -23,7 +23,8 @@ and [test-selection policy](TESTING.md).
 ## Further game development
 
 - Follow the [mission plan](MISSIONS_PLAN.md) and [tracing plan](TRACING_PLAN.md)
-  for incomplete mission families, caught responses and live NPC attempts.
+  for ALL theft empty-pool creation and paid UI acceptance, ALL deletion
+  generation, incomplete mission families, caught responses and live NPC attempts.
 - Additional Player-owned bank accounts have saved storage and ordered balance
   queries. Live opening remains gated on the remaining balance consumers.
   See the [account contract](content/financial-world.md#player-account-storage).

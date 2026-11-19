@@ -358,10 +358,27 @@ local function attempts(date, rank, count, initial, connected)
         local kind = mission_type(rank)
         local employer
         repeat employer = host.random(1, #companies) until companies[employer]
-        if (kind == 1 or kind == 2) and host.random(0, 1) == 0 and any_target then
-            local target
-            repeat target = targets[host.random(1, #targets)] until eligible[target]
-            single_file(kind, date, employer, target, initial, connected)
+        if kind == 1 or kind == 2 then
+            local family = host.random(0, 1)
+            if family == 0 and any_target then
+                local target
+                repeat target = targets[host.random(1, #targets)] until eligible[target]
+                single_file(kind, date, employer, target, initial, connected)
+            elseif family == 1 and kind == 1 then
+                local candidates = {}
+                for i = 1, host.computer_count() do
+                    if (host.computer_integer(i, "type") & 0x46) ~= 0 and host.computer_flag(i, "targetable") and
+                        host.computer_flag(i, "running") and host.computer_text(i, "company") ~= "Government" then
+                        candidates[#candidates + 1] = i
+                    end
+                end
+                if #candidates > 0 then
+                    local target = candidates[host.random(1, #candidates)]
+                    if host.computer_text(target, "company") ~= host.company_name(employer) then
+                        host.all_theft(employer, target)
+                    end
+                end
+            end
         elseif kind == 3 and #banks > 0 then
             financial(date, employer, banks[host.random(1, #banks)], initial, banks)
         elseif kind == 4 then

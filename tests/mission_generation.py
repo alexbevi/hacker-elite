@@ -13,25 +13,32 @@ def binary32(value):
     return F(struct.unpack('<f', struct.pack('<f', float(value)))[0])
 
 
-def expected(seed, date, attempts=20, live=False, connected=None, sparse=False):
-    # Rational arithmetic plus explicit binary32 stores independently model the
-    # recovered x87 expressions. These vectors do not compare native libc seeds.
-    state = seed
+class Random:
+    def __init__(self, seed):
+        self.state = seed
 
-    def draw(low, high):
-        nonlocal state
-        state ^= state >> 13
-        state ^= (state << 21) & 0xffffffff
-        state ^= state >> 11
-        return low + ((state * 0xDEADBF03) & 0xffffffff) % (high - low + 1)
+    def draw(self, low, high):
+        self.state ^= self.state >> 13
+        self.state ^= (self.state << 21) & 0xffffffff
+        self.state ^= self.state >> 11
+        return low + ((self.state * 0xDEADBF03) & 0xffffffff) % (high - low + 1)
 
-    def normal(mean, variation):
+    def normal(self, mean, variation):
         total = F(0)
         for _ in range(12):
-            last = total + F(draw(0, 0x7fffffff), 1 << 31)
+            last = total + F(self.draw(0, 0x7fffffff), 1 << 31)
             total = binary32(last)
         return max(mean - variation, min(mean + variation, mean + F(variation, 3) * (last - 6)))
 
+
+def expected(seed, date, attempts=20, live=False, connected=None, sparse=False, occupied=()):
+    # Rational arithmetic plus explicit binary32 stores independently model the
+    # recovered x87 expressions. These vectors do not compare native libc seeds.
+    from all_theft_generation import expected as all_theft
+    random = Random(seed)
+    draw, normal = random.draw, random.normal
+    occupied = list(occupied)
+    deliveries = {}
     banks = [{'address': address, 'capacity': 0, 'files': []}
              for address in ['10.20.30.41', '10.20.30.43']]
     if sparse:
@@ -50,11 +57,38 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False):
         if kind >= 85:
             draw(0, 2)  # Record family; this fixture has no academic role.
             continue
-        if kind >= 80 or draw(0, 1) != 0:
+        if kind >= 80:
             continue
         kind = 1 if kind < 40 else 2
+        family = draw(0, 1)
+        if kind == 2 and family == 1:
+            continue
         target = draw(1, 2)
         if target == employer:
+            continue
+        if family == 1:
+            bank = banks[target - 1]
+            previous = deliveries.get(employer)
+            case = dict(kind=2, initial=not live, connected=connected == bank['address'],
+                files=bank['files'], capacity=bank['capacity'], prefix=['Fixt','Anot'][target-1],
+                occupied=occupied, reuse=bool(previous))
+            if previous:
+                case.update(delivery_address=previous['delivery'], delivery_capacity=previous['delivery_capacity'])
+            result = all_theft(case, date, random)
+            deliveries[employer] = result
+            if not previous:
+                occupied.append(result['location'])
+            bank.update(capacity=result['capacity'], files=[None if file is None else
+                {key:file[key] for key in ['id','title','size','encrypted','start']} for file in result['files']])
+            offers.append(dict(id=next_id, type=1, target=bank['address'], title='ALL',
+                contact=['internal@Fixture Company.net','jobs@Another'][employer-1], payment=result['payment'],
+                maximum=result['maximum'], difficulty=result['difficulty'], minimum=result['minimum'],
+                accept=result['accept'], date=result['date'], description={
+                    'SCIENTIFIC':'Steal valuable scientific research documents',
+                    'CORPORATE':'Copy large and secure corporate database',
+                    'CUSTOMER':'Break into High Security System and steal customer records',
+                    'SOFTWARE':'Copy proprietary source code database'}[result['category']]))
+            next_id += 1
             continue
         difficulty = max(2, int(normal(2, 2)))
         mean = difficulty * (800 if kind == 2 else 900)
@@ -98,7 +132,7 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False):
                        'accept': acceptance, 'date': created, 'description': description})
         next_id += 1
     offers.sort(key=lambda offer: -offer['date'])
-    return {'seed': state, 'next': next_id, 'offers': offers, 'banks': banks}
+    return {'seed': random.state, 'next': next_id, 'offers': offers, 'banks': banks}
 
 
 if __name__ == '__main__':
@@ -164,7 +198,7 @@ return {file_completed=function()return "declined" end,money_transferred=functio
             (folder / 'scripts/generation.lua').write_text(script)
             manifest = {'format_version': 1, 'id': 'org.example.generation', 'version': '1.0.0',
                         'title': 'Changed initial file offers', 'requires': ['catalogs-v1', 'messageformat-v1',
-                        'behaviors-v1', 'mission-generation-v14'], 'default_locale': 'en',
+                        'behaviors-v1', 'mission-generation-v15'], 'default_locale': 'en',
                         'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': model['version']},
                         'script_api': 1, 'lua': '5.5', 'behaviors': {'generate': {'script': 'scripts/generation.lua',
                         'state_schema': None, 'exports': {'initialize': {'function': 'initialize',
@@ -191,9 +225,9 @@ end}''')
             if name == 'bad-signature':
                 manifest['behaviors']['generate']['exports']['initialize']['arguments'] = []
             if name == 'no-feature':
-                manifest['requires'].remove('mission-generation-v14')
+                manifest['requires'].remove('mission-generation-v15')
             if name == 'old-feature':
-                manifest['requires'] = ['mission-generation-v6' if value == 'mission-generation-v14' else value
+                manifest['requires'] = ['mission-generation-v6' if value == 'mission-generation-v15' else value
                                         for value in manifest['requires']]
             (folder / 'manifest.json').write_text(json.dumps(manifest))
             (folder / 'locales/en.json').write_text(json.dumps({'format_version': 1, 'locale': 'en', 'messages': {
@@ -207,7 +241,7 @@ end}''')
         assert len(vectors) == 35
         assert [v['input'] for v in vectors[:5]] == [1, 12345, 0xffffffff, 0xabcdef01, 314159]
         for vector in vectors:
-            assert vector['result'] == expected(vector['input'], vector['date'], 1 if vector.get('live') else 20, vector.get('live', False), vector.get('connected'), vector.get('sparse', False)), vector
+            assert vector['result'] == expected(vector['input'], vector['date'], 1 if vector.get('live') else 20, vector.get('live', False), vector.get('connected'), vector.get('sparse', False), vector['occupied']), vector
         assert {o['type'] for v in vectors for o in v['result']['offers']} == {1, 2}
         assert any(v.get('live') and any(o['type'] == 2 for o in v['result']['offers']) for v in vectors)
         assert any(f and f['encrypted'] >= 5 for v in vectors for b in v['result']['banks'] for f in b['files'])

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_limits.h"
 #include "game/session_record.h"
 #include "content/content_set.h"
 #include "content/json_detail.h"
@@ -616,7 +617,7 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
                 });
             }
             return result;
-        })};
+        }, version >= 53 ? maxWorldHosts : 256)};
 }
 Json messageJson(const SessionMessage &message) {
     return {{"id", message.id}, {"date", message.date}, {"to", message.to}, {"sender", message.sender},
@@ -1181,7 +1182,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
                            counters,
                            version >= 7 && !item.at("targetable").is_null()
                                ? std::optional(boolean(item.at("targetable"))) : std::nullopt};
-    });
+    }, version >= 53 ? maxWorldHosts : 256);
     result.links = strings(value.at("links")); result.codes = codes(value.at("codes"), version);
     result.route = strings(value.at("route")); result.savedRoute = strings(value.at("saved_route"));
     result.messages = array(value.at("messages"), [version](const Json &item) { return messageValue(item, version); });
@@ -1216,7 +1217,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 52}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 53}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1237,7 +1238,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 52))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 53))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

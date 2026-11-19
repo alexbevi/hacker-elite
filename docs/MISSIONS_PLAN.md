@@ -7,13 +7,14 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **ALL-file generation.** Finish default target selection and checked live
-   publication for ALL theft. Reuse the selected delivery-server, temporary
-   account/code, victim-file and offer candidates. ALL deletion still needs
-   default generation and destruction-news production. Complete the distinct
-   file-completion investigation caller with its native chance and eligibility
-   gates. Keep order, RNG and real Data changes together.
-   [Generation contract](content/missions.md#all-theft-generation-candidates),
+1. **ALL-file generation.** Finish empty-target-pool computer creation and the
+   complete paid default/custom ALL theft UI journey. The captured-pool path now
+   uses selected delivery/account/file/offer candidates through checked opening
+   and recurring publication. Mainframe/LAN navigation remains unsupported.
+   ALL deletion still needs default generation and destruction-news production.
+   Preserve the distinct completion investigation chance and eligibility gates.
+   Keep order, RNG and real Data changes together.
+   [Generation contract](content/missions.md#live-all-theft-generation),
    [theft rewards](content/mail.md#all-theft-completion-mail),
    [deletion consequences](content/missions.md#all-deletion-investigation-admission).
 2. **Fines.** Connect complete caught admission to live fine generation and

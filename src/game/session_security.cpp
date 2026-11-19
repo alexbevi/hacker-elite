@@ -32,10 +32,10 @@ void appendOwners(std::vector<T> &live, std::vector<T> &after) noexcept {
     // Capacity is checked during preparation and again before publication.
     for (auto i = live.size(); i < after.size(); ++i) live.push_back(std::move(after[i]));
 }
-void checkLegalOwners(const SessionState &live, const SessionState &after) {
+void checkWorldOwners(const SessionState &live, const SessionState &after) {
     checkAppend(live.hosts, after.hosts);
     const auto presence = [](const auto &a, const auto &b) {
-        if (bool(a) != bool(b)) throw std::runtime_error("Legal publication replaced a world domain");
+        if (bool(a) != bool(b)) throw std::runtime_error("World publication replaced a world domain");
     };
     presence(live.companyWorld, after.companyWorld);
     presence(live.population, after.population);
@@ -171,6 +171,7 @@ struct SessionSecurityChange::Data {
     std::unique_ptr<SessionSecurity::Connection> connection;
     std::vector<std::int32_t> accounts;
     bool world = false, dispatchAllowed = false, caught = false, legal = false;
+    bool generated = false;
     std::uint32_t completed = 0;
     SecurityCaughtOutcome outcome = SecurityCaughtOutcome::None;
     std::optional<std::size_t> target;
@@ -453,7 +454,8 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     prepareInterest(after);
                     schedule.insert(event.kind, *after.loanInterestNext);
                 } else if (event.kind == WorldEventKind::MissionGeneration) {
-                    after = _generation.generate(after);
+                    after = _generation.generate(after, false, &source);
+                    effects.generated = true;
                     schedule.insert(event.kind, _generation.nextDeadline(event.date));
                 } else if (event.kind == WorldEventKind::MissionDueCheck) {
                     auto expired = prepareFineExpiry(*_content, after, schedule, _cancellation);
@@ -628,8 +630,8 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
     publication.cancellation = std::move(cancellation);
     publication.reset = reset;
     publication.authority = d.after->companyWorld;
-    if (d.legal) {
-        checkLegalOwners(*_state, *d.after);
+    if (d.legal || d.generated) {
+        checkWorldOwners(*_state, *d.after);
         for (auto i = d.before->hosts.size(); i < d.after->hosts.size(); ++i) {
             const auto &host = d.after->hosts[i];
             if (_security->_computers.contains(host.address))
@@ -1082,6 +1084,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         *data->after = std::move(delivered.state);
         scheduled = owner->prepareEvents(*data->after,data->breaches);
         data->legal = scheduled.legal;
+        data->generated = scheduled.generated;
         data->expiredFines = std::move(scheduled.expiredFines);
         data->fineRequests = scheduled.fineRequests;
         if (!data->expiredFines.empty()) {
@@ -1091,7 +1094,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     };
     const auto finish = [&] {
         SessionSecurityChange change(std::move(data));
-        if (scheduled.reset || scheduled.legal || lost || !change._data->fileInvestigations.empty()) {
+        if (scheduled.reset || scheduled.legal || scheduled.generated || lost || !change._data->fileInvestigations.empty()) {
             prepareComputerPublication(change,{},scheduled.reset || lost.has_value());
             if (lost) change._data->computers->lostLogins = std::move(*lost);
         }
@@ -1161,7 +1164,7 @@ void GameSession::validateSecurityPublication(const SessionSecurityChange &chang
         HE_DEBUG(1, Debug::Component::Tracing, "Security publication rejected reason=stale-consumed-or-inactive");
         throw std::logic_error("Security preparation is stale, consumed or inactive");
     }
-    if (change._data->legal) checkLegalOwners(*_state, *change._data->after);
+    if (change._data->legal || change._data->generated) checkWorldOwners(*_state, *change._data->after);
 }
 void GameSession::commitSecurity(SessionSecurityChange &change) {
     validateSecurityPublication(change);
@@ -1232,15 +1235,15 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             _state->population->people[i].incomingMail.swap(d.after->population->people[i].incomingMail);
         if (_state->actorWorld) for (std::size_t i = 0; i < _state->actorWorld->mailboxes.size(); ++i)
             _state->actorWorld->mailboxes[i].incomingMail.swap(d.after->actorWorld->mailboxes[i].incomingMail);
+        if ((d.legal || d.generated) && _state->companyWorld) {
+            auto &world = *_state->companyWorld;
+            auto &after = *d.after->companyWorld;
+            if (d.legal) for (std::size_t i = 0; i < world.companies.size(); ++i)
+                world.companies[i].administrator.swap(after.companies[i].administrator);
+            appendOwners(world.companies, after.companies);
+            appendOwners(world.computers, after.computers);
+        }
         if (d.legal) {
-            if (_state->companyWorld) {
-                auto &world = *_state->companyWorld;
-                auto &after = *d.after->companyWorld;
-                for (std::size_t i = 0; i < world.companies.size(); ++i)
-                    world.companies[i].administrator.swap(after.companies[i].administrator);
-                appendOwners(world.companies, after.companies);
-                appendOwners(world.computers, after.computers);
-            }
             if (_state->population) {
                 _state->population->nextPersonId = d.after->population->nextPersonId;
                 appendOwners(_state->population->people, d.after->population->people);
@@ -1275,7 +1278,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                 std::swap(*_state->hosts[i].files, *d.after->hosts[i].files);
         }
     }
-    if (d.legal) appendOwners(_state->hosts, d.after->hosts);
+    if (d.legal || d.generated) appendOwners(_state->hosts, d.after->hosts);
     if (d.world && _state->loanInterestNext != d.before->loanInterestNext)
         HE_DEBUG(2, Debug::Component::World, "Loan interest published previous-loan=%d loan=%d next-deadline=%u",
                  d.before->account.loan, _state->account.loan, _state->loanInterestNext.value_or(0));
