@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "company_world_fixture.h"
+#include "game/company_world.h"
+#include "game/session_creation.h"
+#include "game/session_record.h"
+#include "game/world_limits.h"
+#include "profiles/onboarding_identity.h"
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <nlohmann/json.hpp>
+
+namespace {
+using namespace HackerElite;
+using Json = nlohmann::json;
+namespace fs = std::filesystem;
+void require(bool ok, const char *why) { if (!ok) throw std::runtime_error(why); }
+Json wire(const SessionState &state, const ContentSet &content) {
+    const auto bytes = encodeSessionRecord(state, content);
+    return Json::parse(bytes.begin()+8, bytes.end()-4).at("state");
+}
+void run(const fs::path &data, const fs::path &base, const fs::path &root, bool inspect) {
+    const IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
+    OnboardingProfile profile{{"Agent", "internal-factory-private"}, {3,true},
+        OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
+    if (inspect) {
+        const auto selected = ContentSet::load({base, root/"error"}, &icu);
+        std::ifstream stream(root/"saved.bin", std::ios::binary);
+        const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(stream)), {});
+        const auto saved = decodeSessionRecord(bytes, profile, selected);
+        std::ofstream(root/"restored.json") << wire(saved, selected).dump();
+        return;
+    }
+    auto initial = createSession(content, profile, {594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
+    Test::addCompanyWorld(initial); initial.generation = 1;
+    Json cases; std::ifstream(root/"cases.json") >> cases; Json results = Json::array();
+    for (const auto &test : cases) {
+        auto state = initial; state.randomSeed = test.value("seed", 1u);
+        auto &company = state.companyWorld->companies.front();
+        company.name = test.value("company", company.name); company.size = test.value("size", company.size);
+        for (auto &computer : state.companyWorld->computers) computer.company = company.name;
+        const auto name = company.name;
+        if (test.value("duplicate", false)) state.companyWorld->computers.front().name = name + " Internal Services Machine";
+        for (const auto &point : test.value("occupied", Json::array())) {
+            auto host = *state.findHost(Test::companyPublic);
+            host.address = "900.900.900." + std::to_string(state.hosts.size());
+            host.location = {point[0].get<int>(), point[1].get<int>()}; state.hosts.push_back(std::move(host));
+        }
+        if (test.value("full", false)) while (state.hosts.size() < maxWorldHosts) {
+            auto host = *state.findHost(Test::companyPublic);
+            host.address = "900.900.900." + std::to_string(state.hosts.size()); state.hosts.push_back(std::move(host));
+        }
+        state.validate(content); const auto before = state;
+        const auto token = std::make_shared<std::atomic_bool>(test.value("cancelled", false));
+        unsigned masks = 0, reads = 0;
+        CompanyWorldSource source;
+        if (!test.value("missing_mask", false)) source.mask = [&] {
+            ++masks;
+            if (test.value("cancel_mask", false)) token->store(true);
+            if (test.value("throw_mask", false)) throw std::runtime_error("internal-factory-private");
+            Image image{594,315,std::vector<std::uint8_t>(594*315*4,255)};
+            for (int y=0;y<315;++y) for (int x=0;x<594;++x)
+                if (test.value("water", false) || (test.value("alternating", false) && (x%2 || y%3)))
+                    image.rgba[(y*594+x)*4] = 0;
+            if (test.value("bad_mask", false)) image.width = 593;
+            return image;
+        };
+        if (!test.value("missing_words", false)) source.read = [&](std::string_view key) {
+            ++reads;
+            require(key == "data/wordlist.txt" || key == "data/custom-words.txt", "Unrelated internal factory resource");
+            const std::string words = test.value("empty_words", false) ? " \n\t" :
+                key == "data/custom-words.txt" ? "violet orange cyan" : "alpha beta gamma";
+            return std::vector<std::uint8_t>(words.begin(), words.end());
+        };
+        Json actual; std::optional<ContentSet> replacement; const ContentSet *selected = &content;
+        try {
+            if (test.contains("provider")) {
+                replacement.emplace(ContentSet::load({base,root/test.at("provider").get<std::string>()}, &icu));
+                selected = &*replacement;
+            }
+            const auto result = prepareInternalServices(*selected, state,
+                test.value("unknown_company", false) ? "Missing Company" : name, source, token);
+            const auto firstMasks = masks, firstReads = reads;
+            require(result.state.hosts.size() == state.hosts.size()+1 &&
+                result.state.companyWorld->computers.size() == state.companyWorld->computers.size()+1,
+                "Internal factory did not return exactly one new computer");
+            require(std::equal(state.hosts.begin(), state.hosts.end(), result.state.hosts.begin()) &&
+                std::equal(state.companyWorld->computers.begin(), state.companyWorld->computers.end(), result.state.companyWorld->computers.begin()),
+                "Internal factory changed an existing host or computer");
+            auto isolated = result.state; isolated.hosts = state.hosts;
+            isolated.companyWorld = state.companyWorld; isolated.randomSeed = state.randomSeed;
+            require(isolated.sameWorld(state), "Internal factory changed another domain, clock, grant or mission");
+            const auto saved = encodeSessionRecord(result.state, *selected);
+            require(decodeSessionRecord(saved, profile, *selected).sameWorld(result.state), "Internal factory candidate failed to round trip");
+            const auto restored = decodeSessionRecord(encodeSessionRecord(state, content), profile, *selected);
+            require(prepareInternalServices(*selected, restored, name, source, token).state.sameWorld(result.state),
+                "Saved input changed internal factory state or RNG");
+            actual = {{"after",wire(result.state,*selected)}, {"address",result.address}, {"masks",firstMasks}, {"reads",firstReads}};
+            if (test.value("save", false)) {
+                std::ofstream stream(root/"saved.bin", std::ios::binary);
+                stream.write(reinterpret_cast<const char *>(saved.data()), saved.size());
+            }
+        } catch (const ScriptError &error) {
+            require(std::string_view(error.what()).find("internal-factory-private") == std::string_view::npos, "Private internal failure escaped");
+            actual = {{"error",true}, {"failure",int(error.reason)}};
+        } catch (const std::exception &error) {
+            require(std::string_view(error.what()).find("internal-factory-private") == std::string_view::npos, "Private internal source failure escaped");
+            actual = {{"error",true}};
+        }
+        require(state.sameWorld(before), "Internal factory changed its borrowed input");
+        results.push_back({{"before",wire(before,content)}, {"actual",std::move(actual)}});
+    }
+    std::ofstream(root/"observed.json") << results.dump();
+}
+}
+#ifdef _WIN32
+int wmain(int argc, wchar_t **argv) {
+#else
+int main(int argc, char **argv) {
+#endif
+    try {
+        if (argc!=4 && argc!=5) return 2;
+        run(fs::path(argv[1]),fs::path(argv[2]),fs::path(argv[3]),argc==5);return 0;
+    } catch (const std::exception &error) {std::cerr<<error.what()<<'\n';return 1;}
+}

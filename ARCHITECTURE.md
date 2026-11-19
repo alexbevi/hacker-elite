@@ -502,7 +502,14 @@ Lua owns reuse, placement, fields and RNG. The result owns its whole world and
 address, with known empty logs and no temporary account or committed authority.
 C++ captures its dedicated file-server layout at birth; body 52 retains that fact
 without inferring layouts for older computers. [Contract](docs/content/world.md#selected-empty-file-servers).
-Selected missions.all-theft-generation now composes that child at its native RNG
+A separate selected world.internal-services factory creates a fresh ordinary
+type-2 computer with its background files, paired logs and admin account. It
+shares Lua location/numeric helpers and the scoped C++ creation mechanisms.
+Rules own every draw and generated value; C++ limits writes to that one new
+computer and returns its world/RNG together. The ALL-theft empty-pool caller
+still needs to compose it before checking employer ownership.
+[Contract](docs/content/world.md#selected-internal-services-creation).
+Selected missions.all-theft-generation now composes the delivery-server child at its native RNG
 position with temporary accounts/codes, victim files, delivery growth and a typed
 offer. Lua owns policy and text selection; C++ scopes source/delivery edits and
 returns one validated world candidate. Selected child failures retain their typed

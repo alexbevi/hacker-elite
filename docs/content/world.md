@@ -241,7 +241,7 @@ function with company initialization, through a separate selected behavior and
 fresh VM. All default/replacement calls use ContentSet::activate.
 
 [prepareFileServer](../../src/game/company_world.h) requires a valid captured
-world and an existing exact company name. It returns an owned FileServerCreation
+world and an existing exact company name. It returns an owned ComputerCreation
 with a complete world candidate and the selected computer address. It does not
 publish a host, grant credentials, create an account or mission, change time or
 navigate a screen. The parent must compose those outcomes and recheck its live
@@ -294,3 +294,60 @@ cover this API. [Dedicated routing](authentication.md#dedicated-file-server-inte
 uses captured layout. [Default ALL selection/publication](missions.md#live-all-theft-generation)
 now composes the factory through its selected parent. Empty-pool target creation
 and complete paid UI journeys remain separate work.
+
+### Selected Internal Services creation
+
+`org.hackerelite.base:world.internal-services` requires internal-services-v1 and
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Its sole export is
+`create(company: string) -> string`. The default shares company_world.lua's
+location and extended-number helpers through a fresh selected activation.
+
+[prepareInternalServices](../../src/game/company_world.h) accepts an existing
+exact company and a borrowed CompanyWorldSource. It returns ComputerCreation
+with one new ordinary type-2 computer and its address. It never reuses a captured
+computer or edits an existing host, computer, account or bank. The new computer
+must belong to the requested company and own a FileBank; its log bank starts
+known empty. All other domains and time stay unchanged. Its parent owns live
+authority and checked publication. The ALL-theft empty-pool caller is not yet
+wired to this candidate.
+
+The invocation exposes the existing random/random31, extended-number/binary32,
+land/occupied, resource, computer/system/account/bank operations above. Their
+write scope is the new computer only. It adds these hosts:
+
+| Host | Contract |
+| --- | --- |
+| company_size() -> integer | Captured requested company's size. |
+| location_count() -> integer | Candidate host count, including the newborn location once declared. |
+| location_address(index: integer) -> string | One-based candidate host order. This is the existing standalone world-order adaptation, not recovered native tree order. |
+| world_date() -> integer | Captured game date, without advancing it. |
+| file(address, title: string, type, size, encrypted, compressed: integer, version: number, software: integer) -> boolean | Insert through the new bank's first-free placement. Existing FileData bounds and binary32 version storage apply. Failed placement returns false without growing the bank, consuming an identity or dropping earlier files. |
+| log(address: string, date: integer, source, owner: string, type, suspicious: integer, caption_key: string) -> nil | Append an independent visible/original pair to the new computer. Date is 0..UINT32_MAX. Resolve the producer-authorized no-argument caption in English into the existing raw access-log field; data2/3 remain null. |
+
+No world/company declaration, existing-name lookup, person/financial mutation or
+UI host exists. The map remains lazy, cached and validated. Mounted resource
+paths and password-pool parsing stay in Lua. The default chooses
+data/wordlist.txt; a replacement can use another bounded data/ key or an owned
+Lua list. Module-time calls, missing required sources, invalid fields/text,
+missing/wrong returned computers, duplicate names/addresses, exhausted limits,
+provider errors and cancellation discard the complete candidate. Script limit
+and cancellation categories survive the host boundary. There is no fallback.
+
+The default preserves native placement/IP, normal-number truncation, security
+thresholds/action, bank capacity, background file draw/placement order, paired
+logs and final admin password draw. It requests one admin account at security 1.
+Only Government is untargetable. Failed file placement is deliberately ignored,
+without growth. Native three-byte file prefixes become the short company name
+when a zero-padded byte terminates the native name. Invalid UTF-8 prefixes and
+overlong/colliding raw computer names reject under standalone storage integrity.
+The existing world.computer.internal/world.company.name and access-log.file-access
+catalog IDs own display text; filenames, account identities and source addresses
+remain raw protocol values.
+
+This API adds no saved fields, provider state or navigation policy. The execution
+contract records the new VM surface. Default limits are 8 MiB heap, 1,000,000
+instructions and 65,536 host calls. The
+[native mapping](../evidence/all-file-theft.md#empty-pool-native-target-birth) and
+[independent/default/custom checks](../../tests/internal_services_factory.py)
+cover private creation, rollback and fresh-process inspection. Live empty-pool
+composition, a complete paid UI journey and native runtime parity remain open.

@@ -7,8 +7,9 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **ALL-file generation.** Finish empty-target-pool computer creation and the
-   complete paid default/custom ALL theft UI journey. The captured-pool path now
+1. **ALL-file generation.** Compose the selected Internal Services constructor
+   with empty-target-pool generation and finish the paid default/custom ALL theft
+   UI journey. The captured-pool path now
    uses selected delivery/account/file/offer candidates through checked opening
    and recurring publication. The [native empty-pool factory](evidence/all-file-theft.md#empty-pool-native-target-birth)
    creates Internal Services with background files/logs and an admin account,

@@ -97,4 +97,41 @@ local function file_server(company)
     host.bank(address, 100)
     return address
 end
-return {initialize=initialize, file_server=file_server}
+local function internal_services(company)
+    local address, x, y = location()
+    local size = host.company_size()
+    local speed = truncate(normal(15.0, 1.5))
+    local action = size < 5 and 3 or size < 12 and 5 or 9
+    local difficulty = truncate(normal(45.0, 6.75))
+    host.computer(address, company .. " Internal Services Machine", company,
+        prefix .. "computer.internal", prefix .. "company.name", x, y, true, 1,
+        company ~= "Government", 2, speed, action, difficulty, true, true)
+    for _, system in ipairs({{1, 4}, {8, 1}, {10, 2}}) do
+        if size > system[1] then
+            host.system(address, system[2], math.max(1, math.min(5, (size - system[1]) // 3)), true)
+        end
+    end
+    host.bank(address, truncate(normal(100.0, 40.0)))
+    local count = truncate(normal(10.0, 5.0))
+    for _ = 1, count do
+        local kind = host.random(1, 2)
+        local bytes = truncate(normal(6.0, 6.0))
+        local encryption, compression = host.random(0, 1), host.random(0, 1)
+        local suffix = host.random(0, 99998)
+        local title = #company < 3 and company or string.sub(company, 1, 3) ..
+            (kind == 1 and "-data-" or "-prog-") .. suffix
+        if compression ~= 0 then compression = host.random(0, 4) end
+        if encryption ~= 0 then encryption = host.random(0, 4) end
+        host.file(address, title, kind, bytes, encryption, compression, 1.0, 0)
+    end
+    local logs = host.random(0, 9)
+    for _ = 1, logs do
+        local source = host.location_address(host.random(1, host.location_count()))
+        host.log(address, host.world_date(), source, " ", 0, 1,
+            "org.hackerelite.base:access-log.file-access")
+    end
+    local passwords = tokens("data/wordlist.txt", false)
+    host.account(address, "admin", passwords[host.random(1, #passwords)], 1)
+    return address
+end
+return {initialize=initialize, file_server=file_server, internal_services=internal_services}

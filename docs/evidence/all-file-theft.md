@@ -425,12 +425,44 @@ independent original. The final admin record draws GeneratePassword and stores
 security 1. The empty delivery-server factory omits these files/logs/password
 draws and cannot substitute for this target factory.
 
-The standalone empty-pool caller remains unsupported until this complete birth
-is composed with its files, logs, account and shared RNG. Native BTree insertion
+The selected world.internal-services factory now returns this complete private
+birth with its files, logs, account and shared RNG. The empty-pool caller still
+needs to compose it before checking employer ownership. Native BTree insertion
 0x08172aa0 accepts equal keys on the left; the factory does not resolve raw-name
 collisions. Standalone unique-name integrity remains a separate boundary on that
 path. [Delivery visibility](file-servers.md#native-behavior) uses the same verified
 location flags, independently of the target-factory work.
+
+Read-only reinspection on 2026-11-19 retains revision 1792877132011:770c9b27:4,
+unsaved false, for the same exact Linux reference. Data::SetDetails 0x08111960
+stores its signed fields unchanged, including size zero. GenerateDataName
+0x0813fae0 consumes R(99999), then uses the company's first three raw bytes and
+data/prog suffix. An embedded zero terminates the effective name for a short
+zero-padded company. GetRandomLocation 0x08154e50 draws from the converted index
+after the new location exists. GeneratePassword 0x0813fd80 draws a slot from the
+existing word array, retrying holes. Standalone sources use the existing compact
+mounted token pool and candidate-host order, preserving their explicit adaptations.
+
+[prepareInternalServices](../../src/game/company_world.h) activates the same
+selected API for defaults and replacements. Lua shares normal/location helpers
+with company initialization and the empty-server factory, but requests the
+internal constructor's complete files/logs/admin sequence. C++ restricts writes
+to one new captured-company type-2 computer and validates its catalog authority,
+files, paired logs, records, references and RNG as one private candidate. Raw
+log data1 resolves the existing access-log.file-access English catalog caption;
+data2/3 remain null. Other game domains stay unchanged. No UI/Lua flow or new
+saved field is introduced. The [canonical contract](../content/world.md#selected-internal-services-creation)
+defines the new feature, hosts and execution identity.
+
+[Independent checks](../../tests/internal_services_factory.py) use rational
+binary32/binary80 arithmetic and synthetic sources for security thresholds,
+blocked/land placement, raw-name edges, file memory/identity, failed insertion,
+log sources/originals, password and final RNG. Custom providers separately cover
+owned fields/text, alternate resource paths, write-scope rejection, late errors
+and limits. Codec continuation and fresh-process inspection under an erroring
+replacement retain the saved result without executing creation. These checks
+do not establish live empty-pool composition, a paid UI journey, native index
+traversal/libc seed equivalence, physical input/audio or native gameplay parity.
 
 ### Captured-pool standalone publication
 

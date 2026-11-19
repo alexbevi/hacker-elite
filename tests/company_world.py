@@ -26,6 +26,16 @@ if __name__ == "__main__":
         declaration['script'] = 'scripts/flow.lua'
         closed['behaviors'] = {'administrators': declaration}
         closed['replacements'] = {'org.hackerelite.base:world.company-administrators': 'administrators'}
+        closed['requires'].append('mission-generation-v15')
+        generation = copy.deepcopy(model['behaviors']['missions.generate'])
+        generation['script'] = 'scripts/generation.lua'
+        closed['behaviors']['generation'] = generation
+        closed['replacements']['org.hackerelite.base:missions.generate'] = 'generation'
+        source = (base / 'scripts/mission_generation.lua').read_text()
+        initial = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
+        assert source.count(initial) == 1
+        (root / 'closed-admin/scripts/generation.lua').write_text(
+            source.replace(initial, 'initialize=function() return nil end'))
         write_json(root / 'closed-admin/manifest.json', closed)
         (root / 'closed-admin/scripts/flow.lua').write_text('''return {initialize=function()
 for i=0,host.company_count()-1 do

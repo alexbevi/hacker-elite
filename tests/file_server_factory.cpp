@@ -63,7 +63,7 @@ void run(const std::filesystem::path &data,const std::filesystem::path &base,con
             return mask;
         };
         Json result;bool rejected=false;int failure=-1;
-        std::optional<FileServerCreation> pending;
+        std::optional<ComputerCreation> pending;
         try {
             if(test.contains("provider")) {
                 replacement.emplace(ContentSet::load({base,root/test.at("provider").get<std::string>()},&icu));

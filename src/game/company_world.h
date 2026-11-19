@@ -7,6 +7,7 @@
 namespace HackerElite {
 inline constexpr std::string_view companyWorldTarget = "org.hackerelite.base:world.companies";
 inline constexpr std::string_view fileServerFactoryTarget = "org.hackerelite.base:world.file-server";
+inline constexpr std::string_view internalServicesFactoryTarget = "org.hackerelite.base:world.internal-services";
 // Borrowed callbacks run synchronously during world/computer creation. The caller
 // chooses the mounted dataset; Lua chooses keys within its data/ resources.
 struct CompanyWorldSource {
@@ -17,14 +18,19 @@ struct CompanyWorldSource {
 // empty world, never activate generation or read its source again.
 SessionState prepareCompanyWorld(const ContentSet &content, const SessionState &state,
                                 const CompanyWorldSource &source, ScriptCancellation cancellation = {});
-struct FileServerCreation {
+struct ComputerCreation {
     SessionState state;
     std::string address;
 };
 // The source and content outlive synchronous preparation. Reuse preserves the
 // existing computer; creation and RNG remain private until the parent publishes.
 // Contract: docs/content/world.md#selected-empty-file-servers.
-FileServerCreation prepareFileServer(const ContentSet &content, const SessionState &state,
+ComputerCreation prepareFileServer(const ContentSet &content, const SessionState &state,
                                     std::string_view company, const CompanyWorldSource &source,
                                     ScriptCancellation cancellation = {});
+// Creates one fresh ordinary type-2 computer, including its private files/logs
+// and accounts. Captured computers are never reused or changed.
+ComputerCreation prepareInternalServices(const ContentSet &content, const SessionState &state,
+                                        std::string_view company, const CompanyWorldSource &source,
+                                        ScriptCancellation cancellation = {});
 } // namespace HackerElite

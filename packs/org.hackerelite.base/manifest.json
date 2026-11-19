@@ -29,6 +29,7 @@
     "bank-loan-interest-v2",
     "debug-log-v1",
     "company-world-v1",
+    "internal-services-v1",
     "file-server-v1",
     "mission-generation-v15",
     "mission-expiry-v1",
@@ -107,6 +108,24 @@
   "dependencies": {},
   "replacements": {},
   "behaviors": {
+    "world.internal-services": {
+      "script": "scripts/company_world.lua",
+      "exports": {
+        "create": {
+          "function": "internal_services",
+          "arguments": [
+            "string"
+          ],
+          "result": "string"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 65536
+      }
+    },
     "world.file-server": {
       "script": "scripts/company_world.lua",
       "exports": {

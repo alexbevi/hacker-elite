@@ -49,6 +49,7 @@ label_test_domain(missions
     high-security-authority-contract
     company-world-contract
     file-server-factory-contract
+    internal-services-factory-contract
     delivery-server-contract
     initialized-computers-contract
     password-challenges-contract
