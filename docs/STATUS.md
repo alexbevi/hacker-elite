@@ -23,8 +23,8 @@ and [test-selection policy](TESTING.md).
 ## Further game development
 
 - Follow the [mission plan](MISSIONS_PLAN.md) and [tracing plan](TRACING_PLAN.md)
-  for protected-source ALL theft acceptance and ALL deletion
-  generation, incomplete mission families and remaining NPC attempt kinds.
+  for ALL deletion generation, incomplete mission families and remaining NPC
+  attempt kinds.
   Active tracing and saved type-6 attempts now compose selected caught effects,
   matching Player teardown and committed tracing diagnostics. Checked uptake now
   composes selected investigator creation, advances/grants, named attempts and

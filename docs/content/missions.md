@@ -93,8 +93,9 @@ route through UserID and support live transfers.
 [Default target selection and checked publication](#live-all-theft-generation)
 compose this child for captured and empty-pool targets. The
 [paid Desktop journey](../evidence/all-file-theft.md#paid-desktop-continuation)
-covers ordinary low-security targets; protected-source and mainframe/LAN journeys
-remain outside that check.
+covers captured/newborn ordinary targets and native-generated protected Internal
+Services sources through the Firewall tool. Mainframe/LAN journeys remain outside
+that check.
 
 ### Live ALL theft generation
 
@@ -171,8 +172,9 @@ same-employer retention, later target visibility, company rejection draws,
 account authority, failure/capacity/stale guards and saved opening. These synthetic checks
 cover private generation and publication. The separate
 [paid Desktop check](../../tests/all_theft_journey.py) covers default/custom
-ordinary low-security targets, transfers, rewards and two saved recurring
-boundaries. Protected-source/mainframe/LAN journeys and retail runtime parity
+ordinary low-security targets and generated Monitor/Proxy/Firewall sources,
+including refused file targeting, live Firewall work, transfers, rewards and two
+saved recurring boundaries. Mainframe/LAN journeys and retail runtime parity
 remain unverified. [Native mapping](../evidence/all-file-theft.md#live-generation-selection-and-publication).
 
 ### Selected fine generation

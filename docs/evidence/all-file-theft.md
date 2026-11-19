@@ -579,9 +579,17 @@ brief. A claim before delivery retains the assignment without payment or news.
 It then uses the existing long-bounce controls, Password Breaker, File Copier,
 Decrypter, dedicated delivery UserID/files page and local File Deleter to transfer
 every generated file. Source-file scrolling, local capacity, encryption metadata
-and delivery authority are checked. It saves after delivery, before claiming the
-reward. The captured start uses contiguous software placement so the selected
-files fit its existing gateway capacity.
+and delivery authority are checked. The --protected check uses the same selected
+birth with company size 12, producing native Monitor/Proxy/Firewall systems and
+trace action 9. A real file-row click first shows the native Firewall refusal
+without consuming the File Copier selection or changing source Data. Installed
+Firewall Disable then runs its 40/80 stages through the real Go/Close controls.
+Only the Firewall enabled flag changes; Proxy remains enabled and no bypass is
+invented. Copying then uses the same file row and canonical permission query.
+Later source reconnects retain the disabled Firewall while tracing remains live.
+The journey saves after delivery, before claiming the reward. The captured start
+uses contiguous software placement so the selected files fit its existing
+gateway capacity.
 
 Both uninterrupted and fresh-process continuations inspect the saved brief and
 delivery bank, send the claim through Mission Reply and publish exactly one
@@ -594,5 +602,5 @@ inspection holds the test clock fixed to compare both continuations.
 
 These are local macOS checks with synthetic resources and generated control
 events. They do not prove earned rank/tool purchases, full initial population,
-mainframe/LAN or protected-source journeys, physical input, audible output,
+mainframe/LAN journeys, physical input, audible output,
 retail typography or native full-flow parity.

@@ -1700,7 +1700,7 @@ void allTheftJourney(const fs::path &root,const fs::path &data,const fs::path &b
     require(mode=="probe"||mode=="journey"||mode=="restart","Unknown ALL journey mode");
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit {~Quit(){SDL_Quit();}} quit;
     Json test;std::ifstream(root/(scenario+".json"))>>test;
-    const bool custom=scenario.ends_with("custom"),restart=mode=="restart",birth=test.at("birth").get<bool>();
+    const bool custom=scenario.ends_with("custom"),restart=mode=="restart",birth=test.at("birth").get<bool>(),protectedSource=test.value("protected",false);
     const auto home=root/(scenario+"-profiles");fs::create_directories(home);
     std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(home),
         "--fallback",utf8(font),"--pack",utf8(root/"theft-parent")};
@@ -1731,13 +1731,18 @@ void allTheftJourney(const fs::path &root,const fs::path &data,const fs::path &b
                 state.hosts.push_back(std::move(host));state.companyWorld->computers.push_back(std::move(computer));
                 state.links.push_back(address);
             }
-            for(auto &company:state.companyWorld->companies) {company.administrator="Unlisted";company.managingDirector="Unlisted";}
+            for(auto &company:state.companyWorld->companies) {
+                company.administrator="Unlisted";company.managingDirector="Unlisted";
+                if(protectedSource)company.size=12;
+            }
             if(birth)for(auto &host:state.hosts)host.targetable=false;
             FileBank workspace(state.gateway.files.memory().size());
             for(const auto &file:state.gateway.files.entries())if(file&&file->data.title!="Tutorial")
                 require(workspace.insert(file->data).has_value(),"Cannot place ALL fixture software");
             require(workspace.insert({"Password_Breaker",2,2,0,0,1,4}).has_value()&&
                 workspace.insert({"Decrypter",2,5,0,0,7,4}).has_value(),"Cannot install ALL fixture tools");
+            if(protectedSource)require(workspace.insert({"Firewall_Disable",2,1,0,0,1,3}).has_value(),
+                "Cannot install ALL Firewall tool");
             state.gateway.files=std::move(workspace);
             state.uplinkRating=state.creditRating=6;state.mail->uplinkScore=60;state.missions.clear();
             return state;
@@ -1780,8 +1785,45 @@ void allTheftJourney(const fs::path &root,const fs::path &data,const fs::path &b
         std::vector<std::string> titles;
         for(const auto &file:state.findHost(mission.target)->files->entries())if(file&&file->data.title.starts_with(prefix))titles.push_back(file->data.title);
         require(titles.size()==std::size_t(objective.fileCount),"Generated ALL data is missing");
+        bool firstSourceVisit=true;
         for(const auto &title:titles) {
-            t.hack(mission.target,true,Tour::Route::Long);auto data=t.copy(mission.target,title);t.disconnect();
+            t.hack(mission.target,true,Tour::Route::Long);
+            if(protectedSource) {
+                const auto &systems=state.findComputer(mission.target)->security.systems;
+                const auto firewall=std::ranges::find(systems,2,&SecuritySystemState::type);
+                const auto proxy=std::ranges::find(systems,1,&SecuritySystemState::type);
+                require(firewall!=systems.end() && proxy!=systems.end() && proxy->enabled && !proxy->bypassed,
+                    "Protected source lost its native Firewall/Proxy systems");
+                require(!firewall->bypassed && firewall->enabled==firstSourceVisit,
+                    "First source visit was unprotected or reconnect lost the disabled Firewall");
+                if(firstSourceVisit) {
+                    const auto before=*state.findHost(mission.target)->files;
+                    const auto copier=t.launch("File_Copier",1);t.click(t.fileRow(title));
+                    require(t.desktop.messages().visible() && session.tasks()->selected()==copier &&
+                        session.fileCopier(copier)->phase==FileCopierPhase::Source &&
+                        *state.findHost(mission.target)->files==before,
+                        "Running Firewall did not reject the file target before task/source mutation");
+                    for(unsigned i=0;i<100 && t.desktop.messages().text()!="Denied access by Firewall";++i)
+                        t.frame(101,"Denied access by Firewall");
+                    require(t.desktop.messages().text()=="Denied access by Firewall","Firewall refusal did not reveal");
+                    t.capture("firewall-denied");t.click("msgbox_close");
+                    t.click("filecopier_close "+std::to_string(copier.instance));
+                    const auto tool=t.launch("Firewall_Disable",3);const auto suffix=" "+std::to_string(tool.instance);
+                    t.click("firewalldisable_title"+suffix);
+                    require(session.securityDisable(tool)->required==std::int32_t(systems.size())*40,
+                        "Firewall tool did not observe all native systems");
+                    t.until([&]{return session.securityDisable(tool) && session.securityDisable(tool)->phase==SecurityDisablePhase::Success;},
+                        "Protected-source Firewall work did not finish");
+                    t.until([&]{return t.button("firewalldisable_progress"+suffix)->caption=="Success";},"Firewall result did not reveal");
+                    require(!firewall->enabled && !firewall->bypassed && proxy->enabled && !proxy->bypassed &&
+                        session.security() && session.security()->progress.tracing,
+                        "Firewall tool changed unrelated Proxy flags, fabricated a bypass or lost live tracing");
+                    t.capture("firewall-disabled");t.click("firewalldisable_close"+suffix);
+                    require(!session.securityDisable(tool),"Firewall Close retained its task");
+                }
+                firstSourceVisit=false;
+            }
+            auto data=t.copy(mission.target,title);t.disconnect();
             if(data.encrypted)data=t.decrypt(data,false,7);
             t.connect(objective.delivery);t.click("useridscreen_code 0");t.wait(40);t.click("useridscreen_proceed");t.wait(12);
             require(session.permitsRemote(RemoteOperation::ListFiles),"Granted ALL delivery code did not authorize files");

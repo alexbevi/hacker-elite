@@ -1145,7 +1145,10 @@ and [initialized routing integration](authentication.md#initialized-opening-and-
 [Firewall recovery](../evidence/firewall-disable.md) records its native lifecycle,
 40/80 costs and extra disable-phase trace requests. The shared task check runs
 separately for each selected rule, including custom providers and fresh-process
-flag restoration. Protected-source paid mission acceptance remains separate.
+flag restoration. The [paid ALL theft journey](../evidence/all-file-theft.md#paid-desktop-continuation)
+checks refused file targeting, live Firewall work, retained Proxy protection,
+transfers, completion and saved recurring continuation on generated protected
+Internal Services sources.
 
 ### Initialized-computer recovery boundary
 

@@ -7,14 +7,11 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **ALL-file generation.** Finish protected-source paid ALL theft acceptance
-   through the playable Proxy/Firewall tools and canonical file permissions.
-   Mainframe/LAN navigation remains unsupported.
-   ALL deletion still needs default generation and destruction-news production.
+1. **ALL deletion generation.** Add default generation and destruction-news
+   production. Mainframe/LAN navigation remains unsupported.
    Preserve the distinct completion investigation chance and eligibility gates.
    Keep order, RNG and real Data changes together.
-   [Generation contract](content/missions.md#live-all-theft-generation),
-   [theft rewards](content/mail.md#all-theft-completion-mail),
+   [Native deletion contract](evidence/file-deleter.md#all-deletion-completion),
    [deletion consequences](content/missions.md#all-deletion-investigation-admission).
 2. **Fines.** Connect complete caught admission to live fine generation and
    assignment. Finish current-account selection and remaining additional-account
@@ -36,8 +33,8 @@ and [financial missions](evidence/financial-missions.md).
    default/custom acceptance, transfer, retry, reward and investigation across
    saved restarts. [Native contract](evidence/account-change-missions.md),
    [financial recovery](evidence/financial-missions.md#standalone-ownership-and-implementation-gates).
-4. **NPC competition and broader families.** Add live NPC uptake and attempts
-   through the [tracing plan](TRACING_PLAN.md). Player acceptance/completion of
+4. **NPC competition and broader families.** Finish default/custom NPC uptake
+   acceptance and remaining attempt kinds through the [tracing plan](TRACING_PLAN.md). Player acceptance/completion of
    non-self type-6 jobs remains open. Add remaining file, record, finance,
    destruction and story families only after recovering their objective,
    permissions and consequences. NPC activity must produce actual world effects.

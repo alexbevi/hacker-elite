@@ -20,7 +20,7 @@ from tiff_probe import tiff
 
 def prepare(root,base):
     fixtures(root,base)
-    for name,w,h in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15),('software/dec',20,15),('software/del',20,15)]:
+    for name,w,h in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15),('software/dec',20,15),('software/del',20,15),('software/go',20,15)]:
         (root/f'graphics/{name}.tif').write_bytes(tiff(w,h,3,bytes([30,60,90])*w*h))
     (root/'data/wordlist.txt').write_text('alpha beta gamma\n')
     model=json.loads((base/'manifest.json').read_text());original=(base/'scripts/mission_generation.lua').read_text()
@@ -76,6 +76,7 @@ def model(seed,before,birth,custom=False):
 
 
 def run(command,mode,root):
+    print(command[-1]+" "+mode,flush=True)
     result=subprocess.run([*command,mode],cwd=root,capture_output=True,text=True,timeout=600)
     print(result.stdout,end='',flush=True)
     assert 'all-journey-private-key' not in result.stdout+result.stderr
@@ -89,19 +90,20 @@ if __name__=='__main__':
         root=Path(directory);root.mkdir(exist_ok=True)
         if not (root/'theft-parent').exists():prepare(root,base)
         scenarios=['all-theft-captured-default','all-theft-captured-custom','all-theft-birth-default','all-theft-birth-custom']
+        if '--protected' in sys.argv:scenarios=['all-theft-protected-birth-default','all-theft-protected-birth-custom']
         if '--scenario' in sys.argv:scenarios=[sys.argv[sys.argv.index('--scenario')+1]]
         for scenario in scenarios:
-            birth='-birth-' in scenario;custom=scenario.endswith('custom');case=root/(scenario+'.json')
+            birth='-birth-' in scenario;custom=scenario.endswith('custom');protected='-protected-' in scenario;case=root/(scenario+'.json')
             command=list(map(str,[binary,root,data,base,font,scenario]))
             shutil.rmtree(root/(scenario+'-profiles'),ignore_errors=True)
-            write_json(case,dict(birth=birth));run(command,'probe',root)
+            write_json(case,dict(birth=birth,protected=protected));run(command,'probe',root)
             before=json.loads((root/(scenario+'-before.json')).read_text())
             for seed in range(1,20000):
                 value=model(seed,before,birth)
-                if value and 5<=value['count']<=7 and value['accept']<=6 and max(f['size'] for f in value['files'])<=15:break
+                if value and 5<=value['count']<=7 and value['accept']<=6 and max(f['size'] for f in value['files'])<=(14 if protected else 15):break
             else:raise AssertionError('No bounded native ALL vector')
             value=model(seed,before,birth,custom)
-            write_json(case,dict(birth=birth,seed=seed,payment=value['payment'],rng=value['seed']))
+            write_json(case,dict(birth=birth,protected=protected,seed=seed,payment=value['payment'],rng=value['seed']))
             # Probe is a new-session inspection, with no journey checkpoint.
             shutil.rmtree(root/(scenario+'-profiles'))
             run(command,'journey',root)
