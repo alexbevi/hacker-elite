@@ -72,7 +72,8 @@ BankLoanInterest::BankLoanInterest(const ContentSet &content, BankLoanTerms &ter
          [this](std::span<const ScriptValue> values) -> ScriptValue {
              active();
              const auto amount = std::get<std::int64_t>(values[0]);
-             require(!_pending->charge && amount >= 0 && amount <= INT32_MAX && amount + _input->loan <= INT32_MAX);
+             require(!_pending->charge && amount >= 0 && amount <= INT32_MAX &&
+                     amount + _input->loan >= 0 && amount + _input->loan <= INT32_MAX);
              const auto loan = static_cast<std::int32_t>(amount + _input->loan);
              const auto &subject = std::get<std::string>(values[1]), &body = std::get<std::string>(values[2]);
              text(subject, 255);
@@ -112,7 +113,7 @@ bool BankLoanInterest::checkActive() {
     return !_failed;
 }
 LoanInterestEvaluation BankLoanInterest::evaluate(const LoanInterestInput &input) {
-    require(!_input && input.loan >= 0 && input.deadline && input.account <= INT32_MAX &&
+    require(!_input && input.deadline &&
             input.bank.references.empty());
     text(input.address, 23);
     (void)formatSessionText(*_content, "en", input.bank);

@@ -128,4 +128,31 @@ std::int32_t playerBalance(const ContentSet &content, const SessionState &state,
     query.active(false);
     return std::int32_t(value);
 }
+SessionState preparePlayerAccountSelection(const ContentSet &content, const SessionState &state,
+                                          const FinancialAccountReference &account) {
+    state.validate(content);
+    require(state.financial && state.financial->playerAccounts &&
+            std::ranges::find(*state.financial->playerAccounts,account) != state.financial->playerAccounts->end());
+    auto after = state;
+    const FinancialAccountReference previous{state.account.bank,state.account.number};
+    if (previous == account) return after;
+    const auto *bank = state.findFinancialBank(account.bank);
+    const auto *entry = bank ? bank->find(account.number) : nullptr;
+    const auto *selected = entry ? std::get_if<PlayerFinancialAccount>(&entry->value) : nullptr;
+    require(selected);
+    for (auto &owner : after.financial->banks) {
+        if (owner.host != previous.bank && owner.host != account.bank) continue;
+        auto entries = owner.accounts.entries();
+        for (auto &value : entries) {
+            if (owner.host == previous.bank && value.number == previous.number)
+                value.value = PlayerFinancialAccount{state.account.balance,state.account.loan,state.account.logs};
+            else if (owner.host == account.bank && value.number == account.number)
+                value.value = CurrentFinancialAccount{};
+        }
+        owner.accounts = FinancialBank::restore(std::move(entries),owner.accounts.previousNumber());
+    }
+    after.account = {account.bank,account.number,selected->balance,selected->loan,selected->logs};
+    after.validate(content);
+    return after;
+}
 } // namespace HackerElite

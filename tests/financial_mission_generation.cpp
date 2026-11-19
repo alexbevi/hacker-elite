@@ -136,7 +136,7 @@ Json summary(const SessionState &state, const ContentSet &content) {
 }
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     IcuData data(dataPath);
-    const auto content = ContentSet::load({base}, &data);
+    const auto content = ContentSet::load({base, root / "financial-parent"}, &data);
     const auto original = world(content);
     Json cases;
     std::ifstream(root / "cases.json") >> cases;

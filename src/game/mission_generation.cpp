@@ -270,8 +270,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
          [&](std::span<const ScriptValue> a) -> ScriptValue {
              const FinancialAccountReference reference{computer(a[0]).address, integer(a[1])};
              require(candidate.financialAccount(reference).has_value(), "Unknown financial account");
-             return reference.bank == candidate.account.bank && reference.number >= 0 &&
-                    std::uint32_t(reference.number) == candidate.account.number;
+             return reference.bank == candidate.account.bank && reference.number == candidate.account.number;
          }},
         {"financial_person", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Integer,
          [&](std::span<const ScriptValue> a) -> ScriptValue {

@@ -386,8 +386,10 @@ authority. Build bank-transfer-contract and run its same-named CTest; pair with
 financial-mission-generation-contract when changing their shared NPC mechanism.
 These checks do not exercise transfer controls, Proxy authority or theft events.
 
-financial-mission-generation-contract compares default initial/live attempts with
-an independent rational arithmetic/RNG oracle. It covers direct payment truncation,
+financial-mission-generation-contract compares the default financial branch and
+rank/employer/family draws with an independent rational arithmetic/RNG oracle.
+Its selected fixture parent retains those draws while skipping file-family
+requests, which need their own source-birth fixtures. It covers direct payment truncation,
 preorder, player rejection, subtype/date draws, filters, native text, custom terms/
 cadence and malformed/late rollback. A boundary vector distinguishes 5400 credits
 from an incorrect 5500 after an extra binary32 store. TraceTransfer compares

@@ -36,8 +36,7 @@ SessionState::financialAccount(const FinancialAccountReference &reference) const
             return FinancialAccountSummary{owner->name, owned->balance, owned->loan};
     } else if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry->value)) {
         return FinancialAccountSummary{profile.registration.name, player->balance, player->loan};
-    } else if (reference.bank == account.bank && reference.number >= 0 &&
-               std::uint32_t(reference.number) == account.number) {
+    } else if (reference.bank == account.bank && reference.number == account.number) {
         return FinancialAccountSummary{profile.registration.name, account.balance, account.loan};
     }
     return {};
@@ -64,19 +63,18 @@ void SessionFinancialWorld::validate(const SessionState &state) const {
         require(credentials.size() == bank.accounts.entries().size());
         for (const auto &entry : bank.accounts.entries()) {
             require(credentials.contains(std::to_string(entry.number)));
-            const bool current = bank.host == state.account.bank && entry.number >= 0 &&
-                                 std::uint32_t(entry.number) == state.account.number;
+            const bool current = bank.host == state.account.bank && entry.number == state.account.number;
             if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry.value)) {
                 require(!current && person(state, owned->person));
             } else if (std::holds_alternative<PlayerFinancialAccount>(entry.value)) {
                 require(!current && playerAccounts.has_value());
             } else {
-                require(current && role == InitializedComputerRole::PlayerBank);
+                require(current && state.initializedWorld &&
+                        state.initializedWorld->roles.contains(InitializedComputerRole::PlayerBank));
             }
         }
         if (bank.host == state.account.bank) {
-            require(state.account.number <= INT32_MAX);
-            const auto *entry = bank.accounts.find(std::int32_t(state.account.number));
+            const auto *entry = bank.accounts.find(state.account.number);
             require(entry && std::holds_alternative<CurrentFinancialAccount>(entry->value));
         }
     }

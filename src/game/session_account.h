@@ -48,7 +48,7 @@ class SessionAccountLogBank {
 };
 struct SessionAccount {
     std::string bank;
-    std::uint32_t number = 0;
+    std::int32_t number = 0;
     std::int32_t balance = 0, loan = 0;
     SessionAccountLogBank logs;
     bool operator==(const SessionAccount &) const = default;

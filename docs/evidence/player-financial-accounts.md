@@ -50,7 +50,7 @@ account; its position in the ordered list is not a second mutable selector.
 No default list is inferred for old saves or from the existence of a financial
 world. Pure decoding, inspection and saving run no rules, resources or RNG.
 Earlier bodies reject the player kind and player_accounts key, including null.
-Normal saves emit body 57; the envelope, checksum and slot publication are unchanged.
+Normal saves emit body 58; the envelope, checksum and slot publication are unchanged.
 
 The financial domain's equality includes these values, so sameWorld and existing
 stale/private-candidate guards observe order, ownership, balances and paired logs.
@@ -90,9 +90,26 @@ Player histories as raw paired values; older current histories retain their
 256-slot wire bound. Conversion runs no Lua, RNG, resource reads or rendering.
 
 The selected/default rules and stable save references do not change. Current
-account selection is still unimplemented, and additional-account live opening
-remains gated until its other consumers are consistent. The save format now
+selection now has a private C++ candidate. Live Finance selection and
+additional-account opening remain gated until their other consumers are consistent. The save format now
 represents the histories needed by that implementation without duplicating owners.
+
+## Private current-account selection
+
+The native index-only transition above leaves all BankAccount values and the
+starting-bank computer intact. C++ adapts that transition to its value-free
+current alias by demoting/promoting owners in a private world. Body 58 retains
+signed-int32 current numbers and loans, matching the existing additional values;
+bodies 1..57 retain their earlier bounds and starting-bank constraint. No native
+restriction to nonnegative selected keys or loan values was observed in
+Person::SetCurrentAccount or FinanceInterface::ClickAccountButton.
+
+The [selection contract](../content/financial-world.md#current-account-selection-candidates)
+defines this mechanism separately from the selected link/balance rules. It runs
+no Lua or RNG. New-session account initialization retains its existing bounds.
+Runtime v261 records signed inputs to existing loan and account observations.
+Live controller publication, security rebinding and remaining multi-account
+consumers remain required before enabling additional-account opening.
 
 ## Checks and limits
 
@@ -109,6 +126,13 @@ world and transfer checks cover affected consumers. Mixed catalog/raw round trip
 legacy conversion, 4,096-slot preservation, producer authority, original-only
 projection and log editing use the existing record and log contracts. Slot checks
 retain additional-account recipes across fresh-process save/reselection.
+
+Selection checks cover every captured reference, signed fields, bank/list order,
+reversal after reload, maximum history, later credits and overdraft fines. An
+erroring selected financial provider confirms selection invokes no gameplay rule.
+Fresh probe processes inspect and resave a selection at a different bank with a
+negative key/loan through both slots, retaining raw receipts, recipes and the
+starting-bank role without changing files during inspection.
 
 These are storage/integrity checks. They do not establish a live account-creation
 flow, automatic preparation of old Player links, total-balance gameplay, terminal

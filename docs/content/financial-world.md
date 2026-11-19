@@ -23,7 +23,7 @@ Each account has a signed-32 number and a semantic kind:
 
 | Kind | Other fields | Authority |
 | --- | --- | --- |
-| current | None. Money, person, credential or log fields are forbidden. | Must match the existing player account's bank/number and canonical player-bank initialized role. Reads use SessionAccount and the registered profile name. |
+| current | None. Money, person, credential or log fields are forbidden. | Must match the selected Player account's bank/number. The player-bank initialized role retains the starting bank independently. Reads use SessionAccount and the registered profile name. |
 | owned | person, balance, loan, logs | person is a canonical nonzero generated-person ID. Balance/loan are signed-32 raw values, including negative values. logs owns paired raw slots. |
 
 Every bank entry needs exactly one Password-bearing canonical record whose Name
@@ -161,13 +161,13 @@ Player histories. Fine and robbery queries receive original-only projections;
 statement reads and log-deletion publication retain each actual account owner.
 Catalog entries expose type-1 metadata with null raw fields for receipt queries.
 Editing preserves untouched recipes and original evidence, formatting only edited
-visible copies under the existing adapter contract. No second history, account
-selector, Lua host or gameplay rule is introduced. Runtime v260 records the
+visible copies under the existing adapter contract. No second history, Lua host
+or gameplay rule is introduced. Runtime v260 records the
 increased validated logging capacity; the base remains 0.1.0. This representation
 prepares lossless current-account selection; live additional-account opening
 remains gated.
 
-This is storage support. Current selection changes, extra-account customer/log UI,
+Live Finance selection, extra-account customer/log UI,
 creation, borrowing and withdrawal remain unavailable. Selected link preparation
 and total-balance policy are described below.
 The [Player attempt](#player-bank-transfer-attempts) handles the current alias
@@ -177,6 +177,32 @@ balance consumers are implemented. Pure storage/inspection and saved terminal
 reporting remain available. The storage representation itself adds no Lua surface;
 selected policy below uses the same body-39 values.
 [Native mapping and checks](../evidence/player-financial-accounts.md).
+
+### Current-account selection candidates
+
+[preparePlayerAccountSelection](../../src/game/player_financial.h) validates an
+explicit reference against the known ordered Player list and returns a private
+world. It demotes the previous current alias into a Player-owned value and
+promotes the chosen value into SessionAccount, preserving balance, loan and
+mixed history exactly. Same-reference selection changes nothing. Unknown lists,
+missing or NPC-owned references reject without changing the caller. Selection
+runs no Lua, RNG, retail resource reads, money rule or navigation.
+
+Body 58 permits signed-int32 current account numbers and loans and separates
+the captured starting-bank role from the current alias. Bodies 1..57 retain
+nonnegative current numbers/loans and their starting-bank match. Account identity
+is still the existing bank/number pair, with exactly one value-free current alias;
+there is no second mutable current index. Existing signed financial values are
+not clamped or reinitialized when promoted. Selection and reversal preserve the
+full list, credentials, cursors, histories and unrelated world state across saves.
+Subsequent selected balance changes address the promoted owner.
+
+This is a C++ ownership mechanism. Runtime v261 records the signed account/loan
+observations supplied to existing rules; no Lua export, host or feature is added.
+New-session account initialization keeps its existing number/loan bounds.
+Live Finance publication, security rebinding, retained bank-page identities,
+all-account interest dispatch and signed-loan APR queries still need composition
+before live additional-account opening is enabled.
 
 ### Selected Player balance changes
 

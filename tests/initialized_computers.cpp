@@ -41,8 +41,8 @@ void checkpoint(const fs::path &root, OnboardingProfile profile) {
     require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot save initialized checkpoint");
 }
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool restart) {
-    IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
-    const auto selected = [&](std::string_view name) { return ContentSet::load({base, root / name}, &icu); };
+    IcuData icu(data); const auto content = ContentSet::load({base, root / "opening-policy"}, &icu);
+    const auto selected = [&](std::string_view name) { return ContentSet::load({base, root / "opening-policy", root / name}, &icu); };
     OnboardingProfile profile{{"Agent", "initialized-private-code"}, {3, true},
         OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
     const InitializedComputerSource unavailable = [](auto) -> std::vector<std::uint8_t> { throw std::runtime_error("Known facts read resources"); };
@@ -246,8 +246,10 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         require(computer.logs.has_value(), "Opening omitted missing access-log banks");
         computer.logs.reset();
         computer.passwordChallenge.reset();
+        if (computer.address == state.account.bank) { computer.highSecurity.reset(); computer.cypherDifficulty.reset(); }
         if (computer.address == "128.185.0.8") computer.cypherDifficulty.reset();
     }
+    for (auto &company : openedWorld.companies) { company.administrator.reset(); company.managingDirector.reset(); }
     require(opening.state()->initializedWorld == restored.initializedWorld &&
                 openedWorld == restored.companyWorld &&
                 storage.load(profile, content)->record == prior,
@@ -267,6 +269,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     auto absentOpening = prepareSession(failed, selected("empty"), profile, {}, {}, &noReads);
     auto absentWorld = *absentOpening.state()->companyWorld;
     for (auto &computer : absentWorld.computers) computer.logs.reset();
+    for (auto &company : absentWorld.companies) { company.administrator.reset(); company.managingDirector.reset(); }
     require(absentOpening.state()->initializedWorld && absentOpening.state()->initializedWorld->roles.empty() &&
                 absentWorld == state.companyWorld,
             "Selected empty opening fell back to default initialized facts");

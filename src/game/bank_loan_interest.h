@@ -14,7 +14,7 @@ struct LoanInterestInput {
     std::int32_t loan;
     std::uint32_t deadline;
     std::string address;
-    std::uint32_t account;
+    std::int32_t account;
     SessionText bank;
 };
 struct LoanInterestCharge {

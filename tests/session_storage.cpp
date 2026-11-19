@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_storage.h"
 #include "game/session_creation.h"
+#include "game/player_financial.h"
 #include "content/content_set.h"
 #include "financial_world_fixture.h"
 #include "player_financial_fixture.h"
@@ -81,6 +82,21 @@ void run(const ContentSet &content, const fs::path &root) {
     npcFine.id = state.missionBoard->nextMissionId++;
     state.npcWorld->people.front().missions.push_back(std::move(npcFine));
     Test::addActorWorld(state);
+    {
+        const auto home=root/"selection"; fs::create_directory(home);
+        fs::copy_file(root/"Agent.tmp",home/"Agent.tmp");
+        fs::copy_file(root/"Agent.usr",home/"Agent.usr");
+        auto selected=state;
+        auto &bank=*std::ranges::find(selected.financial->banks,Test::companyInternal,&SessionFinancialBank::host);
+        auto *logs=bank.accounts.playerLogs(-17);
+        logs->append({state.date,"unknown","Agent",1,0,
+            {"org.hackerelite.base:world.mail","org.hackerelite.base:mail.payment.description",{}}});
+        logs->appendRaw({state.date,"captured","Agent",7,0,{"source 17","500","Agent"}});
+        selected=preparePlayerAccountSelection(content,selected,{Test::companyInternal,-17});
+        SessionStorage(home).save(selected,content);
+        const auto loaded=SessionStorage(home).load(profile,content);
+        require(loaded && loaded->state.sameWorld(selected),"Saved selection lost signed values or ownership");
+    }
     Test::addSeizureState(state);
     Test::addLegalNewsState(state);
     auto notice = state.messages.at(0);

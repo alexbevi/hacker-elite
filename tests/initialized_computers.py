@@ -14,6 +14,29 @@ from security_reset import WORDS, computer, reference
 
 def fixtures(root, base):
     model = json.loads((base / "manifest.json").read_text())
+    folder = root / 'opening-policy'
+    manifest = gameplay_pack(folder)
+    manifest['id'] = 'org.example.initialized-opening'
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['requires'].extend(['company-administrators-v2', 'company-admin-replacement-v1'])
+    manifest['behaviors'], manifest['replacements'] = {}, {}
+    for name, target, source in [
+        ('administrators', 'world.company-administrators', """return {initialize=function()
+for i=0,host.company_count()-1 do
+ if not host.administrator_known(i) then
+  if not host.managing_director_known(i) then host.capture_managing_director(i,'Unlisted') end
+  host.capture_administrator(i,'Unlisted')
+ end
+end
+return nil end}"""),
+        ('repair', 'world.company-admin-replacement', 'return {replace=function()return nil end,repair=function()return nil end}'),
+    ]:
+        declaration = copy.deepcopy(model['behaviors'][target])
+        declaration['script'] = 'scripts/' + name + '.lua'
+        manifest['behaviors'][name] = declaration
+        manifest['replacements']['org.hackerelite.base:' + target] = name
+        (folder / declaration['script']).write_text(source)
+    write_json(folder / 'manifest.json', manifest)
     default = (base / "scripts/initialized_computers.lua").read_text()
     custom = """local function f(new_world)
  host.company("Lua Company", "", "", 7, 3, -2, 4, false)

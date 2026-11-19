@@ -85,6 +85,17 @@ return nil end}''',
         declaration = copy.deepcopy(model['behaviors']['world.company-admin-replacement']); declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'replacement': declaration}
         manifest['replacements'] = {'org.hackerelite.base:world.company-admin-replacement': 'replacement'}
+        if name == 'repair-error':
+            # This case tests load-only repair, without generating another initial board.
+            manifest['requires'].append('mission-generation-v17')
+            generation = copy.deepcopy(model['behaviors']['missions.generate'])
+            generation['script'] = 'scripts/generation.lua'
+            manifest['behaviors']['generation'] = generation
+            manifest['replacements']['org.hackerelite.base:missions.generate'] = 'generation'
+            (folder / generation['script']).write_text('return {initialize=function()return nil end,generate=function()return nil end,'
+                'next_deadline=function(d,initial)return initial and d or d+43200 end,'
+                'computer_hacked=function()return "declined" end,money_transferred=function()return "declined" end,'
+                'file_completed=function()return "declined" end}')
         write_json(folder / 'manifest.json', manifest); (folder / 'scripts/flow.lua').write_text(source)
 
     live = gameplay_pack(root / "live-transfer")

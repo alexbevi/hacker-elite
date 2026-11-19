@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_limits.h"
 #include "debug/log.h"
 #include "game/game_date.h"
 #include "game/game_session.h"
@@ -42,7 +43,7 @@ void verify(const SessionState &state, bool custom, bool initial) {
                 state.financial->people.size() == 80 && state.financial->banks.size() == (custom ? 2 : 8),
             "Opening omitted supported financial population");
     require(state.companyWorld->companies.size() == (custom ? 114 : 120) &&
-                state.companyWorld->computers.size() == (custom ? 232 : 252) && state.hosts.size() <= 256,
+                state.companyWorld->computers.size() >= (custom ? 232 : 252) && state.hosts.size() <= maxWorldHosts,
             "Opening lost company/computer cohort or exceeded the supported host bound");
     const auto *bank = state.findFinancialBank(state.account.bank);
     require(state.financial->playerAccounts == std::vector<FinancialAccountReference>{

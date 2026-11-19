@@ -13,9 +13,9 @@ it through ContentSet::activate. Its borrowed ContentSet and BankLoanTerms must
 outlive it and come from the same prepared selection. The rule evaluates one
 already-admitted event. It does not inspect current time or publish game state.
 
-C++ supplies a nonnegative signed-32-bit loan, nonzero uint32 prior deadline,
+C++ supplies a signed-32-bit loan, nonzero uint32 prior deadline,
 canonical address/account number and producer-owned bank name. The account number
-is at most INT32_MAX, address is nonempty UTF-8 of at most 23 bytes, and the bank
+is signed int32, address is nonempty UTF-8 of at most 23 bytes, and the bank
 name must be a valid leaf SessionText. Caller rejection precedes execution and
 does not retire a healthy rule. Captured text must remain valid for the synchronous
 call; returned recipes own their values and bank reference.
@@ -36,7 +36,9 @@ range/text failures, rate dependency errors, budget errors and cancellation
 retire this owner and discard its candidate. There is no partial result or retry
 through the same failed owner. Invalid current caller input alone does not latch it.
 
-The default Lua provider skips zero loans, obtains the selected annual rate,
+Runtime v261 accepts captured negative loans and signed account numbers. The
+selected annual-rate query retains its nonnegative input contract. The default
+Lua provider skips loans at or below zero, obtains the selected annual rate,
 converts percent to a binary64 fraction, multiplies/divides with extended handles
 and truncates to an integer. A 100% rate skips multiplication. It emits a notice
 even for a zero-truncated positive charge, then advances the previous deadline

@@ -141,7 +141,7 @@ private:
     enum class MessageOwner { Desktop, Public, Bank, PublicService };
     struct AccountIdentity {
         std::string agent, bank;
-        std::uint32_t number;
+        std::int32_t number;
         bool operator==(const AccountIdentity &) const = default;
     };
     struct BankCustomerAccess {

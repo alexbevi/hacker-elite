@@ -124,7 +124,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     const auto tiny = rule.evaluate(input(1));
     require(tiny.charge && !tiny.charge->interest && tiny.charge->loan == 1, "Zero-truncated interest lost its notice");
     auto bad = input(-1);
-    rejects([&] { rule.evaluate(bad); });
+    require(!rule.evaluate(bad).charge,"Negative captured loan accrued default interest");
     bad = input();
     bad.deadline = 0;
     rejects([&] { rule.evaluate(bad); });
@@ -132,8 +132,9 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     bad.address = std::string(24, 'a');
     rejects([&] { rule.evaluate(bad); });
     bad = input();
-    bad.account = 2147483648u;
-    rejects([&] { rule.evaluate(bad); });
+    bad.account = INT32_MIN;
+    require(std::get<std::int64_t>(rule.evaluate(bad).charge->body.arguments.at("account")) == INT32_MIN,
+            "Signed account number changed in interest notice");
     bad = input();
     bad.bank.key = "unowned:bank";
     rejects([&] { rule.evaluate(bad); });

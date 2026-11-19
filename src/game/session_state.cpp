@@ -264,7 +264,7 @@ void SessionState::validate(const ContentSet &content) const {
             require(!initializedComputerRoleName(role).empty() && findComputer(address) &&
                     roleAddresses.emplace(address).second &&
                     ((role == InitializedComputerRole::Gateway) == (address == "127.0.0.1")) &&
-                    (role != InitializedComputerRole::PlayerBank || address == account.bank) &&
+                    (role != InitializedComputerRole::PlayerBank || findComputer(address)->security.type == 8) &&
                     (!population || population->academicHost != address) &&
                     (!socialSecurity || socialSecurity->host != address) &&
                     (!criminal || criminal->host != address));
@@ -348,7 +348,7 @@ void SessionState::validate(const ContentSet &content) const {
         for (const auto &value : *values) require(text(value, 127));
     gateway.files.validate();
     if (financial) financial->validate(*this);
-    require(findHost(account.bank) && account.number <= 2147483647 && account.loan >= 0);
+    require(findHost(account.bank));
     account.logs.validate();
     const auto accountText = [&](const SessionAccountLogBank &logs) {
         for (const auto &pair : logs.entries())

@@ -632,7 +632,9 @@ and old records do not gain inferred links. Body 57 gives all Player histories
 the same owned catalog/raw log bank and 4,096-slot bound, preserving valid older
 raw histories without formatting descriptions into evidence. Receipt projections,
 statement reads and log edits resolve the actual history owner. Current-account
-selection and live additional-account opening remain gated. Existing world guards
+selection now has a private C++ ownership candidate, with body-58 signed
+current values and a separate starting-bank role. Live Finance selection and
+additional-account opening remain gated. Existing world guards
 cover all values.
 [Player storage](docs/content/financial-world.md#player-account-storage).
 [preparePlayerFinancial](src/game/player_financial.h) activates selected link

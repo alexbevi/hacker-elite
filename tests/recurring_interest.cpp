@@ -14,8 +14,8 @@ using namespace HackerElite;
 namespace {
 namespace fs = std::filesystem;
 constexpr std::uint32_t period = 2592000;
-// Fast clock steps now stop at each eight-hour sweep before monthly interest.
-constexpr unsigned framesPerMonth = period / 28800 + period / 604800 + 8;
+// Fast steps stop at security sweeps, daily fine checks and weekly expiry.
+constexpr unsigned framesPerMonth = period / 28800 + period / 86400 + period / 604800 + 8;
 constexpr std::array nativeLoans{3050, 3151, 3256, 3364, 3476, 3591};
 constexpr std::array cappedLoans{3005, 3010, 3015, 3020, 3025, 3030};
 void require(bool value, std::string_view why) {

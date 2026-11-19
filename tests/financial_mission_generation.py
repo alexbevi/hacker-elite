@@ -143,6 +143,22 @@ def expected(case, date, initial_financial, coverage=None):
 
 def fixtures(root, base):
     model = json.loads((base / "manifest.json").read_text())
+    parent = (base / 'scripts/mission_generation.lua').read_text()
+    start = parent.index('        if kind == 1 or kind == 2 then')
+    end = parent.index('        elseif kind == 3 and #banks > 0 then', start)
+    # Retain the default rank/employer/family draws; this matrix owns financial jobs.
+    parent = parent[:start] + '        if kind == 1 or kind == 2 then\n            host.random(0, 1)\n' + parent[end:]
+    folder = root / 'financial-parent'
+    manifest = gameplay_pack(folder)
+    manifest['id'] = 'org.example.financial-parent'
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['requires'].append('mission-generation-v17')
+    declaration = copy.deepcopy(model['behaviors']['missions.generate'])
+    declaration['script'] = 'scripts/generation.lua'
+    manifest['behaviors'] = {'generate': declaration}
+    manifest['replacements'] = {'org.hackerelite.base:missions.generate': 'generate'}
+    write_json(folder / 'manifest.json', manifest)
+    (folder / declaration['script']).write_text(parent)
     source = '''local function generate(date)
       assert(host.financial_bank(2) and host.financial_count(2)==3)
       assert(host.financial_number(2,1)==50 and host.financial_number(2,2)==3 and host.financial_number(2,3)==6)

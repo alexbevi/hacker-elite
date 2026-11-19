@@ -2,6 +2,7 @@
 #include "game/player_financial.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
+#include "game/player_balance_change.h"
 #include "profiles/onboarding_identity.h"
 #include "player_financial_fixture.h"
 #include <bit>
@@ -14,6 +15,51 @@ void require(bool value, const char *reason) { if (!value) throw std::runtime_er
 template<class F> void rejects(F operation) {
     try { operation(); } catch (const std::exception &) { return; }
     throw std::runtime_error("Expected Player financial failure");
+}
+void selection(const SessionState &state, const ContentSet &content, const ContentSet &erroring) {
+    const auto original=encodeSessionRecord(state,content);
+    const FinancialAccountReference current{state.account.bank,state.account.number};
+    for (const auto &reference : *state.financial->playerAccounts) {
+        const auto value=state.financialAccount(reference);
+        auto after=preparePlayerAccountSelection(content,state,reference);
+        require(after.account.bank==reference.bank && after.account.number==reference.number &&
+            after.account.balance==value->balance && after.account.loan==value->loan,
+            "Selection changed signed account identity, balance or loan");
+        require(after.financial->playerAccounts==state.financial->playerAccounts &&
+            after.initializedWorld==state.initializedWorld && playerBalance(content,after)==playerBalance(content,state),
+            "Selection changed ordered ownership, starting roles or total money");
+        require(preparePlayerAccountSelection(erroring,state,reference).sameWorld(after),
+            "C++ selection invoked a gameplay provider");
+        auto restored=decodeSessionRecord(encodeSessionRecord(after,content),state.profile,content);
+        require(restored.sameWorld(after) && preparePlayerAccountSelection(content,restored,current).sameWorld(state),
+            "Saved selection changed histories, unrelated state or reverse selection");
+        const auto beforePay=after;
+        const SessionText description{"org.hackerelite.base:world.mail","org.hackerelite.base:mail.payment.description",{}};
+        const auto paid=preparePlayerBalanceChange(content,after,1,description);
+        require(paid.account.balance==std::bit_cast<std::int32_t>(std::uint32_t(after.account.balance)+1u) &&
+            paid.account.logs.size()==after.account.logs.size()+1,
+            "Selected balance change missed the new owner");
+        const auto demoted=preparePlayerAccountSelection(content,paid,current);
+        require(demoted.financialAccount(reference)->balance==paid.account.balance && after.sameWorld(beforePay),
+            "Demotion lost selected payment or preparation changed caller state");
+        const auto debited=preparePlayerBalanceChange(content,after,-1,description);
+        require(debited.account.bank==reference.bank && debited.account.number==reference.number &&
+            debited.missions.size()==after.missions.size()+(debited.account.balance<0),
+            "Selected debit or overdraft fine used another current account");
+        if (debited.account.balance<0) require(std::get<std::string>(debited.missions.back().fine->offence.arguments.at("account"))==
+            std::to_string(reference.number),"Selected overdraft offence lost the signed account key");
+    }
+    rejects([&]{preparePlayerAccountSelection(content,state,{state.account.bank,50});});
+    rejects([&]{preparePlayerAccountSelection(content,state,{"missing",-17});});
+    auto full=state;
+    auto &bank=*std::ranges::find(full.financial->banks,state.account.bank,&SessionFinancialBank::host);
+    *bank.accounts.playerLogs(-17)=SessionAccountLogBank::restore(std::vector<SessionAccountLogPair>(SessionAccountLogBank::maxSlots));
+    const auto promoted=preparePlayerAccountSelection(content,full,{state.account.bank,-17});
+    const auto restored=decodeSessionRecord(encodeSessionRecord(promoted,content),state.profile,content);
+    require(restored.account.logs.size()==SessionAccountLogBank::maxSlots &&
+            preparePlayerAccountSelection(content,restored,current).sameWorld(full),
+            "Selection truncated maximum additional history or reused its holes");
+    require(encodeSessionRecord(state,content)==original,"Selection or rejection changed live input");
 }
 void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     IcuData icu(data);
@@ -28,6 +74,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     rejects([&] { playerBalance(content,state); });
     require(encodeSessionRecord(state,content)==empty,"Unknown balance query changed input");
     Test::addFinancialWorld(state);
+    rejects([&]{preparePlayerAccountSelection(content,state,{state.account.bank,state.account.number});});
     const auto before=encodeSessionRecord(state,content);
     const auto refused=preparePlayerFinancial(selected("fresh"),state,true);
     require(refused.sameWorld(state),"Selected refusal silently captured default links");
@@ -48,6 +95,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     require(encodeSessionRecord(state,content)==before,"Preparation changed caller input");
     Test::addPlayerFinancialAccounts(state);
     state.account.balance=INT32_MIN;
+    state.account.logs.append({state.date,"unknown","Agent",1,0,
+        {"org.hackerelite.base:world.mail","org.hackerelite.base:mail.payment.description",{}}});
+    selection(state,content,selected("loop"));
     const auto multi=encodeSessionRecord(state,content);
     const auto expected=std::bit_cast<std::int32_t>(std::uint32_t(state.account.balance)-1u);
     require(playerBalance(content,state)==expected,"Native linked sum lost signed int32 wrapping");
