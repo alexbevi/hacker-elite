@@ -231,8 +231,8 @@ host; the payer is an independent captured name. Pure storage and inspection do
 not resolve accounts or seed a daily phase. Selected missions.fine now creates a
 private typed mission/RNG result for a parent to assign atomically. Lua owns bank/account selection and generation
 values; C++ validates captured observations, formats text and returns the value.
-Live opening and admission reject fines until the complete
-rule/clock/payment path is supported.
+Opening preserves assigned Player fines. Fine offers, NPC fine execution and
+live caught admission remain gated.
 [Storage contract](docs/content/sessions.md#saved-fine-objectives).
 Selected missions.fine-payment now evaluates original receipts with deferred
 Player/linked-owner fallback. Lua owns the predicate; C++ captures immutable
@@ -642,6 +642,10 @@ remain editable until the parent returns. One publication includes the resulting
 money, fine/mission IDs, replies, queue consumption and RNG. Desktop compares
 notification identities before preflight, including replacements with unchanged
 list counts.
+Fine-assignment advances also use the selected operation after appending their
+assignment. Nested fines retain the same private world and current-account
+authority; list/log/ID capacities bound custom chains. Child failures discard
+the whole candidate with their typed reason.
 
 The restricted Lua VM has bounded memory/instructions/host calls and no general
 filesystem, networking, process or wall-clock access. Session RNG and recovered

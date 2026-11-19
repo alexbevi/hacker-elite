@@ -364,6 +364,10 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:fine-assignment-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(fine-assignment-contract PROPERTIES TIMEOUT 300)
 
+    add_test(NAME fine-advance-balance-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fine_advance_balance.py"
+        "$<TARGET_FILE:fine-assignment-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(fine-advance-balance-contract PROPERTIES TIMEOUT 300)
+
     add_executable(bank-robbery-contract tests/bank_robbery.cpp)
     target_link_libraries(bank-robbery-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets bank-robbery-contract)

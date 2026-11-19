@@ -92,7 +92,8 @@ def verify(test,result,variant='default',terms=None):
         payment,status=terms
         if status==1:pay=(abs(payment)//2)*(1 if payment>=0 else -1)
         elif status==2:pay=payment
-    assert after['account']['balance']==before['account']['balance']+(pay or 0)
+    balance=(before['account']['balance']+(pay or 0)+2**31)%2**32-2**31
+    assert after['account']['balance']==balance
     assert after['account']['loan']==before['account']['loan']
     assert after['account']['logs'][:len(before['account']['logs'])]==before['account']['logs']
     assert len(after['account']['logs'])==len(before['account']['logs'])+(pay is not None)
@@ -158,5 +159,6 @@ if __name__=='__main__':
         assert all(row['actual'].get('failure')==1 for row in invoke(binary,data,base,root,chosen,looping))
         for flag in ['full_logs']:
             assert invoke(binary,data,base,root,[dict(direct=True,**{flag:True})],pay)[0]['actual'].get('error')
-        assert invoke(binary,data,base,root,[dict(direct=True,balance=2**31-1)],pay)[0]['actual'].get('error')
+        row=dict(direct=True,balance=2**31-1)
+        verify(row,invoke(binary,data,base,root,[row],pay)[0],'pay-custom')
         print('Fine assignments, caught warning/fine/code order, signed terms, custom/existing factory, rollback and saved continuation passed')

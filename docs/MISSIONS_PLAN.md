@@ -21,9 +21,9 @@ and [financial missions](evidence/financial-missions.md).
    [theft rewards](content/mail.md#all-theft-completion-mail),
    [deletion consequences](content/missions.md#all-deletion-investigation-admission).
 2. **Fines.** Connect complete caught admission to live fine generation and
-   assignment. Wire the selected [Player balance changes](content/financial-world.md#selected-player-balance-changes)
-   into fine-assignment advances, preserving current-account changes.
-   Keep additional-account live opening gated until those consumers are complete.
+   assignment. Finish current-account selection and remaining additional-account
+   consumers before enabling their live opening; preserve the selected
+   [Player balance changes](content/financial-world.md#selected-player-balance-changes).
    Finish live payment and confirmation through the original
    receipts and existing selected daily due, expiry and legal paths. Verify
    payment, failure and saved continuation in the existing UI.

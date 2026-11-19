@@ -64,6 +64,8 @@ operation for automatic Accept and Contact agreement.
 [Deferred rewards](docs/evidence/mission-mail.md#test-file-acceptance-and-effects)
 map MissionCompleted's payment-before-consequence order to synchronous selected
 balance changes and per-completion child composition in the private mail world.
+[Fine-assignment advances](docs/evidence/fines.md#selected-fine-advances) preserve
+GiveMission's append-before-ChangeBalance order, including nested overdraft fines.
 
 ## Native anchors
 

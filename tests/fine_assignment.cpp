@@ -32,7 +32,9 @@ SessionState fixture(const ContentSet &content,const Json &test) {
     auto host=*state.findHost(Test::companyPublic);host.address=target;state.hosts.push_back(std::move(host));
     state.companyWorld->companies.front().size=test.value("size",3);state.date=test.value("date",state.date);
     state.randomSeed=test.value("seed",12345u);state.account.balance=test.value("balance",3000);
-    if(test.value("full",false))while(state.missions.size()<256){auto m=state.missions.front();m.id=state.missionBoard->nextMissionId++;state.missions.push_back(std::move(m));}
+    while(state.missions.size()<test.value("missions",test.value("full",false)?256u:1u)) {
+        auto m=state.missions.front();m.id=state.missionBoard->nextMissionId++;state.missions.push_back(std::move(m));
+    }
     if(test.value("exhausted",false))state.missionBoard->nextMissionId=std::uint64_t(UINT32_MAX)+1;
     if(test.value("last_id",false))state.missionBoard->nextMissionId=UINT32_MAX;
     if(test.value("unknown_board",false)) {
@@ -43,7 +45,8 @@ SessionState fixture(const ContentSet &content,const Json &test) {
     }
     if(test.value("no_bank",false))for(auto &c:state.companyWorld->computers)if(c.security.type&8)c.running=false;
     if(test.value("full_inbox",false))while(state.messages.size()<256){auto m=state.messages.back();m.id=state.mail->nextMessageId++;state.messages.push_back(std::move(m));}
-    if(test.value("full_logs",false))while(state.account.logs.size()<256)state.account.logs.append({state.date,"unknown","Agent",1,0,state.missions.front().description});
+    while(state.account.logs.size()<test.value("logs",test.value("full_logs",false)?256u:0u))
+        state.account.logs.append({state.date,"unknown","Agent",1,0,state.missions.front().description});
     state.validate(content);return state;
 }
 Json run(const ContentSet &content,const fs::path &root) {

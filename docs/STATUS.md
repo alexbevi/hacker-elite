@@ -26,9 +26,10 @@ and [test-selection policy](TESTING.md).
   for ALL theft empty-pool creation and paid UI acceptance, ALL deletion
   generation, incomplete mission families, caught responses and live NPC attempts.
 - Additional Player-owned bank accounts have saved storage and ordered balance
-  queries. Live opening remains gated on the remaining balance consumers.
-  Finish fine-assignment advances and remaining consumers through the
-  [selected balance change](content/financial-world.md#selected-player-balance-changes).
+  queries. Live opening remains gated on current-account selection and remaining
+  additional-account consumers. Use the
+  [selected balance change](content/financial-world.md#selected-player-balance-changes)
+  for current-account changes.
   See the [account contract](content/financial-world.md#player-account-storage).
 - Incoming PLAYER evaluation and opening unknown mixed inbox history remain
   unsupported. See the [NPC contract](content/npc.md) for queue and actor ownership.

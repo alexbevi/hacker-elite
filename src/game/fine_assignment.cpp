@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/fine_assignment.h"
+#include "game/player_balance_change.h"
 #include <array>
 
 namespace HackerElite {
@@ -32,18 +33,16 @@ SessionState prepareFineAssignment(const ContentSet &content, const SessionState
     ++after.missionBoard->nextMissionId;
     after.randomSeed = generated.randomSeed;
     bool running = false, paid = false;
+    std::optional<ScriptFailure> nestedFailure;
     std::vector<ScriptHostFunction> hosts{
         {"pay", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
-                stopped(); require(running && !paid && after.account.logs.size() < 256);
-                const auto balance = std::int64_t(after.account.balance) + amount(a[0]);
-                require(balance >= 0 && balance <= INT32_MAX);
+                stopped(); require(running && !paid); paid = true;
+                const auto delta = amount(a[0]);
                 SessionText description{std::string(fineAssignmentTarget), std::get<std::string>(a[1]), {}};
-                (void)formatSessionText(content, "en", description);
-                after.account.balance = std::int32_t(balance);
-                after.account.logs.append({after.date, "unknown", after.profile.registration.name, 1, 0,
-                    std::move(description)});
-                paid = true; return {};
+                try { after = preparePlayerBalanceChange(content, after, delta, description, cancellation); }
+                catch (const ScriptError &error) { nestedFailure = error.reason; throw; }
+                return {};
             }}
     };
     try {
@@ -54,7 +53,7 @@ SessionState prepareFineAssignment(const ContentSet &content, const SessionState
         (void)instance->invoke("assign", args, cancellation);
         running = false; stopped(); after.validate(content); stopped(); return after;
     } catch (const ScriptError &error) {
-        throw ScriptError(error.reason, "Fine assignment failed: " + selected.provider);
+        throw ScriptError(nestedFailure.value_or(error.reason), "Fine assignment failed: " + selected.provider);
     } catch (...) { throw std::runtime_error("Fine assignment failed: " + selected.provider); }
 }
 

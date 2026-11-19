@@ -226,28 +226,38 @@ with the generated payment/status. It never creates an offer, infers a creation
 date, seeds a due event or publishes a tracing record.
 
 Assignment exposes only host.pay(amount: integer, description_key: string) -> nil,
-at most once during assign. The host validates signed-int32 amount, catalog
-authority, room for one current-account type-1 description and the existing
-mission-payment nonnegative/int32 balance bounds. The description retains the
-assignment provider's authority. Generation hosts are absent; module-load calls
-reject. A failed factory, assignment, payment, budget or cancellation discards the
-whole private candidate, including any earlier caught warning/code effects.
+at most once during assign. It validates a signed-int32 amount and retains the
+assignment provider's catalog authority, then composes the selected
+[Player balance change](financial-world.md#selected-player-balance-changes).
+The current-account change wraps and appends its paired type-1 log even for zero.
+Any selected overdraft fine, its assignment advance, IDs and RNG finish before
+pay returns. This never spreads the debit over linked accounts.
+
+Generation hosts are absent; module-load calls reject. Every nested fine appends
+an assignment before its advance. The existing 256-assignment/log capacities and
+mission-ID range bound chains without a second fine policy or a new depth limit.
+A failed factory, assignment, payment, budget or cancellation discards the whole
+private candidate, including earlier caught warning/code effects. Child failures
+retain their typed reason and reject the parent. Replacements never trigger a
+default fallback.
 
 The default applies native GiveMission advance policy: status 1 pays half with
 truncation toward zero, status 2 pays the whole value, and other statuses pay
 nothing. The default factory's payment 0/status -1 therefore changes no balance
 or account log. Custom assignment providers can choose another valid advance
 without C++ reapplying the status predicate. This is authored extension policy.
-The factory cannot emit links/codes, so assignment grants none. Overdraft/current-
-account transfer production and generic NPC assignment remain separate work.
+The factory cannot emit links/codes, so assignment grants none. Current-account
+selection, additional-account consumers and generic NPC assignment remain separate work.
 
 [The caught response](security.md#caught-warning-and-code-change-candidates)
 uses this operation between its warning/code phase and final bit-4 code change.
-[Independent checks](../../tests/fine_assignment.py) cover selected factory and
-advance policy, ordering/RNG, ID/list/log bounds, late rollback, cancellation,
-custom replacement, logging equality and saved continuation. Saved values use
-body 47 without rule execution. Live caught admission and daily expiry remain
-gated; these checks do not prove interactive native parity.
+[Assignment checks](../../tests/fine_assignment.py) cover selected factory and
+advance policy, caught order and logging equality. The independent
+[balance-composition check](../../tests/fine_advance_balance.py) covers wrapped
+advances, selected children, nested chains, ID/list/log bounds, typed child limits,
+late rollback and saved continuation. The binding change updates the execution
+contract without adding saved fields. Live caught admission and complete fine
+payment/failure UI acceptance remain open; these checks do not prove native parity.
 
 ### Selected fine payment query
 

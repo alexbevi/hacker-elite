@@ -112,9 +112,9 @@ become raw text only in edited visible entries.
 Purchases, advances and rewards append catalog-backed pairs through the same
 bank. Live primary-account transfers and robbery dispatch use this same history.
 Selected private [overdraft composition](#selected-player-balance-changes) is
-implemented and used by software purchases, automatic/Contact advances and
-deferred rewards; fine-assignment advances and additional-account consumers
-remain unfinished.
+implemented and used by software purchases, automatic/Contact advances,
+deferred rewards and fine-assignment advances. Current-account selection and
+additional-account consumers remain unfinished.
 No Lua host, feature, provider, pack version or runtime contract changes are
 needed for this storage/edit adapter.
 [Native mapping](../evidence/financial-missions.md#current-account-paired-storage),
@@ -199,9 +199,10 @@ together. Opening preserves assigned Player fines and the selected daily phase.
 operation between assignment and grants, preserving the parent's description
 authority and cancellation. [Deferred rewards](mail.md#mail-routing-and-result-candidates)
 compose it synchronously at each pay call, including before later completion
-consequences or money observations. Fine-assignment advances and multiple-account
-selection remain unfinished. Fine offers, NPC fines and additional-account
-opening retain their gates.
+consequences or money observations. [Fine-assignment advances](missions.md#selected-player-fine-assignment)
+compose it after appending each fine; any child assignment returns its complete
+world before the parent resumes. Multiple-account selection remains unfinished.
+Fine offers, NPC fines and additional-account opening retain their gates.
 [Native contract](../evidence/fines.md#player-balance-change-candidates),
 [default/custom and rollback checks](../../tests/player_balance_change.py).
 

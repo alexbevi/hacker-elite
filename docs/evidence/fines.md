@@ -338,6 +338,10 @@ its saved current-account index, not the first ownership link. The standalone
 [canonical current-account alias](../content/financial-world.md#financial-world-storage)
 retains that value independently of the full ownership list. Native default fines
 use payment 0/status -1.
+Read-only reinspection on 2026-11-19 in the exact Linux reference retains
+revision 1792877132011:770c9b27:4, unsaved false. GiveMission calls
+Person::ChangeBalance for each selected advance, whose negative-change/negative-
+result branch generates and assigns an overdraft fine before returning.
 The [assignment contract](../content/missions.md#selected-player-fine-assignment)
 introduces missions.fine-assignment as an independent selected command. The
 existing fine factory and caught-response signatures stay unchanged.
@@ -345,14 +349,24 @@ existing fine factory and caught-response signatures stay unchanged.
 C++ composes the factory result, assignment/identity/RNG and any requested advance
 in one private world; Lua owns advance selection/amount. Advance descriptions use
 the assignment provider's catalog authority and the existing type-1 current-account
-history. This does not create an incoming transfer receipt. Existing mission-
-payment balance/log bounds reject unsupported overflow/overdraft outcomes rather
-than fabricating their missing consequences. A later payment/provider failure
-also discards earlier warnings, rotations and the generated assignment.
+history. This does not create an incoming transfer receipt. Advances now compose
+preparePlayerBalanceChange after assignment, retaining wrapping arithmetic, zero
+logs, selected overdraft terms and nested assignment effects in native order.
+Every nested fine increases the assignment count before payment, so the existing
+list/log/ID capacities bound custom chains. This is a standalone integrity bound,
+not a native depth rule. Child errors reject the complete parent
+with their typed reason. A later payment/provider failure also discards earlier
+warnings, rotations and every generated assignment.
 [Checks](../../tests/fine_assignment.py) cover default no-payment, factory terms,
 independent assignment replacement, captured ownership, capacities, failures,
-logging equality and saved continuation. Daily startup policy/live caught publication and
-current-account raw transfer/overdraft mechanics remain unfinished.
+logging equality and saved continuation. The
+[advance/balance check](../../tests/fine_advance_balance.py) uses an independent
+oracle for signed terms, sequential fine draws and current-account log ownership.
+It covers nested advances, capacity termination, typed child limits, rollback
+and codec continuation. Default fines still request no payment. Live caught
+publication, complete fine payment/failure UI acceptance and current-account
+selection remain unfinished. These synthetic checks do not establish earned
+fine advances, physical input or native gameplay parity.
 
 ## Selected payment predicate
 

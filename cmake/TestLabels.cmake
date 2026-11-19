@@ -20,6 +20,7 @@ label_test_domain(missions
     player-runtime-contract
     fine-generation-contract
     fine-assignment-contract
+    fine-advance-balance-contract
     fine-payment-contract
     fine-due-dispatch-contract
     fine-schedule-contract
