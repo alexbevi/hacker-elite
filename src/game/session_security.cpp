@@ -749,7 +749,7 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
             const auto &after = d.after->companyWorld->computers[i];
             const bool records = before.records != after.records;
             const bool highSecurity = before.highSecurity != after.highSecurity;
-            if (!records && !highSecurity && before.security == after.security) continue;
+            if (!records && !highSecurity && before.security == after.security && before.running == after.running) continue;
             auto description = _security->prepareDescription(before,after);
             publication.changes.push_back({i,records,std::move(description),highSecurity});
             const auto &oldRecords = before.records.entries(), &newRecords = after.records.entries();
@@ -1214,7 +1214,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     const auto finish = [&] {
         SessionSecurityChange change(std::move(data));
         const bool npcCompletion=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.completed;});
-        if (scheduled.reset || scheduled.legal || scheduled.generated || scheduled.npcCaught || npcCompletion || change._data->caught || lost || !change._data->fileInvestigations.empty()) {
+        const bool npcShutdown=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.runningBefore.has_value();});
+        if (scheduled.reset || scheduled.legal || scheduled.generated || scheduled.npcCaught || npcCompletion || npcShutdown || change._data->caught || lost || !change._data->fileInvestigations.empty()) {
             prepareComputerPublication(change,{},scheduled.reset || lost.has_value());
             if (lost) change._data->computers->lostLogins = std::move(*lost);
         }
@@ -1330,6 +1331,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             auto &after = d.after->companyWorld->computers[value.computer];
             if (value.records) std::swap(computer.records,after.records);
             if (value.highSecurity) computer.highSecurity.swap(after.highSecurity);
+            computer.running = after.running;
             for (std::size_t i = 0; i < computer.security.systems.size(); ++i)
                 computer.security.systems[i].enabled = after.security.systems[i].enabled;
             _security->_computers.find(computer.address)->second.swap(value.description);
@@ -1540,6 +1542,10 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             }
         }
         constexpr std::array completionOutcomes{"created","trace-action","chance","duplicate","declined"};
+        if(attempt.runningBefore.has_value())
+            HE_DEBUG(2,Debug::Component::Tracing,"NPC shutdown committed target=%s was-running=%d changed=%d provider=%s event=%llu",
+                attempt.target.c_str(),int(*attempt.runningBefore),int(*attempt.runningBefore),attempt.policy.c_str(),
+                static_cast<unsigned long long>(attempt.eventSequence));
         const auto completionIndex=static_cast<std::size_t>(attempt.completion.outcome);
         const auto settlement=!attempt.settlement?"none":*attempt.settlement==BankTransferOutcome::Transferred?"transferred":
             *attempt.settlement==BankTransferOutcome::Refused?"refused":"unsupported";

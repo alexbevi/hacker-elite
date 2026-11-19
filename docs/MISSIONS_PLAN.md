@@ -27,7 +27,10 @@ and [financial missions](evidence/financial-missions.md).
    saved restarts. [Native contract](evidence/account-change-missions.md),
    [financial recovery](evidence/financial-missions.md#standalone-ownership-and-implementation-gates).
 3. **NPC competition and broader families.** Finish default/custom NPC uptake
-   acceptance and remaining attempt kinds through the [tracing plan](TRACING_PLAN.md). Player acceptance/completion of
+   acceptance and complete diagnostic journeys through the [tracing plan](TRACING_PLAN.md).
+   NPC trace, ALL-file, bank-transfer and shutdown attempts execute saved heads;
+   remove-computer generation and Player admission/completion remain unsupported.
+   Player acceptance/completion of
    non-self type-6 jobs remains open. Add remaining file, record, finance,
    destruction and story families only after recovering their objective,
    permissions and consequences. NPC activity must produce actual world effects.

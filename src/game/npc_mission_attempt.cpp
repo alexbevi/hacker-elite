@@ -26,6 +26,7 @@ std::string_view npcAttemptOutcomeName(NpcAttemptOutcome outcome) noexcept {
     case NpcAttemptOutcome::MoneyTransferred: return "money-transferred";
     case NpcAttemptOutcome::TransferRefused: return "transfer-refused";
     case NpcAttemptOutcome::MoneyConsequences: return "money-consequences";
+    case NpcAttemptOutcome::ComputerStopped: return "computer-stopped";
     }
     return "unknown";
 }
@@ -118,9 +119,18 @@ NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, c
             {"establish",{},ScriptKind::Nil,[&](auto)->ScriptValue {
                 active();require(!established);established=true;
                 nested("connection",content.behavior(npcConnectionTarget).provider,[&] {
-                    auto connected=prepareNpcConnection(content,result.state,person->id,mission.target,worldSource,cancellation);
+                    const auto &target=mission.type==8?mission.data:mission.target;
+                    if(mission.type==8)require(result.state.findComputer(target));
+                    auto connected=prepareNpcConnection(content,result.state,person->id,target,worldSource,cancellation);
                     result.state=std::move(connected.state);result.observation.connection=std::move(connected.observation);
                 });return {};
+            }},
+            {"shutdown",{},ScriptKind::Nil,[&](auto)->ScriptValue {
+                active();require(mission.type==8&&!result.observation.runningBefore.has_value());
+                const auto computer=std::ranges::find(result.state.companyWorld->computers,mission.data,&SessionComputer::address);
+                require(computer!=result.state.companyWorld->computers.end());
+                result.observation.runningBefore=computer->running;computer->running=false;
+                result.observation.target=mission.data;result.observation.outcome=NpcAttemptOutcome::ComputerStopped;return {};
             }},
             {"format",{},ScriptKind::Nil,[&](auto)->ScriptValue {
                 active();require(!formatted&&(mission.type==1||mission.type==2));formatted=true;

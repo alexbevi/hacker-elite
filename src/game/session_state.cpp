@@ -384,7 +384,7 @@ void SessionState::validate(const ContentSet &content) const {
     ids.clear();
     const auto missionFields = [&](const SessionMission &mission) {
         require(mission.id &&
-                (mission.type == 1 || mission.type == 2 || mission.type == 3 || mission.type == 4 || mission.type == 6 || mission.type == 7 || mission.type == 20) &&
+                (mission.type == 1 || mission.type == 2 || mission.type == 3 || mission.type == 4 || mission.type == 6 || mission.type == 7 || mission.type == 8 || mission.type == 20) &&
                 mission.difficulty <= 65535 && ids.emplace(mission.id).second && findHost(mission.target) &&
                 text(mission.data, 63) && text(mission.displayFile, 127) && text(mission.contact, 127));
         const auto argumentMatches = [&](std::string_view key, std::string_view expected) {
@@ -429,6 +429,8 @@ void SessionState::validate(const ContentSet &content) const {
             mission.accountChange->validate();
             require(mission.target == mission.accountChange->source.bank &&
                     findHost(mission.accountChange->destination.bank));
+        } else if (mission.type == 8) {
+            require(text(mission.data, 23) && findComputer(mission.data));
         } else if (mission.type == 20) {
             require(mission.fine && mission.data.empty() && mission.displayFile.empty());
             mission.fine->validate();

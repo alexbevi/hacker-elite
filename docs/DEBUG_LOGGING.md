@@ -173,6 +173,12 @@ execution has a distinct outcome. Amounts, account numbers, owners and receipt
 payloads remain private. Failed later consequences or stale publication emit no
 successful settlement or attempt record.
 
+NPC shutdown emits a committed v2 target/provider/event record with was-running
+and changed flags. An already offline target reports changed=0. The v1 attempt
+outcome remains separate from head consumption, including custom retention.
+Prepared, dropped, stale and failed commands emit no successful shutdown record.
+Only the resolved target ID is logged; display text stays private.
+
 Matching Player teardown additionally reports a committed v1 target, reached
 cursor/route extent and lost-login count. A trace hop prepared before passive
 attribution is logged before retirement with reason passive-caught. This does

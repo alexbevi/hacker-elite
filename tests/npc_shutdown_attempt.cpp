@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "npc_trace_fixture.h"
+#include "app/desktop.h"
+#include "content/sha256.h"
+#include "debug/log.h"
+#include "game/npc_mission_attempt.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+
+namespace {
+using namespace HackerElite;
+namespace fs=std::filesystem;
+constexpr PersonId actor=9;
+std::string phase="setup";
+void require(bool value,const char *why) {if(!value)throw std::runtime_error(why);}
+auto &queue(auto &state) {return *std::ranges::find(state.npcWorld->people,actor,&SessionNpcPerson::person);}
+auto &target(auto &state) {return *std::ranges::find(state.companyWorld->computers,Test::npcTraceTarget,&SessionComputer::address);}
+auto bytes(const SessionState &state,const ContentSet &content) {return encodeSessionRecord(state,content);}
+SessionState model(const ContentSet &content) {
+    OnboardingProfile p{{"Agent","npc-shutdown-private-key"},{3,true},OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(content)};
+    auto state=createSession(content,p,{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
+    Test::addNpcTraceWorld(state,0);state.news.emplace();
+    for(auto &computer:state.companyWorld->computers)computer.logs.emplace();
+    for(auto &host:state.hosts)host.targetable=false;
+    for(unsigned i=0;i<10;++i) {
+        auto computer=target(state);computer.address="shutdown-relay-"+std::to_string(i);computer.name="Shutdown relay "+std::to_string(i);
+        state.companyWorld->computers.push_back(computer);auto host=*state.findHost(Test::npcTraceTarget);host.address=computer.address;host.targetable=true;state.hosts.push_back(host);
+    }
+    auto &mission=queue(state).missions.front();mission.type=8;mission.traceHacker.reset();mission.data=Test::npcTraceTarget;
+    mission.target=Test::companyPublic;mission.displayFile="Private display decoy";mission.links={Test::companyPublic};
+    state.links.insert(state.links.begin(),Test::npcTraceTarget);
+    state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;state.loanInterestNext=state.date+1000000;
+    for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,
+            WorldEventKind::LoanInterest,WorldEventKind::NpcMissionDispatch})state.worldSchedule->insert(kind,*state.loanInterestNext);
+    state.generation=1;state.randomSeed=12345;state.validate(content);return state;
+}
+struct Fixture {
+    const ContentSet &content;fs::path home;GameSession game;
+    std::shared_ptr<std::atomic_bool> cancellation=std::make_shared<std::atomic_bool>(false);
+    Fixture(const ContentSet &selected,const Resources::Reader &reader,fs::path path,SessionState state)
+        :content(selected),home(std::move(path)) {
+        fs::create_directories(home);auto p=state.profile;p.stage=OnboardingProfile::Stage::GatewaySelected;OnboardingProfiles profiles(home);
+        require(profiles.create(p).succeeded()&&profiles.complete(p).succeeded(),"Cannot prepare shutdown profile");
+        state.generation=0;SessionStorage storage(home);storage.save(state,content);p.stage=OnboardingProfile::Stage::GatewayConnected;
+        auto opening=prepareSession(storage,content,p,{},cancellation,nullptr,reader);game.publish(opening,content);game.state()->bootComplete=true;
+    }
+};
+void due(GameSession &game) {
+    auto &state=*game.state();state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.findPerson(actor)->name);state.worldNextUpdate=0;
+}
+struct Options {bool already=false,retained=false,omitted=false,noRoute=false,connected=false;};
+void live(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,Options options={}) {
+    auto initial=model(content);if(options.already)target(initial).running=false;
+    Fixture f(content,reader,home,std::move(initial));auto &state=*f.game.state();
+    if(options.connected) {
+        auto connection=f.game.prepareConnection({"127.0.0.1",Test::npcTraceTarget},true,content);f.game.commitConnection(connection);
+        const auto account=target(state).accounts().front();auto login=f.game.prepareAuthentication(account.name,account.password);
+        require(login.has_value(),"Cannot authenticate connected shutdown target");f.game.commitAuthentication(*login);
+        require(f.game.permitsRemote(RemoteOperation::ReadLogs),"Connected shutdown grant missing");
+    }
+    due(f.game);const auto before=bytes(state,content);const auto *person=state.findPerson(actor);const auto *computer=state.findComputer(Test::npcTraceTarget);
+    const auto *host=state.findHost(Test::npcTraceTarget);const auto oldConnection=person->connection;
+    auto command=f.game.prepareWorldUpdate();const auto expected=command.state();
+    require(bytes(state,content)==before,"Shutdown preparation published effects");
+    require(target(expected).running==options.omitted&&expected.findComputer(Test::companyPublic)->running,
+        "Shutdown used display/generic target or ignored selected omission");
+    require(queue(expected).missions.size()==unsigned(options.retained),"Shutdown ignored selected head retention");
+    require(expected.missions==state.missions&&expected.mail==state.mail&&expected.financial==state.financial&&expected.account==state.account&&
+        expected.news==state.news&&expected.missionBoard==state.missionBoard&&expected.findPerson(actor)->ratings==person->ratings,
+        "Shutdown invented a reward, investigation, news or balance consequence");
+    require(expected.connected==state.connected&&expected.route==state.route,"NPC shutdown disconnected the Player");
+    require(expected.findPerson(actor)->connection==(options.noRoute?oldConnection:std::optional(SessionActorConnection{0,0,{person->localHost}})),
+        "Shutdown omitted or forced connection setup");
+    if(options.noRoute)require(target(expected).logs==target(state).logs&&expected.randomSeed==state.randomSeed,"Shutdown without a route wrote evidence or drew RNG");
+    else {
+        const auto connection=prepareNpcConnection(content,state,actor,Test::npcTraceTarget);
+        require(expected.randomSeed==connection.state.randomSeed&&target(expected).logs==target(connection.state).logs,
+            "Shutdown added consequence RNG or lost its actual bounce evidence");
+    }
+    auto stale=f.game.prepareWorldUpdate();target(state).running=!target(state).running;bool rejected=false;
+    try{f.game.commitSecurity(stale);}catch(...){rejected=true;}target(state).running=!target(state).running;
+    require(rejected,"Stale running state was accepted");f.game.commitSecurity(command);
+    require(state.sameWorld(expected)&&state.findComputer(Test::npcTraceTarget)==computer&&state.findPerson(actor)==person&&state.findHost(Test::npcTraceTarget)==host,
+        "Shutdown lost publication effects or moved borrowed owners");
+    if(options.connected)require(f.game.permitsRemote(RemoteOperation::ReadLogs),"Running-only publication revoked the existing Player grant");
+    auto connection=f.game.prepareConnection({"127.0.0.1",Test::npcTraceTarget},true,content);
+    require(connection.outcome()==(options.omitted?ConnectionOutcome::Allowed:ConnectionOutcome::Offline),"Authentication retained the pre-shutdown running flag");
+    f.game.save(SessionStorage(home),content);const auto saved=bytes(state,content);std::cout<<ContentDetail::sha256(std::string(saved.begin(),saved.end()))<<'\n';
+}
+void failures(const IcuData &icu,const fs::path &base,const fs::path &root,const Resources::Reader &reader) {
+    for(const auto name:{"late","double","module","wrong-kind","connection-late"}) {
+        phase=name;const auto content=ContentSet::load({base,root/name},&icu);auto state=model(content);
+        if(std::string_view(name)=="wrong-kind") {auto &mission=queue(state).missions.front();mission.type=6;mission.target=Test::npcTraceTarget;mission.links={Test::npcTraceTarget};
+            mission.data.clear();mission.displayFile.clear();mission.traceHacker=state.findPerson(7)->name;}
+        Fixture f(content,reader,root/(std::string(name)+"-failed"),std::move(state));due(f.game);const auto before=bytes(*f.game.state(),content);bool failed=false;
+        try{(void)f.game.prepareWorldUpdate();}catch(const std::exception &error) {
+            require(std::string(error.what()).find("npc-shutdown-private")==std::string::npos,"Private shutdown error escaped");failed=true;
+        }
+        require(failed&&bytes(*f.game.state(),content)==before,"Failed shutdown published offline state, evidence, head removal or RNG");
+    }
+    const auto content=ContentSet::load({base},&icu);Fixture f(content,reader,root/"cancelled",model(content));due(f.game);
+    const auto before=bytes(*f.game.state(),content);{auto dropped=f.game.prepareWorldUpdate();}
+    require(bytes(*f.game.state(),content)==before,"Dropped shutdown published effects");
+    auto command=f.game.prepareWorldUpdate();f.cancellation->store(true);bool failed=false;try{f.game.commitSecurity(command);}catch(...){failed=true;}
+    require(failed&&bytes(*f.game.state(),content)==before,"Cancelled shutdown published effects");
+}
+void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,const Resources::Reader &reader,bool restart) {
+    for(const auto name:{"default","omitted"}) {
+        const auto content=std::string_view(name)=="default"?ContentSet::load({base},&icu):ContentSet::load({base,root/name},&icu);
+        const auto step=[&](GameSession &game,const fs::path &home) {
+            auto &state=*game.state();auto event=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionDispatch,&WorldEvent::kind);
+            require(event!=state.worldSchedule->events.end(),"Missing recurring uptake");state.date=event->date+3;state.worldNextUpdate=0;
+            auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);event=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionAttempt,&WorldEvent::kind);
+            require(event!=state.worldSchedule->events.end(),"Uptake omitted shutdown attempt");state.date=event->date+3;state.worldNextUpdate=0;
+            auto attempt=game.prepareWorldUpdate();game.commitSecurity(attempt);game.save(SessionStorage(home),content);
+        };
+        const auto expected=root/(std::string(name)+"-continuous.bin");
+        if(!restart)for(const auto mode:{"continuous","restarted"}) {
+            auto state=model(content);auto mission=queue(state).missions.front();queue(state).missions.clear();state.missionBoard->offers.clear();
+            for(auto &person:state.population->people)person.targetable=person.id==actor;
+            queue(state).status=0;
+            for(unsigned i=0;i<3;++i) {mission.id=state.missionBoard->nextMissionId++;mission.npcPriority=true;state.missionBoard->offers.push_back({mission,state.date,mission.details,0,-1});}
+            std::erase_if(state.worldSchedule->events,[](const auto &event){return event.kind==WorldEventKind::NpcMissionDispatch;});state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
+            Fixture f(content,reader,root/(std::string(name)+"-"+mode),std::move(state));step(f.game,f.home);
+            if(std::string_view(mode)=="continuous") {step(f.game,f.home);step(f.game,f.home);const auto saved=bytes(*f.game.state(),content);
+                std::ofstream out(expected,std::ios::binary);out.write(reinterpret_cast<const char*>(saved.data()),saved.size());}
+        }else {
+            const auto home=root/(std::string(name)+"-restarted");OnboardingProfile p;require(OnboardingProfiles(home).load("Agent",p).succeeded(),"Recurring shutdown profile missing");
+            auto opening=prepareSession(SessionStorage(home),content,p,{}, {},nullptr,reader);GameSession game;game.publish(opening,content);step(game,home);step(game,home);
+            require(bytes(*game.state(),content)==Detail::readFile(expected,16*1024*1024),"Restart changed shutdown state, logs, RNG, queues or schedule");
+        }
+    }
+}
+void ui(const fs::path &data,const fs::path &base,const fs::path &root,const fs::path &font,bool custom) {
+    require(SDL_Init(SDL_INIT_VIDEO),"Cannot initialize shutdown UI");struct Quit{~Quit(){SDL_Quit();}}quit;
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Shutdown",1024,768,SDL_WINDOW_HIDDEN),SDL_DestroyWindow);
+    require(bool(window),"Cannot create shutdown window");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
+    require(bool(renderer),"Cannot create shutdown renderer");
+    const auto home=root/(custom?"omitted-restarted":"default-restarted");
+    std::vector<std::string> args{"test","--login","macos",(root/"ui").string(),data.string(),base.string(),"--profiles",home.string(),"--fallback",font.string()};
+    std::vector<char*> argv;for(auto &arg:args)argv.push_back(arg.data());auto shared=loadCatalogLogin(argv.size(),argv.data(),1);
+    if(custom)shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"omitted"},&shared->data));
+    OnboardingProfile p;require(shared->onboarding->load("Agent",p).succeeded(),"Saved UI shutdown profile missing");
+    auto opening=prepareSession(*shared->sessions,*shared->content,p,{}, {},nullptr,shared->resources->reader());GameSession game;game.publish(opening,*shared->content);
+    game.state()->speed=0;
+    Desktop desktop(*renderer,*shared,game,*game.state(),0,Desktop::Entry::Restored);desktop.start(0);
+    const auto click=[&](std::string_view id,unsigned now) {
+        const auto button=desktop.buttons().get(id);require(bool(button),"Shutdown UI control missing");SDL_Event event{};event.type=SDL_EVENT_MOUSE_BUTTON_UP;
+        event.button.windowID=SDL_GetWindowID(window.get());event.button.button=SDL_BUTTON_LEFT;
+        require(SDL_RenderCoordinatesToWindow(renderer.get(),button->bounds.x+1.f,button->bounds.y+1.f,&event.button.x,&event.button.y),"Cannot map shutdown pointer");desktop.event(event,now);
+    };
+    game.state()->speed=1;click("okbutton 0 0 127.0.0.1",1);desktop.update(1000);click("linksscreen_link 0",1001);
+    for(unsigned i=0;i<50;++i)desktop.update(1200+i*110);
+    desktop.update(12000);require(!desktop.takeError(),"Shutdown connection view failed");
+    require(game.state()->connected==custom,"Saved default/custom shutdown did not change live connection outcome");
+    if(!custom) {
+        const auto message=desktop.buttons().get("messagescreen_message");require(bool(message),"Offline page missing");
+        const auto expected=shared->content->catalogs().lookup("en","org.hackerelite.base:desktop.gateway.connection.offline.body").message.text;
+        require(message->caption==expected,"Existing offline page did not display the saved shutdown outcome");
+    }
+    desktop.draw();require(SDL_RenderPresent(renderer.get()),"Cannot render shutdown result");
+}
+}
+int main(int argc,char **argv) {
+    try {
+        if(argc!=6&&argc!=7)return 2;const fs::path data=argv[1],base=argv[2],root=argv[3],font=argv[5];const std::string mode=argv[4];
+        if(mode=="ui"||mode=="custom-ui") {ui(data,base,root,font,mode=="custom-ui");return 0;}
+        const IcuData icu{data};Resources resources;resources.load(root/"dataset",ResourceVariant::MacOS);const auto reader=resources.reader();
+        if(mode=="recurring"||mode=="restart") {recurring(icu,base,root,reader,mode=="restart");return 0;}
+        if(mode=="inspect") {
+            const auto content=ContentSet::load({base,root/"late"},&icu);
+            for(const auto run:{"on","off"})for(const auto name:{"stopped","already","retained","omitted","no-route","connected"}) {
+                const auto home=root/run/name;OnboardingProfile p;require(OnboardingProfiles(home).load("Agent",p).succeeded(),"Saved shutdown inspection profile missing");
+                SessionStorage storage(home);auto saved=storage.load(p,content);auto opening=prepareSession(storage,content,p,{}, {},nullptr,reader);GameSession game;game.publish(opening,content);
+                require(saved.has_value(),"Saved shutdown inspection state missing");
+                auto expected=saved->state;expected.connected=false;expected.route={"127.0.0.1"};
+                require(game.state()->sameWorld(expected),"Changed attempt provider replayed shutdown");
+            }
+            return 0;
+        }
+        if(argc==7)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
+        const auto content=ContentSet::load({base},&icu);const auto selected=[&](const char *name){return ContentSet::load({base,root/name},&icu);};
+        phase="stopped";live(content,reader,root/mode/phase);phase="already";live(content,reader,root/mode/phase,{.already=true});
+        phase="retained";live(selected("retained"),reader,root/mode/phase,{.retained=true});phase="omitted";live(selected("omitted"),reader,root/mode/phase,{.omitted=true});
+        phase="no-route";live(selected("no-route"),reader,root/mode/phase,{.noRoute=true});phase="connected";live(content,reader,root/mode/phase,{.connected=true});
+        if(argc==6)failures(icu,base,root,reader);return 0;
+    }catch(const std::exception &error){std::cerr<<phase<<": "<<error.what()<<'\n';return 1;}
+}

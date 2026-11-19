@@ -464,7 +464,8 @@ world publication, including a matching draft route. Checked NPC uptake now
 publishes selected investigator creation, assignment, advances, grants and timing.
 Selected NPC ALL-file attempts now compose bounce/log cleanup, formatting and
 file consequences. NPC bank-transfer attempts compose the same bounce mechanism,
-selected bank.transfer settlement and money-transfer consequences; shutdown remains gated.
+selected bank.transfer settlement and money-transfer consequences. Shutdown
+attempts publish the target running flag through the same guard.
 [Execution contract](docs/content/npc.md#saved-trace-attempt-execution).
 
 LogTraceRule prepares passive log-chain and target-attempt candidates. Selected
@@ -498,7 +499,8 @@ saved type-6 attempts now publish through the same world owner, including caught
 legal requests. ALL-file attempts now use selected NPC connection/evidence
 processing and the existing file-consequence provider. NPC bank transfers now
 compose the selected settlement and investigation factory under the same guard.
-Shutdown and news UI remain unfinished.
+NPC shutdown now publishes running state and updates captured authentication;
+news UI remains unfinished.
 ALL deletion claims now use selected news predicates and a separate selected
 completion factory. C++ captures their mission and publishes rewards, removal,
 temporary records, trace offers and RNG through the same checked world boundary;
@@ -603,7 +605,10 @@ investigation credentials with the entire world. NPC type-7 dispatch now compose
 selected settlement before money-transfer consequences, including default refusal.
 Settlement outcomes, investigation outcomes and head consumption remain separate.
 No source prefunding, Player claim reward or Player robbery admission is introduced.
-Computer-shutdown attempts remain explicitly unsupported.
+NPC shutdown composes selected bounce setup and a scoped running-flag change.
+Computer publication updates captured authentication even when only running changes,
+without retiring the Player connection. Later selected connection admission sees
+the new flag and the existing offline page presents its default outcome.
 Selected [actor preparation](docs/content/npc.md#selected-actor-preparation) follows
 NPC status preparation. Lua chooses missing combined attribution order and mailbox
 host/status facts. C++ exposes immutable canonical references, protects known facts

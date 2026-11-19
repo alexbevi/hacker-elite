@@ -9,6 +9,9 @@ return {attempt=function(kind,data)
         host.establish()
         host.transfer()
         host.money_completed()
-    elseif kind==8 then error("Unsupported NPC attempt mechanism") end
+    elseif kind==8 then
+        host.establish()
+        host.shutdown()
+    end
     return true
 end}

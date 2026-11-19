@@ -1251,8 +1251,8 @@ below. Normal save/autosave owns storage. No VM closure or UI timer is persisted
 
 See [native recovery and checks](../evidence/ordinary-missions.md#ms5a-scheduled-generation).
 [Checked NPC uptake](npc.md#checked-npc-uptake) and selected trace, ALL-file and
-bank-transfer attempts share this dispatcher. NPC shutdown and remaining native
-event families stay unsupported.
+bank-transfer/shutdown attempts share this dispatcher. Remaining native event
+families stay unsupported.
 
 ## Offer ageing and expiry
 

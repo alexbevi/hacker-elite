@@ -112,8 +112,8 @@ canonical Uplink rank for ordinary people as well as agents. An unknown legacy
 rank still has the inherited zero observation described below.
 Saved type-6 attempts now use these ratings in supported caught effects.
 Active tracing uses the same caught phases. NPC ALL-file and bank-transfer
-attempts now use selected consequences. Shutdown and Player type-7 completion
-remain unfinished.
+attempts now use selected consequences. NPC shutdown also executes through this
+publisher. Player type-7 completion remains unfinished.
 
 Full-world comparison includes every optional field. Codec, slot publication,
 changed-provider inspection and fresh-process resaving preserve the distinction
@@ -388,8 +388,8 @@ cancellation, saved rule reselection and opening. Parent mail and codec/slot
 checks cover the affected boundaries. Private caught/rating candidates now compose
 this delivery. Saved type-6 callers now publish supported caught effects and
 queue removal. Checked uptake now publishes selected assignment, grants and
-scheduling. ALL-file and bank-transfer attempts also execute through this owner;
-shutdown remains unfinished.
+scheduling. ALL-file, bank-transfer and shutdown attempts also execute through
+this owner.
 
 ### Opening actor-history ownership
 
@@ -494,7 +494,8 @@ parent rollback, limits, cancellation, saved reselection and the complete
 [opening](../../tests/financial_opening.py) check the affected callers.
 The adapter itself publishes no attempt. Saved type-6 execution is described
 below. Checked uptake and ALL-file/bank-transfer connection setup use the same
-canonical ratings. Shutdown and Player type-7 completion remain unfinished.
+canonical ratings. NPC shutdown also uses this owner. Player type-7 completion
+remains unfinished.
 
 ### Selected actor preparation
 
@@ -591,6 +592,9 @@ Queue order survives decoding without payment, grants, RNG or mission execution.
 Nonempty NPC queues require a known mission board. IDs are unique across player
 assignments, pending offers and every NPC queue, below its shared next_mission_id.
 Player draft/pending-mail claims cannot reserve an NPC-owned mission ID.
+Body 56 adds stored type-8 shutdown missions with a canonical computer address
+in raw data; [the storage contract](sessions.md#saved-shutdown-missions) defines
+the version gate independently of live Player admission.
 
 The canonical world queue gains `npc-dispatch` and `npc-attempt`. Dispatch has
 only the existing kind/date/sequence fields, at most one recurring entry, and
@@ -607,8 +611,8 @@ zero player/person status and empty grants/queues. This is an explicit standalon
 legacy policy, not proof of an older person's native status. Known NPC facts skip
 the provider and remain unchanged; unknown population stays unknown. Agent
 creation and mission transfer/payment/grants now compose in
-[checked uptake](#checked-npc-uptake). Saved type-6 attempt execution is described
-below; other attempt kinds remain unavailable. Opening prepares a missing uptake
+[checked uptake](#checked-npc-uptake). Saved trace, ALL-file, bank-transfer and
+shutdown execution are described below. Opening prepares a missing uptake
 phase when NPC facts are known, through the selected deadline export. Known
 phases remain unchanged. Due uptake and its named attempts use the same checked
 world command as security, mail and offer expiry. [Native persistence and adaptations](../evidence/access-log-tracing.md#npc-persistence)
@@ -708,7 +712,7 @@ created the event. An empty queue changes nothing and does not require rank or
 activate a provider. A nonempty head now invokes the selected
 [attempt command](#npc-file-attempts-and-bounce-evidence). Its default preserves
 native no-op/removal cases and composes type-6, ALL-file and bank-transfer
-mechanisms. Computer shutdown remains explicitly unsupported.
+mechanisms. Type-8 attempts use the shutdown mechanism below.
 
 For type 6, C++ captures the first link, hacker and known signed Uplink rank.
 The [selected log attempt](logs.md#target-bank-attempts) owns recovery, clearing,
@@ -743,19 +747,21 @@ commands produce no committed trace diagnostics. The live Player operation uses
 prepared security progress and returns its pre-teardown trace snapshot for
 committed hop/retirement diagnostics. Opening preserves known queues
 and does not replay attempts. Checked uptake supplies new named attempts.
-ALL-file and bank-transfer execution are described below; shutdown remains unfinished.
+ALL-file, bank-transfer and shutdown execution are described below.
 Active tracing composes the same caught phases without
 this caller's selected status admission.
 [Native order](../evidence/npc-trace-publication.md#native-call-order),
 [checked default/custom coverage](../../tests/npc_mission_attempt.py).
 
-### NPC file attempts and bounce evidence
+<a id="npc-file-attempts-and-bounce-evidence"></a>
+
+### NPC attempt commands and bounce evidence
 
 org.hackerelite.base:missions.npc-attempt requires npc-mission-attempt-v1 and
 behaviors-v1, null state_schema and exactly
 `attempt(kind: integer, data: string) -> boolean`. Inputs are the captured head's
 raw kind/data, independent of display text. Invocation-only hosts are trace(),
-establish(), format(), file_completed(), transfer() and money_completed(). All
+establish(), format(), file_completed(), transfer(), money_completed() and shutdown(). All
 return nil except transfer(), which returns a settlement boolean. Each can run once.
 They operate only on the captured investigator, mission and target. trace requires
 a type-6 objective; format requires a file mission and known target bank;
@@ -773,8 +779,9 @@ runs establish(), formats the entire source bank for kind 2, then invokes the
 selected file-completion consequence. Theft leaves the source files intact;
 neither operation copies files into an invented NPC gateway. Named-file jobs and
 unhandled native kinds are no-ops followed by consumption. Kind 7 runs establish(),
-transfer(), then money_completed(), ignoring the settlement boolean. Kind 8
-rejects until shutdown exists. The no-op cases need no rank, route,
+transfer(), then money_completed(), ignoring the settlement boolean. Kind 8 runs
+establish(), then shutdown(). Its native consequence dispatch has no type-8 branch.
+The no-op cases need no rank, route,
 target bank or file objective. Custom commands may omit operations or retain the
 head; they do not silently call the default after failure.
 
@@ -794,11 +801,31 @@ money_transferred on the cumulative world/RNG. The default NPC chance runs befor
 account resolution. Refused settlement still reaches this consequence under the
 default attempt policy. A custom command can inspect the boolean, omit settlement
 or consequence, or retain the head. C++ does not force omitted game decisions.
-The v1 export/feature remains unchanged; runtime v257 records the added hosts.
+The v1 export/feature remains unchanged; runtime v259 records the current hosts.
 No provider, export, state schema or saved field is added; body 55 retains the
 existing typed objective in NPC queues.
 [Native mapping](../evidence/npc-trace-publication.md#npc-bank-transfer-attempts),
 [default/custom saved checks](../../tests/npc_transfer_attempt.py).
+
+shutdown() requires kind 8 and captures that head's raw data address, independently
+of its display text, generic target and first link. It changes only the canonical
+computer's running flag to false. It can run once, including for an already offline
+computer. For this kind, establish() also uses the data address and requires that
+computer before invoking the selected connection rule. Lua owns whether and when
+to call either operation; omission and retained heads are explicit custom policy.
+No file deletion, account removal, reward, news or investigation is inferred from
+shutdown. Native SetIsRunning changes only the flag, and the consequence dispatcher
+has no type-8 action.
+
+Checked publication retains the canonical computer address and updates authentication's
+captured world even when only running changed. It leaves the Player's current
+connection in place. Later connection decisions observe the new flag through
+selected world.authentication; the default returns offline. The existing Desktop
+offline page presents this result. No UI Lua, catalog entry or new provider is added.
+Body 56 stores this mission kind across owners; older bodies still reject it.
+[Storage](sessions.md#saved-shutdown-missions),
+[native mapping](../evidence/npc-trace-publication.md#npc-shutdown-attempts),
+[default/custom saved UI checks](../../tests/npc_shutdown_attempt.py).
 
 org.hackerelite.base:world.npc-connection requires npc-connection-v1 and
 behaviors-v1, null state_schema and exactly
@@ -864,8 +891,8 @@ together, preserving borrowed owners. Success diagnostics appear only after
 that publication and omit raw owners, credentials and log payloads.
 
 Runtime v254 records the new selected commands and non-Player connect binding.
-Base remains 0.1.0. The commands add no stored fields; current body 55 separately
-retains captured ALL-deletion categories.
+Base remains 0.1.0. The connection command adds no stored fields; body 55
+separately adds captured ALL-deletion categories.
 [Native ordering](../evidence/npc-trace-publication.md#file-attempts-and-establishconnection),
 [independent route/evidence and saved default/custom file-page checks](../../tests/npc_file_attempt.py).
 

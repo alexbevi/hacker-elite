@@ -335,6 +335,7 @@ SessionMission missionValue(const Json &item, unsigned version) {
     const auto kind = unsigned32(item.at("type"));
     require(kind == 1 || (kind == 2 && version >= 14) || (kind == 3 && version >= 24) ||
             (kind == 4 && version >= 17) || (kind == 6 && version >= 27) || (kind == 7 && version >= 29) ||
+            (kind == 8 && version >= 56) ||
             (kind == 20 && version >= 47));
     if (version >= 13)
         fields(item,
@@ -1227,7 +1228,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 55}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 56}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1248,7 +1249,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 55))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 56))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

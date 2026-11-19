@@ -23,7 +23,7 @@ and [test-selection policy](TESTING.md).
 ## Further game development
 
 - Follow the [mission plan](MISSIONS_PLAN.md) and [tracing plan](TRACING_PLAN.md)
-  for fines, incomplete mission families and remaining NPC attempt kinds.
+  for fines, incomplete mission families and complete diagnostic journeys.
   Default ALL-deletion parent generation, selected source/file factories and
   running-computer destruction news are implemented. Paid default/custom ordinary
   type-2 journeys now retain pending news, rewards and two generation boundaries
@@ -35,7 +35,9 @@ and [test-selection policy](TESTING.md).
   cleanup, source formatting and selected consequences. NPC bank-transfer attempts
   now compose selected settlement and investigation consequences, with refusal,
   saved recurring default/custom balance UI checks and computer-log follow-up.
-  Shutdown attempts and complete default/custom diagnostic journeys remain open.
+  NPC shutdown now publishes running state, bounce evidence and head consumption,
+  with default/custom recurring restart and offline UI checks. Complete diagnostic
+  journeys and Player remove-computer gameplay remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. Additional-account payment, earned expiry/abandonment UI

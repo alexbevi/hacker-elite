@@ -737,8 +737,8 @@ selected factory/assignment/grant/payment operations and publishes the named att
 plus recurring phase. Opening initializes a missing phase through selected timing;
 known phases skip activation. Selected [ALL-file attempts and native no-op cases](npc-trace-publication.md#file-attempts-and-establishconnection) now execute through
 that owner too. [NPC bank transfers](npc-trace-publication.md#npc-bank-transfer-attempts)
-now compose selected settlement and money-transfer consequences. Shutdown attempts
-still reject complete world preparation rather than falling through to expiry.
+now compose selected settlement and money-transfer consequences. [Shutdown attempts](npc-trace-publication.md#npc-shutdown-attempts) now
+publish the target running flag and bounce evidence before head consumption.
 
 ## Investigation attempts and attribution
 

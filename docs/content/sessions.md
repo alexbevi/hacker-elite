@@ -501,7 +501,7 @@ C++ defines the shared limit in [world_limits.h](../../src/game/world_limits.h).
 World birth, authentication, reset, log lookup and actor-connection captures use
 that bound. Session publication reserves stable host/computer storage before a
 view borrows it. Preparation and publication both reject growth beyond available
-stable capacity. Known old data decodes without Lua or RNG and resaves as body 55;
+stable capacity. Known old data decodes without Lua or RNG and resaves as body 56;
 there is no population or layout migration during inspection.
 
 [Wire checks](../../tests/session_record.py) accept 512 entries in body 53, reject
@@ -594,6 +594,28 @@ Inspection/resaving do not run that live path.
 [codec and restored-query checks](../../tests/session_record.cpp),
 [wire checks](../../tests/session_record.py) and
 [slot/reselection checks](../../tests/session_storage.py).
+
+## Saved shutdown missions
+
+Body 56 extends the shared mission kind set with type 8 for Player assignments,
+board offers and ordered NPC queues. It adds no key. The raw data field is a
+nonempty UTF-8/NUL-free address of at most 23 bytes resolving to a canonical
+computer. Display text, generic target and links remain separate captured values.
+The common ID, catalog authority and owner/queue invariants still apply. Other
+typed objective payloads are forbidden for this kind. Bodies 1..55 reject type 8;
+records without it retain their captured facts when converted to the current body.
+
+Computer running flags retain their existing saved owner. Pure decoding,
+inspection and resaving neither shut down a computer nor run any rule, connection,
+reward or RNG operation. Opening preserves known queues and flags. Saved named
+attempts resolve the current head only when actually due. Default generation and Player admission/claim/completion for this family remain
+unsupported; storage does
+not grant those operations. [NPC execution](npc.md#npc-file-attempts-and-bounce-evidence)
+and [native mapping](../evidence/npc-trace-publication.md#npc-shutdown-attempts)
+define the live supported caller. Record checks cover all three owners, raw target
+validation, offline facts and the older-body rejection gate. Saved recurring
+[default/custom checks](../../tests/npc_shutdown_attempt.py) cover process restart,
+provider reselection without replay and the existing offline UI.
 
 ## Saved ALL deletion categories
 
@@ -809,8 +831,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..54 and normal saves emit body 55. Bodies 9/10 require
+conversion accepts bodies 1..55 and normal saves emit body 56. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 56 adds [stored shutdown missions](#saved-shutdown-missions).
 Body 55 adds [optional ALL-deletion categories](#saved-all-deletion-categories).
 Body 54 adds optional canonical mailbox remote-host observations. Missing/null
 remains unknown, and older bodies reject the field. It records the accepted

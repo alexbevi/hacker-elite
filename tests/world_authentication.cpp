@@ -4,6 +4,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "company_world_fixture.h"
+#include <algorithm>
 #include <iostream>
 #include <map>
 
@@ -42,11 +43,17 @@ struct Fixture {
         const OnboardingProfiles profiles(home);
         require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot create authentication checkpoint");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        auto opening = prepareSession(SessionStorage(home), content, profile, [&](ScriptCancellation token) {
-            auto state = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345), token);
-            if (company) { Test::addCompanyWorld(state); state.companyWorld = *company; }
-            return state;
-        }, cancellation);
+        auto state = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345), cancellation);
+        if (company) {
+            Test::addCompanyWorld(state); state.companyWorld = *company;
+            for (auto &owner : state.companyWorld->companies) owner.administrator = "";
+        }
+        state.missionBoard.emplace();
+        for (const auto &mission : state.missions)
+            state.missionBoard->nextMissionId = std::max(state.missionBoard->nextMissionId, std::uint64_t(mission.id) + 1);
+        // Restore captured authentication facts without initial mission target creation.
+        SessionStorage storage(home); storage.save(state, content);
+        auto opening = prepareSession(storage, content, profile, {}, cancellation);
         session.publish(opening, content);
         session.state()->bootComplete = true;
     }

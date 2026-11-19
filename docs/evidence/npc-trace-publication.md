@@ -16,8 +16,8 @@ Active tracing now uses the same selected caught phases, with its
 [Checked uptake](../content/npc.md#checked-npc-uptake) now publishes investigator
 selection/birth, assignment and attempt scheduling. Selected ALL-file execution
 and native no-op head consumption now share this publisher. NPC bank transfers
-now compose selected settlement and money-transfer consequences; computer shutdown
-remains unfinished.
+now compose selected settlement and money-transfer consequences. NPC shutdown
+now publishes its running flag, bounce evidence and head consumption together.
 
 ## Native call order
 
@@ -57,10 +57,10 @@ The Player operation comes from the live security owner; a standalone candidate
 without that operation rejects requested teardown. No reward/claim route is used.
 Missing target banks and unknown required facts reject rather than becoming successful exhaustion.
 The selected attempt dispatcher below now handles ALL-file and native no-op
-cases. Bank transfers use the composition below; shutdown remains gated.
+cases. Bank transfers and shutdown use the compositions below.
 The [canonical contract](../content/npc.md#saved-trace-attempt-execution) owns
 this API and publication scope. Attempt execution adds no stored fields; current
-saves use body 55.
+saves use body 56.
 
 ## File attempts and EstablishConnection
 
@@ -117,9 +117,9 @@ complete command. FileBank::format retains its independent monotonic FileId
 counter. Destruction reports now run through
 [ordered breach checks](file-deleter.md#all-generation-and-destruction-news),
 separately from NPC file-completion consequences. Type 7 uses the composition
-below; type 8 remains unfinished.
+below; type 8 uses the shutdown composition.
 Runtime v254 records the new commands/non-Player connect binding; base remains
-0.1.0. These commands add no stored fields. Current body 55 separately retains
+0.1.0. These commands add no stored fields. Body 55 separately adds
 captured ALL-deletion categories.
 
 [Independent vectors and live checks](../../tests/npc_file_attempt.py) compare
@@ -181,7 +181,52 @@ default and refused settlement. Existing BankAccountPage/BankAccountView display
 the retained balances under SDL dummy rendering. Changed-provider inspection does
 not replay transfers or write saves; logging on/off produces equal saved records.
 These are synthetic local macOS checks, not native execution or physical UI parity.
-Player type-7 admission, generation, claims/rewards and shutdown remain separate.
+Player type-7 admission, generation and claims/rewards remain separate.
+NPC shutdown is described below.
+
+## NPC shutdown attempts
+
+Read-only rechecks on 2026-11-19 reused the verified project/program/hash and
+revision above. Agent::AttemptMission_RemoveComputer at `0x080fffd0` resolves the
+current head's raw first completion field at Mission+0x184 as a location/computer,
+then calls EstablishConnection with that same address. It calls
+Computer::SetIsRunning(false) at `0x08109a50` and the consequence dispatcher before
+outer queue-head removal. SetIsRunning writes only Computer+0xb6. It neither
+deletes the computer nor formats files, removes accounts or disconnects Player.
+ConsequenceGenerator::MissionCompleted at `0x08123d90` dispatches kinds 1, 2, 6
+and 7 only. Its kind-8 call returns without RNG, reward, investigation or news.
+No target-running eligibility gate appears in this attempt.
+
+The selected missions.npc-attempt default now orders establish() and shutdown().
+The scoped C++ operation uses the raw data address rather than the separate generic
+target, first link or display text. Lua can omit setup/shutdown or retain the head.
+C++ validates a canonical computer and one call, stages the flag and records its
+previous value. SessionSecurity publishes running changes while preserving object
+addresses and commits authentication's captured world in the same operation.
+Existing Player connections remain unchanged; selected later connection admission
+sees the new flag. Default authentication rejects it as offline through the existing
+Desktop message page. No new consequence policy, provider or catalog is introduced.
+
+Body 56 adds kind 8 to the shared saved mission representation. The 23-byte
+canonical address requirement is a standalone integrity contract; native storage
+uses the existing fixed completion buffer. Older bodies reject the new kind.
+Current source mapping and [storage](../content/sessions.md#saved-shutdown-missions)
+keep all owners, raw/display separation and read-only decoding explicit. Runtime
+v259 records shutdown's additive host; base stays 0.1.0. Default generation and
+Player admission/completion of remove-computer jobs remain unsupported.
+
+[Live checks](../../tests/npc_shutdown_attempt.py) compare actual bounce logs/RNG,
+changed and already-offline targets, a decoy generic/display target, connected
+Player preservation, custom omission, setup omission and retained heads. Complete
+world equality, authentication outcomes and stable borrowed owners cover publication
+when only running changes. Late/module/repeated/wrong-kind calls, a failing connection child,
+cancellation, stale state and dropped candidates retain the original world.
+Three recurring uptake/attempt boundaries compare uninterrupted and separate-process
+restart for default/custom rules, followed by the existing Desktop connection and
+offline-page path. Logging on/off produces equal saved records. Changed-provider
+inspection preserves bytes/mtime without executing attempts. Codec checks cover
+all mission owners and older-body rejection. These synthetic macOS checks do not
+establish native execution, physical input or broader remove-computer gameplay.
 
 ## Complete attribution cohort
 
