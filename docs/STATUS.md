@@ -23,10 +23,11 @@ and [test-selection policy](TESTING.md).
 ## Further game development
 
 - Follow the [mission plan](MISSIONS_PLAN.md) and [tracing plan](TRACING_PLAN.md)
-  for ALL deletion generation, incomplete mission families and remaining NPC
-  attempt kinds. Default ALL-deletion parent generation, selected source/file
-  factories and running-computer destruction news are implemented; paid saved
-  UI journeys remain open.
+  for fines, incomplete mission families and remaining NPC attempt kinds.
+  Default ALL-deletion parent generation, selected source/file factories and
+  running-computer destruction news are implemented. Paid default/custom ordinary
+  type-2 journeys now retain pending news, rewards and two generation boundaries
+  across saved restarts. Mainframe/LAN navigation remains unsupported.
   Active tracing and saved type-6 attempts now compose selected caught effects,
   matching Player teardown and committed tracing diagnostics. Checked uptake now
   composes selected investigator creation, advances/grants, named attempts and

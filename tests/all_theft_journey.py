@@ -44,7 +44,7 @@ def prepare(root,base):
     rule(root/'theft-custom','missions.all-theft-generation','all-theft-generation-v1',prefix+body+suffix)
 
 
-def model(seed,before,birth,custom=False):
+def model(seed,before,birth,custom=False,deletion=False):
     companies=before['company_world']['companies']
     random=ConstructorRandom(seed)
     kind=random.draw(0,2**31-1)*100//2**31
@@ -53,7 +53,7 @@ def model(seed,before,birth,custom=False):
             index=random.draw(0,len(companies)-1)
             if companies[index]['type']!=0 and companies[index]['name'] not in EXCLUDED:return index
     employer=company();family=random.draw(0,1)
-    if not (kind<15 and family==1):return None
+    if not ((15<=kind<30 if deletion else kind<15) and family==1):return None
     occupied=[(h['x'],h['y']) for h in before['hosts']]
     if birth:
         owner=company()
@@ -71,8 +71,10 @@ def model(seed,before,birth,custom=False):
         if target['company']==companies[employer]['name']:return None
         name=target['company'];files=[]
         capacity=len(next(h for h in before['hosts'] if h['address']==target['address'])['files']['memory'])
-    case=dict(kind=2,initial=False,files=files,capacity=capacity,prefix=name[:4],occupied=occupied)
-    if custom:case.update(count=2,encrypted=1,payment=777)
+    case=dict(kind=2,initial=False,files=files,capacity=capacity,prefix=name[:4],occupied=occupied,deletion=deletion)
+    if custom:
+        case.update(count=2,payment=777)
+        if not deletion:case["encrypted"]=1
     return theft(case,before['date']+3602,random)
 
 

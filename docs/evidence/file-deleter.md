@@ -13,8 +13,9 @@ binary changes or native execution were performed.
 
 Selected rules and C++ controllers implement playable named-file deletion and
 captured ALL completion. Default ALL parent generation, selected source/file
-factories and running-computer destruction news are implemented. Paid
-ALL-deletion UI acceptance remains open.
+factories and running-computer destruction news are implemented.
+[Paid default/custom ordinary type-2 continuation](#paid-all-deletion-continuation)
+now covers captured and newborn sources with saved pending-news inspection.
 
 ## Task contract
 
@@ -84,9 +85,9 @@ integrity contracts. No second breach clock or native eligibility rule is added.
 
 Automatic and Contact paths admit type-2 ALL jobs. The default parent now
 generates them through its selected child, and running-computer security sweeps
-produce destruction news as described below. Paid saved UI acceptance remains
-open. Body 46 retains the mission/news/job facts; body 55 adds the captured
-category. Runtime v215 introduced the completion host surface and export.
+produce destruction news as described below. The paid UI check below covers
+saved ordinary type-2 continuation. Body 46 retains the mission/news/job facts;
+body 55 adds the captured category. Runtime v215 introduced the completion host surface and export.
 [The claim contract](../content/file-tools.md#file-deletion-mission-claims)
 and [completion contract](../content/missions.md#all-deletion-investigation-admission)
 define the modding API independently of native layout.
@@ -191,7 +192,8 @@ news observations are applied before later log admission callbacks. This maps
 running-computer production without inferring deletion from current bank contents.
 [The canonical API](../content/security.md#all-deletion-news-candidates) records
 scope, authority and errors. The default mission parent now composes selected
-ALL-deletion generation; paid gameplay acceptance remains open.
+ALL-deletion generation. The paid ordinary type-2 check below covers the complete
+source-deletion/news/claim path.
 Mission::SetCompletion at 0x08104e80 copies the third nonnull argument into
 Mission+0x204, asserts a length below 64 and terminates the 64-byte field. This
 is the ALL-deletion category passed by Generate_DestroyAllFiles, separate from
@@ -243,7 +245,44 @@ host slot can retain a new source plus deletion offer.
 [birth checks](../../tests/all_deletion_birth.py) cover default/custom selection,
 source-only objectives, preserved bank owners, typed failures, capacity/stale
 rollback, saved categories and fresh-process continuation. They do not establish
-a paid ALL-deletion UI journey, mainframe/LAN navigation or offline destruction.
+a paid ALL-deletion UI journey by themselves. The check below adds ordinary
+type-2 paid continuation; mainframe/LAN navigation and offline destruction remain
+unsupported.
+
+## Paid ALL deletion continuation
+
+[all-deletion-journey-contract](../../tests/all_deletion_journey.py) uses the
+existing Desktop controllers for four synthetic macOS cases: default/custom
+factories with captured/newborn ordinary type-2 sources. The shared independent
+constructor and file-generation models select bounded native vectors and check
+generation RNG and payment. The custom child changes payment to 777 and file
+count to two after retaining the original draws. It uses public pack replacement;
+no production UI, host API, runtime contract or saved schema changes.
+
+The fixture suppresses initial offers, gives rank-six board access and postpones
+NPC uptake, expiry and loans. The recurring parent and selected source/file
+factories generate the actual offer and Data. Password Breaker and File Deleter
+then remove every source file, including constructor background files. Claims
+before deletion and after the bank becomes empty remain unpaid without news.
+The checkpoint retains an empty bank and its pending-deletion flag, with no
+fabricated news. Fresh-process opening preserves the complete encoded state and
+read-only continuation leaves profile bytes and modification times unchanged.
+
+Both continuations cross the saved SecurityReset event under a controlled clock.
+The selected sweep clears the pending flag, publishes target type-3 news and
+rotates credentials. Its next deadline is relative to the previous due date.
+A new UI submission pays exactly once, adds difficulty to the Uplink score and
+five to the Neuromancer score, removes the assignment and creates a Player trace
+investigation. Finance, Status and employer completion mail present the actual
+reward through the existing UI. The complete encoded state agrees after payment
+and two further MissionGeneration deadlines, including news, banks, offers, RNG
+and event order. The four-case check passed locally; the protected custom theft
+scenario also passed after sharing the fixture/model changes.
+
+These checks use generated SDL events, synthetic assets and ordinary type-2
+sources. They do not prove physical input, audible output, native executable or
+pixel parity, protected deletion navigation, mainframe/LAN navigation or NPC
+competition. Those limits remain distinct from this paid continuation result.
 
 ## Mission contract
 
@@ -482,8 +521,9 @@ The application builds with the new API; staged pack files match sources.
 
 These are synthetic worlds and automated runtime/storage checks. They do not
 establish default deletion generation, a paid UI/fresh-process journey, native
-execution, physical input, audible output or broader gameplay parity. MS8a3b
-retains the generation and paid-journey work.
+execution, physical input, audible output or broader gameplay parity.
+[Generation](#ms8a3b-generated-deletion-missions) and
+[paid ALL continuation](#paid-all-deletion-continuation) have separate checks.
 
 ## MS8a3b generated deletion missions
 

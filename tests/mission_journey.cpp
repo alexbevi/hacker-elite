@@ -1695,11 +1695,12 @@ Json theftState(const SessionState &state, const ContentSet &content) {
     const auto bytes=encodeSessionRecord(state,content);
     return Json::parse(bytes.begin()+8,bytes.end()-4).at("state");
 }
-void allTheftJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
+void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
                      const std::string &scenario,std::string_view mode) {
     require(mode=="probe"||mode=="journey"||mode=="restart","Unknown ALL journey mode");
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit {~Quit(){SDL_Quit();}} quit;
     Json test;std::ifstream(root/(scenario+".json"))>>test;
+    const bool deletion=scenario.starts_with("all-deletion-");
     const bool custom=scenario.ends_with("custom"),restart=mode=="restart",birth=test.at("birth").get<bool>(),protectedSource=test.value("protected",false);
     const auto home=root/(scenario+"-profiles");fs::create_directories(home);
     std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(home),
@@ -1751,14 +1752,14 @@ void allTheftJourney(const fs::path &root,const fs::path &data,const fs::path &b
         state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
         state.worldSchedule->insert(WorldEventKind::MissionGeneration,state.date+3600);
         for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset,WorldEventKind::NpcMissionDispatch})
-            state.worldSchedule->insert(kind,state.date+1000000);
+            state.worldSchedule->insert(kind,state.date+(deletion&&kind==WorldEventKind::SecurityReset?28800:1000000));
         state.loanInterestNext=state.date+1000000;state.worldNextUpdate=state.date;state.randomSeed=test.value("seed",1u);
         if(mode=="probe") {std::ofstream(root/(scenario+"-before.json"))<<theftState(state,*shared->content);return;}
     }
     const auto checkpoint=root/(scenario+"-checkpoint.json");
     Json expected;
     if(restart) {std::ifstream(checkpoint)>>expected;require(theftState(*session.state(),*shared->content)==expected.at("state"),"ALL opening changed captured delivery or RNG");}
-    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Paid ALL theft",1024,768,0),SDL_DestroyWindow);
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Paid ALL files",1024,768,0),SDL_DestroyWindow);
     check(bool(window));std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
     const auto capture=std::getenv("HE_MISSION_CAPTURE");
@@ -1771,81 +1772,115 @@ void allTheftJourney(const fs::path &root,const fs::path &data,const fs::path &b
         t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(10);
         state.speed=4;t.until([&]{return !state.missionBoard->offers.empty();},"First ALL event produced no offer",20);state.speed=1;
         const auto job=state.missionBoard->offers.front();mission=job.mission;
-        require(mission.allFileTheft&&mission.difficulty<=6&&mission.data=="ALL"&&
+        require((deletion?mission.type==2&&mission.allDeletionCategory.has_value()&&!mission.allFileTheft:mission.allFileTheft.has_value())&&mission.difficulty<=6&&mission.data=="ALL"&&
             (custom?mission.payment==777:mission.payment==test.at("payment")),"ALL recurrence lost default/custom terms");
-        require(state.companyWorld->computers.size()==computerCount+(birth?2:1),"ALL source/delivery birth count differs");
+        require(state.companyWorld->computers.size()==computerCount+(birth?1:0)+(deletion?0:1),"ALL source/delivery birth count differs");
         require(state.randomSeed==test.at("rng"),"ALL generation RNG differs from the independent model");
         t.capture("generated-board");t.accept(job);t.assignedBrief(mission,"all-brief");
         t.submit(mission.id,{},Tour::Submission::Retry);
         require(state.news->empty(),"Missing delivery published completion news");
-        const auto &objective=*mission.allFileTheft;
-        const auto owner=state.findComputer(mission.target)->company;
-        const auto suffix=objective.category=="SCIENTIFIC"?"rsrch":objective.category=="CORPORATE"?"corp":objective.category=="CUSTOMER"?"custmr":"softw";
-        const auto prefix=owner.substr(0,4)+"-"+suffix+" ";
-        std::vector<std::string> titles;
-        for(const auto &file:state.findHost(mission.target)->files->entries())if(file&&file->data.title.starts_with(prefix))titles.push_back(file->data.title);
-        require(titles.size()==std::size_t(objective.fileCount),"Generated ALL data is missing");
-        bool firstSourceVisit=true;
-        for(const auto &title:titles) {
+        if(deletion) {
+            require(mission.codes.empty()&&mission.links==std::vector<std::string>{mission.target},
+                "ALL deletion fabricated delivery authority");
             t.hack(mission.target,true,Tour::Route::Long);
-            if(protectedSource) {
-                const auto &systems=state.findComputer(mission.target)->security.systems;
-                const auto firewall=std::ranges::find(systems,2,&SecuritySystemState::type);
-                const auto proxy=std::ranges::find(systems,1,&SecuritySystemState::type);
-                require(firewall!=systems.end() && proxy!=systems.end() && proxy->enabled && !proxy->bypassed,
-                    "Protected source lost its native Firewall/Proxy systems");
-                require(!firewall->bypassed && firewall->enabled==firstSourceVisit,
-                    "First source visit was unprotected or reconnect lost the disabled Firewall");
-                if(firstSourceVisit) {
-                    const auto before=*state.findHost(mission.target)->files;
-                    const auto copier=t.launch("File_Copier",1);t.click(t.fileRow(title));
-                    require(t.desktop.messages().visible() && session.tasks()->selected()==copier &&
-                        session.fileCopier(copier)->phase==FileCopierPhase::Source &&
-                        *state.findHost(mission.target)->files==before,
-                        "Running Firewall did not reject the file target before task/source mutation");
-                    for(unsigned i=0;i<100 && t.desktop.messages().text()!="Denied access by Firewall";++i)
-                        t.frame(101,"Denied access by Firewall");
-                    require(t.desktop.messages().text()=="Denied access by Firewall","Firewall refusal did not reveal");
-                    t.capture("firewall-denied");t.click("msgbox_close");
-                    t.click("filecopier_close "+std::to_string(copier.instance));
-                    const auto tool=t.launch("Firewall_Disable",3);const auto suffix=" "+std::to_string(tool.instance);
-                    t.click("firewalldisable_title"+suffix);
-                    require(session.securityDisable(tool)->required==std::int32_t(systems.size())*40,
-                        "Firewall tool did not observe all native systems");
-                    t.until([&]{return session.securityDisable(tool) && session.securityDisable(tool)->phase==SecurityDisablePhase::Success;},
-                        "Protected-source Firewall work did not finish");
-                    t.until([&]{return t.button("firewalldisable_progress"+suffix)->caption=="Success";},"Firewall result did not reveal");
-                    require(!firewall->enabled && !firewall->bypassed && proxy->enabled && !proxy->bypassed &&
-                        session.security() && session.security()->progress.tracing,
-                        "Firewall tool changed unrelated Proxy flags, fabricated a bypass or lost live tracing");
-                    t.capture("firewall-disabled");t.click("firewalldisable_close"+suffix);
-                    require(!session.securityDisable(tool),"Firewall Close retained its task");
+            std::vector<std::string> titles;
+            for(const auto &file:state.findHost(mission.target)->files->entries())if(file)titles.push_back(file->data.title);
+            require(!titles.empty(),"ALL deletion has no real source files");
+            for(const auto &title:titles)t.erase(mission.target,title,false);
+            t.disconnect();
+            require(state.findHost(mission.target)->files->formatted()&&state.news->empty(),
+                "Deleting the final file did not retain pending destruction news");
+            t.submit(mission.id,{},Tour::Submission::Retry);
+        } else {
+            const auto &objective=*mission.allFileTheft;
+            const auto owner=state.findComputer(mission.target)->company;
+            const auto suffix=objective.category=="SCIENTIFIC"?"rsrch":objective.category=="CORPORATE"?"corp":objective.category=="CUSTOMER"?"custmr":"softw";
+            const auto prefix=owner.substr(0,4)+"-"+suffix+" ";
+            std::vector<std::string> titles;
+            for(const auto &file:state.findHost(mission.target)->files->entries())if(file&&file->data.title.starts_with(prefix))titles.push_back(file->data.title);
+            require(titles.size()==std::size_t(objective.fileCount),"Generated ALL data is missing");
+            bool firstSourceVisit=true;
+            for(const auto &title:titles) {
+                t.hack(mission.target,true,Tour::Route::Long);
+                if(protectedSource) {
+                    const auto &systems=state.findComputer(mission.target)->security.systems;
+                    const auto firewall=std::ranges::find(systems,2,&SecuritySystemState::type);
+                    const auto proxy=std::ranges::find(systems,1,&SecuritySystemState::type);
+                    require(firewall!=systems.end() && proxy!=systems.end() && proxy->enabled && !proxy->bypassed,
+                        "Protected source lost its native Firewall/Proxy systems");
+                    require(!firewall->bypassed && firewall->enabled==firstSourceVisit,
+                        "First source visit was unprotected or reconnect lost the disabled Firewall");
+                    if(firstSourceVisit) {
+                        const auto before=*state.findHost(mission.target)->files;
+                        const auto copier=t.launch("File_Copier",1);t.click(t.fileRow(title));
+                        require(t.desktop.messages().visible() && session.tasks()->selected()==copier &&
+                            session.fileCopier(copier)->phase==FileCopierPhase::Source &&
+                            *state.findHost(mission.target)->files==before,
+                            "Running Firewall did not reject the file target before task/source mutation");
+                        for(unsigned i=0;i<100 && t.desktop.messages().text()!="Denied access by Firewall";++i)
+                            t.frame(101,"Denied access by Firewall");
+                        require(t.desktop.messages().text()=="Denied access by Firewall","Firewall refusal did not reveal");
+                        t.capture("firewall-denied");t.click("msgbox_close");
+                        t.click("filecopier_close "+std::to_string(copier.instance));
+                        const auto tool=t.launch("Firewall_Disable",3);const auto suffix=" "+std::to_string(tool.instance);
+                        t.click("firewalldisable_title"+suffix);
+                        require(session.securityDisable(tool)->required==std::int32_t(systems.size())*40,
+                            "Firewall tool did not observe all native systems");
+                        t.until([&]{return session.securityDisable(tool) && session.securityDisable(tool)->phase==SecurityDisablePhase::Success;},
+                            "Protected-source Firewall work did not finish");
+                        t.until([&]{return t.button("firewalldisable_progress"+suffix)->caption=="Success";},"Firewall result did not reveal");
+                        require(!firewall->enabled && !firewall->bypassed && proxy->enabled && !proxy->bypassed &&
+                            session.security() && session.security()->progress.tracing,
+                            "Firewall tool changed unrelated Proxy flags, fabricated a bypass or lost live tracing");
+                        t.capture("firewall-disabled");t.click("firewalldisable_close"+suffix);
+                        require(!session.securityDisable(tool),"Firewall Close retained its task");
+                    }
+                    firstSourceVisit=false;
                 }
-                firstSourceVisit=false;
+                auto data=t.copy(mission.target,title);t.disconnect();
+                if(data.encrypted)data=t.decrypt(data,false,7);
+                t.connect(objective.delivery);t.click("useridscreen_code 0");t.wait(40);t.click("useridscreen_proceed");t.wait(12);
+                require(session.permitsRemote(RemoteOperation::ListFiles),"Granted ALL delivery code did not authorize files");
+                t.upload(data,objective.delivery);t.capture("delivered-files");t.disconnect();t.clearLocal(title);
             }
-            auto data=t.copy(mission.target,title);t.disconnect();
-            if(data.encrypted)data=t.decrypt(data,false,7);
-            t.connect(objective.delivery);t.click("useridscreen_code 0");t.wait(40);t.click("useridscreen_proceed");t.wait(12);
-            require(session.permitsRemote(RemoteOperation::ListFiles),"Granted ALL delivery code did not authorize files");
-            t.upload(data,objective.delivery);t.capture("delivered-files");t.disconnect();t.clearLocal(title);
         }
         t.clockRuns=false;state.speed=1;session.save(*shared->sessions,*shared->content);
         expected={{"state",theftState(state,*shared->content)},{"mission",mission.id},{"payment",mission.payment},
-            {"contact",mission.contact},{"balance",state.account.balance},{"score",state.mail->uplinkScore}};
+            {"contact",mission.contact},{"balance",state.account.balance},{"score",state.mail->uplinkScore},
+            {"neuro",state.mail->neuromancerScore},{"password",state.findComputer(mission.target)->accounts().front().password}};
         std::ofstream(checkpoint)<<expected.dump();
     } else {
         const auto found=std::ranges::find(state.missions,expected.at("mission").get<std::uint32_t>(),&SessionMission::id);
-        require(found!=state.missions.end()&&found->allFileTheft,"ALL checkpoint lost its assignment");mission=*found;
+        require(found!=state.missions.end()&&(deletion?found->allDeletionCategory.has_value():found->allFileTheft.has_value()),"ALL checkpoint lost its assignment");mission=*found;
     }
     t.assignedBrief(mission,restart?"restored-all-brief":"delivered-all-brief");
-    t.connect(mission.allFileTheft->delivery);t.click("useridscreen_code 0");t.wait(40);t.click("useridscreen_proceed");t.wait(12);
-    require(session.permitsRemote(RemoteOperation::ListFiles),"Saved ALL delivery lost its credentials");t.capture("restored-delivery");t.disconnect();
+    if(deletion) {
+        const auto &bank=*state.findHost(mission.target)->files;
+        require(bank.formatted()&&std::ranges::none_of(bank.entries(),[](const auto &file){return file.has_value();})&&state.news->empty(),
+            "Saved ALL deletion lost pending empty-bank facts");
+        t.now+=2000;t.clockRuns=true;
+        t.submit(mission.id,{},Tour::Submission::Retry);
+        const auto due=initializedResetEvent(state);
+        state.date=due.date+1;t.frame(1001);
+        require(!bank.formatted()&&state.news->size()==1&&state.news->front().type==3&&state.news->front().data1==mission.target,
+            "Scheduled security sweep did not consume the flag and publish target destruction news");
+        require(state.findComputer(mission.target)->accounts().front().password!=expected.at("password").get<std::string>(),
+            "Deletion news did not rotate credentials");
+        require(initializedResetEvent(state).date==due.date+28800,
+            "Deletion news did not retain the selected recurring deadline");
+        t.clockRuns=false;
+        t.capture("destruction-news-ready");
+    } else {
+        t.connect(mission.allFileTheft->delivery);t.click("useridscreen_code 0");t.wait(40);t.click("useridscreen_proceed");t.wait(12);
+        require(session.permitsRemote(RemoteOperation::ListFiles),"Saved ALL delivery lost its credentials");t.capture("restored-delivery");t.disconnect();
+    }
     t.now+=2000;t.clockRuns=true;t.submit(mission.id);t.clockRuns=false;
     require(state.account.balance==expected.at("balance").get<int>()+mission.payment&&state.mail->uplinkScore==expected.at("score").get<int>()+int(mission.difficulty),
         "ALL payment or score was not applied exactly once");
-    require(state.news&&state.news->size()==1&&state.news->front().type==4&&
+    require(state.mail->neuromancerScore==expected.at("neuro").get<int>()+(deletion?5:0),"ALL completion lost its moral delta");
+    require(state.news&&state.news->size()==1&&state.news->front().type==(deletion?3:4)&&
         std::ranges::any_of(state.missionBoard->offers,[&](const auto &o){return o.mission.type==6&&o.mission.traceHacker=="PLAYER"&&o.mission.target==mission.target;}),
-        "ALL completion lost theft news or the Player investigation");
+        "ALL completion lost its news or the Player investigation");
     const auto reply=std::ranges::find_if(state.messages,[&](const auto &m){return m.sender==mission.contact&&formatSessionText(*shared->content,"en",m.subject)=="Mission completed";});
     require(reply!=state.messages.end(),"Paid ALL job has no completion mail");
     Json views{{"balance",state.account.balance},{"reward",mission.payment},{"contact",mission.contact},{"reply_id",reply->id},
@@ -1859,7 +1894,7 @@ void allTheftJourney(const fs::path &root,const fs::path &data,const fs::path &b
         result["boundaries"].push_back(theftState(state,*shared->content));
     }
     std::ofstream(root/(scenario+(restart?"-resumed.json":"-continuous.json")))<<result.dump();
-    std::cout<<scenario<<" "<<mode<<" paid ALL delivery/UI and recurrence passed\n";
+    std::cout<<scenario<<" "<<mode<<" paid ALL files/UI and recurrence passed\n";
 }
 
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
@@ -2125,7 +2160,7 @@ int main(int argc, char **argv) {
             (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Mission))});
         if(std::getenv("HE_MISSION_TASK_DEBUG"))Debug::configure({2,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tasks)});
         const auto mode=std::string_view(argv[6]);
-        if(std::string_view(argv[5]).starts_with("all-theft-")) {allTheftJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
+        if(std::string_view(argv[5]).starts_with("all-theft-")||std::string_view(argv[5]).starts_with("all-deletion-")) {allFileJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(mode!="journey" && mode!="restart" && mode!="reselected" && mode!="paid")return 2;
         run(argv[1],argv[2],argv[3],argv[4],argv[5],mode=="restart" || mode=="reselected",
             argc == 9 ? argv[7] : "macos", argc == 9 ? fs::path(argv[8]) : fs::path{},mode=="reselected",mode=="paid"); return 0;

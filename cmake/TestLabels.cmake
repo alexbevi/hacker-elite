@@ -64,6 +64,7 @@ label_test_domain(missions
     mission-journey-contract
     all-theft-journey-contract
     all-theft-protected-journey-contract
+    all-deletion-journey-contract
     deletion-mission-journey-contract
     encrypted-mission-journey-contract
     academic-mission-journey-contract
@@ -368,6 +369,7 @@ set_property(TEST
     mission-journey-contract
     all-theft-journey-contract
     all-theft-protected-journey-contract
+    all-deletion-journey-contract
     deletion-mission-journey-contract
     encrypted-mission-journey-contract
     tutorial-replay-contract

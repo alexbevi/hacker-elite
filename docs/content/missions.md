@@ -140,8 +140,9 @@ Runtime v253 adds this activation/host contract; the base version remains 0.1.0.
 [Native evidence](../evidence/file-deleter.md#all-generation-and-destruction-news)
 and [independent default/custom vectors](../../tests/all_deletion_generation.py)
 cover generated files, exact texts, saved state and rollback. Default parent
-generation is composed through the live path below; a paid UI journey remains
-open.
+generation is composed through the live path below.
+[Paid ordinary type-2 UI continuation](../evidence/file-deleter.md#paid-all-deletion-continuation)
+covers captured and newborn sources under default/custom generation.
 [Destruction-news production](security.md#all-deletion-news-candidates) now
 composes the pending flag, news, credentials and RNG through security processing.
 
@@ -180,8 +181,17 @@ It does not infer completion from current bank contents.
 and [empty-pool source births](../../tests/all_deletion_birth.py) cover default
 and independently selected providers, same-company rejection, resource/capacity
 boundaries, rollback and logging equality. Mainframe/LAN generation retains its
-native type adjustments; their navigation and a paid ALL-deletion UI journey
-remain unverified.
+native type adjustments; their navigation remains unsupported.
+The [paid deletion journey](../../tests/all_deletion_journey.py) checks default/custom
+captured and newborn ordinary type-2 sources through real Password Breaker and
+File Deleter tasks, retries before destruction news, saved pending flags, scheduled
+news/credential rotation, exact rewards, moral changes and Player investigations.
+Finance, Status and completion mail display the selected reward. Uninterrupted
+and restarted worlds agree after payment and two further generation deadlines.
+The fixture suppresses initial offers and postpones competition/expiry/loan events;
+it retains the selected recurring parent, source factory, file factory, security
+sweep and mail rules. These synthetic macOS checks do not prove physical input,
+audio or protected/mainframe/LAN deletion navigation.
 
 ### Live ALL theft generation
 
