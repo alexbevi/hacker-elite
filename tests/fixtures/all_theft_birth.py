@@ -26,7 +26,7 @@ def selection(seed, companies):
 def expected(case,before):
     companies=before['company_world']['companies']
     random,kind,family,employer,owner,rejected=selection(case['seed'],companies)
-    assert kind<40 and family==1
+    assert (40<=kind<80 if case.get('deletion') else kind<40) and family==1
     name=companies[owner]['name']
     if case.get('custom'):
         random.draw(0,999)
@@ -42,7 +42,7 @@ def expected(case,before):
             indices=[i for i,index in enumerate(born['memory']) if index==file['id']-1]
             file['start']=indices[0] if indices else 0
         result['offer']=theft(dict(kind=2,initial=False,files=files,capacity=born['capacity'],
-            prefix=name.encode()[:4].decode(),occupied=[(h['x'],h['y']) for h in before['hosts']]+[(born['x'],born['y'])]),before['date'],random)
+            deletion=case.get('deletion',False),prefix=name.encode()[:4].decode(),occupied=[(h['x'],h['y']) for h in before['hosts']]+[(born['x'],born['y'])]),before['date'],random)
         result['seed']=result['offer']['seed']
     if case.get('two'):
         assert owner==employer

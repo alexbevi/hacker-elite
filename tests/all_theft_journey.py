@@ -32,7 +32,7 @@ def prepare(root,base):
         write_json(folder/'manifest.json',manifest);(folder/'scripts/flow.lua').write_text(source)
     marker='initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
     assert original.count(marker)==1
-    rule(root/'theft-parent','missions.generate','mission-generation-v16',original.replace(marker,'initialize=function() return nil end'))
+    rule(root/'theft-parent','missions.generate','mission-generation-v17',original.replace(marker,'initialize=function() return nil end'))
     start=original.index('local function all_theft(')
     end=original.index('\nlocal function all_deletion(',start)
     prefix,body,suffix=original[:start],original[start:end],original[end:]

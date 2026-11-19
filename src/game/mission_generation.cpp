@@ -64,12 +64,13 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     require(candidate.missionBoard.has_value(), "Mission generation requires a prepared board");
     const auto selected = content.behavior(missionGenerationTarget);
     const auto operation = selected.declaration.exports.find("initialize");
-    const bool targetCreation = selected.requirements.contains("mission-generation-v16");
+    const bool allDeletion = selected.requirements.contains("mission-generation-v17");
+    const bool targetCreation = allDeletion || selected.requirements.contains("mission-generation-v16");
     require((targetCreation || selected.requirements.contains("mission-generation-v15")) && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 6 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
                 operation->second.result == ScriptKind::Nil,
-            "Mission generation requires mission-generation-v15/v16 and stateless commands");
+            "Mission generation requires mission-generation-v15/v16/v17 and stateless commands");
     TraceAdmissionResult admission;
     auto &board = *candidate.missionBoard;
     const auto firstGeneratedId = board.nextMissionId;
@@ -799,25 +800,35 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                 return std::int64_t(found - computers.begin() + 1);
             } catch (...) { childFailure = std::current_exception(); throw; }
         }});
-    if (!incident) domain.push_back({"all_theft", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
-        [&](std::span<const ScriptValue> a) -> ScriptValue {
-            try {
-                const AllFileGenerationInput input{company(a[0]).name, computer(a[1]).address, initial};
-                HE_DEBUG(3, Debug::Component::Mission,
-                    "ALL theft generation candidate target=%s provider=%s bank=%s resources=%s hosts=%zu computers=%zu",
-                    input.source.c_str(), content.behavior(allTheftGenerationTarget).provider.c_str(),
-                    candidate.findHost(input.source)->files ? "known" : "unavailable",
-                    request.worldSource ? "supplied" : "unavailable", candidate.hosts.size(), candidate.companyWorld->computers.size());
-                require(request.worldSource, "ALL theft generation resources are unavailable");
-                auto captured = candidate; captured.randomSeed = random.state();
-                auto result = prepareAllFileGeneration(content, captured, input, *request.worldSource, cancellation);
-                candidate.hosts = std::move(result.hosts);
-                candidate.companyWorld = std::move(result.companyWorld);
-                board = std::move(*result.missionBoard);
-                random = SessionRandom(result.randomSeed);
-                return {};
-            } catch (...) { childFailure = std::current_exception(); throw; }
-        }});
+    const CompanyWorldSource emptySource;
+    const auto allFiles = [&](const char *name, AllFileGenerationKind kind) {
+        domain.push_back({name, {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [&,kind](std::span<const ScriptValue> a) -> ScriptValue {
+                try {
+                    const bool theft = kind == AllFileGenerationKind::Theft;
+                    const auto target = theft ? allTheftGenerationTarget : allDeletionGenerationTarget;
+                    const AllFileGenerationInput input{company(a[0]).name, computer(a[1]).address, initial, kind};
+                    HE_DEBUG(3, Debug::Component::Mission,
+                        "ALL %s generation candidate target=%s provider=%s bank=%s resources=%s hosts=%zu computers=%zu",
+                        theft ? "theft" : "deletion", input.source.c_str(), content.behavior(target).provider.c_str(),
+                        candidate.findHost(input.source)->files ? "known" : "unavailable",
+                        request.worldSource ? "supplied" : "unavailable", candidate.hosts.size(), candidate.companyWorld->computers.size());
+                    require(!theft || request.worldSource, "ALL theft generation resources are unavailable");
+                    auto captured = candidate; captured.randomSeed = random.state();
+                    auto result = prepareAllFileGeneration(content, captured, input,
+                        request.worldSource ? *request.worldSource : emptySource, cancellation);
+                    candidate.hosts = std::move(result.hosts);
+                    candidate.companyWorld = std::move(result.companyWorld);
+                    board = std::move(*result.missionBoard);
+                    random = SessionRandom(result.randomSeed);
+                    return {};
+                } catch (...) { childFailure = std::current_exception(); throw; }
+            }});
+    };
+    if (!incident) {
+        allFiles("all_theft", AllFileGenerationKind::Theft);
+        if (allDeletion) allFiles("all_deletion", AllFileGenerationKind::Deletion);
+    }
     hosts.insert(hosts.end(), std::make_move_iterator(domain.begin()), std::make_move_iterator(domain.end()));
     auto instance = content.activate(missionGenerationTarget, std::move(hosts), cancellation);
     math.begin();
@@ -881,14 +892,14 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
         const auto found = exports.find(key);
         return found != exports.end() && found->second.arguments == args && found->second.result == result;
     };
-    require((selected.requirements.contains("mission-generation-v15") || selected.requirements.contains("mission-generation-v16")) && !selected.declaration.stateSchema &&
+    require((selected.requirements.contains("mission-generation-v15") || selected.requirements.contains("mission-generation-v16") || selected.requirements.contains("mission-generation-v17")) && !selected.declaration.stateSchema &&
             exports.size() == 6 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
             matches("generate", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil) &&
             matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer) &&
             matches("computer_hacked", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::String) &&
             matches("money_transferred", {ScriptKind::Integer, ScriptKind::String, ScriptKind::Boolean}, ScriptKind::String) &&
             matches("file_completed", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::String),
-            "Invalid mission-generation-v15/v16 provider");
+            "Invalid mission-generation-v15/v16/v17 provider");
 }
 bool MissionGeneration::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();

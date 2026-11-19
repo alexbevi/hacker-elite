@@ -51,6 +51,7 @@ label_test_domain(missions
     file-server-factory-contract
     internal-services-factory-contract
     all-theft-birth-contract
+    all-deletion-birth-contract
     delivery-server-contract
     initialized-computers-contract
     password-challenges-contract
@@ -76,6 +77,7 @@ label_test_domain(missions
     all-deletion-generation-contract
     all-theft-generation-contract
     all-theft-dispatch-contract
+    all-deletion-dispatch-contract
     file-mission-contract
     mission-board-page-contract
     mission-contact-page-contract

@@ -49,8 +49,13 @@ Json summary(const SessionState &state, const ContentSet &content) {
             {"accept", offer.acceptRating}, {"date", offer.date},
             {"description", formatSessionText(content, "en", m.description)}});
         if(m.data=="ALL") {
-            require(m.allFileTheft&&state.findComputer(m.allFileTheft->delivery)->layout==ComputerLayout::FileServer,
+            if(m.type==1) require(m.allFileTheft&&state.findComputer(m.allFileTheft->delivery)->layout==ComputerLayout::FileServer,
                 "Generated ALL offer lost its captured destination layout");
+            else {
+                require(m.type==2&&m.allDeletionCategory&&!m.allFileTheft&&m.codes.empty()&&m.links==std::vector<std::string>{m.target},
+                    "Generated ALL deletion lost its source-only objective");
+                offers.back()["category"]=*m.allDeletionCategory;
+            }
             continue;
         }
         require(formatSessionText(content, "en", m.details).find(m.data) != std::string::npos,
@@ -234,7 +239,7 @@ auto savedFiles(const fs::path &root) {
     return files;
 }
 void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &root,
-                 const std::string &name,const std::string &phase) {
+                 const std::string &name,const std::string &phase,bool deletion=false) {
     IcuData data(dataFile);
     std::vector<fs::path> packs{base};
     if(name=="opening"&&phase=="restore")packs.push_back(root/"poison");
@@ -282,7 +287,7 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
         auto opening=prepareSession(storage,content,profile,factory,{},nullptr,resources.reader());
         session.publish(opening,content);session.state()->bootComplete=true;
         if(name=="opening") {
-            require(std::ranges::any_of(session.state()->missionBoard->offers,[](const auto &o){return o.mission.allFileTheft.has_value();}),
+            require(std::ranges::any_of(session.state()->missionBoard->offers,[&](const auto &o){return deletion?o.mission.allDeletionCategory.has_value():o.mission.allFileTheft.has_value();}),
                 "Native opening never published an ALL offer");
         } else {
             auto &state=*session.state();const auto first=state.date;
@@ -290,11 +295,11 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
             state.worldSchedule->insert(WorldEventKind::MissionGeneration,first);
             for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset})
                 state.worldSchedule->insert(kind,first+1000000);
-            state.loanInterestNext=first+1000000;state.date=first+1;state.worldNextUpdate=first;state.randomSeed=11;
+            state.loanInterestNext=first+1000000;state.date=first+1;state.worldNextUpdate=first;state.randomSeed=deletion?3:11;
             if(name=="capacity-prepare")state.hosts.shrink_to_fit();
             const auto before=encodeSessionRecord(state,content);const auto files=savedFiles(home);
             const auto *borrowed=&*state.findHost("10.20.30.43")->files;
-            const auto failure=name=="child-error"||name=="child-budget"||name=="parent-error"||name=="cadence-error"||name=="missing-mask"||name=="capacity-prepare";
+            const auto failure=name=="child-error"||name=="child-budget"||name=="parent-error"||name=="cadence-error"||(!deletion&&name=="missing-mask")||name=="capacity-prepare";
             if(failure) {
                 bool rejected=false;
                 try{(void)session.prepareWorldUpdate();}catch(const ScriptError &e){
@@ -308,7 +313,7 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
             }
             auto pending=session.prepareWorldUpdate();
             if(name=="same-company"||name=="offline"||name=="untargetable") {
-                SessionRandom expected(11);expected.draw(0,INT32_MAX);expected.draw(1,2);expected.draw(0,1);
+                SessionRandom expected(deletion?3:11);expected.draw(0,INT32_MAX);expected.draw(1,2);expected.draw(0,1);
                 expected.draw(1,name=="same-company"?2:1);
                 require(pending.state().missionBoard->offers.empty()&&pending.state().hosts==state.hosts&&
                     pending.state().randomSeed==expected.state()&&savedFiles(home)==files,
@@ -317,15 +322,20 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
                 std::cout<<ContentDetail::sha256(std::string(bytes.begin(),bytes.end()))<<'\n';return;
             }
             require(encodeSessionRecord(state,content)==before&&savedFiles(home)==files&&
-                pending.state().missionBoard->offers.size()==1&&pending.state().missionBoard->offers[0].mission.allFileTheft&&
-                pending.state().hosts.size()==state.hosts.size()+(name=="reuse"?0:1),"ALL dispatch did not prepare one complete private birth/offer");
-            const auto objective=*pending.state().missionBoard->offers[0].mission.allFileTheft;
+                pending.state().missionBoard->offers.size()==1&&(deletion?pending.state().missionBoard->offers[0].mission.allDeletionCategory.has_value():pending.state().missionBoard->offers[0].mission.allFileTheft.has_value())&&
+                pending.state().hosts.size()==state.hosts.size()+(deletion||name=="reuse"?0:1),"ALL dispatch did not prepare one complete private birth/offer");
+            const auto objective=pending.state().missionBoard->offers[0].mission.allFileTheft;
+            const auto category=pending.state().missionBoard->offers[0].mission.allDeletionCategory;
+            if(deletion)require(pending.state().missionBoard->offers[0].mission.type==2&&
+                pending.state().missionBoard->offers[0].mission.codes.empty()&&
+                pending.state().missionBoard->offers[0].mission.links==std::vector<std::string>{"10.20.30.43"}&&
+                pending.state().companyWorld==state.companyWorld,"ALL deletion changed accounts or lost its source-only objective");
             if(name=="mainframe"||name=="lan")require(pending.state().missionBoard->offers[0].mission.difficulty>=
                 (name=="mainframe"?6u:7u),"ALL target mask lost its mainframe/LAN difficulty adjustment");
             if(name=="lan")require(formatSessionText(content,"en",pending.state().missionBoard->offers[0].publicDetails).find(
                 "The data is stored on a LAN.")!=std::string::npos,"ALL LAN target lost its public hint");
-            require(pending.state().findComputer(objective.delivery)->layout==ComputerLayout::FileServer&&
-                !pending.state().findComputer(objective.delivery)->accounts().empty(),"Prepared delivery lost its layout or temporary account");
+            if(!deletion)require(pending.state().findComputer(objective->delivery)->layout==ComputerLayout::FileServer&&
+                !pending.state().findComputer(objective->delivery)->accounts().empty(),"Prepared delivery lost its layout or temporary account");
             if(name=="stale"||name=="capacity") {
                 if(name=="capacity")state.hosts.shrink_to_fit();else ++state.age;
                 const auto changed=encodeSessionRecord(state,content);
@@ -334,30 +344,36 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
                 std::cout<<ContentDetail::sha256(std::string(changed.begin(),changed.end()))<<'\n';return;
             }
             session.commitSecurity(pending);
-            if(name=="large")require(state.companyWorld->computers.size()>256,"Large-world ALL birth stayed inside the old bound");
-            require(state.findHost(objective.delivery)&&state.findComputer(objective.delivery)&&
-                &*state.findHost("10.20.30.43")->files==borrowed&&state.missionBoard->offers[0].mission.allFileTheft==objective,
+            if(name=="large")require(deletion?state.companyWorld->computers.size()==256:state.companyWorld->computers.size()>256,"Large-world ALL birth stayed inside the old bound");
+            require(&*state.findHost("10.20.30.43")->files==borrowed&&
+                state.missionBoard->offers[0].mission.allFileTheft==objective&&state.missionBoard->offers[0].mission.allDeletionCategory==category,
                 "ALL publication replaced a borrowed file bank or lost its typed offer");
+            if(!deletion)require(state.findHost(objective->delivery)&&state.findComputer(objective->delivery),"ALL delivery was not published");
             if(name=="custom")require(state.missionBoard->offers[0].mission.payment==777,"Parent bypassed selected ALL child");
             state.uplinkRating=16;
             auto internal=session.prepareConnection({"127.0.0.1","128.185.0.8"},true,content);
             session.commitConnection(internal);
             auto login=session.prepareAuthentication(profile.registration.name,profile.registration.password);
             require(bool(login),"Generated ALL admission could not enter Internal Services");session.commitAuthentication(*login);
-            auto admission=session.prepareMissionAdmission(state.missionBoard->offers[0].mission.id,content);
+            const auto acceptedId=state.missionBoard->offers[0].mission.id;
+            auto admission=session.prepareMissionAdmission(acceptedId,content);
             require(admission.outcome()==MissionAdmissionOutcome::Accepted,"Generated ALL offer could not grant its delivery code");
             session.commitMissionAdmission(admission);
+            if(deletion)require(std::ranges::find(state.missions,acceptedId,&SessionMission::id)->allDeletionCategory==category,
+                "Admission lost the captured ALL-deletion category");
             auto leave=session.prepareConnection({"127.0.0.1"},false,content);session.commitConnection(leave);
-            auto connection=session.prepareConnection({"127.0.0.1",objective.delivery},true,content);
-            session.commitConnection(connection);
-            const auto accounts=state.findComputer(objective.delivery)->accounts();
-            auto authentication=session.prepareAuthentication(accounts.back().name,accounts.back().password);
-            require(authentication&&session.permitsRemote(*authentication,RemoteOperation::ListFiles),
-                "Published ALL delivery could not use its selected account and authority");
-            session.commitAuthentication(*authentication);
-            require(session.permitsRemote(RemoteOperation::ListFiles),"Generated delivery lost its live file grant");
-            auto disconnect=session.prepareConnection({"127.0.0.1"},false,content);session.commitConnection(disconnect);
-            require(!session.remotePrincipal(),"Generated delivery retained access after disconnect");
+            if(!deletion) {
+                auto connection=session.prepareConnection({"127.0.0.1",objective->delivery},true,content);
+                session.commitConnection(connection);
+                const auto accounts=state.findComputer(objective->delivery)->accounts();
+                auto authentication=session.prepareAuthentication(accounts.back().name,accounts.back().password);
+                require(authentication&&session.permitsRemote(*authentication,RemoteOperation::ListFiles),
+                    "Published ALL delivery could not use its selected account and authority");
+                session.commitAuthentication(*authentication);
+                require(session.permitsRemote(RemoteOperation::ListFiles),"Generated delivery lost its live file grant");
+                auto disconnect=session.prepareConnection({"127.0.0.1"},false,content);session.commitConnection(disconnect);
+                require(!session.remotePrincipal(),"Generated delivery retained access after disconnect");
+            }
         }
         session.save(storage,content);
     } else {
@@ -553,11 +569,12 @@ int main(int argc, char **argv) {
 #endif
     try {
         if(argc==7||argc==8) {
-            require(fs::path(argv[4])=="--all-dispatch","Unknown generation mode");
+            const bool deletion=fs::path(argv[4])=="--all-delete-dispatch";
+            require(deletion||fs::path(argv[4])=="--all-dispatch","Unknown generation mode");
             if(argc==8)Debug::configure({3,
                 (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing))|
                 (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Mission))});
-            dispatchAll(argv[1],argv[2],argv[3],fs::path(argv[5]).string(),fs::path(argv[6]).string());return 0;
+            dispatchAll(argv[1],argv[2],argv[3],fs::path(argv[5]).string(),fs::path(argv[6]).string(),deletion);return 0;
         }
         if (argc != 4) return 2;
         run(argv[1], argv[2], argv[3]); return 0;

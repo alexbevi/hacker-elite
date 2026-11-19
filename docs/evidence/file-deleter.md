@@ -12,9 +12,9 @@ Function reads report `1792877132011:770c9b27:4`, unsaved false. No annotations,
 binary changes or native execution were performed.
 
 Selected rules and C++ controllers implement playable named-file deletion and
-captured ALL completion. Selected private ALL generation and running-computer
-destruction-news production are implemented. Default parent admission and paid
-ALL-deletion UI acceptance remain open.
+captured ALL completion. Default ALL parent generation, selected source/file
+factories and running-computer destruction news are implemented. Paid
+ALL-deletion UI acceptance remains open.
 
 ## Task contract
 
@@ -82,11 +82,12 @@ first-link lookup is lazy, preserving NPC refusal before resolution. Atomic
 rollback, captured-world guards and bounded storage are deliberate standalone
 integrity contracts. No second breach clock or native eligibility rule is added.
 
-Automatic and Contact paths now admit authored/restored type-2 ALL jobs. The
-default generator still skips ALL generation. Destruction-news production also
-remains unsupported, so this claim path requires already captured/authored news.
-Body 46 already retains these mission/news/job facts; runtime v215 records the
-new host surface and export. [The claim contract](../content/file-tools.md#file-deletion-mission-claims)
+Automatic and Contact paths admit type-2 ALL jobs. The default parent now
+generates them through its selected child, and running-computer security sweeps
+produce destruction news as described below. Paid saved UI acceptance remains
+open. Body 46 retains the mission/news/job facts; body 55 adds the captured
+category. Runtime v215 introduced the completion host surface and export.
+[The claim contract](../content/file-tools.md#file-deletion-mission-claims)
 and [completion contract](../content/missions.md#all-deletion-investigation-admission)
 define the modding API independently of native layout.
 
@@ -94,8 +95,8 @@ define the modding API independently of native layout.
 Player/NPC chance, action/dedup bypass, counters and first-link refusal order.
 [Live checks](../../tests/all_deletion_completion.py) cover native/default and
 custom news matching, news arriving after Send, stale/late failures, committed diagnostics, duplicate jobs,
-temporary records and fresh-process/logging equality. Contact checks retain ALL
-theft's unsupported gate. No native executable run or physical UI parity is claimed.
+temporary records and fresh-process/logging equality. ALL theft uses its separate
+typed admission contract. No native executable run or physical UI parity is claimed.
 The default scenario also crosses a due breach event in the same update and
 checks that mail-completion diagnostics precede its admission record.
 
@@ -103,8 +104,8 @@ ALL theft remains a separate contract. IsMissionComplete_StealAllFiles at
 0x08131cb0 reads the destination at Mission+0x204, count/size pair at +0x244 and
 category at +0x284; it scans numbered unencrypted files and can reduce payment.
 MissionCompleted_StealFile at 0x081226f0 calls AllFilesStolen at 0x08142090 before
-the trace admission chance. Those objective facts and the partial-payment
-numeric conversions require owned storage and further recovery before admission.
+the trace admission chance. Its owned objective, numeric conversions, admission
+and paid continuation are covered by the [ALL theft contract](all-file-theft.md).
 
 ## ALL generation and destruction news
 
@@ -189,8 +190,8 @@ changes and shared RNG under its existing complete-world publisher. Earlier
 news observations are applied before later log admission callbacks. This maps
 running-computer production without inferring deletion from current bank contents.
 [The canonical API](../content/security.md#all-deletion-news-candidates) records
-scope, authority and errors. The default mission parent still omits ALL deletion;
-paid gameplay acceptance remains open.
+scope, authority and errors. The default mission parent now composes selected
+ALL-deletion generation; paid gameplay acceptance remains open.
 Mission::SetCompletion at 0x08104e80 copies the third nonnull argument into
 Mission+0x204, asserts a length below 64 and terminates the 64-byte field. This
 is the ALL-deletion category passed by Generate_DestroyAllFiles, separate from
@@ -226,6 +227,23 @@ stale/cancel/error rollback, unknown/full news history and fresh-process world/
 RNG/queue equality without read-only profile writes. Reset tests retain log
 admission before the category draw. These synthetic checks do not establish a
 paid ALL-deletion UI journey or offline destruction behavior.
+
+[Live parent generation](../content/missions.md#live-all-deletion-generation)
+now maps Generate_DestroyFile to mission-generation-v17 and its scoped
+all_deletion host. C++ shares the checked ALL-file child dispatcher with theft;
+Lua retains family/target selection, empty-pool constructor order, the strict
+same-company no-job result and both initial/live generation rules. Runtime v258
+adds the parent binding; body 55 retains generated categories. This path creates
+no delivery host/account/code. Newborn sources remain published when their owner
+matches the employer. Existing targets need no delivery assets, and one free
+host slot can retain a new source plus deletion offer.
+
+[Parent vectors](../../tests/mission_generation.py),
+[dispatch/admission checks](../../tests/all_deletion_dispatch.py) and
+[birth checks](../../tests/all_deletion_birth.py) cover default/custom selection,
+source-only objectives, preserved bank owners, typed failures, capacity/stale
+rollback, saved categories and fresh-process continuation. They do not establish
+a paid ALL-deletion UI journey, mainframe/LAN navigation or offline destruction.
 
 ## Mission contract
 

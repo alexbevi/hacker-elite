@@ -654,6 +654,9 @@ if(BUILD_TESTING)
     add_test(NAME all-theft-birth-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/all_theft_birth.py"
         "$<TARGET_FILE:all-theft-birth-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(all-theft-birth-contract PROPERTIES TIMEOUT 300)
+    add_test(NAME all-deletion-birth-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/all_deletion_birth.py"
+        "$<TARGET_FILE:all-theft-birth-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(all-deletion-birth-contract PROPERTIES TIMEOUT 300)
     add_executable(academic-mission-generation-contract tests/academic_mission_generation.cpp)
     target_link_libraries(academic-mission-generation-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets academic-mission-generation-contract)
@@ -681,6 +684,9 @@ if(BUILD_TESTING)
     add_test(NAME all-theft-dispatch-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/all_theft_dispatch.py"
         "$<TARGET_FILE:mission-generation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(all-theft-dispatch-contract PROPERTIES TIMEOUT 600)
+    add_test(NAME all-deletion-dispatch-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/all_deletion_dispatch.py"
+        "$<TARGET_FILE:mission-generation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(all-deletion-dispatch-contract PROPERTIES TIMEOUT 600)
     add_executable(mission-expiry-contract tests/mission_expiry.cpp)
     target_link_libraries(mission-expiry-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets mission-expiry-contract)

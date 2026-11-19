@@ -35,7 +35,7 @@ def fixtures(root,base,case):
             manifest['replacements']['org.hackerelite.base:'+target]=key
             (folder/declaration['script']).write_text(text)
         write_json(folder/'manifest.json',manifest)
-    pack(root/'parent',[('missions.generate','mission-generation-v15' if case.get('legacy') else 'mission-generation-v16',source)])
+    pack(root/'parent',[('missions.generate','mission-generation-v15' if case.get('legacy') else 'mission-generation-v17' if case.get('deletion') else 'mission-generation-v16',source)])
     if case.get('factory'):
         original=(base/'scripts/company_world.lua').read_text()
         marker='    host.account(address, "admin", passwords[host.random(1, #passwords)], 1)\n    return address'
@@ -48,7 +48,7 @@ def fixtures(root,base,case):
             original.replace(marker,marker.replace('    return address','    error("birth-private-marker")\n    return address')))
         pack(root/'factory',[('world.internal-services','internal-services-v1',body)])
     rules=[]
-    for target,feature in [('missions.generate','mission-generation-v16'),('world.internal-services','internal-services-v1'),('missions.all-theft-generation','all-theft-generation-v1')]:
+    for target,feature in [('missions.generate','mission-generation-v17' if case.get('deletion') else 'mission-generation-v16'),('world.internal-services','internal-services-v1'),('missions.all-deletion-generation','all-deletion-generation-v1') if case.get('deletion') else ('missions.all-theft-generation','all-theft-generation-v1')]:
         exports=model['behaviors'][target]['exports']
         rules.append((target,feature,'local function fail() error("birth-private-marker") end\nreturn {'+
             ','.join(spec['function']+'=fail' for spec in exports.values())+'}'))
@@ -79,17 +79,22 @@ def run(binary,data,base,root,case):
         assert pair['visible']==pair['original']==dict(date=before['date'],source=origin,owner=' ',type=0,suspicious=1,data=['Accessed File',None,None])
     offer=want['offer'];offers=after['mission_board']['offers']
     assert len(offers)==(1 if offer else 0)
-    assert len(after['hosts'])==len(before['hosts'])+(2 if offer else 1)
+    assert len(after['hosts'])==len(before['hosts'])+(2 if offer and not case.get('deletion') else 1)
     assert after['mission_board']['next_mission_id']==before['mission_board']['next_mission_id']+len(offers)
     expected_files=offer['files'] if offer else born['files']
     actual_files=[dict(id=f['id'],**{('software' if k=='software_type' else k):v for k,v in f['data'].items()}) for f in source['files']['entries']]
     assert actual_files==[{k:v for k,v in file.items() if k!='start'} for file in expected_files]
     if offer:
-        mission=offers[0]['mission'];objective=mission['all_file_theft']
+        mission=offers[0]['mission']
         assert mission['target']==born['address'] and mission['data']=='ALL' and mission['payment']==offer['payment']
-        assert objective['delivery']==offer['delivery'] and objective['file_count']==offer['count'] and objective['total_size']==offer['total']
-        delivery=next(c for c in after['company_world']['computers'] if c['address']==objective['delivery'])
-        assert delivery['layout']=='file-server' and delivery['records']['entries'][0]['fields']['Password']==offer['password']
+        if case.get('deletion'):
+            assert mission['type']==2 and mission['all_deletion_category']==offer['category']
+            assert 'all_file_theft' not in mission and mission['links']==[born['address']] and not mission.get('codes', [])
+        else:
+            objective=mission['all_file_theft']
+            assert objective['delivery']==offer['delivery'] and objective['file_count']==offer['count'] and objective['total_size']==offer['total']
+            delivery=next(c for c in after['company_world']['computers'] if c['address']==objective['delivery'])
+            assert delivery['layout']=='file-server' and delivery['records']['entries'][0]['fields']['Password']==offer['password']
     if not case.get('stale'):
         restored=subprocess.run([str(binary),str(data),str(base),str(root),'--restore'],capture_output=True,text=True,timeout=50)
         assert restored.returncode==0,(case,restored.stderr)

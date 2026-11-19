@@ -371,7 +371,7 @@ local function attempts(date, rank, count, initial, connected)
                 local target
                 repeat target = targets[host.random(1, #targets)] until eligible[target]
                 single_file(kind, date, employer, target, initial, connected)
-            elseif family == 1 and kind == 1 then
+            elseif family == 1 then
                 local candidates = {}
                 for i = 1, host.computer_count() do
                     if (host.computer_integer(i, "type") & 0x46) ~= 0 and host.computer_flag(i, "targetable") and
@@ -388,7 +388,8 @@ local function attempts(date, rank, count, initial, connected)
                     target = candidates[host.random(1, #candidates)]
                 end
                 if host.computer_text(target, "company") ~= host.company_name(employer) then
-                    host.all_theft(employer, target)
+                    if kind == 1 then host.all_theft(employer, target)
+                    else host.all_deletion(employer, target) end
                 end
             end
         elseif kind == 3 and #banks > 0 then

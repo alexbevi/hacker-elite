@@ -61,33 +61,37 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False, 
             continue
         kind = 1 if kind < 40 else 2
         family = draw(0, 1)
-        if kind == 2 and family == 1:
-            continue
         target = draw(1, 2)
         if target == employer:
             continue
         if family == 1:
             bank = banks[target - 1]
-            previous = deliveries.get(employer)
+            previous = deliveries.get(employer) if kind == 1 else None
             case = dict(kind=2, initial=not live, connected=connected == bank['address'],
                 files=bank['files'], capacity=bank['capacity'], prefix=['Fixt','Anot'][target-1],
-                occupied=occupied, reuse=bool(previous))
+                occupied=occupied, reuse=bool(previous), deletion=kind == 2)
             if previous:
                 case.update(delivery_address=previous['delivery'], delivery_capacity=previous['delivery_capacity'])
             result = all_theft(case, date, random)
-            deliveries[employer] = result
-            if not previous:
-                occupied.append(result['location'])
+            if kind == 1:
+                deliveries[employer] = result
+                if not previous:
+                    occupied.append(result['location'])
             bank.update(capacity=result['capacity'], files=[None if file is None else
                 {key:file[key] for key in ['id','title','size','encrypted','start']} for file in result['files']])
-            offers.append(dict(id=next_id, type=1, target=bank['address'], title='ALL',
+            offers.append(dict(id=next_id, type=kind, target=bank['address'], title='ALL',
                 contact=['internal@Fixture Company.net','jobs@Another'][employer-1], payment=result['payment'],
                 maximum=result['maximum'], difficulty=result['difficulty'], minimum=result['minimum'],
-                accept=result['accept'], date=result['date'], description={
+                accept=result['accept'], date=result['date'], description=({
+                    'SCIENTIFIC':'Destroy scientific research currently in progress',
+                    'CORPORATE':'Destroy corporate data of a rival company',
+                    'CUSTOMER':'Destroy customer records on a sales system',
+                    'SOFTWARE':'Destroy rival software in development'} if kind == 2 else {
                     'SCIENTIFIC':'Steal valuable scientific research documents',
                     'CORPORATE':'Copy large and secure corporate database',
                     'CUSTOMER':'Break into High Security System and steal customer records',
-                    'SOFTWARE':'Copy proprietary source code database'}[result['category']]))
+                    'SOFTWARE':'Copy proprietary source code database'})[result['category']]))
+            if kind == 2:offers[-1]['category'] = result['category']
             next_id += 1
             continue
         difficulty = max(2, int(normal(2, 2)))
@@ -243,6 +247,7 @@ end}''')
         for vector in vectors:
             assert vector['result'] == expected(vector['input'], vector['date'], 1 if vector.get('live') else 20, vector.get('live', False), vector.get('connected'), vector.get('sparse', False), vector['occupied']), vector
         assert {o['type'] for v in vectors for o in v['result']['offers']} == {1, 2}
+        assert any(o['type'] == 2 and o['title'] == 'ALL' for v in vectors for o in v['result']['offers'])
         assert any(v.get('live') and any(o['type'] == 2 for o in v['result']['offers']) for v in vectors)
         assert any(f and f['encrypted'] >= 5 for v in vectors for b in v['result']['banks'] for f in b['files'])
         assert any(v.get('live') and any(f and f['encrypted'] > 0 for b in v['result']['banks'] for f in b['files']) for v in vectors)

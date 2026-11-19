@@ -4,7 +4,7 @@
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v16,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v17,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
@@ -140,13 +140,52 @@ Runtime v253 adds this activation/host contract; the base version remains 0.1.0.
 [Native evidence](../evidence/file-deleter.md#all-generation-and-destruction-news)
 and [independent default/custom vectors](../../tests/all_deletion_generation.py)
 cover generated files, exact texts, saved state and rollback. Default parent
-admission and a paid UI journey remain open.
+generation is composed through the live path below; a paid UI journey remains
+open.
 [Destruction-news production](security.md#all-deletion-news-candidates) now
 composes the pending flag, news, credentials and RNG through security processing.
 
+### Live ALL deletion generation
+
+mission-generation-v17 retains the six v15/v16 exports and adds
+`all_deletion(employer, target: integer) -> nil` to initialize/generate contexts.
+This host activates the selected missions.all-deletion-generation child. Legacy
+v15/v16 providers keep their existing hosts; they cannot request the new command.
+Runtime v258 records the added binding and default family. The base remains 0.1.0
+and storage remains body 55.
+
+The default type-2 parent draws the single/ALL family with R(2). ALL uses the
+same native 0x46 target pool and selected empty-pool Internal Services birth as
+the theft path below. It compares raw employer/target company names after target
+selection or creation. Equality returns no offer without rerolling; a newly born
+source remains in the candidate. Later attempts observe that source. Selection,
+constructor effects, generated Data, one source-only offer and shared RNG publish
+in the existing checked opening/recurring transaction. Deletion creates no
+unrelated delivery server/account/code. A captured source needs no resource
+reader from this child; source birth still uses its selected constructor/resources.
+
+Source and board changes remain private until complete-world, storage-capacity
+and authentication preflight succeeds. Failure in the selected constructor,
+deletion child, parent, Contact preparation or deadline discards all effects.
+Module/provider errors do not select a default child. Cancellation/stale
+publication and read-only saved opening retain their existing guards.
+Default automatic/Contact admission preserves the captured category, source link
+and no access code. Claim evaluation uses the
+[existing ALL news predicate](#all-deletion-investigation-admission) and
+[security-produced destruction news](security.md#all-deletion-news-candidates).
+It does not infer completion from current bank contents.
+
+[Initial/live vectors](../../tests/mission_generation.py),
+[checked dispatch/admission and saved continuation](../../tests/all_deletion_dispatch.py)
+and [empty-pool source births](../../tests/all_deletion_birth.py) cover default
+and independently selected providers, same-company rejection, resource/capacity
+boundaries, rollback and logging equality. Mainframe/LAN generation retains its
+native type adjustments; their navigation and a paid ALL-deletion UI journey
+remain unverified.
+
 ### Live ALL theft generation
 
-mission-generation-v16 retains v15's six exports and
+mission-generation-v17 retains v15/v16's six exports and
 all_theft(employer, target: integer) -> nil in the initialize/generate context.
 Indices are one-based positions in the current candidate company/computer arrays.
 all_theft activates the selected missions.all-theft-generation child
@@ -183,7 +222,8 @@ Mainframe/LAN source
 kinds retain the child factory's native difficulty and LAN-text rules. Their full
 interactive interfaces remain unsupported. The empty-pool factory keeps its
 explicit raw-name/address/UTF-8 integrity limits; rejected creation discards the
-whole candidate. ALL deletion generation remains separate work.
+whole candidate. The ALL deletion parent uses the same selection/birth mechanism
+through the separate child described above.
 
 The C++ parent borrows CompanyWorldSource synchronously. Opening uses its explicit
 population source when supplied; otherwise it uses the retained mounted reader,
@@ -745,8 +785,8 @@ cover both providers, retained duplicate jobs, a distinct first link, stale news
 late failure, logging equality and fresh-process continuation.
 [NPC ALL-file attempts](npc.md#npc-file-attempts-and-bounce-evidence) now invoke
 the same consequences after connection/evidence work and source formatting.
-Live ALL-deletion parent admission remains separate; the selected private
-factory is implemented. [Running-computer destruction news](security.md#all-deletion-news-candidates)
+Default ALL-deletion parent generation now composes its selected factory.
+[Running-computer destruction news](security.md#all-deletion-news-candidates)
 is now produced by selected security sweeps.
 
 ### ALL theft news and investigation candidates
