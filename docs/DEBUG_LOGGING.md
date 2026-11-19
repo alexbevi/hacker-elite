@@ -165,6 +165,14 @@ Failed later children and stale/dropped commands emit no successful connection,
 file or attempt record. Failure context preserves engine-owned child phase/provider
 identifiers without raw Lua payloads.
 
+NPC bank-transfer execution adds committed v1 settlement outcome and selected
+settlement-provider fields to the attempt record. Transferred, refused and omitted
+settlement remain separate from investigation outcome and head consumption. A
+refused default transfer can still create an investigation. Custom consequence-only
+execution has a distinct outcome. Amounts, account numbers, owners and receipt
+payloads remain private. Failed later consequences or stale publication emit no
+successful settlement or attempt record.
+
 Matching Player teardown additionally reports a committed v1 target, reached
 cursor/route extent and lost-login count. A trace hop prepared before passive
 attribution is logged before retirement with reason passive-caught. This does

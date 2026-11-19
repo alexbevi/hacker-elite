@@ -15,8 +15,9 @@ Active tracing now uses the same selected caught phases, with its
 [separate native trigger](connection-tracing.md#shared-active-caught-composition).
 [Checked uptake](../content/npc.md#checked-npc-uptake) now publishes investigator
 selection/birth, assignment and attempt scheduling. Selected ALL-file execution
-and native no-op head consumption now share this publisher. Bank transfers and
-computer shutdown remain unfinished.
+and native no-op head consumption now share this publisher. NPC bank transfers
+now compose selected settlement and money-transfer consequences; computer shutdown
+remains unfinished.
 
 ## Native call order
 
@@ -56,7 +57,7 @@ The Player operation comes from the live security owner; a standalone candidate
 without that operation rejects requested teardown. No reward/claim route is used.
 Missing target banks and unknown required facts reject rather than becoming successful exhaustion.
 The selected attempt dispatcher below now handles ALL-file and native no-op
-cases. Bank transfer/shutdown mechanisms remain gated.
+cases. Bank transfers use the composition below; shutdown remains gated.
 The [canonical contract](../content/npc.md#saved-trace-attempt-execution) owns
 this API and publication scope. Attempt execution adds no stored fields; current
 saves use body 55.
@@ -115,7 +116,8 @@ Unknown required domains/banks and late selected child errors also reject the
 complete command. FileBank::format retains its independent monotonic FileId
 counter. Destruction reports now run through
 [ordered breach checks](file-deleter.md#all-generation-and-destruction-news),
-separately from NPC file-completion consequences. Types 7/8 remain unfinished.
+separately from NPC file-completion consequences. Type 7 uses the composition
+below; type 8 remains unfinished.
 Runtime v254 records the new commands/non-Player connect binding; base remains
 0.1.0. These commands add no stored fields. Current body 55 separately retains
 captured ALL-deletion categories.
@@ -128,6 +130,58 @@ checks use the existing file-server page, separate-process restarts and catalog-
 selection. The retained-head [trace regression](../../tests/npc_mission_attempt.py)
 also verifies that caught record publication follows actual effects, independently
 of the custom head-consumption result.
+
+## NPC bank-transfer attempts
+
+Read-only rechecks on 2026-11-19 reused the project, exact program, imported hash,
+language/compiler/base and revision recorded above. Agent::AttemptMission_ChangeAccount
+at `0x081008b0` reads the current head's source bank/account, destination
+bank/account and signed amount. It establishes a connection to the source bank,
+asserts the source account exists, calls BankAccount::TransferMoney at `0x08108360`,
+then calls ConsequenceGenerator::MissionCompleted. It ignores settlement's boolean.
+The outer AttemptMission removes the head afterward. No source prefunding or
+Player claim/reward call appears in this path.
+
+ConsequenceGenerator::MissionCompleted_ChangeAccount at `0x08122240` draws R(100)
+for an NPC before resolving accounts and returns for values at least 30. Otherwise
+it resolves both banks/accounts and the source company, then calls the existing
+money-transfer investigation factory with the requested amount and actual actor.
+It does not test settlement success. Actual Player skips this chance; a matching
+human caption does not confer Player identity. The
+[account-change recovery](account-change-missions.md#money-transfer-investigation-dependency)
+records the factory's numeric/grant/receiver contract. Bank-target type-6 attempts
+still use the shared computer-log path, without a new account-log tracing subtype.
+
+The [canonical attempt API](../content/npc.md#npc-file-attempts-and-bounce-evidence)
+adds invocation-only transfer and money_completed hosts. Default selected
+missions.npc-attempt orders establish, selected bank.transfer and selected
+missions.generate money_transferred before head removal. C++ owns typed references,
+paired writes, candidate composition and complete-world publication. Lua owns
+settlement policy, consequence admission and operation order. Refusal changes no
+balances/receipts but still runs the default consequence. Unsupported settlement,
+unknown source, capacity failure, cancellation or any later child failure discards
+the complete private command. There is no default fallback or Player robbery
+admission. Custom attempt rules can omit a phase, inspect settlement's boolean or
+retain the head; publication follows effects independently of consumption.
+
+Runtime v257 records the additive hosts. Base remains 0.1.0; the existing v1
+attempt export/feature, provider counts and body-55 typed queue storage are
+unchanged. Committed diagnostics separate settlement, selected child provider,
+investigation and head consumption without account numbers or raw receipts.
+
+[Live default/custom checks](../../tests/npc_transfer_attempt.py) cover transferred,
+refused, aliased and current-Player destination settlement, retained heads,
+consequences without settlement, custom overdraft and conditional consequence
+omission. Failure vectors cover child ordering/provider attribution, late errors,
+unsupported outcomes, repeated/module calls, missing source, second-receipt capacity,
+cancellation and stale publication. A generated bank-target investigation follows
+actual computer bounce evidence to the NPC. Three recurring uptake/attempt
+boundaries compare continuous execution with a separate-process restart for both
+default and refused settlement. Existing BankAccountPage/BankAccountView displays
+the retained balances under SDL dummy rendering. Changed-provider inspection does
+not replay transfers or write saves; logging on/off produces equal saved records.
+These are synthetic local macOS checks, not native execution or physical UI parity.
+Player type-7 admission, generation, claims/rewards and shutdown remain separate.
 
 ## Complete attribution cohort
 

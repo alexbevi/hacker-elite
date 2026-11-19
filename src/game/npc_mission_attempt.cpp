@@ -23,6 +23,9 @@ std::string_view npcAttemptOutcomeName(NpcAttemptOutcome outcome) noexcept {
     case NpcAttemptOutcome::FilesDeleted: return "files-deleted";
     case NpcAttemptOutcome::Retained: return "retained";
     case NpcAttemptOutcome::FileConsequences: return "file-consequences";
+    case NpcAttemptOutcome::MoneyTransferred: return "money-transferred";
+    case NpcAttemptOutcome::TransferRefused: return "transfer-refused";
+    case NpcAttemptOutcome::MoneyConsequences: return "money-consequences";
     }
     return "unknown";
 }
@@ -97,7 +100,7 @@ NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, c
         require(selected.requirements.contains("npc-mission-attempt-v1")&&!selected.declaration.stateSchema&&
             selected.declaration.exports.size()==1&&entry!=selected.declaration.exports.end()&&
             entry->second.arguments==std::vector{ScriptKind::Integer,ScriptKind::String}&&entry->second.result==ScriptKind::Boolean);
-        bool running=false,traced=false,established=false,formatted=false;
+        bool running=false,traced=false,established=false,formatted=false,settled=false;
         std::exception_ptr childFailure;
         const char *failedStage=nullptr;std::string failedProvider;
         const auto rethrowChild=[&] {stage=failedStage;provider=failedProvider;std::rethrow_exception(childFailure);};
@@ -126,6 +129,32 @@ NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, c
                 result.observation.filesRemoved=std::ranges::count_if(bank.entries(),[](const auto &file){return file.has_value();});
                 bank.format();
                 result.observation.outcome=NpcAttemptOutcome::FilesDeleted;result.observation.target=mission.target;return {};
+            }},
+            {"transfer",{},ScriptKind::Boolean,[&](auto)->ScriptValue {
+                active();require(!settled&&mission.type==7&&mission.accountChange);settled=true;
+                result.observation.settlementProvider=content.behavior(bankTransferTarget).provider;
+                nested("transfer",result.observation.settlementProvider,[&] {
+                    const auto &objective=*mission.accountChange;
+                    stage="transfer-source";require(result.state.financialAccount(objective.source).has_value());
+                    stage="transfer-settlement";
+                    auto transfer=prepareNpcBankTransfer(content,result.state,{objective.source,objective.destination,objective.amount,person->id},cancellation);
+                    stage="transfer-unavailable";require(transfer.outcome!=BankTransferOutcome::Unsupported);
+                    result.observation.settlement=transfer.outcome;result.observation.target=mission.target;
+                    if(transfer.outcome==BankTransferOutcome::Transferred) {
+                        require(transfer.state.has_value());result.state=std::move(*transfer.state);
+                        result.observation.outcome=NpcAttemptOutcome::MoneyTransferred;
+                    }else {require(!transfer.state);result.observation.outcome=NpcAttemptOutcome::TransferRefused;}
+                });return *result.observation.settlement==BankTransferOutcome::Transferred;
+            }},
+            {"money_completed",{},ScriptKind::Nil,[&](auto)->ScriptValue {
+                active();require(!result.observation.completed&&mission.type==7&&mission.accountChange);
+                result.observation.completed=true;result.observation.completionProvider=content.behavior(missionGenerationTarget).provider;
+                nested("transfer-consequence",result.observation.completionProvider,[&] {
+                    const auto &objective=*mission.accountChange;MissionGeneration generation(content,cancellation);
+                    auto completed=generation.npcMoneyTransferred(result.state,{objective.source,objective.destination,objective.amount},person->id);
+                    result.state=std::move(completed.state);result.observation.completion=completed.result;result.observation.target=mission.target;
+                    if(!result.observation.settlement)result.observation.outcome=NpcAttemptOutcome::MoneyConsequences;
+                });return {};
             }},
             {"file_completed",{},ScriptKind::Nil,[&](auto)->ScriptValue {
                 active();require(!result.observation.completed);result.observation.completed=true;

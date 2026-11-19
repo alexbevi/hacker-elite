@@ -445,7 +445,9 @@ fail integrity validation.
 
 The [Player attempt](#player-bank-transfer-attempts) composes this settlement
 with selected admission. The pure NPC operation does not admit Player theft;
-its scoped generation caller supplies a canonical NPC actor. A matching human
+its generation and [scheduled NPC attempt](npc.md#npc-file-attempts-and-bounce-evidence)
+callers supply a canonical NPC actor. The attempt composes connection evidence,
+settlement and money-transfer consequences before checked publication. A matching human
 caption never acquires the actual Player identity. The separate
 [session authority](#player-bank-transfer-authority) binds connected-bank,
 login and Proxy facts, and [customer controls](#customer-transfer-controls)

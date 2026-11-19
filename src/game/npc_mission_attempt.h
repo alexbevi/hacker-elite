@@ -6,10 +6,11 @@
 #include "game/caught_response.h"
 #include "game/npc_connection.h"
 #include "game/trace_admission.h"
+#include "game/bank_transfer.h"
 
 namespace HackerElite {
 inline constexpr std::string_view npcMissionAttemptTarget="org.hackerelite.base:missions.npc-attempt";
-enum class NpcAttemptOutcome { Empty, Exhausted, Skipped, Caught, Ignored, FilesStolen, FilesDeleted, Retained, FileConsequences };
+enum class NpcAttemptOutcome { Empty, Exhausted, Skipped, Caught, Ignored, FilesStolen, FilesDeleted, Retained, FileConsequences, MoneyTransferred, TransferRefused, MoneyConsequences };
 struct NpcAttemptObservation {
     PersonId investigator;
     std::uint32_t mission = 0, scheduledDate = 0;
@@ -18,7 +19,8 @@ struct NpcAttemptObservation {
     NpcAttemptOutcome outcome = NpcAttemptOutcome::Empty;
     std::int32_t culprit = -1, slot = -1;
     std::vector<LogTraceAttemptObservation> trace;
-    std::string policy, completionProvider;
+    std::string policy, completionProvider, settlementProvider;
+    std::optional<BankTransferOutcome> settlement;
     std::optional<NpcConnectionObservation> connection;
     TraceAdmissionResult completion;
     std::size_t filesRemoved = 0;
@@ -30,7 +32,7 @@ struct NpcMissionAttemptCandidate {
     NpcAttemptObservation observation;
 };
 // The input/result world has no attached schedule; the event owner recombines it.
-// Selected dispatch supports trace/ALL-file attempts and native no-op cases.
+// Selected dispatch supports trace/ALL-file/bank-transfer attempts and native no-op cases.
 // Captures the named population owner's current queue head. All banks, caught
 // effects and head removal remain private until checked world publication.
 NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, const SessionState &state,

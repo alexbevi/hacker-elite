@@ -13,8 +13,10 @@ cursor and passive lookup contracts.
    next notification. Saved type-6 attempts publish recovery, attribution,
    caught effects and head removal atomically. ALL-file attempts now compose
    NPC bounce/log cleanup, source formatting and selected consequences; named
-   file and stored no-op kinds preserve native head consumption. Complete bank
-   transfer and computer-shutdown attempts and their consequence callers.
+   file and stored no-op kinds preserve native head consumption. Bank-transfer
+   attempts now compose selected settlement and money-transfer consequences,
+   including refusal, without source prefunding or Player rewards. Complete
+   computer-shutdown attempts and their consequence callers.
    Preserve current-head dispatch,
    native no-op/removal cases and operation order; exhausted attempts still
    remove the head. Apply terminal consequences before head removal in the same
@@ -32,8 +34,9 @@ cursor and passive lookup contracts.
    default/custom UI journeys are checked.
    ALL-theft generation, including empty-pool target creation, now uses checked
    opening/recurring publication.
-   Complete type-7 bank-target investigations
-   and additional-account consumers before broader banking. Recover the native
+   NPC type-7 consequences now create bank-target investigations, which use the
+   shared computer-log walk. Complete Player type-7 claims/generation and
+   additional-account consumers before broader banking. Recover the native
    View All Accounts behavior separately from Bank Administration and host Logs.
    Finish fine payment/failure UI acceptance and the disconnected view
    lost-login list, using the existing owned address captures.

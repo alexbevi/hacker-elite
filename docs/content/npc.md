@@ -111,8 +111,9 @@ the selected credit on the scoped person. Criminal generation observes the
 canonical Uplink rank for ordinary people as well as agents. An unknown legacy
 rank still has the inherited zero observation described below.
 Saved type-6 attempts now use these ratings in supported caught effects.
-Active tracing uses the same caught phases. Other NPC attempts and type-7
-completion remain unfinished.
+Active tracing uses the same caught phases. NPC ALL-file and bank-transfer
+attempts now use selected consequences. Shutdown and Player type-7 completion
+remain unfinished.
 
 Full-world comparison includes every optional field. Codec, slot publication,
 changed-provider inspection and fresh-process resaving preserve the distinction
@@ -705,8 +706,8 @@ It captures the current head at execution, independently of the assignment that
 created the event. An empty queue changes nothing and does not require rank or
 activate a provider. A nonempty head now invokes the selected
 [attempt command](#npc-file-attempts-and-bounce-evidence). Its default preserves
-native no-op/removal cases and composes type-6 or ALL-file mechanisms. Bank
-transfers and computer shutdown remain explicitly unsupported.
+native no-op/removal cases and composes type-6, ALL-file and bank-transfer
+mechanisms. Computer shutdown remains explicitly unsupported.
 
 For type 6, C++ captures the first link, hacker and known signed Uplink rank.
 The [selected log attempt](logs.md#target-bank-attempts) owns recovery, clearing,
@@ -741,7 +742,7 @@ commands produce no committed trace diagnostics. The live Player operation uses
 prepared security progress and returns its pre-teardown trace snapshot for
 committed hop/retirement diagnostics. Opening preserves known queues
 and does not replay attempts. Checked uptake supplies new named attempts.
-ALL-file execution is described below; bank transfers and shutdown remain unfinished.
+ALL-file and bank-transfer execution are described below; shutdown remains unfinished.
 Active tracing composes the same caught phases without
 this caller's selected status admission.
 [Native order](../evidence/npc-trace-publication.md#native-call-order),
@@ -753,7 +754,8 @@ org.hackerelite.base:missions.npc-attempt requires npc-mission-attempt-v1 and
 behaviors-v1, null state_schema and exactly
 `attempt(kind: integer, data: string) -> boolean`. Inputs are the captured head's
 raw kind/data, independent of display text. Invocation-only hosts are trace(),
-establish(), format() and file_completed(), all returning nil. Each can run once.
+establish(), format(), file_completed(), transfer() and money_completed(). All
+return nil except transfer(), which returns a settlement boolean. Each can run once.
 They operate only on the captured investigator, mission and target. trace requires
 a type-6 objective; format requires a file mission and known target bank;
 file_completed uses the existing typed ALL consequence contract. Calls do not
@@ -762,17 +764,40 @@ head after the command succeeds; false retains it explicitly. Either outcome
 consumes the scheduled one-shot event. A retained head can be attempted by a later
 named event. Module calls, repeated operations and later failures reject the whole
 candidate. The budget is 1 MiB, 20000 instructions and 1024 host calls.
-Retaining a head does not undo caught/file consequences. Publication prepares
+Retaining a head does not undo caught, file or money consequences. Publication prepares
 their record authority from the phases that ran, independently of consumption.
 
 The default runs trace() for kind 6. For kinds 1/2 with raw data exactly ALL it
 runs establish(), formats the entire source bank for kind 2, then invokes the
 selected file-completion consequence. Theft leaves the source files intact;
 neither operation copies files into an invented NPC gateway. Named-file jobs and
-unhandled native kinds are no-ops followed by consumption. Kinds 7/8 reject until
-their transfer/shutdown mechanisms exist. These no-op cases need no rank, route,
+unhandled native kinds are no-ops followed by consumption. Kind 7 runs establish(),
+transfer(), then money_completed(), ignoring the settlement boolean. Kind 8
+rejects until shutdown exists. The no-op cases need no rank, route,
 target bank or file objective. Custom commands may omit operations or retain the
 head; they do not silently call the default after failure.
+
+For kind 7, transfer() requires the captured typed AccountChangeObjective and a
+known source account, matching the native caller's source assertion. It invokes
+selected bank.transfer on the current candidate with the requested endpoints,
+amount and real NPC identity. It never credits the source first or compares the
+objective's historical balances. Transferred stages the returned balances and
+paired receipts; refused returns false without settlement edits; unsupported
+rejects the complete attempt. Existing account representations support owned,
+additional Player and current-account alias endpoints. The NPC caller does not
+admit Player robbery or invoke claim rewards.
+
+money_completed() is restricted to that typed kind-7 head and shares the one
+consequence-call limit with file_completed(). It composes selected missions.generate
+money_transferred on the cumulative world/RNG. The default NPC chance runs before
+account resolution. Refused settlement still reaches this consequence under the
+default attempt policy. A custom command can inspect the boolean, omit settlement
+or consequence, or retain the head. C++ does not force omitted game decisions.
+The v1 export/feature remains unchanged; runtime v257 records the added hosts.
+No provider, export, state schema or saved field is added; body 55 retains the
+existing typed objective in NPC queues.
+[Native mapping](../evidence/npc-trace-publication.md#npc-bank-transfer-attempts),
+[default/custom saved checks](../../tests/npc_transfer_attempt.py).
 
 org.hackerelite.base:world.npc-connection requires npc-connection-v1 and
 behaviors-v1, null state_schema and exactly

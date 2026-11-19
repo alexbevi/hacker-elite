@@ -31,8 +31,10 @@ and [test-selection policy](TESTING.md).
   matching Player teardown and committed tracing diagnostics. Checked uptake now
   composes selected investigator creation, advances/grants, named attempts and
   recurring timing. NPC ALL-file attempts now compose bounce evidence, visible
-  cleanup, source formatting and selected consequences. Bank-transfer/shutdown
-  attempts and complete default/custom diagnostic journeys remain open.
+  cleanup, source formatting and selected consequences. NPC bank-transfer attempts
+  now compose selected settlement and investigation consequences, with refusal,
+  saved recurring default/custom balance UI checks and computer-log follow-up.
+  Shutdown attempts and complete default/custom diagnostic journeys remain open.
 - Additional Player-owned bank accounts have saved storage and ordered balance
   queries. Live opening remains gated on current-account selection and remaining
   additional-account consumers. Use the

@@ -5,6 +5,10 @@ return {attempt=function(kind,data)
         host.establish()
         if kind==2 then host.format() end
         host.file_completed()
-    elseif kind==7 or kind==8 then error("Unsupported NPC attempt mechanism") end
+    elseif kind==7 then
+        host.establish()
+        host.transfer()
+        host.money_completed()
+    elseif kind==8 then error("Unsupported NPC attempt mechanism") end
     return true
 end}

@@ -283,7 +283,8 @@ authoring host, feature, VM contract, provider or catalog is added by storage.
 ## Standalone ownership and implementation order
 
 The completion query, typed persistence and Player settlement candidates are
-implemented. Remaining integration does not yet enable live type-7 gameplay:
+implemented. Scheduled NPC type-7 attempts now execute through checked publication.
+Remaining integration does not yet enable Player type-7 mission gameplay:
 
 - Lua owns type-7 generation, terms, account choices, captured balance policy,
   original-evidence matching, balance fallback, retry result, -10 moral delta,
@@ -306,7 +307,9 @@ implemented. Remaining integration does not yet enable live type-7 gameplay:
   default/custom transfers with exact input and saved continuation.
   Integrate selected money-transfer investigations and
   live completion atomically before exposing ordinary type-7 admission/generation.
-  Coordinate saved NPC queue/schema ownership with the tracing task.
+  [Scheduled NPC attempts](npc-trace-publication.md#npc-bank-transfer-attempts) now
+  compose bounce evidence, selected settlement and this investigation factory using
+  the existing typed queue objective. This does not enable Player mission claims.
 - Default arithmetic/order/evidence vectors must be independent of the shipped
   rule. Cover either-side originals, missing/malformed facts, substring and
   decimal equality, balance-only completion, aliasing, signed overflow, retry
@@ -317,7 +320,8 @@ implemented. Remaining integration does not yet enable live type-7 gameplay:
 
 This is native decompilation, disassembly, constant-data and current-source
 mapping evidence with separately checked query, persistence and settlement candidates.
-Mail, admission and default generation still exclude type 7. Scoped transfer
+Player mail, admission and default generation still exclude type 7. Scheduled NPC
+attempts execute saved typed type-7 heads and their money-transfer consequences. Scoped transfer
 controls are available independently of type-7 mission rewards/investigations.
 It does not establish native execution,
 standalone gameplay, visual/audio parity or another platform's behavior.

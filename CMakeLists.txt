@@ -1067,6 +1067,13 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:npc-mission-uptake-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/calendar-fallback.ttf")
     set_tests_properties(npc-mission-uptake-contract PROPERTIES TIMEOUT 600 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_executable(npc-transfer-attempt-contract tests/npc_transfer_attempt.cpp)
+    target_link_libraries(npc-transfer-attempt-contract PRIVATE hacker-elite-frontend nlohmann_json::nlohmann_json)
+    list(APPEND project_targets npc-transfer-attempt-contract)
+    add_test(NAME npc-transfer-attempt-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/npc_transfer_attempt.py"
+        "$<TARGET_FILE:npc-transfer-attempt-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/calendar-fallback.ttf")
+    set_tests_properties(npc-transfer-attempt-contract PROPERTIES TIMEOUT 900 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(npc-file-attempt-contract tests/npc_file_attempt.cpp)
     target_link_libraries(npc-file-attempt-contract PRIVATE hacker-elite-frontend nlohmann_json::nlohmann_json)
     list(APPEND project_targets npc-file-attempt-contract)

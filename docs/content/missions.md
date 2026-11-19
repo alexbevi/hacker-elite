@@ -618,8 +618,10 @@ RNG or choose authorized text and placement. They retain the captured identities
 and exact source credential grant. Default vectors and replacement failures are
 checked separately by [money-transfer-investigation-contract](../../tests/money_transfer_investigation.py).
 The [native mapping](../evidence/account-change-missions.md#selected-money-transfer-factory)
-records numeric/order evidence. Live type-7 claims and generation remain gated on
-their complete consequence and NPC-attempt transactions.
+records numeric/order evidence. [Scheduled NPC type-7 attempts](npc.md#npc-file-attempts-and-bounce-evidence)
+now compose this factory after selected settlement, including a refused settlement
+under the default policy. Player type-7 claims and default generation remain gated
+on their complete objective, reward and consequence transactions.
 
 ### Breach investigation admission
 

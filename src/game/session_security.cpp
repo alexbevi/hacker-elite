@@ -1541,12 +1541,15 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         }
         constexpr std::array completionOutcomes{"created","trace-action","chance","duplicate","declined"};
         const auto completionIndex=static_cast<std::size_t>(attempt.completion.outcome);
-        HE_DEBUG(1,Debug::Component::Tracing,"NPC attempt committed investigator=%u mission=%u target=%s outcome=%s culprit-index=%d slot=%d provider=%s admission=%s event=%llu due=%u now=%u policy=%s consumed=%d files-removed=%zu completion=%s investigation=%u news=%d completion-provider=%s caught=%d",
+        const auto settlement=!attempt.settlement?"none":*attempt.settlement==BankTransferOutcome::Transferred?"transferred":
+            *attempt.settlement==BankTransferOutcome::Refused?"refused":"unsupported";
+        HE_DEBUG(1,Debug::Component::Tracing,"NPC attempt committed investigator=%u mission=%u target=%s outcome=%s culprit-index=%d slot=%d provider=%s admission=%s event=%llu due=%u now=%u policy=%s consumed=%d files-removed=%zu completion=%s investigation=%u news=%d completion-provider=%s caught=%d settlement=%s settlement-provider=%s",
             attempt.investigator,attempt.mission,attempt.target.c_str(),npcAttemptOutcomeName(attempt.outcome).data(),attempt.culprit,attempt.slot,
             attempt.provider.empty()?"none":attempt.provider.c_str(),attempt.admission.empty()?"none":attempt.admission.c_str(),
             static_cast<unsigned long long>(attempt.eventSequence),attempt.scheduledDate,_state->date,attempt.policy.empty()?"none":attempt.policy.c_str(),
             int(attempt.consumed),attempt.filesRemoved,attempt.completed&&completionIndex<completionOutcomes.size()?completionOutcomes[completionIndex]:"none",
-            attempt.completion.mission,int(attempt.completion.newsPublished),attempt.completionProvider.empty()?"none":attempt.completionProvider.c_str(),int(attempt.caught));
+            attempt.completion.mission,int(attempt.completion.newsPublished),attempt.completionProvider.empty()?"none":attempt.completionProvider.c_str(),int(attempt.caught),settlement,
+            attempt.settlementProvider.empty()?"none":attempt.settlementProvider.c_str());
     }
     if (!d.expiredFines.empty()) {
         HE_DEBUG(1, Debug::Component::Tracing,
