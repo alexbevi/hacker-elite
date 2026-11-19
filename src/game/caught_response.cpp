@@ -60,8 +60,8 @@ SessionState prepareCaughtConnection(const ContentSet &content, const SessionSta
     stopped(); state.validate(content);
     const auto facts = state.actorFacts(actor);
     const auto *computer = state.findComputer(address);
-    require(facts && state.findActor(facts->name) == actor && computer);
     const bool player = std::holds_alternative<PlayerActor>(actor);
+    require(facts && (player || state.findActor(facts->name) == actor) && computer);
     const auto *connection = state.findActorConnection(actor);
     const auto selected = policy(content);
     auto after = state;

@@ -10,6 +10,8 @@
 #include "game/bank_robbery_outcome.h"
 #include "game/person_legal.h"
 #include "game/fine_expiry.h"
+#include "game/caught_immediate.h"
+#include "game/caught_legal.h"
 #include "game/company_world.h"
 #include "game/game_date_text.h"
 #include "game/session_creation.h"
@@ -173,6 +175,12 @@ struct SessionSecurityChange::Data {
     bool world = false, dispatchAllowed = false, caught = false, legal = false;
     bool generated = false, passiveDisconnect = false;
     std::uint32_t completed = 0;
+    struct CaughtRules {
+        std::int32_t action;
+        std::string immediate, response, legal;
+        std::size_t fines = 0, notices = 0, requests = 0;
+    };
+    std::optional<CaughtRules> caughtRules;
     SecurityCaughtOutcome outcome = SecurityCaughtOutcome::None;
     std::optional<std::size_t> target;
     std::optional<Computers> computers;
@@ -247,11 +255,14 @@ void SessionSecurityChange::Data::logTrace(std::optional<SessionSecuritySnapshot
         HE_DEBUG(2, Debug::Component::Tracing,
                  "Active trace rescheduled target=%s progress=%d/%zu game-date=%u deadline=%u nominal-remaining=%d",
                  target, progress.cursor, steps, inputs.date, progress.deadline, result->remaining);
-    if (caught)
+    if (caught) {
+        const auto &rules = *caughtRules;
         HE_DEBUG(1, Debug::Component::Tracing,
-                 "Active trace caught target=%s progress=%d/%zu game-date=%u outcome=%s",
+                 "Active trace caught target=%s progress=%d/%zu game-date=%u outcome=%s action=%d fines-added=%zu notices-added=%zu legal-requests=%zu immediate=%s response=%s legal=%s",
                  target, progress.cursor, steps, inputs.date,
-                 outcome == SecurityCaughtOutcome::Disconnect ? "disconnect" : "none");
+                 outcome == SecurityCaughtOutcome::Disconnect ? "disconnect" : "none",rules.action,rules.fines,rules.notices,rules.requests,
+                 rules.immediate.c_str(),rules.response.c_str(),rules.legal.c_str());
+    }
     const auto before = previous && !replaced ? previous->progress : SecurityState{};
     if (progress.monitor != before.monitor || progress.index != before.index || progress.flagged != before.flagged ||
         progress.monitorDeadline != before.monitorDeadline)
@@ -1156,7 +1167,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     };
     const auto finish = [&] {
         SessionSecurityChange change(std::move(data));
-        if (scheduled.reset || scheduled.legal || scheduled.generated || scheduled.npcCaught || lost || !change._data->fileInvestigations.empty()) {
+        if (scheduled.reset || scheduled.legal || scheduled.generated || scheduled.npcCaught || change._data->caught || lost || !change._data->fileInvestigations.empty()) {
             prepareComputerPublication(change,{},scheduled.reset || lost.has_value());
             if (lost) change._data->computers->lostLogins = std::move(*lost);
         }
@@ -1188,24 +1199,34 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     data->caught = result.caught;
     if (result.caught && event != SecurityEvent::Update)
         throw std::runtime_error("Caught security consequences require a world update");
+    data->connection = std::make_unique<SessionSecurity::Connection>(
+        SessionSecurity::Connection{before.route,before.profile.registration,{result.state,result.remaining}});
     if (result.caught) {
-        data->terminalTrace = SessionSecuritySnapshot{result.state, result.remaining};
+        data->terminalTrace = SessionSecuritySnapshot{result.state,result.remaining};
         snapshot();
-        const auto caught = owner->_rule.caught(context.computer.action, target->recentHacks);
-        if (caught.outcome == SecurityCaughtOutcome::Unsupported)
-            throw std::runtime_error("Selected security rule requires unsupported caught-hack consequences");
-        data->outcome = caught.outcome;
-        data->after->hosts[*data->target].recentHacks = caught.counters;
-    }
-    if (data->outcome == SecurityCaughtOutcome::Disconnect) {
+        data->world = true;
         data->after->randomSeed = result.random.state();
         data->after->worldNextUpdate = result.state.nextUpdate;
-        disconnect(*data->after,result.state);
+        const CaughtPlayerDisconnect activeDisconnect = [&](SessionState &candidate) { disconnect(candidate,result.state); };
+        const SecurityResetSource resetSource = [read = owner->_resources](std::string_view key) { return read.read(key); };
+        const auto &content = *owner->_content;
+        const auto *facts = data->after->findComputer(target->address);
+        if (!facts) throw std::runtime_error("Active caught target history is unavailable");
+        data->caughtRules.emplace(SessionSecurityChange::Data::CaughtRules{facts->security.action,
+            content.behavior(caughtImmediateTarget).provider,content.behavior(caughtResponseTarget).provider,
+            content.behavior(caughtLegalTarget).provider});
+        const auto initialFines = std::ranges::count(data->after->missions,20,&SessionMission::type);
+        const auto initialNotices = data->after->messages.size();
+        const auto initialRequests = data->after->worldSchedule ? data->after->worldSchedule->events.size() : 0;
+        *data->after = prepareCaughtImmediate(content,*data->after,PlayerActor{},target->address,owner->_cancellation);
+        *data->after = prepareCaughtConnection(content,*data->after,PlayerActor{},target->address,activeDisconnect,owner->_cancellation);
+        *data->after = prepareCaughtResponse(content,*data->after,PlayerActor{},target->address,resetSource,owner->_cancellation);
+        *data->after = prepareCaughtLegal(content,*data->after,PlayerActor{},target->address,owner->_cancellation);
+        data->caughtRules->fines = std::ranges::count(data->after->missions,20,&SessionMission::type)-initialFines;
+        data->caughtRules->notices = data->after->messages.size()-initialNotices;
+        data->caughtRules->requests = data->after->worldSchedule->events.size()-initialRequests;
         result.random = SessionRandom(data->after->randomSeed);
         result.state.nextUpdate = data->after->worldNextUpdate;
-    } else {
-        data->connection = std::make_unique<SessionSecurity::Connection>(
-            SessionSecurity::Connection{before.route, before.profile.registration, {result.state, result.remaining}});
     }
     progress(result.random.state(), result.state.nextUpdate);
     recipients();

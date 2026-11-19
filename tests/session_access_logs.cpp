@@ -46,9 +46,9 @@ struct Fixture {
         OnboardingProfiles profiles(home);
         require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot create log profile");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        auto opening = prepareSession(SessionStorage(home), content, profile, [&](ScriptCancellation token) {
+        const auto fixture = [&] {
             auto state = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},
-                                       SessionRandom(12345), token);
+                                       SessionRandom(12345));
             Test::addCompanyWorld(state);
             computer(state).security.action = 1;
             computer(state).running = !offline;
@@ -56,8 +56,11 @@ struct Fixture {
             state.initializedWorld.emplace();
             state.initializedWorld->roles.emplace(InitializedComputerRole::Gateway, "127.0.0.1");
             std::ranges::find(state.hosts, "127.0.0.1", &SessionHost::address)->targetable = true;
-            return prepareRemoteFiles(content, state, token);
-        });
+            return prepareRemoteFiles(content, state);
+        };
+        // Evidence checks open captured computers without new-world mission factories.
+        auto captured=fixture();SessionStorage storage(home);storage.save(captured,content);
+        auto opening = prepareSession(storage, content, profile, {});
         session.publish(opening, content);
         session.state()->bootComplete = true;
         session.state()->worldSchedule = WorldSchedule{};

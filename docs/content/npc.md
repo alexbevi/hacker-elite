@@ -111,8 +111,8 @@ the selected credit on the scoped person. Criminal generation observes the
 canonical Uplink rank for ordinary people as well as agents. An unknown legacy
 rank still has the inherited zero observation described below.
 Saved type-6 attempts now use these ratings in supported caught effects.
-Other NPC attempts, full active caught composition and type-7 completion remain
-unfinished.
+Active tracing uses the same caught phases. Other NPC attempts and type-7
+completion remain unfinished.
 
 Full-world comparison includes every optional field. Codec, slot publication,
 changed-provider inspection and fresh-process resaving preserve the distinction
@@ -736,8 +736,9 @@ mailbox, host and record owners keep their addresses. Stale, discarded and faile
 commands produce no committed trace diagnostics. The live Player operation uses
 prepared security progress and returns its pre-teardown trace snapshot for
 committed hop/retirement diagnostics. Opening preserves known queues
-and does not replay attempts. NPC uptake/factory publication, other attempt types
-and full active caught composition remain unfinished.
+and does not replay attempts. NPC uptake/factory publication and other attempt
+types remain unfinished. Active tracing composes the same caught phases without
+this caller's selected status admission.
 [Native order](../evidence/npc-trace-publication.md#native-call-order),
 [checked default/custom coverage](../../tests/npc_mission_attempt.py).
 

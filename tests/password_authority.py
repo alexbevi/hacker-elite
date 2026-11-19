@@ -41,7 +41,7 @@ def fixtures(root, base):
     })
     for name, source in variants.items():
         target = 'world.access-logs' if name.startswith('log-') or name=='custom-log' else 'world.security' if name=='no-security-event' else 'world.authentication'
-        feature = {'world.access-logs':'access-logs-v4', 'world.security':'world-security-v9', 'world.authentication':'world-authentication-v10'}[target]
+        feature = {'world.access-logs':'access-logs-v4', 'world.security':'world-security-v10', 'world.authentication':'world-authentication-v10'}[target]
         folder = root/name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base':model['version']}

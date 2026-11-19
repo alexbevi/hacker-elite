@@ -379,7 +379,7 @@ set_property(TEST
 set_property(TEST compiler-cache-tooling APPEND PROPERTY LABELS domain:tooling)
 set_property(TEST developer-check-tooling APPEND PROPERTY LABELS domain:tooling)
 
-set_property(TEST npc-mission-attempt-contract caught-immediate-contract caught-response-contract caught-connection-contract APPEND PROPERTY LABELS domain:security)
+set_property(TEST active-caught-contract npc-mission-attempt-contract caught-immediate-contract caught-response-contract caught-connection-contract APPEND PROPERTY LABELS domain:security)
 set_property(TEST incoming-mail-contract APPEND PROPERTY LABELS domain:mail)
 set_property(TEST actor-connections-contract APPEND PROPERTY LABELS domain:missions)
 set_property(TEST actor-ratings-contract actor-history-contract APPEND PROPERTY LABELS domain:missions)

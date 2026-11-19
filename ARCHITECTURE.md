@@ -232,8 +232,8 @@ not resolve accounts or seed a daily phase. Selected missions.fine now creates a
 private typed mission/RNG result for a parent to assign atomically. Lua owns bank/account selection and generation
 values; C++ validates captured observations, formats text and returns the value.
 Opening preserves assigned Player fines. Saved type-6 attempts now publish
-supported caught fine assignments and matching Player teardown. Fine offers, NPC
-fine execution and full active caught composition remain gated.
+caught fine assignments and matching Player teardown. Active tracing now composes
+the same selected caught phases. Fine offers and NPC fine execution remain gated.
 [Storage contract](docs/content/sessions.md#saved-fine-objectives).
 Selected missions.fine-payment now evaluates original receipts with deferred
 Player/linked-owner fallback. Lua owns the predicate; C++ captures immutable
@@ -443,9 +443,12 @@ passes, preserving canonical object addresses.
 Matching Player teardown is a synchronous operation supplied by GameSession.
 It prepares log evidence, monitor retirement, exposed-route codes and route reset
 on the private world before later caught phases. The same mechanism serves the
-existing active disconnect path. Desktop preflights the disconnected view before
-world publication, including a matching draft route. NPC uptake, other attempt
-kinds and full active caught composition are still gated.
+active caught caller, which composes the shared prefix, connection, response and
+legal phases without passive status admission. world-security-v10 removes the
+duplicate caught export; canonical computer action owns consequences independently
+of the selected trace description. Desktop preflights the disconnected view before
+world publication, including a matching draft route. NPC uptake and other attempt
+kinds are still gated.
 [Execution contract](docs/content/npc.md#saved-trace-attempt-execution).
 
 LogTraceRule prepares passive log-chain and target-attempt candidates. Selected

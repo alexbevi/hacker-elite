@@ -30,11 +30,9 @@ local function evaluate(event, now, name, active, cursor, deadline, monitor, ind
                  caught, active and (host.route_size() - cursor - 1) * 90 or 0)
     return nil
 end
-local function caught(action, recent, current, previous)
-    if action == 0 or action == 1 then
-        host.caught(recent + 2, current + 2, previous, action == 1 and "disconnect" or "none")
-    else host.caught(recent, current, previous, "unsupported") end
+local function caught_immediate(action, size, recent, current, previous)
+    host.counters(recent+2,current+2,previous)
     return nil
 end
-return {describe=describe, evaluate=evaluate, caught=caught, idle=idle,
+return {describe=describe, evaluate=evaluate, idle=idle, caught_immediate=caught_immediate, admit=function(status)return status==0 end,
         file_target_allowed=function() return true end, log_target_allowed=function() return false end}

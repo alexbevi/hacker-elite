@@ -17,6 +17,7 @@ namespace HackerElite {
 class GameSession;
 SessionState prepareWorldSchedule(const ContentSet &content, const SessionState &state, bool newWorld,
                                  ScriptCancellation cancellation = {});
+enum class SecurityCaughtOutcome { None, Disconnect };
 struct SessionSecuritySnapshot {
     SecurityState progress;
     std::int32_t remaining;

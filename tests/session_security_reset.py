@@ -44,7 +44,7 @@ next_deadline=function(d,i)return d+(i and 3 or 9)end}'''),
             'return initial and date or date + 480 * 60', 'if not initial then error("reset-publication-private-marker") end;return date')),
         'later-error': ('missions.expire', 'mission-expiry-v1', '''return {expire=function()
 error("reset-publication-private-marker") end,next_deadline=function(d,i)return d+99999 end}'''),
-        'bypass': ('world.security', 'world-security-v9', 'local saw_disabled=false\n' + security.replace(
+        'bypass': ('world.security', 'world-security-v10', 'local saw_disabled=false\n' + security.replace(
             'if host.has_computer() then', 'if host.has_computer() then\nif host.system_count()>0 and not host.system_enabled(0) then saw_disabled=true end').replace(
             'host.system_bypassed(i))', 'host.system_bypassed(i) or (i==2 and not saw_disabled))')),
     }
@@ -61,7 +61,7 @@ end''')
         if name == 'describe-meta':
             source = source.replace('host.trace_speed(), host.trace_action())',
                 'host.trace_speed()+(saw_disabled and host.system_count()>0 and host.system_enabled(0) and 1 or 0), host.trace_action())')
-        scripts[name] = ('world.security', 'world-security-v9', source)
+        scripts[name] = ('world.security', 'world-security-v10', source)
     scripts['recurring-new'] = ('world.security-reset', 'security-reset-v3', scripts['recurring'][2].replace('or 9', 'or 17'))
     for name, (target, feature, source) in scripts.items():
         folder = root / name
@@ -126,13 +126,13 @@ if __name__ == '__main__':
                 body['version'] = 18
                 # Keep the fixture's field set at the claimed historical version.
                 for key in ['initialized_world', 'criminal', 'high_security_hacks', 'financial', 'progress', 'news']:
-                    body['state'].pop(key)
+                    body['state'].pop(key, None)
                 for key in ['instance_id', 'proximity', 'definition_value']:
-                    body['state']['gateway'].pop(key)
+                    body['state']['gateway'].pop(key, None)
                 if body['state']['company_world'] is not None:
                     for computer in body['state']['company_world']['computers']:
                         for key in ['cypher_difficulty', 'high_security', 'logs']:
-                            computer.pop(key)
+                            computer.pop(key, None)
                 body['state']['world_schedule'].pop('mission_due_enabled',None)
                 body['state']['world_schedule']['events'] = [e for e in body['state']['world_schedule']['events'] if e['kind'] not in ['security-reset','mission-due-check']]
                 payload = b'HESESS01' + json.dumps(body, ensure_ascii=False, separators=(',', ':')).encode()

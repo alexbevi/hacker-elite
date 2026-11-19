@@ -58,8 +58,8 @@ struct Fixture {
         fs::create_directory(home);OnboardingProfiles profiles(home);
         require(profiles.create(profile).succeeded()&&profiles.complete(profile).succeeded(),"Cannot create reset profile");
         profile.stage=OnboardingProfile::Stage::GatewayConnected;
-        auto opening=prepareSession(SessionStorage(home),content,profile,[&](ScriptCancellation token) {
-            auto state=createSession(content,profile,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345),token);
+        const auto fixture=[&] {
+            auto state=createSession(content,profile,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
             Test::addCompanyWorld(state);
             computer(state).security={options.social?0:2,15,options.action,{{1,1,!options.disabled},{4,1},{8,2,!options.disabled}}};
             if(options.hackedNews)computer(state).name="International Academic Database";
@@ -76,8 +76,17 @@ struct Fixture {
                 auto host=*state.findHost(Test::companyInternal);host.address=peer.address;state.hosts.push_back(std::move(host));
                 state.companyWorld->computers.push_back(std::move(peer));
             }
+            state.news.emplace();
+            state.loanInterestNext=state.date+1000;
+            state.worldSchedule.emplace();
+            state.worldSchedule->insert(WorldEventKind::SecurityReset,*state.loanInterestNext);
+            state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
             return state;
-        },{},nullptr,options.resources?reader(root):Resources::Reader{});
+        };
+        // Reset scenarios retain captured history without generating initial offers.
+        auto captured=fixture();SessionStorage storage(home);storage.save(captured,content);
+        auto opening=prepareSession(storage,content,profile,{}, {},nullptr,
+                                    options.resources?reader(root):Resources::Reader{});
         session.publish(opening,content);session.state()->bootComplete=true;session.state()->randomSeed=12345;
         auto &state=*session.state();state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=false;
         state.worldSchedule->insert(WorldEventKind::MissionGeneration,state.date+1000);

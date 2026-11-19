@@ -21,7 +21,7 @@ if __name__ == '__main__':
         folder = root / 'late-description'
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        manifest['requires'].append('world-security-v9')
+        manifest['requires'].append('world-security-v10')
         declaration = copy.deepcopy(model['behaviors']['world.security'])
         declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'security': declaration}

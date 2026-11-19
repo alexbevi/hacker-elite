@@ -2,6 +2,7 @@
 #include "game/access_codes.h"
 #include "mail_rule_fixture.h"
 #include "game/game_session.h"
+#include "active_caught_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "company_world_fixture.h"
@@ -775,6 +776,7 @@ void senderFacts(const ContentSet &content, const fs::path &base, const IcuData 
 }
 void combinedWorld(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "caught-world");
+    Test::captureCaughtTestMachine(f.session,content,SessionStorage(f.home));
     auto &s = f.session;
     s.state()->rememberCode({"128.185.0.4", userIdAccessCode("admin", "rosebud")});
     auto connection = s.prepareConnection({"127.0.0.1", "128.185.0.4"}, true, content);

@@ -11,7 +11,9 @@ No native execution, annotation or binary mutation was performed.
 This establishes the state adapter and publication requirements around the
 existing selected [log-attempt candidates](../content/logs.md#target-bank-attempts).
 Saved type-6 NPC attempt events now execute through checked world publication.
-NPC uptake, other attempt kinds and full active caught composition remain unfinished.
+Active tracing now uses the same selected caught phases, with its
+[separate native trigger](connection-tracing.md#shared-active-caught-composition).
+NPC uptake and other attempt kinds remain unfinished.
 
 ## Native call order
 
@@ -414,7 +416,8 @@ Read-only recovery at the same verified Linux binary/revision establishes the
 bit-1 branch before warning/code and legal scheduling. The selected private
 non-Player stage now composes evidence, remote-host change and Connection reset.
 Saved type-6 publication now composes Player monitor/code/UI teardown with the
-remaining caught phases. Full active caught composition remains unfinished.
+remaining caught phases. Active tracing uses the same phases without the passive
+caller's status admission.
 
 | Qualified function | Address | Observed contract |
 | --- | --- | --- |

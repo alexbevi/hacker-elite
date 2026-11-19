@@ -896,9 +896,10 @@ The [checked system publication](security.md#checked-system-disable-publication)
 update flag authority without discarding unchanged credentials or valid access.
 There is no live account or metadata editing API yet. Private/offline connection
 outcomes and their C++ screens are implemented. Ordinary C++ destination routing
-and type-2 target UI are implemented. Native warning-mail,
-code-change/fine/legal effects for caught actions beyond 0/1 remain unsupported;
-canonical action values are preserved rather than weakened to disconnect-only.
+and type-2 target UI are implemented. Active tracing now composes
+[selected caught phases](security.md#active-caught-publication) for warning, code,
+fine and legal effects. Consequences read the canonical computer action even
+when a custom security description changes trace metadata.
 
 Default permits uses the native menu thresholds for these semantic game
 operations. C++ passes canonical values from RemoteOperation, not translated

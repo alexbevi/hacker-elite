@@ -46,7 +46,7 @@ def fixtures(root, base):
         elif name == 'no-manage':
             target, feature = 'world.authentication', 'world-authentication-v10'
         elif name in ('bypass', 'security-error'):
-            target, feature = 'world.security', 'world-security-v9'
+            target, feature = 'world.security', 'world-security-v10'
         if name != 'feature': manifest['requires'].append(feature)
         rule = copy.deepcopy(model['behaviors'][target])
         rule['script'] = 'scripts/flow.lua'

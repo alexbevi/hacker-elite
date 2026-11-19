@@ -1033,6 +1033,12 @@ if(BUILD_TESTING)
     add_test(NAME file-deleter-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/file_deleter.py"
         "$<TARGET_FILE:file-deleter-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(file-deleter-contract PROPERTIES TIMEOUT 120)
+    add_executable(active-caught-contract tests/active_caught.cpp)
+    target_link_libraries(active-caught-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets active-caught-contract)
+    add_test(NAME active-caught-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/active_caught.py"
+        "$<TARGET_FILE:active-caught-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(active-caught-contract PROPERTIES TIMEOUT 900)
     add_executable(npc-mission-attempt-contract tests/npc_mission_attempt.cpp)
     target_link_libraries(npc-mission-attempt-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets npc-mission-attempt-contract)

@@ -137,18 +137,11 @@ local function caught_immediate(action, size, recent, current, previous)
     end
     return nil
 end
-local function caught(action, recent, current, previous)
-    if action == 0 or action == 1 then
-        local r, c, p = caught_counts(recent, current, previous)
-        host.caught(r, c, p, action == 1 and "disconnect" or "none")
-    else host.caught(recent, current, previous, "unsupported") end
-    return nil
-end
 local function file_target_allowed()
     return not running_system(2, host.system_count())
 end
 local function log_target_allowed()
     return not running_system(1, host.system_count())
 end
-return {describe=describe, evaluate=evaluate, caught=caught, idle=idle, caught_immediate=caught_immediate, admit=function(status) return status == 0 end,
+return {describe=describe, evaluate=evaluate, idle=idle, caught_immediate=caught_immediate, admit=function(status) return status == 0 end,
     file_target_allowed=file_target_allowed, log_target_allowed=log_target_allowed}

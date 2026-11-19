@@ -106,7 +106,7 @@ def fixtures(root, base):
     for name, body in bad.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["requires"].append("world-security-v9")
+        manifest["requires"].append("world-security-v10")
         manifest["dependencies"] = {"org.hackerelite.base":"0.1.0"}
         selected = copy.deepcopy(declaration)
         selected["script"] = "scripts/flow.lua"
@@ -148,10 +148,10 @@ def fixtures(root, base):
             "file-target-context": "return host.computer_type()==7 and host.trace_speed()==-1 and host.trace_action()==0 and host.system_count()==2 and host.system_type(1)==2 and host.system_enabled(1) and not host.system_bypassed(1)",
         }.get(name, "return true")
         script = (prefix + 'return {describe=function() ' + describe + '; return nil end, '
-                  'evaluate=function(e,t,n,a,p,d,m,i,s,f,w) ' + body + '; return nil end, caught=function() return nil end, idle=function(t,w) ' + idle + ' end, file_target_allowed=function() ' + permission + ' end, log_target_allowed=function() ' + permission + ' end}')
+                  'evaluate=function(e,t,n,a,p,d,m,i,s,f,w) ' + body + '; return nil end, idle=function(t,w) ' + idle + ' end, file_target_allowed=function() ' + permission + ' end, log_target_allowed=function() ' + permission + ' end}')
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script)
-    for feature in ["world-security-v3", "world-security-v4", "world-security-v5", "world-security-v6", "world-security-v7", "world-security-v8"]:
+    for feature in ["world-security-v3", "world-security-v4", "world-security-v5", "world-security-v6", "world-security-v7", "world-security-v8", "world-security-v9"]:
         retired = root / ("retired-" + feature.rsplit("-", 1)[1])
         manifest = gameplay_pack(retired)
         manifest["requires"].append(feature)
@@ -164,7 +164,7 @@ def fixtures(root, base):
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["requires"].append("world-security-v9")
+        manifest["requires"].append("world-security-v10")
         manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
         manifest["behaviors"] = {"rule": copy.deepcopy(declaration)}
         manifest["behaviors"]["rule"]["script"] = "scripts/flow.lua"

@@ -7,17 +7,7 @@ cursor and passive lookup contracts.
 
 ## Remaining slices
 
-1. **Complete active caught composition.** Saved type-6 attempts now compose
-   matching Player teardown through the live security/UI owner, followed by
-   warning/code, fine and legal effects. The active trace caller still uses the
-   restricted world.security caught export and rejects broader action masks.
-   Map it to the shared selected caught phases, preserving trigger/status rules,
-   action order, current gateway identity, prepared trace progress and rollback.
-   Retire the duplicate active prefix/outcome rule without bypassing replacements.
-   [Caught recovery](evidence/npc-trace-publication.md),
-   [legal events](evidence/caught-legal-events.md),
-   [fines](evidence/fines.md).
-2. **Complete NPC uptake and remaining attempts.** Saved type-6 events now
+1. **Complete NPC uptake and remaining attempts.** Saved type-6 events now
    publish recovery, attribution, supported caught effects and head removal
    atomically. Wire selected NPC choices and other attempt mechanisms to
    the canonical Player/population/mailbox cohort and saved world queue.
@@ -29,10 +19,11 @@ cursor and passive lookup contracts.
    consequence dispatcher directly and receive no player claim reward.
    [NPC contract](content/npc.md#npc-mission-dispatch-candidates),
    [native scheduling](evidence/access-log-tracing.md#investigator-selection-and-scheduling).
-3. **Finish the remaining callers and views.** Complete ALL theft empty-pool
-   target creation, the paid default/custom UI journey and ALL deletion
-   generation/destruction news in the [mission plan](MISSIONS_PLAN.md).
-   Captured-pool theft generation now uses checked opening/recurring publication.
+2. **Finish the remaining callers and views.** Complete the paid default/custom
+   ALL-theft UI journey and ALL deletion generation/destruction news in the
+   [mission plan](MISSIONS_PLAN.md).
+   ALL-theft generation, including empty-pool target creation, now uses checked
+   opening/recurring publication.
    Complete type-7 bank-target investigations
    and additional-account consumers before broader banking. Recover the native
    View All Accounts behavior separately from Bank Administration and host Logs.

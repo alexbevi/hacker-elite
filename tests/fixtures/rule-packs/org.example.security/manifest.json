@@ -3,7 +3,8 @@
   "requires": [
     "catalogs-v1",
     "behaviors-v1",
-    "world-security-v9"
+    "world-security-v10",
+    "caught-immediate-v2"
   ],
   "id": "org.example.security",
   "version": "1.0.0",
@@ -44,16 +45,6 @@
           ],
           "result": "nil"
         },
-        "caught": {
-          "function": "caught",
-          "arguments": [
-            "integer",
-            "integer",
-            "integer",
-            "integer"
-          ],
-          "result": "nil"
-        },
         "idle": {
           "function": "idle",
           "arguments": [
@@ -79,10 +70,40 @@
         "host_calls": 32768
       },
       "state_schema": null
+    },
+    "immediate": {
+      "script": "scripts/world_security.lua",
+      "exports": {
+        "prepare": {
+          "function": "caught_immediate",
+          "arguments": [
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "admit": {
+          "function": "admit",
+          "arguments": [
+            "integer"
+          ],
+          "result": "boolean"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 1000000,
+        "host_calls": 64
+      }
     }
   },
   "replacements": {
-    "org.hackerelite.base:world.security": "security"
+    "org.hackerelite.base:world.security": "security",
+    "org.hackerelite.base:world.caught-immediate": "immediate"
   },
   "provenance": {
     "author": "Hacker Elite contributors",

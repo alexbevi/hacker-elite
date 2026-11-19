@@ -45,8 +45,8 @@ old Convictions plus one newline only when the field exists and contains no
 case-sensitive None substring, then appends `Unauthorised systems access` plus a
 newline. These bytes are canonical record data. A missing record skips only that
 edit. Each score delta is the negative of company_size/10+1, with integer division
-toward zero. The old world.security caught adapter shares the default counter
-helper and retains its existing supported actions 0/1.
+toward zero. Active tracing and saved type-6 attempts use this same selected
+prefix; world.security no longer owns a second caught-counter operation.
 
 C++ returns one validated private world copy. It offers no money, access, code,
 status, event, clock, RNG or UI hosts. A later record/rating/notice failure,
@@ -55,9 +55,9 @@ nested ScriptFailure categories survive redaction. Base limits are 1 MiB,
 one million instructions and 64 host calls, including bounded old-text scanning.
 No provider state or new save field is added.
 
-prepare owns the prefix before caught action bits. Saved type-6 attempts now
-compose it with connection, warning/code, fine and legal phases. Full active
-caught composition and type-7 publication remain unfinished.
+prepare owns the prefix before caught action bits. Active tracing and saved
+type-6 attempts compose it with connection, warning/code, fine and legal phases.
+Type-7 publication remains unfinished.
 [Native evidence](../evidence/npc-trace-publication.md#immediate-caught-candidates),
 [focused check](../../tests/caught_immediate.py).
 
@@ -66,8 +66,9 @@ The same selected world.caught-immediate provider also exports
 no domain hosts. The default accepts exactly status zero, matching trace-user
 completion's caller gate. Unknown status rejects before admission; a custom
 provider may suppress or admit another known status. This does not change the
-unconditional prefix's prepare entry. Both exports are required; retired v1
-requirements reject. [Live type-6 attempt ownership](npc.md#saved-trace-attempt-execution)
+unconditional prefix's prepare entry. Active tracing calls prepare without
+admit, preserving its native status-independent trigger. Both exports are
+required; retired v1 requirements reject. [Live type-6 attempt ownership](npc.md#saved-trace-attempt-execution)
 composes admission with the prefix, connection, response and legal stages.
 
 ## Caught warning and code-change candidates
@@ -168,9 +169,9 @@ rejects at pack load. This phase emits no successful tracing record for private
 work; the saved-attempt parent reports committed consequences.
 The phase adds no saved fields; mail, records, fine assignments and RNG use their
 existing storage. [Queued confirmation](mail.md#fine-confirmation-mail) is implemented
-separately. Saved trace attempts now publish supported Player fine assignments
-and legal requests, including matching Player teardown. Full active caught
-composition and the remaining fine UI acceptance remain unfinished.
+separately. Active tracing and saved trace attempts now publish Player fine
+assignments and legal requests, including matching Player teardown. Complete
+fine payment/failure UI acceptance remains unfinished.
 Replacing the fine factory does not replace the response pack that owns a saved
 custom offence recipe; inspection still needs that pack's catalog.
 [Native mapping](../evidence/npc-trace-publication.md#caught-warning-and-code-composition),
@@ -321,8 +322,9 @@ addresses, stale/cancel/failure rollback and changed-provider fresh-process
 continuation. [The ending check](../../tests/seizure_ending.py) covers legal status
 rollback with failed terminal presentation/storage and accepted terminal saving.
 This enables existing pending legal events. Saved type-6 NPC attempts compose
-new requests through the selected scheduling candidate below. Full active caught
-composition and other caught callers remain unfinished.
+new requests through the selected scheduling candidate below. Active tracing
+uses the same scheduling candidate after its response phase. Other caught callers
+remain unfinished.
 
 ## Caught legal request candidates
 
@@ -380,8 +382,8 @@ host calls, invalid handles/kinds/text/dates, duplicate insertions, limits, late
 errors and cancellation discard the entire candidate without fallback. Typed
 ScriptFailure survives diagnostic redaction. Counter/rating/criminal edits,
 disconnect/reset, warnings and fines compose before this phase in the
-[saved type-6 caller](npc.md#saved-trace-attempt-execution). Full active caught
-composition and other caught callers remain unfinished.
+[saved type-6 caller](npc.md#saved-trace-attempt-execution) and
+[active caller](#active-caught-publication). Other caught callers remain unfinished.
 
 Base 0.229.0/runtime v214 move scheduling out of world.gateway-seizure into this
 provider. Gateway-seizure-v2 retains only warning and resolve; the old v1 feature
@@ -605,9 +607,9 @@ executor above publishes supported ordinary terminal requests.
 [T8b1](../evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. The
 current `org.hackerelite.base:world.security` requires behaviors-v1 and
-world-security-v9 under base 0.180.0/runtime v174, with null state_schema.
-T9a2a added the read-only file-target permission export; MS2b1 adds canonical
-computer facts to describe without adding an export.
+world-security-v10 under base 0.1.0/runtime v250, with null state_schema.
+It owns trace/monitor evaluation, descriptions and target permissions. Caught
+consequences belong to the independently selected phases above.
 [WorldSecurity](../../src/game/world_security.h) activates base and replacements
 through ContentSet::activate. T8b2b adds session ownership, prepared publication
 and saved caught counters. T8b2c connects real target/login/calendar dispatch and
@@ -618,7 +620,6 @@ describe(address, bank: string) -> nil
 evaluate(event: string, now: integer, login_name: string, tracing: boolean,
          cursor, deadline, monitor, index, monitor_deadline, flagged,
          next_update: integer) -> nil
-caught(action, recent, current_period, previous_period: integer) -> nil
 idle(now, next_update: integer) -> integer
 file_target_allowed() -> boolean
 log_target_allowed() -> boolean
@@ -637,8 +638,8 @@ int32 type/level and separate enabled/bypassed flags.
 
 Events are connect, password-target, log-target, login, update, end-trace,
 disconnect, trace-request and systems-changed. The latter two accompany checked
-system publication below. Replacements must declare world-security-v9, provide
-all six exports and handle both remote and singleton local contexts.
+system publication below. Replacements must declare world-security-v10, provide
+all five exports and handle both remote and singleton local contexts.
 Earlier security feature tags reject; the default uses the same policy for both.
 The session prepares login only for a validated authentication outcome and target
 only for validated Password Breaker or admitted Log Deleter setup. The default
@@ -672,7 +673,6 @@ or consumes RNG by default. Replacements may choose other valid state/RNG result
 | account(index: integer) -> integer | evaluate only; zero-based captured route facts, not account authority. |
 | random31() -> integer | evaluate only; one copied RNG draw in 0..INT32_MAX. |
 | publish(tracing: boolean, cursor, deadline, monitor, index, monitor_deadline, flagged, next_update: integer, caught: boolean, remaining: integer) -> nil | evaluate only, exactly once. All state extents/dates must be valid; remaining is nonnegative int32. Caught requires an active terminal cursor. Final RNG includes any later successful draws. |
-| caught(recent, current_period, previous_period: integer, outcome: string) -> nil | caught only, exactly once. Counters are signed int32 with native wrapping; outcome is none, disconnect or unsupported. No RNG, context or numeric hosts are available in this phase. |
 
 Monitor status is 0, 1 or 2. Index is valid for the captured system list, or zero
 for an empty list. Status 2 requires one valid flagged index; other statuses
@@ -682,7 +682,7 @@ during evaluate; handles expire when it returns. Descriptions cannot draw RNG,
 read route/account/evaluation state or publish state. They can read only their
 copied canonical computer facts. Module load cannot call hosts.
 
-describe, evaluate and caught return explicit nil within their declared
+describe and evaluate return explicit nil within their declared
 instruction/heap/host-call limits. Base limits are 1,000,000 instructions, 8 MiB
 heap and 32,768 host calls.
 idle has no hosts. It receives and returns a uint32 next-update date, with the
@@ -698,11 +698,43 @@ the instance without fallback. Diagnostics name the provider without its error
 text or login name. Invalid caller extents reject before invoking the provider.
 Unrepresentable dates, delay conversions, shifts or estimate sums reject instead
 of copying native overflow. The [practice test fixture](../../tests/fixtures/rule-packs/org.example.security/manifest.json)
-changes first-hop timing, uses no RNG and increments caught counters by two
-through the same public API. The default increments recent/current_period by
-one with signed 32-bit wrapping, preserves previous_period, and returns none for action 0, disconnect for
-action 1, or unsupported for other masks. Unsupported does not report success
-or publish partial consequences. General legal/account/log effects remain absent.
+changes first-hop timing and uses no trace RNG. Its separate world.caught-immediate
+replacement increments counters by two through the same selected phase as the
+default. The retired world.security caught export and host are unavailable.
+Retired feature declarations, including v9, reject at pack load.
+
+### Active caught publication
+
+On an accepted Update result with caught=true, GameSession composes the selected
+world.caught-immediate prefix, world.caught-response disconnect, response and
+world.caught-legal scheduling in that order. Each phase reads the current private
+world. The caught action is the canonical SessionComputer.security.action, not a
+replacement world.security trace description. The latter controls trace timing,
+eligibility and progress; replacing it does not replace consequence policy.
+Required computer, company, rating, account and schedule history must be known
+when a selected operation needs it. Missing history rejects the complete command
+without a counter-only fallback.
+
+The active caller does not invoke passive status admission. A fully traced Player
+who remains connected can be caught again on a later eligible update, even if
+no hop advances. A selected response may suppress or request disconnect; C++
+does not reapply bit 1. The live operation uses the already prepared terminal
+cursor and RNG for disconnect evidence, monitor retirement, exposed-route reset
+and the local route. Subsequent warning/code, fine and independent legal effects
+observe that result, including the current gateway identity.
+
+A caught result promotes even a SecurityOnly Update to complete-world publication.
+It preserves the prepared hop/deadline, RNG, counters, ratings, records, notices,
+fines, codes, legal requests and route/security effects under one stale/cancel
+check. Changed computer authority is prepared before commit even when the selected
+response leaves the route connected. Later mail/events consume the same private
+world in their existing order. Failure of a later phase or Desktop presentation
+publishes none of these effects. Save/open preserves accepted consequences without
+replaying them; opening still disconnects and retires transient tracing.
+
+[Native trigger and mapping](../evidence/connection-tracing.md#shared-active-caught-composition),
+[default/custom and saved checks](../../tests/active_caught.py),
+[Desktop publication and rollback](../../tests/desktop_world.cpp).
 
 ### Checked system disable publication
 

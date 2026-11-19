@@ -26,7 +26,7 @@ def providers(root, base):
             return operation == "records.read" and security <= 5
         end
 ''')),
-        'security-roles': ('world.security', 'world-security-v9', security.replace(
+        'security-roles': ('world.security', 'world-security-v10', security.replace(
             'host.trace_speed(), host.trace_action())',
             'host.trace_speed() + (host.initialized_known() and host.computer_role() == "uplink-internal" and 11 or 0), host.trace_action())', 1)),
         'reset-roles': ('world.security-reset', 'security-reset-v3', '''return {

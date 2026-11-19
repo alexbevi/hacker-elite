@@ -49,19 +49,17 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
     const auto selected = content.behavior(behavior);
     const auto describe = selected.declaration.exports.find("describe"),
                evaluate = selected.declaration.exports.find("evaluate"),
-               caught = selected.declaration.exports.find("caught"), idle = selected.declaration.exports.find("idle"),
+               idle = selected.declaration.exports.find("idle"),
                fileTarget = selected.declaration.exports.find("file_target_allowed"),
                logTarget = selected.declaration.exports.find("log_target_allowed");
-    require(selected.requirements.contains("world-security-v9") && !selected.declaration.stateSchema &&
-            selected.declaration.exports.size() == 6 && describe != selected.declaration.exports.end() &&
+    require(selected.requirements.contains("world-security-v10") && !selected.declaration.stateSchema &&
+            selected.declaration.exports.size() == 5 && describe != selected.declaration.exports.end() &&
             logTarget != selected.declaration.exports.end() && logTarget->second.arguments.empty() &&
             logTarget->second.result == ScriptKind::Boolean &&
             fileTarget != selected.declaration.exports.end() && fileTarget->second.arguments.empty() &&
             fileTarget->second.result == ScriptKind::Boolean && idle != selected.declaration.exports.end() &&
             idle->second.result == ScriptKind::Integer &&
             idle->second.arguments == std::vector(2, ScriptKind::Integer) &&
-            caught != selected.declaration.exports.end() && caught->second.result == ScriptKind::Nil &&
-            caught->second.arguments == std::vector(4, ScriptKind::Integer) &&
             evaluate != selected.declaration.exports.end() &&
             describe->second.arguments == std::vector{ScriptKind::String, ScriptKind::String} &&
             describe->second.result == ScriptKind::Nil && evaluate->second.result == ScriptKind::Nil &&
@@ -167,19 +165,6 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
              _pending = SecurityEvaluation{state, *_random, caught, remaining};
              return {};
          }});
-    hosts.push_back({"caught",
-                     {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String},
-                     ScriptKind::Nil,
-                     [this](std::span<const ScriptValue> a) -> ScriptValue {
-                         require(_phase == Phase::Caught && !_caught);
-                         const RecentHacks counters{integer(a[0]), integer(a[1]), integer(a[2])};
-                         constexpr std::array outcomes{"none", "disconnect", "unsupported"};
-                         const auto found = std::ranges::find(outcomes, std::get<std::string>(a[3]));
-                         require(found != outcomes.end());
-                         _caught = SecurityCaughtEvaluation{
-                             counters, static_cast<SecurityCaughtOutcome>(found - outcomes.begin())};
-                         return {};
-                     }});
     _instance = content.activate(behavior, std::move(hosts), _cancellation);
 }
 void WorldSecurity::fail() noexcept {
@@ -189,7 +174,6 @@ void WorldSecurity::fail() noexcept {
     _initialized = {};
     _computer.reset();
     _pending.reset();
-    _caught.reset();
     _random.reset();
     _math.end();
     if (_instance) _instance->cancel();
@@ -275,28 +259,6 @@ SecurityEvaluation WorldSecurity::evaluate(SecurityEvent event, const SecurityCo
     } catch (...) {
         fail();
         throw std::runtime_error("Security evaluation failed: " + _instance->provider());
-    }
-}
-SecurityCaughtEvaluation WorldSecurity::caught(std::int32_t action, RecentHacks current) {
-    if (action < 0 || action > 31)
-        throw std::invalid_argument("Invalid caught-hack input");
-    if (!checkActive()) throw std::runtime_error("Security rule is inactive");
-    try {
-        require(_phase == Phase::Idle);
-        _caught.reset();
-        _phase = Phase::Caught;
-        const std::array<ScriptValue, 4> arguments{std::int64_t(action), std::int64_t(current.recent),
-                                                   std::int64_t(current.currentPeriod),
-                                                   std::int64_t(current.previousPeriod)};
-        (void)_instance->invoke("caught", arguments, _cancellation);
-        require(_caught && checkActive());
-        auto result = *_caught;
-        _caught.reset();
-        _phase = Phase::Idle;
-        return result;
-    } catch (...) {
-        fail();
-        throw std::runtime_error("Caught-hack evaluation failed: " + _instance->provider());
     }
 }
 std::uint32_t WorldSecurity::idle(std::uint32_t now, std::uint32_t nextUpdate) {

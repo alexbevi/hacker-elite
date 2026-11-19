@@ -50,16 +50,16 @@ struct Fixture {
         fs::create_directory(home);OnboardingProfiles profiles(home);
         require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),"Cannot create system profile");
         profile.stage=OnboardingProfile::Stage::GatewayConnected;
-        auto opening=prepareSession(SessionStorage(home),content,profile,[&](ScriptCancellation token){
-            auto state=createSession(content,profile,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345),token);
-            Test::addCompanyWorld(state);
-            computer(state).security={0,15,1,{{1,1},{1,3},{monitor?4:2,1},{8,2},{1,1},{1,2}}};
-            computer(state).records.append({{"Name","readwrite"},{"Password","rw"},{"Security","2"}});
-            computer(state).records.append({{"Name","Data Person"},{"Extra","Preserve é\r\n"},{"Social Security","123"}});
-            state.socialSecurity=SessionSocialSecurity{Test::companyInternal};
-            state.codes.push_back({Test::companyInternal,userIdAccessCode("readwrite","rw")});
-            return state;
-        });
+        auto state=createSession(content,profile,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
+        Test::addCompanyWorld(state);
+        computer(state).security={0,15,1,{{1,1},{1,3},{monitor?4:2,1},{8,2},{1,1},{1,2}}};
+        computer(state).records.append({{"Name","readwrite"},{"Password","rw"},{"Security","2"}});
+        computer(state).records.append({{"Name","Data Person"},{"Extra","Preserve é\r\n"},{"Social Security","123"}});
+        state.socialSecurity=SessionSocialSecurity{Test::companyInternal};
+        state.codes.push_back({Test::companyInternal,userIdAccessCode("readwrite","rw")});
+        // Flag publication needs captured computers, not new-world mission factories.
+        SessionStorage storage(home);storage.save(state,content);
+        auto opening=prepareSession(storage,content,profile,{});
         session.publish(opening,content);session.state()->bootComplete=true;
         // Keep periodic resets outside this flag-only transaction scenario.
         auto &schedule=*session.state()->worldSchedule;

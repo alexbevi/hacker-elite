@@ -18,7 +18,7 @@
     "software-market-v1",
     "software-market-quotes-v2",
     "password-breaker-v2",
-    "world-security-v9",
+    "world-security-v10",
     "file-copier-v1",
     "file-deleter-v1",
     "file-mission-v1",
@@ -501,16 +501,6 @@
             "integer",
             "integer",
             "integer",
-            "integer",
-            "integer",
-            "integer",
-            "integer"
-          ],
-          "result": "nil"
-        },
-        "caught": {
-          "function": "caught",
-          "arguments": [
             "integer",
             "integer",
             "integer",

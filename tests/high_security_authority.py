@@ -79,7 +79,7 @@ def fixtures(root, base):
     folder = root / "trace-draws"
     trace_manifest = gameplay_pack(folder)
     trace_manifest["id"] = "org.example.trace"
-    trace_manifest["requires"].append("world-security-v9")
+    trace_manifest["requires"].append("world-security-v10")
     trace_manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
     trace_declaration = copy.deepcopy(model["behaviors"]["world.security"])
     trace_declaration["script"] = "scripts/flow.lua"

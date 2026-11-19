@@ -236,21 +236,10 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
     rejects([&] { rule.evaluate(SecurityEvent::Update, invalid, {}, random); });
     require(rule.checkActive(), "Invalid caller input retired rule");
 
-    const RecentHacks counters{4, 3, 9};
-    const auto captured = rule.caught(1, counters);
-    require(captured.counters == RecentHacks{5, 4, 9} && captured.outcome == SecurityCaughtOutcome::Disconnect,
-            "Caught policy did not preserve native counters/disconnect");
-    require(rule.caught(0, counters).outcome == SecurityCaughtOutcome::None &&
-                rule.caught(9, counters).outcome == SecurityCaughtOutcome::Unsupported,
-            "Unsupported legal consequences silently became a disconnect");
-    require(rule.caught(1,{INT32_MAX,INT32_MAX,INT32_MIN}).counters==RecentHacks{INT32_MIN,INT32_MIN,INT32_MIN} &&
-        rule.caught(0,{INT32_MIN,-1,INT32_MAX}).counters==RecentHacks{INT32_MIN+1,0,INT32_MAX},
-        "Caught consequences rejected or lost wrapping native recent-hack counters");
     const auto customContent = ContentSet::load({base, example}, &data);
     WorldSecurity custom(customContent);
     require(custom.fileTargetAllowed({0, 30, 1, {{2, 1, true, false}}}),
             "Custom file-target permission fell back to native firewall denial");
-    require(custom.caught(1, counters).counters == RecentHacks{6, 5, 9}, "Custom caught policy did not replace counters");
     context = {*custom.describe("128.185.0.4", "bank"), {-1, -1}, 100, {}};
     auto practice = custom.evaluate(SecurityEvent::Connect, context, {}, random);
     practice = custom.evaluate(SecurityEvent::PasswordTarget, context, practice.state, practice.random);
@@ -303,7 +292,7 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
         rejects([&] { logPermission.logTargetAllowed(*test); },"org.example.flow");
         require(!logPermission.checkActive(),"Failed log permission retained an active provider");
     }
-    for (const auto variant : {"file-target-signature", "file-target-missing", "retired-v3", "retired-v4", "retired-v5", "retired-v6", "retired-v7", "retired-v8"})
+    for (const auto variant : {"file-target-signature", "file-target-missing", "retired-v3", "retired-v4", "retired-v5", "retired-v6", "retired-v7", "retired-v8", "retired-v9"})
         rejects([&] {
             const auto selected = ContentSet::load({base, root / variant}, &data);
             WorldSecurity broken(selected);

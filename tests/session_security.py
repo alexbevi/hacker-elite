@@ -69,32 +69,30 @@ def fixtures(root, base):
     end = security.index("local function running_system", start)
     practice = security[:start] + "local function variance(base) return 90 end\n\n" + security[end:]
     practice = practice.replace("false, 0, now\n", "false, 0, now + 90\n")
-    practice = practice.replace("+ 1 + 0x80000000", "+ 2 + 0x80000000")
-    rule(root / "logged-security", base, "world.security", "world-security-v9", practice,
+    rule(root / "logged-security", base, "world.security", "world-security-v10", practice,
          "org.example.loggedsecurity")
+    path=root/'logged-security/manifest.json';model=json.loads(path.read_text())
+    model['requires'].append('caught-immediate-v2')
+    declaration=copy.deepcopy(json.loads((base/'manifest.json').read_text())['behaviors']['world.caught-immediate'])
+    declaration['script']='scripts/immediate.lua';model['behaviors']['immediate']=declaration
+    model['replacements']['org.hackerelite.base:world.caught-immediate']='immediate';write_json(path,model)
+    (root/'logged-security/scripts/immediate.lua').write_text(security.replace('+ 1 + 0x80000000','+ 2 + 0x80000000'))
+
     rule(root / "refused-connection", base, "world.authentication", "world-authentication-v10",
          auth.replace('if not running then return "offline" end', 'if true then return "offline" end'),
          "org.example.refused")
-    rule(root / "trace-on-connect", base, "world.security", "world-security-v9",
+    rule(root / "trace-on-connect", base, "world.security", "world-security-v10",
          security.replace("monitor, index, flagged, scan_due = 0, 0, -1, 0",
                           "monitor, index, flagged, scan_due = 0, 0, -1, 0\n        begin_trace()"),
          "org.example.connecttrace")
-    for name, source in {
-        "description-error": security.replace(
-            'if address == "128.185.0.4" then',
-            'if address == "128.185.0.4" then error("description failure")',
-        ),
-        "caught-error": security.replace(
-            'local function caught(action, recent, current, previous)',
-            'local function caught(action, recent, current, previous)\nhost.caught(recent,current,previous,"disconnect"); error("caught failure")',
-        ),
-        "caught-invalid": security.replace(
-            'local function caught(action, recent, current, previous)',
-            'local function caught(action, recent, current, previous)\nhost.caught(2147483648,current,previous,"disconnect")',
-        ),
-    }.items():
-        assert source != security, name
-        rule(root / name, base, "world.security", "world-security-v9", source)
+    rule(root/'description-error',base,'world.security','world-security-v10',security.replace(
+        'local function describe(address, bank)','local function describe(address, bank) if address=="128.185.0.4" then error("description failure") end'))
+    for name,body in [('caught-error','host.counters(recent,current,previous);error("caught failure")'),
+                      ('caught-invalid','host.counters(2147483648,current,previous)')]:
+        source=security.replace('local function caught_immediate(action, size, recent, current, previous)',
+            'local function caught_immediate(action, size, recent, current, previous)\n'+body)
+        assert source!=security
+        rule(root/name,base,'world.caught-immediate','caught-immediate-v2',source)
 
 
 if __name__ == "__main__":

@@ -61,7 +61,7 @@ def variants(root, base):
     for name in ["firewall", "override", "permission-error"]:
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["requires"].append("world-security-v9")
+        manifest["requires"].append("world-security-v10")
         manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
         declaration = copy.deepcopy(
             json.loads((base / "manifest.json").read_text())["behaviors"][

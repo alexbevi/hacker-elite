@@ -17,6 +17,8 @@ from gameplay_pack_fixture import gameplay_pack
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    (root / "data").mkdir(exist_ok=True)
+    (root / "data/wordlist.txt").write_text("amber birch cedar dawn ember")
     scroll_images(root)
     manifest = json.loads((base / "manifest.json").read_text())
     directory = root / "send-provider"

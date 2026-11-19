@@ -27,7 +27,7 @@ def fixtures(root,base):
     }
     for name,source in variants.items():
         target='world.security' if name=='security-error' else 'tasks.password-breaker'
-        feature='world-security-v9' if name=='security-error' else 'password-breaker-v1' if name=='raw-feature' else 'password-breaker-v2'
+        feature='world-security-v10' if name=='security-error' else 'password-breaker-v1' if name=='raw-feature' else 'password-breaker-v2'
         folder=root/name;manifest=gameplay_pack(folder)
         manifest['dependencies']={'org.hackerelite.base':model['version']};manifest['requires'].append(feature)
         declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/flow.lua'

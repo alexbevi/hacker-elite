@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_session.h"
+#include "active_caught_fixture.h"
 #include "game/session_creation.h"
 #include "game/access_codes.h"
 #include "content/sha256.h"
@@ -64,6 +65,7 @@ struct Fixture {
                                  SessionRandom(12345), token);
         });
         session.publish(opening, content);
+        Test::captureCaughtTestMachine(session,content,SessionStorage(home));
         session.state()->bootComplete = true;
         session.state()->speed = 1;
         // These direct trace scenarios do not dispatch mission-board events.
@@ -281,7 +283,7 @@ void lifecycle(const ContentSet &content, const fs::path &root) {
     f.event(SecurityEvent::PasswordTarget);
     s.state()->date += 3;
     const auto before = encodeSessionRecord(*s.state(), content);
-    rejects([&] { s.prepareSecurity(SecurityEvent::Update); }, "unsupported caught-hack");
+    rejects([&] { s.prepareSecurity(SecurityEvent::Update); }, "Active caught target history");
     require(encodeSessionRecord(*s.state(), content) == before,
             "Unsupported consequence published a partial world/RNG");
 }
@@ -332,7 +334,7 @@ void failures(const ContentSet &base, const fs::path &pack, const IcuData &data,
         f.arm();
         ++f.session.state()->date;
         const auto before = encodeSessionRecord(*f.session.state(), selected);
-        rejects([&] { f.session.prepareSecurity(SecurityEvent::Update); }, "Caught-hack evaluation failed");
+        rejects([&] { f.session.prepareSecurity(SecurityEvent::Update); }, "Caught immediate policy failed");
         require(encodeSessionRecord(*f.session.state(), selected) == before,
                 "Caught provider published counters/RNG before failure");
         rejects([&] { f.session.prepareSecurity(SecurityEvent::Update); });

@@ -2,6 +2,7 @@
 #include "game/access_codes.h"
 #include "game/company_world.h"
 #include "game/game_session.h"
+#include "active_caught_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "loan_interest_fixture.h"
@@ -344,6 +345,10 @@ void benchmark(const ContentSet &content, const fs::path &root) {
 }
 void lightweightUpdates(const ContentSet &content, const fs::path &root, bool customGate = false) {
     Fixture reference(content, root / "reference"), live(content, root / "live");
+    if(!customGate) {
+        Test::captureCaughtTestMachine(reference.session,content,SessionStorage(reference.home));
+        Test::captureCaughtTestMachine(live.session,content,SessionStorage(live.home));
+    }
     const auto both = [&](auto operation) {
         operation(reference.session);
         operation(live.session);
@@ -411,6 +416,7 @@ void lightweightFailures(const ContentSet &content, const fs::path &root) {
 }
 void mailOrder(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "mail-order");
+    Test::captureCaughtTestMachine(f.session,content,SessionStorage(f.home));
     f.due();
     auto &s = *f.session.state();
     armCaught(f.session, content);

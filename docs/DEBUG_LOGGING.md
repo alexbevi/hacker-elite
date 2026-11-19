@@ -63,7 +63,12 @@ records use v1; hop/deadline changes use v2; monitor changes use v3. Progress
 includes the target, reached host, completed/total steps, game date and actual
 deadline. Nominal remaining time is labeled separately and is not a countdown.
 The session emits these records after checked publication, including the terminal
-hop before caught teardown. Repeated unchanged requests and ticks stay quiet.
+hop before caught teardown. Active caught records include canonical action,
+selected immediate/response/legal providers and the counts of fines, notices and
+legal requests added by those phases. Counts describe accepted operations; a later
+mail/event phase can consume an added item before the same world command publishes.
+A still-connected terminal trace can report another native caught call on a later
+eligible update. Repeated unchanged requests and ticks stay quiet.
 Closing or hiding Trace Tracker does not stop diagnostics. Session replacement,
 restore and reset report retirement of a live trace once.
 

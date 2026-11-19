@@ -1,9 +1,9 @@
 # Connection tracing and Trace Tracker
 
-T8b1 recovers the shared trace used by the tutorial's direct failure and bounced
-attempt. This is evidence and an implementation boundary, not a working trace.
-T8b2 onward must implement and check the default and replacement rules through
-the real session. [The tutorial plan](../STATUS.md) retains those gates.
+This records the shared active trace, monitor and caught contracts used by the
+standalone session. Passive access-log recovery has a
+[separate contract](access-log-tracing.md). Remaining gameplay and interactive
+acceptance are tracked in the [tracing plan](../TRACING_PLAN.md).
 
 ## Active-trace diagnostics
 
@@ -27,6 +27,56 @@ disconnect presentation without publishing caught progress. The hidden/recreated
 fixture retires Desktop-owned controls after navigation reveals the task; it
 does not create a competing external window. These checks are synthetic and do
 not establish native raster, audible or physical-input parity.
+
+## Shared active caught composition
+
+Read-only recovery on 2026-11-19 rechecked Player::Update at `0x08165760` in
+`/Users/alex/Uplink.gpr`, exact `/Linux/uplink.bin.x86`, x86:LE:32:default/gcc,
+base `0x08048000`, imported SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+The healthy connection retained revision `1792877132011:770c9b27:4`, unsaved false.
+No executable run, database mutation or instance switch was performed.
+
+Player::Update first calls Agent::Update. While connected it updates both
+monitors, then checks connection state again. For a target with nonnegative trace
+speed and an active trace, it advances at most one due hop. It computes
+TimeToTrace and ApplyVariance and updates the deadline before checking the terminal
+cursor. The CaughtHacking call is outside the hop-advancement branch. A fully
+traced Player who remains connected can therefore be caught on a later eligible
+update without another hop. This caller has no status gate, unlike passive
+MissionCompleted_TraceUser at `0x08123be0`.
+
+The recovered CaughtHacking contract at `0x08122ff0` maps to the independently
+selected world.caught-immediate prefix, world.caught-response disconnect/response
+and world.caught-legal phases, in that order. GameSession supplies the live Player
+disconnect operation for `0x0811fff0`/Reset `0x08120a40`, retaining the already
+advanced cursor through monitor retirement. The response then observes the reset
+route before code rotations, fine generation and legal scheduling. The action is
+the canonical computer action; a custom world.security trace description does
+not substitute a different consequence mask. Replacements own each phase's
+semantic operations, with no C++ reapplication of the default bit decisions.
+
+world-security-v10 removes the duplicate caught export/host. Runtime v250 records
+that API and composition change; the base pack remains 0.1.0. No provider state,
+catalog entry or save field is added. Unknown required canonical history rejects
+the complete command rather than reporting counter-only success. Even a
+SecurityOnly Update is promoted to guarded complete-world publication when caught.
+Descriptions, record authority, exposed-route resets, mail, fines, legal requests,
+RNG and live teardown are prepared before commit. Desktop preflights the
+disconnected view before publishing any of them.
+
+[The active check](../../tests/active_caught.py) covers masks 1..31 with a nonzero
+Player status, independent legal bits, fines/warnings/criminal edits, repeated
+no-disconnect catches, selected admission suppression that does not affect the
+active caller, selected omitted/forced disconnect, stale and late-error rollback,
+unknown gateway identity, SecurityOnly promotion, canonical action under a custom
+trace description and save/open without replay. Mask zero does not start
+a default active trace; the phase checks cover its direct contract. Logging on/off
+runs compare encoded result hashes. [Desktop checks](../../tests/desktop_world.cpp)
+cover active action 9 and 31 alongside passive teardown, failed-view rollback and
+retry. The existing rule/session checks cover selected timing/counters and safe
+failure. These synthetic checks do not establish native execution, physical-input,
+raster or audible parity.
 
 ## Reference and anchors
 
@@ -86,7 +136,10 @@ one step:
 2. Read route[n-p-1], working backward toward the gateway.
 3. Compute TimeToTrace(target, that address), then ApplyVariance(delay, 10).
 4. Set deadline to current game date plus that varied delay.
-5. If p equals n-1, call CaughtHacking in this same update.
+5. Check the terminal cursor and call CaughtHacking in this same update.
+
+The terminal check also runs when no hop advances. A connected, already traced
+Player can therefore receive another caught call on a later eligible update.
 
 The terminal step still consumes the variance draws and constructs an unused
 deadline before CaughtHacking. ApplyVariance uses the same twelve-draw normal
@@ -173,14 +226,15 @@ disconnects/resets if the person's current target still matches the caught host.
 For PLAYER this runs RemoteInterface::RunNewLocation and page 2. Numeric action
 at least 4 also affects criminal/rating state. Bit 2 sends warning mail and
 changes codes; bit 4 creates a fine and changes codes; bits 8 and 16 schedule
-gateway seizure/arrest or lethal consequences. The complete implementations of
-those non-test effects remain separate work.
+gateway seizure/arrest or lethal consequences. The shared selected caught phases
+now compose these branches for active tracing and saved type-6 attempts; remaining
+callers and interactive acceptance are tracked separately.
 
 The test machine's action 1 therefore disconnects but does not apply those
 legal, rating, fine, warning-mail or code-change branches. There is no tutorial
 flag or test-address exemption in CaughtHacking. Its recent-hack increments still
-occur. Internal Services and the bank have action 9; a disconnect-only backend
-must not claim their caught consequences are implemented.
+occur. Internal Services and the bank have action 9, which includes an independent
+legal consequence after disconnect. The shared composition preserves both bits.
 
 Connection::Disconnect also writes access logs, ends both monitors, can revoke
 compromised relay accounts and clears active/cursor before returning home.
@@ -323,7 +377,8 @@ valid Security, or -1. Two quotes supply identical name/password values; they
 do not imply administrator access. AddToRecentHacks increments +4 and +8;
 Computer::Save persists +4/+8/+c. CaughtHacking calls the increment before
 branching on the action mask. Action 1 follows the disconnect-only path for the
-player; other masks may require the still-absent legal/account/world effects.
+player; other masks require the shared legal/account/world effects described
+[above](#shared-active-caught-composition).
 
 [SessionSecurity](../../src/game/session_security.h) owns the selected rule and
 captured metadata. GameSession queries its existing selected authentication
@@ -331,13 +386,12 @@ owner for each parsed route code, without publishing a remote principal. This
 uses initialized account authority, not mere saved-code presence or a second
 security account table. Unknown account banks still deny explicitly.
 
-The [world-security-v2 contract](../content/security.md#security-rule) adds caught
-outcomes and counter candidates under base/runtime v108. Default action 0/1
-increments recent/current-period once, preserves previous-period, and returns
-none/disconnect respectively. Other effects remain unsupported. The practice
-replacement increments twice and uses its own no-RNG timing. C++ validates and
-prepares the candidate route/counters/RNG, rechecks scope and touched inputs,
-then publishes those fields without overwriting unrelated state or saving.
+The original world-security-v2 adapter supported counters and action 0/1.
+The [current contract](../content/security.md#active-caught-publication) retires that
+duplicate export and composes all selected caught phases. The practice replacement
+uses no-RNG trace timing and a separate selected immediate-counter replacement.
+C++ prepares complete world/authority/route/RNG effects, rechecks scope and touched
+inputs, then publishes without an implicit save except for a terminal ending.
 
 HESESS01 body 6 persists these three counters per host; bodies 1..5 gain zeros
 in memory. The period names deliberately avoid claiming a recovered rollover

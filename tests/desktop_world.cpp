@@ -7,6 +7,7 @@
 #include "resources/detail.h"
 #include "company_world_fixture.h"
 #include "npc_trace_fixture.h"
+#include "active_caught_fixture.h"
 #include "software_market_world_fixture.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
@@ -65,14 +66,16 @@ struct Fixture {
                                  Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
                                  token);
             if (name == "send-company") { Test::addCompanyWorld(state); Test::useCompanyMission(state); }
-            if(name.starts_with("npc-")) {Test::addNpcTraceWorld(state,9);Test::attributeNpcTraceToPlayer(state);state.bootComplete=false;state.generation=0;}
+            if(name.starts_with("caught"))Test::addCaughtTestMachine(state);
+            if(name.starts_with("npc-")) {Test::addNpcTraceWorld(state,name=="npc-active-full" || name=="npc-active-collision" ? 31 : 9);Test::attributeNpcTraceToPlayer(state);state.bootComplete=false;state.generation=0;}
             return state;
         };
-        if(name.starts_with("npc-")) {
+        if(name.starts_with("npc-") || name.starts_with("caught")) {
             auto saved=factory({});saved.bootComplete=true;
             shared->sessions->save(saved,*shared->content);factory={};
         }
-        auto opening=prepareSession(*shared->sessions,*shared->content,profile,factory);
+        auto opening=prepareSession(*shared->sessions,*shared->content,profile,factory,{},nullptr,
+            name.starts_with("npc-") ? shared->resources->reader() : Resources::Reader{});
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
         session.state()->speed = 1;
@@ -576,7 +579,7 @@ void interestFlows(SDL_Renderer &renderer, const fs::path &root, const fs::path 
 }
 void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,
               const fs::path &font,const fs::path &example) {
-    for(const auto name:{"npc-connected","npc-draft","npc-collision"}) {
+    for(const auto name:{"npc-connected","npc-draft","npc-collision","npc-active","npc-active-full","npc-active-collision"}) {
         Fixture f(root,data,base,font,example,name);
         Desktop desktop(renderer,*f.shared,f.session,*f.session.state(),0,Desktop::Entry::Restored);
         open(desktop,renderer);
@@ -586,11 +589,16 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
             auto connection=f.session.prepareConnection({"127.0.0.1",Test::npcTraceTarget},true,*f.shared->content);
             f.session.commitConnection(connection);
         }
-        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.population->people[1].name);
+        const bool active=std::string_view(name).starts_with("npc-active");
+        if(active) {
+            state.npcWorld->playerStatus=17;
+            auto request=f.session.prepareSecurity(SecurityEvent::PasswordTarget);f.session.commitSecurity(request);
+            state.date=f.session.security()->progress.deadline+1;
+        } else state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.population->people[1].name);
         state.worldNextUpdate=0;state.validate(*f.shared->content);
         const auto original=f.encoded();const auto files=disk(root/"active");
         std::shared_ptr<Button> collision;
-        if(std::string_view(name)=="npc-collision")collision=desktop.buttons().add("disconnectedscreen_click 0 127.0.0.1",{20,30,10,10});
+        if(std::string_view(name).ends_with("collision"))collision=desktop.buttons().add("disconnectedscreen_click 0 127.0.0.1",{20,30,10,10});
         desktop.takeSoundCommands();desktop.update(1001);
         if(collision) {
             require(f.encoded()==original && disk(root/"active")==files && desktop.buttons().contains(collision),
@@ -599,14 +607,16 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
             desktop.messages().close();desktop.buttons().remove(collision);desktop.update(1002);
         }
         require(!state.connected && state.route==std::vector<std::string>{"127.0.0.1"} && !f.session.security() &&
-            state.npcWorld->people[1].missions.empty() && state.findHost(Test::npcTraceTarget)->recentHacks.recent==1 &&
+            state.npcWorld->people[1].missions.empty()!=active && state.findHost(Test::npcTraceTarget)->recentHacks.recent==1 &&
             desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1"),"Passive trace did not publish world and disconnected UI together");
         unsigned seizures=0,warnings=0;
         for(const auto &event:state.worldSchedule->events) {
             if(event.kind==WorldEventKind::GatewaySeizure) {++seizures;require(event.seizure->gatewayId==17,"Passive seizure lost gateway identity");}
             if(event.kind==WorldEventKind::GatewaySeizureWarning)++warnings;
         }
-        require(seizures==1 && warnings==1,"Passive bank-style action lost its delayed consequence");
+        const auto count=std::string_view(name)=="npc-active-full" || std::string_view(name)=="npc-active-collision" ? 2u : 1u;
+        require(seizures==count && warnings==count,"Caught action lost its delayed consequences");
+        if(count==2)require(std::ranges::count(state.missions,20,&SessionMission::type)==1,"Active UI publication lost the fine");
         desktop.draw();check(SDL_RenderPresent(&renderer));
     }
 }
@@ -799,7 +809,7 @@ int main(int argc, char **argv) {
         if(argc==7)npcTrace(*renderer,fs::u8path(argv[1]),fs::u8path(argv[2]),fs::u8path(argv[3]),fs::u8path(argv[4]),fs::u8path(argv[5]));
         else run(*renderer, fs::u8path(argv[1]), fs::u8path(argv[2]), fs::u8path(argv[3]), fs::u8path(argv[4]),
             fs::u8path(argv[5]));
-        if(argc==7)std::cout << "Desktop passive trace teardown, disconnected views and rollback passed\n";
+        if(argc==7)std::cout << "Desktop active/passive caught effects, disconnected views and rollback passed\n";
         else std::cout << "Desktop world publication, native view timing, rollback, caught results and selected save/reload "
                           "passed\n";
     } catch (const std::exception &error) {
