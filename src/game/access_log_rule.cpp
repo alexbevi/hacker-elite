@@ -45,7 +45,7 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
     std::string_view owner = "PLAYER";
     bool tracing = context.tracing, traced = context.traced;
     if (!player) {
-        require(event == AccessLogEvent::Disconnect);
+        require(event == AccessLogEvent::Connect || event == AccessLogEvent::Disconnect);
         state.validate(*_content);
         const auto facts = state.actorFacts(context.actor);
         require(facts && state.findActor(facts->name) == context.actor);

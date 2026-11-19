@@ -73,14 +73,16 @@ void privateChecks(const ContentSet &content,const Resources::Reader &reader) {
     unsupported.npcWorld->people[1].missions.front()=unsupported.missions.front();
     unsupported.npcWorld->people[1].missions.front().id=id;
     unsupported.validate(content);
-    rejects([&]{prepare(content,unsupported,unsupported.population->people[1].name,source(reader));});
+    const auto ignored=prepare(content,unsupported,unsupported.population->people[1].name,source(reader));
+    require(ignored.observation.outcome==NpcAttemptOutcome::Ignored&&ignored.state.npcWorld->people[1].missions.empty(),
+        "Named-file attempt did not preserve native no-op head removal");
 }
 enum class PlayerRoute { None, Connected, Tracing, Draft };
 struct LiveOptions {
     int action=31;
     bool mailbox=false;
     int status=0;
-    bool fail=false, exhausted=false, empty=false, player=false, batch=false;
+    bool fail=false, exhausted=false, empty=false, player=false, batch=false, retained=false;
     PlayerRoute route=PlayerRoute::None;
 };
 void live(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,LiveOptions options={}) {
@@ -127,6 +129,7 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
         require((game.security() ? std::optional(game.security()->progress) : std::nullopt)==security,"Failed NPC attempt retired accepted transient security");return;
     }
     auto pending=game.prepareWorldUpdate();const auto expected=pending.state();
+    require(expected.npcWorld->people[1].missions.size()==unsigned(options.retained),"Selected NPC head consumption changed");
     require(encodeSessionRecord(state,content)==before,"NPC preparation published before review");
     auto stale=game.prepareWorldUpdate();state.population->people[0].ratings.credit=11;
     rejects([&]{game.commitSecurity(stale);});state.population->people[0].ratings.credit=10;
@@ -152,6 +155,10 @@ int main(int argc,char **argv) {
     try {
         if(argc!=5&&argc!=6)return 2;const IcuData data{fs::path(argv[1])};const fs::path base=argv[2],root=argv[3];
         const auto content=ContentSet::load({base},&data);Resources assets;assets.load(root/"dataset",ResourceVariant::MacOS);const auto reader=assets.reader();
+        if(argc==6&&std::string_view(argv[5])=="--retained-only") {
+            const auto retained=ContentSet::load({base,root/"retained"},&data);
+            live(retained,reader,root/argv[4]/"retained-caught",{.action=2,.retained=true});return 0;
+        }
         if(argc==6)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
         privateChecks(content,reader);
         live(content,reader,root/argv[4]/"person");
@@ -171,6 +178,8 @@ int main(int argc,char **argv) {
         live(suppressed,reader,root/argv[4]/"suppressed");
         const auto player=ContentSet::load({base,root/"player"},&data);
         live(player,reader,root/argv[4]/"attributed-player");
+        const auto retained=ContentSet::load({base,root/"retained"},&data);
+        live(retained,reader,root/argv[4]/"retained-caught",{.action=2,.retained=true});
         if(argc==5) {
             auto model=ContentSet::load({base,root/"late"},&data);
             live(model,reader,root/"late-run",{.fail=true});

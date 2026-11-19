@@ -11,8 +11,11 @@ cursor and passive lookup contracts.
    canonical actor cohort, composes requested investigator births, transfers one
    offer with selected advances/grants and schedules named attempts plus the
    next notification. Saved type-6 attempts publish recovery, attribution,
-   caught effects and head removal atomically. Recover and wire the other native
-   attempt mechanisms and consequence callers. Preserve current-head dispatch,
+   caught effects and head removal atomically. ALL-file attempts now compose
+   NPC bounce/log cleanup, source formatting and selected consequences; named
+   file and stored no-op kinds preserve native head consumption. Complete bank
+   transfer and computer-shutdown attempts and their consequence callers.
+   Preserve current-head dispatch,
    native no-op/removal cases and operation order; exhausted attempts still
    remove the head. Apply terminal consequences before head removal in the same
    checked publication. NPC attempts call the consequence dispatcher directly
@@ -21,9 +24,10 @@ cursor and passive lookup contracts.
    [NPC uptake](content/npc.md#checked-npc-uptake),
    [attempt contract](content/npc.md#saved-trace-attempt-execution),
    [native scheduling](evidence/access-log-tracing.md#investigator-selection-and-scheduling).
-2. **Finish the remaining callers and views.** Complete protected-source
-   ALL-theft UI journeys and ALL deletion generation/destruction news in the
-   [mission plan](MISSIONS_PLAN.md).
+2. **Finish the remaining callers and views.** Complete live ALL-deletion
+   admission and destruction-news publication in the [mission plan](MISSIONS_PLAN.md).
+   Selected private ALL-deletion generation and protected-source ALL-theft
+   default/custom UI journeys are checked.
    ALL-theft generation, including empty-pool target creation, now uses checked
    opening/recurring publication.
    Complete type-7 bank-target investigations

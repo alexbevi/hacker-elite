@@ -150,6 +150,16 @@ still create an investigator, matching native ordering. Preparation, dropped
 commands and failed later phases emit no successful uptake record. Actor names,
 account identities, credentials and rendered log descriptions remain private.
 
+NPC ALL-file execution adds committed v2 connection route/hop, cleanup position,
+visible-edit and appended-log counts, relay births and selected child providers.
+The v1 attempt record includes selected policy, head consumption, removed-file
+count and file-consequence investigation/news outcomes. No-op, retained heads
+and consequences without formatting have distinct outcomes. Original evidence
+remains independent of visible cleanup.
+Failed later children and stale/dropped commands emit no successful connection,
+file or attempt record. Failure context preserves engine-owned child phase/provider
+identifiers without raw Lua payloads.
+
 Matching Player teardown additionally reports a committed v1 target, reached
 cursor/route extent and lost-login count. A trace hop prepared before passive
 attribution is logged before retirement with reason passive-caught. This does

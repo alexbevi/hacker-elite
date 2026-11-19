@@ -703,8 +703,10 @@ belong in the private record and must not appear in diagnostics.
 scheduled raw name to a canonical population person and its known NPC queue.
 It captures the current head at execution, independently of the assignment that
 created the event. An empty queue changes nothing and does not require rank or
-activate a provider. Nonempty types other than 6 explicitly reject pending their
-attempt mechanisms, including native no-op/removal cases.
+activate a provider. A nonempty head now invokes the selected
+[attempt command](#npc-file-attempts-and-bounce-evidence). Its default preserves
+native no-op/removal cases and composes type-6 or ALL-file mechanisms. Bank
+transfers and computer shutdown remain explicitly unsupported.
 
 For type 6, C++ captures the first link, hacker and known signed Uplink rank.
 The [selected log attempt](logs.md#target-bank-attempts) owns recovery, clearing,
@@ -719,7 +721,7 @@ uses the synchronous live-owner operation; a standalone caller without that
 operation rejects the request. A rejected admission still finishes the attempt
 and removes its head. Investigator status and Agent subclass are not eligibility gates here.
 
-The head is removed only after the accepted terminal path. No Player claim
+The default removes the head only after the accepted terminal path. No Player claim
 publisher, completion reward or investigator grant is invoked. Every stage sees
 the cumulative private world and RNG. Errors, unknown facts, cancellation and
 limits retain the source banks, queue and schedule. Custom admission and log
@@ -738,11 +740,107 @@ mailbox, host and record owners keep their addresses. Stale, discarded and faile
 commands produce no committed trace diagnostics. The live Player operation uses
 prepared security progress and returns its pre-teardown trace snapshot for
 committed hop/retirement diagnostics. Opening preserves known queues
-and does not replay attempts. Checked uptake now supplies new named attempts;
-other attempt types remain unfinished. Active tracing composes the same caught phases without
+and does not replay attempts. Checked uptake supplies new named attempts.
+ALL-file execution is described below; bank transfers and shutdown remain unfinished.
+Active tracing composes the same caught phases without
 this caller's selected status admission.
 [Native order](../evidence/npc-trace-publication.md#native-call-order),
 [checked default/custom coverage](../../tests/npc_mission_attempt.py).
+
+### NPC file attempts and bounce evidence
+
+org.hackerelite.base:missions.npc-attempt requires npc-mission-attempt-v1 and
+behaviors-v1, null state_schema and exactly
+`attempt(kind: integer, data: string) -> boolean`. Inputs are the captured head's
+raw kind/data, independent of display text. Invocation-only hosts are trace(),
+establish(), format() and file_completed(), all returning nil. Each can run once.
+They operate only on the captured investigator, mission and target. trace requires
+a type-6 objective; format requires a file mission and known target bank;
+file_completed uses the existing typed ALL consequence contract. Calls do not
+grant Player authority or use a claim/reward publisher. true consumes the current
+head after the command succeeds; false retains it explicitly. Either outcome
+consumes the scheduled one-shot event. A retained head can be attempted by a later
+named event. Module calls, repeated operations and later failures reject the whole
+candidate. The budget is 1 MiB, 20000 instructions and 1024 host calls.
+Retaining a head does not undo caught/file consequences. Publication prepares
+their record authority from the phases that ran, independently of consumption.
+
+The default runs trace() for kind 6. For kinds 1/2 with raw data exactly ALL it
+runs establish(), formats the entire source bank for kind 2, then invokes the
+selected file-completion consequence. Theft leaves the source files intact;
+neither operation copies files into an invented NPC gateway. Named-file jobs and
+unhandled native kinds are no-ops followed by consumption. Kinds 7/8 reject until
+their transfer/shutdown mechanisms exist. These no-op cases need no rank, route,
+target bank or file objective. Custom commands may omit operations or retain the
+head; they do not silently call the default after failure.
+
+org.hackerelite.base:world.npc-connection requires npc-connection-v1 and
+behaviors-v1, null state_schema and exactly
+`establish(rank: integer, target: string) -> nil`. The caller captures a real
+population person, its known rank and the mission target. The synchronous source
+callbacks are borrowed through nested Internal Services creation. No UI task,
+authentication grant or wall-clock timer is created. The operation protocol is
+reset, zero or more hop requests, connect, optional evidence editing, disconnect,
+reset. C++ validates these phases. The first reset replaces even unknown/old
+Connection history with a known local-host route. The final reset follows a
+disconnect and retains only that local host, trace zero and cursor zero.
+
+All indices below are zero-based. Raw strings remain private gameplay inputs.
+
+| Hosts | Scope |
+| --- | --- |
+| reset(); hop(address: string) | Routing initialization/final reset and known-host append. Duplicate addresses are ignored; at most 256 distinct hops. |
+| route_count(); route_address(hop) | Current canonical NPC route and bounded address reads. |
+| trace_speed(); connect(tracing: boolean); disconnect() | trace_speed reads the current destination while routing. Connect/disconnect compose the selected shared access-log writer using this actor's saved route/trace, then retain native remote-host/reset effects. |
+| computer_count(); computer_text(index, key); computer_type(index); computer_running(index); computer_targetable(index); computer_compare(left, right) | Captured canonical computers, raw address/name/company keys, flags and raw-name comparison. Requested unknown targetability rejects. |
+| company_count(); company_name(index); company_type(index); company_compare(left, right) | Canonical companies in captured insertion order and raw-name comparisons. |
+| internal_services(company_index) -> integer | Routing only. Compose the selected fresh Internal Services factory and shared RNG, returning its appended computer index. No alternate/default factory on error. |
+| location_count(); location(index); location_compare(left, right) | Complete canonical host cohort and raw-address comparisons, including non-computer locations. |
+| random(minimum, maximum) | Inclusive int32 portable session RNG. Singleton draws consume the stream. |
+| bank(route_hop) | Connected phase only, once. Select that hop's known computer log bank for private visible editing. |
+| count(); present(slot); date(slot); source(slot); owner(slot) | Selected bank extent and visible metadata. Null slots remain distinct from entries. |
+| investigator(); matches(slot, source); different_source(slot, source) | Raw captured owner, a present owner/source match, or a present different-source entry. These queries do not recover or mutate evidence. |
+| replace(slot, date, source, owner, type, suspicious); copy(slot, from, date, suspicious); clear(slot); set_data(slot, field, value) | Edit visible records within the selected extent. Original copies remain unchanged; no insertion, resize or second bank is permitted. Metadata obeys the shared log bounds. |
+| file_access_text() | Existing English org.hackerelite.base:access-log.file-access recipe through selected catalog authority. |
+
+The default reconstructs native name-tree preorder from captured computer order.
+Each relay draw filters type mask 14, running/targetable computers and raw owner
+Government, retaining rejection draws for duplicate/current-target locations.
+An empty pool selects a native eligible company in tree order and composes the
+existing Internal Services factory. Added computers affect subsequent draws.
+The initial R(rank/3) result plus two is the relay count; one R(result+1) draw
+then picks a segment for cleanup. Portable RNG values use the existing session
+stream, not the retail libc rand sequence. The zero-bound native R(0) result is
+-1 after a draw. Its invalid segment access rejects instead of being clamped.
+Native retry loops with insufficient distinct relays can also exhaust the bounded
+script command. Any earlier private birth/log/RNG change is discarded.
+
+Connection evidence uses the shared writer, including type 4/5/2 connect entries
+and paired suspicion marking on disconnect. No clock advance occurs between
+them. Cleanup scans physical visible slots for the investigator/source pair.
+Ranks 2/3 replace matches with Unknown/type -1 markers. Ranks at least 4 clear
+each visible match and copy the first surviving different-source entry, retaining
+the matched date and clearing suspicion. With no such entry they draw a location
+in address-tree preorder and write the native single-space owner/type-1 file-access
+record. Originals, holes, order and unrelated metadata survive. Rank below 2
+does not edit matching logs. The budget is 4 MiB, eight million instructions and
+65536 host calls; native nontermination/assertion paths remain explicit failures.
+
+File completion uses MissionGeneration::fileCompleted with the NPC's canonical
+identity. Theft news precedes the NPC chance draw; deletion uses its distinct
+chance/admission path. A successful investigation retains its new offer,
+temporary credentials and RNG. Formatting uses FileBank::format, retaining
+capacity and the monotonic FileId counter. Destruction-news production remains
+separate from this attempt. Whole-world publication adopts files, evidence,
+Connection state, any new relay authority, news/offers and queue consumption
+together, preserving borrowed owners. Success diagnostics appear only after
+that publication and omit raw owners, credentials and log payloads.
+
+Runtime v254 records the new selected commands and non-Player connect binding.
+Base remains 0.1.0. The commands add no stored fields; current body 55 separately
+retains captured ALL-deletion categories.
+[Native ordering](../evidence/npc-trace-publication.md#file-attempts-and-establishconnection),
+[independent route/evidence and saved default/custom file-page checks](../../tests/npc_file_attempt.py).
 
 ### NPC mission dispatch candidates
 

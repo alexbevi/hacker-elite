@@ -12,7 +12,7 @@ from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 
 if __name__=="__main__":
-    binary,data,base=map(lambda p:Path(p).resolve(),sys.argv[1:])
+    binary,data,base=map(lambda p:Path(p).resolve(),sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="he npc publication é ") as folder:
         root=Path(folder);dataset=root/'dataset';dataset.mkdir()
         for name in ['data','graphics','loading','sounds','music','fonts']:
@@ -29,6 +29,7 @@ if __name__=="__main__":
             ('suppressed','world.caught-immediate','caught-immediate-v2',(base/'scripts/world_security.lua').read_text().replace('return status == 0','return false')),
             ('player','world.log-trace','log-trace-v2',(base/'scripts/log_trace.lua').read_text()),
             ('forced','world.caught-response','caught-response-v3',(base/'scripts/caught_response.lua').read_text().replace('if action & 1 ~= 0 and host.target_matches() then','if host.target_matches() then')),
+            ('retained','missions.npc-attempt','npc-mission-attempt-v1','return {attempt=function()host.trace();return false end}'),
         ]:
             path=root/name;p=gameplay_pack(path);p['id']='org.example.'+name
             p['requires'].append(feature);p['dependencies']={'org.hackerelite.base':model['version']}
@@ -38,6 +39,12 @@ if __name__=="__main__":
             if name=='player':
                 source='local m=(function() '+source+' end)();m.attribute=function()return 2 end;return m'
             (path/'scripts/flow.lua').write_text(source)
+        if '--retained-only' in sys.argv:
+            result=subprocess.run([str(binary),str(data),str(base),str(root),'scoped','--retained-only'],capture_output=True,text=True,timeout=90)
+            assert result.returncode==0 and not result.stderr,result.stderr
+            assert len(result.stdout.splitlines())==1,result.stdout
+            print('Retained traced head publishes caught records and saved continuation')
+            sys.exit(0)
         outputs=[]
         for name,flags in [('on',['--logging']),('off',[])]:
             result=subprocess.run([str(binary),str(data),str(base),str(root),name,*flags],capture_output=True,text=True,timeout=240)
@@ -46,12 +53,13 @@ if __name__=="__main__":
             if flags:
                 assert 'NPC attempt committed' in result.stderr and 'NPC trace lookup' in result.stderr,result.stderr
                 assert all('outcome='+value in result.stderr for value in ['caught','admission-skipped','exhausted','empty']),result.stderr
-                assert result.stderr.count('NPC attempt committed')==14,result.stderr
+                assert result.stderr.count('NPC attempt committed')==15,result.stderr
+                assert re.search(r'outcome=retained .*consumed=0.*caught=1',result.stderr),result.stderr
                 assert 'reason=passive-caught' in result.stderr and 'Active trace caught' not in result.stderr,result.stderr
                 assert result.stderr.count('Player passive disconnect committed')==5,result.stderr
                 assert re.search(r'Active trace stopped .*progress=1/2.*reason=passive-caught',result.stderr),result.stderr
             else:assert not result.stderr,result.stderr
-            assert len(result.stdout.splitlines())==14 and all(re.fullmatch(r"[0-9a-f]{64}",line) for line in result.stdout.splitlines()),result.stdout
+            assert len(result.stdout.splitlines())==15 and all(re.fullmatch(r"[0-9a-f]{64}",line) for line in result.stdout.splitlines()),result.stdout
             outputs.append(result.stdout)
         assert outputs[0]==outputs[1],(outputs[0],outputs[1])
     print('NPC trace/caught ordering, world guards, queue removal, persistence, late rollback and diagnostic equality passed')

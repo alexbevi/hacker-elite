@@ -4,9 +4,12 @@
 #include "game/log_trace.h"
 #include "game/security_reset.h"
 #include "game/caught_response.h"
+#include "game/npc_connection.h"
+#include "game/trace_admission.h"
 
 namespace HackerElite {
-enum class NpcAttemptOutcome { Empty, Exhausted, Skipped, Caught };
+inline constexpr std::string_view npcMissionAttemptTarget="org.hackerelite.base:missions.npc-attempt";
+enum class NpcAttemptOutcome { Empty, Exhausted, Skipped, Caught, Ignored, FilesStolen, FilesDeleted, Retained, FileConsequences };
 struct NpcAttemptObservation {
     PersonId investigator;
     std::uint32_t mission = 0, scheduledDate = 0;
@@ -15,6 +18,11 @@ struct NpcAttemptObservation {
     NpcAttemptOutcome outcome = NpcAttemptOutcome::Empty;
     std::int32_t culprit = -1, slot = -1;
     std::vector<LogTraceAttemptObservation> trace;
+    std::string policy, completionProvider;
+    std::optional<NpcConnectionObservation> connection;
+    TraceAdmissionResult completion;
+    std::size_t filesRemoved = 0;
+    bool completed = false, consumed = false, caught = false;
 };
 struct NpcMissionAttemptCandidate {
     SessionState state;
@@ -22,11 +30,12 @@ struct NpcMissionAttemptCandidate {
     NpcAttemptObservation observation;
 };
 // The input/result world has no attached schedule; the event owner recombines it.
-// Supports type 6 and empty queues; other head types reject.
+// Selected dispatch supports trace/ALL-file attempts and native no-op cases.
 // Captures the named population owner's current queue head. All banks, caught
 // effects and head removal remain private until checked world publication.
 NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, const SessionState &state,
     const WorldSchedule &schedule, std::string_view investigator, const SecurityResetSource &source = {},
-    const CaughtPlayerDisconnect &disconnectPlayer = {}, ScriptCancellation cancellation = {});
+    const CaughtPlayerDisconnect &disconnectPlayer = {}, ScriptCancellation cancellation = {},
+    const CompanyWorldSource &worldSource = {});
 std::string_view npcAttemptOutcomeName(NpcAttemptOutcome outcome) noexcept;
 }

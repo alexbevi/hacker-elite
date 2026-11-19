@@ -1,0 +1,322 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "npc_trace_fixture.h"
+#include "app/file_server_page.h"
+#include "content/sha256.h"
+#include "debug/log.h"
+#include "game/npc_mission_attempt.h"
+#include "game/mission_generation.h"
+#include "game/world_limits.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <nlohmann/json.hpp>
+#include <algorithm>
+#include <atomic>
+#include <fstream>
+#include <iostream>
+
+namespace {
+using namespace HackerElite;
+namespace fs=std::filesystem;
+using Json=nlohmann::json;
+constexpr PersonId investigator=9;
+std::string phase="setup";
+void require(bool value,const char *reason) {if(!value)throw std::runtime_error(reason);}
+OnboardingProfile profile(const ContentSet &content) {
+    return {{"Agent","npc-files-private-key"},{3,true},OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(content)};
+}
+std::string hash(const SessionState &state,const ContentSet &content) {
+    const auto bytes=encodeSessionRecord(state,content);return ContentDetail::sha256(std::string(bytes.begin(),bytes.end()));
+}
+SessionNpcPerson &queue(SessionState &state) {return *std::ranges::find(state.npcWorld->people,investigator,&SessionNpcPerson::person);}
+void quiet(SessionState &state) {
+    state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;state.loanInterestNext=state.date+1000000;
+    for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,
+            WorldEventKind::LoanInterest,WorldEventKind::NpcMissionDispatch})state.worldSchedule->insert(kind,*state.loanInterestNext);
+}
+SessionState fixture(const ContentSet &content,int kind=2,bool background=false,unsigned relays=10) {
+    auto state=createSession(content,profile(content),{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
+    Test::addNpcTraceWorld(state,0);state.news.emplace();
+    for(auto &host:state.hosts)host.targetable=false;
+    auto model=*state.findComputer(Test::npcTraceTarget);model.security={2,10,0,{}};model.logs.emplace();
+    for(auto &computer:state.companyWorld->computers)computer.logs.emplace();
+    *std::ranges::find(state.companyWorld->computers,Test::npcTraceTarget,&SessionComputer::address)=model;
+    std::ranges::find(state.hosts,Test::npcTraceTarget,&SessionHost::address)->targetable=true;
+    for(unsigned i=0;i<relays;++i) {
+        auto computer=model;computer.address="relay-"+std::to_string(i);computer.name="Relay "+std::to_string(i);
+        state.companyWorld->computers.push_back(std::move(computer));
+        auto host=*state.findHost(Test::npcTraceTarget);host.address="relay-"+std::to_string(i);state.hosts.push_back(std::move(host));
+    }
+    for(auto &computer:state.companyWorld->computers) {
+        if(background) {
+            computer.logs->append({state.date-80,"background","unrelated owner",1,3,{"private data",std::string{},"third field"}});
+            auto entries=computer.logs->entries();entries.push_back({{},AccessLog{state.date-90,"hidden","original owner",4,0,{}}});
+            computer.logs=AccessLogBank::restore(std::move(entries));
+            for(const auto &host:state.hosts)
+                computer.logs->append({state.date-60,host.address,state.findPerson(investigator)->name,5,0,{"old private evidence",{},{}}});
+        }
+    }
+    auto &mission=queue(state).missions.front();mission.type=kind;mission.data="ALL";mission.displayFile="ALL";
+    mission.details.arguments["target_file"]=std::string("ALL");
+    mission.traceHacker.reset();mission.target=Test::npcTraceTarget;mission.links={Test::npcTraceTarget};
+    if(kind==1)mission.allFileTheft=AllFileTheftObjective{Test::companyPublic,2,17,"CORPORATE"};
+    if(kind==2)mission.allDeletionCategory="CORPORATE";
+    auto &files=std::ranges::find(state.hosts,Test::npcTraceTarget,&SessionHost::address)->files;files.emplace(20);
+    require(files->insert({"NPC data",1,4,2}).has_value()&&files->insert({"NPC notes",1,3}).has_value(),"Cannot prepare NPC files");
+    quiet(state);state.generation=1;state.randomSeed=12345;state.validate(content);return state;
+}
+CompanyWorldSource worldSource(const Resources::Reader &reader) {
+    return {[reader]{return loadSessionMask(reader,true);},[reader](std::string_view key){return reader.read(key);}};
+}
+Json log(const std::optional<AccessLog> &value) {
+    if(!value)return nullptr;Json fields=Json::array();for(const auto &field:value->data)fields.push_back(field?Json(*field):Json(nullptr));
+    return Json{{"date",value->date},{"source",value->source},{"owner",value->owner},{"type",value->type},{"suspicious",value->suspicious},{"data",fields}};
+}
+Json banks(const SessionState &state) {
+    Json result=Json::object();for(const auto &computer:state.companyWorld->computers) {
+        Json entries=Json::array();if(computer.logs)for(const auto &entry:computer.logs->entries())entries.push_back({log(entry.visible),log(entry.original)});
+        result[computer.address]=std::move(entries);
+    }return result;
+}
+void vectors(const ContentSet &content,const Resources::Reader &reader,const fs::path &root) {
+    Json output=Json::array();
+    for(const auto skill:{3,4,5,9,16})for(const auto seed:{1u,12345u,0x923abcu})for(bool background:{false,true})for(const auto speed:{-1,10}) {
+        phase="vector-"+std::to_string(skill)+"-"+std::to_string(seed)+(background?"-copy":"-fallback")+"-"+std::to_string(speed);
+        auto state=fixture(content,2,background);state.findPerson(investigator)->ratings.uplink=skill;state.randomSeed=seed;
+        std::ranges::find(state.companyWorld->computers,Test::npcTraceTarget,&SessionComputer::address)->security.speed=speed;
+        const auto before=hash(state,content);auto result=prepareNpcConnection(content,state,investigator,Test::npcTraceTarget,worldSource(reader));
+        require(hash(state,content)==before,"Connection preparation changed its source");
+        const auto &person=*result.state.findPerson(investigator);
+        require(person.remoteHost==person.localHost&&person.connection==SessionActorConnection{0,0,{person.localHost}},"Connection did not disconnect and reset");
+        require(result.state.account==state.account&&result.state.route==state.route&&result.state.connected==state.connected,"NPC connection changed Player routing or money");
+        Json computers=Json::array(),locations=Json::array();
+        for(const auto &computer:state.companyWorld->computers)computers.push_back({{"name",computer.name},{"address",computer.address},
+            {"company",computer.company},{"type",computer.security.type},{"speed",computer.security.speed},{"running",computer.running},{"targetable",*state.findHost(computer.address)->targetable}});
+        for(const auto &host:state.hosts)locations.push_back(host.address);
+        output.push_back({{"input",{{"skill",skill},{"seed",seed},{"date",state.date},{"owner",person.name},{"local",person.localHost},
+            {"target",Test::npcTraceTarget},{"computers",computers},{"locations",locations},{"banks",banks(state)}}},
+            {"actual",{{"seed",result.state.randomSeed},{"route",result.observation.route},{"cleanup",result.observation.cleanupHop},{"banks",banks(result.state)}}}});
+        if(!background) {
+            const auto &route=result.observation.route;LogTraceRule rule(content);
+            const auto traced=rule.trace(*result.state.companyWorld,route[route.size()-2],route.back(),state.date,16);
+            require(traced.stop==LogTraceStop::Origin&&traced.endpoint==person.localHost,"Original evidence did not recover the edited NPC bounce chain");
+        }
+    }
+    std::ofstream(root/"connection-vectors.json")<<output;
+}
+struct Fixture {
+    const ContentSet &content;fs::path home;Resources::Reader reader;GameSession game;
+    std::shared_ptr<std::atomic_bool> cancellation=std::make_shared<std::atomic_bool>(false);
+    Fixture(const ContentSet &selected,const Resources::Reader &resources,fs::path directory,SessionState state)
+        :content(selected),home(std::move(directory)),reader(resources) {
+        fs::create_directories(home);auto p=state.profile;p.stage=OnboardingProfile::Stage::GatewaySelected;OnboardingProfiles profiles(home);
+        require(profiles.create(p).succeeded()&&profiles.complete(p).succeeded(),"Cannot create file-attempt profile");p.stage=OnboardingProfile::Stage::GatewayConnected;
+        state.generation=0;SessionStorage storage(home);storage.save(state,content);
+        auto opening=prepareSession(storage,content,p,{},cancellation,nullptr,reader);game.publish(opening,content);
+        game.state()->bootComplete=true;game.state()->speed=1;
+    }
+};
+struct OneOptions {int kind=2;bool skipFormat=false,retain=false,named=false,birth=false;};
+void one(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,OneOptions options={}) {
+    const auto kind=options.kind;const bool custom=options.skipFormat,retained=options.retain,named=options.named;
+    auto initial=fixture(content,kind);if(named) {auto &mission=queue(initial).missions.front();mission.allDeletionCategory.reset();mission.data="named file";mission.displayFile="named file";mission.details.arguments["target_file"]=std::string("named file");}
+    Fixture f(content,reader,home,std::move(initial));auto &state=*f.game.state();quiet(state);
+    state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.findPerson(investigator)->name);state.worldNextUpdate=0;
+    const auto before=hash(state,content);const auto oldComputers=state.companyWorld->computers.size();const auto *person=state.findPerson(investigator);const auto *host=state.findHost(Test::npcTraceTarget);
+    const auto *computer=state.findComputer(Test::npcTraceTarget);const auto *npc=&queue(state);
+    auto prepared=f.game.prepareWorldUpdate();const auto after=prepared.state();require(hash(state,content)==before,"NPC files published during preparation");
+    require(after.account==state.account&&after.financial==state.financial&&after.missions==state.missions&&after.mail==state.mail&&after.findPerson(investigator)->ratings==person->ratings,
+        "NPC file attempt used Player claim rewards or changed investigator ratings");
+    require(after.companyWorld->computers.size()==oldComputers+unsigned(options.birth),"Nested relay birth was omitted or repeated");
+    require(after.npcWorld->people[1].missions.size()==unsigned(retained),"Selected head consumption was ignored");
+    const auto &files=*after.findHost(Test::npcTraceTarget)->files;
+    require(files.entries().empty()==(kind==2&&!custom&&!retained&&!named),"Selected formatting was omitted or forced");
+    if(!retained&&!named)require(after.findPerson(investigator)->connection==SessionActorConnection{0,0,{person->localHost}},"File attempt omitted its connection reset");
+    if(kind==1&&!named)require(after.news->size()==state.news->size()+1&&files==*host->files,"Native theft changed source files or omitted its news");
+    auto stale=f.game.prepareWorldUpdate();++state.creditRating;bool rejected=false;try{f.game.commitSecurity(stale);}catch(...){rejected=true;}--state.creditRating;
+    require(rejected,"Stale file attempt was accepted");f.game.commitSecurity(prepared);
+    require(state.sameWorld(after),"NPC files omitted a staged world effect");
+    require(state.findPerson(investigator)==person&&state.findHost(Test::npcTraceTarget)==host&&
+        state.findComputer(Test::npcTraceTarget)==computer&&&queue(state)==npc,"NPC files moved borrowed owners");
+    const auto p=state.profile;SessionStorage storage(home);
+    try {f.game.save(storage,content);}catch(const std::exception &error){throw std::runtime_error(std::string("NPC file save: ")+error.what());}
+    const auto saved=[&] {try{return storage.load(p,content);}catch(const std::exception &error){throw std::runtime_error(std::string("NPC file load: ")+error.what());}}();require(saved.has_value(),"NPC files did not save");
+    auto opening=[&] {try{return prepareSession(storage,content,p,{}, {},nullptr,reader);}catch(const std::exception &error){throw std::runtime_error(std::string("NPC file opening: ")+error.what());}}();f.game.publish(opening,content);
+    require(f.game.state()->sameWorld(saved->state),"Opening replayed the NPC file attempt");
+    std::cout<<hash(*f.game.state(),content)<<'\n';
+}
+void failures(const IcuData &icu,const fs::path &base,const Resources::Reader &reader,const fs::path &root) {
+    for(const auto name:{"attempt-late","connection-late","logs-late","completion-late","connection-module","connection-budget",
+            "connection-phase","connection-bank","connection-incomplete","attempt-budget","attempt-result","attempt-double"}) {
+        phase=name;
+        const auto content=ContentSet::load({base,root/name},&icu);Fixture f(content,reader,root/(std::string(name)+"-profiles"),fixture(content));
+        auto &state=*f.game.state();quiet(state);state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.findPerson(investigator)->name);
+        const auto before=hash(state,content);bool rejected=false;
+        try{(void)f.game.prepareWorldUpdate();}catch(const std::exception &error) {
+            const std::string text=error.what();require(text.find("npc-files-private")==text.npos,"Private child error escaped");rejected=true;
+            const std::string_view which=name;
+            const auto target=which.starts_with("attempt")?npcMissionAttemptTarget:which.starts_with("connection")?npcConnectionTarget:
+                which=="logs-late"?std::string_view("org.hackerelite.base:world.access-logs"):missionGenerationTarget;
+            require(text.find(content.behavior(target).provider)!=text.npos,"NPC attempt lost its failing child provider");
+        }
+        require(rejected&&hash(state,content)==before,"Late child error published NPC files, logs, news, offers, RNG or queue removal");
+    }
+    const auto content=ContentSet::load({base},&icu);
+    phase="cancelled-candidate";
+    {
+        Fixture f(content,reader,root/"cancelled-profiles",fixture(content));auto &state=*f.game.state();quiet(state);
+        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.findPerson(investigator)->name);
+        const auto before=hash(state,content);auto prepared=f.game.prepareWorldUpdate();f.cancellation->store(true);bool rejected=false;
+        try{f.game.commitSecurity(prepared);}catch(...){rejected=true;}
+        require(rejected&&hash(state,content)==before,"Cancelled file candidate published effects");
+    }
+    phase="cancelled-child";
+    {
+        const auto changed=ContentSet::load({base,root/"birth"},&icu);const auto state=fixture(changed);
+        auto cancellation=std::make_shared<std::atomic_bool>(false);auto resources=worldSource(reader);
+        resources.mask=[&] {auto image=loadSessionMask(reader,true);cancellation->store(true);return image;};
+        bool rejected=false;try{(void)prepareNpcConnection(changed,state,investigator,Test::npcTraceTarget,resources,cancellation);}
+        catch(const ScriptError &error){rejected=error.reason==ScriptFailure::Cancelled;}
+        require(rejected,"Nested relay cancellation lost its safe VM category");
+    }
+    phase="full-cohort";
+    {
+        auto state=fixture(content);auto model=*state.findComputer(Test::npcTraceTarget);
+        for(const auto &host:state.hosts)if(!state.findComputer(host.address)) {
+            auto computer=model;computer.address=host.address;computer.name="Extra "+host.address;computer.security.type=16;
+            state.companyWorld->computers.push_back(std::move(computer));
+            if(host.address=="127.0.0.1")state.initializedWorld->roles[InitializedComputerRole::Gateway]=host.address;
+        }
+        while(state.hosts.size()<maxWorldHosts) {
+            const auto suffix=std::to_string(1000+state.hosts.size());auto computer=model;
+            computer.address="max-"+suffix;computer.name="ZZZ max "+suffix;
+            state.companyWorld->computers.push_back(computer);auto host=*state.findHost(Test::npcTraceTarget);
+            host.address=computer.address;host.files=FileBank(20);state.hosts.push_back(std::move(host));
+        }
+        state.validate(content);const auto before=state;const auto connected=prepareNpcConnection(content,state,investigator,Test::npcTraceTarget);
+        require(state.sameWorld(before)&&connected.state.companyWorld->computers.size()==maxWorldHosts&&connected.observation.route.size()>=4,
+            "Full computer/location cohorts exceeded the selected route budget or changed the source");
+    }
+    phase="full-cleanup";
+    {
+        auto state=fixture(content);const auto probe=prepareNpcConnection(content,state,investigator,Test::npcTraceTarget);
+        const auto &route=probe.observation.route;const auto hop=std::size_t(probe.observation.cleanupHop);require(hop>0,"Default cleanup omitted its segment");
+        auto &computer=*std::ranges::find(state.companyWorld->computers,route[hop],&SessionComputer::address);
+        while(computer.logs->entries().size()+1<AccessLogBank::maxSlots)
+            computer.logs->append({state.date-60,route[hop-1],state.findPerson(investigator)->name,5,0,{}});
+        const auto original=computer.logs->entries();const auto connected=prepareNpcConnection(content,state,investigator,Test::npcTraceTarget);
+        const auto &after=connected.state.findComputer(computer.address)->logs->entries();require(after.size()==AccessLogBank::maxSlots,"Full cleanup changed physical extent");
+        for(std::size_t i=0;i<original.size();++i)require(after[i].original==original[i].original,"Full cleanup changed original evidence");
+    }
+    for(const auto kind:{3,4}) {
+        phase="ignored-kind-"+std::to_string(kind);
+        auto state=fixture(content);auto &mission=queue(state).missions.front();mission.type=kind;mission.allDeletionCategory.reset();mission.data.clear();mission.displayFile.clear();
+        if(kind==3) {mission.target=Test::companyInternal;mission.financialQuery=SessionFinancialQuery{50,FinancialQueryMode::Balance,{}};}
+        else {mission.target="academic";mission.recordChange=SessionRecordChange{"Nobody","Degree","",""};}
+        state.findPerson(investigator)->agent.reset();state.findPerson(investigator)->ratings.uplink.reset();state.findPerson(investigator)->connection.reset();
+        for(auto &computer:state.companyWorld->computers)computer.logs.reset();
+        state.validate(content);auto schedule=*state.worldSchedule;state.worldSchedule.reset();auto expected=state;queue(expected).missions.clear();
+        const auto ignored=prepareNpcMissionAttempt(content,state,schedule,state.findPerson(investigator)->name);
+        require(ignored.state.sameWorld(expected)&&ignored.observation.outcome==NpcAttemptOutcome::Ignored,
+            "Native no-op kinds queried unknown rank/evidence or retained their head");
+    }
+    for(const auto name:{"unknown-rank","unknown-targetable","unknown-logs","empty-pool","full-bank","zero-bound"}) {
+        phase=name;
+        auto state=fixture(content);const std::string which=name;
+        if(which=="unknown-rank") {state.findPerson(investigator)->agent.reset();state.findPerson(investigator)->ratings.uplink.reset();}
+        else if(which=="unknown-targetable")for(auto &host:state.hosts)host.targetable.reset();
+        else if(which=="unknown-logs")for(auto &computer:state.companyWorld->computers)computer.logs.reset();
+        else if(which=="empty-pool")for(auto &host:state.hosts)host.targetable=false;
+        else if(which=="zero-bound")state.findPerson(investigator)->ratings.uplink=1;
+        else for(auto &computer:state.companyWorld->computers)while(computer.logs->entries().size()<AccessLogBank::maxSlots)
+            computer.logs->append({state.date,"LOCAL","owner",1,0,{}});
+        if(which!="unknown-targetable")state.validate(content);const auto before=state;bool rejected=false;
+        try{(void)prepareNpcConnection(content,state,investigator,Test::npcTraceTarget,worldSource(reader));}catch(...){rejected=true;}
+        require(rejected&&state.sameWorld(before),"Unknown/limited connection fabricated success or published a prefix");
+    }
+}
+struct FilePageOptions {bool custom=false,translated=false;};
+void showFiles(SDL_Renderer &renderer,const IcuData &icu,const fs::path &root,const fs::path &base,const fs::path &font,
+        GameSession &game,FilePageOptions options={}) {
+    const bool custom=options.custom,translated=options.translated;
+    std::vector<fs::path> packs{base};if(custom)packs.push_back(root/"custom");if(translated)packs.push_back(root/"translation");
+    auto resources=std::make_unique<Resources>();resources->load(root/"ui",ResourceVariant::MacOS);
+    const std::vector<std::vector<std::uint8_t>> fallbacks{Detail::readFile(font,16*1024*1024)};
+    auto assets=std::make_unique<LoginAssets>(*resources,fallbacks);assets->loadPointerImages(*resources);
+    auto shared=std::make_unique<CatalogLoginData>(CatalogLoginData{.data=icu,
+        .content=std::make_unique<const ContentSet>(ContentSet::load(packs,&icu)),.assets=std::move(assets),
+        .locale="en",.localized=false,.resources=std::move(resources),.resourceVariant=ResourceVariant::MacOS});
+    auto connected=game.prepareConnection({"127.0.0.1",Test::npcTraceTarget},true,*shared->content);game.commitConnection(connected);
+    const auto *record=game.state()->findComputer(Test::npcTraceTarget)->records.first("Name","admin");require(record,"Target administrator missing");
+    auto login=game.prepareAuthentication("admin",*record->field("Password"));require(bool(login),"Cannot authenticate saved NPC target");game.commitAuthentication(*login);
+    ButtonManager buttons;MessageBox messages(shared->data,buttons,shared->assets->fonts,shared->content->catalogs(),"en",1024,768);
+    FileServerPage page(renderer,*shared,buttons,messages,game,1000);page.start();page.update(9000);require(!page.takeError(),"Existing file page rejected saved NPC effects");
+    bool found=false;for(const auto &button:page.registrations())if(button->caption.find("NPC data")!=std::string::npos)found=true;
+    require(found==custom,"Existing file page did not show selected retained/deleted files");
+    const auto title=buttons.get("fileserverscreen_filenametitle");require(title&&title->caption==(translated?"NPC files":"Filename"),"Catalog-only file header was ignored");
+    require(SDL_SetRenderDrawColor(&renderer,255,255,255,255)&&SDL_RenderClear(&renderer),"Cannot clear NPC file page");page.draw();require(SDL_RenderPresent(&renderer),"Cannot present NPC file page");
+}
+void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,const fs::path &font,
+        const Resources::Reader &reader,bool restart) {
+    require(SDL_Init(SDL_INIT_VIDEO),"Cannot initialize NPC file UI");struct Quit{~Quit(){SDL_Quit();}}quit;
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("NPC files",1024,768,SDL_WINDOW_HIDDEN),SDL_DestroyWindow);
+    require(bool(window),"Cannot create NPC file window");
+    std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);require(bool(renderer),"Cannot create NPC renderer");
+    for(const auto name:{"default","custom"}) {
+        phase=std::string(name)+(restart?"-recurring-restart":"-recurring");
+        const bool custom=std::string_view(name)=="custom";const auto content=custom?ContentSet::load({base,root/"custom"},&icu):ContentSet::load({base},&icu);
+        const auto step=[&](GameSession &game,const fs::path &home) {
+            auto &state=*game.state();auto due=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionDispatch,&WorldEvent::kind);
+            require(due!=state.worldSchedule->events.end(),"Uptake phase missing");state.date=due->date+3;state.worldNextUpdate=0;
+            auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);
+            due=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionAttempt,&WorldEvent::kind);require(due!=state.worldSchedule->events.end(),"Uptake omitted its file attempt");
+            state.date=due->date+3;state.worldNextUpdate=0;auto attempt=game.prepareWorldUpdate();game.commitSecurity(attempt);game.save(SessionStorage(home),content);
+        };
+        const auto expected=root/(std::string(name)+"-continuous.bin");
+        if(!restart)for(const auto mode:{"continuous","restarted"}) {
+            auto initial=fixture(content);auto mission=queue(initial).missions.front();queue(initial).missions.clear();
+            for(auto &person:initial.population->people)person.targetable=false;initial.findPerson(investigator)->targetable=true;queue(initial).status=0;
+            initial.missionBoard->offers.clear();for(unsigned i=0;i<3;++i) {mission.id=initial.missionBoard->nextMissionId++;mission.npcPriority=true;initial.missionBoard->offers.push_back({mission,initial.date,mission.details,0,-1});}
+            Fixture f(content,reader,root/(std::string(name)+"-"+mode),std::move(initial));auto &state=*f.game.state();quiet(state);
+            std::erase_if(state.worldSchedule->events,[](const auto &event){return event.kind==WorldEventKind::NpcMissionDispatch;});state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
+            step(f.game,f.home);
+            if(std::string_view(mode)=="continuous") {step(f.game,f.home);step(f.game,f.home);const auto bytes=encodeSessionRecord(*f.game.state(),content);std::ofstream out(expected,std::ios::binary);out.write(reinterpret_cast<const char*>(bytes.data()),bytes.size());require(bool(out),"Cannot save recurring comparison");showFiles(*renderer,icu,root,base,font,f.game,{.custom=custom});}
+        } else {
+            const auto home=root/(std::string(name)+"-restarted");OnboardingProfile p;require(OnboardingProfiles(home).load("Agent",p).succeeded(),"Recurring NPC profile missing");
+            SessionStorage storage(home);auto opening=prepareSession(storage,content,p,{}, {},nullptr,reader);GameSession game;game.publish(opening,content);
+            step(game,home);step(game,home);require(encodeSessionRecord(*game.state(),content)==Detail::readFile(expected,16*1024*1024),"Restart changed recurring NPC files, evidence, RNG or event order");showFiles(*renderer,icu,root,base,font,game,{.custom=custom});
+            const auto translated=custom?ContentSet::load({base,root/"custom",root/"translation"},&icu):ContentSet::load({base,root/"translation"},&icu);
+            const auto saved=storage.load(p,translated);auto changed=prepareSession(storage,translated,p,{}, {},nullptr,reader);GameSession translatedGame;translatedGame.publish(changed,translated);
+            require(saved&&translatedGame.state()->sameWorld(saved->state),"Catalog-only selection changed NPC files");showFiles(*renderer,icu,root,base,font,translatedGame,{.custom=custom,.translated=true});
+        }
+    }
+}
+void inspect(const ContentSet &content,const fs::path &root,const Resources::Reader &reader) {
+    std::vector<fs::path> homes;
+    for(const auto mode:{"on","off"})for(const auto name:{"theft","deletion","custom","retained","named","birth"})homes.push_back(root/mode/name);
+    for(const auto name:{"default-continuous","default-restarted","custom-continuous","custom-restarted"})homes.push_back(root/name);
+    for(const auto &home:homes) {
+        phase="inspect-"+home.filename().string();OnboardingProfile p;require(OnboardingProfiles(home).load("Agent",p).succeeded(),"Inspection profile missing");
+        SessionStorage storage(home);const auto saved=storage.load(p,content);require(saved.has_value(),"Inspection state missing");
+        auto opening=prepareSession(storage,content,p,{}, {},nullptr,reader);GameSession game;game.publish(opening,content);
+        require(game.state()->sameWorld(saved->state),"Changed provider replayed saved NPC file effects");
+    }
+}
+}
+int main(int argc,char **argv) {
+    try {
+        if(argc!=6&&argc!=7)return 2;const fs::path data=argv[1],base=argv[2],root=argv[3],font=argv[5];const IcuData icu{data};
+        const auto content=ContentSet::load({base},&icu);Resources assets;assets.load(root/"dataset",ResourceVariant::MacOS);const auto reader=assets.reader();
+        const auto selected=[&](const char *name){return ContentSet::load({base,root/name},&icu);};
+        const std::string mode=argv[4];
+        if(mode=="inspect") {inspect(selected("connection-late"),root,reader);return 0;}
+        if(mode.starts_with("recurring")) {recurring(icu,base,root,font,reader,mode=="recurring-restart");return 0;}
+        if(argc==7)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
+        phase="theft";one(content,reader,root/mode/"theft",{.kind=1});phase="deletion";one(content,reader,root/mode/"deletion");
+        phase="custom";one(selected("custom"),reader,root/mode/"custom",{.skipFormat=true});phase="retained";one(selected("retained"),reader,root/mode/"retained",{.retain=true});
+        phase="named";one(content,reader,root/mode/"named",{.named=true});phase="birth";one(selected("birth"),reader,root/mode/"birth",{.birth=true});
+        if(argc==6) {vectors(content,reader,root);failures(icu,base,reader,root);}
+        return 0;
+    }catch(const std::exception &error){std::cerr<<phase<<": "<<error.what()<<'\n';return 1;}
+}

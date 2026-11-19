@@ -739,8 +739,11 @@ world and stages canonical record/authority publication alongside rewards, mail,
 board and RNG. Stale or failed work publishes none of them. Pending jobs use the
 existing body-46 storage. [Live checks](../../tests/all_deletion_completion.py)
 cover both providers, retained duplicate jobs, a distinct first link, stale news,
-late failure, logging equality and fresh-process continuation. NPC execution and
-default generation of ALL jobs/destruction news remain separate work.
+late failure, logging equality and fresh-process continuation.
+[NPC ALL-file attempts](npc.md#npc-file-attempts-and-bounce-evidence) now invoke
+the same consequences after connection/evidence work and source formatting.
+Live ALL-deletion parent admission and destruction-news production remain separate;
+the selected private generation factory is implemented.
 
 ### ALL theft news and investigation candidates
 

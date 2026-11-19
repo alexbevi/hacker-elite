@@ -98,7 +98,7 @@ AccessLogContext defaults to Player. Writes require a connected route except
 Disconnect, which accepts a captured route of at least two hops independently of
 the connected flag. This follows native target matching for passive caught work.
 The writer leaves connection retirement to its caller.
-For a non-Player Disconnect it resolves a canonical population or mailbox actor,
+For a non-Player Connect or Disconnect it resolves a canonical population or mailbox actor,
 requires known saved Connection history with at least two hops, and captures that
 route and raw owner. The trace byte is active when nonzero; traced requires exact
 cursor equality with the last hop. The context's Player trace booleans do not
@@ -107,8 +107,9 @@ activation. Unknown history is not reconstructed from grants or remote-host text
 Only computer banks change. The operation leaves both actors' routes, remote
 hosts, trace state, grants, monitors, RNG and clock to the parent transaction.
 The [saved trace-attempt publisher](npc.md#saved-trace-attempt-execution) now
-composes these changes with caught effects; NPC uptake and other attempt kinds
-remain unfinished.
+composes these changes with caught effects. Selected
+[NPC file attempts](npc.md#npc-file-attempts-and-bounce-evidence) now compose
+connect, visible cleanup and disconnect evidence through the same writer.
 The v4 contract adds connection_owner; retired v3 requirements reject at load.
 
 Dedicated file-server UserID acceptance next runs file_server in the same private

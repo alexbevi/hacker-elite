@@ -455,7 +455,8 @@ duplicate caught export; canonical computer action owns consequences independent
 of the selected trace description. Desktop preflights the disconnected view before
 world publication, including a matching draft route. Checked NPC uptake now
 publishes selected investigator creation, assignment, advances, grants and timing.
-Other attempt kinds are still gated.
+Selected NPC ALL-file attempts now compose bounce/log cleanup, formatting and
+file consequences; bank-transfer and shutdown attempts remain gated.
 [Execution contract](docs/content/npc.md#saved-trace-attempt-execution).
 
 LogTraceRule prepares passive log-chain and target-attempt candidates. Selected
@@ -486,7 +487,9 @@ diagnostics. Appending a temporary account preserves an unchanged connected
 principal; changing or removing existing credentials still revokes it. Pending
 type-6 missions use the ordinary board and save owner. Checked NPC uptake and
 saved type-6 attempts now publish through the same world owner, including caught
-legal requests. Other attempt kinds and news UI remain unfinished.
+legal requests. ALL-file attempts now use selected NPC connection/evidence
+processing and the existing file-consequence provider. Transfers, shutdown and
+news UI remain unfinished.
 ALL deletion claims now use selected news predicates and a separate selected
 completion factory. C++ captures their mission and publishes rewards, removal,
 temporary records, trace offers and RNG through the same checked world boundary;
@@ -581,7 +584,13 @@ publication. The shared schedule seeds missing uptake through the selected
 deadline rule, after the daily fine phase and before expiry. Known phases stay
 unchanged; the default restored migration waits eight hours. Checked event
 publication retains births, authority, grants, queues, accounts and RNG together
-without moving borrowed person/computer/host owners. Other NPC attempt types
+without moving borrowed person/computer/host owners. Selected attempt dispatch
+now composes ALL-file connection/evidence, format and consequence operations;
+native no-op kinds consume their heads without rank/evidence queries. NPC
+connection setup composes the existing Internal Services factory for relay births
+and reuses the shared connect/disconnect log writer. Visible cleanup leaves
+original evidence intact. C++ publishes any new relay authority, files and nested
+investigation credentials with the entire world. Bank-transfer/shutdown attempts
 remain explicitly unsupported.
 Selected [actor preparation](docs/content/npc.md#selected-actor-preparation) follows
 NPC status preparation. Lua chooses missing combined attribution order and mailbox

@@ -735,7 +735,8 @@ publication retry and read-only fresh-process restart checks cover that boundary
 The [checked uptake contract](../content/npc.md#checked-npc-uptake) now composes
 selected factory/assignment/grant/payment operations and publishes the named attempt
 plus recurring phase. Opening initializes a missing phase through selected timing;
-known phases skip activation. Other attempt kinds still reject complete world
+known phases skip activation. Selected [ALL-file attempts and native no-op cases](npc-trace-publication.md#file-attempts-and-establishconnection) now execute through
+that owner too. Bank transfer/shutdown attempts still reject complete world
 preparation rather than falling through to expiry.
 
 ## Investigation attempts and attribution

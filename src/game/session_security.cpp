@@ -448,11 +448,12 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     effects.npcDispatches.push_back(std::move(dispatched.observation));
                 } else if (event.kind == WorldEventKind::NpcMissionAttempt) {
                     const SecurityResetSource resetSource = [read = _resources](std::string_view key) { return read.read(key); };
-                    auto attempt = prepareNpcMissionAttempt(*_content,after,schedule,*event.agent,resetSource,disconnectPlayer,_cancellation);
+                    auto attempt = prepareNpcMissionAttempt(*_content,after,schedule,*event.agent,resetSource,disconnectPlayer,_cancellation,source);
                     after = std::move(attempt.state);
+                    effects.generated=effects.generated||(attempt.observation.connection&&attempt.observation.connection->computersAdded);
                     schedule = std::move(attempt.schedule);
                     attempt.observation.eventSequence=event.sequence;attempt.observation.scheduledDate=event.date;
-                    effects.npcCaught = effects.npcCaught || attempt.observation.outcome == NpcAttemptOutcome::Caught;
+                    effects.npcCaught = effects.npcCaught || attempt.observation.caught;
                     effects.npcAttempts.push_back(std::move(attempt.observation));
                 } else if (event.kind == WorldEventKind::BankRobbery) {
                     auto resolved = prepareBankRobberyOutcome(*_content, after, *event.robbery, _cancellation);
@@ -1179,7 +1180,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     };
     const auto finish = [&] {
         SessionSecurityChange change(std::move(data));
-        if (scheduled.reset || scheduled.legal || scheduled.generated || scheduled.npcCaught || change._data->caught || lost || !change._data->fileInvestigations.empty()) {
+        const bool npcCompletion=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.completed;});
+        if (scheduled.reset || scheduled.legal || scheduled.generated || scheduled.npcCaught || npcCompletion || change._data->caught || lost || !change._data->fileInvestigations.empty()) {
             prepareComputerPublication(change,{},scheduled.reset || lost.has_value());
             if (lost) change._data->computers->lostLogins = std::move(*lost);
         }
@@ -1462,6 +1464,15 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             static_cast<unsigned long long>(dispatch.eventSequence),dispatch.scheduledDate,_state->date);
     }
     for (const auto &attempt : d.npcAttempts) {
+        if(attempt.connection) {
+            const auto &connection=*attempt.connection;
+            HE_DEBUG(2,Debug::Component::Tracing,"NPC connection committed investigator=%u hops=%zu cleanup-hop=%d edits=%zu appended=%zu computers-added=%zu provider=%s logs=%s factory=%s event=%llu",
+                attempt.investigator,connection.route.size(),connection.cleanupHop,connection.edits,connection.appended,connection.computersAdded,
+                connection.provider.c_str(),connection.logs.c_str(),connection.factory.empty()?"none":connection.factory.c_str(),
+                static_cast<unsigned long long>(attempt.eventSequence));
+            for(std::size_t hop=0;hop<connection.route.size();++hop)
+                HE_DEBUG(2,Debug::Component::Tracing,"NPC connection hop progress=%zu/%zu host=%s",hop+1,connection.route.size(),connection.route[hop].c_str());
+        }
         for (const auto &observation : attempt.trace) {
             if (const auto *recovery = std::get_if<LogTraceRecovery>(&observation)) {
                 HE_DEBUG(2,Debug::Component::Tracing,"NPC trace evidence op=recover slot=%d kind=%s changed=%d",
@@ -1492,10 +1503,14 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                 HE_DEBUG(2,Debug::Component::Tracing,"NPC trace unattributed slot=%d",unattributed->slot);
             }
         }
-        HE_DEBUG(1,Debug::Component::Tracing,"NPC attempt committed investigator=%u mission=%u target=%s outcome=%s culprit-index=%d slot=%d provider=%s admission=%s event=%llu due=%u now=%u",
+        constexpr std::array completionOutcomes{"created","trace-action","chance","duplicate","declined"};
+        const auto completionIndex=static_cast<std::size_t>(attempt.completion.outcome);
+        HE_DEBUG(1,Debug::Component::Tracing,"NPC attempt committed investigator=%u mission=%u target=%s outcome=%s culprit-index=%d slot=%d provider=%s admission=%s event=%llu due=%u now=%u policy=%s consumed=%d files-removed=%zu completion=%s investigation=%u news=%d completion-provider=%s caught=%d",
             attempt.investigator,attempt.mission,attempt.target.c_str(),npcAttemptOutcomeName(attempt.outcome).data(),attempt.culprit,attempt.slot,
             attempt.provider.empty()?"none":attempt.provider.c_str(),attempt.admission.empty()?"none":attempt.admission.c_str(),
-            static_cast<unsigned long long>(attempt.eventSequence),attempt.scheduledDate,_state->date);
+            static_cast<unsigned long long>(attempt.eventSequence),attempt.scheduledDate,_state->date,attempt.policy.empty()?"none":attempt.policy.c_str(),
+            int(attempt.consumed),attempt.filesRemoved,attempt.completed&&completionIndex<completionOutcomes.size()?completionOutcomes[completionIndex]:"none",
+            attempt.completion.mission,int(attempt.completion.newsPublished),attempt.completionProvider.empty()?"none":attempt.completionProvider.c_str(),int(attempt.caught));
     }
     if (!d.expiredFines.empty()) {
         HE_DEBUG(1, Debug::Component::Tracing,

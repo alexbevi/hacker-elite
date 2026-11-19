@@ -14,7 +14,9 @@ Saved type-6 NPC attempt events now execute through checked world publication.
 Active tracing now uses the same selected caught phases, with its
 [separate native trigger](connection-tracing.md#shared-active-caught-composition).
 [Checked uptake](../content/npc.md#checked-npc-uptake) now publishes investigator
-selection/birth, assignment and attempt scheduling. Other attempt kinds remain unfinished.
+selection/birth, assignment and attempt scheduling. Selected ALL-file execution
+and native no-op head consumption now share this publisher. Bank transfers and
+computer shutdown remain unfinished.
 
 ## Native call order
 
@@ -53,9 +55,77 @@ can now compose prefix, matching live teardown, fines, codes and legal requests.
 The Player operation comes from the live security owner; a standalone candidate
 without that operation rejects requested teardown. No reward/claim route is used.
 Missing target banks and unknown required facts reject rather than becoming successful exhaustion.
-Other native attempt types, including no-op/removal cases, remain gated.
+The selected attempt dispatcher below now handles ALL-file and native no-op
+cases. Bank transfer/shutdown mechanisms remain gated.
 The [canonical contract](../content/npc.md#saved-trace-attempt-execution) owns
-this API and publication scope; the saved body remains 54.
+this API and publication scope. Attempt execution adds no stored fields; current
+saves use body 55.
+
+## File attempts and EstablishConnection
+
+Read-only rechecks on 2026-11-19 used the same project, program, imported hash and
+revision recorded above. No database mutation or native execution occurred.
+The constant at 0x081b7f24 is exactly `41 4c 4c 00`, ALL followed by NUL.
+
+| Qualified function | Address | Recovered behavior |
+| --- | --- | --- |
+| Agent::AttemptMission | `0x08100b10` | Kinds 1/2/6/7/8 dispatch before head destruction/removal. Other kinds have no branch and still lose the head. |
+| Agent::AttemptMission_StealFile | `0x081000e0` | Only exact ALL establishes a connection and calls the consequence dispatcher. It does not move or delete source files. Named-file jobs do nothing before outer consumption. |
+| Agent::AttemptMission_DeleteFile | `0x081009e0` | Only exact ALL establishes a connection, formats the source DataBank and calls consequences, in that order. Named-file jobs do nothing. |
+| DataBank::Format | `0x08112ca0` | Delete/empty file objects, clear memory references while retaining memory extent, set the formatted flag. |
+| Agent::EstablishConnection | `0x080ffab0` | Reset, choose unique non-target relays, connect/begin trace, choose one route segment, edit visible matching logs, disconnect and reset. |
+| WorldGenerator::GetRandomComputer | `0x0815a0d0` | Convert the raw-name computer tree, filter requested type bits, running and targetable, then exclude Government. Draw from that complete filtered list. An empty list calls GetRandomCompany and GenerateComputer with the original mask. |
+| WorldGenerator::GetRandomCompany / GenerateComputer | `0x08154c80` / `0x0815a050` | Company-tree rejection sampling excludes fixed/plot/type-zero owners. GenerateComputer uses the first set type bit; mask 14 therefore creates Internal Services, without another type draw. |
+| WorldGenerator::GetRandomLocation | `0x08154e50` | Draw from the complete converted location tree, independent of computer eligibility. |
+| NumberGenerator::RandomNumber | `0x08143e80` | rand is consumed even for bound zero; its final clamp returns -1 for R(0). |
+| Connection::Connect / Disconnect / Reset | `0x08120520` / `0x0811fff0` / `0x08120a40` | Connect sets remote target and writes route-order type 4/5/2 logs. Disconnect writes type 3 and paired suspicion for an unfinished trace, restores the local remote-host and clears trace/cursor. Reset retains only the owner's local location. |
+| Connection::BeginTrace | `0x0811fe60` | Activate trace when destination trace speed is positive; cursor starts at zero. |
+| ConsequenceGenerator::MissionCompleted_StealFile | `0x081226f0` | Exact ALL publishes stolen-file news before the NPC R(100) chance. Values below 30 call Generate_TraceHacker. |
+| ConsequenceGenerator::MissionCompleted_DestroyFile | `0x081225f0` | Exact ALL uses the separate NPC R(100) chance, then Generate_TraceHacker. It does not directly produce destruction news. |
+
+EstablishConnection reads the signed Uplink rank at Person+0x20c. It draws
+R(rank/3), adds two for the relay count, and rejects repeated/local/target relay
+draws without changing their RNG consumption. It appends the target through
+AddVLocation's ordinary duplicate suppression, then connects and explicitly
+begins tracing. It draws R(first_result+1) to choose adjacent source/bank entries.
+No world-time update occurs inside this routine.
+
+Cleanup visits physical visible slots. It compares both raw owner and source.
+Ranks 2/3 replace matching visible entries with date-preserving Unknown/type -1
+markers. Ranks at least 4 first clear the match, then copy the first surviving
+different-source visible entry, replacing its date and clearing suspicion. When
+none exists, GetRandomLocation supplies a source, with single-space owner, type
+1 and Accessed File in data1. Original log copies are not edited. Later
+disconnect may mark both copies at the separate destination.
+
+The standalone [current contract](../content/npc.md#npc-file-attempts-and-bounce-evidence)
+maps dispatch/head-consumption policy to missions.npc-attempt and route/editing
+policy to world.npc-connection. C++ provides scoped operations, canonical
+person/computer/file/log ownership and complete-world publication. Existing
+world.access-logs handles both NPC Connect and Disconnect. Existing
+world.internal-services supplies requested births; existing missions.generate
+supplies file consequences using the NPC identity. No Player reward rule or
+second active consequence policy is added.
+
+Native uniform draw ranges/order run over the existing portable session RNG,
+not the retail libc rand stream. A zero-bound invalid segment or a retry loop
+without enough distinct relays rejects through bounds/budget instead of inventing
+a clamp, relay or successful route. Earlier private births and RNG are discarded.
+Unknown required domains/banks and late selected child errors also reject the
+complete command. FileBank::format retains its independent monotonic FileId
+counter. Destruction-news production and types 7/8 remain separate work.
+Runtime v254 records the new commands/non-Player connect binding; base remains
+0.1.0. These commands add no stored fields. Current body 55 separately retains
+captured ALL-deletion categories.
+
+[Independent vectors and live checks](../../tests/npc_file_attempt.py) compare
+60 tree/RNG/route and visible/original evidence vectors, including quiet/traced
+destinations, copy/fallback cleanup and later recovery. Full 512-computer/location
+and 4096-slot cleanup checks retain the same budgets. Saved recurring default/custom
+checks use the existing file-server page, separate-process restarts and catalog-only
+selection. The retained-head [trace regression](../../tests/npc_mission_attempt.py)
+also verifies that caught record publication follows actual effects, independently
+of the custom head-consumption result.
 
 ## Complete attribution cohort
 

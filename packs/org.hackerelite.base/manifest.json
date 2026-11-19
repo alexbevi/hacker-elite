@@ -92,7 +92,9 @@
     "all-theft-generation-v1",
     "player-balance-change-v1",
     "npc-mission-assignment-v1",
-    "all-deletion-generation-v1"
+    "all-deletion-generation-v1",
+    "npc-connection-v1",
+    "npc-mission-attempt-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -2308,6 +2310,44 @@
         "instructions": 1000000,
         "host_calls": 65536
       }
+    },
+    "world.npc-connection": {
+      "script": "scripts/npc_connection.lua",
+      "exports": {
+        "establish": {
+          "function": "establish",
+          "arguments": [
+            "integer",
+            "string"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 4194304,
+        "instructions": 8000000,
+        "host_calls": 65536
+      },
+      "state_schema": null
+    },
+    "missions.npc-attempt": {
+      "script": "scripts/npc_mission_attempt.lua",
+      "exports": {
+        "attempt": {
+          "function": "attempt",
+          "arguments": [
+            "integer",
+            "string"
+          ],
+          "result": "boolean"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 20000,
+        "host_calls": 1024
+      },
+      "state_schema": null
     }
   }
 }
