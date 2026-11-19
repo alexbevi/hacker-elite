@@ -51,6 +51,13 @@ status/administrator replacement, any new actors, arrest news and RNG in one
 owned world result. New-session news capture is selected policy; known history
 skips initialization. The due-event dispatcher publishes complete legal candidates
 with queue removal.
+
+Running security sweeps compose pending file-deletion news after log admission
+and before credential rotation. Lua owns the category draw and selected news
+query; C++ stages the captured bank flag, news and RNG in the same guarded world.
+Refilling a bank preserves its pending flag until accepted news consumes it.
+[Contract](docs/content/security.md#all-deletion-news-candidates).
+
 Opening and boot completion reserve bounded canonical storage before views borrow
 it, so checked births append without moving existing host/computer/actor owners.
 New security descriptions and authentication authority are prepared before commit.

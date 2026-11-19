@@ -7,8 +7,9 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **ALL deletion generation.** The selected private factory is implemented.
-   Compose default parent generation and destruction-news production.
+1. **ALL deletion generation.** The selected private factory and running-computer
+   destruction news are implemented. Compose default parent generation and verify
+   paid default/custom jobs through saved UI continuation.
    Mainframe/LAN navigation remains unsupported.
    Preserve the distinct completion investigation chance and eligibility gates.
    Keep order, RNG and real Data changes together.

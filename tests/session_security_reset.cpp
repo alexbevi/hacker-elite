@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "company_world_fixture.h"
+#include "game/all_deletion_news.h"
 #include "game/game_session.h"
 #include "game/access_codes.h"
 #include "debug/log.h"
@@ -130,6 +131,108 @@ void resetCalendar(SessionState &state,std::uint32_t first) {
 void quietConnection(GameSession &session,const ContentSet &content) {
     auto connection=session.prepareConnection({"127.0.0.1","234.773.0.666",Test::companyPublic,Test::companyInternal},true,content);
     session.commitConnection(connection);auto stop=session.prepareSecurity(SecurityEvent::EndTrace);session.commitSecurity(stop);
+}
+std::string newsText(const ContentSet &content,const SessionNewsText &value) {
+    if(const auto *literal=std::get_if<std::string>(&value))return *literal;
+    return formatSessionText(content,"en",std::get<SessionText>(value));
+}
+void queryDeletionNews(const fs::path &dataPath,const fs::path &base,const fs::path &root) {
+    const IcuData data(dataPath);const auto defaults=ContentSet::load({base},&data);
+    Json cases;std::ifstream(root/"queries.json")>>cases;Json results=Json::array();
+    for(const auto &test:cases) {
+        std::optional<ContentSet> replacement;const ContentSet *content=&defaults;
+        Json result;
+        try {
+            if(test.contains("provider")) {
+                replacement.emplace(ContentSet::load({base,root/test.at("provider").get<std::string>()},&data));content=&*replacement;
+            }
+            const auto cancellation=std::make_shared<std::atomic_bool>(test.value("cancelled",false));
+            const auto news=prepareAllDeletionNews(*content,{100,"10.20.30.41",test.value("company",std::string("Fixture Company")),
+                test.value("category",std::string("SCIENTIFIC")),test.value("recent",0)},cancellation);
+            result={{"type",news.type},{"target",news.data1},{"data2",news.data2},{"date",news.date},
+                {"headline",newsText(*content,news.headline)},{"details",newsText(*content,*news.details)}};
+        }catch(const ScriptError &error){result={{"error",true},{"reason",int(error.reason)}};}
+        catch(const std::exception &error){
+            require(std::string_view(error.what()).find("reset-publication-private-marker")==std::string_view::npos,"News error leaked private text");
+            result={{"error",true},{"reason",-1}};
+        }
+        results.push_back(std::move(result));
+    }
+    std::cout<<results.dump()<<'\n';
+}
+void runDeletionNews(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart,bool logging) {
+    const IcuData data(dataPath);
+    if(logging)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
+    Json native;std::ifstream(root/"native_reset.json")>>native;
+    for(const auto name:{"default","news-custom"}) {
+        const bool custom=std::string_view(name)=="news-custom";
+        const auto content=custom?ContentSet::load({base,root/name},&data):ContentSet::load({base},&data);
+        const auto home=root/(std::string("deletion-")+name+"-saved");
+        if(restart) {
+            OnboardingProfile profile;require(OnboardingProfiles(home).load("Agent",profile).succeeded(),"Deletion profile missing");
+            SessionStorage storage(home);const auto saved=storage.load(profile,content);require(bool(saved),"Deletion save missing");
+            auto opening=prepareSession(storage,content,profile,{}, {},nullptr,reader(root));GameSession session;session.publish(opening,content);
+            require(encodeSessionRecord(*session.state(),content)==encodeSessionRecord(saved->state,content),"Deletion restore changed history");
+            const auto due=resetEvent(*session.state()).date;session.state()->date=due+1;session.state()->worldNextUpdate=due-1;
+            auto next=session.prepareWorldUpdate();session.commitSecurity(next);
+            std::ifstream input(root/(std::string("deletion-")+name+"-continued.bin"),std::ios::binary);
+            const std::vector<std::uint8_t> expected(std::istreambuf_iterator<char>(input),{});
+            require(encodeSessionRecord(*session.state(),content)==expected,"Fresh-process deletion continuation changed world/RNG/queue");
+            continue;
+        }
+        Fixture f(content,home,root);auto &s=f.session;auto &state=*s.state();
+        auto &bank=*std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files;
+        bank.format();require(bank.insert({"refilled",1,2}).has_value(),"Cannot refill pending bank");
+        require(bank.formatted(),"Data insertion consumed pending deletion history");
+        resetCalendar(state,state.date+100);const auto before=state;const auto bytes=f.record();
+        auto dropped=s.prepareSecurityReset();require(f.record()==bytes,"Dropped deletion candidate published news/flag/RNG");
+        auto stale=s.prepareSecurityReset();++state.account.balance;const auto changed=f.record();
+        rejects([&]{s.commitSecurity(stale);});require(f.record()==changed,"Stale deletion candidate published partial effects");--state.account.balance;
+        auto token=std::make_shared<std::atomic_bool>(false);auto cancelled=s.prepareSecurityReset(token);token->store(true);
+        rejects([&]{s.commitSecurity(cancelled);});require(f.record()==bytes,"Cancelled deletion candidate published effects");
+        auto change=s.prepareSecurityReset();const auto &after=change.state();
+        require(after.news&&after.news->size()==1&&!after.findHost(Test::companyInternal)->files->formatted()&&
+            std::ranges::count_if(after.findHost(Test::companyInternal)->files->entries(),[](const auto &entry){return entry.has_value();})==1,"Deletion candidate inferred emptiness or lost Data");
+        const auto &news=after.news->front();require(news.type==(custom?42:3)&&news.date==before.date&&news.data1==Test::companyInternal&&news.data2.empty(),
+            "Deletion news lost selected type or captured metadata");
+        require(after.randomSeed==native.at("after").get<std::uint32_t>()&&
+            *computer(after).records.first("Name","admin")->field("Password")==native.at("passwords")[0][2].get<std::string>(),
+            "Deletion category did not precede native credential draws");
+        if(!custom)require(std::get<std::string>(std::get<SessionText>(news.headline).arguments.at("category"))==native.at("category").get<std::string>(),
+            "Deletion selected the wrong native category");
+        auto retained=after;retained.randomSeed=before.randomSeed;retained.news=before.news;computer(retained).records=computer(before).records;
+        std::ranges::find(retained.hosts,Test::companyInternal,&SessionHost::address)->files=before.findHost(Test::companyInternal)->files;
+        require(retained.sameWorld(before),"Deletion news changed unrelated world state");
+        const auto prepared=encodeSessionRecord(after,content);s.commitSecurity(change);require(f.record()==prepared,"Deletion publication differs from candidate");
+        const auto accepted=f.record();auto again=s.prepareSecurityReset();s.commitSecurity(again);
+        require(f.record()==accepted,"Consumed deletion flag produced another news or reset");
+        f.save();const auto due=resetEvent(state).date;state.date=due+1;state.worldNextUpdate=due-1;
+        auto next=s.prepareWorldUpdate();s.commitSecurity(next);const auto continued=f.record();
+        std::ofstream output(root/(std::string("deletion-")+name+"-continued.bin"),std::ios::binary);
+        output.write(reinterpret_cast<const char*>(continued.data()),continued.size());
+    }
+    if(!restart) {
+        const auto defaults=ContentSet::load({base},&data);
+        Fixture empty(defaults,root/"empty-unflagged",root);auto &state=*empty.session.state();
+        std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files=FileBank(20);
+        const auto seed=state.randomSeed;auto noNews=empty.session.prepareSecurityReset();empty.session.commitSecurity(noNews);
+        require(state.news->empty()&&state.randomSeed==seed,"An unflagged empty bank invented deletion news");
+        for(const bool unknown:{true,false}) {
+            Fixture f(defaults,root/(unknown?"unknown-news":"full-news"),root);auto &state=*f.session.state();
+            auto &files=*std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files;files.format();
+            if(unknown)state.news.reset();else state.news=std::vector<SessionNews>(4096,SessionNews{state.date,0,{},{},std::string("retained"),{}});
+            const auto before=f.record();rejects([&]{f.session.prepareSecurityReset();});
+            require(f.record()==before,"Unknown/full news lost pending flag or published a partial reset");
+        }
+        for(const auto name:{"news-late","news-budget","news-invalid","news-module"}) {
+            const auto selected=ContentSet::load({base,root/name},&data);Fixture f(selected,root/(std::string(name)+"-failed"),root);
+            auto &state=*f.session.state();std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files->format();
+            const auto before=f.record();rejects([&]{f.session.prepareSecurityReset();});
+            require(f.record()==before,"Failed deletion news published logs/flag/credentials/news/RNG");
+            rejects([&]{f.session.prepareSecurityReset();});require(f.record()==before,"Retired deletion preparation fell back");
+        }
+    }
+    std::cout<<"Selected deletion news, live atomic publication, pending flags and saved continuation passed\n";
 }
 void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart,bool logging) {
     const IcuData data(dataPath);
@@ -491,7 +594,9 @@ int main(int argc,char **argv) {
     try {
         if(argc!=4&&argc!=5)return 2;
         const auto mode=argc==5?fs::path(argv[4]).string():std::string{};
-        if(mode=="breach"||mode=="breach-logged"||mode=="breach-restart")runBreach(argv[1],argv[2],argv[3],mode=="breach-restart",mode=="breach-logged");
+        if(mode=="deletion-query")queryDeletionNews(argv[1],argv[2],argv[3]);
+        else if(mode=="deletion-live"||mode=="deletion-logged"||mode=="deletion-restart")runDeletionNews(argv[1],argv[2],argv[3],mode=="deletion-restart",mode=="deletion-logged");
+        else if(mode=="breach"||mode=="breach-logged"||mode=="breach-restart")runBreach(argv[1],argv[2],argv[3],mode=="breach-restart",mode=="breach-logged");
         else if(mode=="schedule"||mode=="schedule-restart")runSchedule(argv[1],argv[2],argv[3],mode=="schedule-restart");
         else run(argv[1],argv[2],argv[3],argc==5);
         return 0;

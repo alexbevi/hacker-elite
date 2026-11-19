@@ -140,8 +140,9 @@ Runtime v253 adds this activation/host contract; the base version remains 0.1.0.
 [Native evidence](../evidence/file-deleter.md#all-generation-and-destruction-news)
 and [independent default/custom vectors](../../tests/all_deletion_generation.py)
 cover generated files, exact texts, saved state and rollback. Default parent
-admission remains gated until destruction-news production is composed with
-security processing. This private factory does not establish a paid UI journey.
+admission and a paid UI journey remain open.
+[Destruction-news production](security.md#all-deletion-news-candidates) now
+composes the pending flag, news, credentials and RNG through security processing.
 
 ### Live ALL theft generation
 
@@ -742,8 +743,9 @@ cover both providers, retained duplicate jobs, a distinct first link, stale news
 late failure, logging equality and fresh-process continuation.
 [NPC ALL-file attempts](npc.md#npc-file-attempts-and-bounce-evidence) now invoke
 the same consequences after connection/evidence work and source formatting.
-Live ALL-deletion parent admission and destruction-news production remain separate;
-the selected private generation factory is implemented.
+Live ALL-deletion parent admission remains separate; the selected private
+factory is implemented. [Running-computer destruction news](security.md#all-deletion-news-candidates)
+is now produced by selected security sweeps.
 
 ### ALL theft news and investigation candidates
 

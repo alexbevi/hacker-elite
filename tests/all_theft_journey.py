@@ -34,13 +34,14 @@ def prepare(root,base):
     assert original.count(marker)==1
     rule(root/'theft-parent','missions.generate','mission-generation-v16',original.replace(marker,'initialize=function() return nil end'))
     start=original.index('local function all_theft(')
-    prefix,body=original[:start],original[start:]
+    end=original.index('\nlocal function all_deletion(',start)
+    prefix,body,suffix=original[:start],original[start:end],original[end:]
     for old,new in [
         ('payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100','payment = 777'),
         ('local count = truncate(normal(10.0, 5.0))','local count = truncate(normal(10.0, 5.0)); count = 2'),
         ('local encrypted = math.min(7, truncate(normal(difficulty, difficulty)))','local encrypted = math.min(7, truncate(normal(difficulty, difficulty))); encrypted = 1')]:
         assert body.count(old)==1;body=body.replace(old,new)
-    rule(root/'theft-custom','missions.all-theft-generation','all-theft-generation-v1',prefix+body)
+    rule(root/'theft-custom','missions.all-theft-generation','all-theft-generation-v1',prefix+body+suffix)
 
 
 def model(seed,before,birth,custom=False):

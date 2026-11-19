@@ -799,7 +799,7 @@ next_deadline(date: integer, initial: boolean) -> integer
 ```
 
 [SecurityResetRule](../../src/game/security_reset.h) prepares owned password,
-system-enable, lost-login, log-bank, admission-observation and final-RNG candidates
+system-enable, lost-login, log-bank, news/admission-observation and final-RNG candidates
 from captured facts. Every query uses a fresh ContentSet::activate VM. No live bank, session, grant, connection
 or saved queue changes in this rule owner. The checked C++ publisher below binds
 runtime resources and applies these candidates. During sweep, check_computer(i)
@@ -953,6 +953,58 @@ truncate to eight bytes. Final values still require valid UTF-8. The first
 deadline is the supplied date; later deadlines add 480 minutes from that date.
 [Evidence and checks](../evidence/proxy-disable.md#ms8d3a3a-selected-reset-candidates)
 separate this policy from live publication and recurring-save acceptance.
+
+### ALL deletion news candidates
+
+`org.hackerelite.base:world.all-deletion-news` requires all-deletion-news-v1,
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Its sole export is
+`create(recent: integer, category: string, company: string) -> nil`. Its limits
+are 1 MiB heap, 100000 instructions and 1024 host calls. The synchronous C++
+[prepareAllDeletionNews](../../src/game/all_deletion_news.h) captures a nonzero
+date, exact source address, raw company/category and signed recent-hack count.
+It returns one owned SessionNews without publishing or drawing RNG.
+
+The invocation supplies only `news(type: integer, headline_key, details_key:
+string) -> nil` and `argument(field, key, value: string) -> nil`. Fields are
+headline/details, arguments must be unique, and all catalog recipes use the
+selected producer's authority. Date/source and empty second data field are
+mechanisms fixed by the captured operation. Lua selects type, recipes and
+arguments. Missing/duplicate news, bad arguments/catalog authority, overlong
+formatted text, module-load host calls, provider errors, budgets and cancellation
+reject without fallback. There are no RNG, resource, UI or world-write hosts.
+
+The default chooses first for recent counts 0..1, second for exactly two and
+again for all other signed values. It supplies type 3 and news.all-deletion.*
+recipes. The English catalog preserves native spelling and joins introduction,
+category paragraph and concluding paragraph with two newlines each. Unknown
+categories preserve the native empty headline and empty category paragraphs.
+The category is independent of any assigned mission's saved category.
+
+Sweep/check now exposes `files_deleted(i: integer) -> boolean` and
+`deleted(i: integer, category: string) -> nil`. The query observes the captured
+file bank's pending flag; an unmodeled bank supplies no pending deletion.
+The command requires a writable captured pending bank and can run once per
+computer. It activates the selected news child and appends a typed observation.
+It is unavailable to disconnect/change_codes contexts. Default check runs all
+ordered logs first, draws one category with R(4) for a pending flag, prepares
+news and requires credential reset after that draw. It does not infer deletion
+from an empty bank. Inserted Data does not consume the pending flag.
+
+SessionSecurity stages these observations with logs, password/system changes,
+news and shared RNG in the same world candidate. Prefix application makes earlier
+news visible to later log admissions. Publication preserves the borrowed host and
+FileBank owners, then consumes exactly the prepared flag. Unknown/full news
+history, stale/cancelled publication and preparation failure preserve the complete
+accepted world. Committed v2 tracing records target/date/provider, never news text.
+Runtime v255 records these additive reset hosts and the selected child; existing
+custom reset policies may deliberately omit deletion processing. Body 55 and base
+version 0.1.0 remain unchanged. Offline-computer destruction/Revelation recovery
+remains unsupported.
+
+[Native evidence](../evidence/file-deleter.md#all-generation-and-destruction-news),
+[news/live/saved checks](../../tests/all_deletion_news.py) and
+[ordered reset checks](../../tests/security_reset.cpp) cover this path. Default
+mission-parent admission and a paid ALL-deletion UI journey remain separate work.
 
 ### Checked reset publication
 

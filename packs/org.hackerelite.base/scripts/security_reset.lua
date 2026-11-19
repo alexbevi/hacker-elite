@@ -72,6 +72,11 @@ local function check(i)
             end
         end
     else host.logs_unavailable(i) end
+    if host.files_deleted(i) then
+        local categories = {"SCIENTIFIC", "CORPORATE", "CUSTOMER", "SOFTWARE"}
+        host.deleted(i, categories[host.random(1, 4)])
+        detected = true
+    end
     local disabled = false
     for s = 0, host.system_count(i) - 1 do
         if not host.system_enabled(i, s) then disabled = true; break end

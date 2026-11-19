@@ -12,8 +12,9 @@ Function reads report `1792877132011:770c9b27:4`, unsaved false. No annotations,
 binary changes or native execution were performed.
 
 Selected rules and C++ controllers implement playable named-file deletion and
-captured ALL completion. Default ALL generation and destruction-news production
-remain open.
+captured ALL completion. Selected private ALL generation and running-computer
+destruction-news production are implemented. Default parent admission and paid
+ALL-deletion UI acceptance remain open.
 
 ## Task contract
 
@@ -157,16 +158,28 @@ instead and remains a separate recovery/implementation scope.
 
 AllFilesDeleted chooses its introduction from recent-hack counts 0..1, exactly
 two, or other values. Category selects the headline and two further paragraphs.
-News::SetData uses type 3, the target address and no second data field. Final
-paragraph assembly and exact catalog bytes need independent checks. The
+News::SetData uses type 3, the target address and no second data field. Assembly
+at 0x08141c12..0x08141c85 reads the final category paragraph from local_2f0,
+the middle paragraph from local_238 and the introduction from local_180. It
+inserts introduction, two newlines, middle, two newlines and final paragraph into
+local_3a8. Calls at 0x08141cc5 and 0x08141cdf pass local_c8 to SetHeadline and
+local_3a8 to SetDetails. Unmatched raw categories leave headline and both category
+paragraphs empty, retaining the introduction and four trailing newlines. The
 [existing completion predicate](#all-deletion-completion) then finds this news;
 it does not generate it.
 
 FileBank already preserves the pending flag through erase/format and saves.
-The live breach owner does not yet publish deletion news or consume this flag.
-Lua must own generation/selection, RNG order, news decisions and catalog IDs;
-C++ must own bank/offer integrity, flag storage and atomic publication with logs,
-credentials, news and RNG. Default ALL offers remain gated on that composition.
+The selected reset check now runs the native pending-flag branch after logs,
+draws its category and activates world.all-deletion-news. The independent Lua
+news child owns native type/recipes, signed recent-count selection and text
+arguments; C++ fixes captured target/date and validates the private result.
+SessionSecurity composes news and flag consumption with logs, credential/system
+changes and shared RNG under its existing complete-world publisher. Earlier
+news observations are applied before later log admission callbacks. This maps
+running-computer production without inferring deletion from current bank contents.
+[The canonical API](../content/security.md#all-deletion-news-candidates) records
+scope, authority and errors. The default mission parent still omits ALL deletion;
+paid gameplay acceptance remains open.
 Mission::SetCompletion at 0x08104e80 copies the third nonnull argument into
 Mission+0x204, asserts a length below 64 and terminates the 64-byte field. This
 is the ALL-deletion category passed by Generate_DestroyAllFiles, separate from
@@ -192,7 +205,16 @@ links, custom/empty categories and save round-trips. Failure checks retain the
 borrowed world across invalid scope, budgets, cancellation and late script errors.
 The unchanged theft contract has its own regression check for the shared C++
 mechanisms. These checks do not prove live parent admission, destruction-news
-publication or a paid interactive deletion journey; those remain open.
+publication or a paid interactive deletion journey.
+
+[Destruction-news checks](../../tests/all_deletion_news.py) now compare all four
+category texts, unknown categories, signed recent counts and paragraph bytes
+under default/custom providers. Live checks cover pending-but-refilled banks,
+unflagged empty banks, credential/category draw order, one-shot flag consumption,
+stale/cancel/error rollback, unknown/full news history and fresh-process world/
+RNG/queue equality without read-only profile writes. Reset tests retain log
+admission before the category draw. These synthetic checks do not establish a
+paid ALL-deletion UI journey or offline destruction behavior.
 
 ## Mission contract
 
@@ -406,8 +428,9 @@ types to 1/2 without new fields. Older bodies reject type 2; known worlds decode
 without rules, inferred facts or writes. Session initialization and board offer
 hosts can declare type 2 through Lua. Default board admission preserves its
 existing rank/upfront-payment policy; Contact fact preparation uses the native
-deletion threshold/text. ALL admission/evaluation remains unsupported until news
-mechanisms exist. Default generation is unchanged and still emits theft only.
+deletion threshold/text. This named-file boundary did not implement ALL
+admission/evaluation or default deletion generation. The current ALL completion,
+generation and news paths are described [above](#all-generation-and-destruction-news).
 The [public API](../content/file-tools.md#named-file-deletion-missions) is a standalone
 contract, not a recovered native script interface.
 

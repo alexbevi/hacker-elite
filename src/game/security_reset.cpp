@@ -38,6 +38,7 @@ void validate(std::span<const SecurityResetComputer> computers, bool allowUnknow
             c.systems.size() <= WorldSecurity::maxSystems && c.accounts.size() <= 256);
         for (const auto &s : c.systems) require(s.type >= 0 && s.level >= 0);
         if (c.logs) c.logs->validate();
+        if (c.deletion) require(c.deletion->date && text(c.deletion->company,63));
         std::set<RecordId> ids; std::set<std::string_view> accounts;
         for (const auto &a : c.accounts)
             require(a.id && ids.emplace(a.id).second && !a.name.empty() && text(a.name,127) && accounts.emplace(a.name).second);
@@ -200,7 +201,7 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
         std::set<std::size_t> changedLogs, unavailableLogs;
         std::set<std::pair<std::size_t,std::size_t>> incidents;
         std::vector<ScriptHostFunction> computerHosts;
-        std::set<std::size_t> checked;
+        std::set<std::size_t> checked, deleted;
         if (operation == Operation::Sweep) {
             const auto logSlot = [&](std::span<const ScriptValue> a, bool visible) {
                 const auto c = at(a[0]); require(computers[c].logs.has_value());
@@ -261,6 +262,21 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
                 [&](std::span<const ScriptValue> a)->ScriptValue { active(); return std::int64_t(missions[index(a[0],missions.size())].type); }});
             hosts.push_back({"player_mission_target", {ScriptKind::Integer}, ScriptKind::String,
                 [&](std::span<const ScriptValue> a)->ScriptValue { active(); return missions[index(a[0],missions.size())].target; }});
+            hosts.push_back({"files_deleted",{ScriptKind::Integer},ScriptKind::Boolean,
+                [&](std::span<const ScriptValue> a)->ScriptValue {
+                    const auto c=at(a[0]);return computers[c].deletion && computers[c].deletion->pending;
+                }});
+            hosts.push_back({"deleted",{ScriptKind::Integer,ScriptKind::String},ScriptKind::Nil,
+                [&](std::span<const ScriptValue> a)->ScriptValue {
+                    const auto c=at(a[0]);const auto &facts=computers[c].deletion;
+                    require(computers[c].writable && facts && facts->pending && deleted.emplace(c).second);
+                    try {
+                        auto news=prepareAllDeletionNews(*_content,{facts->date,computers[c].address,facts->company,
+                            std::get<std::string>(a[1]),facts->recentHacks},_cancellation);
+                        active();candidate.observations.emplace_back(SecurityDeletionNews{c,std::move(news),
+                            _content->behavior(allDeletionNewsTarget).provider});return {};
+                    } catch (...) { nestedError=std::current_exception();throw; }
+                }});
             computerHosts = hosts;
             hosts.push_back({"check_computer", {ScriptKind::Integer}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a)->ScriptValue {

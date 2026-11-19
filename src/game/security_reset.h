@@ -2,6 +2,7 @@
 #pragma once
 #include "content/content_set.h"
 #include "game/record_bank.h"
+#include "game/all_deletion_news.h"
 #include "game/world_security.h"
 #include "game/access_log.h"
 #include "game/trace_admission.h"
@@ -15,6 +16,12 @@ struct SecurityResetAccount {
     RecordId id;
     std::string name;
 };
+struct SecurityDeletionFacts {
+    bool pending;
+    std::string company;
+    std::int32_t recentHacks;
+    std::uint32_t date;
+};
 struct SecurityResetComputer {
     // Read-only disconnect adapters can leave the unmodeled raw name empty.
     // Name queries/comparisons reject that unknown observation.
@@ -24,6 +31,7 @@ struct SecurityResetComputer {
     std::vector<SecuritySystemState> systems;
     std::vector<SecurityResetAccount> accounts;
     std::optional<AccessLogBank> logs{};
+    std::optional<SecurityDeletionFacts> deletion{};
 };
 struct SecurityResetMission {
     std::uint32_t type;
@@ -65,7 +73,13 @@ struct SecurityHackAdmission {
     TraceAdmissionResult result;
     bool operator==(const SecurityHackAdmission &) const = default;
 };
-using SecurityBreachObservation = std::variant<SecurityLogFlag, SecurityLogUnavailable, SecurityHackAdmission>;
+struct SecurityDeletionNews {
+    std::size_t computer;
+    SessionNews news;
+    std::string provider;
+    bool operator==(const SecurityDeletionNews &) const = default;
+};
+using SecurityBreachObservation = std::variant<SecurityLogFlag, SecurityLogUnavailable, SecurityHackAdmission, SecurityDeletionNews>;
 struct SecurityResetCandidate {
     std::vector<SecurityPasswordChange> passwords;
     std::vector<SecurityEnableChange> enabled;

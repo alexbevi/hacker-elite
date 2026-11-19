@@ -80,6 +80,26 @@ void breachRules(const ContentSet &content,SecurityResetComputer computer,const 
     const auto ordinary=rule.sweep(std::span(&computer,1),12345,source,unrelated);
     require(ordinary.passwords.size()==1&&ordinary.logs[0].bank.entries()[0].visible->suspicious==2,
         "Unrelated held job exempted evidence from detection");
+    computer.logs=AccessLogBank::restore({{ready,ready}});
+    computer.deletion=SecurityDeletionFacts{true,"Fixture Company",2,100};calls=0;
+    SessionRandom ordered(12345);ordered.draw(7,7);
+    const std::array categories{"SCIENTIFIC","CORPORATE","CUSTOMER","SOFTWARE"};
+    const auto category=categories[ordered.draw(0,3)];
+    const auto deletion=rule.sweep(std::span(&computer,1),12345,source,{},[&](const SecurityBreachRequest &request) {
+        require(request.randomSeed==12345 && request.prefix.passwords.empty() && request.prefix.observations.empty(),
+            "Deletion news/category preceded ordered log admission");
+        ++calls;SessionRandom next(request.randomSeed);next.draw(7,7);
+        return TraceAdmissionResult{TraceAdmissionOutcome::Declined,next.state()};
+    });
+    require(calls==1 && deletion.passwords.size()==1 && deletion.observations.size()==3 &&
+        std::holds_alternative<SecurityHackAdmission>(deletion.observations[0]) &&
+        std::holds_alternative<SecurityLogFlag>(deletion.observations[1]) &&
+        std::holds_alternative<SecurityDeletionNews>(deletion.observations[2]),"Deletion lost log/news/reset order");
+    const auto &news=std::get<SecurityDeletionNews>(deletion.observations[2]).news;
+    require(news.type==3 && news.data1==computer.address && news.date==100 &&
+        std::get<std::string>(std::get<SessionText>(news.headline).arguments.at("category"))==category,
+        "Deletion news lost category draw or captured metadata");
+    computer.deletion.reset();
     computer.logs=AccessLogBank::restore(std::vector<AccessLogPair>(AccessLogBank::maxSlots,{ready,ready}));calls=0;
     const auto maximum=rule.sweep(std::span(&computer,1),12345,{}, {},[&](const SecurityBreachRequest &request) {
         require(request.slot==std::int32_t(calls)&&request.randomSeed==12345,"Maximum bank reordered or redrew an admission");

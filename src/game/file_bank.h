@@ -32,6 +32,7 @@ class FileBank {
                             bool formatted, FileId nextId);
     const auto &entries() const { return _files; }
     const auto &memory() const { return _memory; }
+    void acknowledgeDeletion() noexcept { _formatted = false; }
     bool formatted() const { return _formatted; }
     FileId nextId() const { return _nextId; }
     const FileInstance *at(std::int32_t index) const;

@@ -318,6 +318,8 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
                     role = initializedComputerRoleName(*value);
                 SecurityResetComputer value{c.address,c.name,std::move(role),c.security.type,c.running,true,c.security.systems,{}};
                 value.logs = c.logs;
+                if (const auto *host=after.findHost(c.address); host && host->files)
+                    value.deletion=SecurityDeletionFacts{host->files->formatted(),c.company,host->recentHacks.recent,after.date};
                 for (const auto &record : c.records.entries())
                     if (record.field("Password")) value.accounts.push_back({record.id,*record.field("Name")});
                 facts.push_back(std::move(value));
@@ -343,7 +345,7 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
             }
         }
         const SecurityResetSource source = [this](std::string_view key) { return _resources.read(key); };
-        std::size_t passwords = 0, enabled = 0;
+        std::size_t passwords = 0, enabled = 0, observations = 0;
         const auto apply = [&](const SecurityResetCandidate &changes) {
             for (; passwords < changes.passwords.size(); ++passwords) {
                 const auto &p = changes.passwords[passwords];
@@ -354,6 +356,18 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
                 const auto &s = changes.enabled[enabled];
                 if (s.computer >= canonicalCount) throw std::runtime_error("Reset system is not writable");
                 after.companyWorld->computers[s.computer].security.systems[s.system].enabled = true;
+            }
+            for (; observations < changes.observations.size(); ++observations) {
+                const auto *deletion=std::get_if<SecurityDeletionNews>(&changes.observations[observations]);
+                if (!deletion) continue;
+                if (deletion->computer >= canonicalCount || !after.news || after.news->size() >= 4096)
+                    throw std::runtime_error("Deletion news history is unavailable");
+                const auto &address=facts[deletion->computer].address;
+                auto host=std::ranges::find(after.hosts,address,&SessionHost::address);
+                if (host==after.hosts.end() || !host->files || !host->files->formatted())
+                    throw std::runtime_error("Deletion news flag is unavailable");
+                after.news->insert(after.news->begin(),deletion->news);
+                host->files->acknowledgeDeletion();
             }
         };
         std::vector<SecurityResetMission> missions;
@@ -1436,6 +1450,9 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             } else if constexpr (std::is_same_v<Event,SecurityLogUnavailable>) {
                 HE_DEBUG(3, Debug::Component::Tracing, "Breach logs unavailable target=%s scope=uncaptured provider=%s",
                     computer.address.c_str(),_security->_reset.provider().c_str());
+            } else if constexpr (std::is_same_v<Event,SecurityDeletionNews>) {
+                HE_DEBUG(2, Debug::Component::Tracing, "Deletion news committed target=%s date=%u provider=%s",
+                    computer.address.c_str(),event.news.date,event.provider.c_str());
             } else {
                 constexpr std::array outcomes{"created","trace-action","chance","duplicate","declined"};
                 const auto outcome = static_cast<std::size_t>(event.result.outcome);
