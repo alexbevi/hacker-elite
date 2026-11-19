@@ -359,8 +359,11 @@ without generating logs; computer evidence participates in complete-world guards
 bounds and compatibility. Selected AccessLogRule owns missing-bank capture and
 connection/login/disconnect decisions. SessionSecurity stages its edits with
 connection/authentication/teardown and publishes only bank values after a complete
-world check. C++ formats login metadata through catalogs. LogScreenPage owns the
-shared computer/statement view and captured read scope. Current-account
+world check. Non-Player disconnect evidence uses the same selected rule with
+canonical saved Connection history and its raw owner. The capture changes no
+Player connection or actor route/remote-host state; complete caught publication
+must compose those effects. C++ formats login metadata through catalogs.
+LogScreenPage owns the shared computer/statement view and captured read scope. Current-account
 rows format the existing immutable catalog recipes without another raw log bank;
 rows never become a second evidence owner. RemoteComputerPage owns the company
 administration submenu under existing selected permissions, with a captured grant

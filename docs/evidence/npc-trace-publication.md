@@ -389,8 +389,10 @@ No native executable, physical input, visual or audio parity was checked.
 ## Caught disconnect connection facts
 
 Further read-only recovery at the same binary/revision follows the bit-1 branch
-before legal scheduling. These facts describe an unmet adapter requirement; they
-do not add a live disconnect or a new save/API contract.
+before legal scheduling. These facts define the complete adapter requirement. Selected
+[actor log capture](access-log-tracing.md#connection-login-and-disconnect-writes)
+now prepares evidence from canonical Connection history; reset, remote-host
+changes and complete live caught publication remain unfinished.
 
 | Qualified function | Address | Observed contract |
 | --- | --- | --- |
@@ -423,8 +425,9 @@ Connection's route at Person+0x148. Current population/mailbox local/remote fact
 grants and mission first links cannot reconstruct its current route, trace byte
 or cursor. Player has its existing route/security owners. Body 45 now retains
 independent canonical non-Player connection facts as described below. General
-caught bit-1 composition still needs selected creation/missing-history policy
-and checked execution. No live fact is
+caught bit-1 composition still needs checked disconnect/reset execution and
+captured mailbox remote-host history. Selected birth/missing-history policy
+and the shared actor log writer do not publish those effects. No live fact is
 inferred from an NPC grant or current remote-host string.
 
 

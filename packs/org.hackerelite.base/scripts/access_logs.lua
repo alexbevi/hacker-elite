@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function append(computer, source, kind, suspicious, data)
-    local slot = host.append(computer, host.now(), source, "PLAYER", kind, suspicious)
+    local slot = host.append(computer, host.now(), source, host.connection_owner(), kind, suspicious)
     if data ~= nil then host.set_data(computer, slot, 0, data) end
 end
 
@@ -46,7 +46,7 @@ local function disconnect(tracing, traced)
         for slot = host.count(c) - 1, 0, -1 do
             if host.present(c, slot) then
                 if host.date(c, slot) + 300 < host.now() then break end
-                if host.type(c, slot) == 2 and host.owner(c, slot) == "PLAYER" and host.source(c, slot) == source then
+                if host.type(c, slot) == 2 and host.owner(c, slot) == host.connection_owner() and host.source(c, slot) == source then
                     host.mark_suspicious(c, slot, 1)
                     suspicious = 0
                     break

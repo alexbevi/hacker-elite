@@ -122,7 +122,7 @@ it without consulting names, type 0, file contents or missions. Reuse leaves old
 layouts alone; unknown older type-0 computers stay unsupported. Lua receives only
 the semantic file-server role for selected file-list permission. C++ owns direct
 UserID-to-bank routing, native controls, presentation preflight and publication.
-The new access-logs-v3 file_server event runs after login in that same private
+The access-logs-v4 file_server event runs after login in that same private
 candidate, with typed failure propagation and count-only committed diagnostics.
 The [canonical contract](../content/authentication.md#dedicated-file-server-interface)
 defines authoring and scope.

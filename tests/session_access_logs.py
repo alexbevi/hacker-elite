@@ -20,12 +20,15 @@ def fixtures(root, base):
             'connect = function() connect(); error("access-log-private-body") end')),
         "login-error": source.replace(marker, marker.replace('login = login',
             'login = function(name, level) login(name, level); error("access-log-private-body") end')),
+        "actor-custom": source.replace('append(c, source, 3, suspicious)', 'append(c, source, 43, suspicious)'),
+        "actor-error": source.replace(marker, marker.replace('disconnect = disconnect',
+            'disconnect = function(tracing, traced) disconnect(tracing, traced); error("access-log-private-body") end')),
         "scope-error": source.replace(marker, marker.replace('connect = connect',
             'connect = function() host.mark_suspicious(host.route_computer(0), 0, 1); return true end')),
     }.items():
         path = root / name
         pack = gameplay_pack(path)
-        pack["requires"].append("access-logs-v3")
+        pack["requires"].append("access-logs-v4")
         pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
         declaration = copy.deepcopy(manifest["behaviors"]["world.access-logs"])
         declaration["script"] = "scripts/flow.lua"

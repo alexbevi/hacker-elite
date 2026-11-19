@@ -140,9 +140,56 @@ void vectors(SessionState state, const ContentSet &content) {
     require(bank(maximum).entries().size() == AccessLogBank::maxSlots && bank(maximum).entries().back().visible->suspicious == 1,
             "A full physical scan exceeded its supported VM budget or lost disconnect evidence");
 }
+void actorVectors(SessionState state, const ContentSet &content, bool fail = false, int kind = 3) {
+    state.connected = false; state.route = {"127.0.0.1"};
+    state.population = SessionPopulation{8,
+        {{7,"Raw actor é",Test::companyPublic,Test::companyInternal,Test::companyPublic,33,1,2,true,{}}}, {}};
+    state.actorWorld = SessionActorWorld{{PlayerActor{},PersonActor{7},MailboxActor{"Fixture Company"}},
+        {{"Fixture Company",Test::companyPublic,0}}};
+    const std::vector<SessionActorReference> actors{PersonActor{7},MailboxActor{"Fixture Company"}};
+    for (const auto &actor : actors) for (const auto trace : {0,1,255}) for (const auto cursor : {-1,0,1,2,INT32_MAX}) {
+        auto trial = state;
+        const SessionActorConnection captured{std::uint8_t(trace),cursor,{Test::companyPublic,Test::companyInternal}};
+        trial.population->people[0].connection = captured;
+        trial.actorWorld->mailboxes[0].connection = captured;
+        const auto name = std::string(trial.actorFacts(actor)->name);
+        AccessLogBank logs;
+        logs.append({trial.date - 300,Test::companyPublic,name,2,0,{}});
+        logs.append({trial.date,Test::companyPublic,"PLAYER",2,0,{}});
+        computer(trial).logs = logs;
+        const auto before = encodeSessionRecord(trial,content);
+        AccessLogRule rule(content);
+        if (fail) {
+            rejects([&] { rule.evaluate(trial,AccessLogEvent::Disconnect,{.actor=actor}); });
+            require(encodeSessionRecord(trial,content)==before && !rule.checkActive(),
+                "Actor disconnect failure published evidence or retained its writer");
+            return;
+        }
+        require(rule.evaluate(trial,AccessLogEvent::Disconnect,{.actor=actor}),"Canonical actor disconnect was unavailable");
+        const auto &result = bank(trial).entries();
+        const bool suspicious = trace != 0 && cursor != 1;
+        require(result.size()==3 && result[0].visible->suspicious==suspicious &&
+            result[0].original->suspicious==suspicious && !result[1].visible->suspicious &&
+            result.back().visible==result.back().original && result.back().visible->owner==name &&
+            result.back().visible->source==Test::companyPublic && result.back().visible->type==kind &&
+            !result.back().visible->suspicious,"Actor disconnect lost owner, exact cursor equality or paired evidence");
+        const auto saved = encodeSessionRecord(trial,content);
+        require(decodeSessionRecord(saved,trial.profile,content).sameWorld(trial),"Actor evidence changed on saved round trip");
+        computer(trial).logs = logs;
+        require(encodeSessionRecord(trial,content)==before,"Actor log write changed connection, remote host, Player state or RNG");
+    }
+    for (const auto &actor : actors) {
+        auto trial = state; const auto before = encodeSessionRecord(trial,content);
+        AccessLogRule rule(content);
+        rejects([&] { rule.evaluate(trial,AccessLogEvent::Disconnect,{.actor=actor}); });
+        require(encodeSessionRecord(trial,content)==before && rule.checkActive(),"Unknown actor history was guessed or activated a provider");
+        rejects([&] { rule.evaluate(trial,AccessLogEvent::Connect,{.actor=actor}); });
+    }
+}
 void defaults(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "default"); auto &s = f.session;
     vectors(*s.state(), content);
+    actorVectors(*s.state(), content);
     const auto initial = f.record();
     auto discarded = s.prepareConnection({"127.0.0.1",Test::companyPublic,Test::companyInternal}, true, content);
     require(f.record() == initial, "Connection preparation left evidence in the live world");
@@ -252,6 +299,9 @@ int main(int argc, char *argv[]) {
         connectionPaths(content,root);
         const auto selected = [&](const char *name) { return ContentSet::load({base,root.parent_path()/name},&data); };
         custom(selected("custom"),root);
+        Fixture actorFixture(content,root/"actor");
+        actorVectors(*actorFixture.session.state(),selected("actor-custom"),false,43);
+        actorVectors(*actorFixture.session.state(),selected("actor-error"),true);
         failure(selected("connect-error"),root/"connect-error",false);
         failure(selected("login-error"),root/"login-error",true);
         failure(selected("scope-error"),root/"scope-error",false);

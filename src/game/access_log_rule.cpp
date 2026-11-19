@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <set>
+#include <span>
 
 namespace HackerElite {
 namespace {
@@ -24,7 +25,7 @@ AccessLogRule::AccessLogRule(const ContentSet &content, ScriptCancellation cance
         const auto found = selected.declaration.exports.find(name);
         return found != selected.declaration.exports.end() && found->second.arguments == arguments && found->second.result == result;
     };
-    require(selected.requirements.contains("access-logs-v3") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("access-logs-v4") && !selected.declaration.stateSchema &&
         selected.declaration.exports.size() == 6 && signature("prepare", {}, ScriptKind::Nil) &&
         signature("connect", {}, ScriptKind::Boolean) &&
         signature("login", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Boolean) &&
@@ -39,7 +40,29 @@ bool AccessLogRule::checkActive() {
 bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const AccessLogContext &context) {
     if (!checkActive()) throw std::runtime_error("Access-log rule is inactive");
     const bool preparation = event == AccessLogEvent::Prepare;
-    require(preparation || (state.connected && state.route.size() >= 2));
+    const bool player = std::holds_alternative<PlayerActor>(context.actor);
+    std::span<const std::string> route = state.route;
+    std::string_view owner = "PLAYER";
+    bool tracing = context.tracing, traced = context.traced;
+    if (!player) {
+        require(event == AccessLogEvent::Disconnect);
+        state.validate(*_content);
+        const auto facts = state.actorFacts(context.actor);
+        require(facts && state.findActor(facts->name) == context.actor);
+        const std::optional<SessionActorConnection> *connection = nullptr;
+        if (const auto *person = std::get_if<PersonActor>(&context.actor))
+            connection = &state.findPerson(person->person)->connection;
+        else {
+            const auto &company = std::get<MailboxActor>(context.actor).company;
+            const auto mailbox = std::ranges::find(state.actorWorld->mailboxes, company, &SessionMailboxPerson::company);
+            require(mailbox != state.actorWorld->mailboxes.end()); connection = &mailbox->connection;
+        }
+        require(connection && connection->has_value());
+        route = (*connection)->route; owner = facts->name;
+        tracing = (*connection)->trace != 0;
+        traced = tracing && (*connection)->cursor == std::int32_t(route.size()) - 1;
+    }
+    require(preparation || ((!player || state.connected) && route.size() >= 2));
     const char *stage = "snapshot";
     try {
         auto candidate = state;
@@ -48,7 +71,6 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
         std::set<std::pair<std::size_t, std::size_t>> appended;
         const auto running = [&] { require(active && checkActive()); };
         const auto at = [&](const ScriptValue &value) { running(); return index(value, count); };
-        const auto &route = state.route;
         const auto writable = [&](std::size_t c) {
             require(!preparation);
             const auto &address = candidate.companyWorld->computers[c].address;
@@ -84,6 +106,9 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
                     const auto found = std::ranges::find(computers, address, &SessionComputer::address);
                     return found == computers.end() ? std::int64_t(-1) : std::int64_t(found - computers.begin());
                 }},
+            {"connection_owner", {}, ScriptKind::String, [&](auto) -> ScriptValue {
+                running(); require(!preparation); return std::string(owner);
+            }},
             {"now", {}, ScriptKind::Integer, [&](auto) -> ScriptValue { running(); return std::int64_t(state.date); }},
             {"count", {ScriptKind::Integer}, ScriptKind::Integer,
                 [&](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(bank(at(a[0])).entries().size()); }},
@@ -151,7 +176,7 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
             result = instance->invoke("login", args, _cancellation); break;
         }
         case AccessLogEvent::Disconnect: {
-            const std::array<ScriptValue, 2> args{context.tracing, context.traced};
+            const std::array<ScriptValue, 2> args{tracing, traced};
             result = instance->invoke("disconnect", args, _cancellation); break;
         }
         }

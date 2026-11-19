@@ -96,6 +96,23 @@ shutdown, compromised-code changes and cursor/active-flag reset. The scan is by
 physical index, so an old populated entry can stop a search even when earlier
 slots have later dates. Equality at five minutes still permits a match.
 
+The same verified Linux program/revision also establishes non-Player log writes.
+Connection::Disconnect at 0x0811fff0 reads the embedded owner at +4 for both the
+new entry and the matching type-2 search. The PLAYER comparison occurs only after
+the append, guarding monitor shutdown and exposed-route code rotation. It does
+not gate evidence creation. TraceInProgress at 0x0811fa20 returns the raw +0x58
+byte. Traced at 0x0811fa50 tests that byte for nonzero and compares signed +0x5c
+with size minus one using equality. A cursor beyond the last hop is not traced.
+
+The access-logs-v4 invocation captures a canonical population/mailbox Connection
+without borrowing Player route/connected state. Lua uses connection_owner for
+append and matching; C++ resolves immutable actor/history facts and derives the
+two trace observations. Tests vary raw trace bytes and signed cursor boundaries,
+including an unrelated newer PLAYER record, custom rules, rollback and saved
+round trips. This only prepares evidence. CaughtHacking target matching and
+Disconnect/Reset state changes require the complete caller. Mailbox remote-host
+history is not currently stored, and cannot be inferred from its local host.
+
 The [selected standalone API](../content/logs.md#selected-access-log-writes) maps
 this policy to world.access-logs in access_logs.lua and checked SessionSecurity
 publication. prepare fills unknown canonical banks without inventing activity;

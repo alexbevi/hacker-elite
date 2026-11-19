@@ -36,7 +36,7 @@ record the recovered computer/account owner and standalone bounds.
 
 ### Selected access-log writes
 
-The stateless target org.hackerelite.base:world.access-logs requires access-logs-v3.
+The stateless target org.hackerelite.base:world.access-logs requires access-logs-v4.
 Its six exports are prepare() -> nil, connect() -> boolean, login(name: string,
 security: integer) -> boolean, password() -> boolean, file_server() -> boolean
 and disconnect(tracing: boolean, traced: boolean) -> boolean. The
@@ -61,6 +61,7 @@ The per-invocation host API uses zero-based computer, route, slot and data indic
 | computer_count(); computer_address(computer); known(computer) | Canonical computer count/address and bank preparation flag. |
 | capture_empty(computer) | nil; preparation only, rejects a known bank. |
 | route_count(); route_address(hop); route_computer(hop) | Captured route; computer index is -1 when the host has no canonical computer. |
+| connection_owner() | Captured raw Connection owner; unavailable during preparation. |
 | now() | Current nonzero unsigned-32 game date. |
 | count(computer); present(computer, slot) | Sparse bank extent and visible-slot presence. Missing banks or out-of-range slots reject. |
 | date(computer, slot); type(computer, slot); source(computer, slot); owner(computer, slot) | Visible raw fields; holes reject. |
@@ -89,9 +90,21 @@ accepted; the other data fields remain null. It runs without UserID Login or
 Monitor evaluation and without any entered caption/secret in the log. Invalid
 credentials write nothing. Disconnect always
 appends type 3. An unfinished trace scans visible entries backwards until a
-populated entry is more than 300 seconds old. The latest matching PLAYER type-2
-entry/source gets paired suspicion 1; otherwise the new disconnect entry gets 1.
+populated entry is more than 300 seconds old. The latest type-2 entry with the
+same raw owner and source gets paired suspicion 1; otherwise the new disconnect entry gets 1.
 The equal five-minute boundary matches. Quiet and fully traced disconnects use 0.
+
+AccessLogContext defaults to Player and retains the live connected-route scope.
+For a non-Player Disconnect it resolves a canonical population or mailbox actor,
+requires known saved Connection history with at least two hops, and captures that
+route and raw owner. The trace byte is active when nonzero; traced requires exact
+cursor equality with the last hop. The context's Player trace booleans do not
+replace these saved facts. Other events reject non-Player contexts before
+activation. Unknown history is not reconstructed from grants or remote-host text.
+Only computer banks change. The operation leaves both actors' routes, remote
+hosts, trace state, grants, monitors, RNG and clock to the parent transaction.
+Complete caught matching, reset and live NPC publication remain unfinished.
+The v4 contract adds connection_owner; retired v3 requirements reject at load.
 
 Dedicated file-server UserID acceptance next runs file_server in the same private
 authentication candidate. The default appends type 1/suspicion 0, owner PLAYER,
