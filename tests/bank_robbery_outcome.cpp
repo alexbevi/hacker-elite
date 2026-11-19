@@ -65,7 +65,8 @@ void run(const IcuData &icu, const fs::path &basePath, const fs::path &root, con
                     original ? std::optional<SessionAccountLogValue>(*original) : std::nullopt}, {}});
             } else {
                 auto bank = std::ranges::find(state.financial->banks, key.bank, &SessionFinancialBank::host);
-                *bank->accounts.ownedLogs(std::stoi(key.account)) = AccessLogBank::restore({{visible, original}, {}});
+                if (auto *logs=bank->accounts.ownedLogs(std::stoi(key.account))) *logs = AccessLogBank::restore({{visible, original}, {}});
+                else *bank->accounts.playerLogs(std::stoi(key.account)) = SessionAccountLogBank::fromRaw(AccessLogBank::restore({{visible, original}, {}}));
             }
         };
         addReceipt(true); addReceipt(false);

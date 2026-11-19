@@ -153,6 +153,7 @@ struct LogScreenPage::State {
             if (!entry || !model.financialAccount(*account))
                 throw std::logic_error("World publication lost its statement account");
             if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry->value)) return owned->logs;
+            if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry->value)) return player->logs;
             return model.account.logs;
         }
         const auto *computer = model.findComputer(address);

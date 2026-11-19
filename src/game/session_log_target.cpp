@@ -18,9 +18,7 @@ const AccessLogBank *findLogBank(const SessionState &state, const LogBankReferen
     const auto *bank=state.findFinancialBank(account.bank);
     const auto *entry=bank ? bank->find(account.number) : nullptr;
     const auto *owned=entry ? std::get_if<OwnedFinancialAccount>(&entry->value) : nullptr;
-    if (owned) return &owned->logs;
-    const auto *player=entry ? std::get_if<PlayerFinancialAccount>(&entry->value) : nullptr;
-    return player ? &player->logs : nullptr;
+    return owned ? &owned->logs : nullptr;
 }
 AccessLogBank *findLogBank(SessionState &state, const LogBankReference &reference) {
     if (const auto *computer=std::get_if<ComputerLogReference>(&reference)) {
@@ -42,16 +40,33 @@ bool currentLogBank(const SessionState &state, const LogBankReference &reference
     return entry && std::holds_alternative<CurrentFinancialAccount>(entry->value);
 }
 }
+const SessionAccountLogBank *findAccountLogBank(const SessionState &state, const LogBankReference &reference) {
+    const auto *account=std::get_if<FinancialAccountReference>(&reference);
+    if (!account) return nullptr;
+    if (currentLogBank(state,reference)) return &state.account.logs;
+    const auto *bank=state.findFinancialBank(account->bank);
+    const auto *entry=bank ? bank->find(account->number) : nullptr;
+    const auto *player=entry ? std::get_if<PlayerFinancialAccount>(&entry->value) : nullptr;
+    return player ? &player->logs : nullptr;
+}
+SessionAccountLogBank *findAccountLogBank(SessionState &state, const LogBankReference &reference) {
+    const auto *account=std::get_if<FinancialAccountReference>(&reference);
+    if (!account) return nullptr;
+    if (currentLogBank(state,reference)) return &state.account.logs;
+    if (!state.financial) return nullptr;
+    const auto bank=std::ranges::find(state.financial->banks,account->bank,&SessionFinancialBank::host);
+    return bank!=state.financial->banks.end() ? bank->accounts.playerLogs(account->number) : nullptr;
+}
 std::optional<AccessLogBank> captureLogBank(const SessionState &state, const LogBankReference &reference) {
     if (const auto *raw=findLogBank(state,reference)) return *raw;
-    if (currentLogBank(state,reference)) return state.account.logs.editingEvidence();
+    if (const auto *account=findAccountLogBank(state,reference)) return account->editingEvidence();
     return {};
 }
 void applyLogDeletion(SessionState &state, const LogBankReference &reference,
     const LogDeletionResult &result, const ContentSet &content) {
     if (auto *raw=findLogBank(state,reference)) *raw=result.bank;
-    else if (currentLogBank(state,reference))
-        state.account.logs=state.account.logs.applyDeletion(result,[&](const auto &text) { return formatSessionText(content,"en",text); });
+    else if (auto *account=findAccountLogBank(state,reference))
+        *account=account->applyDeletion(result,[&](const auto &text) { return formatSessionText(content,"en",text); });
     else throw std::logic_error("Log deletion source is unavailable");
 }
 struct SessionLogTarget::Data {

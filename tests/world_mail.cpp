@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mail_rule.h"
+#include "game/session_account.h"
 #include "mail_rule_fixture.h"
 #include "game/world_security.h"
 #include <array>
@@ -498,7 +499,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     MailRule full(content);
     rejects([&] { full.process(MailEvent::Recipient, in); });
     in = before;
-    in.logCount = 256;
+    in.logCount = SessionAccountLogBank::maxSlots;
     MailRule logFull(content);
     rejects([&] { logFull.process(MailEvent::Recipient, in); });
     in = before;

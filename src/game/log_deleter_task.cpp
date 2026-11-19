@@ -154,7 +154,7 @@ class GameSession::LogDeleterTask final : public Task {
                 static_assert(std::is_nothrow_swappable_v<SessionAccountLogBank>);
                 using std::swap;
                 if (auto *raw=findLogBank(*_session._state,*_source)) swap(*raw,*findLogBank(*after,*_source));
-                else swap(_session._state->account.logs,after->account.logs);
+                else swap(*findAccountLogBank(*_session._state,*_source),*findAccountLogBank(*after,*_source));
                 _session._state->randomSeed=after->randomSeed; _changed=_changed || bankChanged;
             }
             const auto previous=_state; _state=next; ++_serial;
@@ -179,7 +179,7 @@ class GameSession::LogDeleterTask final : public Task {
                 const auto *accepted=findLogBank(*_session._state,*_source);
                 HE_DEBUG(1,Debug::Component::Tracing,"Log deletion finished task=%llu bank-changed=%d originals-total=%zu provider=%s",
                     static_cast<unsigned long long>(_handle.instance),int(_changed),
-                    accepted ? originals(*accepted) : originals(_session._state->account.logs),_rule.provider().c_str());
+                    accepted ? originals(*accepted) : originals(*findAccountLogBank(*_session._state,*_source)),_rule.provider().c_str());
             }
             if (clear) _source.reset();
         };

@@ -13,7 +13,7 @@ def expected(case, before, variant='default'):
     balance=signed(before['account']['balance']+amount)
     fined=(amount<0 and balance<0) if variant not in ('decline','forced') else variant=='forced'
     due=((before['date']+604800)//86400)*86400
-    failed=case.get('cancelled') or case.get('bad_caption') or case.get('logs',0)==256 or (fined and (
+    failed=case.get('cancelled') or case.get('bad_caption') or case.get('logs',0)==4096 or (fined and (
         case.get('no_financial') or case.get('full') or case.get('exhausted') or due>2**32-1))
     if failed:return {'error':True}
     result={

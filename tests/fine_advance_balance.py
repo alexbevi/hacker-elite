@@ -86,7 +86,7 @@ if __name__ == '__main__':
             total += len(cases)
         selected = pack('bounds')
         cases = [dict(direct=True, amount=37, balance=0, **flags) for flags in [
-            dict(missions=254), dict(missions=255), dict(missions=256), dict(logs=255), dict(logs=256),
+            dict(missions=254), dict(missions=255), dict(missions=256), dict(logs=4095), dict(logs=4096),
             dict(last_id=True), dict(exhausted=True), dict(cancelled=True)]]
         for case, value in zip(cases, invoke(binary, data, base, root, cases, selected), strict=True):
             if case.get('cancelled'):

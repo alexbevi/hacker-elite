@@ -68,7 +68,7 @@ if __name__ == '__main__':
         root = Path(temporary)
         vectors = [dict(balance=balance, payment=payment, status=status)
             for balance, payment, status in itertools.product([-2**31, -1, 0, 2**31-1], [-101, 0, 101], [0, 1, 2])]
-        vectors += [dict(logs=255), dict(logs=256), dict(logs=256, status=0), dict(full=True),
+        vectors += [dict(logs=4095), dict(logs=4096), dict(logs=4096, status=0), dict(full=True),
             dict(full=True, payment=0), dict(save_before=True), dict(reload=True), dict(stale=True)]
         vectors += [dict(payment=payment, status=status) for payment, status in
             itertools.product([-2**31, 2**31-1], [1, 2])]

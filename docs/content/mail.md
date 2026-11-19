@@ -281,10 +281,12 @@ steps publishes or saves. The binding semantics belong to the
 | employer_name(index: integer) -> string | Captured canonical company name when supplied; an empty string means unknown. It is independent of employer captions. |
 | mission_description(index: integer, slot, name: string) -> nil | Copy the captured producer-authorized description reference into the last reply. Like employer, this requires a plain reference without nested references. |
 
-Raw fields reject NUL/invalid UTF-8 and preserve the draft/file bounds. Collections
-are bounded to 256. Current count plus new response/log count must fit that same
-limit; there is no eviction. A reply field has at most 32 unique arguments and
-references combined. Field/name/namespace/signature errors reject the candidate.
+Raw fields reject NUL/invalid UTF-8 and preserve the draft/file bounds. Message
+and mission collections are bounded to 256. Current history plus new payment logs
+must fit the shared 4,096-slot [Player history bound](financial-world.md#player-account-storage).
+Runtime v260 records this increased logging host capacity. Responses must fit
+the remaining inbox capacity; there is no eviction. A reply field has at most 32
+unique arguments and references combined. Field/name/namespace/signature errors reject the candidate.
 Formatted reply keys are resolved after all typed arguments/references are staged.
 `formatMailText` resolves the one-level references at the requested display locale,
 then formats the parent under its producer authority. Raw sender remains separate

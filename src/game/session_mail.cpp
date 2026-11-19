@@ -33,7 +33,7 @@ FinePaymentSource finePaymentSource(const SessionState &state) {
             const auto *account = bank ? bank->find(destination.number) : nullptr;
             if (!account) return {};
             if (const auto *owned = std::get_if<OwnedFinancialAccount>(&account->value)) return owned->logs;
-            if (const auto *player = std::get_if<PlayerFinancialAccount>(&account->value)) return player->logs;
+            if (const auto *player = std::get_if<PlayerFinancialAccount>(&account->value)) return player->logs.originalEvidence();
             return state.account.logs.originalEvidence();
         },
         [&state]() -> std::optional<std::string> { return state.profile.registration.name; },

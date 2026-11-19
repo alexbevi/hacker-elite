@@ -30,9 +30,9 @@ to have one money/log owner when the full list is added.
 
 [FinancialAccount](../../src/game/financial_bank.h) now distinguishes three values:
 NPC-owned raw data, a value-free alias of the existing current SessionAccount, and
-additional Player-owned raw data. The additional value owns signed-int32 balance
-and loan plus the existing paired AccessLogBank. It has no fake generated-person
-ID, copied credentials or copied current-account values.
+additional Player-owned data. The additional value owns signed-int32 balance
+and loan plus the same mixed SessionAccountLogBank as the current account. It has
+no fake generated-person ID, copied credentials or copied current-account values.
 
 Body 39 permits the kind player with number/kind/balance/loan/logs, and optional
 financial.player_accounts containing ordered canonical bank/number references.
@@ -50,7 +50,7 @@ account; its position in the ordered list is not a second mutable selector.
 No default list is inferred for old saves or from the existence of a financial
 world. Pure decoding, inspection and saving run no rules, resources or RNG.
 Earlier bodies reject the player kind and player_accounts key, including null.
-Normal saves emit body 39; the envelope, checksum and slot publication are unchanged.
+Normal saves emit body 57; the envelope, checksum and slot publication are unchanged.
 
 The financial domain's equality includes these values, so sameWorld and existing
 stale/private-candidate guards observe order, ownership, balances and paired logs.
@@ -58,15 +58,41 @@ The read-only probes expose known Player references in list order with resolved
 balance/loan, without passwords. Current aliases resolve through SessionAccount;
 additional values resolve independently through their financial bank.
 
-The C++ raw log mechanism accepts either raw owned kind. Existing Player transfer
-commands reject any Player-owned endpoint before activating a rule, retaining the
-legal-consequence gate already applied to the current account. Live gameplay opening with additional Player accounts also rejects before rules,
-so existing single-account consumers cannot treat the primary value as a total.
+NPC accounts retain AccessLogBank. Player accounts share the existing catalog/raw
+log mechanism and retain separate owners, receipt projections and paired edits.
+Private Player transfer candidates support Player-owned endpoints and compose
+selected robbery admission. Primary-account transfers publish live; additional
+accounts retain their opening gate. Live gameplay opening with additional Player
+accounts rejects before rules, so existing single-account consumers cannot treat
+the primary value as a total.
 Saved terminal reporting remains a separate read-only route. This does not grant
 additional-account customer/log UI, transfers, borrowing, creation or withdrawal.
-Selected link preparation, linked-balance policy and terminal fact capture still
-need their own rule/publication boundary. No Lua host, behavior or VM contract
-changes in this slice. Base 0.208.0 retains runtime v200.
+Selected link preparation, linked-balance policy and terminal fact capture have
+their own implemented rule/publication boundaries. The body-57 history adaptation
+adds no Lua host or behavior declaration. Runtime v260 records the increased
+logging host capacity. Base remains 0.1.0.
+
+## History preservation before current selection
+
+Read-only reinspection of Person::SetCurrentAccount 0x08163860,
+FinanceInterface::ClickAccountButton 0x08068aa0, Person::Save 0x08163d60 and
+Person::ChangeBalance 0x08164610 retains revision 1792877132011:770c9b27:4.
+Selecting another row only stores its account-list index. Clicking the already
+selected row disconnects/resets the route and dials that bank/account. Per-account
+money, loan and log values are not replaced by selection.
+
+Standalone catalog-backed log recipes are an adaptation. Body 57 gives every
+Player history the same value type so a future selector can retain those recipes
+and original receipt bytes without converting captions into evidence. The shared
+4,096-slot limit is a standalone capacity choice, matching existing raw-bank
+storage; it is not a recovered native limit. Bodies 39..56 still decode additional
+Player histories as raw paired values; older current histories retain their
+256-slot wire bound. Conversion runs no Lua, RNG, resource reads or rendering.
+
+The selected/default rules and stable save references do not change. Current
+account selection is still unimplemented, and additional-account live opening
+remains gated until its other consumers are consistent. The save format now
+represents the histories needed by that implementation without duplicating owners.
 
 ## Checks and limits
 
@@ -79,8 +105,10 @@ body-38 rejection, the independent current alias and the 256/257-reference bound
 Slot checks include failed publication, retry, stale state and fresh-process
 inspection of the same values. The CLI reads those references under both default
 and erroring replacement rules, preserving slot bytes/timestamps. Existing financial
-world and transfer checks cover affected consumers; Player-owned transfer endpoints
-remain unsupported even with a permissive or erroring custom provider.
+world and transfer checks cover affected consumers. Mixed catalog/raw round trips,
+legacy conversion, 4,096-slot preservation, producer authority, original-only
+projection and log editing use the existing record and log contracts. Slot checks
+retain additional-account recipes across fresh-process save/reselection.
 
 These are storage/integrity checks. They do not establish a live account-creation
 flow, automatic preparation of old Player links, total-balance gameplay, terminal

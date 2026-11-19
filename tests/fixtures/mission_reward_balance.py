@@ -23,7 +23,7 @@ def expected(case, before, variant):
         balance = wrap(balance + change)
         logs += 1
         fined = variant == 'forced' or (variant != 'suppress' and change < 0 and balance < 0)
-        if logs > 256 or (fined and (case.get('full') or variant == 'assignment-error')):
+        if logs > 4096 or (fined and (case.get('full') or variant == 'assignment-error')):
             return {'error': True}
         if fined:
             snapshot = dict(before, random_state=seed)

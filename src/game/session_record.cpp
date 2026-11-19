@@ -517,7 +517,7 @@ SessionAccountLogBank accountLogsValue(const Json &value, unsigned version) {
         require(entry.contains("description"));
         auto log = accountLogValue(entry, version);
         return SessionAccountLogPair{log, std::move(log)};
-    }, SessionAccountLogBank::maxSlots);
+    }, version >= 57 ? SessionAccountLogBank::maxSlots : 256);
     return SessionAccountLogBank::restore(std::move(logs));
 }
 Json companyWorldJson(const SessionCompanyWorld &world) {
@@ -771,7 +771,7 @@ Json financialJson(const SessionFinancialWorld &world) {
                               {"loan", owned->loan}, {"logs", std::move(logs)}});
             } else if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry.value)) {
                 value.update({{"kind", "player"}, {"balance", player->balance},
-                              {"loan", player->loan}, {"logs", accessLogBankJson(player->logs)}});
+                              {"loan", player->loan}, {"logs", accountLogsJson(player->logs)}});
             } else {
                 value["kind"] = "current";
             }
@@ -812,7 +812,8 @@ SessionFinancialWorld financialValue(const Json &value, unsigned version, Sessio
                 fields(account, {"number", "kind", "balance", "loan", "logs"});
                 return {signed32(account.at("number")), PlayerFinancialAccount{
                     signed32(account.at("balance")), signed32(account.at("loan")),
-                    accessLogBankValue(account.at("logs"))}};
+                    version >= 57 ? accountLogsValue(account.at("logs"), version) :
+                    SessionAccountLogBank::fromRaw(accessLogBankValue(account.at("logs")))}};
             }
             require(kind == "owned");
             fields(account, {"number", "kind", "person", "balance", "loan", "logs"});
@@ -1228,7 +1229,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 56}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 57}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1249,7 +1250,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 56))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 57))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

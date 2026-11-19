@@ -133,7 +133,7 @@ void logs() {
     auto player = accounts;
     player.insert({-17, PlayerFinancialAccount{INT32_MIN, INT32_MAX, {}}});
     player.appendLog(-17, log);
-    require(player.ownedLogs(-17) && player.ownedLogs(-17)->entries()[0].visible == log &&
+    require(player.playerLogs(-17) && player.playerLogs(-17)->editingEvidence().entries()[0].visible == log &&
                 std::get<PlayerFinancialAccount>(player.find(-17)->value).balance == INT32_MIN &&
                 std::get<PlayerFinancialAccount>(player.find(-17)->value).loan == INT32_MAX &&
                 FinancialBank::restore(player.entries(), player.previousNumber()) == player,

@@ -69,8 +69,9 @@ See [native findings and checks](../evidence/financial-missions.md#financial-wor
 
 SessionAccount owns one SessionAccountLogBank, alongside its existing balance
 and loan. Financial current tags remain value-free aliases; no financial bank
-contains a second current-account log owner. The bank retains at most 256 physical
-slots, preserving the existing standalone current-history bound. It distinguishes
+contains a second current-account log owner. Body 57 permits up to 4,096 physical
+slots, matching the existing raw account-history bound. Earlier current-account
+wire bodies retain their 256-slot limit. It distinguishes
 visible and original values, original-only slots and empty holes. A visible entry
 requires an original. Append adds a slot at the array extent, copies the original
 independently and does not reuse holes. Invalid values/capacity reject without
@@ -126,7 +127,9 @@ needed for this storage/edit adapter.
 Body 39 permits an additional financial account kind player, containing exactly
 number/kind/balance/loan/logs. It belongs to the canonical Player, independently of
 the registered handle and generated-person IDs. Balance/loan are raw signed int32;
-logs retain the same paired raw bank semantics. The current kind remains a
+Body 57 stores logs in the same mixed catalog/raw SessionAccountLogBank as the
+current account, retaining independent visible/original values and holes. The
+current kind remains a
 value-free alias of SessionAccount; no current money, loan or log copy is added.
 
 Optional financial.player_accounts is an ordered array of bank/number references.
@@ -144,6 +147,25 @@ player_accounts key, even null. Complete-world guards and normal two-slot saves
 include every added value. Probes expose known ordered references with resolved
 balance/loan, and omit unknown lists. Additional Player accounts have their own
 money/log storage; current values continue to come only from SessionAccount.
+
+Body 57 applies the [current history shape](#current-account-log-storage), bounds
+and producer/text validation to every additional Player account. Bodies 39..56
+accept only their existing raw paired shape and convert it structurally without
+rendering text, drawing RNG or running Lua. Their valid 4,096-slot histories remain
+intact. Earlier bodies reject additional Player values as before. A new mixed
+history cannot be relabeled as an old raw-only body.
+
+FinancialBank exposes separate ownedLogs and playerLogs owner lookups; current
+aliases still resolve through SessionAccount. Transfer appends use raw values in
+Player histories. Fine and robbery queries receive original-only projections;
+statement reads and log-deletion publication retain each actual account owner.
+Catalog entries expose type-1 metadata with null raw fields for receipt queries.
+Editing preserves untouched recipes and original evidence, formatting only edited
+visible copies under the existing adapter contract. No second history, account
+selector, Lua host or gameplay rule is introduced. Runtime v260 records the
+increased validated logging capacity; the base remains 0.1.0. This representation
+prepares lossless current-account selection; live additional-account opening
+remains gated.
 
 This is storage support. Current selection changes, extra-account customer/log UI,
 creation, borrowing and withdrawal remain unavailable. Selected link preparation
@@ -468,8 +490,9 @@ queued events, date and RNG remain unchanged by settlement. Current aliases
 write the existing SessionAccount balance and append raw receipts to its mixed
 log bank, preserving catalog entries and paired history. They never gain copied
 balance/log fields in FinancialBank. Additional Player accounts use their own
-canonical raw values. The current bank retains its 256-slot bound; other raw
-banks retain 4,096 slots. Self transfers append twice to the same owner.
+canonical money and mixed histories. Body 57 gives current and additional Player
+banks the same 4,096-slot bound as raw NPC histories. Self transfers append twice
+to the same owner.
 
 All bank copies remain private until the complete candidate validates. A second
 append/capacity failure, cancellation, bad provider/signature/schema/outcome or

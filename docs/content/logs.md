@@ -283,7 +283,8 @@ evidence with its English description captured at edit time; explicit set_data
 values, including empty strings, take precedence. Originals retain their original
 representation. Formatting or storage validation failures reject the private
 bank/RNG candidate before presentation. This adapter adds no Lua hosts, exports,
-state schema or save fields. The current account retains its 256-slot bound.
+state schema or save fields. Body 57 gives current and additional Player histories
+the shared 4,096-slot bound; older current-account wire bodies retain 256 slots.
 
 FileToolWindow owns four controls, movement, pointer pickup/drop, close and
 caption reveal. The native Log Deleter profile starts at y=450; targeting moves

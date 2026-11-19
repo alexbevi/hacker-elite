@@ -12,7 +12,7 @@ def expected(case, before, variant):
         balance = (balance + amount + 2**31) % 2**32 - 2**31
     fined = amount is not None and (variant == 'forced' or
         (variant not in ('suppress', 'late') and amount < 0 and balance < 0))
-    error = amount is not None and (case.get('logs', 0) == 256 or variant == 'late' or
+    error = amount is not None and (case.get('logs', 0) == 4096 or variant == 'late' or
         (fined and (case.get('full') or variant == 'assignment-error')))
     if error:
         return {'error': True}

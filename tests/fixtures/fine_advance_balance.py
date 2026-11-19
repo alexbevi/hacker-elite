@@ -19,7 +19,7 @@ def expected(case, before, payment, status, policy='default', override=None):
             ((abs(payment)//2)*(-1 if payment < 0 else 1) if status == 1 else None))
         if delta is None:
             break
-        if logs == 256:
+        if logs == 4096:
             return {'error': True}
         logs += 1
         balance = (balance + delta + 2**31) % 2**32 - 2**31

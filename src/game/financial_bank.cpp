@@ -51,7 +51,11 @@ AccessLogBank *FinancialBank::ownedLogs(std::int32_t number) {
     const auto found = std::ranges::find(_accounts,number,&FinancialAccount::number);
     if (found == _accounts.end()) return nullptr;
     auto *owned = std::get_if<OwnedFinancialAccount>(&found->value);
-    if (owned) return &owned->logs;
+    return owned ? &owned->logs : nullptr;
+}
+SessionAccountLogBank *FinancialBank::playerLogs(std::int32_t number) {
+    const auto found = std::ranges::find(_accounts,number,&FinancialAccount::number);
+    if (found == _accounts.end()) return nullptr;
     auto *player = std::get_if<PlayerFinancialAccount>(&found->value);
     return player ? &player->logs : nullptr;
 }
@@ -81,6 +85,7 @@ void FinancialBank::insert(FinancialAccount account) {
     _previousNumber = number;
 }
 void FinancialBank::appendLog(std::int32_t number, AccessLog log) {
+    if (auto *logs = playerLogs(number)) { logs->appendRaw(std::move(log)); return; }
     auto *logs = ownedLogs(number);
     require(logs);
     logs->append(std::move(log));

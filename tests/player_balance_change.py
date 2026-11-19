@@ -55,7 +55,7 @@ if __name__=='__main__':
                 assert value['actual']['offence']==want['offence']
         cases=[dict(balance=b,amount=a) for b,a in itertools.product([-(2**31),-3,0,1,499,2**31-1],[-(2**31),-501,-1,0,1,2**31-1])]
         cases += [dict(date=d) for d in [1,86399,86400,2**32-1-604800,2**32-1]]
-        cases += [dict(**{key:value}) for key,value in [('logs',255),('logs',256),('full',True),('exhausted',True),('last_id',True),('no_financial',True),('cancelled',True),('bad_caption',True)]]
+        cases += [dict(**{key:value}) for key,value in [('logs',4095),('logs',4096),('full',True),('exhausted',True),('last_id',True),('no_financial',True),('cancelled',True),('bad_caption',True)]]
         cases += [dict(no_financial=True,amount=0),dict(no_financial=True,balance=-2,amount=1)]
         verify(cases,invoke(cases))
         def pack(name,source,key=TARGET,mutate=None):

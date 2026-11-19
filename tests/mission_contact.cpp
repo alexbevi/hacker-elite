@@ -337,7 +337,7 @@ void run(const IcuData &data,const fs::path &base,const fs::path &root,bool resu
     rejects([&] {session.commitMissionContact(cancelledQuestion);});
     require(encodeSessionRecord(*session.state(),content)==beforeCancel,"Cancelled question published terms or RNG");
     reset(); begin(session,content); session.state()->missionBoard->offers.front().mission.paymentStatus=1;
-    while(session.state()->account.logs.size()<256)
+    while(session.state()->account.logs.size()<SessionAccountLogBank::maxSlots)
         session.state()->account.logs.append({initial.date,"unknown",profile.registration.name,1,0,
             {std::string(missionContactTarget),"org.hackerelite.base:mail.payment.description",{}}});
     const auto full=encodeSessionRecord(*session.state(),content);

@@ -7,7 +7,7 @@
 namespace HackerElite {
 namespace {
 void require(bool value) {
-    if (!value) throw std::runtime_error("Invalid current-account log bank");
+    if (!value) throw std::runtime_error("Invalid Player-account log bank");
 }
 void validateValue(const SessionAccountLogValue &log) {
     if (const auto *raw = std::get_if<AccessLog>(&log)) raw->validate();
@@ -27,6 +27,14 @@ std::optional<AccessLog> evidence(const std::optional<SessionAccountLogValue> &e
 }
 SessionAccountLogBank SessionAccountLogBank::restore(std::vector<SessionAccountLogPair> logs) {
     SessionAccountLogBank bank; bank._logs = std::move(logs); bank.validate(); return bank;
+}
+SessionAccountLogBank SessionAccountLogBank::fromRaw(const AccessLogBank &bank) {
+    std::vector<SessionAccountLogPair> logs;
+    logs.reserve(bank.entries().size());
+    for (const auto &pair : bank.entries())
+        logs.push_back({pair.visible ? std::optional<SessionAccountLogValue>(*pair.visible) : std::nullopt,
+                        pair.original ? std::optional<SessionAccountLogValue>(*pair.original) : std::nullopt});
+    return restore(std::move(logs));
 }
 void SessionAccountLogBank::appendValue(SessionAccountLogValue log) {
     validateValue(log); require(_logs.size() < maxSlots);

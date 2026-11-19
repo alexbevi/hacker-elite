@@ -17,7 +17,7 @@ BankRobberyEvidence evidence(const SessionState &state, const BankTransferAccoun
     if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry->value))
         return {BankRobberyEvidence::State::Known, owned->logs};
     if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry->value))
-        return {BankRobberyEvidence::State::Known, player->logs};
+        return {BankRobberyEvidence::State::Known, player->logs.originalEvidence()};
     return {BankRobberyEvidence::State::Known, state.account.logs.originalEvidence()};
 }
 }

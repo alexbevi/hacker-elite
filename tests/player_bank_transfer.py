@@ -28,8 +28,8 @@ def expected(case,policy='default'):
         if not known: return dict(outcome='error')
         outcome='transferred'
     else: outcome='transferred' if known and amount>0 and balances[source]>=amount else 'refused'
-    slots=case.get('current_slots',256 if case.get('full_current') else 0)
-    if outcome=='transferred' and slots+(source==1)+(destination==1)>256: return dict(outcome='error')
+    slots=case.get('current_slots',4096 if case.get('full_current') else 0)
+    if outcome=='transferred' and slots+(source==1)+(destination==1)>4096: return dict(outcome='error')
     if outcome=='unsupported': scheduled=False
     result=dict(outcome=outcome,candidate=outcome=='transferred' or scheduled,scheduled=scheduled)
     if scheduled: result['deadline_delta']=5 if policy=='force' else 120
@@ -61,7 +61,7 @@ if __name__=='__main__':
             dict(alias_actor=True,player=False),dict(full_queue=True),dict(full_queue=True,amount=0),
             dict(full_queue=True,source=1,destination=0),dict(full_current=True),
             dict(full_current=True,amount=0),dict(full_current=True,source=1,destination=1),
-            dict(current_slots=255,source=1,destination=1),dict(current_slots=255),
+            dict(current_slots=4095,source=1,destination=1),dict(current_slots=4095),
             dict(unknown_links=True,extra=False),dict(unknown_world=True),dict(unknown_world=True,player=False),dict(cancelled=True)]
         edges += [dict(source=s,destination=d,amount=a,balances=b) for s,d,a,b in [
             (1,1,1,[0,2**31-1,0]),(0,1,1,[1,2**31-1,0]),(2,1,1,[0,-2**31,1])]]

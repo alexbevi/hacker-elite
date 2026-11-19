@@ -120,7 +120,7 @@ struct Fixture {
     void step() { session.updateTasks([&] { return now+=100; }); }
 };
 void run(const fs::path &data,const fs::path &base,const fs::path &root,bool logging,std::string_view resume) {
-    const IcuData icu(data); const auto content=ContentSet::load({base},&icu);
+    const IcuData icu(data); const auto content=ContentSet::load({base,root/"no-offers"},&icu);
     if (logging) Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
     if (!resume.empty()) {
         const auto home=root/std::string(resume); OnboardingProfile profile;
@@ -199,7 +199,7 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool log
         std::cout<<scenario<<" "<<digest(f.record())<<'\n';
     }
     {
-        scenario="custom"; const auto custom=ContentSet::load({base,root/"custom"},&icu);
+        scenario="custom"; const auto custom=ContentSet::load({base,root/"no-offers",root/"custom"},&icu);
         Fixture f(custom,root/"custom-world"); const auto task=f.launch(); auto view=std::make_shared<View>(); f.session.attachLogDeleter(task,view);
         const auto original=f.bank(); auto pending=f.target(); f.session.commitLogTarget(pending);
         require(f.session.logDeleter(task)->required==2,"Task ignored selected custom work");
@@ -259,7 +259,7 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool log
         require(idle.outcome()==LogTargetOutcome::NoTarget,"An idle current statement reported an editing failure"); s.commitLogTarget(idle);
     }
     {
-        scenario="current-custom"; const auto selected=ContentSet::load({base,root/scenario},&icu);
+        scenario="current-custom"; const auto selected=ContentSet::load({base,root/"no-offers",root/scenario},&icu);
         const SessionAccountLog catalog{123,"unknown","Agent",1,0,
             {"org.hackerelite.base:session.initialize","org.hackerelite.base:session.mail.welcome.subject",{}}};
         SessionAccountLogBank logs; logs.appendRaw({234,"192.0.2.1","Agent",7,1,{"raw",{}, {}}});

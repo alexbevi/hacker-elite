@@ -23,7 +23,7 @@ void edit(SessionState &state,const FinancialAccountReference &key,std::int32_t 
     if(auto *owned=std::get_if<OwnedFinancialAccount>(&value)) {
         owned->balance=signedValue(std::int64_t(owned->balance)+amount); if(log) owned->logs.append(*log);
     } else if(auto *player=std::get_if<PlayerFinancialAccount>(&value)) {
-        player->balance=signedValue(std::int64_t(player->balance)+amount); if(log) player->logs.append(*log);
+        player->balance=signedValue(std::int64_t(player->balance)+amount); if(log) player->logs.appendRaw(*log);
     } else {
         state.account.balance=signedValue(std::int64_t(state.account.balance)+amount); if(log) state.account.logs.appendRaw(*log);
     }

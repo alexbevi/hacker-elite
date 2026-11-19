@@ -319,7 +319,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
                 "Custom software purchase",
             "Custom producer-owned log text did not survive restart");
     const auto priorLogs = state.account.logs;
-    state.account.logs = SessionAccountLogBank::restore(std::vector<SessionAccountLogPair>(256, priorLogs.entries().front()));
+    state.account.logs = SessionAccountLogBank::restore(std::vector<SessionAccountLogPair>(SessionAccountLogBank::maxSlots, priorLogs.entries().front()));
     const auto fullLog = encodeSessionRecord(state, content);
     rejects([&] { live.prepare("file-copier"); });
     require(encodeSessionRecord(state, content) == fullLog, "Full log partially charged or installed");

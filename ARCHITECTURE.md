@@ -628,7 +628,12 @@ entry references the existing money/log owner. The independent financial domain
 retains unknown versus prepared-empty state; decoding never generates accounts.
 Body 39 separately preserves optional ordered Player account references and raw
 additional Player-owned values. The current account remains a value-free alias,
-and old records do not gain inferred links. Existing world guards cover all values.
+and old records do not gain inferred links. Body 57 gives all Player histories
+the same owned catalog/raw log bank and 4,096-slot bound, preserving valid older
+raw histories without formatting descriptions into evidence. Receipt projections,
+statement reads and log edits resolve the actual history owner. Current-account
+selection and live additional-account opening remain gated. Existing world guards
+cover all values.
 [Player storage](docs/content/financial-world.md#player-account-storage).
 [preparePlayerFinancial](src/game/player_financial.h) activates selected link
 preparation after financial-world preparation. Lua owns missing-link policy and

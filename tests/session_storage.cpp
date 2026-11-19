@@ -63,6 +63,9 @@ void run(const ContentSet &content, const fs::path &root) {
     state.initializedWorld.emplace();
     Test::addFinancialWorld(state);
     Test::addPlayerFinancialAccounts(state);
+    auto &playerBank = *std::ranges::find(state.financial->banks,state.account.bank,&SessionFinancialBank::host);
+    playerBank.accounts.playerLogs(-17)->append({state.date,"unknown","Agent",1,0,
+        {"org.hackerelite.base:session.initialize","org.hackerelite.base:session.mail.welcome.subject",{}}});
     Test::addNpcWorld(state);
     Test::addAccountChangeObjectives(state);
     // Retain the account-change and trace jobs alongside the fine captures.

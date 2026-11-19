@@ -350,10 +350,17 @@ void SessionState::validate(const ContentSet &content) const {
     if (financial) financial->validate(*this);
     require(findHost(account.bank) && account.number <= 2147483647 && account.loan >= 0);
     account.logs.validate();
-    for (const auto &pair : account.logs.entries())
-        for (const auto *value : {&pair.visible, &pair.original})
-            if (*value)
-                if (const auto *catalog = std::get_if<SessionAccountLog>(&**value)) display(catalog->description);
+    const auto accountText = [&](const SessionAccountLogBank &logs) {
+        for (const auto &pair : logs.entries())
+            for (const auto *value : {&pair.visible, &pair.original})
+                if (*value)
+                    if (const auto *catalog = std::get_if<SessionAccountLog>(&**value)) display(catalog->description);
+    };
+    accountText(account.logs);
+    if (financial) for (const auto &bank : financial->banks)
+        for (const auto &entry : bank.accounts.entries())
+            if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry.value))
+                accountText(player->logs);
     addresses(links); addresses(route); addresses(savedRoute); accessCodes(codes, true);
     require(!route.empty() && route.front() == "127.0.0.1" && (!connected || route.size() >= 2)
         && (savedRoute.empty() || savedRoute.front() == "127.0.0.1"));

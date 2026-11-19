@@ -500,14 +500,15 @@ AccessLog. Both visible/original copies validate and participate in complete-wor
 authority. Existing appenders use the same bank; raw append/restore remain C++
 mechanisms, with no new script interface or live transfer admission.
 
-The standalone representation keeps the existing 256-slot current-history bound,
-which is not a recovered native game rule. Identical catalog pairs retain the
-old compact flat wire form; raw/different/empty slots use explicit pairs. Older
+Body 57 gives current and additional Player histories the same mixed value type
+and 4,096-slot bound. Earlier current-history wire bodies keep their 256-slot
+limit. These are standalone bounds, not recovered native game rules. Identical
+catalog pairs retain the old compact flat wire form; raw/different/empty slots use explicit pairs. Older
 standalone bodies convert flat catalogs without running Lua or fabricating
 receipts. This is structural compatibility, not retail save import. Original
 receipt projection does not format catalog data1. The existing statement
 controller formats visible catalog/raw rows and preserves physical holes;
-current editing remains unsupported. The
+current editing uses the shared checked Log Deleter. The
 [canonical contract](../content/financial-world.md#current-account-log-storage)
 defines shapes, bounds and ownership.
 

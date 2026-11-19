@@ -16,6 +16,15 @@ if __name__=='__main__':
         for name,flags in [('off',[]),('on',['--logging'])]:
             root=Path(directory)/name;root.mkdir()
             model=json.loads((base/'manifest.json').read_text());pack=gameplay_pack(root/'custom')
+            opening=gameplay_pack(root/'no-offers');opening['id']='org.example.log-task-opening'
+            opening['requires'].append('mission-generation-v17');opening['dependencies']={'org.hackerelite.base':model['version']}
+            generation=copy.deepcopy(model['behaviors']['missions.generate']);generation['script']='scripts/generation.lua'
+            opening['behaviors']={'generation':generation};opening['replacements']={'org.hackerelite.base:missions.generate':'generation'}
+            write_json(root/'no-offers/manifest.json',opening)
+            (root/'no-offers/scripts/generation.lua').write_text('return {initialize=function()return nil end,generate=function()return nil end,'
+                'next_deadline=function(d,initial)return initial and d or d+43200 end,'
+                'computer_hacked=function()return "declined" end,money_transferred=function()return "declined" end,'
+                'file_completed=function()return "declined" end}')
             pack['requires'].append('log-deleter-v1');pack['dependencies']={'org.hackerelite.base':model['version']}
             declaration=copy.deepcopy(model['behaviors']['tasks.log-deleter']);declaration['script']='scripts/flow.lua'
             pack['behaviors']={'deleter':declaration};pack['replacements']={'org.hackerelite.base:tasks.log-deleter':'deleter'}

@@ -83,7 +83,7 @@ BankTransferResult prepareSettlement(const ContentSet &content, const SessionSta
         const auto append = [&](const FinancialAccountReference &reference, AccessLog log) {
             auto &value = account(reference).value;
             if (auto *owned = std::get_if<OwnedFinancialAccount>(&value)) owned->logs.append(std::move(log));
-            else if (auto *player = std::get_if<PlayerFinancialAccount>(&value)) player->logs.append(std::move(log));
+            else if (auto *player = std::get_if<PlayerFinancialAccount>(&value)) player->logs.appendRaw(std::move(log));
             else candidate.account.logs.appendRaw(std::move(log));
         };
         balance(*sourceReference) = wrap(std::uint32_t(balance(*sourceReference))-std::uint32_t(request.amount));

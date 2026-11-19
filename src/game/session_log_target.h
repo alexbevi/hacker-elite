@@ -20,7 +20,9 @@ enum class LogTargetOutcome { NoTarget, ProxyDenied, UnsupportedBank, Ignored, D
 // is borrowed until its owning session/world or account entries change.
 const AccessLogBank *findLogBank(const SessionState &state, const LogBankReference &reference);
 AccessLogBank *findLogBank(SessionState &state, const LogBankReference &reference);
-// Owned rule input, including current-account catalog metadata. Neither helper
+const SessionAccountLogBank *findAccountLogBank(const SessionState &state, const LogBankReference &reference);
+SessionAccountLogBank *findAccountLogBank(SessionState &state, const LogBankReference &reference);
+// Owned rule input, including Player-account catalog metadata. Neither helper
 // grants authority; callers must retain the captured read scope and world guard.
 std::optional<AccessLogBank> captureLogBank(const SessionState &state, const LogBankReference &reference);
 void applyLogDeletion(SessionState &state, const LogBankReference &reference,

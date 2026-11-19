@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/access_log.h"
+#include "game/session_account.h"
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -22,7 +23,7 @@ struct OwnedFinancialAccount {
 };
 struct PlayerFinancialAccount {
     std::int32_t balance = 0, loan = 0;
-    AccessLogBank logs;
+    SessionAccountLogBank logs;
     bool operator==(const PlayerFinancialAccount &) const = default;
 };
 struct FinancialAccount {
@@ -46,9 +47,10 @@ class FinancialBank {
     auto previousNumber() const { return _previousNumber; }
     const FinancialAccount *find(std::int32_t number) const;
     const FinancialAccount *findExact(std::string_view key) const;
-    // Internal value access; null for absent/current-account references.
+    // Internal history-owner access; null for another kind or absent reference.
     // Borrowed until account entries or this bank change. Grants no authority.
     AccessLogBank *ownedLogs(std::int32_t number);
+    SessionAccountLogBank *playerLogs(std::int32_t number);
     // Lua chooses the number. Successful creation publishes it as the cursor;
     // unknown cursors and duplicate numbers reject without changing the bank.
     void insert(FinancialAccount account);

@@ -23,8 +23,9 @@ struct SessionAccountLogPair {
 };
 class SessionAccountLogBank {
   public:
-    static constexpr std::size_t maxSlots = 256;
+    static constexpr std::size_t maxSlots = AccessLogBank::maxSlots;
     static SessionAccountLogBank restore(std::vector<SessionAccountLogPair> logs);
+    static SessionAccountLogBank fromRaw(const AccessLogBank &logs);
     const auto &entries() const { return _logs; }
     auto size() const { return _logs.size(); }
     bool empty() const { return _logs.empty(); }

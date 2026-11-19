@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mail_rule.h"
+#include "game/session_account.h"
 #include <algorithm>
 #include <array>
 #include <nlohmann/json.hpp>
@@ -267,7 +268,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                      [this](std::span<const ScriptValue> a) -> ScriptValue {
                          active();
                          require(_event != MailEvent::GatewayEscape && _input->changeBalance &&
-                                 _input->logCount + _pending->logs.size() < 256);
+                                 _input->logCount + _pending->logs.size() < SessionAccountLogBank::maxSlots);
                          const auto amount = signed32(a[0]);
                          SessionText description{std::string(mailRuleTarget), string(a[1]), {}};
                          validateReference(description, *_content);
@@ -441,7 +442,7 @@ std::optional<bool> MailRule::targetable(std::string_view address) {
 std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput &input) {
     require(_phase == Phase::Idle && (event == MailEvent::Recipient || event == MailEvent::Bounce ||
                                      event == MailEvent::Abandon || event == MailEvent::GatewayEscape) && input.date &&
-            input.messageCount <= 256 && input.logCount <= 256 && input.missions.size() <= 256 &&
+            input.messageCount <= 256 && input.logCount <= SessionAccountLogBank::maxSlots && input.missions.size() <= 256 &&
             input.submission.draft.claims.size() <= 256);
     text(input.agent, 63);
     text(input.submission.sender, 127);

@@ -44,6 +44,7 @@ void run(const ContentSet &content,const fs::path &root) {
     baseline.worldSchedule->insert(WorldEventKind::MissionGeneration,4000000002u);
     baseline.worldSchedule->insert(WorldEventKind::SecurityReset,4000000003u);
     baseline.worldSchedule->insert(WorldEventKind::OfferExpiry,4000000004u);
+    if (baseline.npcWorld) baseline.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,4000000005u);
     Json cases;std::ifstream(root/"cases.json")>>cases;Json output=Json::array();bool failed=false;
     for(const auto &test:cases) {
         if(failed) {auto fresh=prepareSession(storage,content,profile,{});game.publish(fresh,content);failed=false;}
@@ -96,16 +97,19 @@ void run(const ContentSet &content,const fs::path &root) {
                     if(test.value("reload",false)) {
                         game.save(storage,content);const auto saved=state;
                         auto restored=prepareSession(storage,content,profile,{});game.publish(restored,content);
-                        require(game.state()->account==saved.account&&game.state()->missions==saved.missions&&
-                            game.state()->missionBoard==saved.missionBoard&&game.state()->randomSeed==saved.randomSeed&&
-                            game.state()->mail==saved.mail&&game.state()->worldSchedule==saved.worldSchedule,
-                            "Saved reward regenerated money, fine, replies, IDs, queue or RNG");
+                        require(game.state()->account==saved.account,"Saved reward changed account");
+                        require(game.state()->missions==saved.missions,"Saved reward changed missions");
+                        require(game.state()->missionBoard==saved.missionBoard,"Saved reward changed board");
+                        require(game.state()->randomSeed==saved.randomSeed,"Saved reward changed RNG");
+                        require(game.state()->mail==saved.mail,"Saved reward changed mail");
+                        require(game.state()->worldSchedule==saved.worldSchedule,"Saved reward changed schedule");
                     }
                 }
             }
         }catch(const std::exception &error) {
-            require(game.state()->sameWorld(before),"Failed reward published money, replies, removal, ID or RNG");
             require(std::string_view(error.what()).find("reward-private-marker")==std::string_view::npos,"Private reward error escaped");
+            if (!game.state()->sameWorld(before)) throw std::runtime_error(
+                "Failed reward changed the world for " + test.dump() + ": " + error.what());
             actual={{"error",true}};failed=true;
         }
         output.push_back({{"before",wire(before,content)},{"actual",std::move(actual)}});

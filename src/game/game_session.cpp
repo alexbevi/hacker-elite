@@ -443,6 +443,8 @@ std::optional<RemoteBankStatement> GameSession::remoteBankStatement() {
     const auto *entry = bank->find(account->reference.number);
     if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry->value))
         return RemoteBankStatement{account->reference, account->company, owned->logs};
+    if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry->value))
+        return RemoteBankStatement{account->reference, account->company, player->logs};
     return RemoteBankStatement{account->reference, account->company, _state->account.logs};
 }
 TaskHandle GameSession::startTutorial(const ContentSet &content, std::string locale) {

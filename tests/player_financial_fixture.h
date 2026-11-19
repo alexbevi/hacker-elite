@@ -17,8 +17,8 @@ inline void addPlayerFinancialAccounts(SessionState &state) {
         computer->records.insertSorted({{"Name",key},{"Password","player-account-private-marker"},
             {"Security","3"},{"Account Number",key}},"Name");
     };
-    append(state.account.bank,-17,{INT32_MIN,INT32_MAX,accessLogBank(state.date)});
-    append(companyInternal,INT32_MAX,{INT32_MAX,-7,accessLogBank(state.date)});
+    append(state.account.bank,-17,{INT32_MIN,INT32_MAX,SessionAccountLogBank::fromRaw(accessLogBank(state.date))});
+    append(companyInternal,INT32_MAX,{INT32_MAX,-7,SessionAccountLogBank::fromRaw(accessLogBank(state.date))});
     append(companyInternal,-17,{0,INT32_MIN,{}});
     state.financial->playerAccounts = std::vector<FinancialAccountReference>{
         {state.account.bank,-17},{companyInternal,INT32_MAX},

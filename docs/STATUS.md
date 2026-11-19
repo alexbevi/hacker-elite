@@ -45,8 +45,10 @@ and [test-selection policy](TESTING.md).
   continuation checks. Additional-account payment, earned expiry/abandonment UI
   and changed-provider reload remain open.
 - Additional Player-owned bank accounts have saved storage and ordered balance
-  queries. Live opening remains gated on current-account selection and remaining
-  additional-account consumers. Use the
+  queries. Body 57 preserves mixed catalog/raw histories for every Player account,
+  including older raw pairs and the shared 4,096-slot bound. Live opening remains
+  gated on current-account selection and remaining additional-account consumers.
+  Use the
   [selected balance change](content/financial-world.md#selected-player-balance-changes)
   for current-account changes.
   See the [account contract](content/financial-world.md#player-account-storage).

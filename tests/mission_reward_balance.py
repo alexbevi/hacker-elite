@@ -59,7 +59,7 @@ if __name__ == '__main__':
         root = Path(temporary)
         cases = [dict(balance=balance, payment=payment, status=status) for balance, payment, status in
             itertools.product([-2**31, -1, 0, 2**31-1], [-2**31, -101, 0, 101, 2**31-1], [0,1,2])]
-        cases += [dict(logs=255), dict(logs=256), dict(logs=256, status=2), dict(full=True),
+        cases += [dict(logs=4095), dict(logs=4096), dict(logs=4096, status=2), dict(full=True),
             dict(full=True, payment=0), dict(save_before=True), dict(reload=True), dict(stale=True)]
         check(binary, data, base, root, cases, 'default')
 

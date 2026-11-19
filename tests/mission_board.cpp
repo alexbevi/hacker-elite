@@ -346,7 +346,7 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     }
     {
         *admissions.state() = baseline;
-        while (admissions.state()->account.logs.size() < 256)
+        while (admissions.state()->account.logs.size() < SessionAccountLogBank::maxSlots)
             admissions.state()->account.logs.append({baseline.date, "unknown", profile.registration.name, 1, 0,
                 {std::string(missionBoardTarget), "org.hackerelite.base:mail.payment.description", {}}});
         const auto before = encodeSessionRecord(*admissions.state(), content);
