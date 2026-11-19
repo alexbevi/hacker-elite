@@ -43,7 +43,7 @@ records native mappings and the local verification scope.
 ## Internal Services Help
 
 T12a2a's [native evidence](../evidence/internal-services-help.md) and
-[content ledger](../evidence/internal-services-help-pages.json) recover the complete
+[content ledger](../../tests/fixtures/internal-services-help-pages.json) recover the complete
 five-menu/24-document Help tree. These are C++ UX and localizable explanatory
 content, governed by the existing selected ReadHelp permission. T12a2b implements
 the tree in C++ `HelpPage`; the evidence ledger is not a runtime pack input.
@@ -113,7 +113,7 @@ state field or compatibility conversion is needed. See
 ## Gateway catalogue recovery
 
 T12a3a's [native contract](../evidence/gateway-catalogue.md) and
-[resource ledger](../evidence/gateway-catalogue.json) establish the page, ordered
+[resource ledger](../../tests/fixtures/gateway-catalogue.json) establish the page, ordered
 definitions, current-gateway lookup, price and description behavior. T12a3b1 now
 retains costs, upgrade capacities and raw legacy descriptions in the C++ resource
 catalogue/probe. It preserves source order, resource precedence and image indices;

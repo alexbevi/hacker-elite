@@ -1,7 +1,7 @@
 # Native login string inventory
 
 M4d1 adds the first text-only `org.hackerelite.base` catalog. The [machine-readable
-inventory](login-strings.json) records 23 message IDs, original literals, addresses,
+inventory](../../tests/fixtures/login-strings.json) records 23 message IDs, original literals, addresses,
 references and exclusions. Adapted wording is attributed in [NOTICE](../../NOTICE) and was checked
 against the native executable. M4d2 adds three raster-derived panel labels and connects the catalog
 to [catalog login rendering](catalog-login-preview.md). No login action, timer, profile
@@ -109,7 +109,7 @@ also validate the exact original ELF identity and file-backed literal bytes:
 
 ```sh
 ctest --preset dev -R '^base-catalog'
-python3 tests/base_catalog.py out/dev/bin/hacker-elite-catalog-probe out/dev/share/hacker-elite/icu/icudt79l.dat packs/org.hackerelite.base docs/evidence/login-strings.json --native-binary /path/to/uplink.bin.x86
+python3 tests/base_catalog.py out/dev/bin/hacker-elite-catalog-probe out/dev/share/hacker-elite/icu/icudt79l.dat packs/org.hackerelite.base tests/fixtures/login-strings.json --native-binary /path/to/uplink.bin.x86
 ```
 
 Normal tests need no retail executable, Ghidra or an external engine. Installation carries

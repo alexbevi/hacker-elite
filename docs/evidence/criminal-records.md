@@ -101,7 +101,7 @@ Retail SOFTWARE_UPGRADES rows 7..9 at 0x0818fda8..0x0818fdef were re-read throug
 MCP. The title pointer is 0x0818f7fa, category 4, size 2 for every version.
 Versions 1/2/3 cost 3000/5000/8000. These match the existing selected market data.
 The [catalogue evidence](software-market.md#catalogue-construction) owns the table
-layout and [row record](software-catalogue.json). The [purchased Decypher task](criminal-authentication.md#task-controls-and-targeting)
+layout and [row record](../../tests/fixtures/software-catalogue.json). The [purchased Decypher task](criminal-authentication.md#task-controls-and-targeting)
 consumes these installed versions.
 
 ## Search and mutations

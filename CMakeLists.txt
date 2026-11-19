@@ -2065,11 +2065,11 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:message-box-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(message-box-contract PROPERTIES TIMEOUT 45 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME base-catalog-contract COMMAND base-catalog-contract "${icu_data_file}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" "${CMAKE_CURRENT_SOURCE_DIR}/docs/evidence/login-strings.json")
+        "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/login-strings.json")
     set_tests_properties(base-catalog-contract PROPERTIES TIMEOUT 30)
     add_test(NAME base-catalog-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/base_catalog.py"
         "$<TARGET_FILE:hacker-elite-catalog-probe>" "${icu_data_file}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" "${CMAKE_CURRENT_SOURCE_DIR}/docs/evidence/login-strings.json")
+        "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/login-strings.json")
     set_tests_properties(base-catalog-probe PROPERTIES TIMEOUT 90)
 endif()
 

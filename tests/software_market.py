@@ -79,7 +79,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite purchases ") as directory:
         fixtures(Path(directory), base)
         result = subprocess.run([str(binary), directory, str(data), str(base),
-                                 str(repository / "docs/evidence/software-catalogue.json"), str(example)],
+                                 str(repository / "tests/fixtures/software-catalogue.json"), str(example)],
                                 cwd=directory, capture_output=True, encoding="utf-8", timeout=150, check=False)
         assert "market-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")

@@ -84,7 +84,7 @@ quote is 3750, above the initial 3000 balance. Native GetBalance is the person's
 balance; standalone currently supports one account. Future multi-account charging
 and actual exchange need their own implementation/evidence.
 
-[The metadata ledger](gateway-catalogue.json) records all ten retail definitions,
+[The metadata ledger](../../tests/fixtures/gateway-catalogue.json) records all ten retail definitions,
 exact padded identity bytes, source image indices, costs/capacities and raw versus
 native descriptions. Both resource layouts supply the same 5087-byte
 data/gatewaydefs.txt, SHA-256

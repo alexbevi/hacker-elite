@@ -13,7 +13,7 @@ Program Information reports analyzed=true and imported SHA-256
 freshly hashed original ELF. Function reads retain saved revision
 `1792877132011:770c9b27:3`, unsaved false. No annotations or native execution.
 
-[The content ledger](internal-services-help-pages.json) records 29 reachable
+[The content ledger](../../tests/fixtures/internal-services-help-pages.json) records 29 reachable
 pages, their exact text, ordered links and mail flags. The pages' 172 text fields reduce
 to 118 distinct ASCII strings, all matched as complete NUL-terminated bytes in
 file-backed ELF sections. Each unique text has a byte count, SHA-256 and matching

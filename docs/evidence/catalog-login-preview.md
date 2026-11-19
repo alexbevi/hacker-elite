@@ -2,7 +2,7 @@
 
 M4d2 replaces the temporary nine-line input with explicit CatalogSet selection.
 Base release `0.1.1` adds three raster-derived authorization labels to the 23
-executable-backed messages. [The inventory](login-strings.json) separates their
+executable-backed messages. [The inventory](../../tests/fixtures/login-strings.json) separates their
 origin; [native evidence](login-strings.md) records literal use sites and hashes.
 No retail image, font or capture is tracked or installed.
 

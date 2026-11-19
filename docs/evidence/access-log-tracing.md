@@ -271,7 +271,7 @@ Administrator menu 2 uses title Uplink and subtitle Administrator services. Its
 ordered rows are Access fileserver/14, Access security/9, Access logs/10 at
 security 1, followed by Main Menu/1 at security 10. Logs 10 returns to menu 2.
 The lowercase admin record has security 1; the registered member has security 5.
-The [English inventory](login-strings.json) records the native literal addresses,
+The [English inventory](../../tests/fixtures/login-strings.json) records the native literal addresses,
 including Main Menu as the suffix at 0x081a4b84 of Internal Services Main Menu.
 
 CypherScreenInterface::Create at 0x08096b40 creates title 80,60,350,25, subtitle

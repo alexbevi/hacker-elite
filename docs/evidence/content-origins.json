@@ -2461,7 +2461,7 @@
           "address": "0x081d4ba6"
         },
         "loan-interest.body": {
-          "fragments": "docs/evidence/loan-interest.json",
+          "fragments": "tests/fixtures/loan-interest.json",
           "arguments": [
             "address",
             "bank",

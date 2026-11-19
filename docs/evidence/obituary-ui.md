@@ -54,7 +54,7 @@ The denominator is the literal 12 even though 16 mask bits can be displayed.
 The awards use one image in all interaction states. Tooltips use
 `Completed Special Mission '%s'`. The makers tooltip starts with eleven question
 marks. The complete strings, addresses, instruction references and independent
-format cases are in [the catalog evidence inventory](login-strings.json), under
+format cases are in [the catalog evidence inventory](../../tests/fixtures/login-strings.json), under
 `obituary.*`. The title table includes the placeholder names `Mole????`,
 `Wargames????` and `12` through `15`; these are retained without invented names.
 

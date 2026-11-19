@@ -108,7 +108,7 @@ if __name__ == "__main__":
                 str(data),
                 str(base),
                 str(repository / "tests/fixtures/calendar-fallback.ttf"),
-                str(repository / "docs/evidence/internal-services-help-pages.json"),
+                str(repository / "tests/fixtures/internal-services-help-pages.json"),
                 *retail,
             ],
             cwd=root,

@@ -95,7 +95,7 @@ if __name__ == "__main__":
         fixtures(Path(directory), base)
         result = subprocess.run([
             str(binary), directory, str(data), str(base),
-            str(repository / "docs/evidence/gateway-catalogue.json"), str(example), *resources,
+            str(repository / "tests/fixtures/gateway-catalogue.json"), str(example), *resources,
         ], cwd=directory, capture_output=True, encoding="utf-8", timeout=90, check=False)
         print(result.stdout, end="")
         if result.returncode:

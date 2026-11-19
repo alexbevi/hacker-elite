@@ -136,7 +136,7 @@ if __name__ == "__main__":
         if not retail:
             fixtures(root, base)
             ledger = json.loads(
-                (repository / "docs/evidence/gateway-catalogue.json").read_text()
+                (repository / "tests/fixtures/gateway-catalogue.json").read_text()
             )
             resources(root, ledger)
             scroll_root = root / "scroll-resources"

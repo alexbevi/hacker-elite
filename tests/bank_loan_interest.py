@@ -148,7 +148,7 @@ if __name__ == "__main__":
                 directory,
                 str(data),
                 str(base),
-                str(repository / "docs/evidence/loan-interest.json"),
+                str(repository / "tests/fixtures/loan-interest.json"),
                 str(examples),
             ],
             cwd=directory,

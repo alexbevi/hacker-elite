@@ -18,7 +18,7 @@ basename/exact-path mismatch; exact MCP project/program calls succeed.
 Decompiler control flow, callers and ELF32 PT_LOAD address mapping establish
 the observations below. All 1,752 table bytes read through MCP match the pinned
 ELF. Title/description pointers resolve to NUL-terminated ASCII in that ELF.
-The [catalogue record](software-catalogue.json) preserves every price, size,
+The [catalogue record](../../tests/fixtures/software-catalogue.json) preserves every price, size,
 version and category in native order, with addresses and description hashes.
 It is evidence, not an active pack definition. No executable, full description
 dump, private save, Ghidra mutation or native execution is included.

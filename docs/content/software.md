@@ -62,7 +62,7 @@ Wrong results, script/host/budget errors or observed cancellation retire the
 selected instance without default fallback. Default/custom providers use the
 same declaration and purchase API.
 
-Default data preserves all [27 products/73 versions](../evidence/software-catalogue.json),
+Default data preserves all [27 products/73 versions](../../tests/fixtures/software-catalogue.json),
 prices, categories, description bytes and [failure order](../evidence/software-market.md).
 Repeated purchases remain allowed. Product upgrades select a supported mechanism
 independently of their launcher category; defaults map native category 9 to HUD.

@@ -20,6 +20,6 @@ Historical next-slice and acceptance statements apply to their recorded revision
 log explain how to retrieve its exact commands and results from Git.
 
 Independent text expectations used by tests remain in
-[login-strings.json](login-strings.json) and the
+[login-strings.json](../../tests/fixtures/login-strings.json) and the
 [gateway-boot fixture](../../tests/fixtures/gateway-boot-strings.json).
 Credits and license notices remain in the pack manifest and project NOTICE.
