@@ -98,6 +98,7 @@ label_test_domain(bank
     player-bank-transfer-contract
     financial-customer-contract
     financial-access-contract
+    financial-record-contract
     financial-opening-contract
     financial-world-contract
     financial-bank-contract

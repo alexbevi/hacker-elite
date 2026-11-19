@@ -26,15 +26,21 @@ Each account has a signed-32 number and a semantic kind:
 | current | None. Money, person, credential or log fields are forbidden. | Must match the selected Player account's bank/number. The player-bank initialized role retains the starting bank independently. Reads use SessionAccount and the registered profile name. |
 | owned | person, balance, loan, logs | person is a canonical nonzero generated-person ID. Balance/loan are signed-32 raw values, including negative values. logs owns paired raw slots. |
 
-Every bank entry needs exactly one Password-bearing canonical record whose Name
-and Account Number equal its decimal number. Every such bank credential needs a
-financial entry. Password/Security remain in RecordBank; no second credential copy
-is serialized. A bank at the current player's bank must include its current tag,
+Every bank entry needs exactly one Password-bearing canonical record whose
+Account Number equals its decimal number. Every such bank credential needs a
+financial entry. Name is a separate nonempty login field and may repeat within a
+TYPE-8 computer; other computers retain unique credential names. Renaming does
+not reorder records or change the financial owner. Password/Security remain in
+RecordBank; no second credential copy is serialized. A bank at the current
+player's bank must include its current tag,
 and an owned entry cannot duplicate that endpoint/number. Distinct canonical banks
 can have equal account numbers. Financial banks cannot double as other initialized
 services or academic/social/criminal roles. A company's public_host may reference
 TYPE 8 only when that computer is a canonical financial bank; TYPE alone does not
 grant that capability. Customer/admin UI and permissions remain separate mechanisms.
+The [bank-record contract](../evidence/bank-records.md#name-rewrite-and-standalone-prerequisites)
+establishes joint Name/Password authentication and separate first-Name account
+resolution. Existing wire fields retain both keys without a new body version.
 
 Each body-41 people entry has exactly person, current_account and accounts.
 person must exist once in the population and occur once in this array. Credit

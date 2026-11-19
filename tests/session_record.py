@@ -1209,6 +1209,8 @@ if __name__ == "__main__":
             custom(root / "custom")
             custom(root / "stateful", state_schema=1)
             path = root / "private.state0"
+            scope = [flag for flag in ("--all-file-theft", "--financial-records") if flag in sys.argv]
+            assert len(scope) <= 1
             subprocess.run(
                 [
                     str(binary),
@@ -1217,12 +1219,12 @@ if __name__ == "__main__":
                     str(root / "custom"),
                     str(root / "stateful"),
                     str(path),
-                ] + (["--all-file-theft"] if "--all-file-theft" in sys.argv else []),
+                ] + scope,
                 check=True,
                 # Leave room for the expanded matrix on local Debug builds.
                 timeout=120,
             )
-            if "--all-file-theft" in sys.argv: raise SystemExit(0)
+            if scope: raise SystemExit(0)
             payload = path.read_bytes()
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()

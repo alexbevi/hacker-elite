@@ -43,10 +43,10 @@ if __name__ == '__main__':
         fixtures(root, base)
         command = [str(binary), str(data), str(base), str(root)]
         for suffix in [[], ['restart']]:
-            before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / 'persisted').glob('*') if p.is_file()}
+            before = {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns) for home in root.glob('*persisted') for p in home.glob('*') if p.is_file()}
             result = subprocess.run([*command, *suffix], capture_output=True, text=True, timeout=90)
             assert 'bank-access-private-marker' not in result.stdout + result.stderr
             print(result.stdout, end='', flush=True)
             assert result.returncode == 0, result.stderr
             if suffix:
-                assert before == {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / 'persisted').glob('*') if p.is_file()}, 'Account inspection wrote profile files'
+                assert before == {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns) for home in root.glob('*persisted') for p in home.glob('*') if p.is_file()}, 'Account inspection wrote profile files'

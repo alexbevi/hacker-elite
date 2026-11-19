@@ -88,7 +88,8 @@ std::vector<SessionComputerAccount> SessionComputer::accounts() const {
         const auto *password = record.field("Password");
         if (!password) continue;
         const auto *name = record.field("Name"), *security = record.field("Security");
-        require(name && !name->empty() && text(*name, 127) && names.emplace(*name).second &&
+        require(name && !name->empty() && text(*name, 127) &&
+                (this->security.type == 8 || names.emplace(*name).second) &&
                 !password->empty() && text(*password, 63) && security && result.size() < 256);
         std::int32_t level = -1;
         const auto parsed = std::from_chars(security->data(), security->data() + security->size(), level);

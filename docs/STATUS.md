@@ -56,6 +56,9 @@ and [test-selection policy](TESTING.md).
   and additional-account opening remain gated on the remaining consumers.
   [Bank records recovery](evidence/bank-records.md) establishes the separate
   login-name/account-number and duplicate-match contracts needed by View All Accounts.
+  Canonical validation, authentication and customer reads now preserve those
+  distinctions, with renamed-credential codec, default/custom access and saved customer
+  UI checks. The Records view and its Commit/log publication remain unavailable.
   Use the
   [selected balance change](content/financial-world.md#selected-player-balance-changes)
   for current-account changes.

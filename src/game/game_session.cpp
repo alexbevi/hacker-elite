@@ -424,9 +424,11 @@ std::optional<RemoteBankAccount> GameSession::readRemoteBankAccount(RemoteOperat
     const auto &address = _state->route.back();
     const auto *computer = _state->findComputer(address);
     if (!computer || !_state->findFinancialBank(address)) return {};
-    const auto *record = computer->records.first("Name", _remoteAccess->_principal.name);
+    auto name = _remoteAccess->_principal.name;
+    std::replace(name.begin(), name.end(), ';', '.');
+    const auto *record = computer->records.first("Name", name);
     const auto *key = record ? record->field("Account Number") : nullptr;
-    if (!key || *key != _remoteAccess->_principal.name) return {};
+    if (!key) return {};
     std::int32_t number;
     const auto parsed = std::from_chars(key->data(), key->data() + key->size(), number);
     if (parsed.ec != std::errc{} || parsed.ptr != key->data() + key->size() || *key != std::to_string(number))

@@ -2052,6 +2052,11 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:hacker-elite-pack-probe>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
         --contract "$<TARGET_FILE:session-record-contract>" --all-file-theft)
     set_tests_properties(all-file-theft-record-contract PROPERTIES TIMEOUT 180)
+    add_test(NAME financial-record-contract COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_record.py" "$<TARGET_FILE:hacker-elite-session-probe>"
+        "$<TARGET_FILE:hacker-elite-pack-probe>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        --contract "$<TARGET_FILE:session-record-contract>" --financial-records)
+    set_tests_properties(financial-record-contract PROPERTIES TIMEOUT 180)
     add_test(NAME file-server-layout-record-contract COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_record.py" "$<TARGET_FILE:hacker-elite-session-probe>"
         "$<TARGET_FILE:hacker-elite-pack-probe>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"

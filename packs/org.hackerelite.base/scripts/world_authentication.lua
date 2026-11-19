@@ -22,11 +22,14 @@ local company_thresholds = {
     ["files.list"] = 10, ["records.read"] = 10, ["links.list"] = 10,
     ["host.admin"] = 1, ["logs.read"] = 1, ["console.open"] = 1,
 }
-local function account(address, name, registered_name, registered_code)
+local function account(address, name, registered_name, registered_code, matching_code)
     if host.computer_type() >= 0 then
         for i = 0, host.account_count() - 1 do
             if host.account_name(i) == name then
-                return host.account_code(i), host.account_security(i), host.login_difficulty()
+                local code = host.account_code(i)
+                if matching_code == nil or code == matching_code then
+                    return code, host.account_security(i), host.login_difficulty()
+                end
             end
         end
         return nil
@@ -46,8 +49,9 @@ return {
     end,
     authenticate = function(address, name, code, registered_name, registered_code)
         name, code = name:sub(1, 127), code:sub(1, 63)
-        local password, security = account(address, safe_field(name), registered_name, registered_code)
-        if password ~= nil and safe_field(code) == password then host.grant(name, security)
+        local checked_code = safe_field(code)
+        local password, security = account(address, safe_field(name), registered_name, registered_code, checked_code)
+        if password ~= nil and checked_code == password then host.grant(name, security)
         else host.deny() end
         return nil
     end,

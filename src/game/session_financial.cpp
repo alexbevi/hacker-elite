@@ -58,7 +58,7 @@ void SessionFinancialWorld::validate(const SessionState &state) const {
             if (!record.field("Password"))
                 continue;
             const auto *name = record.field("Name"), *number = record.field("Account Number");
-            require(name && number && *name == *number && credentials.emplace(*name).second);
+            require(name && number && credentials.emplace(*number).second);
         }
         require(credentials.size() == bank.accounts.entries().size());
         for (const auto &entry : bank.accounts.entries()) {

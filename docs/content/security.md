@@ -807,6 +807,9 @@ activates a fresh selected check VM restricted to computer i. Each computer can 
 checked once; the child has no check_computer host. Module-load calls fail, and
 nested failure/cancellation categories survive the host bridge. The parent owns
 traversal; shared copied facts, resources, descriptors and RNG preserve order.
+Captured account IDs remain unique. TYPE-8 banks may retain duplicate Names;
+other computers require unique Names. Bank reset enables disabled systems without
+rotating passwords or consuming password RNG. [Native mapping](../evidence/bank-records.md#name-rewrite-and-standalone-prerequisites).
 
 Sweep/check also expose these zero-based captured queries and operations:
 

@@ -20,7 +20,8 @@ struct Fixture {
     SessionStorage storage;
     OnboardingProfile profile;
     GameSession game;
-    Fixture(const ContentSet &c, const fs::path &home, int level = 3, int phase = 2, bool administrator = false)
+    Fixture(const ContentSet &c, const fs::path &home, int level = 3, int phase = 2, bool administrator = false,
+            std::string_view name = {})
         : content(c), storage(home), profile{{"Agent", "bank-access-private-key"},
                                              {3, true},
                                              OnboardingProfile::Stage::GatewaySelected,
@@ -30,31 +31,42 @@ struct Fixture {
         require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
                 "Cannot create account checkpoint");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        auto opening = prepareSession(storage, content, profile, [&](auto) {
-            auto state =
-                createSession(content, profile, {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
-                              SessionRandom(12345));
-            state.account.number = 50;
-            state.codes.clear();
-            Test::addFinancialWorld(state);
-            state.account.logs.append({state.date, "unknown", "Agent", 1, 0,
-                {"org.hackerelite.base:software.market", "org.hackerelite.base:software.market.charge.description", {}}});
-            auto &computer = state.companyWorld->computers[1];
-            if (administrator) {
-                computer.cypherDifficulty = 300;
-                computer.highSecurity = std::vector<SessionSecurityChallenge>{
-                    {SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Cypher, 10}};
-                computer.passwordChallenge = SessionPasswordChallenge{"captured-bank-admin", 300};
+        auto state =
+            createSession(content, profile, {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                          SessionRandom(12345));
+        state.account.number = 50;
+        state.codes.clear();
+        Test::addFinancialWorld(state);
+        state.missionBoard.emplace();
+        for (const auto &mission : state.missions)
+            state.missionBoard->nextMissionId = std::max(
+                state.missionBoard->nextMissionId, std::uint64_t(mission.id) + 1);
+        state.account.logs.append({state.date, "unknown", "Agent", 1, 0,
+            {"org.hackerelite.base:software.market", "org.hackerelite.base:software.market.charge.description", {}}});
+        auto &computer = state.companyWorld->computers[1];
+        if (administrator) {
+            computer.cypherDifficulty = 300;
+            computer.highSecurity = std::vector<SessionSecurityChallenge>{
+                {SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Cypher, 10}};
+            computer.passwordChallenge = SessionPasswordChallenge{"captured-bank-admin", 300};
+        }
+        require(computer.records.setField(computer.records.first("Name", "50")->id, "Security",
+                                          std::to_string(level)),
+                "Cannot set fixture security");
+        if (!name.empty()) {
+            for (const auto number : {"50", "6"}) {
+                const auto id = computer.records.first("Account Number", number)->id;
+                require(computer.records.setField(id, "Name", std::string(name)), "Cannot rename bank fixture");
+                if (std::string_view(number) == "6")
+                    require(computer.records.setField(id, "Security", "7"), "Cannot set named account security");
             }
-            require(computer.records.setField(computer.records.first("Name", "50")->id, "Security",
-                                              std::to_string(level)),
-                    "Cannot set fixture security");
-            if (phase == 0)
-                state.financial.reset();
-            else if (phase == 1)
-                state.financial.emplace();
-            return state;
-        });
+        }
+        if (phase == 0)
+            state.financial.reset();
+        else if (phase == 1)
+            state.financial.emplace();
+        storage.save(state, content);
+        auto opening = prepareSession(storage, content, profile, {});
         game.publish(opening, content);
         game.state()->bootComplete = true;
     }
@@ -101,6 +113,27 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         require(!game.remoteBankAccount() && !game.remoteBankStatement() &&
                     storage.load(profile, changed)->record == saved->record,
                 "Changed live permission was ignored or wrote saved accounts");
+        for (const auto *rules : {&content, &changed}) {
+            const SessionStorage namedStorage(root / "named-persisted");
+            const auto captured = namedStorage.load(profile, *rules);
+            require(captured.has_value(), "Missing named-account checkpoint");
+            auto restored = prepareSession(namedStorage, *rules, profile, {});
+            require(encodeSessionRecord(*restored.state(), *rules) == captured->record,
+                    "Restore changed named credentials or account order");
+            GameSession named;
+            named.publish(restored, *rules);
+            auto connection = named.prepareConnection({"127.0.0.1", Test::companyInternal}, true, *rules);
+            named.commitConnection(connection);
+            auto login = named.prepareAuthentication("Shared.name", "private-bank-password-6");
+            require(login && login->principal() == RemotePrincipal{"Shared.name", 7},
+                    "Restore lost the joint named-credential match");
+            named.commitAuthentication(*login);
+            const auto account = named.remoteBankAccount();
+            require(account.has_value() == (rules == &content) &&
+                        (!account || account->reference.number == 50) &&
+                        namedStorage.load(profile, *rules)->record == captured->record,
+                    "Restored named lookup ignored bank order, selected permission or storage integrity");
+        }
         std::cout
             << "Fresh bank restore retained exact financial facts and required new selected authorization\n";
         return;
@@ -127,6 +160,26 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                     protectedBank.game.state()->findComputer(Test::companyInternal)->highSecurity == requirements &&
                     protectedBank.game.state()->highSecurityHacks == score,
                 "Customer login became partial or completed an administrator requirement");
+    }
+    {
+        Fixture named(content, root / "named-persisted", 3, 2, false, "Shared.name");
+        named.connect();
+        require(!named.game.prepareAuthentication("50", "private-bank-password-50"),
+                "Renamed bank login still used its account number");
+        auto login = named.game.prepareAuthentication("Shared;name", "private-bank-password-6");
+        require(login && login->principal() == RemotePrincipal{"Shared;name", 7},
+                "Named bank login did not select the matching password row");
+        named.game.commitAuthentication(*login);
+        const auto before = encodeSessionRecord(*named.game.state(), content);
+        const auto account = named.game.remoteBankAccount();
+        const auto statement = named.game.remoteBankStatement();
+        require(account && statement && account->reference == FinancialAccountReference{Test::companyInternal, 50} &&
+                    account->balance == -200 && statement->reference == account->reference &&
+                    encodeSessionRecord(*named.game.state(), content) == before,
+                "Bank read did not use the first normalized Name match independently of the accepted password row");
+        auto home = named.game.prepareConnection({"127.0.0.1"}, false, content);
+        named.game.commitConnection(home);
+        named.game.save(named.storage, content);
     }
     Fixture ordinary(content, root / "ordinary");
     require(ordinary.game.state()->findComputer(Test::companyInternal)->highSecurity ==

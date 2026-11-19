@@ -120,6 +120,37 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
                     std::optional(RemotePrincipal{"semi;name", 7}) &&
                 !ordinary.authenticate(Test::companyInternal, "Admin", "ordinary-private-key", "Agent", "code"),
             "Canonical account matching lost case or native sanitization semantics");
+    {
+        auto bankFacts = facts;
+        auto &bank = bankFacts.computers[1]; bank.security.type = 8; bank.records = {};
+        bank.records.append({{"Name","shared.name"},{"Password","first.code"},{"Security","3"}});
+        bank.records.append({{"Name","shared.name"},{"Password","second.code"},{"Security","7"}});
+        bank.records.append({{"Name","shared.name"},{"Password","second.code"},{"Security","9"}});
+        WorldAuthentication aliases(content, {}, &bankFacts);
+        auto retargeted = bankFacts;
+        retargeted.computers[1].records.setField(1, "Account Number", "50");
+        require(!aliases.matchesWorld(retargeted),
+                "A changed bank account reference retained captured authentication authority");
+        require(aliases.authenticate(Test::companyInternal,"shared;name","second;code","Agent","code") ==
+                    std::optional(RemotePrincipal{"shared;name",7}) &&
+                    aliases.authenticate(Test::companyInternal,"shared.name","first.code","Agent","code") ==
+                    std::optional(RemotePrincipal{"shared.name",3}) &&
+                    !aliases.authenticate(Test::companyInternal,"shared.name","wrong","Agent","code") &&
+                    !aliases.authenticate(Test::companyInternal,"Shared.name","first.code","Agent","code") &&
+                    aliases.credential(Test::companyInternal,"shared.name","Agent","code") ==
+                    std::optional(RemoteCredential{"shared.name","first.code",3,45}),
+                "Bank joint authentication or first-name credential lookup changed native match order");
+        auto invalid = bankFacts; invalid.computers[1].security.type = 2;
+        rejects([&] { WorldAuthentication duplicateOrdinary(content, {}, &invalid); });
+        bank.records = {};
+        for (unsigned i=0;i<256;++i)
+            bank.records.append({{"Name","shared.name"},{"Password",i==255?"last.code":"unmatched"},{"Security","3"}});
+        WorldAuthentication capacity(content, {}, &bankFacts);
+        require(capacity.authenticate(Test::companyInternal,"shared.name","last.code","Agent","code") ==
+                    std::optional(RemotePrincipal{"shared.name",3}) &&
+                    !capacity.authenticate(Test::companyInternal,"shared.name","wrong","Agent","code") && capacity.checkActive(),
+                "Full bank credential scan exceeded its budget or missed the last joint match");
+    }
     for (const auto operation : {RemoteOperation::ListFiles, RemoteOperation::ReadRecords, RemoteOperation::ListLinks})
         require(ordinary.permits(Test::companyInternal, {"reader",10}, operation) &&
                     !ordinary.permits(Test::companyInternal, {"limited",11}, operation),

@@ -188,10 +188,14 @@ requirements and bank cypher difficulty without changing known setup. C++ return
 one private cohort candidate; Lua owns order, levels and missing difficulty.
 Desktop now routes bank password, voice and cypher children through checked
 returns, then preflights administration before publishing the aggregate/reset/count.
-A separate transient bank-administration scope authorizes bank host Logs; numeric
+A separate transient bank-administration scope authorizes bank host Logs;
 customer identity and partial children cannot supply it. Lua still owns the
 permission threshold and selected denial. Bank menus, Logs return and installed
 Log Deleter use these scoped operations. View All Accounts remains unavailable.
+Bank customer Names are independent of unique numeric account references.
+Selected Lua authentication finds the first joint Name/Password match; C++
+customer reads independently resolve the first sanitized Name match to its
+Account Number. Duplicate bank Names retain record order through saves.
 [Native boundary](docs/evidence/password-administration.md#bank-parent-scope-and-state).
 
 Actor-history opening phases share one private candidate and validate its complete
@@ -400,7 +404,7 @@ prepares paired raw logs in one owned world candidate. Its caller supplies the
 publication guard. Player attempts preserve raw submission keys and compose
 selected robbery admission before selected settlement, including refused attempts.
 All canonical owner representations support paired writes; candidates grant no
-live access authority. SessionBankTransfer separately binds numeric customer
+live access authority. SessionBankTransfer separately binds customer
 and management grants, the connected source bank and selected transfer-access
 policy. It checks the full world, session/access/security epochs, registry and
 cancellation before swapping the current account, financial domain and queue. Lua owns Proxy/access and

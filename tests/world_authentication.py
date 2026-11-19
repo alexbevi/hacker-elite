@@ -78,7 +78,9 @@ def fixtures(root, base):
             elif name == "canonical-index":
                 source = source.replace("host.account_name(i)", "host.account_name(256)")
             elif name == "canonical-error":
-                source = source.replace("return host.account_code(i), host.account_security(i), host.login_difficulty()", "error(host.account_code(i))")
+                marker = "local code = host.account_code(i)"
+                assert marker in source
+                source = source.replace(marker, "local code = error(host.account_code(i))")
             else:
                 source = source.replace("local threshold\n", "host.account_code(0)\n        local threshold\n")
         write_json(folder / "manifest.json", manifest)

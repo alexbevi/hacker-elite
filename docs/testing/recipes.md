@@ -491,8 +491,10 @@ first-save retry. Select session-startup-contract for Frontend publication and a
 paid mission journey when new world phases change target/RNG/offer ordering.
 Playable customer-account acceptance remains separate.
 
-For financial world/reference or body-23 changes, session-record-contract owns
-typed fields, credentials/person references, account/list order, current-money
+For financial world/reference changes, financial-record-contract selects the
+financial cases from session-record-contract. These cover renamed duplicate Names
+with unique numeric references, typed fields, credentials/person references,
+account/list order, current-money
 aliasing, raw logs, unknown/empty and malformed-wire boundaries. Its compatibility
 fixtures explicitly start with uncaptured hack history; known score vectors remain
 separate. session-storage-contract checks financial facts through failed/stale

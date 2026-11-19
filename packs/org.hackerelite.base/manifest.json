@@ -340,6 +340,11 @@
     "world.authentication": {
       "script": "scripts/world_authentication.lua",
       "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 100000,
+        "host_calls": 1024
+      },
       "exports": {
         "authenticate": {
           "function": "authenticate",

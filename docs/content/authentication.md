@@ -49,9 +49,14 @@ sanitization before case-sensitive comparison. It grants the registered agent
 level 5 on 128.185.0.8. At 128.185.0.4 the fixed admin/rosebud account receives
 level 1; the agent's credentials do not apply there. Ordinary canonical accounts
 use their stored passwords/security and the computer's login difficulty.
+The canonical query finds the first record matching both sanitized Name and
+Password in bank order. TYPE-8 credential names may repeat; ordinary computers
+retain unique names. The granted principal retains the bounded entered name,
+including semicolons. Default provider limits allow 1,024 host calls so the
+joint query can scan all 256 credential rows, including duplicate names.
 UserID login and password-only acceptance have separate [access-log events](logs.md#selected-access-log-writes).
 
-The credential query shares the same account function as authentication.
+The credential query returns the first Name match without a password predicate.
 It emits one `credential(name: string, code: string, security: integer,
 difficulty: integer) -> nil` or deny(), then returns nil. The query cannot call
 grant, and authenticate cannot call credential. The queried name is
@@ -299,19 +304,29 @@ The operation vocabulary includes `bank.account.read`, `bank.account.manage`
 and `bank.statement.read`, using the permission query above.
 Default Lua permits each at security <=10 on the PlayerBank role and on otherwise unassigned canonical TYPE-8
 computers. Manage controls management-menu navigation independently of account
-reads and statement reads. Other bank operations remain unsupported. Numeric
-customer names/passwords use the canonical account/credential queries and each bank's login difficulty. Human owner text is
-not a login identity. A replacement may change the permission threshold or deny it.
+reads and statement reads. Other bank operations remain unsupported. Stored
+customer Names/passwords use the canonical account/credential queries and each
+bank's login difficulty. Creation uses numeric Names; retained Names may differ
+from Account Number and repeat. Human owner text authenticates only when it is
+the stored login Name. A replacement may change the permission threshold or deny it.
 
 [GameSession::remoteBankAccount](../../src/game/game_session.cpp) queries that selected
 permission under a current full remote principal. It then requires a declared
-canonical financial bank at the connected endpoint, looks up the principal's
-exact Record Name, and resolves its matching Account Number as a canonical signed-32 decimal
+canonical financial bank at the connected endpoint, sanitizes semicolons in the
+principal's Name to periods, and finds the first exact Name match. It resolves
+that record's Account Number as a canonical signed-32 decimal
 key in that bank. TYPE alone, a remembered code, a public connection, an unpublished
 login or a custom principal without a matching account record supplies no account.
 Unknown/empty financial domains return no result, without an implicit player-account
 fallback. Partial, stale, disconnected or retired authentication supplies no result.
 Permission errors retire the grant and propagate a sanitized failure without fallback.
+The account lookup is independent of the accepted password row. With duplicate
+Names it can resolve a different record; it does not cache the authentication
+record ID or require Name to equal Account Number. This preserves the recovered
+[native queries](../evidence/bank-records.md#name-rewrite-and-standalone-prerequisites).
+Bank authority captures the complete ordered RecordBank: external changes to an
+account number or a Name-only row also retire the grant. Checked record mutations
+must publish rebuilt authentication facts with their candidate.
 
 The returned RemoteBankAccount owns a reference, raw human owner/company and current
 signed balance/loan values. It is a read snapshot, not an access token. Controllers
@@ -354,7 +369,7 @@ menu, RemoteComputerPage's UserID form, BankMenu and BankAccountPage. Canonical
 bank/company names come from the prepared world. The new catalog ID
 `org.hackerelite.base:public-service.bank.userid.subtitle` owns the login subtitle;
 the pages reuse existing UserID and bank catalog IDs. No Lua UI behavior is added.
-The existing password task can target the numeric customer form using selected
+The existing password task can target the stored customer Name using selected
 credentials, work and security rules. Discovering a password supplies no grant.
 
 Successful login prepares the menu and its selected account-read, statement-read

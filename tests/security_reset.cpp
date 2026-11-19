@@ -160,6 +160,21 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         require(key=="data/wordlist.txt","Unexpected default pool");return bytes("abcdefgh ab password x");
     };
     {
+        auto bank = cs;
+        bank[0].type = 8;
+        bank[0].accounts = {{1,"Shared owner"},{2,"Shared owner"}};
+        bank[0].systems = {{4,2,false,true}};
+        const auto changed = rule.changeCodes(bank,0,12345,{});
+        require(changed.passwords.empty() && changed.randomSeed == 12345 &&
+                    changed.enabled == std::vector<SecurityEnableChange>{{0,0}},
+                "Duplicate bank Names blocked recovery or rotated bank passwords/RNG");
+        bank[0].accounts[1].id = 1;
+        rejects([&] { rule.changeCodes(bank,0,12345,{}); });
+        bank[0].accounts[1].id = 2;
+        bank[0].type = 2;
+        rejects([&] { rule.changeCodes(bank,0,12345,{}); });
+    }
+    {
         std::vector<SecurityResetComputer> large;
         for(std::size_t i=0;i<maxWorldHosts;++i)
             large.push_back({"capacity-"+std::to_string(i),"Capacity computer","",2,true,true,{},{{77,"admin"}}});

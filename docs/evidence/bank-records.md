@@ -25,6 +25,7 @@ unimplemented. This is separate from customer Account/Statement and host Logs.
 | UserIDScreenInterface::ProceedClick / RecordBank::GetRecordFromNamePassword | `0x080b75b0`, `0x0811d7c0` | Authenticate by the joint Name/Password query and retain the entered name as the remote principal. |
 | AccountScreenInterface::Create / RecordBank::GetRecord(char*) | `0x0808a4a0`, `0x0811d590` | Resolve the first Name-only match, then its Account Number; duplicate query matches return the first record. |
 | BankComputer::Save / Load | `0x08108f80`, `0x08108ff0` | Delegate base Computer storage and save/load the separate account tree; these wrappers do not call CreateBankAccount. |
+| Computer::ChangeSecurityCodes | `0x0810ac40` | TYPE 8 takes the no-password-change path, returns false and still enables every nonnull system. |
 | BTree<char*>::PutData / RecursiveConvertIndexToDArray / RecursiveConvertToDArray | `0x0805a090`, `0x080599e0`, `0x08059ab0` | Unbalanced string-key insertion and matching key/value preorder: current node, left subtree, right subtree. |
 | button_click / EclClickButton / EclMakeButtonEditable | `0x08053840`, `0x08178030`, `0x08178130` | Ordinary click state/audio is separate from editable-button registration. |
 | keyboard | `0x08050e80` | Ordinary text input requires EclIsButtonEditable on the highlighted button. |
@@ -94,25 +95,42 @@ acquire the same owner name, the credential match and later account resolution
 can therefore select different records. Do not add uniqueness or a remembered
 record-ID lookup to the default policy without identifying that adaptation.
 
-The current standalone contract cannot publish that result:
+The standalone model now retains that distinction:
 
-- [SessionFinancialWorld::validate](../../src/game/session_financial.cpp) requires every password record's Name and
-  Account Number to be equal and credential names to be unique.
-- [SessionComputer::accounts](../../src/game/session_state.cpp) also requires unique credential names. The
-  [default authentication helper](../../packs/org.hackerelite.base/scripts/world_authentication.lua)
-  finds a name first and checks only that row's password,
-  instead of the native joint query across records.
-- [GameSession::readRemoteBankAccount](../../src/game/game_session.cpp) looks up the accepted principal by Name,
-  then additionally requires Account Number to equal that principal name.
-- [RecordFields](../../src/game/record_bank.h) is a map and retains no historical field-tree insertion order.
+- [SessionFinancialWorld::validate](../../src/game/session_financial.cpp) requires a unique Account Number mapping
+  between password records and financial entries, independently of Name.
+- [SessionComputer::accounts](../../src/game/session_state.cpp) permits duplicate credential Names only on TYPE 8.
+  The [default authentication helper](../../packs/org.hackerelite.base/scripts/world_authentication.lua)
+  scans for the first joint Name/Password match; credential discovery retains
+  first-Name lookup. Its 1,024-host-call budget covers all 256 credential rows.
+- [GameSession::readRemoteBankAccount](../../src/game/game_session.cpp) normalizes the principal's semicolons,
+  finds the first Name match, then resolves that row's numeric Account Number.
+  It does not retain the accepted password row or equate the two fields.
+  Bank authority now compares the full ordered record bank so external reference
+  changes cannot retarget a retained customer grant.
+- [Security reset capture](../../src/game/security_reset.cpp) permits duplicate TYPE-8 Names while retaining
+  unique record IDs. A fresh read of ChangeSecurityCodes at the same revision
+  confirms that this path enables bank systems without looking up or rotating
+  bank credentials. [Reset checks](../../tests/security_reset.cpp) retain that
+  no-password/no-RNG result and reject duplicate IDs or ordinary duplicate Names.
 
-View All Accounts must address these contracts before wiring the page. Preserve
-the distinction between a mutable login Name, the Account Number reference and
-the financial owner. Do not replace Commit with a successful no-op, copy the
-owner into financial identity, or silently repair the record back to its number.
-Preserve the joint credential query and separate first-match account resolution
-when changing uniqueness validation. Define the ordering adaptation for saved
-records whose native field-tree shape was never captured.
+The existing wire fields preserve both keys and record order. This changes
+validation and default policy, without adding a saved field, script binding,
+export or VM execution semantics. Body 58, runtime v262 and base 0.1.0 remain.
+[Authentication checks](../../tests/world_authentication.cpp) cover duplicate
+password selection, first-Name credentials, case, sanitization, ordinary-name
+uniqueness and full-capacity queries. [Account checks](../../tests/financial_access.cpp)
+distinguish the accepted password row from the displayed account and restore it
+under default/denying providers. [Codec checks](../../tests/session_record.cpp)
+preserve renamed duplicates and reject duplicate/orphan numeric mappings.
+[Customer UI checks](../../tests/financial_customer.py) exercise stored owner-name
+login, Password Breaker, account/statement pages and a fresh-process continuation.
+These checks prepare renamed facts; they do not exercise a live Records Commit.
+
+View All Accounts still needs its controller, scoped mutation and evidence
+publication. [RecordFields](../../src/game/record_bank.h) is a map and retains no historical field-tree
+insertion order; define an ordering adaptation for saved records. Preserve the
+mutable login Name, numeric account reference and financial owner separately.
 
 C++ owns the record controller, navigation, noneditable values, catalog lookup,
 scoped references, preflight, lifetime and checked publication. Selected rules
@@ -127,10 +145,9 @@ debug diagnostics.
 The implementation checks must cover owner projection without mutation on entry,
 native default field order and ordinal boundaries, Proxy refusal without a log,
 permitted Name rewrite with its changed-record log, subsequent authentication,
-default/custom outcomes, stale/failing publication and saved continuation. The
-current wire fields already retain Name and Account Number separately; decide
-compatibility/runtime changes from the implemented validation/API changes, not
-from this recovery. Do not add saved UI state to preserve a transient page.
+default/custom outcomes, stale/failing publication and saved continuation.
+Define compatibility changes for the remaining Commit API when it is implemented.
+Do not add saved UI state to preserve a transient page.
 
 The RecordScreen vtable at `0x081a02c8`, recovered through its destructor at
 `0x080adbd0`, resolves offsets +0x3c/+0x40 to the base Return/Escape handlers at

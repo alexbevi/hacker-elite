@@ -41,7 +41,8 @@ void validate(std::span<const SecurityResetComputer> computers, bool allowUnknow
         if (c.deletion) require(c.deletion->date && text(c.deletion->company,63));
         std::set<RecordId> ids; std::set<std::string_view> accounts;
         for (const auto &a : c.accounts)
-            require(a.id && ids.emplace(a.id).second && !a.name.empty() && text(a.name,127) && accounts.emplace(a.name).second);
+            require(a.id && ids.emplace(a.id).second && !a.name.empty() && text(a.name,127) &&
+                    (c.type == 8 || accounts.emplace(a.name).second));
     }
 }
 } // namespace

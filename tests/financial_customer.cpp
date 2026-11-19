@@ -82,6 +82,14 @@ struct Fixture {
                     {"org.hackerelite.base:software.market", "org.hackerelite.base:software.market.charge.description", {}}});
                 state.financial.reset();
                 state = prepareFinancialWorld(*shared->content, state, source, true, token);
+                if (name == "named") {
+                    const auto reference = state.financial->people.front().accounts.front();
+                    auto &records = std::ranges::find(state.companyWorld->computers, reference.bank,
+                                                     &SessionComputer::address)->records;
+                    require(records.setField(records.first("Account Number", std::to_string(reference.number))->id,
+                                             "Name", std::string(state.financialAccount(reference)->owner)),
+                            "Cannot prepare renamed bank credentials");
+                }
                 require(state.gateway.files.insert({"Password_Breaker", 2, 2, 0, 0, 1, 4}).has_value(),
                         "Cannot install customer tool");
                 if (name == "current")
@@ -181,9 +189,10 @@ struct Tour {
                 "Customer UserID did not start empty");
     }
     void credentials(bool tool) {
-        const auto name = std::to_string(f.target.number);
-        const auto *record = f.session.state()->findComputer(f.target.bank)->records.first("Name", name);
+        const auto *record = f.session.state()->findComputer(f.target.bank)->records.first(
+            "Account Number", std::to_string(f.target.number));
         require(record, "Customer record missing");
+        const auto name = record->fields.at("Name");
         click("useridscreen_name");
         type(name);
         if (tool) {
@@ -371,10 +380,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    const auto cases = restart ? std::vector<std::string>{"default", "custom"}
+    const auto cases = restart ? std::vector<std::string>{"default", "custom", "named"}
                                : std::vector<std::string>{"default", "custom",   "deny",       "limited",
                                                           "allow",   "bad-menu", "bad-account", "statement-only",
-                                                          "statement-denied", "bad-statement", "current"};
+                                                          "statement-denied", "bad-statement", "current", "named"};
     unsigned checked = 0;
     for (const auto &name : cases) {
         if (const auto selected = std::getenv("HE_BANK_SCENARIO"); selected && name != selected) continue;
@@ -400,7 +409,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             t.home();
             t.connect();
         }
-        t.credentials(!restart && (name == "default" || name == "custom"));
+        t.credentials(!restart && (name == "default" || name == "custom" || name == "named"));
         auto userid = t.button("useridscreen_name");
         t.click("useridscreen_proceed");
         if (name == "bad-menu") {
@@ -411,8 +420,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             continue;
         }
         require(f.session.remotePrincipal() &&
-                    f.session.remotePrincipal()->name == std::to_string(f.target.number),
-                "Customer menu has the wrong numeric principal");
+                    f.session.remotePrincipal()->name == f.session.state()->findComputer(f.target.bank)->records.first(
+                        "Account Number", std::to_string(f.target.number))->fields.at("Name"),
+                "Customer menu has the wrong stored login name");
         t.wait(12);
         if (name == "default") {
             const auto before = f.record();
@@ -523,7 +533,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             t.desktop.buttons().remove("bank_option0");
             require(f.session.state()->account == finance,
                     "Customer work changed the selected Finance account");
-            if (name == "default" || name == "custom") {
+            if (name == "default" || name == "custom" || name == "named") {
                 t.desktop.storeState();
                 f.session.save(*f.shared->sessions, *f.shared->content);
             }

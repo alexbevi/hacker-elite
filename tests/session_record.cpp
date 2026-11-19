@@ -655,6 +655,25 @@ void financialRecords(SessionState state, const ContentSet &content) {
                 encodeSessionRecord(restored, content) == bytes,
             "Financial records, account/list order, raw logs or unrelated world changed on reload");
     const FinancialAccountReference current{state.account.bank, std::int32_t(state.account.number)};
+    {
+        auto named = state;
+        auto &records = named.companyWorld->computers[1].records;
+        for (const auto number : {"50", "6"})
+            require(records.setField(records.first("Account Number", number)->id, "Name", "Shared owner"),
+                    "Cannot rename stored bank credentials");
+        const auto namedBytes = encodeSessionRecord(named, content);
+        const auto namedRestore = decodeSessionRecord(namedBytes, named.profile, content);
+        require(namedRestore.sameWorld(named) && namedRestore.financial == state.financial &&
+                    namedRestore.companyWorld->computers[1].records == records &&
+                    encodeSessionRecord(namedRestore, content) == namedBytes,
+                "Named bank credentials lost duplicate names, record order or financial identity on reload");
+        for (const auto number : {"50", "missing"}) {
+            auto invalid = named;
+            auto &bank = invalid.companyWorld->computers[1].records;
+            bank.setField(bank.first("Account Number", "6")->id, "Account Number", number);
+            rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
+        }
+    }
     require(restored.financialAccount(current)->balance == state.account.balance &&
                 restored.financialAccount(current)->owner == state.profile.registration.name &&
                 restored.financialAccount({Test::companyInternal, 50})->owner == "Saved owner é" &&
@@ -2868,13 +2887,15 @@ void accountLogRecords(SessionState state, const ContentSet &content) {
     rejects([&]{decodeSessionRecord(wireFrame(full),state.profile,content);},SessionRecordCode::InvalidFields);
 }
 
+enum class RecordScope { All, AllFileTheft, Financial };
 void run(const ContentSet &content, const ContentSet &withState, const std::filesystem::path &destination,
-         bool allTheftOnly) {
+         RecordScope scope) {
     OnboardingProfile agent{{"Agent", "M9-private-secret"}, {3, true}, OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
     auto state = createSession(content, agent, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
-    if (allTheftOnly) { allFileTheftObjectives(state, content); return; }
+    if (scope == RecordScope::AllFileTheft) { allFileTheftObjectives(state, content); return; }
     // Legacy conversion cases start with uncaptured totals; known scores have their own vectors.
     state.highSecurityHacks.reset();
+    if (scope == RecordScope::Financial) { financialRecords(state, content); return; }
     bankRobberyRecords(state, content);
     accountLogRecords(state, content);
     legalNewsRecords(state, content);
@@ -3010,7 +3031,8 @@ int main(int argc, char *argv[]) {
     try {
         const bool inspectLogs = argc == 7 && std::filesystem::path(argv[6]) == "--inspect-logs";
         const bool allTheftOnly = argc == 7 && std::filesystem::path(argv[6]) == "--all-file-theft";
-        if (argc != 6 && !inspectLogs && !allTheftOnly) return 2;
+        const bool financialOnly = argc == 7 && std::filesystem::path(argv[6]) == "--financial-records";
+        if (argc != 6 && !inspectLogs && !allTheftOnly && !financialOnly) return 2;
         const IcuData data{std::filesystem::path(argv[1])};
         const auto base = std::filesystem::path(argv[2]);
         const auto content = ContentSet::load({base, std::filesystem::path(argv[3])}, &data);
@@ -3021,7 +3043,8 @@ int main(int argc, char *argv[]) {
             return 0;
         }
         const auto withState = ContentSet::load({base, std::filesystem::path(argv[4])}, &data);
-        run(content, withState, std::filesystem::path(argv[5]), allTheftOnly);
+        run(content, withState, std::filesystem::path(argv[5]), financialOnly ? RecordScope::Financial :
+            allTheftOnly ? RecordScope::AllFileTheft : RecordScope::All);
         return 0;
     } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }
