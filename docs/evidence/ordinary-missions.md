@@ -1096,7 +1096,8 @@ Fresh AskQuestion `0x08094380` confirms all eight branches:
 - Agreement calls Agent::GiveMission `0x08101cf0` and removes the same live offer
   without rerunning automatic-Accept rating policy. GiveMission appends the same
   mission, pays signed payment/2 or full payment by status, and grants links/codes.
-  Supported standalone missions have links but no code-grant schema.
+  The [shared advance mapping](mission-board.md#automatic-admission) now composes
+  selected wrapped money/logs and fine consequences before link/code grants.
 - Explicit refusal restores the opening payment/status only when the offer still
   exists. Missing offers respond unavailable before other branches, without RNG;
   refusal safely exits without dereferencing the removed mission. Remove

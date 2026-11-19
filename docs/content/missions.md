@@ -1367,16 +1367,32 @@ GameSession::prepareMissionAdmission requires current Internal Services access
 and a live offer ID. It copies and validates the world, stages the original
 mission into the assigned list, removes its offer, prepends newly granted links
 in native order, reveals their map locations and remembers their codes. Existing links are not duplicated
-or reordered; existing orange display flags remain. A requested payment stages
-the ordinary account log even at zero. Unsupported overdraft, int32 overflow,
-account-log capacity and assigned-list capacity reject before publication.
+or reordered; existing orange display flags remain. A requested payment composes
+the selected [Player balance change](financial-world.md#selected-player-balance-changes)
+after assignment and before grants. It changes only the current account, wraps
+int32 arithmetic and stages a paired log even at zero. The selected consequence
+may generate and assign a fine, consuming the shared mission ID and RNG.
+Account-log/assignment capacity, required missing history, child failures and
+cancellation discard the complete candidate.
+
+The offer moves out of the private board before the balance child validates
+the world, so its identity has one owner. Native removes it after GiveMission.
+This integrity adaptation publishes nothing early and changes no callback host
+facts. The accepted mission's links/codes are granted after the balance child;
+child validation never receives a duplicate assignment/offer identity.
 
 Commit rechecks the complete captured world, selected owner, session/access
 epochs and authorization, allowing save-generation changes only. It publishes
-account, assigned missions, available bank, known links and display flags once
+account, assigned missions, available bank, RNG, known links and display flags once
 without replacing SessionState or rerunning Lua. Dropped, stale, repeated and
 failed preparations leave live state/storage intact. Provider errors retire the
 rule; expected host-capacity failures leave it available for a later retry.
+Balance/fine child failures do not retire the selected board rule. Its lifetime
+cancellation token also reaches those child activations. Contact agreement uses
+this same mechanism with the selected Contact amount and description authority.
+[Advance checks](../../tests/mission_advance_balance.py) compare native signed
+terms and fine draws independently from custom consequence policy, including
+zero/no-payment distinctions, saved reopening and stale/failing publication.
 
 The board requests admission through Desktop. Board text, scrollbar replacement,
 callbacks, notifications and any affected Finance/Status presentation preflight

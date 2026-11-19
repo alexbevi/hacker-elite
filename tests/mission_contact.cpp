@@ -337,10 +337,13 @@ void run(const IcuData &data,const fs::path &base,const fs::path &root,bool resu
     rejects([&] {session.commitMissionContact(cancelledQuestion);});
     require(encodeSessionRecord(*session.state(),content)==beforeCancel,"Cancelled question published terms or RNG");
     reset(); begin(session,content); session.state()->missionBoard->offers.front().mission.paymentStatus=1;
-    session.state()->account.balance=INT32_MAX; const auto full=encodeSessionRecord(*session.state(),content);
+    while(session.state()->account.logs.size()<256)
+        session.state()->account.logs.append({initial.date,"unknown",profile.registration.name,1,0,
+            {std::string(missionContactTarget),"org.hackerelite.base:mail.payment.description",{}}});
+    const auto full=encodeSessionRecord(*session.state(),content);
     rejects([&] {(void)session.prepareMissionContactQuestion(Q::Agree);});
     require(encodeSessionRecord(*session.state(),content)==full,"Failed account preflight changed live world");
-    session.state()->account.balance=3000; require(ask(session,Q::Agree)==O::Agreed,"Repair did not permit explicit retry");
+    session.state()->account.logs=initial.account.logs; require(ask(session,Q::Agree)==O::Agreed,"Repair did not permit explicit retry");
     const auto customAgreement=ContentSet::load({base,root/"custom-agreement"},&data);
     auto changedOpening=prepareSession(storage,customAgreement,profile,{}); session.publish(changedOpening,customAgreement);
     const auto customGeneration=session.state()->generation;

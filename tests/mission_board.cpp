@@ -344,16 +344,14 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
                     "Completed upfront-paid mission paid again");
         }
     }
-    for (const auto fullLogs : {false, true}) {
+    {
         *admissions.state() = baseline;
-        if (fullLogs)
-            while (admissions.state()->account.logs.size() < 256)
-                admissions.state()->account.logs.append({baseline.date, "unknown", profile.registration.name, 1, 0,
-                    {std::string(missionBoardTarget), "org.hackerelite.base:mail.payment.description", {}}});
-        else admissions.state()->account.balance = INT32_MAX;
+        while (admissions.state()->account.logs.size() < 256)
+            admissions.state()->account.logs.append({baseline.date, "unknown", profile.registration.name, 1, 0,
+                {std::string(missionBoardTarget), "org.hackerelite.base:mail.payment.description", {}}});
         const auto before = encodeSessionRecord(*admissions.state(), content);
         rejects([&] { admissions.prepareMissionAdmission(2, content); });
-        require(encodeSessionRecord(*admissions.state(), content) == before, "Payment overflow partially admitted mission");
+        require(encodeSessionRecord(*admissions.state(), content) == before, "Full account log partially admitted mission");
     }
     for (const auto edit : {0, 1, 2, 3, 4}) {
         *admissions.state() = baseline;

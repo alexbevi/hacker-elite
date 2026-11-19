@@ -15,8 +15,9 @@ struct MissionAdmission {
 };
 // Shared checked transfer mechanism for automatic Accept and Contact agreement.
 // Callers stage into a copied world; Lua supplies the optional upfront amount.
-void assignMissionOffer(SessionState &state, std::uint32_t id, std::optional<std::int32_t> upfront,
-                        SessionText paymentDescription);
+void assignMissionOffer(const ContentSet &content, SessionState &state, std::uint32_t id,
+                        std::optional<std::int32_t> upfront, SessionText paymentDescription,
+                        ScriptCancellation cancellation = {});
 class GameSession;
 // The session/content outlive this owned candidate. Commit rechecks the captured
 // world and access; moving the preparation consumes its previous handle.
@@ -44,6 +45,7 @@ class MissionBoardRule {
     bool visible(unsigned rank, std::int32_t minimum);
     MissionAdmission admit(unsigned rank, const SessionMissionOffer &offer);
     bool checkActive();
+    const ScriptCancellation &cancellation() const { return _cancellation; }
 
   private:
     void fail() noexcept;

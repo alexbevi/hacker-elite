@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_board.h"
+#include "game/player_balance_change.h"
 #include "game/game_session.h"
 #include "debug/log.h"
 #include <algorithm>
@@ -324,31 +325,29 @@ MissionAdmission MissionBoardRule::admit(unsigned rank, const SessionMissionOffe
         throw std::runtime_error("Mission-board admission failed: " + _instance->provider());
     }
 }
-void assignMissionOffer(SessionState &state, std::uint32_t id, std::optional<std::int32_t> upfront,
-                        SessionText paymentDescription) {
+void assignMissionOffer(const ContentSet &content, SessionState &state, std::uint32_t id,
+                        std::optional<std::int32_t> upfront, SessionText paymentDescription,
+                        ScriptCancellation cancellation) {
     require(state.missionBoard.has_value(), "Mission assignment requires a board");
     auto &offers = state.missionBoard->offers;
     const auto found = std::ranges::find(offers,id,[](const auto &offer) { return offer.mission.id; });
     require(found != offers.end(), "Mission assignment requires an available offer");
     require(state.missions.size() < 256, "Assigned mission limit reached");
-    state.missions.push_back(found->mission);
-    if (upfront) {
-        const auto balance = std::int64_t(state.account.balance) + *upfront;
-        require(balance >= 0 && balance <= INT32_MAX && state.account.logs.size() < 256,
-                "Mission payment exceeds supported account bounds");
-        state.account.balance = static_cast<std::int32_t>(balance);
-        state.account.logs.append({state.date, "unknown", state.profile.registration.name, 1, 0,
-                                     std::move(paymentDescription)});
-    }
-    for (const auto &address : found->mission.links) {
+    auto mission = found->mission;
+    // Child rules validate the world, so the moved identity needs one owner
+    // before invoking the balance rule.
+    offers.erase(found);
+    state.missions.push_back(mission);
+    if (upfront)
+        state = preparePlayerBalanceChange(content, state, *upfront, paymentDescription, std::move(cancellation));
+    for (const auto &address : mission.links) {
         if (std::ranges::find(state.links, address) == state.links.end())
             state.links.insert(state.links.begin(), address);
         const auto host = std::ranges::find(state.hosts, address, &SessionHost::address);
         require(host != state.hosts.end(), "Mission grant references an unknown host");
         if (!host->display) host->display = 1;
     }
-    for (const auto &code : found->mission.codes) (void)state.rememberCode(code);
-    offers.erase(found);
+    for (const auto &code : mission.codes) (void)state.rememberCode(code);
 }
 struct SessionMissionAdmission::Data {
     const GameSession *session;
@@ -399,7 +398,7 @@ SessionMissionAdmission GameSession::prepareMissionAdmission(std::uint32_t id, c
     if (unsupported)
         HE_DEBUG(2, Debug::Component::Mission, "Mission admission evaluated candidate id=%u outcome=unsupported reason=%s", id, unsupported);
     if (result.outcome == MissionAdmissionOutcome::Accepted)
-        assignMissionOffer(after,id,result.payment,std::move(result.paymentDescription));
+        assignMissionOffer(content,after,id,result.payment,std::move(result.paymentDescription),_board->cancellation());
     after.validate(content);
     return SessionMissionAdmission(std::make_unique<SessionMissionAdmission::Data>(SessionMissionAdmission::Data{
         this, &content, _board.get(), _revision, _accessEpoch, id,
@@ -428,6 +427,7 @@ void GameSession::commitMissionAdmission(SessionMissionAdmission &admission) {
         _state->codes.swap(data.after.codes);
         swap(_state->account, data.after.account);
         _state->missionBoard.swap(data.after.missionBoard);
+        swap(_state->randomSeed, data.after.randomSeed);
         for (std::size_t i = 0; i < _state->hosts.size(); ++i)
             _state->hosts[i].display = data.after.hosts[i].display;
     }

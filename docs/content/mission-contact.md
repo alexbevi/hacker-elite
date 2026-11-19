@@ -198,7 +198,9 @@ Even a fixed range consumes a draw. There is no real-time, storage or UI host.
 terms emits at most one complete signed-32 payment, status 0..2 and next attempt
 flags. C++ imposes no price increase, ceiling relationship or status-upgrade rule.
 Lua owns those decisions. pay is allowed once, only for an agreed agreement;
-zero remains a real request. C++ checks account/log bounds and owned description.
+zero remains a real request. C++ validates the owned description and composes
+the shared [assignment advance](missions.md#automatic-admission), including
+wrapped current-account money/logs and selected balance/fine consequences.
 Denied/unsupported commands cannot emit terms or consume RNG. Other valid
 commands can choose new terms/flags through the same narrow candidate API.
 
@@ -233,6 +235,11 @@ the conversation without dereferencing it. No automatic acceptance or stale row
 can transfer a replacement ID. Agreement and automatic Accept share the checked
 C++ assignment/grant/account mechanism, with independently selected policy for
 their distinct native triggers. A mission transfers and receives grants once.
+The balance child sees the assigned mission before its link/code grants; final
+publication owns negotiated terms, advance, any fine, mission ID and RNG together.
+Its cancellation token comes from this conversation's rule owner. Balance/fine
+child failure leaves the accepted conversation and its offer unchanged, allowing
+an explicit retry; it does not retire a healthy Contact rule.
 
 SessionContactChange is move-only and owns a candidate world/replies. Dropping it
 publishes nothing. commitMissionContact checks the session revision, current

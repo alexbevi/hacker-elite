@@ -23,24 +23,44 @@ grants links/codes. Agent::GiveLink 0x08100cf0 prepends only unknown links and
 always reveals their locations. VLocation::SetDisplayed 0x0816f680 changes the
 displayed boolean, preserving the independent color flag.
 
+Read-only follow-up on 2026-11-19 retains revision
+`1792877132011:770c9b27:4`, unsaved false, in the exact Linux reference below.
+Agent::GiveMission decompilation and its callers confirm both AcceptClick and
+ContactScreenInterface::AskQuestion `0x08094380` use this path. Payment calls
+Person::ChangeBalance `0x08164610`, including zero and signed odd halves, rather
+than writing an aggregate balance. The existing
+[balance recovery](fines.md#player-balance-change-candidates) owns wrapped
+arithmetic, paired logs and Player overdraft generation.
+
 The [pack contract](../content/missions.md#automatic-admission) defines the single
-public mission-board-v2 API. GameSession stages a complete captured-world
+selected board API. GameSession stages a complete captured-world
 candidate; MissionBoardPage prepares its replacement while Desktop preflights
 new notifications and affected account/rating views. Commit preserves the
 SessionState address and swaps only accepted fields without running Lua again.
-Account overflow/log limits and stale/cancelled/unauthorized preparations leave
+Advances now compose selected player.balance-change between assignment and
+grants for both automatic Accept and Contact agreement. Wrapped money, paired
+log, any fine, mission ID and RNG publish together. To keep one owner for each
+identity during child validation, the private offer is removed before invoking
+the balance child; native removes it after GiveMission. Nothing publishes early,
+and this changes none of the child's declared host facts.
+Capacity, missing required history, child errors and stale/cancelled/unauthorized preparations leave
 both offers and assignments intact. No automatic storage write is introduced.
 
-The adapter supports existing named-file type-1 offers and links. Its payload
-has no codes; no code-grant API is offered. ALL objectives and Contact remain
-unsupported. The default bank stays empty. Success clears selected details
+The [mission contract](../content/missions.md#automatic-admission) owns supported
+families and remaining admission gates. Success clears selected details
 immediately; rejection uses the native feedback/default caption duration through
 the existing UTF-8 reveal mechanism. Stable IDs replace native pointer/index
 identity checks. Existing display mode 2 retains its color when revealed.
 
 Default/custom checks cover distinct rank policies, signed odd half payments,
 later deferred completion, no duplicate payment, dropped/stale/repeated commands,
-account/log bounds, access loss and record reload. The actual board tests cover
+account/log bounds, access loss and record reload.
+[Advance checks](../../tests/mission_advance_balance.py) separately compare
+authored signed terms under default rules and custom balance/fine policy for
+both callers, including independent fine draws, late child failures, stale-world
+rejection, intervening saves and saved fine reopening. These checks do not prove
+default generation of negative-payment offers or earned advance-fine UI parity.
+The actual board tests cover
 Accept, notification publication and rollback on late notification preparation
 failure. These use synthetic worlds, not native execution, ordinary generated
 jobs, physical input, audible output or full retail parity.

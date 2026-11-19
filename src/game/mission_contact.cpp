@@ -268,7 +268,7 @@ SessionContactChange GameSession::prepareMissionContactQuestion(MissionContactQu
             found->mission.paymentStatus = result.terms->status;
         }
         if (result.outcome == MissionContactOutcome::Agreed)
-            assignMissionOffer(after,contact.id,result.upfront,result.paymentDescription);
+            assignMissionOffer(*content,after,contact.id,result.upfront,result.paymentDescription,contact.rule->cancellation());
     }
     (void)encodeSessionRecord(after,*content);
     return SessionContactChange(std::make_unique<SessionContactChange::Data>(SessionContactChange::Data{

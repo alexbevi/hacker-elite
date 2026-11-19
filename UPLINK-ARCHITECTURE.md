@@ -58,6 +58,9 @@ Matching archive/member names do not imply matching bytes or executable behavior
 map Person::ChangeBalance, BankAccount::ChangeBalance and software-sale total
 versus current-account debit ordering to the selected balance candidate and live
 software purchase publication.
+[Assignment advances](docs/evidence/mission-board.md#automatic-admission) map
+Agent::GiveMission's append/payment/grant order to the same selected balance
+operation for automatic Accept and Contact agreement.
 
 ## Native anchors
 

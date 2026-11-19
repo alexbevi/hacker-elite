@@ -41,6 +41,7 @@ class MissionContactRule {
         std::uint32_t type = 0, std::string_view hacker = {});
     MissionContactResult question(MissionContactQuestion question, const MissionContactInput &input);
     bool checkActive();
+    const ScriptCancellation &cancellation() const { return _cancellation; }
   private:
     const ContentSet *_content;
     ScriptCancellation _cancellation;

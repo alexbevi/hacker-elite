@@ -115,6 +115,9 @@ Software purchase preparation now composes this selected balance candidate after
 delivery. Checked publication includes the current debit, paired log, fine,
 mission ID and RNG, with Desktop notification/Finance preflight. Additional-account
 opening and selection remain gated.
+Automatic Accept and Contact agreement now compose this same operation between
+assignment and grants. The [assignment mapping](mission-board.md#automatic-admission)
+records native order, the private offer-move adaptation and independent checks.
 
 preparePlayerBalanceChange implements one owned current-account change/log
 candidate and activates selected player.balance-change for the consequence.

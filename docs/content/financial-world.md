@@ -112,8 +112,9 @@ become raw text only in edited visible entries.
 Purchases, advances and rewards append catalog-backed pairs through the same
 bank. Live primary-account transfers and robbery dispatch use this same history.
 Selected private [overdraft composition](#selected-player-balance-changes) is
-implemented and used by software purchases; reward/advance integration and
-additional-account consumers remain unfinished.
+implemented and used by software purchases and automatic/Contact advances;
+deferred rewards, fine-assignment advances and additional-account consumers
+remain unfinished.
 No Lua host, feature, provider, pack version or runtime contract changes are
 needed for this storage/edit adapter.
 [Native mapping](../evidence/financial-missions.md#current-account-paired-storage),
@@ -194,7 +195,10 @@ This candidate does not start a daily phase or grant purchase authority.
 [Software purchases](software.md#software-market-contract) compose it after
 delivery preparation and publish its account, fine, mission ID and RNG effects
 together. Opening preserves assigned Player fines and the selected daily phase.
-Reward/advance consumers and multiple-account selection remain unfinished;
+[Automatic/Contact advances](missions.md#automatic-admission) compose the same
+operation between assignment and grants, preserving the parent's description
+authority and cancellation. Deferred rewards, fine-assignment advances and
+multiple-account selection remain unfinished;
 fine offers, NPC fines and additional-account opening retain their gates.
 [Native contract](../evidence/fines.md#player-balance-change-candidates),
 [default/custom and rollback checks](../../tests/player_balance_change.py).
