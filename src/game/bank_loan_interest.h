@@ -10,21 +10,25 @@ inline constexpr std::string_view loanInterestTarget = "org.hackerelite.base:ban
 // never calls this; a known deadline is preserved even when already overdue.
 SessionState prepareLoanInterestSchedule(const ContentSet &content, const SessionState &state,
                                          ScriptCancellation cancellation = {});
-struct LoanInterestInput {
+struct LoanInterestAccount {
     std::int32_t loan;
-    std::uint32_t deadline;
     std::string address;
     std::int32_t account;
     SessionText bank;
 };
+struct LoanInterestInput {
+    std::uint32_t deadline;
+    std::vector<LoanInterestAccount> accounts;
+};
 struct LoanInterestCharge {
+    std::size_t account;
     std::int32_t interest, loan;
     SessionText subject, body;
     bool operator==(const LoanInterestCharge &) const = default;
 };
 struct LoanInterestEvaluation {
     std::uint32_t nextDeadline;
-    std::optional<LoanInterestCharge> charge;
+    std::vector<LoanInterestCharge> charges;
     bool operator==(const LoanInterestEvaluation &) const = default;
 };
 
@@ -36,11 +40,15 @@ public:
     BankLoanInterest(const BankLoanInterest &) = delete;
     BankLoanInterest &operator=(const BankLoanInterest &) = delete;
     LoanInterestEvaluation evaluate(const LoanInterestInput &input);
+    // Compose every charged Player loan, notice and successor privately after
+    // the dispatcher detaches the event queue. The caller publishes the result.
+    SessionState prepareEvent(const SessionState &state);
     bool checkActive();
     void cancel() noexcept { fail(); }
 
 private:
     void active() const;
+    const LoanInterestAccount &account(std::int64_t index) const;
     void clear() noexcept;
     void fail() noexcept;
     const ContentSet *_content;

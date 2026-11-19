@@ -427,30 +427,7 @@ void SessionSecurity::cancel() noexcept {
     _connection.reset();
 }
 void SessionSecurity::prepareInterest(SessionState &after) {
-    if (!after.loanInterestNext || !after.mail || !_interest.checkActive())
-        throw std::runtime_error("Interest dispatch requires initialized active rules");
-    try {
-        const auto *bank = after.findHost(after.account.bank);
-        if (!bank) throw std::runtime_error("Interest account bank is missing");
-        auto result = _interest.evaluate({after.account.loan, *after.loanInterestNext, after.account.bank,
-                                         after.account.number, bank->name});
-        if (result.charge) {
-            if (after.messages.size() >= 256 || after.mail->nextMessageId == UINT32_MAX)
-                throw std::runtime_error("Interest notice exceeds inbox capacity or identity range");
-            auto sender = queryComputerName(*_content, bank->name, _cancellation);
-            if (sender.empty()) throw std::runtime_error("Interest bank has no canonical computer name");
-            after.account.loan = result.charge->loan;
-            after.messages.push_back({after.mail->nextMessageId++, after.date, "PLAYER", bank->name,
-                                      std::move(result.charge->subject), std::move(result.charge->body), {}, {},
-                                      std::move(sender)});
-        }
-        after.loanInterestNext = result.nextDeadline;
-        after.validate(*_content);
-        if (!_interest.checkActive()) throw std::runtime_error("Interest dispatch is inactive");
-    } catch (...) {
-        _interest.cancel();
-        throw;
-    }
+    after = _interest.prepareEvent(after);
 }
 SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
         const CaughtPlayerDisconnect &disconnectPlayer) {

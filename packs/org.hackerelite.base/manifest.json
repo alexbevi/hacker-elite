@@ -26,7 +26,7 @@
     "world-mail-v12",
     "mission-board-v6",
     "gateway-catalogue-v1",
-    "bank-loan-interest-v2",
+    "bank-loan-interest-v3",
     "debug-log-v1",
     "company-world-v1",
     "internal-services-v1",
@@ -752,7 +752,6 @@
         "evaluate": {
           "function": "evaluate",
           "arguments": [
-            "integer",
             "integer"
           ],
           "result": "nil"
@@ -764,6 +763,11 @@
           ],
           "result": "integer"
         }
+      },
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 65536
       }
     },
     "world.companies": {

@@ -577,9 +577,10 @@ providers and body 9 remain. Current replacements need all five exports and an
 exact base dependency; no v4 compatibility path is retained.
 
 The existing message_sender boundary stays limited to initializer-owned messages.
-It is not used with a fabricated message to look up a bank name. L3b3b queries
-computer_name while preparing interest notices and captures the accepted raw
-sender in the existing saved message field. See
+It is not used with a fabricated message to look up a bank name. Interest uses
+the canonical saved bank computer name as raw sender; a legacy account without
+a captured computer uses computer_name. The accepted sender stays in the saved
+message field, independent of later initializer selection. See
 [live publication](banking.md#l3b3b-live-loan-interest).
 [Native evidence](../evidence/loan-interest.md#l3b3a-canonical-computer-data)
 records the generator, name capacity and notice use sites.

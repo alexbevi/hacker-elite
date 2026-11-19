@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/bank_loan_interest.h"
+#include "game/session_creation.h"
+#include <algorithm>
 #include <array>
+#include <bit>
 #include <limits>
+#include <map>
+#include <set>
 #include <nlohmann/json.hpp>
 
 namespace HackerElite {
@@ -18,11 +23,11 @@ void contract(const ContentSet &content) {
     const auto selected = content.behavior(loanInterestTarget);
     const auto evaluate = selected.declaration.exports.find("evaluate");
     const auto initialize = selected.declaration.exports.find("initialize");
-    require(selected.requirements.contains("bank-loan-interest-v2") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("bank-loan-interest-v3") && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == 2 && initialize != selected.declaration.exports.end() &&
             initialize->second.arguments == std::vector{ScriptKind::Integer} &&
             initialize->second.result == ScriptKind::Integer && evaluate != selected.declaration.exports.end() &&
-            evaluate->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
+            evaluate->second.arguments == std::vector{ScriptKind::Integer} &&
             evaluate->second.result == ScriptKind::Nil);
 }
 } // namespace
@@ -50,9 +55,25 @@ BankLoanInterest::BankLoanInterest(const ContentSet &content, BankLoanTerms &ter
     : _content(&content), _terms(&terms), _cancellation(std::move(cancellation)) {
     contract(content);
     auto hosts = _math.bindings();
-    hosts.push_back({"annual_rate", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
+    hosts.push_back({"account_count", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
                          active();
-                         return std::int64_t(_terms->annualRate(_input->loan));
+                         return std::int64_t(_input->accounts.size());
+                     }});
+    hosts.push_back({"loan", {ScriptKind::Integer}, ScriptKind::Integer,
+                     [this](std::span<const ScriptValue> values) -> ScriptValue {
+                         return std::int64_t(account(std::get<std::int64_t>(values[0])).loan);
+                     }});
+    hosts.push_back({"address", {ScriptKind::Integer}, ScriptKind::String,
+                     [this](std::span<const ScriptValue> values) -> ScriptValue {
+                         return account(std::get<std::int64_t>(values[0])).address;
+                     }});
+    hosts.push_back({"number", {ScriptKind::Integer}, ScriptKind::Integer,
+                     [this](std::span<const ScriptValue> values) -> ScriptValue {
+                         return std::int64_t(account(std::get<std::int64_t>(values[0])).account);
+                     }});
+    hosts.push_back({"annual_rate", {ScriptKind::Integer}, ScriptKind::Integer,
+                     [this](std::span<const ScriptValue> values) -> ScriptValue {
+                         return std::int64_t(_terms->annualRate(account(std::get<std::int64_t>(values[0])).loan));
                      }});
     hosts.push_back({"schedule",
                      {ScriptKind::Integer},
@@ -67,35 +88,104 @@ BankLoanInterest::BankLoanInterest(const ContentSet &content, BankLoanTerms &ter
                      }});
     hosts.push_back(
         {"charge",
-         {ScriptKind::Integer, ScriptKind::String, ScriptKind::String},
+         {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String},
          ScriptKind::Nil,
          [this](std::span<const ScriptValue> values) -> ScriptValue {
              active();
-             const auto amount = std::get<std::int64_t>(values[0]);
-             require(!_pending->charge && amount >= 0 && amount <= INT32_MAX &&
-                     amount + _input->loan >= 0 && amount + _input->loan <= INT32_MAX);
-             const auto loan = static_cast<std::int32_t>(amount + _input->loan);
-             const auto &subject = std::get<std::string>(values[1]), &body = std::get<std::string>(values[2]);
+             const auto index = std::get<std::int64_t>(values[0]);
+             const auto &captured = account(index);
+             const auto amount = std::get<std::int64_t>(values[1]);
+             require(amount >= 0 && amount <= INT32_MAX &&
+                     std::ranges::none_of(_pending->charges, [&](const auto &charge) {
+                         return charge.account == static_cast<std::size_t>(index);
+                     }));
+             // Native stores the sum in a signed 32-bit loan field.
+             const auto loan = std::bit_cast<std::int32_t>(std::uint32_t(captured.loan) + std::uint32_t(amount));
+             const auto &subject = std::get<std::string>(values[2]), &body = std::get<std::string>(values[3]);
              text(subject, 255);
              text(body, 255);
-             LoanInterestCharge charge{static_cast<std::int32_t>(amount),
+             LoanInterestCharge charge{static_cast<std::size_t>(index),
+                                       static_cast<std::int32_t>(amount),
                                        loan,
                                        {std::string(loanInterestTarget), subject, {}},
                                        {std::string(loanInterestTarget),
                                         body,
-                                        {{"address", _input->address},
-                                         {"account", std::int64_t(_input->account)},
+                                        {{"address", captured.address},
+                                         {"account", std::int64_t(captured.account)},
                                          {"interest", amount},
                                          {"loan", std::int64_t(loan)}},
-                                        {{"bank", _input->bank}}}};
+                                        {{"bank", captured.bank}}}};
              require(formatSessionText(*_content, "en", charge.subject).size() <= 127 &&
                      formatSessionText(*_content, "en", charge.body).size() <= 32768);
-             _pending->charge = std::move(charge);
+             _pending->charges.push_back(std::move(charge));
              return {};
          }});
     _instance = content.activate(loanInterestTarget, std::move(hosts), _cancellation);
 }
+SessionState BankLoanInterest::prepareEvent(const SessionState &state) {
+    state.validate(*_content);
+    require(!state.worldSchedule && state.loanInterestNext && state.mail && checkActive());
+    auto after = state;
+    try {
+        LoanInterestInput input{*after.loanInterestNext, {}};
+        std::vector<FinancialAccountReference> references;
+        if (after.financial && after.financial->playerAccounts)
+            references = *after.financial->playerAccounts;
+        else
+            references.push_back({after.account.bank, after.account.number});
+        for (const auto &reference : references) {
+            const bool current = reference.bank == after.account.bank && reference.number == after.account.number;
+            const auto summary = current ? std::optional<FinancialAccountSummary>{} : after.financialAccount(reference);
+            const auto *bank = after.findHost(reference.bank);
+            if (!bank || (!current && !summary)) throw std::runtime_error("Interest account bank is missing");
+            input.accounts.push_back({current ? after.account.loan : summary->loan,
+                                      reference.bank, reference.number, bank->name});
+        }
+        auto result = evaluate(input);
+        if (result.charges.size() > 256 - after.messages.size() ||
+            result.charges.size() > UINT32_MAX - after.mail->nextMessageId)
+            throw std::runtime_error("Interest notices exceed inbox capacity or identity range");
+        std::map<std::string, std::map<std::int32_t, std::int32_t>> loans;
+        for (auto &charge : result.charges) {
+            const auto &captured = input.accounts[charge.account];
+            const auto *computer = after.findComputer(captured.address);
+            auto sender = computer ? computer->name : queryComputerName(*_content, captured.bank, _cancellation);
+            text(sender, 63);
+            if (captured.address == after.account.bank && captured.account == after.account.number)
+                after.account.loan = charge.loan;
+            else
+                loans[captured.address].emplace(captured.account, charge.loan);
+            after.messages.push_back({after.mail->nextMessageId++, after.date, "PLAYER", captured.bank,
+                                      std::move(charge.subject), std::move(charge.body), {}, {}, std::move(sender)});
+        }
+        if (after.financial) for (auto &bank : after.financial->banks) {
+            const auto changes = loans.find(bank.host);
+            if (changes == loans.end()) continue;
+            auto entries = bank.accounts.entries();
+            for (auto &entry : entries) {
+                const auto loan = changes->second.find(entry.number);
+                if (loan == changes->second.end()) continue;
+                auto *player = std::get_if<PlayerFinancialAccount>(&entry.value);
+                if (!player) throw std::runtime_error("Interest account is not Player-owned");
+                player->loan = loan->second;
+            }
+            bank.accounts = FinancialBank::restore(std::move(entries), bank.accounts.previousNumber());
+        }
+        after.loanInterestNext = result.nextDeadline;
+        after.validate(*_content);
+        require(checkActive());
+        return after;
+    } catch (...) {
+        fail();
+        throw;
+    }
+}
 void BankLoanInterest::active() const { require(_input && _pending); }
+const LoanInterestAccount &BankLoanInterest::account(std::int64_t index) const {
+    active();
+    require(index >= 0 && std::uint64_t(index) < _input->accounts.size());
+    return _input->accounts[static_cast<std::size_t>(index)];
+}
 void BankLoanInterest::clear() noexcept {
     _math.end();
     _input = nullptr;
@@ -113,17 +203,20 @@ bool BankLoanInterest::checkActive() {
     return !_failed;
 }
 LoanInterestEvaluation BankLoanInterest::evaluate(const LoanInterestInput &input) {
-    require(!_input && input.deadline &&
-            input.bank.references.empty());
-    text(input.address, 23);
-    (void)formatSessionText(*_content, "en", input.bank);
+    require(!_input && input.deadline && input.accounts.size() <= 256);
+    std::set<std::pair<std::string, std::int32_t>> references;
+    for (const auto &captured : input.accounts) {
+        require(captured.bank.references.empty() && references.emplace(captured.address, captured.account).second);
+        text(captured.address, 23);
+        (void)formatSessionText(*_content, "en", captured.bank);
+    }
     if (!checkActive())
         throw std::runtime_error("Loan-interest rule is inactive");
     try {
         _input = &input;
         _pending = LoanInterestEvaluation{};
         _math.begin();
-        const std::array<ScriptValue, 2> args{std::int64_t(input.loan), std::int64_t(input.deadline)};
+        const std::array<ScriptValue, 1> args{std::int64_t(input.deadline)};
         _instance->invoke("evaluate", args, _cancellation);
         require(checkActive() && _pending && _pending->nextDeadline);
         auto result = std::move(*_pending);

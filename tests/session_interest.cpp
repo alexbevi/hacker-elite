@@ -6,6 +6,7 @@
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "loan_interest_fixture.h"
+#include "player_financial_fixture.h"
 #include <chrono>
 #include <fstream>
 #include <functional>
@@ -203,11 +204,23 @@ void failures(const IcuData &data, const ContentSet &content, const fs::path &ba
         f.session.publish(opening, selected);
         const auto before = encodeSessionRecord(*f.session.state(), selected);
         const auto files = disk(f.home);
+        require(!f.session.state()->findComputer(f.session.state()->account.bank), "Legacy name fixture gained a computer");
         rejects([&] { f.session.prepareWorldUpdate(); });
         require(encodeSessionRecord(*f.session.state(), selected) == before && disk(f.home) == files,
-                "Unknown or invalid canonical name changed the live world");
+                "Invalid legacy name query changed accepted state or files");
+        auto captured = *f.session.state();
+        Test::addFinancialWorld(captured);
+        Test::addPlayerFinancialAccounts(captured);
+        captured.worldSchedule.reset();
+        auto restored = decodeSessionRecord(encodeSessionRecord(captured, content), f.profile, selected);
+        BankLoanTerms terms(selected);
+        BankLoanInterest interest(selected, terms);
+        auto charged = interest.prepareEvent(restored);
+        require(charged.messages.back().sender == restored.findComputer(restored.account.bank)->name &&
+                    charged.account.loan == 3050,
+                "Changed initializer replaced a saved bank computer name");
     }
-    for (const auto kind : {"capacity", "identity", "overflow"}) {
+    for (const auto kind : {"capacity", "identity"}) {
         Fixture f(content, root / kind);
         f.due(1);
         auto &s = *f.session.state();
@@ -220,11 +233,9 @@ void failures(const IcuData &data, const ContentSet &content, const fs::path &ba
             s.mail->nextMessageId = 256;
         } else if (kind == std::string_view("identity"))
             s.mail->nextMessageId = UINT32_MAX;
-        else
-            s.account.loan = INT32_MAX;
         const auto before = f.encoded();
         rejects([&] { f.session.prepareWorldUpdate(); });
-        require(f.encoded() == before, "Late capacity/identity/overflow failure published the first event");
+        require(f.encoded() == before, "Late capacity/identity failure published the first event");
     }
     auto token = std::make_shared<std::atomic_bool>(false);
     Fixture cancelled(content, root / "cancelled", token);

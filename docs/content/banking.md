@@ -4,181 +4,129 @@
 
 ## L3b1 loan-interest candidates
 
-Target org.hackerelite.base:bank.loan-interest requires behaviors-v1 and
-bank-loan-interest-v2, null state_schema,
-`initialize(now: integer) -> integer` and
-`evaluate(loan: integer, deadline: integer) -> nil`. L3b2 adds the host-free
-initializer described below. BankLoanInterest activates
-it through ContentSet::activate. Its borrowed ContentSet and BankLoanTerms must
-outlive it and come from the same prepared selection. The rule evaluates one
-already-admitted event. It does not inspect current time or publish game state.
+Target `org.hackerelite.base:bank.loan-interest` requires behaviors-v1 and
+bank-loan-interest-v3, null state_schema, exactly
+`initialize(now: integer) -> integer` and `evaluate(deadline: integer) -> nil`.
+BankLoanInterest activates the selected provider through ContentSet::activate;
+its borrowed ContentSet and selected BankLoanTerms must outlive it. One evaluate
+call handles one admitted event, including an empty captured account list.
+Runtime v263 records the changed VM contract. Base remains 0.1.0; v2 providers
+reject rather than receiving a compatibility adapter. No saved field or schema changes.
 
-C++ supplies a signed-32-bit loan, nonzero uint32 prior deadline,
-canonical address/account number and producer-owned bank name. The account number
-is signed int32, address is nonempty UTF-8 of at most 23 bytes, and the bank
-name must be a valid leaf SessionText. Caller rejection precedes execution and
-does not retire a healthy rule. Captured text must remain valid for the synchronous
-call; returned recipes own their values and bank reference.
+C++ captures up to 256 distinct Player account references in saved list order.
+Each has a signed-int32 loan and account number, a nonempty UTF-8 address of at
+most 23 bytes and an authorized leaf bank-name recipe. Capture validation precedes
+execution and does not retire a healthy provider. Host indices are zero-based;
+all reads observe this immutable invocation snapshot, including after a charge.
+Returned charges own their account index and text recipes, in request order.
 
 | Host operation | Contract |
 | --- | --- |
-| annual_rate() -> integer | Invoke the borrowed selected BankLoanTerms for this input loan. No duplicate tier table, implicit default activation or fallback. |
-| schedule(next: integer) -> nil | Exactly once; next must exceed the preceding deadline and fit uint32. It may still precede processing time during catch-up. |
-| charge(amount: integer, subject: string, body: string) -> nil | At most once; amount and resulting loan must be nonnegative signed-32-bit values. C++ checks the addition and stamps the producer target and canonical text arguments. No loan, cash, log or inbox write occurs here. |
+| account_count() -> integer | Captured list extent. |
+| loan(index: integer) -> integer | Signed captured principal. |
+| address(index: integer) -> string | Canonical bank address. |
+| number(index: integer) -> integer | Signed canonical account number. |
+| annual_rate(index: integer) -> integer | Query the borrowed selected BankLoanTerms with this captured principal. No fallback. |
+| schedule(next: integer) -> nil | Exactly once per event; next must exceed the preceding nonzero deadline and fit uint32. It may still precede processing time. |
+| charge(index: integer, amount: integer, subject: string, body: string) -> nil | At most once per captured account. Amount must be 0..INT32_MAX; addition wraps in 32 bits. Stamp the producer and captured account/bank arguments. No live mutation. |
 
-The ten existing [extended arithmetic operations](../evidence/task-cpu-policy.md)
-are available only during evaluation, with the same finite values, signed-32-bit
-integer conversion and expiring handles. There is no binary32-store extension in
-this context. A successful call must return exactly one nil and schedule exactly
-one successor. No charge explicitly waives this event; it must not call a default
-provider. Module-scope host use, repeated/missing effects, stale numeric handles,
-range/text failures, rate dependency errors, budget errors and cancellation
-retire this owner and discard its candidate. There is no partial result or retry
-through the same failed owner. Invalid current caller input alone does not latch it.
+The ten existing [extended operations](../evidence/task-cpu-policy.md) retain
+finite values, signed-int32 conversion and invocation-scoped handles. There is
+no binary32-store extension here. The default and capped test provider declare
+one million instructions, 65,536 host calls and an 8 MiB heap to handle 256 accounts.
+A successful export returns nil and schedules one successor. Zero charges are
+an explicit waiver. Invalid indices, duplicate charges, missing/repeated schedules,
+bad text, dependency/provider/budget errors, stale handles and cancellation retire
+the owner and discard the complete candidate. A custom failure never runs base.
+Lua locals are not durable; no provider-state schema is supported by this rule.
 
-Captured loans and account numbers are signed int32. The annual-rate query
-receives that principal without clamping. The default Lua interest provider
-skips loans at or below zero, obtains the selected annual rate,
-converts percent to a binary64 fraction, multiplies/divides with extended handles
-and truncates to an integer. A 100% rate skips multiplication. It emits a notice
-even for a zero-truncated positive charge, then advances the previous deadline
-by 2,592,000 native seconds. [Native evidence](../evidence/loan-interest.md) establishes
-these computations and effects. A 7200 loan incurs 419, preserving the missing
-binary64 product store. Native overflowing additions are deliberately unsupported.
+The default Lua loop visits captured accounts in order and skips signed loans
+at or below zero. For each positive principal it queries selected APR, converts
+the percentage to binary64, then multiplies/divides with extended handles and
+truncates to int32. A 100% rate skips multiplication. A 7200 loan incurs 419,
+retaining the native missing binary64 product store. Even a zero-interest positive
+loan gets a notice. The 32-bit sum can wrap negative; the next default event
+skips that principal. One successor advances the previous deadline by 2,592,000
+native seconds after the loop, even when no account was charged.
+[Native contract](../evidence/loan-interest.md).
 
-Default catalog IDs org.hackerelite.base:loan-interest.subject and
-org.hackerelite.base:loan-interest.body retain the native notice. Subject is plain;
-body uses named address:string, bank:string, account:integer, interest:integer and
-loan:integer arguments. Numeric patterns use integer formatting without grouping.
-The bank argument is a leaf producer reference resolved in the display locale.
-C++ validates English formatting and subject/body lengths of 127/32768 bytes before
-returning the candidate; the eventual UI owner must still preflight its locale.
-Custom keys must be authorized by the selected provider. Raw sender facts are
-not derived from translated text; final inbox metadata belongs to publication.
-
-[The capped-charge test fixture](../../tests/fixtures/rule-packs/org.example.loan-interest/manifest.json)
-uses this public API to cap each charge at five credits and select its own text.
-The independent annual-rate example also affects default charge calculation.
-These are deliberate custom differences, not native behavior.
-
-L3b1 introduced the eighteenth provider under base 0.122.0/runtime v121.
-L3b2 adds the initializer and body 9. Saved fingerprints remain diagnostic;
-canonical state
-and references must still validate against the active selection. No required
-provider-state schema is enabled. Lua locals are not durable state.
-Providers must derive outcomes from supplied canonical facts; a private counter
-cannot be used as a substitute for persisted game state.
+Catalogs `org.hackerelite.base:loan-interest.subject` and `.body` retain native
+wording. Body arguments are address:string, bank:string, account:integer,
+interest:integer and loan:integer. The bank is an owned leaf recipe resolved in
+the display locale. English subject/body lengths are checked against 127/32,768
+bytes; the UI preflights its own locale. Custom keys require producer authority.
+[The capped test fixture](../../tests/fixtures/rule-packs/org.example.loan-interest/manifest.json)
+uses the same API to cap each account at five credits with its own text.
 
 ## L3b2 persisted loan-interest schedule
 
-Bodies 9 and 10 store the pending type-9 deadline in loanInterestNext. Current
-body 20 uses the [ordered schedule](missions.md#scheduled-world-events) when prepared. Body 9 requires loan_interest_next as a nonzero unsigned-32-bit
-integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
-reject. Any representable nonzero date is allowed, including overdue dates and
-custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 28.
+The current [save contract](sessions.md#saves-and-compatibility) retains the pending
+loanInterestNext deadline and the [ordered event queue](missions.md#scheduled-world-events).
+The deadline is a nonzero uint32 date; overdue/custom phases remain valid.
+Bodies 1..8 decode with an unknown deadline. Decoding and storage inspection run
+no Lua, charges, clock advance or file writes. Encoding requires selected schedule
+preparation. A restored known deadline is preserved even after provider selection changes.
 
-Bodies 1..8 retain an unknown deadline on decode. Record decoding and
-SessionStorage::load perform validation/selection only: no Lua, seeding, date
-advance, charge or file write. The read-only probes show null for this unknown
-state. Selected preparation is a separate operation. The explicit storage-probe
---save-current command prepares a missing deadline before writing; --load does not.
+prepareLoanInterestSchedule validates the v3 declaration and activates host-free
+initialize only when the deadline is missing. Its integer result must be at or
+after the supplied game date, nonzero and within uint32. Failure preserves input
+and files. The default seeds midnight on the next native monthly 24th at or after
+now, using thirty-day months. Exactly midnight stays pending; one second later
+selects the next month. This is the explicit standalone new/legacy adaptation;
+interactive native registration timing remains unmeasured. No past charges are guessed.
 
-prepareLoanInterestSchedule checks the selected v2 declaration, copies the
-candidate and activates initialize only if the deadline is missing. The initializer
-receives current game serial time and no host functions, UI, RNG or storage. It
-must return exactly one integer at or after that time, nonzero and within uint32.
-Host use, wrong output, budget/error/cancellation or an unrepresentable successor
-fail without replacing the caller or writing files. Known deadlines skip module
-execution and initialization, even when overdue or a newly selected provider
-would choose a different phase. Invalid known zero is rejected rather than seeded.
-
-The default seed is the first native monthly 24th at midnight at or after current
-world time. Exactly that instant remains pending until strict due admission;
-one second later seeds next month's 24th. Native thirty-day months and year carry
-are retained. This is an explicit standalone new/legacy policy: the simplified
-warm-up never saved an event queue, and native interactive first-paid-date timing
-remains unverified. No historical charges are guessed. Custom providers may choose
-a different valid seed; it is saved once, independently of future selections.
-
-createSession applies this after chosen start time and existing world preparation.
-prepareSession fills older missing state in its private opening candidate. It
-retains exact selected record bytes for the stale-publication comparison, so it
-never re-encodes an unprepared older record or writes it merely to inspect/open.
-A successful later ordinary save persists the chosen deadline in body 10; restart
-preserves it. Prepared openings are still checked against the current stored
-bytes before publication. Storage still requires a quiescent directory.
-
-Base 0.123.0/runtime v122 require bank-loan-interest-v2 and retire v1. The new
-initialize export changes the execution contract; existing evaluate hosts/numeric
-patches stay fixed. Eighteen providers remain, with no required provider-state
-schema or saved Lua locals. Default/custom examples and fixture dependency pins
-advance together. The one canonical deadline suffices; no generic event queue or
-provider counter is introduced for this rule.
-
-L3b3b now supplies [live shared-world publication](#l3b3b-live-loan-interest).
-L3c's recurring default/custom uninterrupted/restart/UI proof stays open.
+createSession and restored opening prepare missing state privately. Opening
+retains exact original record bytes for its stale-publication check. Ordinary
+save later persists the prepared deadline; merely opening never writes the upgrade.
+The explicit storage-probe --save-current prepares missing state, while --load
+remains read-only. Storage requires a quiescent directory.
 
 ## L3b3b live loan interest
 
-SessionSecurity, the existing shared world owner, retains one BankLoanTerms and
-one BankLoanInterest for the selected session. The interest rule borrows those
-same terms used by GameSession::bankLoanRate and the account page. A prepared
-world command retains this owner, so terms outlive interest even after reset or
-replacement. Reset/replacement cancels both. Opening must activate the selected
-live rule even when a known deadline skips seed initialization; invalid live
-modules fail preparation before replacing the old session.
+SessionSecurity retains the same selected terms used by bank pages and one
+BankLoanInterest borrower. Reset/replacement cancels both; retained commands keep
+these owners alive. Opening activates the live rule even when a known deadline
+skips initialize. Invalid modules fail before replacing the old session.
 
-GameSession::prepareWorldUpdate first prepares the existing computer and recipient
-mail work. Only an admitted shared world update dispatches events. The C++ event
-mechanism compares current serial time strictly after the saved pending date.
-Interest joins generation in the [shared queue](missions.md#scheduled-world-events); the
-conditional second pass applies to that queue, not separately to each rule. Lua owns
-eligibility, charge calculation/text and successor selection; C++ does not impose
-a monthly period on custom output. Each pass uses the updated candidate loan.
-Zero-loan events still advance the deadline. Positive zero-truncation charges
-still create a notice. No additional clock or unbounded catch-up loop is added.
+The shared dispatcher admits strictly due events after computer and recipient
+mail work. Each pass detaches the due prefix; the existing conditional second
+pass and world gate remain. Interest does not add a clock or unbounded catch-up.
+BankLoanInterest::prepareEvent composes a private world from the detached state.
+Known Player links select the exact current alias and additional Player values;
+NPC accounts are never scanned. Older/unknown single-account histories retain
+the existing current-account capture without discovering additional ownership.
+Known lists must resolve and remain unique under financial integrity validation;
+this deliberately rejects native missing/duplicate reference states.
 
-Each charge appends immediate PLAYER inbox mail after recipient responses, with
-the current processing date, next checked message identity, the bank's name
-reference for displayed From, the selected subject/body recipes and the accepted
-canonical computer_name fact as raw sender. Unknown/raw-name failures, exhausted
-identities, a full 256-message inbox and invalid resulting state reject the whole
-candidate. A later pass failure discards earlier charges and earlier computer/
-recipient effects. Such dispatch errors retire the interest owner; no default
-provider runs after custom failure. Cash, logs, RNG and mission completion are
-unaffected by interest. Earlier computer/mail effects retain their own semantics.
+Lua chooses eligibility, charge order, amount, notice keys and one successor.
+C++ applies accepted loans to their actual owners and appends immediate PLAYER
+notices in request order, at processing time with checked message identities.
+From uses the captured bank-name recipe; raw sender uses the canonical saved
+computer name. Changing initializer policy on reload cannot replace a saved name.
+Only a legacy account without a canonical computer queries the initializer.
+Names must be nonempty UTF-8 of at most 63 bytes. Cash, log pairs/holes, account
+cursors, credentials, Player link order, NPC values and RNG remain unchanged.
 
-Publication rechecks the whole captured record, excluding save generation, plus
-live owner/revision and active security/mail/interest/terms rules. Stale, consumed,
-cancelled or failed candidates cannot publish. One no-throw commit transfers
-loan, inbox, mail identity and next deadline with the other accepted world fields.
-Preparation/publication never writes profiles; normal save/autosave/logoff owns
-storage. Computer-only Update rejects pending mail or due interest, including a
-held command whose inputs changed, so it cannot consume their shared gate.
+Inbox capacity, identity range, names, invalid state, dependency failure or a
+later event failure discard all staged changes, including earlier computer/mail
+work. Publication rechecks the captured world, active owners and revision before
+no-throw transfer of current/additional loans, inbox, mail cursor, deadline and
+other accepted world fields. Consumed/stale/cancelled commands cannot publish.
+Preparation and publication never write profile files.
 
-Desktop uses its existing notification, Finance, Status, cue and disconnect
-preflight. A collision, unsupported glyph or other preflight failure preserves
-all live world fields and publishes no cue; fixing presentation allows retry.
-Interest contributes no mission-success cue. Its new inbox row uses the normal
-mail-arrival cue and existing reader. Cached account values keep their native
-strict polling cadence; this slice does not force an early page refresh.
+Desktop retains its notification, Finance, reader, cue and disconnect preflight.
+Presentation failure preserves live state and permits retry; gameplay failure
+retires the owner. Interest uses the ordinary mail cue and adds no mission-success
+cue. Account pages keep their strict native polling cadence.
 
-No Lua export/host, feature, catalog ID, saved field or schema changes. Base
-0.124.0/runtime v123, eighteen providers, body 9 and numeric patches remain.
-The capped-interest and annual-rate examples use this same live path. L3c now
-compares complete default/capped records over four boundaries with matched saves
-and fresh session/VM restores before and after events. Separate OS processes
-resume events five and six against uninterrupted snapshots. Adding a catalog
-contributor changes display text without changing world bytes or gameplay digest.
-Existing Desktop bank/account/mail navigation displays retained loans, a live
-fifth charge and its localized notice, then displays them after another restore.
-Current record/opening/error/publication contracts cover failure and unsupported
-state independently. See [recurring acceptance](../evidence/recurring-interest.md).
-The stateless default and cap need the canonical loan/deadline, not saved Lua
-locals. Stateful replacements still require an explicit supported schema contract;
-this result does not make arbitrary provider schemas supported. L4 inventory and
-native runtime, physical/listening, localization and platform gates remain.
+The focused candidate check covers all native arithmetic vectors, 256-account
+budgets, custom ordering, multiple banks/current aliases/NPC isolation, wrapping,
+three default/custom codec/fresh-VM continuations and whole-event failure.
+Session checks cover the shared gate/order, two passes, stale/cancelled commands
+and rollback. [Recurring acceptance](../evidence/recurring-interest.md) covers
+uninterrupted/default/capped saves, fresh-process continuation and existing single-
+account Desktop views. Additional-account live opening and Finance selection
+remain gated; codec/fresh-rule checks do not establish their UI acceptance.
 
 ## L2a bank loan terms and C++ account view
 

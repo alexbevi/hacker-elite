@@ -206,9 +206,11 @@ Subsequent selected balance changes address the promoted owner.
 This is a C++ ownership mechanism. Runtime v261 records the signed account/loan
 observations supplied to existing rules; no Lua export, host or feature is added.
 New-session account initialization keeps its existing number/loan bounds.
-Live Finance publication, security rebinding, retained bank-page identities,
-and interest across the Player list still need composition before live
-additional-account opening is enabled. [Selected APR queries](banking.md#l2a-bank-loan-terms-and-c-account-view)
+Live Finance publication, security rebinding and retained bank-page identities
+still need composition before live additional-account opening is enabled.
+[Interest](banking.md#l3b3b-live-loan-interest) now stages all captured Player loans,
+ordered notices and one successor atomically, preserving signed wrapping,
+account histories and NPC loans. [Selected APR queries](banking.md#l2a-bank-loan-terms-and-c-account-view)
 already accept signed loans for current and authenticated customer pages.
 
 ### Selected Player balance changes

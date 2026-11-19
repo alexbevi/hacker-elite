@@ -18,16 +18,23 @@ def fixtures(root, base):
         "bank.loan-interest"
     ]
     original = (base / "scripts/bank_loan_interest.lua").read_text()
-    charge = 'host.charge(5,"org.hackerelite.base:loan-interest.subject","org.hackerelite.base:loan-interest.body");'
+    charge = 'host.charge(0,5,"org.hackerelite.base:loan-interest.subject","org.hackerelite.base:loan-interest.body");'
     schedule = "host.schedule(deadline+2592000);"
     bodies = {
         "missing": charge,
+        "negative-index": charge.replace("(0,", "(-1,") + schedule,
+        "missing-index": charge.replace("(0,", "(1,") + schedule,
+        "query-index": "host.loan(1);" + schedule,
+        "reverse": 'for i=host.account_count()-1,0,-1 do '
+        'assert(host.address(i)=="1.2.3.4" and host.number(i)==12345+i);'
+        'host.charge(i,i+1,"org.hackerelite.base:loan-interest.subject",'
+        '"org.hackerelite.base:loan-interest.body") end;' + schedule,
         "duplicate": schedule + schedule,
         "repeat-charge": charge + charge + schedule,
         "backward": "host.schedule(deadline);",
         "overflow-date": "host.schedule(4294967296);",
-        "negative": charge.replace("(5,", "(-1,") + schedule,
-        "overflow-charge": charge.replace("(5,", "(2147483648,") + schedule,
+        "negative": charge.replace("(0,5,", "(0,-1,") + schedule,
+        "overflow-charge": charge.replace("(0,5,", "(0,2147483648,") + schedule,
         "unowned": charge.replace(
             "org.hackerelite.base:loan-interest.subject", "unowned:subject"
         )
@@ -42,7 +49,7 @@ def fixtures(root, base):
         + schedule,
     }
     sources = {
-        name: "local saved; return {initialize=function(now) return now end,evaluate=function(loan,deadline) "
+        name: "local saved; return {initialize=function(now) return now end,evaluate=function(deadline) "
         + body
         + ("" if name == "return-type" else "return nil;")
         + " end}"
@@ -51,10 +58,10 @@ def fixtures(root, base):
     sources.update(
         {
             name: original
-            for name in ("schema", "feature", "signature", "requires-behavior")
+            for name in ("schema", "feature", "signature", "requires-behavior", "old-feature")
         }
     )
-    sources["module-host"] = "host.annual_rate();" + original
+    sources["module-host"] = "host.annual_rate(0);" + original
     for name, body in {
         "seed-error": 'error("selected seed failed")',
         "seed-zero": "return 0",
@@ -78,7 +85,9 @@ def fixtures(root, base):
         manifest = gameplay_pack(folder)
         manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
         if name != "feature":
-            manifest["requires"].append("bank-loan-interest-v2")
+            manifest["requires"].append("bank-loan-interest-v3")
+        if name == "old-feature":
+            manifest["requires"][-1] = "bank-loan-interest-v2"
         if name == "requires-behavior":
             manifest["requires"].remove("behaviors-v1")
         behavior = copy.deepcopy(declaration)
@@ -86,7 +95,7 @@ def fixtures(root, base):
         if name == "schema":
             behavior["state_schema"] = 1
         if name == "signature":
-            behavior["exports"]["evaluate"]["arguments"] = ["integer"]
+            behavior["exports"]["evaluate"]["arguments"] = ["integer", "integer"]
         manifest["behaviors"] = {"interest": behavior}
         manifest["replacements"] = {
             "org.hackerelite.base:bank.loan-interest": "interest"

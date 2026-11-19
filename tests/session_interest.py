@@ -42,15 +42,15 @@ def fixtures(root, base):
             + "\nend" + security[end:]
         )
     for name, body in {
-        "second-error": 'calls=calls+1; host.charge(5,"org.hackerelite.base:loan-interest.subject",'
+        "second-error": 'calls=calls+1; host.charge(0,5,"org.hackerelite.base:loan-interest.subject",'
         '"org.hackerelite.base:loan-interest.body"); host.schedule(deadline+60); '
         'if calls==2 then error("second interest event failed") end',
-        "cadence": 'host.charge(5,"org.hackerelite.base:loan-interest.subject",'
+        "cadence": 'host.charge(0,5,"org.hackerelite.base:loan-interest.subject",'
         '"org.hackerelite.base:loan-interest.body"); host.schedule(deadline+60)',
     }.items():
         directory = root / name
         pack = gameplay_pack(directory)
-        pack["requires"].append("bank-loan-interest-v2")
+        pack["requires"].append("bank-loan-interest-v3")
         pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
         declaration = copy.deepcopy(manifest["behaviors"]["bank.loan-interest"])
         declaration["script"] = "scripts/flow.lua"
@@ -59,7 +59,7 @@ def fixtures(root, base):
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/flow.lua").write_text(
             "local calls=0; return {initialize=function(now) return now end,"
-            "evaluate=function(loan,deadline) " + body + "; return nil end}"
+            "evaluate=function(deadline) " + body + "; return nil end}"
         )
     directory = root / "terms-shared"
     pack = gameplay_pack(directory)
