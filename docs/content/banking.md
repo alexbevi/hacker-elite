@@ -129,7 +129,8 @@ account Desktop views. [Finance selection checks](../../tests/finance.cpp) now
 open saved additional accounts, select/dial independently and display charges to
 all Player loans in a retained account page. The canonical
 [selection contract](financial-world.md#current-account-selection-candidates)
-owns this C++ publication. Earned additional-account fine-payment journeys remain open.
+owns this C++ publication. [Earned additional-account fine payment](../evidence/fines.md#earned-additional-account-payment)
+now has its separate saved UI journey.
 
 ## L2a bank loan terms and C++ account view
 

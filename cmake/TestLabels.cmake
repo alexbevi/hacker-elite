@@ -66,6 +66,7 @@ label_test_domain(missions
     all-theft-protected-journey-contract
     all-deletion-journey-contract
     fine-payment-journey-contract
+    fine-additional-payment-journey-contract
     fine-expiry-journey-contract
     fine-abandonment-journey-contract
     deletion-mission-journey-contract
@@ -376,6 +377,7 @@ set_property(TEST
     all-theft-protected-journey-contract
     all-deletion-journey-contract
     fine-payment-journey-contract
+    fine-additional-payment-journey-contract
     fine-expiry-journey-contract
     fine-abandonment-journey-contract
     deletion-mission-journey-contract

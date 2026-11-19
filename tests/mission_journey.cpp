@@ -1903,6 +1903,7 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
     require(mode=="journey"||mode=="restart"||mode=="unpaid","Unknown fine journey mode");
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit {~Quit(){SDL_Quit();}} quit;
     const bool custom=scenario.ends_with("custom"),restart=mode=="restart";
+    const bool additional = scenario.starts_with("fine-additional-");
     const auto home=root/(scenario+"-profiles");fs::create_directories(home);
     std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(home),
         "--fallback",utf8(font),"--pack",utf8(root/"fine-no-offers")};
@@ -1938,6 +1939,28 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
         const auto target=std::ranges::find_if(state.companyWorld->computers,[](const auto &c){return c.security.type==2&&c.security.action==5&&c.company!="Uplink";});
         require(target!=state.companyWorld->computers.end(),"Fine journey has no ordinary target");
         if(std::ranges::find(state.links,target->address)==state.links.end())state.links.push_back(target->address);
+        if (additional) {
+            const auto bank = std::ranges::find_if(
+                state.financial->banks, [&](const auto &value) { return value.host != state.account.bank; });
+            require(bank != state.financial->banks.end() && !bank->accounts.find(-17),
+                    "Missing additional fine payer bank");
+            const auto cursor = bank->accounts.previousNumber();
+            auto accounts = FinancialBank::restore(bank->accounts.entries(), 0);
+            accounts.insert({-17, PlayerFinancialAccount{20000, 0, {}}});
+            bank->accounts = FinancialBank::restore(accounts.entries(), cursor);
+            std::ranges::find(state.companyWorld->computers, bank->host, &SessionComputer::address)
+                ->records.insertSorted({{"Name", "-17"},
+                                        {"Account Number", "-17"},
+                                        {"Password", profile.registration.password},
+                                        {"Security", "3"}},
+                                       "Name");
+            state.financial->playerAccounts->push_back({bank->host, -17});
+            state.validate(*shared->content);
+            session.save(*shared->sessions, *shared->content);
+            auto restored = prepareSession(*shared->sessions, *shared->content, profile, {}, {}, &source,
+                                           shared->resources->reader());
+            session.publish(restored, *shared->content);
+        }
     }
     Json expected;
     const auto checkpoint=root/(scenario+"-checkpoint.json");
@@ -1985,23 +2008,63 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
             std::cout<<scenario<<" earned unpaid fine checkpoint passed\n";
             return;
         }
-        const FinancialAccountReference from{state.account.bank,std::int32_t(state.account.number)};
+        const auto currentAccount = state.account;
+        const FinancialAccountReference current{state.account.bank, state.account.number};
+        const auto from = additional ? state.financial->playerAccounts->back() : current;
+        const auto payerBalance = state.financialAccount(from)->balance;
         const auto destination=state.financialAccount(fine.fine->destination);
         require(destination.has_value(),"Fine destination has no account");
         const auto destinationBalance=destination->balance;
-        t.connect(from.bank);t.click("menuscreentext 2 2 "+from.bank);
-        t.click("useridscreen_name");t.text(std::to_string(from.number));
-        t.click("useridscreen_code");t.text(profile.registration.password);t.click("useridscreen_proceed");t.wait(12);
-        require(session.remoteBankAccount()&&session.remoteBankAccount()->reference==from,"Fine payer did not reach current customer management");
+        if (additional) {
+            t.click("hud_finance");
+            t.wait(6);
+            t.click("finance_account 1");
+            require(state.account.bank == from.bank && state.account.number == from.number &&
+                        !state.connected,
+                    "Finance failed to select the additional fine payer");
+            t.click("finance_account 1");
+            t.click("finance_account 0");
+            require(state.account.bank == current.bank && state.account.number == current.number &&
+                        t.desktop.buttons().get("dialler.number"),
+                    "Fine payer dial did not retain its independent account");
+            t.until([&] { return state.connected && !t.desktop.buttons().get("dialler.number"); },
+                    "Additional fine payer dial did not finish");
+            t.wait(12);
+            t.click("hud_finance");
+        } else {
+            t.connect(from.bank);
+            t.click("menuscreentext 2 2 " + from.bank);
+            t.click("useridscreen_name");
+            t.text(std::to_string(from.number));
+            t.click("useridscreen_code");
+            t.text(profile.registration.password);
+            t.click("useridscreen_proceed");
+            t.wait(12);
+        }
+        require(session.remoteBankAccount() && session.remoteBankAccount()->reference == from,
+                "Fine payer did not reach its captured customer management");
         t.click("bank_option2");t.wait(12);
         const auto fill=[&](std::string_view id,const std::string &value){t.desktop.buttons().highlight(t.button(id));t.key(SDLK_ESCAPE);t.text(value);};
         fill("t_ip_value 0 0",fine.fine->destination.bank);fill("t_accno_value 0 0",std::to_string(fine.fine->destination.number));
         fill("amount_value 0 0",std::to_string(amount));t.click("transfer 10 -1 "+from.bank);t.wait(20);
-        require(t.button("messagescreen_subtitle")->caption=="Transfer completed"&&state.account.balance==balance-amount&&
-            state.financialAccount(fine.fine->destination)->balance==destinationBalance+amount,
-            "Fine transfer UI did not publish its actual debit and credit");
+        require(t.button("messagescreen_subtitle")->caption == "Transfer completed" &&
+                    state.account.balance == balance - (additional ? 0 : amount) &&
+                    (!additional || state.account == currentAccount) &&
+                    state.financialAccount(from)->balance == payerBalance - amount &&
+                    state.financialAccount(fine.fine->destination)->balance == destinationBalance + amount,
+                "Fine transfer UI did not publish its actual debit and credit");
         t.key(SDLK_RETURN);t.wait(12);t.disconnect();
         require(std::ranges::find(state.missions,fine.id,&SessionMission::id)!=state.missions.end(),"Transfer removed a fine before confirmation");
+        const auto *destinationBank = state.findFinancialBank(fine.fine->destination.bank);
+        const auto *destinationAccount = destinationBank->find(fine.fine->destination.number);
+        const auto &receiptBank = std::get<OwnedFinancialAccount>(destinationAccount->value).logs;
+        require(std::ranges::any_of(receiptBank.entries(),
+                                    [&](const auto &pair) {
+                                        return pair.original && pair.original->type == 7 &&
+                                               pair.original->data[1] == std::to_string(amount) &&
+                                               pair.original->data[2] == profile.registration.name;
+                                    }),
+                "Fine payment has no original incoming receipt from its actual payer");
         session.save(*shared->sessions,*shared->content);
         expected={{"state",theftState(state,*shared->content)},{"mission",fine.id},{"balance",state.account.balance},
             {"score",score},{"neuro",neuro},{"contact",fine.contact},{"amount",amount}};
@@ -2010,11 +2073,24 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
         const auto found=std::ranges::find(state.missions,expected.at("mission").get<std::uint32_t>(),&SessionMission::id);
         require(found!=state.missions.end()&&found->fine,"Saved fine was lost before confirmation");fine=*found;
     }
+    const auto accountsBeforeConfirmation = state.financial;
+    const auto currentBeforeConfirmation = state.account;
     t.assignedBrief(fine,"fine-pending-confirmation");t.now+=2000;t.clockRuns=true;t.submit(fine.id);t.clockRuns=false;
     require(state.account.balance==expected.at("balance")&&state.mail->uplinkScore==expected.at("score")&&
         state.mail->neuromancerScore==expected.at("neuro"),"Fine confirmation applied ordinary mission rewards or changed money");
+    require(state.financial == accountsBeforeConfirmation && state.account == currentBeforeConfirmation,
+            "Fine confirmation changed a bank account or its original history");
     t.click("hud_finance");t.wait(6);
-    require(t.button("finance_balance")->caption=="Balance : "+std::to_string(state.account.balance)+" credits","Finance lost the actual fine debit");t.click("hud_finance");
+    require(t.button("finance_balance")->caption ==
+                "Balance : " +
+                    std::to_string(
+                        additional
+                            ? state.account.balance +
+                                  state.financialAccount(state.financial->playerAccounts->back())->balance
+                            : state.account.balance) +
+                    " credits",
+            "Finance lost the actual fine debit");
+    t.click("hud_finance");
     const auto reply=std::ranges::find_if(state.messages,[&](const auto &m){return m.sender==fine.contact&&formatSessionText(*shared->content,"en",m.subject)=="Fine paid";});
     require(reply!=state.messages.end(),"Paid fine has no confirmation mail");
     t.click("hud_message "+std::to_string(reply-state.messages.begin()));

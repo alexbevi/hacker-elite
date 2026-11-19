@@ -50,15 +50,18 @@ and [test-selection policy](TESTING.md).
   loading under a changed expiry provider and the live Disavowed/frozen report UI.
   [Earned abandonment](evidence/fines.md#earned-fine-abandonment) now checks the
   two-release confirmation, failure mail, committed diagnostics and saved legal/UI
-  continuation under default/custom rules. Additional-account payment and broader
-  changed-provider reload remain open.
+  continuation under default/custom rules.
+  [Additional-account payment](evidence/fines.md#earned-additional-account-payment)
+  now retains a second-bank payer across Finance selection, the actual transfer,
+  saved receipt/confirmation mail and two daily boundaries under default/custom
+  caught rules. Additional-account failure and broader changed-provider reload remain open.
 - Known additional Player-owned bank accounts now open live. Finance displays the
   ordered list and selected total; checked selection preserves signed money/loans,
   histories, connection/trace progress and customer scope. Dialing and open bank
   pages retain their captured account after selection changes. Default/custom
   saved UI checks cover two banks, stale/failed commands, reopening and interest
   charged across all Player accounts. Creation, borrowing and withdrawal remain
-  unavailable; earned additional-account fine-payment acceptance remains open.
+  unavailable; earned additional-account fine payment now has saved UI checks.
   Player histories retain mixed catalog/raw pairs and the shared 4,096-slot bound.
   [Bank records recovery](evidence/bank-records.md) establishes the separate
   login-name/account-number and duplicate-match contracts needed by View All Accounts.

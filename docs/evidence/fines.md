@@ -14,8 +14,9 @@ implemented. Active tracing now composes the same selected caught phases.
 [Earned primary-account payment](#earned-primary-account-payment) has default/custom
 saved UI checks. [Earned expiry](#earned-unpaid-fine-expiry) covers the unpaid
 daily path, saved warnings and terminal UI. [Earned abandonment](#earned-fine-abandonment)
-covers confirmation, failure mail and saved legal follow-up. Additional-account
-payment and broader changed-provider reload remain open.
+covers confirmation, failure mail and saved legal follow-up.
+[Additional-account payment](#earned-additional-account-payment) now has saved
+UI checks. Additional-account failure and broader changed-provider reload remain open.
 
 | Qualified function | Address | Contract |
 | --- | --- | --- |
@@ -120,7 +121,7 @@ Software purchase preparation now composes this selected balance candidate after
 delivery. Checked publication includes the current debit, paired log, fine,
 mission ID and RNG, with Desktop notification/Finance preflight. Known additional
 Player accounts now open and select through Finance; earned additional-account
-payment acceptance remains open.
+payment now has its saved UI check below.
 Automatic Accept and Contact agreement now compose this same operation between
 assignment and grants. The [assignment mapping](mission-board.md#automatic-admission)
 records native order, the private offer-move adaptation and independent checks.
@@ -372,7 +373,8 @@ logging equality and saved continuation. The
 oracle for signed terms, sequential fine draws and current-account log ownership.
 It covers nested advances, capacity termination, typed child limits, rollback
 and codec continuation. Default fines still request no payment. Complete
-additional-account fine payment/failure UI acceptance remains unfinished.
+additional-account fine failure UI acceptance remains unfinished; payment is
+checked below.
 Current-account selection now publishes through the checked Finance boundary.
 These synthetic checks do not establish earned fine advances, physical input or
 native gameplay parity.
@@ -408,7 +410,8 @@ missing/unavailable facts, maximum bounds, private rollback, custom outcomes,
 fresh activations, typed resource failures and cancellation. Primary-account raw
 receipt history, software-overdraft admission and complete active/saved caught
 publication are implemented. Primary-account payment UI acceptance is described
-below; additional-account and failure UI acceptance remain open. Selected due
+below; additional-account payment is checked separately below. Additional-account
+failure UI acceptance remains open. Selected due
 processing and confirmation composition are described below. These checks do not establish interactive native parity.
 
 ## Queued fine confirmation
@@ -597,8 +600,8 @@ Selected startup policy is implemented below. Complete active/saved caught
 publication composes disconnect/response/legal effects with RNG, assignments,
 mail and queue changes atomically. The live primary-account bank-transfer path
 now has earned default/custom payment and confirmation UI checks below. Finish
-earned additional-account payment and broader changed-provider reload before
-claiming complete fine acceptance.
+additional-account failure and broader changed-provider reload before claiming
+complete fine acceptance.
 The linked mission and mail contracts define the public APIs. Native evidence
 establishes default behavior, not the meaning of the new modding interfaces.
 
@@ -635,9 +638,39 @@ Read-only continuation preserves profile bytes and modification times. Both
 providers passed locally. The fixture supplies payment funds and installed
 software, suppresses unrelated offers and postpones other recurring events.
 It uses generated SDL input and synthetic assets. Earned expiry has its separate
-check below, followed by earned abandonment. Additional-account payment,
-broader provider-change reload, physical input,
+check below, followed by earned abandonment. Additional-account payment has its
+separate check below. Broader provider-change reload, physical input,
 audible output and native executable/pixel parity remain unverified.
+
+## Earned additional-account payment
+
+[fine-additional-payment-journey-contract](../../tests/fine_journey.py) uses the
+same earned catch, default amount/deadline and 777-credit caught replacement as
+the primary journey. The fixture declares a funded, signed-key Player account at
+a second bank, saves it and opens it normally before gameplay. It does not test
+account creation.
+
+Finance selects the additional account and starts its dial. Selection returns to
+the original account while the dial is pending. The retained customer scope then
+opens the transfer form and pays the captured fine destination. The result page,
+additional-account debit and destination credit agree; the current account,
+including its loan and history, remains unchanged. The actual transfer creates
+the destination's original incoming receipt, and the fine remains assigned.
+
+The checkpoint preserves both account owners, the receipt and assignment. A
+fresh process opens them without file writes or regeneration, then sends the
+confirmation through Reply/Send. Default and custom caught cases agree with their
+uninterrupted runs after the Fine paid mail UI and two daily boundaries. Confirmation
+changes no bank account, history or ordinary mission reward. Finance displays the
+two-account total after the debit. These Player accounts share the registered
+owner name; deferred raw-owner fallback retains its separate predicate checks.
+
+The native evaluator at 0x081300f0 and original scan at 0x08107e30 were reinspected
+at the pinned binary/revision above. This acceptance changes no production rule,
+controller, script API, runtime contract or save schema. Fixtures supply funds,
+software and known accounts; synthetic assets and generated input do not establish
+physical input, audible output or native executable/raster parity. Additional-account
+failure and broader changed-provider reload remain open.
 
 ## Earned unpaid-fine expiry
 

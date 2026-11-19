@@ -454,6 +454,18 @@ invalid higher-generation records that must not fall back. Pair with
 mission-board-contract and mission-contact-contract for the supported-operation
 gates; a stored objective cannot enable negotiation, upfront payment or grants.
 
+fine-payment-journey-contract and fine-additional-payment-journey-contract share
+mission-journey-contract and fine_journey.py. Both earn fines through active tracing,
+transfer the captured amount, then compare confirmation mail and two daily
+boundaries against fresh-process continuation. The additional case saves a funded
+Player account at another bank before gameplay, selects/dials it through Finance,
+then restores the current selection while retaining the payer scope. It checks
+actual debit/credit, original receipts, unchanged current-account history and
+no account changes during confirmation. The custom caught provider supplies 777;
+the receipt predicate stays default. The driver accepts --additional and
+--scenario fine-additional-default/fine-additional-custom for a focused case.
+These fixtures do not test account creation or raw-owner alias fallback.
+
 fine-expiry-journey-contract and fine-abandonment-journey-contract share the
 fine-failure-journey-contract executable and the mission journey's unpaid
 checkpoint mode. Both continue earned fines through Frontend, pending/warned

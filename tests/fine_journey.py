@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Earned primary-account fines through active tracing, bank payment and mail."""
+"""Earned fines through active tracing, Player account payment and saved mail."""
 import copy
 import json
 from pathlib import Path
@@ -42,7 +42,8 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='he earned fine ') as directory:
         root = Path(directory)
         fixtures(root, base)
-        scenarios = ['fine-default', 'fine-custom']
+        prefix = 'fine-additional-' if '--additional' in sys.argv else 'fine-'
+        scenarios = [prefix + 'default', prefix + 'custom']
         if '--scenario' in sys.argv:
             scenarios = [sys.argv[sys.argv.index('--scenario') + 1]]
         for scenario in scenarios:

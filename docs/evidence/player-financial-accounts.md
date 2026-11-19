@@ -141,5 +141,7 @@ The [Finance check](../../tests/finance.cpp) adds live saved opening at two bank
 selected totals, non-first current selection, retained dialing/page ownership,
 stale/consumed commands, a failed selected security rebind, live interest effects
 and saved reopening. Active trace progress and access epoch remain unchanged.
-Account creation and earned additional-account fine journeys remain unfinished;
-synthetic UI checks do not establish physical input or native gameplay parity.
+[Earned additional-account fine payment](fines.md#earned-additional-account-payment)
+now checks the actual transfer and saved confirmation UI. Account creation,
+additional-account failure and broader provider-change acceptance remain open.
+Synthetic UI checks do not establish physical input or native gameplay parity.

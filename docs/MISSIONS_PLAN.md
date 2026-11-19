@@ -7,8 +7,8 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Fines.** Verify additional-account payment, failure, changed-provider reload and saved
-   continuation in the existing UI, using original receipts and the selected
+1. **Fines.** Finish additional-account failure and changed-provider reload
+   acceptance in the existing UI, using saved original receipts and the selected
    daily due, expiry and legal paths.
    [Fine payment](content/missions.md#selected-fine-payment-query),
    [saved fines](content/sessions.md#saved-fine-objectives),

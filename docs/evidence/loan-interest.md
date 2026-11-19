@@ -186,5 +186,6 @@ shared dispatcher and existing single-account saved UI path. See the canonical
 [banking checks](../content/banking.md#l3b3b-live-loan-interest).
 Native runtime/UI/audio, interactive registration timing and other executable
 variants remain unverified. The [Finance check](../../tests/finance.cpp) separately
-covers live opening, selection and charged loans in a retained bank page. Earned additional-account
-fine-payment acceptance remains outside this interest proof.
+covers live opening, selection and charged loans in a retained bank page.
+[Earned additional-account fine payment](fines.md#earned-additional-account-payment)
+has a separate proof; it is outside this interest check.
