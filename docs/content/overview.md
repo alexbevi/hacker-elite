@@ -27,8 +27,6 @@ lists active exports, host capabilities, state and test fixtures. The
 [ownership decision](../script-boundary.md) records their required boundary.
 
 Development verification follows the [local macOS policy](../../ARCHITECTURE.md#development-verification).
-Windows/Linux and hosted execution are deferred unless explicitly requested;
-they are not required to complete a pack-contract or migration slice.
 
 The runtime inventory identifies current providers and features. C++ owns
 presentation and navigation; add no UX Lua behavior or presentation host.
