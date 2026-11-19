@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/access_codes.h"
+#include "mail_rule_fixture.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -425,7 +426,7 @@ void allTheft(const IcuData &icu, const fs::path &base, const fs::path &root, bo
         auto &bank=*std::ranges::find(state.hosts,Test::companyPublic,&SessionHost::address)->files;
         if(scenario=="full") {
             const auto cacheContent=selected("theft-cache");
-            MailInput input;input.agent="Agent";input.date=state.date;input.balance=1000;
+            MailInput input;Test::bindMailArithmetic(input);input.agent="Agent";input.date=state.date;input.balance=1000;
             input.ratings={35,0,5,5,5};
             const auto description=formatSessionText(cacheContent,"en",mission.description);
             input.submission={"PLAYER",mission.contact,{mission.contact,"Ignored",description,{},{{mission.id,description}}}};

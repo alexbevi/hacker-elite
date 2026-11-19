@@ -118,6 +118,9 @@ opening and selection remain gated.
 Automatic Accept and Contact agreement now compose this same operation between
 assignment and grants. The [assignment mapping](mission-board.md#automatic-admission)
 records native order, the private offer-move adaptation and independent checks.
+Deferred rewards now use the same selected operation at each pay call. The
+[mail mapping](mission-mail.md#test-file-acceptance-and-effects) records payment,
+completion/RNG order, returned child balances and atomic queue/reply publication.
 
 preparePlayerBalanceChange implements one owned current-account change/log
 candidate and activates selected player.balance-change for the consequence.

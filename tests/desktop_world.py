@@ -38,10 +38,25 @@ def fixtures(root, base):
     original = json.loads((base / "locales/en.json").read_text(encoding="utf-8"))[
         "messages"
     ]
+    folder=root/'reward-silent'
+    pack=gameplay_pack(folder);pack['id']='org.example.reward-silent'
+    pack['requires'].append('world-mail-v12');pack['dependencies']={'org.hackerelite.base':manifest['version']}
+    declaration=copy.deepcopy(manifest['behaviors']['world.mail']);declaration['script']='scripts/reward.lua'
+    pack['behaviors']={'mail':declaration};pack['replacements']={'org.hackerelite.base:world.mail':'mail'}
+    write_json(folder/'manifest.json',pack)
+    source=(base/'scripts/world_mail.lua').read_text();start=source.index('  process = function(event)')
+    (folder/'scripts/reward.lua').write_text(source[:start]+'''  process=function(event)
+    assert(event=="recipient")
+    host.pay(-1,prefix .. "payment.description"); host.complete(0)
+    return "processed"
+  end,
+}
+''')
     for name, entries in [
         ("bad-status", {"desktop.status.rating.uplink.beginner": "\U0010ffff"}),
         ("send-glyph", {"mail.returned.subject": "\U0010ffff"}),
         ("interest-glyph", {"loan-interest.subject": "\U0010ffff"}),
+        ("reward-glyph", {"missions.fine.description": "\U0010ffff {amount}"}),
         ("send-french", {"session.mission.test.description": "Mission Uplink -\nCopiez les données du serveur"}),
         (
             "bad-finance",

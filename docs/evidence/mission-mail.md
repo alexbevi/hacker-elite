@@ -1,8 +1,8 @@
 # Mission mail dispatch and evaluation
 
-T10b1 recovers the native path from Send to the test mission's actual result.
-It does not enable sending. T10a's owned draft attachment remains the current
-runtime boundary.
+This record covers the native path from Send through mission evaluation,
+payment and completion effects. The [mail contract](../content/mail.md) owns
+current routing, selected rules, private effect composition and publication.
 
 ## Reference and scope
 
@@ -94,6 +94,38 @@ MissionCompleted `0x0812f480` performs these effects in order:
    targetable flag, then request sounds/success.wav. GenerateUplinkTestMachine
    `0x0815efb0` sets that flag false, so the test link remains displayed. C++ must
    own the UI cue.
+
+Read-only follow-up on 2026-11-19 retains revision
+`1792877132011:770c9b27:4`, unsaved false, in the same exact Linux reference.
+Person::Update `0x08163a20` removes a successful assignment after the family
+evaluator returns and advances the index even after removal. MissionCompleted
+has no affordability check before Person::ChangeBalance: signed negative and
+zero rewards use the same operation as other changes. Its consequence runs
+before a later mission evaluation. The
+[balance contract](fines.md#player-balance-change-candidates) supplies wrapped
+money, paired logs and the selected overdraft/fine policy.
+
+SessionMail now stages each pay through that selected operation and returns the
+post-child balance to the parent Lua rule. A fine-assignment advance is therefore
+visible to later balance reads and payments. Each complete call applies private
+ratings, requested hiding and new removals, then composes its ALL-file child
+before a later reward. This retains shared RNG order. As in the prior standalone
+mapping, the ALL child receives a captured mission after private removal/hiding;
+its declared hosts do not observe the location's display flag. Replies stay
+editable and unstamped until the parent finishes, and queue consumption follows
+by captured ID. These are atomic-presentation/integrity adaptations, not early
+publication or a second game rule. The captured claim/index set does not acquire
+newly assigned fines during this same submission.
+
+[Reward checks](../../tests/mission_reward_balance.py) compare authored signed
+terms with an independent fine oracle, separately from custom consequence and
+fine-advance policies. A synthetic completion draw proves interleaving with two
+fine-generating payments; the existing ALL checks cover the actual consequence
+providers. Failure, stale publication and saved reopening retain complete state.
+The [Desktop check](../../tests/desktop_world.cpp) also covers a silent one-mission
+to one-fine replacement and unrenderable replacement rollback without relying
+on changed list counts. These synthetic checks do not establish earned default
+negative-reward missions, physical input or native gameplay parity.
 
 The Uplink table at `0x0818fac0` has score thresholds 0, 1, 2, 6, 15, 35, 60,
 90, 125, 160, 220, 300, 400, 600, 1000, 1500 and 2500. Reads at `0x0818f660`
@@ -210,11 +242,12 @@ raw body and does not evaluate missions.
 Full, half and other payment-status branches preserve zero-value logging and
 signed truncation. Lua owns score/rank/credit results and response order. Employer
 and rank arguments remain producer-authorized text references, resolved at display
-time; raw sender identity is separate from the From caption. All 22 catalog IDs,
+time; raw sender identity is separate from the From caption. The catalog IDs,
 their native use sites and authored exceptions are in
 [the provenance record](content-origins.json).
-Overdraft-generating negative payments, ALL and other mission families are
-explicitly unsupported; no fine/plot/news/trace success is invented.
+Negative payments now compose selected balance/fine consequences through the
+private dispatcher. Current supported families and ALL mechanisms are defined
+by the [mail contract](../content/mail.md); unsupported plot families remain gated.
 
 The existing security owner already carries the shared world-update cursor and
 selected idle gate. This slice adds no mail timer. T10b3 must run recipient heads
@@ -226,7 +259,8 @@ not inferred from a display caption or file origin.
 Candidate checks cover exact default mail, routing, signed amounts, all positive
 Uplink thresholds, Neuromancer initialization/recomputation, native scan order,
 deferred translations, selected file replacement and custom mailbox/rewards/text.
-Provider, formatter, capacity and overflow failures return no partial result.
+Provider, formatter and capacity failures return no partial result. Balance
+overflow uses the selected current-account mechanism's wrapped arithmetic.
 The first formatted-message check caught lookup before typed arguments existed;
 complete recipes now validate after staging. Unsupported results discard earlier
 effects without retiring a healthy owner. These are authored C++/Lua checks, not

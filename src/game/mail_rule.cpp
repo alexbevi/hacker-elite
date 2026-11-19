@@ -266,14 +266,16 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                      ScriptKind::Nil,
                      [this](std::span<const ScriptValue> a) -> ScriptValue {
                          active();
-                         require(_event != MailEvent::GatewayEscape && _input->logCount + _pending->logs.size() < 256);
+                         require(_event != MailEvent::GatewayEscape && _input->changeBalance &&
+                                 _input->logCount + _pending->logs.size() < 256);
                          const auto amount = signed32(a[0]);
-                         const auto balance = std::int64_t(_pending->balance) + amount;
-                         require(balance >= INT32_MIN && balance <= INT32_MAX);
                          SessionText description{std::string(mailRuleTarget), string(a[1]), {}};
                          validateReference(description, *_content);
+                         try {
+                             _pending->balance = _input->changeBalance(_pending->balance, amount, description);
+                         } catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
+                         catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
                          _pending->logs.push_back(std::move(description));
-                         _pending->balance = static_cast<std::int32_t>(balance);
                          return {};
                      }});
     auto replies = mailReplyHosts({_content, std::string(mailRuleTarget), [this] { active(); },
@@ -308,6 +310,11 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
              require(_event == MailEvent::Recipient);
              const auto id = mission(a[0]).mission.id;
              _pending->completed.push_back(id);
+             if (_input->completion) {
+                 try { _pending->balance = _input->completion(*_pending, mission(a[0]).mission); }
+                 catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
+                 catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
+             }
              _remaining.erase(_remaining.begin() + integer(a[0]));
              return {};
          }});

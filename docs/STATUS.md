@@ -27,7 +27,7 @@ and [test-selection policy](TESTING.md).
   generation, incomplete mission families, caught responses and live NPC attempts.
 - Additional Player-owned bank accounts have saved storage and ordered balance
   queries. Live opening remains gated on the remaining balance consumers.
-  Finish deferred rewards, fine-assignment advances and remaining consumers through the
+  Finish fine-assignment advances and remaining consumers through the
   [selected balance change](content/financial-world.md#selected-player-balance-changes).
   See the [account contract](content/financial-world.md#player-account-storage).
 - Incoming PLAYER evaluation and opening unknown mixed inbox history remain

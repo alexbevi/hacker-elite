@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mail_rule.h"
+#include "mail_rule_fixture.h"
 #include "game/world_security.h"
 #include <array>
 #include <iostream>
@@ -25,6 +26,7 @@ void rejects(F operation, std::string_view part = {}, std::source_location at = 
 }
 MailInput input(const ContentSet &content, MailRatings ratings) {
     MailInput in;
+    Test::bindMailArithmetic(in);
     in.agent = "O'Connor{agent}%s";
     in.date = 1251392400;
     in.balance = 3000;
@@ -415,8 +417,12 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     in = before;
     in.balance = 0;
     in.missions[0].mission.payment = -1;
-    require(!rule.process(MailEvent::Recipient, in) && rule.checkActive(),
-            "Unsupported overdraft fine was omitted from a successful candidate");
+    result = rule.process(MailEvent::Recipient, in);
+    require(result && result->balance == -1 && result->logs.size() == 1,
+            "Isolated reward query refused its supplied payment mechanism");
+    in.changeBalance = {};
+    MailRule unbound(content);
+    rejects([&] { unbound.process(MailEvent::Recipient, in); });
     const std::array thresholds{0, 1, 2, 6, 15, 35, 60, 90, 125, 160, 220, 300, 400, 600, 1000, 1500, 2500};
     for (std::uint32_t i = 2; i < thresholds.size(); ++i) {
         in = before;
@@ -499,7 +505,8 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     in.balance = INT32_MAX;
     in.missions[0].mission.payment = 1;
     MailRule overflow(content);
-    rejects([&] { overflow.process(MailEvent::Recipient, in); });
+    require(overflow.process(MailEvent::Recipient, in)->balance == INT32_MIN,
+            "Reward did not retain the supplied mechanism's wrapped balance");
     in = before;
     in.submission.draft.claims.push_back(in.submission.draft.claims.front());
     rejects([&] { rule.process(MailEvent::Recipient, in); });

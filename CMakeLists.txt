@@ -350,6 +350,13 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:mission-advance-balance-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(mission-advance-balance-contract PROPERTIES TIMEOUT 300)
 
+    add_executable(mission-reward-balance-contract tests/mission_reward_balance.cpp)
+    target_link_libraries(mission-reward-balance-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets mission-reward-balance-contract)
+    add_test(NAME mission-reward-balance-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_reward_balance.py"
+        "$<TARGET_FILE:mission-reward-balance-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(mission-reward-balance-contract PROPERTIES TIMEOUT 300)
+
     add_executable(fine-assignment-contract tests/fine_assignment.cpp)
     target_link_libraries(fine-assignment-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets fine-assignment-contract)

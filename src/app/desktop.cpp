@@ -2730,7 +2730,8 @@ void Desktop::update(std::uint32_t now) {
 std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const SessionState &after) {
     const auto &before = *_session->state();
     std::optional<HudNotifications::Change> notifications;
-    if (before.messages.size() != after.messages.size() || before.missions.size() != after.missions.size()) {
+    if (!std::ranges::equal(before.messages, after.messages, {}, &SessionMessage::id, &SessionMessage::id) ||
+        !std::ranges::equal(before.missions, after.missions, {}, &SessionMission::id, &SessionMission::id)) {
         notifications.emplace(_notifications->prepareChange(after, _now));
         _notificationView->preflight(*notifications);
     }

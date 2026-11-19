@@ -6,6 +6,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "company_world_fixture.h"
+#include "software_market_world_fixture.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <iostream>
@@ -47,8 +48,9 @@ struct Fixture {
         std::vector<fs::path> packs{base};
         if (custom) packs.push_back(example);
         if (name == "bad-status" || name == "bad-finance" || name == "send-glyph" || name == "send-french" ||
-            name == "send-provider" || name == "interest-glyph")
+            name == "send-provider" || name == "interest-glyph" || name == "reward-glyph")
             packs.push_back(root / name);
+        if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         OnboardingProfile profile{{std::string(name), "world-ui-private-key"},
                                   {3, true},
@@ -70,6 +72,18 @@ struct Fixture {
         ++session.state()->date;
         auto initial = session.prepareWorldUpdate();
         session.commitSecurity(initial);
+        if (name == "reward-swap" || name == "reward-glyph") {
+            Test::addFinancialMarketWorld(*session.state());session.save(*shared->sessions,*shared->content);
+            auto restored=prepareSession(*shared->sessions,*shared->content,profile,{});session.publish(restored,*shared->content);
+            auto &state=*session.state();state.account.balance=0;state.speed=1;
+            state.loanInterestNext=4000000000u;state.worldSchedule.emplace();
+            state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
+            state.worldSchedule->missionDueEnabled=true;
+            state.worldSchedule->insert(WorldEventKind::MissionDueCheck,4000000001u);
+            state.worldSchedule->insert(WorldEventKind::MissionGeneration,4000000002u);
+            state.worldSchedule->insert(WorldEventKind::SecurityReset,4000000003u);
+            state.worldSchedule->insert(WorldEventKind::OfferExpiry,4000000004u);
+        }
     }
     void enqueue(unsigned count = 1) {
         auto &state = *session.state();
@@ -145,6 +159,38 @@ void completed(Fixture &f, Desktop &desktop, bool custom) {
             "Desktop did not publish the selected world result and notification set together");
     require(!desktop.takeError() && !desktop.messages().visible(), "World presentation failed");
     cues(desktop, custom ? 1 : 2);
+}
+void rewardIdentity(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,
+                    const fs::path &font,const fs::path &example) {
+    for(const std::string name:{"reward-swap","reward-glyph"}) {
+        Fixture f(root,data,base,font,example,name);
+        Desktop desktop(renderer,*f.shared,f.session,*f.session.state(),0,Desktop::Entry::Restored);
+        open(desktop,renderer);desktop.update(6001);desktop.takeSoundCommands();
+        f.enqueue();const auto before=f.encoded();const auto files=disk(root/"active");
+        const auto badge=desktop.buttons().get("hud_mission 0");
+        const auto messages=f.session.state()->messages;const auto id=f.session.state()->missions.front().id;
+        desktop.update(6002);
+        if(name=="reward-glyph") {
+            require(f.encoded()==before&&disk(root/"active")==files&&desktop.messages().visible()&&
+                desktop.buttons().get("hud_mission 0")==badge&&desktop.takeSoundCommands().empty(),
+                "Fine identity preflight published a silent reward, fine, queue, ID or cue");
+            require(desktop.takeError().has_value(),"Missing fine identity preflight diagnostic");
+        } else {
+            const auto &state=*f.session.state();
+            const auto error=desktop.takeError();
+            require(!error,"Silent reward failed: "+error.value_or(""));
+            require(state.account.balance==-1&&state.account.logs.size()==1&&state.mail->pending.empty(),
+                "Silent reward did not publish its debit and consume its queue");
+            require(state.missions.size()==1&&state.missions.front().type==20&&state.missions.front().id!=id,
+                "Silent reward did not replace its completed mission with a fine");
+            require(state.messages==messages&&desktop.buttons().get("hud_mission 0")==badge&&
+                !desktop.messages().visible(),"Silent reward did not publish its replacement fine identity");
+            cues(desktop,0);
+            click(desktop,renderer,"hud_mission 0",6003);
+            require(bool(desktop.buttons().get("mission_title")),"Replacement fine notification did not open");
+            require(disk(root/"active")==files,"Silent reward forced a storage write");
+        }
+    }
 }
 void edit(Desktop &desktop, SDL_Renderer &renderer, std::string_view field, std::string value, std::uint32_t now) {
     const auto button = desktop.buttons().get(field);
@@ -687,6 +733,7 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         desktop.draw();
         check(SDL_RenderPresent(&renderer));
     }
+    rewardIdentity(renderer,root,data,base,font,example);
     sendFlows(renderer, root, data, base, font, example);
     sendRestarts(renderer, root, data, base, font, example);
     interestFlows(renderer, root, data, base, font, example);

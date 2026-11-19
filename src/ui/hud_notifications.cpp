@@ -207,6 +207,7 @@ struct HudNotifications::State {
                     row.motion.awaitingUpdate = deferMotionStart;
                     nextSounds.emplace_back(PlaySound{"sounds/newmail.wav", 0.25f});
                 } else {
+                    if (old->entry != entry) (void)tooltip(model, entry);
                     row.motion = old->motion;
                     if (kind == NotificationKind::Mission && !row.motion.active && existing->bounds.x != target) {
                         row.motion = movement(existing->bounds.x, target, 300, time);

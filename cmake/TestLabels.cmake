@@ -161,6 +161,7 @@ label_test_domain(files
     memory-contract)
 
 label_test_domain(mail
+    mission-reward-balance-contract
     session-mail-contract
     all-deletion-completion-contract
     all-theft-completion-contract

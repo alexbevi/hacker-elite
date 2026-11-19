@@ -636,6 +636,12 @@ ID and RNG publish together after Desktop preflights affected presentation.
 Automatic Accept and Contact agreement share the same selected balance operation
 between assignment and link/code grants. Their checked publication includes any
 fine, mission ID and RNG without replacing borrowed world/file-bank owners.
+Deferred mail rewards compose it at each pay host call. Completion applies
+private removals and ALL-file consequences before later payments; reply recipes
+remain editable until the parent returns. One publication includes the resulting
+money, fine/mission IDs, replies, queue consumption and RNG. Desktop compares
+notification identities before preflight, including replacements with unchanged
+list counts.
 
 The restricted Lua VM has bounded memory/instructions/host calls and no general
 filesystem, networking, process or wall-clock access. Session RNG and recovered

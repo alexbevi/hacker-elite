@@ -34,6 +34,7 @@ struct MailMission {
 struct MailRatingDelta {
     std::int32_t uplink, neuromancer;
 };
+struct MailEvaluation;
 struct MailInput {
     std::string agent;
     std::uint32_t date = 0;
@@ -49,6 +50,10 @@ struct MailInput {
     std::optional<std::vector<FileDeletionNews>> news{};
     // Invocation-local legal request composition for the captured fine amount.
     std::function<void(std::int32_t)> refuseFine{};
+    // Synchronous mechanisms over the private parent candidate, borrowed only
+    // during process. Payment is required and returns after its child effects.
+    std::function<std::int32_t(std::int32_t, std::int32_t, const SessionText &)> changeBalance{};
+    std::function<std::int32_t(const MailEvaluation &, const SessionMission &)> completion{};
 };
 enum class MailEvent { Recipient, Bounce, Abandon, GatewayEscape };
 struct MailEvaluation {
@@ -56,7 +61,7 @@ struct MailEvaluation {
     MailRatings ratings;
     std::vector<std::uint32_t> completed;
     std::vector<std::string> hidden;
-    std::vector<SessionText> logs;
+    std::vector<SessionText> logs; // Captions of pay requests already applied by the mechanism.
     std::vector<MailResponse> responses;
     std::vector<std::uint32_t> failed;
 };

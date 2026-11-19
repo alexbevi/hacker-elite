@@ -59,9 +59,6 @@ local function award(index, payment)
   elseif status ~= 0 then
     body = "completed.paid"
   end
-  if (status == 0 or status == 1) and amount < 0 and host.balance() + amount < 0 then
-    return false
-  end
   reply(host.contact(index), "completed.subject", body)
   if status == 0 or status == 1 then host.integer("body", "payment", amount) end
   host.employer(index, "body", "employer")

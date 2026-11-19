@@ -64,9 +64,11 @@ captured objective and generic assignment remain unchanged until removal; C++
 does not install a second payment formula. Full results use the captured payment.
 Both paths retain the existing score, credit, link and scan/removal order.
 
-SessionMail captures successful ALL missions before removal. After applying the
-selected mail candidate and consuming the queued submission in its private world,
-it composes the selected file_completed news/investigation factory. SessionSecurity
+SessionMail composes each selected file_completed news/investigation factory at
+that mission's complete call, after its reward and before later mission payments.
+The captured mission remains available to that child after private removal.
+This preserves shared RNG order across payments and completion consequences.
+The queued submission is consumed only after the parent rule succeeds. SessionSecurity
 rechecks the complete captured world and publishes replies, rewards, logs,
 removal, hidden links, news, temporary accounts, pending offers and RNG together.
 No intermediate result saves or grants authority. Failure, cancellation or stale
@@ -220,12 +222,35 @@ computer-before-person order, not add a second mail timer. The dispatcher suppli
 one queued head per recipient per eligible update. The default process rule
 scans current missions by index; completing one removes its candidate entry and
 the loop still advances, preserving the native shifted-index skip.
+This is the captured assignment set for this invocation. Fines born during a
+payment become canonical assignments but do not acquire claims or enter this
+same submission's remaining-index snapshot.
+
+SessionMail supplies synchronous mechanisms over its private candidate.
+pay requires a balance-change mechanism; missing one rejects without a numeric
+fallback. The live mechanism composes selected
+[player.balance-change](financial-world.md#selected-player-balance-changes),
+including wrapped current money, paired logs, any fine/advance, mission ID and
+RNG. Its returned balance becomes the value read by subsequent balance calls.
+complete applies accumulated ratings, hidden locations and newly completed IDs,
+then composes the ALL-file child when applicable. Later payments therefore see
+earlier child effects and use their resulting RNG. Child failures retain their
+typed limit/cancellation reason and reject the whole parent preparation.
+Isolated MailRule tests supply an explicit arithmetic mechanism; they do not
+stand in for the live SessionMail/fine composition.
+
+Reply recipes remain deferred until process returns so arguments can still be
+added after complete. They receive inbox IDs once, followed by consumption of
+the captured queue ID. The dispatcher reacquires that ID after child operations;
+it retains no queue iterator across a private-world replacement. None of these
+steps publishes or saves. The binding semantics belong to the
+[execution contract](../../src/scripts/contract.h); no saved field is added.
 
 | Host | Contract |
 | --- | --- |
 | agent(), sender(), mailbox(), body() -> string | Raw copied identity/body fields, with no translation. |
 | analysis() -> boolean | Actual connection-analyser ownership fact. |
-| balance(), mission_count() -> integer | Current candidate balance and remaining mission count. |
+| balance(), mission_count() -> integer | Current balance after payment/child effects, and the remaining captured assignment count. |
 | mission(index: integer, field: string) -> integer | Zero-based remaining index; field type, difficulty, payment or payment_status. |
 | contact(index: integer) -> string | Current mission's protocol contact. |
 | has_claim(index: integer) -> boolean | Whether the submission carries that stable mission ID. |
@@ -234,14 +259,14 @@ the loop still advances, preserving the native shifted-index skip.
 | encryption() -> integer | Requires an attachment; return its actual level for failure narrative. |
 | rating(field: string) -> integer | Current candidate uplink_score, neuromancer_score, uplink, neuromancer or credit. |
 | ratings(uplink_score, neuromancer_score, uplink, neuromancer, credit: integer) -> nil | Set checked candidate values. Exactly once during initialize; available during process for ordered awards. |
-| pay(delta: integer, description_key: string) -> nil | Checked int32 addition and one owned log description, including delta zero. The description resolves through this selected provider. |
+| pay(delta: integer, description_key: string) -> nil | Request a signed-int32 current-account change through the scoped mechanism, including zero. The producer-authorized description resolves through this provider. Live composition returns after selected balance/fine children; overflow wraps and zero still logs. Forbidden during gateway escape. |
 | reply(sender, from_key, subject_key, body_key: string) -> nil | Append a player-directed response recipe with a raw sender and three text references. No live message ID, date stamp or delivery occurs. |
 | text(slot, name, value: string) -> nil | Add a literal string argument to the last reply. Slots are from, subject or body. |
 | integer(slot, name: string, value: integer) -> nil | Add an integer argument to the last reply. |
 | reference(slot, name, key: string) -> nil | Add a plain catalog reference under this selected provider's authority. |
 | employer(index: integer, slot, name: string) -> nil | Copy the mission's existing producer-authorized employer reference. Do not resolve English into an argument. |
 | hide_links(index: integer) -> nil | Recipient only. Request hiding only that mission's supplied targetable links, deduplicated. |
-| complete(index: integer) -> nil | Recipient only. Record that completed ID and remove its remaining-index entry. |
+| complete(index: integer) -> nil | Recipient only. Record the completed ID, compose its scoped completion mechanism when supplied, then remove its remaining-index entry. Live dispatch applies removal and ALL consequences before returning. |
 | failure(index: integer) -> nil | Abandon only. Record that failed ID and remove its remaining-index entry. |
 | employer_name(index: integer) -> string | Captured canonical company name when supplied; an empty string means unknown. It is independent of employer captions. |
 | mission_description(index: integer, slot, name: string) -> nil | Copy the captured producer-authorized description reference into the last reply. Like employer, this requires a plain reference without nested references. |
@@ -260,19 +285,23 @@ signed half-payment truncation, the zero-credit bank log, Uplink score/rank/cred
 updates and type-1 zero Neuromancer change/recomputation. Completion mail precedes
 rank mail. Entering exactly Skilled can add analyser information before the
 promotion mail. Employer/rank values remain catalog references. The native
-targetable flag controls requested link hiding. No RNG is used by this supported
-single-file path. Negative payments that would require the unsupported overdraft
-fine branch, matching other mission families and ALL return unsupported.
+targetable flag controls requested link hiding. The ordinary single-file rule
+uses no direct RNG host; selected balance/fine consequences may consume RNG.
+Negative rewards use the same selected balance operation as other changes.
+Family eligibility and ALL queries retain their separate contracts above.
 
 Processed returns an owned MailEvaluation, including balance/ratings, completed
-IDs, hidden links, log descriptions and ordered responses. Unsupported returns
+IDs, hidden links, recorded payment descriptions and ordered responses. Money
+and canonical paired logs are already staged by the supplied mechanism; the
+dispatcher does not add them again or overwrite a fine-assignment advance.
+Unsupported returns
 no candidate and discards even earlier staged effects; the instance stays usable.
 Wrong results, invalid host operations, bounds, provider errors, limits or
 cancellation discard everything and retire the owner. Bad caller inputs reject
 before invocation and preserve a healthy instance. Repeated preparation against
 the same unchanged input is possible; it is not a publication or reward.
 
-The base owns 22 mail.* catalog IDs. The custom-rejected response and raw-sender
+The base owns the mail.* catalog text. The custom-rejected response and raw-sender
 formatter are authored additions; other text is mapped in
 [provenance](../evidence/mission-mail.md).
 [The training test fixture](../../tests/fixtures/rule-packs/org.example.mail/manifest.json) changes

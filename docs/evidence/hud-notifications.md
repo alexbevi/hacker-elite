@@ -79,6 +79,12 @@ Callbacks capture kind/index/ID, resolve live state through the owner and reject
 changed entries before calling Lua. Bound agent/publication revision prevents another
 agent from receiving old actions. A stale callback removes only its own control
 and exposes one diagnostic without disabling the provider or showing a modal.
+Changed message/mission identities trigger Desktop preflight even when list
+counts stay unchanged. Reused slots validate the replacement tooltip before
+publication, then rebind their callbacks while retaining geometry and motion.
+They do not add an arrival cue. The Desktop reward check covers a completed
+mission replaced by a fine, including rollback on unrenderable fine text.
+
 Missing slots can be recreated on an unpaused refresh. Ordinary compaction rebinds
 callbacks while retaining slot/control identity and mail geometry. Selection and
 pending requests validate index/ID; request consumption checks again. The future
