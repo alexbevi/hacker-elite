@@ -163,8 +163,9 @@ No query changes its input snapshots or publishes an effect.
 This candidate remains independent of the typed persistence contract below.
 [Deferred mail](mail.md#account-change-completion-mail) now composes typed claims,
 retry text, rewards, the -10 moral delta and the selected money-transfer
-investigation through one checked world transaction. Board authoring, admission
-and generation retain their gates. This query is not earned paid UI acceptance.
+investigation through one checked world transaction. Typed offers now use the
+ordinary automatic/Contact admission mechanism. Board authoring and default
+generation retain their gates. This query is not earned paid UI acceptance.
 
 ### Account-change objective storage
 
@@ -199,9 +200,9 @@ two-slot publication. All captured fields participate in complete-world guards;
 player/NPC/offer IDs retain their existing shared counter and uniqueness rules.
 
 This changes no Lua feature, export, host, provider state or runtime contract.
-No Lua authoring host is added here. C++ rejects automatic/Contact admission of
-stored type-7 offers as an unsupported operation, including upfront payments
-and grants; generic Contact negotiation cannot bypass the missing mechanisms.
+No Lua authoring host is added by this storage representation. Stored typed
+type-7 offers now use automatic/Contact admission, including selected upfront
+payments and grants, while retaining their exact captured objective.
 Deferred completion and investigations now use the linked mail transaction;
 scoped customer settlement remains a separate operation.
 The record/storage checks cover signed objectives, aliasing, three owners,

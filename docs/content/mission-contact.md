@@ -161,6 +161,14 @@ do not count. Higher-rank agents pass that criminal-history branch. A replacemen
 can explicitly choose different eligibility using the same known/raw inputs.
 Viewing and automatic-Accept policy remain separate.
 
+Known typed account-change offers use this same eligibility/negotiation path.
+Agreement retains their endpoint references, amount and captured balances while
+composing selected advances and grants through the shared assignment publisher.
+The predicate and bank investigation run only at deferred claim processing;
+opening Contact and agreeing do not perform the transfer. Default generation and
+earned paid UI acceptance remain separate gates.
+[Native mapping and saved checks](../evidence/account-change-missions.md#automatic-and-contact-admission).
+
 Known typed ALL theft offers now use this same selected eligibility/negotiation
 path. C++ preserves the complete delivery/count/total/category objective through
 checked agreement, advances, link/code grants and assignment. Older ALL theft

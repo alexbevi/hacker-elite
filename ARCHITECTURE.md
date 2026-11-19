@@ -447,8 +447,10 @@ transient; accepted money and evidence persist.
 SessionMission owns typed account-change references and captured signed values.
 The [save contract](docs/content/record-missions.md#account-change-objective-storage) checks
 source/target identity and canonical hosts without replacing missing historical
-accounts. Decoding runs no rule. Automatic and Contact admission remain unsupported
-until settlement and the required investigation can publish with completion.
+accounts. Decoding runs no rule. Typed offers now use the shared automatic/Contact
+assignment publisher, preserving captured references/balances, selected advances
+and grants. Deferred completion composes remaining payment and the required
+bank investigation atomically; default generation remains separate work.
 
 LogDeleterRule evaluates selected admission, work and evidence changes in Lua.
 C++ validates one copied log bank, work values and session RNG candidate; ordered

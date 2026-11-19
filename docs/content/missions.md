@@ -683,7 +683,8 @@ records numeric/order evidence. [Scheduled NPC type-7 attempts](npc.md#npc-file-
 now compose this factory after selected settlement, including a refused settlement
 under the default policy. [Typed Player claims](mail.md#account-change-completion-mail)
 now compose the query, reward and this factory in one checked transaction.
-Live admission, default generation and earned paid UI acceptance remain gated.
+Typed offers now use ordinary automatic/Contact admission. Default generation
+and earned paid UI acceptance remain gated.
 
 ### Breach investigation admission
 
@@ -1511,12 +1512,18 @@ MS1 adds the selected admit export. It returns exactly accepted, contact-require
 insufficient-rating, denied or unsupported. The default tests accept_rating=-1
 first, then excludes type 6 whose captured hacker is PLAYER, then compares Uplink rank to
 accept_rating inclusively. Viewing rank is not an admission requirement. The
-default admits supported type-1/2/3/4 payloads, including type-2 ALL and type-1
+default admits supported type-1/2/3/4/7 payloads, including type-2 ALL and type-1
 ALL with a known captured AllFileTheftObjective. Older ALL theft offers with
 unknown objectives remain unsupported. Other type-6 targets return unsupported.
 Trace missions are generated through the investigation export,
 not the board initializer. Mission-owned codes survive storage and are granted
 through the existing checked automatic/Contact assignment mechanism.
+Typed account-change offers retain source/destination references, amount and both
+captured balances through that same mechanism. Admission performs no transfer
+or completion query. Full/half advances precede link/code grants, and later
+[deferred claims](mail.md#account-change-completion-mail) settle the captured
+remaining payment and selected investigation. Default type-7 generation and
+earned paid UI acceptance remain separate work.
 
 Only admit may call `pay(amount: integer, description_id: string) -> nil`, at
 most once and only with an accepted outcome. Amount is signed int32, including

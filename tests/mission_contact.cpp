@@ -223,12 +223,20 @@ void run(const IcuData &data,const fs::path &base,const fs::path &root,bool resu
         mission.paymentStatus = 2;
         const auto saved = encodeSessionRecord(*session.state(), content);
         auto admission = session.prepareMissionAdmission(2, content);
-        require(admission.outcome() == MissionAdmissionOutcome::Unsupported,
-                "Stored account-change objective enabled automatic admission");
+        require(admission.outcome() == MissionAdmissionOutcome::ContactRequired,
+                "Typed account-change offer bypassed the selected Contact-required gate");
         session.commitMissionAdmission(admission);
-        require(begin(session, content) == O::Unsupported && !session.missionContactId() &&
+        const auto captured = mission;
+        const auto balance = session.state()->account.balance;
+        require(begin(session, content) == O::Eligible && session.missionContactId() &&
                     encodeSessionRecord(*session.state(), content) == saved,
-                "Stored account-change objective enabled Contact, payment or code grants");
+                "Typed account-change Contact opening changed the offer or granted early effects");
+        require(ask(session, Q::Agree) == O::Agreed && !session.missionContactId() &&
+                    session.state()->account.balance == balance + captured.payment &&
+                    std::ranges::find(session.state()->missions, captured) != session.state()->missions.end() &&
+                    std::ranges::find(session.state()->links, captured.links.front()) != session.state()->links.end() &&
+                    std::ranges::find(session.state()->codes, captured.codes.front()) != session.state()->codes.end(),
+                "Typed account-change agreement lost its objective, full advance or grants");
     }
     reset();
     {

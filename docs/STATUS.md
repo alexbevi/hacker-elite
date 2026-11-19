@@ -45,9 +45,10 @@ and [test-selection policy](TESTING.md).
   [Typed Player account-change claims](evidence/account-change-missions.md#deferred-player-claims)
   now compose delivery-time evidence/balances, retries, rewards, native moral delta
   and bank investigations atomically, with default/custom, rollback, tracing and
-  fresh-process checks. Their live admission/generation and earned paid UI
-  acceptance remain open, along with Player remove-computer gameplay and the
-  remaining callers/views.
+  fresh-process checks. Typed account-change offers now use automatic/Contact
+  admission, selected advances/grants and source-account transfers through saved
+  claims. Default generation and earned paid UI acceptance remain open, along
+  with Player remove-computer gameplay and the remaining callers/views.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

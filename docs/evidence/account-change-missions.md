@@ -4,7 +4,8 @@
 
 This recovers ordinary type-7 ChangeAccount generation, completion and its
 required money-transfer investigation. Typed deferred Player claims now compose
-rewards and investigations; live type-7 admission/generation remain gated.
+rewards and investigations. Typed offers now use automatic/Contact admission;
+default type-7 generation remains gated.
 Scoped customer transfers are implemented separately below. Type-3 Balance/Loan/TraceTransfer remains
 covered by [financial missions](financial-missions.md).
 
@@ -157,8 +158,8 @@ visible array at +0x11c and originals at +0x12c, and follows Computer log-bank
 sources. It does not read the factory's receiver field or a BankAccount log bank.
 Do not infer a new account-bank walk or subtype timer from the factory name.
 Scheduled NPC bank-transfer consequences now reach the shared computer-log attempt
-and caught publisher. Player type-7 completion still requires its separate
-objective, reward and consequence integration.
+and caught publisher. [Player claims](#deferred-player-claims) now compose their
+typed objective, reward and consequence through the shared world transaction.
 
 ### Selected money-transfer factory
 
@@ -293,17 +294,16 @@ checks cover failed/stale writes, slot alternation, player/NPC/offer payloads an
 fresh processes. Independent CLI input preserves exact state under a replacement
 query that errors if activated, and inspection retains bytes/mtimes. Invalid
 higher-generation fields or future versions do not fall back to an older slot.
-C++ automatic and Contact admission explicitly remain unsupported for stored
-type-7 offers, without payment/grants or a live conversation. Generic negotiation
-cannot supply the absent settlement/investigation mechanisms. No new Lua
+Stored typed type-7 offers now use the selected automatic/Contact admission
+mechanism described below. Negotiation changes terms; source transfers and
+deferred investigations retain their separate owners. No new Lua
 authoring host, feature, VM contract, provider or catalog is added by storage.
 
 ## Standalone ownership and implementation order
 
 The completion query, typed persistence and Player settlement candidates are
 implemented. Scheduled NPC type-7 attempts now execute through checked publication.
-Remaining admission/generation and earned acceptance do not yet enable complete
-Player type-7 mission gameplay:
+Default generation and earned paid UI acceptance remain unfinished:
 
 - Lua owns type-7 generation, terms, account choices, captured balance policy,
   original-evidence matching, balance fallback, retry result, -10 moral delta,
@@ -325,8 +325,9 @@ Player type-7 mission gameplay:
   authority binds selected access/Proxy rules, and the customer form now presents
   default/custom transfers with exact input and saved continuation.
   [Deferred typed claims](#deferred-player-claims) now integrate selected
-  money-transfer investigations and completion atomically. Ordinary type-7
-  admission/generation remain gated until their own integration and acceptance.
+  money-transfer investigations and completion atomically. Typed offers use
+  ordinary automatic/Contact admission. Default generation and earned UI
+  acceptance remain separate work.
   [Scheduled NPC attempts](npc-trace-publication.md#npc-bank-transfer-attempts) now
   compose bounce evidence, selected settlement and this investigation factory using
   the existing typed queue objective.
@@ -339,9 +340,9 @@ Player type-7 mission gameplay:
   save/reload/UI continuation without inspection writes.
 
 This is native decompilation, disassembly, constant-data and current-source
-mapping evidence with separately checked query, persistence and settlement candidates.
-Player mail now consumes typed type-7 assignments; admission and default
-generation still exclude type 7. Scheduled NPC
+mapping evidence with query, persistence, settlement, admission and claim checks.
+Player mail and admission now consume typed type-7 objectives; default
+generation still excludes type 7. Scheduled NPC
 attempts execute saved typed type-7 heads and their money-transfer consequences. Scoped transfer
 controls are available independently of type-7 mission rewards/investigations.
 It does not establish native execution,
@@ -392,5 +393,41 @@ errors and stale publication retain the queue and original world. Fresh processe
 replay saved queued claims into byte-identical worlds, and tracing disabled/enabled
 runs agree. Diagnostics retain the captured source bank even when another link
 precedes it. Opening and continuation preserve source profile bytes/mtimes.
-Live admission/generation, earned transfers, recurring default/custom paid UI
+Default generation and recurring default/custom paid UI
 acceptance, physical input, audio and native execution remain separate gates.
+
+## Automatic and Contact admission
+
+Read-only reinspection on 2026-11-19 retained the exact program and saved revision
+above. BBSScreenInterface::AcceptClick 0x0808b7f0 checks Contact-only acceptance,
+the type-6 PLAYER exclusion and acceptance rank before Agent::GiveMission
+0x08101cf0. It has no type-7 exclusion. GiveMission appends the assignment, applies
+signed-truncating half/full advances for payment status 1/2, then grants links
+and codes without checking or performing the account-change objective.
+BBSScreenInterface::ContactClick 0x0808b580 checks the viewing rank and the same
+type-6 exception before opening Contact. ContactScreenInterface::AskQuestion
+0x08094380 case 6 calls GiveMission and removes the same available mission.
+The [common admission evidence](mission-board.md#automatic-admission) owns the
+rank, negotiation, display and assignment-order details.
+
+The [automatic](../content/missions.md#automatic-admission) and
+[Contact](../content/mission-contact.md#contact-eligibility-and-negotiation)
+contracts now admit known stored type-7 offers through the existing selected
+rules and checked assignment publisher. C++ retains the complete typed objective
+and identity; Lua owns rank decisions, negotiation and advances. No new host,
+catalog, state schema or numerical rule is introduced. Base 0.1.0, runtime v265
+and body 58 are unchanged. Default generation remains separate.
+
+[account-change-mail-contract](../../tests/account_change_mail.py) now includes
+automatic full/odd-half/already-paid terms and negotiated half-upfront offers.
+Independent custom board/Contact providers change the advance and negotiated
+amount through the same APIs. Captured-objective edits reject both stale command
+paths without payment or grants; consumed commands reject replay. Each accepted
+job retains its objective and existing source credential, then authenticates to
+the source bank and executes the actual NPC-to-NPC transfer as Player. Saved
+queued claims continue into remaining payment, -10 moral change and the selected
+bank investigation in a fresh process. Tracing modes agree on complete state/RNG.
+The unit Contact check also confirms that opening has no persistent effect and
+that an available typed job can agree with full-upfront terms. These are authored
+offer/session checks; default generation, earned recurring paid UI acceptance,
+physical input, audible output and native execution remain unverified.

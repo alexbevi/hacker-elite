@@ -950,8 +950,9 @@ token and retire callbacks/editors. Accepted money/evidence survives ordinary
 save/reload; unfinished forms and commands do not. Primary-account transfers and
 successful/refused robbery admission use this path. Known additional Player
 accounts now open live. [Typed Player type-7 claims](mail.md#account-change-completion-mail)
-now compose rewards and investigation consequences; live admission/generation
-and earned UI acceptance remain separate work.
+now compose rewards and investigation consequences. Typed offers use ordinary
+automatic/Contact admission; default generation and earned UI acceptance remain
+separate work.
 
 The controller check covers native parsing/keyboard, default and selected access/
 settlement decisions, result preflight rollback, original Player evidence and a

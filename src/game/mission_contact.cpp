@@ -226,7 +226,6 @@ SessionContactChange GameSession::prepareMissionContact(std::uint32_t id, const 
     auto rule = std::make_unique<MissionContactRule>(content,std::move(cancellation));
     const char *unsupported = found->mission.data == "ALL" && found->mission.type != 2 &&
                               !found->mission.allFileTheft ? "all-files" :
-                              found->mission.type == 7 ? "account-change" :
                               found->mission.type == 20 ? "fine" : nullptr;
     auto eligibility = unsupported ? MissionContactOutcome::Unsupported :
                        rule->eligible(_state->uplinkRating,found->minimumRating,_state->playerCriminalHistory(),

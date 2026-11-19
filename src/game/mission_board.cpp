@@ -390,7 +390,6 @@ SessionMissionAdmission GameSession::prepareMissionAdmission(std::uint32_t id, c
     // Stored objectives do not supply their missing execution mechanisms.
     const char *unsupported = found->mission.data == "ALL" && found->mission.type != 2 &&
                               !found->mission.allFileTheft ? "all-files" :
-                              found->mission.type == 7 ? "account-change" :
                               found->mission.type == 20 ? "fine" : nullptr;
     auto result = unsupported
                       ? MissionAdmission{MissionAdmissionOutcome::Unsupported, {}, {}}

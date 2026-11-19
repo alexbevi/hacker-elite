@@ -18,7 +18,8 @@ def fixtures(root, base):
     initial = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end,'
     assert generation.count(initial) == 1
     generation = generation.replace(initial, 'initialize=function() return nil end,')
-    for name in ['default', 'custom', 'declined', 'omitted', 'query-error', 'late-error', 'caught-error', 'caught-late-error', 'legacy']:
+    for name in ['default', 'custom', 'declined', 'omitted', 'query-error', 'late-error', 'caught-error', 'caught-late-error',
+                 'legacy', 'admit-custom', 'contact-custom']:
         folder = root / ('claim-' + name)
         pack = gameplay_pack(folder)
         pack['dependencies'] = {'org.hackerelite.base': model['version']}
@@ -55,6 +56,14 @@ def fixtures(root, base):
             replace('world.mail', 'world-mail-v13', source)
         if name == 'legacy':
             replace('world.mail', 'world-mail-v12', mail)
+        if name == 'admit-custom':
+            board = (base / 'scripts/mission_board.lua').read_text()
+            assert board.count('host.pay(half,') == 1
+            replace('missions.board', 'mission-board-v6', board.replace('host.pay(half,', 'host.pay(17,'))
+        if name == 'contact-custom':
+            contact = (base / 'scripts/mission_contact.lua').read_text()
+            assert contact.count('payment = maximum') == 1
+            replace('missions.contact', 'mission-contact-v2', contact.replace('payment = maximum', 'payment = payment + 222'))
         write_json(folder / 'manifest.json', pack)
 
 
@@ -77,7 +86,7 @@ if __name__ == '__main__':
             fixtures(root, base)
             stderr = invoke(binary, data, base, root, '--account-change-logged' if logging else '--account-change')
             if logging:
-                assert stderr.count('Account-change investigation committed') == 8, stderr
+                assert stderr.count('Account-change investigation committed') == 14, stderr
                 for line in stderr.splitlines():
                     if 'Account-change investigation committed' in line:
                         assert 'target=10.20.30.41' in line, line

@@ -492,8 +492,11 @@ already-paid rewards, -10 moral changes and consequence ordering before link hid
 and removal. Selected predicate/declined-factory cases, nested/late errors, missing
 accounts, legacy mail and stale publication preserve their explicit outcomes.
 Fresh processes replay saved queued claims into byte-identical worlds; tracing
-on/off agrees and source profile bytes/mtimes remain unchanged. This is not live
-admission/generation or earned paid UI acceptance. Pair with world-mail-contract,
+on/off agrees and source profile bytes/mtimes remain unchanged. Default generation
+and earned paid UI acceptance remain separate. It also accepts typed offers
+through automatic/Contact publication, checks native/custom advances and grants,
+rejects stale objective changes, executes the source-account transfer and then
+continues the paid claim across a fresh process. Pair with world-mail-contract,
 session-mail-contract and all-theft-completion-contract when changing shared mail
 hosts or the completion callback. The independent predicate and factory vectors
 remain account-change-mission-contract and money-transfer-investigation-contract.

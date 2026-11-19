@@ -6,7 +6,7 @@
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "company_world_fixture.h"
-#include "financial_world_fixture.h"
+#include "software_market_world_fixture.h"
 #include "debug/log.h"
 #include <fstream>
 #include <iostream>
@@ -107,8 +107,11 @@ void accountChangeMail(const IcuData &icu, const fs::path &base, const fs::path 
     };
     for (const auto name : {"balance", "outgoing", "incoming", "deleted", "half", "paid", "unchanged", "incorrect",
                             "visible", "unmatched", "custom", "declined", "omitted", "abandon", "stale", "query-error",
-                            "late-error", "caught-error", "caught-late-error", "legacy", "missing"}) {
+                            "late-error", "caught-error", "caught-late-error", "legacy", "missing", "auto-full",
+                            "auto-half", "auto-paid", "contact-half", "admit-custom", "contact-custom"}) {
         const std::string_view scenario = name;
+        const bool contacting = scenario == "contact-half" || scenario == "contact-custom";
+        const bool admitting = scenario.starts_with("auto-") || contacting || scenario == "admit-custom";
         const auto content = selected(scenario);
         const auto home = root / (std::string(name) + "-saved");
         if (restart) {
@@ -121,8 +124,10 @@ void accountChangeMail(const IcuData &icu, const fs::path &base, const fs::path 
             output(scenario, *session.state(), content);
             continue;
         }
-        Fixture f(content, home, {}, false, [](SessionState &state) {
-            Test::addFinancialWorld(state); Test::useCompanyMission(state);
+        Fixture f(content, home, {}, false, [admitting](SessionState &state) {
+            if (admitting) Test::addFinancialMarketWorld(state);
+            else Test::addFinancialWorld(state);
+            Test::useCompanyMission(state);
         });
         auto &session = f.session; auto &state = *session.state();
         auto &mission = state.missions.front();
@@ -131,7 +136,8 @@ void accountChangeMail(const IcuData &icu, const fs::path &base, const fs::path 
         if (scenario == "missing") mission.accountChange->source.number = 99999;
         mission.difficulty = 2; mission.payment = 1001;
         if (scenario == "incoming") mission.links.insert(mission.links.begin(), Test::companyPublic);
-        mission.paymentStatus = scenario == "half" ? 1 : scenario == "paid" ? 2 : 0;
+        mission.paymentStatus = scenario == "half" || scenario == "auto-half" || scenario == "admit-custom" ? 1 :
+            scenario == "paid" || scenario == "auto-paid" ? 2 : 0;
         state.mail->uplinkScore = 35; state.uplinkRating = 5;
         state.mail->neuromancerScore = 0; state.neuromancerRating = 5;
         state.missionBoard = SessionMissionBoard{2, {}};
@@ -161,7 +167,85 @@ void accountChangeMail(const IcuData &icu, const fs::path &base, const fs::path 
             }
         }
         bank.accounts = FinancialBank::restore(std::move(entries), bank.accounts.previousNumber());
-        const auto assigned = mission;
+        if (admitting) {
+            auto offer = SessionMissionOffer{mission, state.date, mission.description, 2, contacting ? -1 : 2};
+            offer.mission.id = 2;
+            offer.mission.codes = {{Test::companyInternal, "NAME:'50', CODE:'private-bank-password-50'"}};
+            offer.mission.contactTerms = SessionMissionContact{1111, {}, {}, {}};
+            const auto objective = offer.mission.accountChange;
+            state.missions.clear(); state.missionBoard = SessionMissionBoard{3, {offer}};
+            std::erase(state.links, Test::companyInternal);
+            std::ranges::find(state.hosts, Test::companyInternal, &SessionHost::address)->display = 0;
+            auto connection = session.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
+            session.commitConnection(connection);
+            auto authentication = session.prepareAuthentication(state.profile.registration.name, state.profile.registration.password);
+            require(authentication.has_value(), "Account-change board authentication failed");
+            session.commitAuthentication(*authentication);
+            const auto account = state.account;
+            const auto random = state.randomSeed;
+            if (contacting) {
+                state.uplinkRating = 10; state.mail->uplinkScore = 220;
+                auto automatic = session.prepareMissionAdmission(2, content);
+                require(automatic.outcome() == MissionAdmissionOutcome::ContactRequired,
+                        "Contact-only account change was automatically accepted");
+                session.commitMissionAdmission(automatic);
+                auto opening = session.prepareMissionContact(2, content);
+                require(opening.outcome() == MissionContactOutcome::Eligible, "Typed account-change Contact was rejected");
+                session.commitMissionContact(opening);
+                if (scenario == "contact-custom") {
+                    auto money = session.prepareMissionContactQuestion(MissionContactQuestion::MoreMoney);
+                    session.commitMissionContact(money);
+                    require(state.missionBoard->offers.front().mission.payment == 1223,
+                            "Selected account-change negotiation fell back to the default amount");
+                }
+                auto half = session.prepareMissionContactQuestion(MissionContactQuestion::HalfUpfront);
+                session.commitMissionContact(half);
+                auto stale = session.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+                ++state.missionBoard->offers.front().mission.accountChange->amount;
+                const auto changed = encodeSessionRecord(state, content);
+                rejects([&] { session.commitMissionContact(stale); });
+                require(encodeSessionRecord(state, content) == changed, "Stale Contact objective published payment or grants");
+                --state.missionBoard->offers.front().mission.accountChange->amount;
+                auto agreed = session.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+                require(agreed.outcome() == MissionContactOutcome::Agreed, "Typed account-change agreement failed");
+                session.commitMissionContact(agreed);
+                rejects([&] { session.commitMissionContact(agreed); });
+            } else {
+                auto stale = session.prepareMissionAdmission(2, content);
+                ++state.missionBoard->offers.front().mission.accountChange->amount;
+                const auto changed = encodeSessionRecord(state, content);
+                rejects([&] { session.commitMissionAdmission(stale); });
+                require(encodeSessionRecord(state, content) == changed, "Stale automatic objective published payment or grants");
+                --state.missionBoard->offers.front().mission.accountChange->amount;
+                auto accepted = session.prepareMissionAdmission(2, content);
+                require(accepted.outcome() == MissionAdmissionOutcome::Accepted, "Typed account-change admission failed");
+                session.commitMissionAdmission(accepted);
+                rejects([&] { session.commitMissionAdmission(accepted); });
+            }
+            const auto accepted = state.missions.front();
+            const auto upfront = scenario == "admit-custom" ? 17 : contacting ? accepted.payment / 2 :
+                accepted.paymentStatus == 1 ? 500 : accepted.paymentStatus == 2 ? 1001 : 0;
+            require(state.missions.size() == 1 && accepted.id == 2 && accepted.accountChange == objective &&
+                    state.missionBoard->offers.empty() && state.account.balance == account.balance + upfront &&
+                    state.account.logs.size() == account.logs.size() + (upfront ? 1 : 0) && state.randomSeed == random &&
+                    std::ranges::find(state.codes, offer.mission.codes.front()) != state.codes.end() &&
+                    std::ranges::count(state.links, Test::companyInternal) == 1 && state.findHost(Test::companyInternal)->display == 1,
+                    "Account-change assignment lost its objective, terms, grants, native advance or RNG");
+            auto source = session.prepareConnection({"127.0.0.1", Test::companyInternal}, true, content);
+            session.commitConnection(source);
+            auto login = session.prepareAuthentication("50", "private-bank-password-50");
+            require(login.has_value(), "Granted account-change source could not authenticate");
+            session.commitAuthentication(*login);
+            const auto request = *accepted.accountChange;
+            auto transfer = session.prepareBankTransfer(BankTransferRequest{request.source, request.destination, request.amount}, content);
+            require(transfer.outcome() == SessionBankTransferOutcome::Transferred, "Accepted account-change job could not settle its transfer");
+            session.commitBankTransfer(transfer, content);
+            require(state.financialAccount(request.source)->balance == 1500 && state.financialAccount(request.destination)->balance == 800,
+                    "Account-change settlement changed the captured amount or endpoints");
+            auto disconnect = session.prepareConnection({"127.0.0.1"}, false, content);
+            session.commitConnection(disconnect);
+        }
+        const auto assigned = state.missions.front();
         if (scenario == "abandon") {
             const auto before = encodeSessionRecord(state, content);
             auto failure = session.prepareMissionAbandonment(assigned.id);
@@ -216,10 +300,10 @@ void accountChangeMail(const IcuData &icu, const fs::path &base, const fs::path 
                     "Account-change retry lost its native reason");
             else require(after.messages == state.messages, "Unmatched description produced a reply");
         } else {
-            const auto reward = scenario == "half" ? 500 : scenario == "paid" ? 0 : 1001;
+            const auto reward = assigned.paymentStatus == 1 ? assigned.payment / 2 : assigned.paymentStatus == 2 ? 0 : assigned.payment;
             require(after.missions.empty() && after.account.balance == state.account.balance + reward &&
-                    after.account.logs.size() == state.account.logs.size() + (scenario == "paid" ? 0 : 1) &&
-                    after.mail->uplinkScore == 37 && after.mail->neuromancerScore == -10 &&
+                    after.account.logs.size() == state.account.logs.size() + (assigned.paymentStatus == 2 ? 0 : 1) &&
+                    after.mail->uplinkScore == state.mail->uplinkScore + 2 && after.mail->neuromancerScore == -10 &&
                     after.neuromancerRating == 4 && after.findHost(assigned.target)->display == 0,
                     "Account-change completion lost native payment/status, scores, link hiding or removal");
             const auto &objective = *assigned.accountChange;
