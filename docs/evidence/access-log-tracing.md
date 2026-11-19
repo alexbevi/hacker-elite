@@ -11,8 +11,10 @@ These are control-flow findings, not native execution or parity results.
 
 Optional computer access-log banks have C++ ownership and standalone persistence.
 Selected connection/login/disconnect writes, computer/account Logs and live
-Log Deleter are implemented. Administration entry and passive investigations remain in
-[the active plan](../TRACING_PLAN.md).
+Log Deleter are implemented. Company, Uplink and bank administration reach the
+shared Logs controller. Saved investigations use checked admission, NPC assignment
+and scheduled attempts; [the active plan](../TRACING_PLAN.md) retains remaining
+callers and views.
 [Connection tracing](connection-tracing.md) owns the separate active cursor,
 deadline and caught contract.
 
@@ -39,6 +41,57 @@ deadline and caught contract.
 | WorldGenerator::GetRandomAgent / GenerateAgent | 0x08156aa0 / 0x08156780 | Eligible person selection and native investigator rating generation. |
 | Agent::GiveMission | 0x08101cf0 | Append the mission, apply advance payment and grant its links/codes. |
 | ConsequenceGenerator::MissionCompleted_TraceUser | 0x08123be0 | Resolve the attributed person and request caught consequences only for status zero. |
+
+## Combined diagnostic journey
+
+[tracing-journey-contract](../../tests/tracing_journey.py) exercises the recovered
+Connect/Disconnect, LogDeleter, breach-sweep, NPC dispatch and TraceLog contracts
+above through Desktop. Its synthetic initial world has known actors, empty
+computer banks, installed software and a controlled seed/schedule. It contains
+no prewritten route evidence or queued investigation. Expanded-map callbacks
+build a route from Gateway through a public relay and an ordinary relay to the
+target. UserID input starts an active trace; manual disconnect must occur before its terminal hop.
+The normal writer creates the routing evidence and paired suspicion flags.
+
+The journey revisits the ordinary relay outside the original incident's ten-second
+window, opens Administration/Logs and launches Log Deleter through the HUD. It
+targets the original physical slot through the reversed visible rows, finishes
+the selected work and closes the task. Version 1 retains a deleted marker and its
+original. Version 4 removes the slot and shifts the remaining evidence. The
+later connection's evidence remains separate from the original incident.
+
+HUD fast-forward drives two actual security-reset boundaries, investigation
+admission, NPC assignment and the named attempt. The first sweep advances
+suspicion without an offer; the second creates a priority investigation. Default
+dispatch transfers that offer to the known eligible investigator and schedules
+the attempt. No test operation inserts the resulting mission or invokes a
+private lookup in place of these controllers.
+
+The default investigator with rating 9 recovers the version-1 marker and follows
+three banks to the Player gateway. The accepted warning's subject and body
+must appear in the existing mail view. Version 4 stops at missing routing
+evidence and produces no caught warning. A selected custom world.log-trace
+provider changes marker recovery to require skill greater than 100. Its version-1
+chain therefore stops despite retaining the original, while version 4 remains
+missing. This is an explicit custom gameplay difference, not native policy.
+
+Separate processes resume after the first sweep and after assignment. They
+compare complete stored-state JSON at admission, assignment, attempt and later
+UI boundaries with uninterrupted execution, including RNG, event sequence/order,
+credentials, evidence, notices and save generation. The first continuation
+performs the same explicit second save as the baseline. The post-assignment
+continuation writes no profile files. Later updates must not replay the consumed
+attempt. All four scenarios run with tracing disabled and at v3; final stored
+state and UI results must match. Diagnostics separately require committed log
+deletion, admission, assignment, matched slots, recovery, actual next hops and
+origin/missing stop reasons, with no credentials or raw actor payloads.
+
+This local macOS check uses authored resources and existing controllers. It
+does not execute the native binary, test physical pointer delivery, establish
+retail visual/audio parity or cover remaining administration/account consumers.
+Map host selection dispatches registered callbacks because fixture hosts share
+coordinates; other actions use synthetic pointer and text events. No gameplay
+API, default rule, save format or runtime version changes for this acceptance.
 
 ## Stored evidence and route lookup
 

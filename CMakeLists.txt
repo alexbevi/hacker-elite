@@ -837,6 +837,13 @@ if(BUILD_TESTING)
     add_executable(map-handoff-contract tests/map_handoff.cpp)
     target_link_libraries(map-handoff-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets map-handoff-contract)
+    add_executable(tracing-journey-contract tests/tracing_journey.cpp)
+    target_link_libraries(tracing-journey-contract PRIVATE hacker-elite-frontend nlohmann_json::nlohmann_json)
+    list(APPEND project_targets tracing-journey-contract)
+    add_test(NAME tracing-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/tracing_journey.py"
+        "$<TARGET_FILE:tracing-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(tracing-journey-contract PROPERTIES TIMEOUT 900
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(expanded-map-contract tests/expanded_map.cpp)
     target_link_libraries(expanded-map-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets expanded-map-contract)

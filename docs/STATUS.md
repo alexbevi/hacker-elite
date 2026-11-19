@@ -38,8 +38,11 @@ and [test-selection policy](TESTING.md).
   now compose selected settlement and investigation consequences, with refusal,
   saved recurring default/custom balance UI checks and computer-log follow-up.
   NPC shutdown now publishes running state, bounce evidence and head consumption,
-  with default/custom recurring restart and offline UI checks. Complete diagnostic
-  journeys and Player remove-computer gameplay remain open.
+  with default/custom recurring restart and offline UI checks. The
+  [combined tracing journey](evidence/access-log-tracing.md#combined-diagnostic-journey)
+  now compares live bounces, versioned deletion, due investigation and warning UI
+  across two saved boundaries and logging modes for default/custom recovery.
+  Player remove-computer gameplay and the remaining callers/views stay open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. Additional-account payment, earned expiry/abandonment UI

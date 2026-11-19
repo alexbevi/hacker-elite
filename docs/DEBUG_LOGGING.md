@@ -90,9 +90,11 @@ reports rejected publication, without a successful trace outcome. Accepted acces
 log writes report action, target, appended/marked counts, handled/unavailable scope
 and provider at v2. They omit raw log metadata and entered text. Saved type-6
 passive attempts report committed log-led discovery below. NPC uptake reports
-its published assignment and schedule. Remaining attempts and the complete
-journey stay in the [tracing plan](TRACING_PLAN.md); active hops do not claim
-log-led discovery.
+its published assignment and schedule. The
+[combined journey](evidence/access-log-tracing.md#combined-diagnostic-journey)
+checks bounces, live deletion, scheduled discovery, warning UI and fresh-process
+continuation with output off/on for default/custom recovery. Remaining callers
+stay in the [tracing plan](TRACING_PLAN.md); active hops do not claim log-led discovery.
 
 Log targeting reports Proxy, immutable-current-account and stale-preparation
 rejection at v1, with the selected security provider. Allowed clicks with no
@@ -140,7 +142,8 @@ candidate-slot reasons. Only captured host IDs are printed for hops; raw owners,
 log data, credentials and message text are omitted. Evidence-operation records
 describe accepted operations, including clearing that a later caught disconnect
 may mark again. Dropped, stale and failed preparations emit no successful attempt
-record. Other attempt types remain in the tracing plan.
+record. File, bank-transfer and shutdown attempts have their distinct records
+below; remaining callers stay in the tracing plan.
 
 NPC uptake reports accepted assignments at v1 and no-assignment notifications at
 v2. Records include investigator/mission IDs, birth status, attempted/recurring

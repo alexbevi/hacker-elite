@@ -20,12 +20,13 @@ cursor and passive lookup contracts.
 
 ## Diagnostic acceptance
 
-Run a default and custom journey through the real game controllers. Bounce
-through hosts, leave logs and disconnect before active tracing finishes. Let the
-due investigation follow recoverable evidence, then compare a broken chain. Save
-and reload across due boundaries. Compare world, RNG, schedule, event order and
-UI outcomes with uninterrupted play. Check that logging leaves those results
-unchanged.
+The [combined Desktop journey](evidence/access-log-tracing.md#combined-diagnostic-journey)
+now covers default/custom recovery and version-1/version-4 deletion through live
+bounces, breach admission, NPC assignment and scheduled investigation. Separate
+processes resume after the first sweep and after assignment. Complete stored
+state, RNG, schedule/event order and warning UI agree with uninterrupted play
+and with tracing disabled/enabled. Native execution, physical input and retail
+visual/audio parity remain separate from these synthetic controller checks.
 
 Report the committed matched log, recovered evidence, next hop and stop reason
 at the levels in [DEBUG_LOGGING](DEBUG_LOGGING.md). Use stable IDs and counts.

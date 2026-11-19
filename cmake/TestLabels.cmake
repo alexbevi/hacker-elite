@@ -142,6 +142,7 @@ label_test_domain(security
     trace-breach-contract
     log-deleter-task-contract
     log-deleter-ui-contract
+    tracing-journey-contract
     session-system-security-contract
     proxy-disable-task-contract
     firewall-disable-task-contract
@@ -396,6 +397,7 @@ set_property(TEST developer-check-tooling APPEND PROPERTY LABELS domain:tooling)
 set_property(TEST npc-mission-uptake-contract active-caught-contract npc-mission-attempt-contract caught-immediate-contract caught-response-contract caught-connection-contract APPEND PROPERTY LABELS domain:security)
 set_property(TEST npc-transfer-attempt-contract APPEND PROPERTY LABELS domain:security extended)
 set_property(TEST npc-shutdown-attempt-contract APPEND PROPERTY LABELS domain:security extended)
+set_property(TEST tracing-journey-contract APPEND PROPERTY LABELS extended)
 set_property(TEST npc-file-attempt-contract APPEND PROPERTY LABELS domain:security)
 set_property(TEST npc-mission-uptake-contract npc-file-attempt-contract APPEND PROPERTY LABELS extended)
 set_property(TEST incoming-mail-contract APPEND PROPERTY LABELS domain:mail)
