@@ -51,6 +51,8 @@ and [test-selection policy](TESTING.md).
   queries. Body 57 preserves mixed catalog/raw histories for every Player account,
   including older raw pairs and the shared 4,096-slot bound. Live opening remains
   gated on current-account selection and remaining additional-account consumers.
+  [Bank records recovery](evidence/bank-records.md) establishes the separate
+  login-name/account-number and duplicate-match contracts needed by View All Accounts.
   Use the
   [selected balance change](content/financial-world.md#selected-player-balance-changes)
   for current-account changes.

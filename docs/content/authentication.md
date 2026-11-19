@@ -278,7 +278,10 @@ The native administration menu exposes View All Accounts/17, View access logs/18
 and Done/0. Computer Logs uses the ordinary selected ReadLogs and scoped Log
 Deleter mechanisms. Close/Escape returns to administration without authentication
 or score changes; Done returns to the public bank menu. View All Accounts remains
-explicitly unavailable. Current-account statement recipes remain immutable and
+explicitly unavailable. Its [recovered record browser](../evidence/bank-records.md)
+includes a permitted Commit that copies the displayed owner into Record Name;
+the current numeric login/account-reference constraints do not yet support it.
+Current-account statement recipes remain immutable and
 are independent of this computer log bank.
 
 The [synthetic default/custom journey](../../tests/bank_administration.py) uses

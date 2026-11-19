@@ -11,8 +11,13 @@ cursor and passive lookup contracts.
    [mission work](MISSIONS_PLAN.md) for Player claims and fine acceptance.
    NPC type-7 consequences now create bank-target investigations, which use the
    shared computer-log walk. Complete Player type-7 claims/generation and
-   additional-account consumers before broader banking. Recover the native
-   View All Accounts behavior separately from Bank Administration and host Logs.
+   additional-account consumers before broader banking.
+   View All Accounts uses the [recovered generic record browser](evidence/bank-records.md),
+   separately from Bank Administration and host Logs. Its permitted Commit can
+   rewrite the login Name to the displayed owner. Preserve the native joint
+   Name/Password query and separate first-match account resolution, adapting
+   canonical login/account-reference constraints before wiring its view,
+   mutations and access-log events.
    Primary-account earned fine payment/confirmation now has default/custom saved
    UI checks. Finish additional-account payment and earned fine failure UI
    acceptance. The disconnected view now presents the existing owned lost-login
