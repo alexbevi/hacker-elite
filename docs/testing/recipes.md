@@ -454,17 +454,23 @@ invalid higher-generation records that must not fall back. Pair with
 mission-board-contract and mission-contact-contract for the supported-operation
 gates; a stored objective cannot enable negotiation, upfront payment or grants.
 
-fine-expiry-journey-contract owns earned unpaid-fine continuation through the real
-Frontend. Its two executable arguments are the expiry driver and the shared
-mission journey's unpaid checkpoint mode. It checks native daily removal and
-warning/seizure captures, custom half-day cadence, pending/warned process restarts,
-known-phase reload under a failing expiry provider, committed diagnostic counts,
-Disavowed and the frozen report. Gameplay comparisons exclude only independent
-storage generations; opening/report checks retain exact file bytes and mtimes.
-Use tools/check.py for both targets and CTest's environment. The Python driver
-accepts --scenario fine-expiry-default or fine-expiry-custom and --capture DIR.
-Pair with fine-payment-journey-contract when changing their shared earned-fine
-setup. These checks use synthetic assets and generated input.
+fine-expiry-journey-contract and fine-abandonment-journey-contract share the
+fine-failure-journey-contract executable and the mission journey's unpaid
+checkpoint mode. Both continue earned fines through Frontend, pending/warned
+process restarts, changed producer selection, committed diagnostic counts,
+Disavowed and the frozen report. Expiry checks native daily removal and custom
+half-day cadence. Abandonment checks both releases, closing/reopening confirmation,
+the employer's failure mail and default/custom legal timing before the deadline.
+fine-abandonment-contract independently checks committed diagnostic counts for
+private success, stale/cancelled and failing candidates.
+
+Gameplay comparisons exclude only independent storage generations;
+opening/report checks retain exact file bytes and mtimes. Use tools/check.py for
+both executable targets and CTest's environment. The shared Python driver accepts
+--abandon, --scenario fine-expiry-default/fine-expiry-custom or
+fine-abandon-default/fine-abandon-custom, and --capture DIR. Pair with
+fine-payment-journey-contract when changing their shared earned-fine setup.
+These checks use synthetic assets and generated input.
 
 ## Financial account values
 

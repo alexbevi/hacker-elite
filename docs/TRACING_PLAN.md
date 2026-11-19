@@ -13,7 +13,7 @@ cursor and passive lookup contracts.
    shared computer-log walk. Complete Player type-7 claims/generation and
    additional-account consumers before broader banking.
    Primary-account earned fine payment/confirmation now has default/custom saved
-   UI checks. Finish additional-account payment and earned fine abandonment UI
+   UI checks. Finish additional-account payment and broader changed-provider fine
    acceptance. The disconnected view now presents the existing owned lost-login
    captures with independent native-timed reveal and checked publication.
 

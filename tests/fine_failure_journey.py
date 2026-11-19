@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Earned unpaid fines through daily expiry, saved legal requests and terminal UI."""
+"""Earned fines through expiry or abandonment, saved legal requests and terminal UI."""
 import copy
 import json
 from pathlib import Path
@@ -33,6 +33,25 @@ def prepare(root, base):
         pack['replacements'] = {'org.hackerelite.base:missions.fine-expiry': 'rule'}
         write_json(folder / 'manifest.json', pack)
         (folder / declaration['script']).write_text(source)
+    folder = root / 'fine-abandon-custom'
+    pack = gameplay_pack(folder)
+    pack['id'] = 'org.example.fine-abandon-custom'
+    pack['dependencies'] = {'org.hackerelite.base': model['version']}
+    pack['requires'].append('fine-failure-v1')
+    declaration = copy.deepcopy(model['behaviors']['missions.fine-failure'])
+    declaration['script'] = 'scripts/flow.lua'
+    pack['behaviors'] = {'rule': declaration}
+    pack['replacements'] = {'org.hackerelite.base:missions.fine-failure': 'rule'}
+    write_json(folder / 'manifest.json', pack)
+    failure = (base / 'scripts/fine_failure.lua').read_text()
+    (folder / declaration['script']).write_text(failure.replace('now + 180 * 60', 'now + 181 * 60').replace(
+        'now + 178 * 60', 'now + 179 * 60'))
+    retired = root / 'fine-retired-failure'
+    gameplay_pack(retired)
+    retired_pack = copy.deepcopy(pack)
+    retired_pack['id'] = 'org.example.fine-retired-failure'
+    write_json(retired / 'manifest.json', retired_pack)
+    (retired / 'scripts/flow.lua').write_text('error("unpaid-fine-private-provider")')
     for name, size in [('mainmenu/pi', 16), ('mainmenu/exitgame_c', 40),
                        *[(f'awards/award{i}', 16) for i in range(16)]]:
         for suffix in ('', '_h', '_c') if name == 'mainmenu/pi' else ('',):
@@ -53,10 +72,11 @@ def invoke(command):
 if __name__ == '__main__':
     binary, seed, data, base = [Path(p).resolve() for p in sys.argv[1:5]]
     font = Path(__file__).parent.resolve() / 'fixtures/calendar-fallback.ttf'
-    with tempfile.TemporaryDirectory(prefix='he earned expiry ') as directory:
+    with tempfile.TemporaryDirectory(prefix='he earned fine failure ') as directory:
         root = Path(directory)
         prepare(root, base)
-        scenarios = ['fine-expiry-default', 'fine-expiry-custom']
+        abandon = '--abandon' in sys.argv
+        scenarios = ['fine-abandon-default', 'fine-abandon-custom'] if abandon else ['fine-expiry-default', 'fine-expiry-custom']
         if '--scenario' in sys.argv:
             scenarios = [sys.argv[sys.argv.index('--scenario') + 1]]
         for scenario in scenarios:
@@ -76,9 +96,10 @@ if __name__ == '__main__':
                         shutil.copytree(root / (prefix + '-pending-profiles'),
                                         root / (prefix + '-pending-original'))
                     result = invoke([binary, root, data, base, font, scenario, phase, logging])
-                    expected_expiry = int(logging == 'on' and phase == 'continuous')
+                    expected_expiry = int(logging == 'on' and phase == 'continuous' and not abandon)
                     assert result.stderr.count('Fine expiry published removed=1 legal-requests=2') == expected_expiry
                     assert result.stderr.count('Fine expiry committed id=') == expected_expiry
+                    assert result.stderr.count('Fine abandonment published id=') == int(logging == 'on' and phase == 'continuous' and abandon)
                     if logging == 'off':
                         assert '[tracing]' not in result.stderr
                 results = {phase: json.loads((root / (prefix + '-' + phase + '-result.json')).read_text())
@@ -95,4 +116,4 @@ if __name__ == '__main__':
             output.mkdir(parents=True, exist_ok=True)
             for image in root.glob('*.bmp'):
                 shutil.copyfile(image, output / image.name)
-        print(', '.join(scenarios) + ' earned expiry, pending/warned restart, changed-provider and tracing comparison passed')
+        print(', '.join(scenarios) + ' earned fine failure, pending/warned restart, changed-provider and tracing comparison passed')

@@ -80,7 +80,7 @@ struct Journey {
         if(auto *desktop=front.desktop()) {
             if(auto error=desktop->takeError()) throw std::runtime_error(*error);
             if(desktop->messages().visible())
-                throw std::runtime_error("Fine expiry opened a dialog: "+std::string(desktop->messages().text()));
+                throw std::runtime_error("Fine failure opened a dialog: "+std::string(desktop->messages().text()));
         }
     }
     void fast() {
@@ -109,6 +109,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     const bool continuous=phase=="continuous",pending=phase=="pending"||phase=="changed";
     require(continuous||pending||phase=="warned","Unknown fine expiry phase");
     const bool custom=scenario.ends_with("custom");
+    const bool abandon=scenario.starts_with("fine-abandon-");
     const auto suffix=tracing?"on":"off";
     const auto prefix=scenario+"-"+suffix;
     const auto home=root/(prefix+"-"+phase+"-profiles");
@@ -116,14 +117,18 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     std::vector<std::string> args{"test","--login","macos",root.string(),data.string(),base.string(),
         "--profiles",home.string(),"--fallback",font.string(),"--pack",(root/"fine-no-offers").string()};
     if(custom) args.insert(args.end(),{"--pack",(root/"fine-custom").string()});
-    if(phase=="changed") args.insert(args.end(),{"--pack",(root/"fine-retired-expiry").string()});
+    if(custom && abandon && phase!="changed") args.insert(args.end(),{"--pack",(root/"fine-abandon-custom").string()});
+    if(phase=="changed") {
+        args.insert(args.end(),{"--pack",(root/"fine-retired-expiry").string()});
+        if(abandon) args.insert(args.end(),{"--pack",(root/"fine-retired-failure").string()});
+    }
     else if(custom) args.insert(args.end(),{"--pack",(root/"fine-expiry-custom").string()});
     std::vector<char*> argv;for(auto &a:args)argv.push_back(a.data());
     auto shared=loadCatalogLogin(int(argv.size()),argv.data(),1);
     Debug::configure(tracing?Debug::Configuration{3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)}:Debug::Configuration{});
     const auto &content=*shared->content;
     const auto checkpointFile=[&](std::string_view kind) {return root/(prefix+"-"+std::string(kind)+".json");};
-    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Earned fine expiry",1024,768,0),SDL_DestroyWindow);
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Earned fine failure",1024,768,0),SDL_DestroyWindow);
     require(bool(window),"Cannot create fine window");
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
     require(bool(renderer),"Cannot create fine renderer");
@@ -150,36 +155,67 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         t.until([&]{return t.button("mission_description")->caption==formatSessionText(content,"en",fine.description) &&
             t.button("mission_details box")->caption.find(formatSessionText(content,"en",fine.details))!=std::string::npos;},
             "Earned fine terms did not reach Mission UI");
-        t.capture(root/(prefix+"-assigned.bmp"));t.click("mission_close");t.fast();
-        unsigned checks=0;
-        while(!t.front.session()->missions.empty() && checks<400) {
-            const auto &state=*t.front.session();
-            const auto previous=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind)->date;
-            t.frame();++checks;
-            if(t.front.session()->missions.empty()) break;
-            const auto next=std::ranges::find(t.front.session()->worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind)->date;
-            if(next!=previous) {
-                require(t.front.session()->date<=fine.fine->dueDate,"Fine survived a daily check after its due date");
-                require(next==previous+(custom?43200:86400)+1,"Fine daily cursor lost previous-event cadence or native fast-clock head shift");
-                result["checks"].push_back(facts(*t.front.session(),content));
+        t.capture(root/(prefix+"-assigned.bmp"));
+        if(abandon) {
+            stage="abandon confirmation";
+            const auto shown=facts(*t.front.session(),content);
+            t.click("mission_abandon");
+            require(t.button("mission_abandon")->caption=="! ABANDON !" && facts(*t.front.session(),content)==shown,
+                    "First Abandon release changed the fine or failed to arm confirmation");
+            t.click("mission_close");t.click("hud_mission 0");
+            require(t.button("mission_abandon")->caption=="Abandon" && facts(*t.front.session(),content)==shown,
+                    "Reopened fine retained transient abandonment confirmation");
+            t.click("mission_abandon");t.click("mission_abandon");t.frame();
+            require(t.front.session()->missions.empty() && t.front.session()->date<fine.fine->dueDate &&
+                    !t.buttons().get("mission_abandon"),"Confirmed fine abandonment did not publish before its deadline or retire its pane");
+        } else {
+            t.click("mission_close");t.fast();
+            unsigned checks=0;
+            while(!t.front.session()->missions.empty() && checks<400) {
+                const auto &state=*t.front.session();
+                const auto previous=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind)->date;
+                t.frame();++checks;
+                if(t.front.session()->missions.empty()) break;
+                const auto next=std::ranges::find(t.front.session()->worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind)->date;
+                if(next!=previous) {
+                    require(t.front.session()->date<=fine.fine->dueDate,"Fine survived a daily check after its due date");
+                    require(next==previous+(custom?43200:86400)+1,"Fine daily cursor lost previous-event cadence or native fast-clock head shift");
+                    result["checks"].push_back(facts(*t.front.session(),content));
+                }
             }
+            require(t.front.session()->missions.empty(),"Earned unpaid fine did not expire");
         }
-        require(t.front.session()->missions.empty(),"Earned unpaid fine did not expire");
-        t.capture(root/(prefix+"-expired.bmp"));t.click("hud_speed 0");
-        const auto &expired=*t.front.session();
-        require(expired.account==before.account && expired.financial==before.financial && expired.randomSeed==before.randomSeed &&
-                expired.messages==before.messages && expired.mail==before.mail && expired.uplinkRating==before.uplinkRating &&
-                expired.neuromancerRating==before.neuromancerRating,"Fine expiry changed money, receipt evidence, messages, ratings or RNG");
+        const auto &after=*t.front.session();
+        require(after.account==before.account && after.financial==before.financial && after.randomSeed==before.randomSeed &&
+                after.uplinkRating==before.uplinkRating && after.neuromancerRating==before.neuromancerRating &&
+                after.creditRating==before.creditRating,"Fine failure changed money, receipt evidence, ratings or RNG");
+        if(abandon) {
+            require(after.messages.size()==before.messages.size()+1 && after.mail->uplinkScore==before.mail->uplinkScore &&
+                    after.mail->neuromancerScore==before.mail->neuromancerScore && after.mail->pending==before.mail->pending,
+                    "Fine abandonment lost its sole failure message or changed rewards and pending mail");
+            const auto &failure=after.messages.back();
+            const auto employer=std::ranges::find(after.companyWorld->companies,fine.contact,&SessionCompany::mailbox);
+            require(employer!=after.companyWorld->companies.end() && failure.sender==employer->name &&
+                    formatSessionText(content,"en",failure.subject)=="Failure to pay fine" &&
+                    failure.body.key=="org.hackerelite.base:mail.fine.failed.body" && failure.body.arguments.empty(),
+                    "Fine abandonment lost its raw employer, subject or fine-specific body");
+            const auto body=formatSessionText(content,"en",failure.body);
+            t.click("hud_message "+std::to_string(after.messages.size()-1));
+            t.until([&]{return t.button("email_subject")->caption=="Subject : Failure to pay fine" &&
+                    t.button("email_body box")->caption==body;},"Fine abandonment mail did not reach the UI");
+            t.capture(root/(prefix+"-failure-mail.bmp"));t.click("email_close");
+        } else require(after.messages==before.messages && after.mail==before.mail,"Fine expiry added ordinary failure mail or rating effects");
         require(!t.buttons().get("hud_mission 0"),"Expired fine retained its HUD assignment");
-        const auto warning=std::ranges::find(expired.worldSchedule->events,WorldEventKind::GatewaySeizureWarning,&WorldEvent::kind);
-        const auto terminal=std::ranges::find(expired.worldSchedule->events,WorldEventKind::GatewaySeizure,&WorldEvent::kind);
-        require(warning!=expired.worldSchedule->events.end() && terminal!=expired.worldSchedule->events.end() &&
-                warning->date==expired.date+178*60 && terminal->date==expired.date+180*60 && warning->seizure && terminal->seizure && warning->seizure->wrappedDate==terminal->date &&
-                warning->seizure->reason==terminal->seizure->reason && warning->seizure->gatewayId==expired.gateway.instanceId && warning->seizure->name=="PLAYER" &&
+        const auto warning=std::ranges::find(after.worldSchedule->events,WorldEventKind::GatewaySeizureWarning,&WorldEvent::kind);
+        const auto terminal=std::ranges::find(after.worldSchedule->events,WorldEventKind::GatewaySeizure,&WorldEvent::kind);
+        require(warning!=after.worldSchedule->events.end() && terminal!=after.worldSchedule->events.end() &&
+                warning->date==after.date+(abandon&&custom?179:178)*60 && terminal->date==after.date+(abandon&&custom?181:180)*60 && warning->seizure && terminal->seizure && warning->seizure->wrappedDate==terminal->date &&
+                warning->seizure->reason==terminal->seizure->reason && warning->seizure->gatewayId==after.gateway.instanceId && warning->seizure->name=="PLAYER" &&
                 formatSessionText(content,"en",terminal->seizure->reason)=="For refusing to pay a "+std::to_string(fine.fine->amount)+"c fine.\n",
-                "Expiry lost native warning/terminal timing, copied gateway or captured fine reason");
-        result["pending"]=facts(expired,content);write(checkpointFile("pending"),result["pending"]);
-        checkpoint(root/(prefix+"-pending-profiles"),expired,content);
+                "Fine failure lost expected warning/terminal timing, copied gateway or captured reason");
+        t.capture(root/(prefix+"-removed.bmp"));t.click("hud_speed 0");
+        result["pending"]=facts(after,content);write(checkpointFile("pending"),result["pending"]);
+        checkpoint(root/(prefix+"-pending-profiles"),after,content);
     } else result["pending"]=read(checkpointFile("pending"));
     if(continuous||pending) {
         stage="warning "+phase;
@@ -221,7 +257,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             "Fine report rewrote saved gameplay or touched profile files");
     t.capture(root/(prefix+"-report.bmp"));
     write(root/(prefix+"-"+phase+"-result.json"),result);
-    std::cout<<scenario<<" "<<phase<<" tracing="<<suffix<<" earned expiry, warning, Disavowed and frozen report passed\n";
+    std::cout<<scenario<<" "<<phase<<" tracing="<<suffix<<" earned "<<(abandon?"abandonment":"expiry")<<", warning, Disavowed and frozen report passed\n";
 }
 }
 int main(int argc,char **argv) {

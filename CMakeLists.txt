@@ -1231,12 +1231,15 @@ if(BUILD_TESTING)
     add_test(NAME fine-payment-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fine_journey.py"
         "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(fine-payment-journey-contract PROPERTIES TIMEOUT 900 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
-    add_executable(fine-expiry-journey-contract tests/fine_expiry_journey.cpp)
-    target_link_libraries(fine-expiry-journey-contract PRIVATE hacker-elite-frontend nlohmann_json::nlohmann_json)
-    list(APPEND project_targets fine-expiry-journey-contract)
-    add_test(NAME fine-expiry-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fine_expiry_journey.py"
-        "$<TARGET_FILE:fine-expiry-journey-contract>" "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    add_executable(fine-failure-journey-contract tests/fine_failure_journey.cpp)
+    target_link_libraries(fine-failure-journey-contract PRIVATE hacker-elite-frontend nlohmann_json::nlohmann_json)
+    list(APPEND project_targets fine-failure-journey-contract)
+    add_test(NAME fine-expiry-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fine_failure_journey.py"
+        "$<TARGET_FILE:fine-failure-journey-contract>" "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(fine-expiry-journey-contract PROPERTIES TIMEOUT 900 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_test(NAME fine-abandonment-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fine_failure_journey.py"
+        "$<TARGET_FILE:fine-failure-journey-contract>" "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --abandon)
+    set_tests_properties(fine-abandonment-journey-contract PROPERTIES TIMEOUT 900 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_test(NAME deletion-mission-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_journey.py"
         "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --deletion)
     set_tests_properties(deletion-mission-journey-contract PROPERTIES TIMEOUT 1000 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")

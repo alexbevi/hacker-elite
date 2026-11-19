@@ -90,8 +90,10 @@ custom fine-failure rules may omit or change legal requests. Neither choice
 falls back to the default. Gateway capture is required only when the selected
 child requests it. Legacy v8/v9/v10 mail rules retain their existing scopes and
 reject fine abandonment before invoking process. Assigned Player fines may
-reopen. Caught admission, additional-account opening and complete earned
-payment/failure UI acceptance remain unfinished.
+reopen. Earned primary-account payment, expiry and
+[abandonment UI](../evidence/fines.md#earned-fine-abandonment) now have
+default/custom saved checks. Additional-account opening and broader changed-provider
+fine acceptance remain unfinished.
 [Native mapping](../evidence/fines.md#explicit-fine-abandonment),
 [default/custom publication and rollback checks](../../tests/fine_abandonment.py).
 

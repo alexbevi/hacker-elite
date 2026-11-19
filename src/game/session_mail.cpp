@@ -468,6 +468,20 @@ void GameSession::commitMailSend(SessionMailSend &change) {
     _state->creditRating = after.creditRating;
     for (std::size_t i = 0; i < _state->hosts.size(); ++i)
         _state->hosts[i].display = after.hosts[i].display;
+    if (data.result.outcome == MailAdmission::MissionAbandoned) {
+        const auto fine = std::ranges::find_if(after.missions, [&](const auto &mission) {
+            return mission.type == 20 && mission.fine &&
+                std::ranges::find(_state->missions, mission.id, &SessionMission::id) == _state->missions.end();
+        });
+        if (fine != after.missions.end())
+            HE_DEBUG(1, Debug::Component::Tracing,
+                "Fine abandonment published id=%u messages-added=%zu legal-requests=%zu game-date=%u mail-provider=%s failure-selection=%s",
+                fine->id, _state->messages.size() - after.messages.size(),
+                (_state->worldSchedule ? _state->worldSchedule->events.size() : 0) -
+                    (after.worldSchedule ? after.worldSchedule->events.size() : 0), _state->date,
+                _security->_content->behavior("org.hackerelite.base:world.mail").provider.c_str(),
+                _security->_content->behavior("org.hackerelite.base:missions.fine-failure").provider.c_str());
+    }
     HE_DEBUG(1, Debug::Component::World, "Mail submission published outcome=%u inbox=%zu pending=%zu",
              static_cast<unsigned>(data.result.outcome), _state->messages.size(), _state->mail->pending.size());
     change._data.reset();

@@ -1908,6 +1908,8 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
         "--fallback",utf8(font),"--pack",utf8(root/"fine-no-offers")};
     if(custom)args.insert(args.end(),{"--pack",utf8(root/"fine-custom")});
     if(custom && mode=="unpaid")args.insert(args.end(),{"--pack",utf8(root/"fine-expiry-custom")});
+    if(custom && mode=="unpaid" && scenario.starts_with("fine-abandon-"))
+        args.insert(args.end(),{"--pack",utf8(root/"fine-abandon-custom")});
     std::vector<char*> argv;for(auto &arg:args)argv.push_back(arg.data());
     auto shared=loadCatalogLogin(int(argv.size()),argv.data(),1);
     const CompanyWorldSource source{[]{return Image{594,315,std::vector<std::uint8_t>(594*315*4,255)};},

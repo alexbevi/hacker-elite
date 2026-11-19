@@ -392,8 +392,9 @@ uses the same response phase.
 [Earned primary-account payment](../evidence/fines.md#earned-primary-account-payment)
 now has default/custom saved UI checks. [Earned expiry](../evidence/fines.md#earned-unpaid-fine-expiry)
 also covers saved warning/terminal requests and Disavowed/report UI under default
-and custom cadence. Additional-account payment, earned abandonment UI and
-broader changed-provider reload remain open. These synthetic
+and custom cadence. [Earned abandonment](../evidence/fines.md#earned-fine-abandonment)
+also checks confirmation, failure mail and saved legal/UI follow-up. Additional-account
+payment and broader changed-provider reload remain open. These synthetic
 checks do not prove native parity.
 
 ### Selected fine payment query

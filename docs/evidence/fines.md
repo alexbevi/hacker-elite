@@ -13,8 +13,9 @@ assignment, saved Player-fine opening and supported saved type-6 caught fines ar
 implemented. Active tracing now composes the same selected caught phases.
 [Earned primary-account payment](#earned-primary-account-payment) has default/custom
 saved UI checks. [Earned expiry](#earned-unpaid-fine-expiry) covers the unpaid
-daily path, saved warnings and terminal UI. Additional-account payment, earned
-abandonment UI and broader changed-provider reload remain open.
+daily path, saved warnings and terminal UI. [Earned abandonment](#earned-fine-abandonment)
+covers confirmation, failure mail and saved legal follow-up. Additional-account
+payment and broader changed-provider reload remain open.
 
 | Qualified function | Address | Contract |
 | --- | --- | --- |
@@ -532,7 +533,7 @@ are implemented separately. Automated candidates do not establish native executi
 
 ## Explicit fine abandonment
 
-Read-only reinspection of MissionGenerator::MissionFailed at 0x0812f100 and
+Read-only reinspection on 2026-11-19 of MissionGenerator::MissionFailed at 0x0812f100 and
 MissionInterface::AbandonClick at 0x0807c890 uses the pinned binary and revision
 above. The first click changes Abandon to ! ABANDON !. The second validates the
 pane's pointer against the current assignment at its captured index, invokes
@@ -574,9 +575,9 @@ checked publication/save/reload. Independent parent/child omission and timing
 replacements, legacy feature rejection, invocation/index bounds, duplicate
 requests, capacity/identity exhaustion, cancellation, stale queue authority and
 late parent/child errors exercise rollback without default fallback. These use
-synthetic assigned fines. Earned fine admission, general Player transfer history,
-physical confirmation rendering/audio and full native gameplay parity remain
-unverified.
+synthetic assigned fines. The [earned abandonment journey](#earned-fine-abandonment)
+adds the active-catch and UI path. Additional-account acceptance, physical input,
+audible output and native executable parity remain unverified.
 
 ## Ownership and remaining implementation
 
@@ -594,8 +595,8 @@ Selected startup policy is implemented below. Complete active/saved caught
 publication composes disconnect/response/legal effects with RNG, assignments,
 mail and queue changes atomically. The live primary-account bank-transfer path
 now has earned default/custom payment and confirmation UI checks below. Finish
-current-account selection, additional-account consumers, earned abandonment
-UI and changed-provider reload before claiming complete fine acceptance.
+current-account selection, additional-account consumers and broader
+changed-provider reload before claiming complete fine acceptance.
 The linked mission and mail contracts define the public APIs. Native evidence
 establishes default behavior, not the meaning of the new modding interfaces.
 
@@ -632,7 +633,7 @@ Read-only continuation preserves profile bytes and modification times. Both
 providers passed locally. The fixture supplies payment funds and installed
 software, suppresses unrelated offers and postpones other recurring events.
 It uses generated SDL input and synthetic assets. Earned expiry has its separate
-check below. Earned abandonment UI, additional-account selection/payment,
+check below, followed by earned abandonment. Additional-account selection/payment,
 broader provider-change reload, physical input,
 audible output and native executable/pixel parity remain unverified.
 
@@ -647,7 +648,7 @@ amount, scheduling the warning 178 minutes after processing and seizure two
 minutes after that. The [seizure contract](gateway-seizure.md#native-seizure-event)
 owns warning proximity and equal-ID disavowal.
 
-[fine-expiry-journey-contract](../../tests/fine_expiry_journey.py) uses the existing
+[fine-expiry-journey-contract](../../tests/fine_failure_journey.py) uses the existing
 payment journey's unpaid checkpoint mode. Password Breaker and active tracing
 earn the fine from an ordinary action-5 host; an unpaid confirmation retains it.
 Frontend then presents its terms, advances daily checks through HUD
@@ -670,9 +671,40 @@ requests emit neither again. Warning increments proximity by two, then the live
 terminal handoff saves before entering Disavowed. Return opens Login, and loading
 again presents the frozen report with the earned fine amount in its reason.
 These synthetic input/assets checks change no production rule, controller, VM or
-save schema. Earned abandonment, additional-account and broader changed-provider
-acceptance remain open. Physical input, audible output and native
+save schema. Additional-account and broader changed-provider acceptance remain
+open. Physical input, audible output and native
 executable/raster parity remain unverified.
+
+## Earned fine abandonment
+
+[fine-abandonment-journey-contract](../../tests/fine_failure_journey.py) starts from
+the same earned unpaid-fine checkpoint, then confirms Abandon before the fine's
+deadline. The first release changes only the caption. Closing/reopening the pane
+resets that transient confirmation; two subsequent releases publish removal,
+failure mail and legal requests together and retire the pane. With the native
+zero difficulty, money, original evidence, Uplink/Neuromancer scores and ratings,
+credit and RNG remain unchanged. The mail UI reveals the employer's fine-specific
+subject/body, without the ordinary mission description or failure reason.
+
+Default warning/seizure requests retain the 178/180-minute offsets. The custom
+child shifts them to 179/181 minutes; the existing caught replacement supplies
+777 as the fine amount. Pending/warned process restarts preserve the captured
+amount, gateway, reason and consumed-event order through Disavowed and the frozen
+report. Reloading pending requests under failing expiry and fine-failure
+providers does not regenerate them or activate either producer.
+
+GameSession::commitMailSend now reports actual committed fine removal and added
+message/request counts at tracing v1, with the selected mail/failure providers.
+The configured failure selection is distinct from whether a custom parent
+invoked that child. First-release confirmation, failed/stale/cancelled commands
+and resumed legal requests emit no successful abandonment record. The private
+contract checks those discarded cases; the earned journey compares tracing
+disabled/enabled worlds and checks one record only on the committing run.
+Profile bytes/mtimes remain unchanged during opening and frozen-report viewing.
+The shared driver retains expiry as a separate scenario. No game rule, public
+script interface or saved field changes. Additional-account and broader
+changed-provider acceptance, physical input, audio and native executable/raster
+parity remain separate.
 
 ## Saved daily phase
 

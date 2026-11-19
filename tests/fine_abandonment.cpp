@@ -3,6 +3,7 @@
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
+#include "debug/log.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -94,7 +95,9 @@ int wmain(int argc,wchar_t **argv) {
 int main(int argc,char **argv) {
 #endif
     try {
-        require(argc==4||argc==5,"Expected DATA BASE ROOT [REPLACEMENT]");const IcuData data{fs::path(argv[1])};
+        require(argc==4||argc==5,"Expected DATA BASE ROOT [REPLACEMENT]");
+        Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
+        const IcuData data{fs::path(argv[1])};
         std::vector<fs::path> packs{fs::path(argv[2])};if(argc==5)packs.emplace_back(argv[4]);const auto content=ContentSet::load(packs,&data);
         std::cout<<run(content,fs::path(argv[3])).dump()<<'\n';return 0;
     }catch(const std::exception &error){std::cerr<<error.what()<<'\n';return 1;}

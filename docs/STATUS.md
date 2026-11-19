@@ -48,8 +48,10 @@ and [test-selection policy](TESTING.md).
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)
   now covers default/custom daily checks, saved pending/warned requests, known-phase
   loading under a changed expiry provider and the live Disavowed/frozen report UI.
-  Additional-account payment, earned abandonment UI and broader changed-provider
-  reload remain open.
+  [Earned abandonment](evidence/fines.md#earned-fine-abandonment) now checks the
+  two-release confirmation, failure mail, committed diagnostics and saved legal/UI
+  continuation under default/custom rules. Additional-account payment and broader
+  changed-provider reload remain open.
 - Additional Player-owned bank accounts have saved storage and ordered balance
   queries. Private C++ selection candidates now preserve signed money/loan fields,
   ordered ownership and histories through promotion, demotion and saves. Account

@@ -28,9 +28,13 @@ def invoke(root,name,cases,replacements=None,feature='world-mail-v11',**limits):
             (pack/declaration['script']).write_text(source)
         write_json(pack/'manifest.json',manifest);command.append(str(pack))
     result=subprocess.run(command,text=True,capture_output=True,timeout=180)
-    assert result.returncode==0 and not result.stderr,result.stderr
+    assert result.returncode==0,result.stderr
     assert 'fine-abandon-private' not in result.stdout+result.stderr
-    return json.loads(result.stdout)
+    values=json.loads(result.stdout)
+    published=sum(not item.get('error') and not item.get('stale') and not test.get('ordinary',False)
+                  for test,item in zip(cases,values,strict=True))
+    assert result.stderr.count('Fine abandonment published id=')==published,result.stderr
+    return values
 
 
 with tempfile.TemporaryDirectory(prefix='he fine abandonment ') as temporary:
@@ -52,6 +56,8 @@ with tempfile.TemporaryDirectory(prefix='he fine abandonment ') as temporary:
     errors=[dict(**{flag:True}) for flag in ['unknown_gateway','no_schedule','full_queue','full_inbox','last_sequence','last_message','cancelled']]
     assert all(result.get('error') for result in invoke(root,'bounds',errors))
     assert invoke(root,'stale',[dict(stale=True)])==[dict(stale=True)]
+    ordinary_result=invoke(root,'ordinary',[dict(ordinary=True)])[0]
+    assert not ordinary_result.get('error') and ordinary_result['events']==[] and ordinary_result['subjects'][-1]=='Mission FAILED',ordinary_result
     omit=mail.replace('host.refuse_fine(0)','')
     omitted=invoke(root,'parent-omit',[dict(unknown_gateway=True,no_schedule=True)],{'world.mail':omit})[0]
     assert not omitted.get('error') and omitted['events']==[] and omitted['body']==BODY,omitted

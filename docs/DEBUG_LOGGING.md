@@ -205,6 +205,14 @@ dropped/stale candidates and failures emit no successful expiry record. These
 records do not claim that queued legal requests have executed or found a hop.
 No offence, payer, destination, receipt or message text is logged.
 
+Explicit fine abandonment reports its committed fine ID, added message/request
+counts, date, mail provider and selected failure provider at tracing v1.
+failure-selection names the configured child even when a custom parent omits
+that child; counts describe actual publication. First-release confirmation,
+ordinary abandonment, preparation, cancellation, stale candidates and failures
+emit no successful fine-abandonment record. Queued requests are separate from
+their later execution. No caption, employer, payer or mail text is logged.
+
 Passive LogTraceRule lookup/attempts return ordered recovery, paired clearing,
 next-hop, rejection and unattributed-endpoint observations in private candidates.
 They emit no committed record. Live scheduled
