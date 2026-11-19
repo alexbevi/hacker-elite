@@ -48,6 +48,8 @@ def variants(root, base):
     behavior = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"]["software.market"]
     )
+    del behavior["exports"]["quote"]
+    del behavior["exports"]["purchase"]["optional"]
     behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"market": behavior}
     manifest["replacements"] = {"org.hackerelite.base:software.market": "market"}
@@ -57,6 +59,24 @@ def variants(root, base):
         source[: source.index("  purchase = function(")]
         + '  purchase=function() error("market test failure") end,\n}\n'
     )
+    (folder / "scripts/flow.lua").write_text(source)
+
+    folder = root / "discount"
+    manifest = gameplay_pack(folder)
+    manifest["requires"].extend(["software-market-v1", "software-market-quotes-v2"])
+    manifest["dependencies"] = {"org.hackerelite.base": "0.252.0"}
+    behavior = json.loads((base / "manifest.json").read_text())["behaviors"]["software.market"]
+    del behavior["exports"]["purchase"]
+    del behavior["exports"]["quote"]["optional"]
+    behavior["script"] = "scripts/flow.lua"
+    manifest["behaviors"] = {"market": behavior}
+    manifest["replacements"] = {"org.hackerelite.base:software.market": "market"}
+    write_json(folder / "manifest.json", manifest)
+    source = (base / "scripts/software_market.lua").read_text()
+    source = source.replace("    host.price(price)", """    if id == "password-breaker" and host.owns_upgrade("HUD_MapShowTrace") then
+      price = 700
+    end
+    host.price(price)""")
     (folder / "scripts/flow.lua").write_text(source)
 
 

@@ -561,6 +561,13 @@ const std::vector<SoftwareProduct> &GameSession::softwareCatalogue() const {
     if (!_state || !_market) throw std::logic_error("Software catalogue requires a prepared session");
     return _market->products();
 }
+std::int32_t GameSession::softwarePrice(const SoftwareProduct &product, const SoftwareVersion &version,
+                                        const SessionState &preview, const ContentSet &content) const {
+    if (!_market || !usesGameplay(content)) throw std::logic_error("Software quote requires a prepared market");
+    if (!_market->hasQuotes()) return version.cost;
+    const bool canPlace = preview.gateway.files.findPlacement(product.file(version)).has_value();
+    return _market->quote(content, product.id, version.version, preview.account.balance, canPlace, preview.gateway.upgrades).price;
+}
 SessionSoftwarePurchase GameSession::prepareSoftwarePurchase(std::string_view offer, std::int32_t version,
     const ContentSet &content, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -575,25 +582,25 @@ SessionSoftwarePurchase GameSession::prepareSoftwarePurchase(std::string_view of
     const auto owns = [&](std::string_view upgrade) {
         return std::ranges::find(before->gateway.upgrades, upgrade) != before->gateway.upgrades.end();
     };
-    const auto result = _market->purchase(offer, version, before->account.balance, placement.has_value(),
-        owns("HUD_ConnectionAnalysis"), owns("HUD_LANView"));
+    const auto quote = _market->quote(content, offer, version, before->account.balance, placement.has_value(),
+                                      before->gateway.upgrades);
     std::optional<FileId> file;
-    if (result == SoftwarePurchaseOutcome::Purchased) {
+    if (quote.outcome == SoftwarePurchaseOutcome::Purchased) {
         // Overdraft/fine effects are not supported by the single-account adapter.
         // A custom rule cannot request a debit whose required effects are missing.
-        if (std::int64_t(before->account.balance) - selected.cost < 0 || before->account.logs.size() >= 256)
+        if (std::int64_t(before->account.balance) - quote.price < 0 || before->account.logs.size() >= 256)
             throw std::runtime_error("Purchase exceeds supported account or log bounds");
         if (product.upgrade.empty()) {
             if (!placement || !(file = after->gateway.files.insert(product.file(selected), placement)))
                 throw std::runtime_error("Purchased software cannot be placed");
         } else if (!owns(product.upgrade)) after->gateway.upgrades.push_back(product.upgrade);
-        after->account.balance -= selected.cost;
+        after->account.balance -= quote.price;
         after->account.logs.append({before->date, "unknown", before->profile.registration.name, 1, 0,
             {std::string(softwareMarketTarget), _market->chargeDescription(), {}}});
     }
     after->validate(content);
     checkCancellation(cancellation);
-    return SessionSoftwarePurchase(this, _revision, _accessEpoch, std::move(before), std::move(after), result, file);
+    return SessionSoftwarePurchase(this, _revision, _accessEpoch, std::move(before), std::move(after), quote.outcome, file);
 }
 void GameSession::commitSoftwarePurchase(SessionSoftwarePurchase &purchase, const ContentSet &content,
                                         ScriptCancellation cancellation) {

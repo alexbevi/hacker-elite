@@ -181,7 +181,7 @@ page directly.
 [Trace Tracker presentation](content/security.md#trace-tracker-presentation)
 
 <a id="software-market-contract"></a>
-[Software market contract](content/software.md#software-market-contract)
+[Software market catalogue, quotes and purchase contract](content/software.md#software-market-contract)
 
 <a id="decypher-work-candidates"></a>
 [Decypher work candidates](content/software.md#decypher-work-candidates)

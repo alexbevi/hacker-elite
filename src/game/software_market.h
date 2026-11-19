@@ -2,6 +2,7 @@
 #pragma once
 #include "content/content_set.h"
 #include "game/file_bank.h"
+#include <map>
 
 namespace HackerElite {
 inline constexpr std::string_view softwareMarketTarget = "org.hackerelite.base:software.market";
@@ -16,6 +17,10 @@ struct SoftwareProduct {
     FileData file(const SoftwareVersion &version) const;
 };
 enum class SoftwarePurchaseOutcome { Purchased, Memory, Credits, ConnectionAnalysis, LanView, Denied };
+struct SoftwareQuote {
+    std::int32_t price;
+    SoftwarePurchaseOutcome outcome;
+};
 // Session-owned selected game rule. Catalogue values freeze after preparation;
 // its hosts cannot mutate inventory, accounts or presentation.
 class SoftwareMarket {
@@ -27,8 +32,9 @@ public:
     const auto &chargeDescription() const { return _chargeDescription; }
     const SoftwareProduct &product(std::string_view id) const;
     const SoftwareVersion &version(const SoftwareProduct &product, std::int32_t version) const;
-    SoftwarePurchaseOutcome purchase(std::string_view id, std::int32_t version, std::int32_t balance,
-                                     bool canPlace, bool analysis, bool lan);
+    SoftwareQuote quote(const ContentSet &content, std::string_view offer, std::int32_t version,
+                        std::int32_t balance, bool canPlace, const std::vector<std::string> &upgrades);
+    bool hasQuotes() const { return _hasQuotes; }
     bool checkActive();
 private:
     void fail();
@@ -39,6 +45,14 @@ private:
     std::vector<SoftwareProduct> _products;
     std::string _chargeDescription;
     std::size_t _versions = 0;
+    struct CachedQuote {
+        std::int32_t balance;
+        bool canPlace;
+        std::vector<std::string> upgrades;
+        SoftwareQuote quote;
+    };
+    std::map<std::pair<std::string, std::int32_t>, CachedQuote> _quotes;
+    bool _hasQuotes = false;
     bool _declaring = false, _failed = false;
 };
 } // namespace HackerElite

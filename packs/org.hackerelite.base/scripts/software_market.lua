@@ -132,6 +132,18 @@ local products = {
 local offers = {}
 for _, product in ipairs(products) do offers[product.id] = product end
 
+local function decision(product, price, balance, can_place, analysis, lan)
+  if can_place or product.upgrade ~= "" then
+    if price <= balance then
+      if product.category == 5 and not analysis then return "connection-analysis" end
+      if product.category == 6 and not lan then return "lan-view" end
+      return "purchased"
+    end
+    if can_place then return "credits" end
+  end
+  return "memory"
+end
+
 return {
   catalogue = function()
     host.charge_description("org.hackerelite.base:software.market.charge.description")
@@ -152,14 +164,12 @@ return {
       if value.version == version then selected = value; break end
     end
     assert(selected)
-    if can_place or product.upgrade ~= "" then
-      if selected.cost <= balance then
-        if product.category == 5 and not analysis then return "connection-analysis" end
-        if product.category == 6 and not lan then return "lan-view" end
-        return "purchased"
-      end
-      if can_place then return "credits" end
-    end
-    return "memory"
+    return decision(product, selected.cost, balance, can_place, analysis, lan)
+  end,
+  quote = function(id, version, balance, can_place, price)
+    local product = assert(offers[id])
+    host.price(price)
+    return decision(product, price, balance, can_place,
+                    host.owns_upgrade("HUD_ConnectionAnalysis"), host.owns_upgrade("HUD_LANView"))
   end,
 }

@@ -3,7 +3,7 @@
 ## Runtime checkpoint
 
 The base manifest is 0.252.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v237`, 80 Lua providers, 72 scripts and 157 exports.
+`org.hackerelite.lua-5.5.1.v238`, 80 Lua providers, 72 scripts and 158 exports.
 The English catalogue has 1712 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 52
@@ -94,7 +94,7 @@ none owns a screen, input focus, animation or UI audio.
 | world.voice-phone | answer | Host-free status-based phone availability. C++ VoicePhonePage owns accurate-time transcript/audio, presentation RNG and cancellation; Desktop retains normal connection/log publication. Saved phone links, bank contact discovery and the separate live analyser support recording/playback; bank voice authentication now returns through the checked parent. [Contract](content/authentication.md#voice-phone-calls). |
 | world.voice-identification | authenticate | Exact raw company-administrator name matching. VoiceAnalysisPage binds selected results to playback and retryable partial voice returns; checked parent capture is implemented. Desktop wires the bank parent and all child returns, with final administration scope. [Contract](content/authentication.md#voice-identification-candidates). |
 | world.high-security | initialize, review, finish, satisfied | Required challenge order/levels, returned-child capture and trace requests, final aggregation/principal/reset candidates and pure per-requirement satisfaction. Fresh queries feed checked GameSession publication and C++ status presentation without a second threshold. Opening prepares missing criminal/bank facts and missing bank cypher difficulty before challenge authority; known setup stays intact. |
-| software.market | catalogue, purchase | Product data, prices, prerequisites and purchase outcomes. |
+| software.market | catalogue, quote, purchase (v1) | Product data, prices, prerequisites and purchase outcomes. |
 | tasks.password-breaker | target, password, advance | Account-scaled and raw password-only targeting, variance, byte work and completion. |
 | world.security | describe, evaluate, caught, idle, file_target_allowed, log_target_allowed | Supported security systems, trace/caught rules, shared world gate and file/log permissions. |
 | tasks.decrypter | required, advance | Decryption work and level/outcome policy. C++ owns the task/window and checked encryption-field publication. |
@@ -174,7 +174,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [TutorialProgression](../src/game/tutorial_progression.cpp) | is_connected, remote_host, remote_page, software_menu_open, attachment_title, route_count, route_host, file_count, file_title, file_version, task_count, task_title, task_phase, selected_task, lesson, hint, suspend |
 | [WorldAuthentication](../src/game/world_authentication.cpp) | grant, deny, credential, computer_type, initialized_known, criminal_known, computer_role, cypher_known, cypher_difficulty, password_known, password_code, account_count, account_name, account_code, account_security, login_difficulty |
 | [Voice identity query](../src/game/world_authentication.cpp) | administrator_known, administrator_name, grant, deny. Invocation-only captured reads and one private child identity outcome; no live authority, UI or RNG hosts. |
-| [SoftwareMarket](../src/game/software_market.cpp) | product, version, charge_description |
+| [SoftwareMarket](../src/game/software_market.cpp) | product, version, charge_description, owns_upgrade, price |
 | [PasswordBreaker](../src/game/password_breaker.cpp) | random31, publish |
 | [WorldSecurity](../src/game/world_security.cpp) | computer, unavailable, system, has_computer, initialized_known, computer_role, computer_type, trace_speed, trace_action, system_count, route_size, account, system_type, system_level, system_enabled, system_bypassed, random31, publish, caught |
 | [DecrypterRule](../src/game/decrypter.cpp) | publish. One work/outcome candidate during advance; required has no domain hosts. |

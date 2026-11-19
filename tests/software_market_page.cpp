@@ -44,7 +44,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const auto scenario :
-         {"default", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "access"}) {
+         {"default", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const auto home = root / (test + "-profiles");
@@ -54,7 +54,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                            "--fallback", utf8(font), "--locale",   test == "fallback" ? "fr" : "en"};
         if (test == "custom")
             arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.software-market")});
-        if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error")
+        if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error" || test == "discount")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         std::vector<char *> argv;
         for (auto &value : arguments)
@@ -71,6 +71,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             createSession(*shared->content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
                           SessionRandom(12345));
         state.bootComplete = true;
+        if (test == "discount") state.account.balance = 1000;
         shared->sessions->save(state, *shared->content);
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
@@ -162,6 +163,46 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(button("swsales_details")->caption.find("texte localisé") != std::string::npos,
                     "Description reveal lost the selected translation");
         const auto beforePurchase = snapshot();
+        if (test == "discount") {
+            const auto rowUses = [&](Rgb color) {
+                desktop.draw();
+                const SDL_Rect region{25, 50 + 22 * 20, 230, 17};
+                auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+                    SDL_RenderReadPixels(renderer.get(), &region), SDL_DestroySurface);
+                check(bool(pixels));
+                unsigned count = 0;
+                for (int y = 0; y < pixels->h; ++y)
+                    for (int x = 0; x < pixels->w; ++x) {
+                        Uint8 r, g, b, a;
+                        check(SDL_ReadSurfacePixel(pixels.get(), x, y, &r, &g, &b, &a));
+                        if (std::abs(int(r) - color.r) <= 3 && std::abs(int(g) - color.g) <= 3 &&
+                            std::abs(int(b) - color.b) <= 3) ++count;
+                    }
+                return count > 8;
+            };
+            require(button("SWsale 22")->caption.find("1500") != std::string::npos &&
+                    rowUses(shared->assets->theme.color("DimmedText").rgb()), "Unaffordable list price missing");
+            session.state()->gateway.upgrades.push_back("HUD_MapShowTrace");
+            const auto beforeRefresh = snapshot();
+            click("swsales_accept");
+            require(snapshot() == beforeRefresh && button("SWsale 22")->caption.find("700") != std::string::npos &&
+                    rowUses(shared->assets->theme.color("DefaultText").rgb()),
+                    "Price change did not refresh the offer before charging");
+            click("swsales_accept");
+            const auto &account = session.state()->account;
+            const auto &files = session.state()->gateway.files;
+            require(account.balance == 300 && account.logs.size() == 1 &&
+                    std::ranges::count_if(files.entries(), [](const auto &file) {
+                        return file && file->data.title == "Password_Breaker";
+                    }) == 1, "Discounted purchase did not debit and deliver exactly once");
+            session.save(*shared->sessions, *shared->content);
+            auto restored = prepareSession(*shared->sessions, *shared->content, profile, {});
+            GameSession replay;
+            replay.publish(restored, *shared->content);
+            require(replay.state()->account == account && replay.state()->gateway.files == files,
+                    "Discounted debit, ledger or inventory changed on reload");
+            continue;
+        }
         if (test == "access") {
             auto disconnect = session.prepareConnection({"127.0.0.1"}, false, *shared->content);
             session.commitConnection(disconnect);

@@ -37,6 +37,9 @@ struct Page {
     std::string detailsCaption;
     int offset, selected, version;
     std::int32_t balance;
+    std::vector<std::int32_t> memory;
+    std::vector<std::string> upgrades;
+    std::optional<std::int32_t> selectedPrice;
 };
 } // namespace
 struct SoftwareMarketPage::State {
@@ -155,24 +158,29 @@ struct SoftwareMarketPage::State {
         sounds.discardStaged();
         if (reveal) reveal->cancel();
     }
-    std::unique_ptr<Page> prepare(int offset, int selected, int version, std::int32_t balance,
+    std::unique_ptr<Page> prepare(int offset, int selected, int version, const SessionState &state,
                                   CatalogSelection body) const {
         auto next = std::make_unique<Page>(
-            Page{{}, text(std::move(body), detailsBounds, true), {}, offset, selected, version, balance});
+            Page{{}, text(std::move(body), detailsBounds, true), {}, offset, selected, version, state.account.balance,
+                 state.gateway.files.memory(), state.gateway.upgrades, {}});
         next->detailsCaption = next->details.caption.message.text;
         const auto &products = session->softwareCatalogue();
+        if (page && selected == page->selected && version == page->version)
+            next->selectedPrice = page->selectedPrice;
         for (int i = 0; i < rowCount && offset + i < int(products.size()); ++i) {
             const auto &product = products[offset + i];
             const auto &value = product.versions.at(offset + i == selected ? version : 0);
+            const auto price = session->softwarePrice(product, value, state, *shared->content);
+            if (offset + i == selected) next->selectedPrice = price;
             const int y = 50 + 20 * i;
             Row row{
                 {text(shared->content->lookup(softwareMarketTarget, shared->locale, product.name), {25, y, 230, 17}),
                  text(catalog("version", {{"version", std::int64_t(value.version)}}), {260, y, 28, 17}),
-                 text(catalog("cost", {{"cost", std::int64_t(value.cost)}}), {290, y, 60, 17}),
+                 text(catalog("cost", {{"cost", std::int64_t(price)}}), {290, y, 60, 17}),
                  text(catalog("size", {{"size", std::int64_t(product.upgrade.empty() ? value.size : 0)}}),
                       {355, y, 57, 17})},
                 {},
-                value.cost > balance};
+                price > state.account.balance};
             for (const auto &cell : row.cells) {
                 if (!row.caption.empty()) row.caption += "    ";
                 row.caption += cell.caption.message.text;
@@ -187,7 +195,7 @@ struct SoftwareMarketPage::State {
         const SDL_FRect area{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
         check(SDL_RenderRect(renderer, &area));
     }
-    void render(const Page &value) {
+    void render(const Page &value, const Cell &detailsCell) {
         const auto foreground = shared->assets->theme.color("DefaultText").rgb();
         for (const auto &[control, cell] : staticText) {
             check(SDL_SetRenderClipRect(renderer, nullptr));
@@ -207,11 +215,11 @@ struct SoftwareMarketPage::State {
         check(SDL_SetRenderClipRect(renderer, nullptr));
         backgrounds.panel(detailsBounds);
         border(detailsBounds);
-        paint(value.details, foreground);
+        paint(detailsCell, foreground);
         check(SDL_SetRenderClipRect(renderer, nullptr));
         if (scrollView) scrollView->draw(*scroll);
     }
-    void preflight(const Page &value) {
+    void preflight(const Page &value, const Cell &detailsCell) {
         const bool clipped = SDL_RenderClipEnabled(renderer);
         SDL_Rect previous{};
         check(SDL_GetRenderClipRect(renderer, &previous));
@@ -221,8 +229,9 @@ struct SoftwareMarketPage::State {
             SDL_Rect previous;
             ~Clip() { SDL_SetRenderClipRect(renderer, clipped ? &previous : nullptr); }
         } restore{renderer, clipped, previous};
-        render(value);
+        render(value, detailsCell);
     }
+    void preflight(const Page &value) { preflight(value, value.details); }
     void publish(std::unique_ptr<Page> next) noexcept {
         page = std::move(next);
         for (std::size_t i = 0; i < rowButtons.size(); ++i) {
@@ -237,12 +246,12 @@ struct SoftwareMarketPage::State {
             const auto &product = session->softwareCatalogue().at(selected);
             const auto &value = product.versions.at(version);
             auto target = shared->content->lookup(softwareMarketTarget, shared->locale, value.description);
-            auto full = prepare(page->offset, selected, version, session->state()->account.balance, target);
+            auto full = prepare(page->offset, selected, version, *session->state(), target);
             preflight(*full);
             auto caption = std::make_unique<CaptionReveal>(shared->data, page->details.caption.message.text);
             caption->start(target.message.text, now, 2000);
             target.message.text = page->details.caption.message.text;
-            auto next = prepare(page->offset, selected, version, session->state()->account.balance, std::move(target));
+            auto next = prepare(page->offset, selected, version, *session->state(), std::move(target));
             preflight(*next);
             publish(std::move(next));
             reveal = std::move(caption);
@@ -254,16 +263,22 @@ struct SoftwareMarketPage::State {
         if (!interactive() || page->selected < 0) return;
         try {
             const auto &product = session->softwareCatalogue().at(page->selected);
-            auto pending = session->prepareSoftwarePurchase(product.id, product.versions.at(page->version).version,
+            const auto &version = product.versions.at(page->version);
+            if (session->softwarePrice(product, version, *session->state(), *shared->content) != page->selectedPrice) {
+                const bool visible = page->selected >= page->offset && page->selected < page->offset + rowCount;
+                scroll->setIndex(visible ? page->offset : page->selected);
+                return;
+            }
+            auto pending = session->prepareSoftwarePurchase(product.id, version.version,
                                                             *shared->content);
             constexpr std::array keys{"purchased", "memory", "credits", "connection-analysis", "lan-view", "denied"};
             auto target = catalog(std::string("feedback.") + keys.at(static_cast<unsigned>(pending.outcome())));
-            auto full = prepare(page->offset, page->selected, page->version, pending.state()->account.balance, target);
+            auto full = prepare(page->offset, page->selected, page->version, *pending.state(), target);
             preflight(*full);
             auto caption = std::make_unique<CaptionReveal>(shared->data, page->details.caption.message.text);
             caption->start(target.message.text, now, static_cast<std::uint32_t>(target.message.text.size() * 50));
             target.message.text = page->details.caption.message.text;
-            auto next = prepare(page->offset, page->selected, page->version, pending.state()->account.balance,
+            auto next = prepare(page->offset, page->selected, page->version, *pending.state(),
                                 std::move(target));
             preflight(*next);
             if (pending.outcome() != SoftwarePurchaseOutcome::Purchased)
@@ -281,7 +296,7 @@ struct SoftwareMarketPage::State {
         if (publishing) return;
         if (interactive()) {
             try {
-                auto next = prepare(value, page->selected, page->version, session->state()->account.balance,
+                auto next = prepare(value, page->selected, page->version, *session->state(),
                                     page->details.caption);
                 preflight(*next);
                 publish(std::move(next));
@@ -377,7 +392,7 @@ SoftwareMarketPage::SoftwareMarketPage(SDL_Renderer &renderer, const CatalogLogi
     }
     auto empty = s.catalog("header.padding");
     empty.message.text.clear();
-    s.page = s.prepare(0, -1, 0, session.state()->account.balance, empty);
+    s.page = s.prepare(0, -1, 0, *session.state(), empty);
     s.publishing = true;
     s.scroll = std::make_unique<ScrollBar>(
         buttons, "swsales_scroll", SDL_Rect{646, 47, 15, 520}, rowCount, images,
@@ -415,19 +430,26 @@ void SoftwareMarketPage::update(std::uint32_t now) {
     s.now = now;
     if (!s.started || !s.current() || s.failed) return;
     try {
-        if (s.reveal && s.reveal->active()) {
+        const auto &state = *s.session->state();
+        const bool pricesChanged = s.page->balance != state.account.balance ||
+            s.page->upgrades != state.gateway.upgrades || s.page->memory != state.gateway.files.memory();
+        const bool revealing = s.reveal && s.reveal->active();
+        if (!pricesChanged && !revealing) return;
+        auto body = s.page->details.caption;
+        if (revealing) {
             s.reveal->update(now);
-            auto body = s.page->details.caption;
             body.message.text = s.reveal->text();
-            auto next =
-                s.prepare(s.page->offset, s.page->selected, s.page->version, s.session->state()->account.balance, body);
+        }
+        if (pricesChanged) {
+            auto next = s.prepare(s.page->offset, s.page->selected, s.page->version, state, std::move(body));
             s.preflight(*next);
             s.publish(std::move(next));
-        } else if (s.page->balance != s.session->state()->account.balance) {
-            auto next = s.prepare(s.page->offset, s.page->selected, s.page->version,
-                                  s.session->state()->account.balance, s.page->details.caption);
-            s.preflight(*next);
-            s.publish(std::move(next));
+        } else {
+            auto details = s.text(std::move(body), detailsBounds, true);
+            s.preflight(*s.page, details);
+            auto caption = details.caption.message.text;
+            s.page->details = std::move(details);
+            s.details->caption.swap(caption);
         }
     } catch (const std::exception &why) {
         s.failure(why);

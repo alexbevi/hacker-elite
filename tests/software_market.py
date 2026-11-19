@@ -28,7 +28,7 @@ def fixtures(root, base):
         "wrong-result": original.replace('local product = assert(offers[id])', 'return true'),
         "budget": original.replace('local product = assert(offers[id])', 'while true do end'),
         "purchase-host": original.replace('local product = assert(offers[id])', 'host.charge_description("invalid")'),
-        "overdraft": original.replace('if selected.cost <= balance then', 'if true then'),
+        "overdraft": original.replace('if price <= balance then', 'if true then'),
         "no-memory": original.replace('if can_place or product.upgrade ~= "" then', 'if true then'),
     }
     # Replacements must remain syntactically valid Lua after an unconditional
@@ -37,6 +37,16 @@ def fixtures(root, base):
     for name, body in {"error": 'error("purchase failed")', "wrong-result": "return true",
                        "budget": "while true do end", "purchase-host": 'host.charge_description("invalid"); return "purchased"'}.items():
         variants[name] = original[:start] + "  purchase = function() " + body + " end,\n}\n"
+    quote_bodies = {
+        "missing-price": 'return "purchased"',
+        "negative-price": 'host.price(-1); return "purchased"',
+        "duplicate-price": 'host.price(5); host.price(5); return "purchased"',
+        "large-price": 'host.price(2147483648); return "purchased"',
+        "invalid-outcome": 'host.price(5); return "invalid"',
+    }
+    start = original.index("  quote = function(")
+    for name, body in quote_bodies.items():
+        variants[name] = original[:start] + f"  quote = function() {body} end,\n}}\n"
     for name, source in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
@@ -44,6 +54,13 @@ def fixtures(root, base):
         if name != "feature":
             manifest["requires"].append("software-market-v1")
         behavior = copy.deepcopy(declaration)
+        if name in quote_bodies:
+            manifest["requires"].append("software-market-quotes-v2")
+            del behavior["exports"]["purchase"]
+            del behavior["exports"]["quote"]["optional"]
+        else:
+            del behavior["exports"]["quote"]
+            del behavior["exports"]["purchase"]["optional"]
         behavior["script"] = "scripts/flow.lua"
         if name == "schema":
             behavior["state_schema"] = 1

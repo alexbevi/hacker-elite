@@ -23,7 +23,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 7 | Session clock and tasks | Done | Clock, RNG, CPU allocation and task scheduling. |
 | 8 | Tutorial | Done | All three chapters and their supported gameplay sequence. |
 | 9 | Mail UI and outgoing delivery | Done | Read, compose, reply, delete, attach, Send and saved queues. |
-| 10 | Software market | Done | 27 products / 73 versions; purchases and prerequisites, not every tool runnable. |
+| 10 | Software market | Done | 27 products / 73 versions. Selected rules quote prices and prerequisites. Discounted purchases persist with their installed software. Tool execution coverage varies. |
 | 11 | Password Breaker | Done | Selected account/raw-challenge rules and shared live task/window; standalone InterNIC raw targeting is available through its password field. |
 | 12 | File Copier | Done | Supported remote/local transfers, including captured dedicated delivery servers, and attachment workflow. |
 | 13 | Trace Tracker | Done | Versions 1–4 and live trace presentation. |

@@ -16,6 +16,7 @@
     "task-cpu-policy-v1",
     "world-authentication-v10",
     "software-market-v1",
+    "software-market-quotes-v2",
     "password-breaker-v2",
     "world-security-v9",
     "file-copier-v1",
@@ -392,7 +393,20 @@
             "boolean",
             "boolean"
           ],
-          "result": "string"
+          "result": "string",
+          "optional": true
+        },
+        "quote": {
+          "function": "quote",
+          "arguments": [
+            "string",
+            "integer",
+            "integer",
+            "boolean",
+            "integer"
+          ],
+          "result": "string",
+          "optional": true
         }
       },
       "limits": {

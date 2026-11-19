@@ -4,13 +4,13 @@
 
 ## Software market contract
 
-T7b2 adds `org.hackerelite.base:software.market` under base 0.104.0/runtime v104,
-with software-market-v1, behaviors-v1 and null state_schema. The selected
-session-owned SoftwareMarket activates through ContentSet::activate. It freezes
-one ordered catalogue during preparation, independently of any shop page.
+The session activates `org.hackerelite.base:software.market` through
+`ContentSet::activate` and freezes one ordered catalogue before opening the shop.
+Providers require `behaviors-v1`, `software-market-v1` and a null state schema.
 
 ```text
 catalogue() -> nil
+quote(offer: string, version, balance: integer, can_place: boolean, list_price: integer) -> string
 purchase(offer: string, version, balance: integer,
          can_place, connection_analysis, lan_view: boolean) -> string
 ```
@@ -32,8 +32,30 @@ must still preflight its selected locale/font. No constructor-local callback
 references or ContentSet borrow survive declaration. The VM retains its own
 program snapshot. The catalogue cannot change during purchases.
 
-purchase receives the captured account balance, actual first-fit memory result
-and canonical HUD ownership. It returns exactly one semantic string: purchased,
+The base declares both decision signatures as optional for replacement matching.
+Each provider supplies at least one. A provider declaring `quote` requires
+`software-market-quotes-v2` and `software-market-v1`. The engine selects
+`quote` whenever declared. Its errors retire the market.
+
+On page entry, selection, scrolling or a change in observed facts, the shop
+requests prices for the visible offers and versions. Each v2 quote
+runs in a fresh VM when its cached facts (balance, first-fit availability or
+owned upgrade IDs) differ. The market retains at most one result per catalogue
+version. Checkout checks the selected offer against current facts. A price change
+refreshes the page and requires another click. Caption drawing uses prepared prices.
+
+The final quote argument is the frozen catalogue price. During evaluation,
+`host.owns_upgrade(id)` reads current ownership. The rule must call
+`host.price(credits)` exactly once with an integer from zero through INT32_MAX,
+including for a decline. Its string result uses the purchase outcomes below.
+The engine renders the quoted amount, dims rows above the current balance and
+uses that same amount for the checked debit. Quotes have no RNG, clock, account
+mutation or UI hosts. The quote VM starts with module state only. Catalogue
+callbacks run separately.
+
+A v1 provider omits `quote`. Browsing displays its catalogue price and never
+calls its purchase callback. At checkout, `purchase` receives the captured account
+balance, actual first-fit memory result and canonical HUD ownership. It returns exactly one semantic string: purchased,
 memory, credits, connection-analysis, lan-view or denied. It cannot mutate files,
 accounts, clocks, RNG or UI. Unknown offers/versions reject before rule execution.
 Wrong results, script/host/budget errors or observed cancellation retire the

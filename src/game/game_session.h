@@ -514,6 +514,8 @@ public:
     std::optional<std::uint32_t> missionContactId() const noexcept;
     std::uint64_t missionContactEpoch() const noexcept { return _contactEpoch; }
     bool missionContactActive() { return _missionContact && _missionContact->rule->checkActive(); }
+    std::int32_t softwarePrice(const SoftwareProduct &product, const SoftwareVersion &version,
+                               const SessionState &preview, const ContentSet &content) const;
     SessionSoftwarePurchase prepareSoftwarePurchase(std::string_view offer, std::int32_t version,
         const ContentSet &content, ScriptCancellation cancellation = {});
     void commitSoftwarePurchase(SessionSoftwarePurchase &purchase, const ContentSet &content,

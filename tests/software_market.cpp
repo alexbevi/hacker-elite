@@ -95,24 +95,30 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         }
     }
     require(total == 73, "Native versions omitted");
+    const auto decision = [&](std::string_view id, int v, int balance, bool space, bool analysis, bool lan) {
+        std::vector<std::string> upgrades;
+        if (analysis) upgrades.emplace_back("HUD_ConnectionAnalysis");
+        if (lan) upgrades.emplace_back("HUD_LANView");
+        return market.quote(content, id, v, balance, space, upgrades).outcome;
+    };
     using O = SoftwarePurchaseOutcome;
-    require(market.purchase("password-breaker", 1, 3000, true, false, false) == O::Purchased &&
-                market.purchase("password-breaker", 1, 0, false, false, false) == O::Memory &&
-                market.purchase("password-breaker", 1, 0, true, false, false) == O::Credits,
+    require(decision("password-breaker", 1, 3000, true, false, false) == O::Purchased &&
+                decision("password-breaker", 1, 0, false, false, false) == O::Memory &&
+                decision("password-breaker", 1, 0, true, false, false) == O::Credits,
             "Ordinary failure precedence differs");
     for (const auto id : {"firewall-bypass", "lan-probe"}) {
-        require(market.purchase(id, 1, 0, false, false, false) == O::Memory &&
-                    market.purchase(id, 1, 0, true, false, false) == O::Credits,
+        require(decision(id, 1, 0, false, false, false) == O::Memory &&
+                    decision(id, 1, 0, true, false, false) == O::Credits,
                 "Prerequisite preceded capacity/funds");
     }
-    require(market.purchase("firewall-bypass", 1, 100000, true, false, false) == O::ConnectionAnalysis &&
-                market.purchase("lan-probe", 1, 100000, true, false, false) == O::LanView &&
-                market.purchase("firewall-bypass", 1, 100000, true, true, false) == O::Purchased &&
-                market.purchase("lan-probe", 1, 100000, true, false, true) == O::Purchased,
+    require(decision("firewall-bypass", 1, 100000, true, false, false) == O::ConnectionAnalysis &&
+                decision("lan-probe", 1, 100000, true, false, false) == O::LanView &&
+                decision("firewall-bypass", 1, 100000, true, true, false) == O::Purchased &&
+                decision("lan-probe", 1, 100000, true, false, true) == O::Purchased,
             "HUD prerequisites differ");
-    require(market.purchase("hud-lanview", 1, 0, false, false, false) == O::Memory &&
-                market.purchase("hud-lanview", 1, 0, true, false, false) == O::Credits &&
-                market.purchase("hud-lanview", 1, 100000, false, false, false) == O::Purchased,
+    require(decision("hud-lanview", 1, 0, false, false, false) == O::Memory &&
+                decision("hud-lanview", 1, 0, true, false, false) == O::Credits &&
+                decision("hud-lanview", 1, 100000, false, false, false) == O::Purchased,
             "HUD placement quirk differs");
 
     Fixture live(content, root / "live");
@@ -249,7 +255,8 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
             SoftwareMarket broken(invalid);
         });
     }
-    for (const auto name : {"error", "wrong-result", "budget", "purchase-host", "overdraft", "no-memory"}) {
+    for (const auto name : {"error", "wrong-result", "budget", "purchase-host", "overdraft", "no-memory",
+                            "missing-price", "negative-price", "duplicate-price", "large-price", "invalid-outcome"}) {
         const auto selected = ContentSet::load({base, root / name}, &data);
         Fixture bad(selected, root / (std::string(name) + "-session"));
         bad.login();

@@ -18,6 +18,7 @@ rows and mission plan for their supported scope.
 [ordinary mission journeys](evidence/ordinary-missions.md) record checks and
 their limits. Historical platform results apply only to their recorded revisions.
 They do not establish full native visual, audible or gameplay parity.
+The [software market](content/software.md#software-market-contract) displays and charges the selected rule’s quote. V1 replacements retain catalogue pricing.
 Normal opening prepares canonical criminal records and two-part login authority.
 Criminal search/Add/Clear controls use checked canonical edits and selected
 permissions. Default/custom ordinary criminal jobs pass paid, recurring and

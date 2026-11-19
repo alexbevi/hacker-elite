@@ -31,13 +31,24 @@ SoftwareMarket::SoftwareMarket(const ContentSet &content, ScriptCancellation can
     const auto selected = content.behavior(softwareMarketTarget);
     const auto catalogue = selected.declaration.exports.find("catalogue");
     const auto purchase = selected.declaration.exports.find("purchase");
+    const auto quote = selected.declaration.exports.find("quote");
+    const auto end = selected.declaration.exports.end();
+    _hasQuotes = quote != end;
     require(selected.requirements.contains("software-market-v1") && !selected.declaration.stateSchema &&
-            selected.declaration.exports.size() == 2 && catalogue != selected.declaration.exports.end() &&
-            catalogue->second.arguments.empty() && catalogue->second.result == ScriptKind::Nil &&
-            purchase != selected.declaration.exports.end() &&
-            purchase->second.arguments == std::vector{ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
-                                                      ScriptKind::Boolean, ScriptKind::Boolean, ScriptKind::Boolean} &&
-            purchase->second.result == ScriptKind::String);
+            catalogue != end && catalogue->second.arguments.empty() && catalogue->second.result == ScriptKind::Nil &&
+            selected.declaration.exports.size() == 1u + (purchase != end) + _hasQuotes &&
+            (_hasQuotes || purchase != end));
+    if (purchase != end) {
+        const std::vector arguments{ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
+                                    ScriptKind::Boolean, ScriptKind::Boolean, ScriptKind::Boolean};
+        require(purchase->second.arguments == arguments && purchase->second.result == ScriptKind::String);
+    }
+    if (_hasQuotes) {
+        const std::vector arguments{ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
+                                    ScriptKind::Boolean, ScriptKind::Integer};
+        require(selected.requirements.contains("software-market-quotes-v2") &&
+                quote->second.arguments == arguments && quote->second.result == ScriptKind::String);
+    }
     _declaredContent = &content;
     std::vector<ScriptHostFunction> hosts;
     hosts.push_back(
@@ -122,18 +133,48 @@ bool SoftwareMarket::checkActive() {
     if (!_failed && _cancellation && _cancellation->load()) fail();
     return !_failed;
 }
-SoftwarePurchaseOutcome SoftwareMarket::purchase(std::string_view id, std::int32_t version, std::int32_t balance,
-                                                 bool canPlace, bool analysis, bool lan) {
-    (void)this->version(product(id), version);
+SoftwareQuote SoftwareMarket::quote(const ContentSet &content, std::string_view offer, std::int32_t requestedVersion,
+                                    std::int32_t balance, bool canPlace, const std::vector<std::string> &upgrades) {
     if (!checkActive()) throw std::runtime_error("Software market is inactive");
+    const auto &product = this->product(offer);
+    const auto &version = this->version(product, requestedVersion);
+    const auto key = std::pair{product.id, version.version};
+    const auto cached = _quotes.find(key);
+    if (_hasQuotes && cached != _quotes.end() && cached->second.balance == balance &&
+        cached->second.canPlace == canPlace && cached->second.upgrades == upgrades) return cached->second.quote;
+    const auto owns = [&](std::string_view id) { return std::ranges::find(upgrades, id) != upgrades.end(); };
     try {
-        const std::array<ScriptValue, 6> arguments{
-            std::string(id), std::int64_t(version), std::int64_t(balance), canPlace, analysis, lan};
-        const auto result = std::get<std::string>(_instance->invoke("purchase", arguments, _cancellation));
+        std::string result;
+        std::int32_t price = version.cost;
+        if (_hasQuotes) {
+            std::optional<std::int32_t> declared;
+            std::vector<ScriptHostFunction> hosts{
+                {"owns_upgrade", {ScriptKind::String}, ScriptKind::Boolean, [&](auto values) -> ScriptValue {
+                    return owns(string(values, 0));
+                }},
+                {"price", {ScriptKind::Integer}, ScriptKind::Nil, [&](auto values) -> ScriptValue {
+                    require(!declared);
+                    declared = number(values, 0);
+                    return {};
+                }}
+            };
+            auto evaluation = content.activate(softwareMarketTarget, std::move(hosts), _cancellation);
+            const std::array<ScriptValue, 5> args{product.id, std::int64_t(version.version), std::int64_t(balance),
+                                                  canPlace, std::int64_t(version.cost)};
+            result = std::get<std::string>(evaluation->invoke("quote", args, _cancellation));
+            require(declared.has_value());
+            price = *declared;
+        } else {
+            const std::array<ScriptValue, 6> args{product.id, std::int64_t(version.version), std::int64_t(balance),
+                canPlace, owns("HUD_ConnectionAnalysis"), owns("HUD_LANView")};
+            result = std::get<std::string>(_instance->invoke("purchase", args, _cancellation));
+        }
         constexpr std::array outcomes{"purchased", "memory", "credits", "connection-analysis", "lan-view", "denied"};
         const auto found = std::ranges::find(outcomes, result);
         require(found != outcomes.end() && checkActive());
-        return static_cast<SoftwarePurchaseOutcome>(found - outcomes.begin());
+        SoftwareQuote value{price, static_cast<SoftwarePurchaseOutcome>(found - outcomes.begin())};
+        if (_hasQuotes) _quotes.insert_or_assign(key, CachedQuote{balance, canPlace, upgrades, value});
+        return value;
     } catch (...) {
         fail();
         throw std::runtime_error("Software market evaluation failed: " + _instance->provider());

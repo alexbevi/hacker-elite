@@ -19,6 +19,12 @@ does not make their button dispatch, draft capture or route-list manipulation a
 Lua rule. Semantic permissions and game consequences belong in rules; index,
 range, reference, lifetime and supported-operation checks remain in C++.
 
+For each new or revised export, document the gameplay trigger, facts visible to
+Lua, permitted effects, invocation frequency and failure behavior. Exercise one
+meaningful Lua-only variation through the normal game path. For a purchase,
+check that the displayed price, debit and restored inventory agree under a
+replacement rule. See the [market contract](content/software.md#software-market-contract).
+
 ## Extension and persistence contracts
 
 - Activate every game rule through ContentSet::activate. Defaults and explicit
