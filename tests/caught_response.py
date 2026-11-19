@@ -143,7 +143,7 @@ def fixtures(root, base):
         'fine-advance':fine.replace('.net", 0, -1, 0,','.net", 11, 2, 0,'),
     }.items():
         folder=root/name;manifest=gameplay_pack(folder);manifest['id']='org.example.caught-fine'
-        manifest['requires'].append('fine-mission-v1');manifest['dependencies']={'org.hackerelite.base':model['version']}
+        manifest['requires'].append('fine-mission-v2');manifest['dependencies']={'org.hackerelite.base':model['version']}
         declaration=copy.deepcopy(model['behaviors']['missions.fine']);declaration['script']='scripts/flow.lua'
         manifest['behaviors']={'fine':declaration};manifest['replacements']={'org.hackerelite.base:missions.fine':'fine'}
         if name=='fine-custom':script='local f=(function() '+fine+' end)();return {generate=function(amount,due,payer)return f.generate(amount+17,due+60,payer)end}'

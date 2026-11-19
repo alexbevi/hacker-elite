@@ -147,7 +147,7 @@ or retail runtime parity. [Native mapping](../evidence/all-file-theft.md#live-ge
 
 ### Selected fine generation
 
-org.hackerelite.base:missions.fine requires fine-mission-v1 and behaviors-v1,
+org.hackerelite.base:missions.fine requires fine-mission-v2 and behaviors-v1,
 API 1/Lua 5.5 and null state_schema. It exports exactly
 generate(amount: integer, due: integer, raw_payer: string) -> nil.
 [generateFine](../../src/game/fine_generation.h) takes a validated session and a
@@ -166,12 +166,17 @@ Hosts use one-based computer/account indices. Computer indices retain the saved
 provider append sequence; account indices retain FinancialBank's decimal-key
 preorder. Raw names are independent of display captions and addresses.
 
+fine-mission-v2 replaces computer_open with computer_targetable. The latter reads
+validated SessionHost targetability, independently of listed/display state.
+Retired v1 requirements reject at load; calling the removed host rejects the
+candidate. External openness is not part of default destination eligibility.
+
 | Host | Result and scope |
 | --- | --- |
 | computer_count() | Captured computer count. |
 | computer_compare(a, b) | Raw-name byte comparison for reconstructing the insertion tree. |
 | computer_type(i), computer_owner(i) | Type bits and raw company. |
-| computer_running(i), computer_open(i) | Captured running and externally-open flags. |
+| computer_running(i), computer_targetable(i) | Captured running flag and canonical host targetability. |
 | account_count(i) | Canonical bank account count; unknown banks reject. |
 | company_name(), player_name() | Captured employer name and current registered handle. |
 | random(low, high) | Shared candidate RNG with inclusive int32 bounds; singleton ranges draw. |
@@ -186,8 +191,12 @@ for the full instructions; the independent objective retains that original recip
 due uses the existing C++ long-date formatter. Other objective families and grants
 cannot be emitted through these hosts. Missing, duplicate or invalid results fail.
 
-The default reconstructs raw-name tree preorder before filtering type bit 8,
-running, externally-open and non-Government computers. It draws a bank and account,
+The default sorts captured indices by the existing raw-byte comparator to obtain
+name ranks, then reconstructs the insertion tree in the original captured order.
+It walks native preorder and filters type bit 8, running, targetable and
+non-Government computers. Rank comparisons keep a skewed 512-host world within
+the existing two-million-instruction and 65,536-host-call limits, preserving the
+tree, saved order and RNG. It draws a bank and account,
 maps raw PLAYER to the current handle, then consumes the otherwise-discarded
 R(96)/R(60) creation-date draws. It emits payment 0/status -1, difficulty 0 and no
 links/codes. Empty eligible pools and selected empty banks fail without births,
@@ -207,7 +216,7 @@ for this private work. [Native mapping](../evidence/fines.md#selected-fine-gener
 org.hackerelite.base:missions.fine-assignment requires fine-assignment-v1 and
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Its sole export is
 assign(payment, status: integer) -> nil. The independently selected missions.fine
-factory retains its fine-mission-v1 contract.
+factory retains its fine-mission-v2 contract.
 
 [prepareFineAssignment](../../src/game/fine_assignment.h) accepts the factory's
 request, scoped to Player assignments. It requires known mission identity storage

@@ -36,7 +36,7 @@ GeneratedFine generateFine(const ContentSet &content, const SessionState &state,
     const auto offence = formatSessionText(content, "en", request.offence);
     const auto selected = content.behavior(fineGenerationTarget);
     const auto entry = selected.declaration.exports.find("generate");
-    require(selected.requirements.contains("fine-mission-v1") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("fine-mission-v2") && !selected.declaration.stateSchema &&
         selected.declaration.exports.size() == 1 && entry != selected.declaration.exports.end() &&
         entry->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String} &&
         entry->second.result == ScriptKind::Nil);
@@ -66,8 +66,8 @@ GeneratedFine generateFine(const ContentSet &content, const SessionState &state,
             [&](std::span<const ScriptValue> a) -> ScriptValue { return computer(a[0]).company; }},
         {"computer_running", {ScriptKind::Integer}, ScriptKind::Boolean,
             [&](std::span<const ScriptValue> a) -> ScriptValue { return computer(a[0]).running; }},
-        {"computer_open", {ScriptKind::Integer}, ScriptKind::Boolean,
-            [&](std::span<const ScriptValue> a) -> ScriptValue { return computer(a[0]).externallyOpen; }},
+        {"computer_targetable", {ScriptKind::Integer}, ScriptKind::Boolean,
+            [&](std::span<const ScriptValue> a) -> ScriptValue { return state.findHost(computer(a[0]).address)->targetable.value(); }},
         {"account_count", {ScriptKind::Integer}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(bank(a[0]).entries().size()); }},
         {"company_name", {}, ScriptKind::String, [&](std::span<const ScriptValue>) -> ScriptValue {

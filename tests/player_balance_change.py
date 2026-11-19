@@ -61,7 +61,7 @@ if __name__=='__main__':
         def pack(name,source,key=TARGET,mutate=None):
             folder=root/name; manifest=gameplay_pack(folder);manifest['id']='org.example.'+name
             manifest['dependencies']={'org.hackerelite.base':model['version']}
-            feature={TARGET:'player-balance-change-v1','missions.fine':'fine-mission-v1','missions.fine-assignment':'fine-assignment-v1'}[key]
+            feature={TARGET:'player-balance-change-v1','missions.fine':'fine-mission-v2','missions.fine-assignment':'fine-assignment-v1'}[key]
             manifest['requires'].append(feature)
             declaration=copy.deepcopy(model['behaviors'][key]);declaration['script']='scripts/flow.lua'
             manifest['behaviors']={'rule':declaration};manifest['replacements']={'org.hackerelite.base:'+key:'rule'}

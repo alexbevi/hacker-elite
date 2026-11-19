@@ -30,6 +30,9 @@ OnboardingProfile profile(const ContentSet &content) {
 SessionState fixture(const ContentSet &content) {
     auto state = createSession(content,profile(content),{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
     Test::addFinancialWorld(state); Test::addActorWorld(state);
+    // Both synthetic banks participate in the destination-selection oracle.
+    for(const auto &bank:state.companyWorld->computers)if(bank.security.type&8)
+        std::ranges::find(state.hosts,bank.address,&SessionHost::address)->targetable=true;
     for (auto &person : state.population->people) person.incomingMail.emplace();
     state.actorWorld->mailboxes[0].incomingMail.emplace();
     auto computer = Test::companyFacts().computers[1]; computer.address=target; computer.name="Caught target";

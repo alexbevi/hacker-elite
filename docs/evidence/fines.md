@@ -17,6 +17,7 @@ generation is described below; live admission and native parity remain unproven.
 | Person::ChangeBalance | `0x08164610` | Player overdraft fine after a negative debit leaves the selected account negative. |
 | MissionGenerator::Generate_PayFine | `0x08135b10` | Type-20 assignment facts, destination selection, display text and creation-date draws. |
 | WorldGenerator::GetRandomComputer | `0x0815a0d0` | Filtered computer selection or dynamic computer generation. |
+| Computer::SetIsTargetable / SetIsExternallyOpen / SetIsRunning | `0x08109a10` / `0x08109a30` / `0x08109a50` | Write independent flag bytes +0xb4/+0xb5/+0xb6. |
 | WorldGenerator::GenerateComputer / GeneratePublicBankServer | `0x0815a050` / `0x08157500` | Type-8 fallback creates an empty bank and its screens. |
 | BankComputer::BankComputer / BTree<BankAccount*>::BTree | `0x081096f0` / `0x081097d0` | Empty account tree and constructor RNG draw. |
 | World::CreateComputer | `0x08170b00` | Insert by raw computer name and attach its location; no account creation. |
@@ -127,8 +128,13 @@ custom consequences, the independent child RNG oracle and rollback boundaries.
 
 GetRandomComputer asserts the global computer-name tree is nonempty, converts
 its index to an array, then retains entries whose type bitmask intersects 8,
-running and externally-open flags are true, and raw owner differs exactly from
+targetable and running flags are true, and raw owner differs exactly from
 Government. It draws once over the retained array and resolves that computer.
+The qualified setters prove targetable at +0xb4, external openness at +0xb5 and
+running at +0xb6. GetRandomComputer reads +0xb4/+0xb6 and skips +0xb5. This corrects
+the earlier openness interpretation: a closed, running, targetable bank remains
+eligible; an open, untargetable bank does not. No access/Proxy policy is implied
+by selecting the destination.
 Use the native tree conversion order, not sorted addresses or bank storage order.
 CreateComputer inserts under the raw computer name. PutData uses strcmp with
 less-or-equal descending left. RecursiveConvertIndexToDArray appends the current
@@ -275,13 +281,23 @@ does not create an offer, grant credentials or links, credit money, start a dail
 event or publish a committed trace. Live fine gates remain in place.
 
 The default reconstructs the name tree from the saved computer sequence, then
-filters type bit 8, running, externally open and non-Government ownership. Account
+filters type bit 8, targetable, running and non-Government ownership. Account
 selection uses FinancialBank's existing decimal-key preorder, including the
 current-account alias. Both singleton selections draw. It maps raw PLAYER to the
 registered handle, retains other names, and consumes the final R(96)/R(60) draws
 without inventing an assigned creation date. It emits payment 0/status -1,
 difficulty 0 and empty grants. Empty eligible pools and selected empty/unknown
 banks fail the whole private query. No fallback account or bank is fabricated.
+
+The selected fine-mission-v2 host reads canonical targetability and removes the
+former computer_open observation. Native policy stays in Lua; C++ validates and
+captures the saved flag. The default/reference checks vary openness,
+targetability and running independently, including all-closed and all-untargetable
+pools. Custom providers and saved typed objectives use their existing owners.
+A skewed 512-node insertion tree can require 130,816 comparisons. Lua obtains
+raw-name ranks with the existing byte comparator, then inserts the
+captured indices in their original order using those ranks. The resulting tree,
+preorder and RNG are unchanged. The default keeps its existing VM budgets.
 
 [The factory contract](../content/missions.md#selected-fine-generation) defines
 the new modding API and its deliberate scope. Independent vectors cover raw-name

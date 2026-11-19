@@ -31,9 +31,10 @@ def expected(case, before, variant="default"):
         key = computers[first]["name"].encode()
         return ([first] + tree([i for i in rest if computers[i]["name"].encode() < key])
                 + tree([i for i in rest if computers[i]["name"].encode() > key]))
+    targetable = {host["address"]:host["targetable"] for host in before["hosts"]}
     eligible = [i for i in tree(list(range(len(computers))))
                 if computers[i]["security"]["type"] & 8 and computers[i]["running"]
-                and computers[i]["externally_open"] and computers[i]["company"] != "Government"]
+                and targetable[computers[i]["address"]] and computers[i]["company"] != "Government"]
     if any(case.get(k) for k in ["cancelled", "unknown_actor", "unknown_company", "exhausted"]) or not case.get("due", 1):
         return None
     if not eligible:
@@ -106,6 +107,10 @@ if __name__=="__main__":
         cases += [{"seed":3,key:value} for key,value in
                   [("offline",1),("closed",2),("government",1),("no_banks",True),("empty",True),("unknown_bank",True),
                    ("cancelled",True),("unknown_actor",True),("unknown_company",True),("full",True),("exhausted",True),("due",0)]]
+        cases += [{"seed":seed,"singleton":True, **({"closed":1} if closed else {}),
+                   **({"untargetable":1} if untargetable else {}), **({"offline":1} if offline else {})}
+                  for seed,closed,untargetable,offline in itertools.product([1,17],[False,True],[False,True],[False,True])]
+        cases += [{"seed":3,"all_closed":True},{"seed":3,"all_untargetable":True}]
         cases += [{"seed":1,"long_payer":True,"npc":True}]
         cases += [{"seed":12345,"large":True}]
         cases += [{"seed":seed,"negative_accounts":True,"singleton":True} for seed in [1,7,17,0xffffffff]]
@@ -121,7 +126,7 @@ if __name__=="__main__":
             path=root/name;manifest=gameplay_pack(path)
             manifest["id"]="org.example."+name
             manifest["dependencies"]={"org.hackerelite.base":model["version"]}
-            manifest["requires"].append("fine-mission-v1")
+            manifest["requires"].append("fine-mission-v2")
             declaration=copy.deepcopy(model["behaviors"]["missions.fine"])
             declaration["script"]="scripts/flow.lua"
             manifest["behaviors"]={"fine":declaration};manifest["replacements"]={TARGET:"fine"}
@@ -162,6 +167,7 @@ if __name__=="__main__":
             source.replace('"internal@" .. host.company_name() .. ".net"','string.rep("x",128)'),
             source.replace('"org.hackerelite.base:missions.fine.description"','"org.hackerelite.base:missing.fine"')]
         bad_scripts += [
+            source.replace('computer_targetable', 'computer_open'),
             source.replace('host.fine(bank, account, amount,','host.fine(bank, account, amount / 1,'),
             source.replace('.. ".net", 0, -1, 0,','.. ".net", 0, -1, -1,'),
             source.replace('amount, due, payer, "internal@"','amount, due, "", "internal@"'),
@@ -180,4 +186,10 @@ if __name__=="__main__":
             write_json(limited/"manifest.json",declaration)
             actual=invoke(binary,data,base,root,[{"seed":1}],limited)[0]["actual"]
             assert actual.get("failure")==failure,(label,actual)
-        print("Fine factory native-order/default/custom, raw captures, RNG, cancellation, rollback and saved values passed")
+        retired=pack("fine-retired-feature",source)
+        manifest=json.loads((retired/"manifest.json").read_text())
+        manifest["requires"]=["fine-mission-v1" if feature=="fine-mission-v2" else feature for feature in manifest["requires"]]
+        write_json(retired/"manifest.json",manifest)
+        rejected=subprocess.run([str(binary),str(data),str(base),str(root),str(retired)],capture_output=True,text=True,timeout=30)
+        assert rejected.returncode!=0 and "unsupported" in rejected.stderr.lower(),rejected.stderr
+        print("Fine factory targetable/running selection, ignored openness, default/custom, RNG and saved checks passed")

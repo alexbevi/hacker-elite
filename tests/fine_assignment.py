@@ -108,7 +108,7 @@ if __name__=='__main__':
             path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name.lower();m['dependencies']={'org.hackerelite.base':model['version']}
             key='world.caught-response' if response_script is not None else 'missions.fine' if factory else 'missions.fine-assignment'
             declaration=copy.deepcopy(model['behaviors'][key]);declaration['script']='scripts/flow.lua'
-            m['requires'].append('caught-response-v2' if response_script is not None else 'fine-mission-v1' if factory else 'fine-assignment-v1')
+            m['requires'].append('caught-response-v2' if response_script is not None else 'fine-mission-v2' if factory else 'fine-assignment-v1')
             m['behaviors']={'rule':declaration};m['replacements']={'org.hackerelite.base:'+key:'rule'}
             (path/'scripts/flow.lua').write_text(response_script if response_script is not None else script)
             write_json(path/'manifest.json',m);return path

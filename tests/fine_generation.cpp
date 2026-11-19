@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "financial_world_fixture.h"
 #include "game/fine_generation.h"
+#include "game/world_limits.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
@@ -36,8 +37,11 @@ void run(const ContentSet &content, const fs::path &root) {
         }
         auto &computers = state.companyWorld->computers;
         const auto names=test.value("names", std::vector<std::string>{"Middle","Zebra","Apple"});
-        for(std::size_t i=0;i<computers.size();++i)computers[i].name=names.at(i);
-        if(test.value("large",false))while(state.hosts.size()<256) {
+        for(std::size_t i=0;i<computers.size();++i) {
+            computers[i].name=names.at(i);
+            std::ranges::find(state.hosts,computers[i].address,&SessionHost::address)->targetable=true;
+        }
+        if(test.value("large",false))while(state.hosts.size()<maxWorldHosts) {
             const auto index=state.hosts.size();const auto address="172.30.0."+std::to_string(index);
             auto host=state.hosts.front();host.address=address;host.targetable=true;state.hosts.push_back(std::move(host));
             auto computer=computers.front();computer.address=address;computer.name="Tree "+std::to_string(1000+index);
@@ -45,7 +49,9 @@ void run(const ContentSet &content, const fs::path &root) {
         }
         for(std::size_t i=0;i<computers.size();++i) {
             if(test.value("offline",-1)==int(i))computers[i].running=false;
-            if(test.value("closed",-1)==int(i))computers[i].externallyOpen=false;
+            if(test.value("closed",-1)==int(i)||test.value("all_closed",false))computers[i].externallyOpen=false;
+            if(test.value("untargetable",-1)==int(i)||test.value("all_untargetable",false))
+                std::ranges::find(state.hosts,computers[i].address,&SessionHost::address)->targetable=false;
         }
         if(test.value("government",-1)>=0) {
             state.companyWorld->companies.push_back({"Government",{},{},0,0,0,0,false});
