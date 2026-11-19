@@ -272,8 +272,8 @@ private provider/source payloads and preserve typed script failures.
 The default composes the raw identity `company + " File Server"` and first reuses
 an exact name match, regardless of its existing kind or contents. Otherwise it
 uses the native 33-attempt occupied-position rule, land retries and four reversed
-0..999 address draws. It declares an unlisted, undisplayed, untargetable type-0
-computer with trace speed 0, action 1, login difficulty 1, running/open true,
+0..999 address draws. It declares an unlisted, untargetable type-0 computer with
+display 1, trace speed 0, action 1, login difficulty 1, running/open true,
 empty records/systems/paired logs and capacity 100. It consumes no password draw.
 The later mission generator owns temporary accounts and any required enlargement.
 Raw names retain the native 63-byte limit independently of the English

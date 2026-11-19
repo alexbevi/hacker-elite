@@ -31,6 +31,10 @@ void run(const std::filesystem::path &data,const std::filesystem::path &base,con
         if(test.contains("reuse")) {
             const auto index=test.at("reuse").get<unsigned>();
             state.companyWorld->computers.at(index).name=company+test.value("suffix",std::string(" File Server"));
+            if(test.contains("reuse_display")) {
+                const auto address=state.companyWorld->computers.at(index).address;
+                std::ranges::find(state.hosts,address,&SessionHost::address)->display=test.at("reuse_display").get<unsigned>();
+            }
         }
         for(const auto &point:test.value("occupied",Json::array())) {
             auto host=*state.findHost(Test::companyPublic);

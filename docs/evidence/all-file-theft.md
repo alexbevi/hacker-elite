@@ -391,6 +391,49 @@ unsupported in the standalone subset; an empty captured pool produces no support
 job. Ordered captured indices retain the existing standalone world-order contract;
 this does not infer native tree order by sorting names or addresses.
 
+### Empty-pool native target birth
+
+Fresh read-only recovery at the same identity/revision follows GenerateComputer
+0x0815a050 into GenerateInternalServicesMachine 0x08159230. GenerateComputer tests
+type bits in ascending order; mask 0x46 therefore chooses type 2 without a kind
+draw. The empty-pool branch calls GetRandomCompany and returns the factory result
+directly, without an additional one-element target draw. Creation precedes the
+caller's same-employer rejection, so that rejection does not undo native birth.
+
+The internal factory never looks up/reuses an existing computer name. It composes
+`company + " Internal Services Machine"` through NameGenerator 0x0813f8e0, creates
+a location, then constructs/registers a type-2 computer. Location flags start
+listed/displayed/uncoloured; only Government makes the computer untargetable.
+Trace speed truncates extended normal(15,1.5). Company sizes greater than 1/8/10
+add Monitor/Proxy/Firewall in that order, with level clamp((size-threshold)/3,1,5).
+Trace action is 3 below size 5, 5 below 12, otherwise 9. UserID difficulty truncates
+extended normal(45,6.75), and the ordinary menu/file/log/admin screens follow.
+
+Bank capacity truncates extended normal(100,40), then file count truncates
+normal(10,5). Each file draws kind R(2)+1, size trunc(normal(6,6)), encryption
+flag R(2), compression flag R(2), then the company-byte-prefix name's R(99999).
+The conditional compression R(5) precedes the conditional encryption R(5).
+Data has version 1 and software 0. Disassembly 0x08159a26..0x08159bfd proves direct
+truncation and argument/draw order. PutData 0x08112540 tries first-free placement;
+this caller ignores failure and does not enlarge the bank.
+
+Next, R(10) chooses the log count. Each GetRandomLocation 0x08154e50 selects from
+the converted VLocation index, including the newly created location. The log uses
+world date, chosen source, owner `" "`, type 0, suspicious 1 and data1
+`"Accessed File"`; data2/3 stay null. LogBank::AddLog 0x0811b7b0 retains an
+independent original. The final admin record draws GeneratePassword and stores
+security 1. The empty delivery-server factory omits these files/logs/password
+draws and cannot substitute for this target factory.
+
+The standalone empty-pool caller remains unsupported until this complete birth
+is composed with its files, logs, account and shared RNG. Native BTree insertion
+0x08172aa0 accepts equal keys on the left; the factory does not resolve raw-name
+collisions. Standalone unique-name integrity remains a separate boundary on that
+path. [Delivery visibility](file-servers.md#native-behavior) uses the same verified
+location flags, independently of the target-factory work.
+
+### Captured-pool standalone publication
+
 The standalone default now makes that family/target choice and invokes
 missions.generate's new all_theft host. The selected child returns files,
 delivery birth/reuse/layout, temporary account/code, typed offer and RNG at the

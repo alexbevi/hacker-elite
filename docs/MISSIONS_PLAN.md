@@ -10,7 +10,10 @@ and [financial missions](evidence/financial-missions.md).
 1. **ALL-file generation.** Finish empty-target-pool computer creation and the
    complete paid default/custom ALL theft UI journey. The captured-pool path now
    uses selected delivery/account/file/offer candidates through checked opening
-   and recurring publication. Mainframe/LAN navigation remains unsupported.
+   and recurring publication. The [native empty-pool factory](evidence/all-file-theft.md#empty-pool-native-target-birth)
+   creates Internal Services with background files/logs and an admin account,
+   preserving their draws before the caller's ownership check. Mainframe/LAN
+   navigation remains unsupported.
    ALL deletion still needs default generation and destruction-news production.
    Preserve the distinct completion investigation chance and eligibility gates.
    Keep order, RNG and real Data changes together.

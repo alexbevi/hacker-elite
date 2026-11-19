@@ -9,6 +9,11 @@ The verified connection returns revision `1792877132011:770c9b27:4`, unsaved fal
 Evidence is reachable decompiled control flow, constructors and field setters.
 No native executable ran and no database mutation was made.
 
+Fresh read-only recovery of the constructor and all three setters confirms the
+visibility mapping below. It corrects the former conflation of the zeroed +0x60
+field with the displayed byte at +0x65. Existing captured visibility is preserved
+on reuse and restore; this default-rule correction does not migrate saved hosts.
+
 | Function | Address | Contract |
 | --- | --- | --- |
 | WorldGenerator::GenerateEmptyFileServer | 0x081572e0 | Exact raw-name reuse, or unlisted type-0 birth with empty 100-GQ bank and UserID/File Server screens. |
@@ -17,7 +22,7 @@ No native executable ran and no database mutation was made.
 | Computer::Computer / Security::Security | 0x0810b920 / 0x0811e730 | Empty records/logs/systems, running/open flags set; zeroed counters. |
 | Computer::SetIsTargetable | 0x08109a10 | Writes the targetability byte at +0xb4. |
 | Computer::SetName | 0x0810b400 | Asserts raw name length below 64 before copying its 64-byte field. |
-| VLocation::VLocation | 0x08170000 | New locations have display zero; listed is initially true. |
+| VLocation::VLocation / SetListed / SetDisplayed / SetColorDisplayed | 0x08170000 / 0x0816f670 / 0x0816f680 / 0x0816f690 | Independent listed, displayed and colour flags at +0x64/+0x65/+0x66 start true/true/false. |
 | UserIDScreen::UserIDScreen / SetNextPage / SetDifficulty | 0x081118b0 / 0x081115e0 / 0x08111600 | Constructor difficulty is 1 at +200; next page is independent at +0xc4. |
 | MissionGenerator::Generate_StealAllFiles | 0x0813dc10 | Calls this factory before creating a temporary security-3 account and source files. |
 
@@ -33,7 +38,9 @@ R(593), R(314), repeating until the mask's red channel is nonzero. An occupied
 point lies within the inclusive one-pixel square of an existing location. The
 33rd land point is accepted even when occupied. Four R(1000) calls follow; the
 last draw supplies the leftmost printed address component. The new location is
-explicitly unlisted; its constructor leaves display zero.
+explicitly unlisted. The factory never clears the constructor's displayed flag
+or sets its colour flag. The standalone display value is therefore 1,
+independently of listed=false. The zeroed +0x60 field is not the displayed flag.
 
 The new Computer is type 0, with the generated name/company/address, trace speed
 0, action 1 and targetable false. Constructor running/open flags remain true,

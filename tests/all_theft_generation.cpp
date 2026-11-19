@@ -101,7 +101,12 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
             require(mission.allFileTheft.has_value(),"Generated ALL objective is missing");const auto &objective=*mission.allFileTheft;
             auto retained=after;retained.randomSeed=state.randomSeed;retained.missionBoard=state.missionBoard;
             writableHost(retained,target).files=state.findHost(target)->files;
-            if(!state.findComputer(objective.delivery)) {retained.hosts.pop_back();retained.companyWorld->computers.pop_back();}
+            if(!state.findComputer(objective.delivery)) {
+                const auto &delivery=*after.findHost(objective.delivery);
+                require(!delivery.listed&&delivery.display==1&&!delivery.targetable.value(),
+                    "ALL delivery birth lost its native independent visibility flags");
+                retained.hosts.pop_back();retained.companyWorld->computers.pop_back();
+            }
             else {
                 writableComputer(retained,objective.delivery)=*state.findComputer(objective.delivery);
                 writableHost(retained,objective.delivery)=*state.findHost(objective.delivery);

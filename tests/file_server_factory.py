@@ -87,6 +87,7 @@ def cases():
             seed,x = draw(seed,592);seed,y = draw(seed,313);points.append([x,y])
         values.append(dict(seed=12345,occupied=points))
     values += [dict(reuse=index,missing_mask=True) for index in [0,1]]
+    values += [dict(reuse=index,reuse_display=display,missing_mask=True) for index in [0,1] for display in [0,1,2]]
     values += [dict(reuse=1,suffix=" file server"),dict(company="A"*51),dict(company="A"*52)]
     values += [dict(**{key:True}) for key in ["cancelled","cancel_mask","missing_mask","throw_mask","bad_mask","water","full","unknown","unknown_company"]]
     values += [dict(provider=name,missing_mask=True) for name in ["reuse","custom","late","no-bank","different","duplicate","existing-bank","wrong-company","duplicate-address","duplicate-name","bad-catalog","bad-capacity","unavailable","resource","account","world","budget","heap","module","feature","signature"]]
@@ -109,6 +110,8 @@ if __name__ == "__main__":
             if provider=="reuse" or ("reuse" in case and "suffix" not in case):
                 assert not actual["created"] and actual["seed"]==case.get("seed",1) and actual["reads"]==0
                 assert actual["address"]==("10.20.30.41" if provider=="reuse" or case["reuse"]==1 else "10.20.30.40")
+                if "reuse_display" in case:
+                    assert actual["display"] == case["reuse_display"], (case, actual)
                 continue
             error=not provider and (any(case.get(k) for k in ["cancelled","cancel_mask","missing_mask","throw_mask","bad_mask","water","full","unknown","unknown_company"]) or len(case.get("company",""))>51)
             if error or (provider and provider!="custom"):
@@ -126,6 +129,6 @@ if __name__ == "__main__":
             else:
                 seed,x,y,address=location(case,actual["occupied"])
                 expected=dict(address=address,seed=seed,reads=1,name=company+" File Server",caption=company+" File Server",owner=company,
-                    x=x,y=y,listed=False,display=0,targetable=False,type=0,speed=0,action=1,difficulty=1,running=True,open=True,capacity=100)
+                    x=x,y=y,listed=False,display=1,targetable=False,type=0,speed=0,action=1,difficulty=1,running=True,open=True,capacity=100)
             assert actual==dict(expected,created=True,occupied=actual["occupied"]),(case,actual,expected)
         print(len(vectors),"file server default/custom creation, reuse, bounded failure and saved-candidate checks passed")

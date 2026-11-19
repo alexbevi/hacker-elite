@@ -93,7 +93,7 @@ local function file_server(company)
     if existing ~= "" then return existing end
     local address, x, y = location()
     host.computer(address, name, company, prefix .. "computer.file-server", prefix .. "company.name",
-        x, y, false, 0, false, 0, 0, 1, 1, true, true)
+        x, y, false, 1, false, 0, 0, 1, 1, true, true)
     host.bank(address, 100)
     return address
 end
