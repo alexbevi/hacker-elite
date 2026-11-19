@@ -11,7 +11,7 @@ and [financial missions](evidence/financial-missions.md).
    production. Mainframe/LAN navigation remains unsupported.
    Preserve the distinct completion investigation chance and eligibility gates.
    Keep order, RNG and real Data changes together.
-   [Native deletion contract](evidence/file-deleter.md#all-deletion-completion),
+   [Generation/news recovery](evidence/file-deleter.md#all-generation-and-destruction-news),
    [deletion consequences](content/missions.md#all-deletion-investigation-admission).
 2. **Fines.** Connect complete caught admission to live fine generation and
    assignment. Finish current-account selection and remaining additional-account

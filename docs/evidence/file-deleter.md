@@ -11,9 +11,9 @@ base 0x08048000, 6,710 functions, analyzed true, imported SHA-256
 Function reads report `1792877132011:770c9b27:4`, unsaved false. No annotations,
 binary changes or native execution were performed.
 
-This slice implements selected deletion-work policy only. The recovered task,
-UI, type-2 mission evaluator and generator below define later prerequisites;
-they are not enabled by adding the work rule.
+Selected rules and C++ controllers implement playable named-file deletion and
+captured ALL completion. Default ALL generation and destruction-news production
+remain open.
 
 ## Task contract
 
@@ -104,6 +104,61 @@ category at +0x284; it scans numbered unencrypted files and can reduce payment.
 MissionCompleted_StealFile at 0x081226f0 calls AllFilesStolen at 0x08142090 before
 the trace admission chance. Those objective facts and the partial-payment
 numeric conversions require owned storage and further recovery before admission.
+
+## ALL generation and destruction news
+
+Read-only recovery on 2026-11-19 retains the exact Linux reference and revision
+above. No native execution or database change was performed.
+
+| Function | Address | Observed contract |
+| --- | --- | --- |
+| MissionGenerator::Generate_DestroyFile | 0x0813dad0 | R(2) chooses single/ALL. ALL uses GetRandomComputer(0x46); an employer/target-owner match returns no mission without rerolling. |
+| MissionGenerator::Generate_DestroyAllFiles | 0x0813b820 | Populate target Data and publish a type-2 ALL offer; no delivery server or temporary account. |
+| DataBank::RemoveDataFile / Format | 0x08112940 / 0x08112ca0 | Removing the last Data sets byte +0x24; Format also sets it. |
+| Computer::CheckForSecurityBreaches | 0x0810aec0 | After the running computer's ordered log scan, consume that bank flag at Computer+0x114, draw R(4), publish deletion news, clear the flag and require code rotation. |
+| NewsGenerator::AllFilesDeleted | 0x08141aa0 | Build type-3 news for the exact computer address, category and current recent-hack count; no RNG inside this function. |
+
+The target selector shares the [ALL theft pool/fallback](all-file-theft.md#empty-pool-native-target-birth).
+The ALL deletion child draws difficulty from Normal(5,2), clamps it to at least
+five and adds one for TYPE 4 or two for TYPE 64. Its payment mean is difficulty
+times 1400, rather than theft's 1500. It draws the acceptance offset with R(2),
+then the category with R(4), file count from Normal(10,5), encryption from
+Normal(difficulty,difficulty), and each size from Normal(10,5). The recovered
+branch has no theft-style seven-level encryption cap. Exact x87 stores,
+truncation and payment/Contact rounding still need assembly verification before
+implementation.
+
+Generated titles use the first four owner bytes plus rsrch/corp/custmr/softw and
+an index. Memory reads at 0x081b839a and 0x081b83a6 verify the decompiler's unnamed
+corp and softw literals. Data has type 1, selected size/encryption, compression zero, version 1
+and software type zero. Failed placement grows the bank by that file's size and
+retries. Placement is randomized unless Player is currently connected to the
+target. Hour R(96) and minute R(60) draws occur even when live creation does not
+apply backdating. The mission retains raw ALL, its category, source link,
+employer/contact, minimum/accept ranks and native Contact answers. Source and
+mission publication must share one checked candidate and RNG cursor.
+
+The bank flag is a pending destruction observation. Completion must not infer
+news from a currently empty bank. Native breach processing promotes or handles
+each log first, then chooses SCIENTIFIC/CORPORATE/CUSTOMER/SOFTWARE with R(4),
+calls AllFilesDeleted and clears the flag before ChangeSecurityCodes. This
+ordering places the category draw after any log-triggered investigation draws
+and before reset draws. The non-running-computer branch uses ComputerDestroyed
+instead and remains a separate recovery/implementation scope.
+
+AllFilesDeleted chooses its introduction from recent-hack counts 0..1, exactly
+two, or other values. Category selects the headline and two further paragraphs.
+News::SetData uses type 3, the target address and no second data field. Final
+paragraph assembly and exact catalog bytes need independent checks. The
+[existing completion predicate](#all-deletion-completion) then finds this news;
+it does not generate it.
+
+FileBank already preserves the pending flag through erase/format and saves.
+The live breach owner does not yet publish deletion news or consume this flag.
+Lua must own generation/selection, RNG order, news decisions and catalog IDs;
+C++ must own bank/offer integrity, flag storage and atomic publication with logs,
+credentials, news and RNG. Default ALL offers remain gated on that composition.
+This recovery adds no active provider, binding, save field or success path.
 
 ## Mission contract
 
