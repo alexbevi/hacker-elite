@@ -380,8 +380,17 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
             after.randomSeed = request.randomSeed;
             return _generation.prepareComputerHack(after, facts[request.computer].address, request.incident, generationSource);
         };
+        const SecurityDeletionCallback deletion = [&](const SecurityDeletionRequest &request) {
+            if(request.computer>=canonicalCount)throw std::runtime_error("Deletion news target is not canonical");
+            apply(request.prefix);
+            const auto &address=facts[request.computer].address;
+            const auto *host=after.findHost(address);const auto *computer=after.findComputer(address);
+            if(!host||!computer)throw std::runtime_error("Deletion news target is unavailable");
+            return prepareAllDeletionNews(*_content,{after.date,address,computer->company,std::string(request.category),
+                host->recentHacks.recent},_cancellation);
+        };
         auto result = cursor ? _reset.disconnect(facts,route,*cursor,after.randomSeed,source)
-                             : _reset.sweep(facts,after.randomSeed,source,missions,admit);
+                             : _reset.sweep(facts,after.randomSeed,source,missions,admit,deletion);
         apply(result);
         for (auto &change : result.logs) {
             if (change.computer >= canonicalCount) throw std::runtime_error("Breach log bank is not canonical");
@@ -394,6 +403,14 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
         after.randomSeed = result.randomSeed;
         after.validate(*_content);
         return lost;
+    } catch (const AllDeletionNewsError &error) {
+        _reset.cancel();
+        if (attemptedHack) _generation.cancel();
+        constexpr std::array causes{"runtime","instructions","heap","host-calls","cancelled"};
+        const auto reason=static_cast<std::size_t>(error.reason);
+        HE_DEBUG(1,Debug::Component::Tracing,"Deletion news rejected phase=%s provider=%s reason=%s",
+            error.phase.c_str(),error.provider.c_str(),reason<causes.size()?causes[reason]:"unknown");
+        throw;
     } catch (...) {
         _reset.cancel();
         if (attemptedHack) _generation.cancel();
@@ -536,6 +553,8 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                 } else {
                     throw std::runtime_error("Unknown scheduled world event");
                 }
+            } catch (const AllDeletionNewsError &) {
+                throw;
             } catch (const ScriptError &error) {
                 if (event.kind == WorldEventKind::NpcMissionAttempt || event.kind == WorldEventKind::NpcMissionDispatch) throw;
                 throw ScriptError(error.reason, "Scheduled world event evaluation failed");

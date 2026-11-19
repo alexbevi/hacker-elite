@@ -65,6 +65,19 @@ def fixtures(root, base):
         write_json(folder / 'manifest.json', manifest)
         write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {'headline': 'Custom deletion headline', 'details': 'Custom deletion details'}})
         (folder / 'scripts/news.lua').write_text(script)
+    folder = root / 'news-counter'
+    manifest = gameplay_pack(folder)
+    manifest['id'] = 'org.example.deletion-counter'
+    manifest['requires'].append('mission-generation-v16')
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    declaration = copy.deepcopy(model['behaviors']['missions.generate'])
+    declaration['script'] = 'scripts/counter.lua'
+    manifest['behaviors'] = {'counter': declaration}
+    manifest['replacements'] = {'org.hackerelite.base:missions.generate': 'counter'}
+    write_json(folder / 'manifest.json', manifest)
+    counter = (base / 'scripts/mission_generation.lua').read_text()
+    assert 'host.hack_incident(target, 1)' in counter
+    (folder / declaration['script']).write_text(counter.replace('host.hack_incident(target, 1)', 'host.hack_incident(target, 2)'))
     cases = [dict(category=category, recent=recent, company=company)
              for category in [*PARAGRAPHS, '', 'unknown category']
              for recent in [0, 1, 2, 3, -1, -2**31, 2**31-1]
@@ -108,7 +121,8 @@ if __name__ == '__main__':
             live = subprocess.run([*command, 'deletion-logged' if logging else 'deletion-live'], text=True, capture_output=True, timeout=150)
             assert live.returncode == 0, live.stderr
             if logging:
-                assert live.stderr.count('Deletion news committed') == 2, live.stderr
+                assert live.stderr.count('Deletion news committed') == 4, live.stderr
+                assert 'Deletion news rejected' in live.stderr and 'reason=instructions' in live.stderr, live.stderr
             else:
                 assert not live.stderr, live.stderr
             saved = {str(p.relative_to(folder)): (p.read_bytes(), p.stat().st_mtime_ns)

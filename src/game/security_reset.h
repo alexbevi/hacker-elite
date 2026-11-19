@@ -98,6 +98,12 @@ struct SecurityBreachRequest {
     // once with the final candidate; admission does not query those banks.
     const SecurityResetCandidate &prefix;
 };
+struct SecurityDeletionRequest {
+    std::size_t computer;
+    std::string_view category;
+    const SecurityResetCandidate &prefix;
+};
+using SecurityDeletionCallback = std::function<SessionNews(const SecurityDeletionRequest &)>;
 using SecurityBreachCallback = std::function<TraceAdmissionResult(const SecurityBreachRequest &)>;
 // Callbacks and captured facts are borrowed only for one synchronous query.
 // Runtime callers must supply a source whose backing resources are still owned.
@@ -109,7 +115,7 @@ class SecurityResetRule {
     SecurityResetRule &operator=(const SecurityResetRule &) = delete;
     SecurityResetCandidate sweep(std::span<const SecurityResetComputer> computers, std::uint32_t seed,
         const SecurityResetSource &source = {}, std::span<const SecurityResetMission> missions = {},
-        const SecurityBreachCallback &breach = {});
+        const SecurityBreachCallback &breach = {}, const SecurityDeletionCallback &deletion = {});
     SecurityResetCandidate disconnect(std::span<const SecurityResetComputer> computers,
         std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed,
         const SecurityResetSource &source = {});
@@ -125,7 +131,7 @@ class SecurityResetRule {
     SecurityResetCandidate prepare(Operation operation, std::span<const SecurityResetComputer> computers,
         std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed,
         const SecurityResetSource &source, std::span<const SecurityResetMission> missions = {},
-        const SecurityBreachCallback &breach = {});
+        const SecurityBreachCallback &breach = {}, const SecurityDeletionCallback &deletion = {});
     const ContentSet *_content;
     std::string _provider;
     ScriptCancellation _cancellation;

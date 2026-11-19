@@ -345,8 +345,19 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
         require(encodeSessionRecord(state,content)==before&&disk(home)==files&&complete.completedMissions()==1&&
             after.missions.empty()&&after.mail->pending.empty()&&after.account.balance==account.balance+101&&
             after.account.logs.size()==account.logs.size()+1&&after.mail->uplinkScore==37&&after.mail->neuromancerScore==32&&
-            after.news==news&&after.findHost(Test::companyInternal)->recentHacks==counters,
-            "ALL completion lost atomic rewards, changed breach counters/news or published during preparation");
+            after.findHost(Test::companyInternal)->recentHacks==counters,
+            "ALL completion lost atomic rewards, changed breach counters or published during preparation");
+        const bool swept=std::string_view(name)=="default";
+        auto expectedBank=bank;if(swept)expectedBank.acknowledgeDeletion();
+        require(*after.findHost(Test::companyInternal)->files==expectedBank,"ALL breach lost data or failed to acknowledge destruction");
+        if(swept) {
+            require(after.news&&after.news->size()==news->size()+1&&std::equal(news->begin(),news->end(),after.news->begin()+1),
+                "ALL breach did not retain prior news behind one destruction report");
+            const auto &report=after.news->front();const auto *headline=std::get_if<SessionText>(&report.headline);
+            require(report.type==3&&report.date==state.date&&report.data1==Test::companyInternal&&report.data2.empty()&&
+                headline&&headline->behavior=="org.hackerelite.base:world.all-deletion-news"&&report.details,
+                "ALL breach produced the wrong destruction metadata or producer");
+        }else require(after.news==news,"ALL claim changed news without a due breach check");
         const auto retained=std::ranges::find(after.missionBoard->offers,2,[](const auto &offer){return offer.mission.id;});
         require(after.missionBoard->offers.size()==(declined?1u:2u)&&retained!=after.missionBoard->offers.end()&&*retained==oldOffer,
             "ALL used pending-board deduplication or changed an existing investigation");

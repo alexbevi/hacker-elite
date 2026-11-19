@@ -76,8 +76,9 @@ std::uint32_t SecurityResetRule::nextDeadline(std::uint32_t date, bool initial) 
     }
 }
 SecurityResetCandidate SecurityResetRule::sweep(std::span<const SecurityResetComputer> computers, std::uint32_t seed,
-    const SecurityResetSource &source, std::span<const SecurityResetMission> missions, const SecurityBreachCallback &breach) {
-    return prepare(Operation::Sweep, computers, {}, 0, seed, source, missions, breach);
+    const SecurityResetSource &source, std::span<const SecurityResetMission> missions, const SecurityBreachCallback &breach,
+    const SecurityDeletionCallback &deletion) {
+    return prepare(Operation::Sweep, computers, {}, 0, seed, source, missions, breach, deletion);
 }
 SecurityResetCandidate SecurityResetRule::disconnect(std::span<const SecurityResetComputer> computers,
     std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed, const SecurityResetSource &source) {
@@ -94,7 +95,8 @@ SecurityResetCandidate SecurityResetRule::changeCodes(std::span<const SecurityRe
 }
 SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span<const SecurityResetComputer> computers,
     std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed, const SecurityResetSource &source,
-    std::span<const SecurityResetMission> missions, const SecurityBreachCallback &breach) {
+    std::span<const SecurityResetMission> missions, const SecurityBreachCallback &breach,
+    const SecurityDeletionCallback &deletion) {
     const bool disconnect = operation == Operation::Disconnect;
     const bool changeCodes = operation == Operation::ChangeCodes;
     validate(computers,operation != Operation::Sweep); require(seed != 0 && missions.size() <= 256);
@@ -271,8 +273,9 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
                     const auto c=at(a[0]);const auto &facts=computers[c].deletion;
                     require(computers[c].writable && facts && facts->pending && deleted.emplace(c).second);
                     try {
-                        auto news=prepareAllDeletionNews(*_content,{facts->date,computers[c].address,facts->company,
-                            std::get<std::string>(a[1]),facts->recentHacks},_cancellation);
+                        auto news=deletion ? deletion({c,std::get<std::string>(a[1]),candidate}) :
+                            prepareAllDeletionNews(*_content,{facts->date,computers[c].address,facts->company,
+                                std::get<std::string>(a[1]),facts->recentHacks},_cancellation);
                         active();candidate.observations.emplace_back(SecurityDeletionNews{c,std::move(news),
                             _content->behavior(allDeletionNewsTarget).provider});return {};
                     } catch (...) { nestedError=std::current_exception();throw; }
@@ -313,6 +316,8 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
             if (bank != *computers[c].logs) candidate.logs.push_back({c,std::move(bank)});
         }
         return candidate;
+    } catch (const AllDeletionNewsError &) {
+        _failed=true;throw;
     } catch (const ScriptError &error) {
         _failed=true;throw ScriptError(error.reason,"Security reset preparation failed: "+_provider);
     } catch (...) {

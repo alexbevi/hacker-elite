@@ -224,12 +224,41 @@ void runDeletionNews(const fs::path &dataPath,const fs::path &base,const fs::pat
             const auto before=f.record();rejects([&]{f.session.prepareSecurityReset();});
             require(f.record()==before,"Unknown/full news lost pending flag or published a partial reset");
         }
-        for(const auto name:{"news-late","news-budget","news-invalid","news-module"}) {
-            const auto selected=ContentSet::load({base,root/name},&data);Fixture f(selected,root/(std::string(name)+"-failed"),root);
+        for(const auto name:{"default","news-counter"}) {
+            const bool custom=std::string_view(name)=="news-counter";
+            const auto selected=custom?ContentSet::load({base,root/name},&data):ContentSet::load({base},&data);
+            Fixture f(selected,root/(std::string("deletion-count-")+name),root,{.action=0});
+            auto &state=*f.session.state();
+            auto host=std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address);
+            host->recentHacks={1,1,0};host->files->format();
+            computer(state).logs.emplace();computer(state).logs->append({state.date,"LOCAL","Unattributed",2,2,{}});
+            const auto before=f.record();auto change=f.session.prepareSecurityReset();const auto &after=change.state();
+            const auto &news=after.news->front();const auto &details=std::get<SessionText>(*news.details);
+            require(after.findHost(Test::companyInternal)->recentHacks.recent==(custom?3:2)&&
+                std::get<std::string>(details.arguments.at("occurrence"))==(custom?"again":"second"),
+                "Deletion report used the hack count captured before log admission");
+            require(after.findComputer(Test::companyInternal)->logs->entries().front().visible->suspicious==3&&
+                !after.findHost(Test::companyInternal)->files->formatted()&&f.record()==before,
+                "Combined log/deletion preparation lost evidence, flag order or privacy");
+            const auto prepared=encodeSessionRecord(after,selected);f.session.commitSecurity(change);
+            require(f.record()==prepared,"Combined log/deletion publication lost counter or report effects");
+        }
+        for(const bool scheduled:{false,true})for(const auto name:{"news-late","news-budget","news-invalid","news-module"}) {
+            const auto selected=ContentSet::load({base,root/name},&data);
+            Fixture f(selected,root/(std::string(name)+(scheduled?"-scheduled-failed":"-failed")),root);
             auto &state=*f.session.state();std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files->format();
-            const auto before=f.record();rejects([&]{f.session.prepareSecurityReset();});
-            require(f.record()==before,"Failed deletion news published logs/flag/credentials/news/RNG");
-            rejects([&]{f.session.prepareSecurityReset();});require(f.record()==before,"Retired deletion preparation fell back");
+            if(scheduled) {resetCalendar(state,state.date-1);state.worldNextUpdate=0;}
+            const auto before=f.record();bool failed=false;
+            const auto prepare=[&] {return scheduled?f.session.prepareWorldUpdate():f.session.prepareSecurityReset();};
+            try {(void)prepare();}
+            catch(const AllDeletionNewsError &error) {
+                require(error.provider==selected.behavior(allDeletionNewsTarget).provider&&!error.phase.empty(),
+                    "Deletion failure lost its safe child context");
+                require(std::string_view(error.what()).find("reset-publication-private-marker")==std::string_view::npos,
+                    "Deletion child error leaked private text");failed=true;
+            }
+            require(failed&&f.record()==before,"Failed deletion news published logs/flag/credentials/news/RNG or lost its typed error");
+            rejects([&]{(void)prepare();});require(f.record()==before,"Retired deletion preparation fell back");
         }
     }
     std::cout<<"Selected deletion news, live atomic publication, pending flags and saved continuation passed\n";

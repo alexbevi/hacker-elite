@@ -76,6 +76,8 @@ if __name__ == "__main__":
                 assert diagnostic.count("File-completion investigation committed") == 4, diagnostic
                 assert diagnostic.count("outcome=created") == 3 and "outcome=declined" in diagnostic, diagnostic
                 assert diagnostic.count("Investigation admission committed") == 1, diagnostic
+                assert diagnostic.count("Deletion news committed") == 1, diagnostic
+                assert diagnostic.index("Investigation admission committed") < diagnostic.index("Deletion news committed"), diagnostic
                 assert diagnostic.index("File-completion investigation committed") < diagnostic.index("Investigation admission committed"), diagnostic
             else:
                 assert not diagnostic, diagnostic

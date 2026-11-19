@@ -148,6 +148,17 @@ apply backdating. The mission retains raw ALL, its category, source link,
 employer/contact, minimum/accept ranks and native Contact answers. Source and
 mission publication must share one checked candidate and RNG cursor.
 
+ConsequenceGenerator::ComputerHacked 0x081228b0 calls AddToRecentHacks(1)
+before its news and action checks, including when the trace-action value is below
+eight. CheckForSecurityBreaches performs those calls before AllFilesDeleted.
+Deletion prose therefore observes the count after all earlier log admissions,
+rather than the value captured at sweep entry. The standalone live callback
+applies earlier prefixes and supplies the current host counter to the same
+selected world.all-deletion-news query. Custom admission counter changes remain
+observable; C++ does not assume a fixed increment. Runtime v256 records this
+corrected host input. Default/custom count regressions and combined ALL-claim
+checks preserve counters, evidence, prior news and flag acknowledgment together.
+
 The bank flag is a pending destruction observation. Completion must not infer
 news from a currently empty bank. Native breach processing promotes or handles
 each log first, then chooses SCIENTIFIC/CORPORATE/CUSTOMER/SOFTWARE with R(4),

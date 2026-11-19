@@ -996,7 +996,15 @@ news visible to later log admissions. Publication preserves the borrowed host an
 FileBank owners, then consumes exactly the prepared flag. Unknown/full news
 history, stale/cancelled publication and preparation failure preserve the complete
 accepted world. Committed v2 tracing records target/date/provider, never news text.
-Runtime v255 records these additive reset hosts and the selected child; existing
+Live deletion preparation reads the current recent-hack count after earlier log
+admissions. The parent applies prior observation prefixes before invoking the
+selected news child; it does not infer an increment from the admission result.
+Standalone sweep callers without that parent callback use their explicitly
+captured deletion facts. Runtime v256 records the corrected live input semantics.
+News failures preserve engine-owned phase/provider context through the reset and
+scheduled-event boundaries; tracing v1 reports the safe failure category without
+Lua payloads. Failed candidates retain counters, news, logs, flags and credentials.
+Runtime v255 introduced these additive reset hosts and the selected child; existing
 custom reset policies may deliberately omit deletion processing. Body 55 and base
 version 0.1.0 remain unchanged. Offline-computer destruction/Revelation recovery
 remains unsupported.

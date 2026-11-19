@@ -150,6 +150,11 @@ still create an investigator, matching native ordering. Preparation, dropped
 commands and failed later phases emit no successful uptake record. Actor names,
 account identities, credentials and rendered log descriptions remain private.
 
+Deletion news emits committed v2 target/date/provider records. Failed preparation
+emits v1 engine-owned phase/provider and runtime, instruction, heap, host-call or
+cancellation cause. Arbitrary Lua error payloads and news text remain private.
+The committed records follow earlier breach observations in native order.
+
 NPC ALL-file execution adds committed v2 connection route/hop, cleanup position,
 visible-edit and appended-log counts, relay births and selected child providers.
 The v1 attempt record includes selected policy, head consumption, removed-file
