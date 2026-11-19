@@ -50,6 +50,7 @@ label_test_domain(missions
     company-world-contract
     file-server-factory-contract
     internal-services-factory-contract
+    all-theft-birth-contract
     delivery-server-contract
     initialized-computers-contract
     password-challenges-contract

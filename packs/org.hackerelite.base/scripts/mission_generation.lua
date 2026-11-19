@@ -340,21 +340,28 @@ local function attempts(date, rank, count, initial, connected)
         companies[i] = not excluded[host.company_name(i)] and host.company_type(i) ~= 0
         any_company = any_company or companies[i]
     end
-    for i = 1, host.computer_count() do
-        if (host.computer_integer(i, "type") & 8) ~= 0 and host.computer_flag(i, "targetable") and
-            host.computer_flag(i, "running") and host.computer_text(i, "company") ~= "Government" then
-            banks[#banks + 1] = i
-        end
-        if host.computer_integer(i, "type") == 2 and host.computer_flag(i, "targetable") and
-            host.computer_flag(i, "running") and host.computer_text(i, "company") ~= "Government" then
-            targets[#targets + 1] = i
-            eligible[i] = not host.system_enabled(i, 1) and not host.system_enabled(i, 2) and
-                host.computer_integer(i, "trace-action") <= 7
-            any_target = any_target or eligible[i]
+    local observed_computers
+    local function refresh_targets()
+        targets, eligible, banks, any_target = {}, {}, {}, false
+        observed_computers = host.computer_count()
+        for i = 1, observed_computers do
+            if (host.computer_integer(i, "type") & 8) ~= 0 and host.computer_flag(i, "targetable") and
+                host.computer_flag(i, "running") and host.computer_text(i, "company") ~= "Government" then
+                banks[#banks + 1] = i
+            end
+            if host.computer_integer(i, "type") == 2 and host.computer_flag(i, "targetable") and
+                host.computer_flag(i, "running") and host.computer_text(i, "company") ~= "Government" then
+                targets[#targets + 1] = i
+                eligible[i] = not host.system_enabled(i, 1) and not host.system_enabled(i, 2) and
+                    host.computer_integer(i, "trace-action") <= 7
+                any_target = any_target or eligible[i]
+            end
         end
     end
     if not any_company then return nil end
+    refresh_targets()
     for _ = 1, count do
+        if observed_computers ~= host.computer_count() then refresh_targets() end
         local kind = mission_type(rank)
         local employer
         repeat employer = host.random(1, #companies) until companies[employer]
@@ -372,11 +379,16 @@ local function attempts(date, rank, count, initial, connected)
                         candidates[#candidates + 1] = i
                     end
                 end
-                if #candidates > 0 then
-                    local target = candidates[host.random(1, #candidates)]
-                    if host.computer_text(target, "company") ~= host.company_name(employer) then
-                        host.all_theft(employer, target)
-                    end
+                local target
+                if #candidates == 0 then
+                    local owner
+                    repeat owner = host.random(1, #companies) until companies[owner]
+                    target = host.internal_services(owner)
+                else
+                    target = candidates[host.random(1, #candidates)]
+                end
+                if host.computer_text(target, "company") ~= host.company_name(employer) then
+                    host.all_theft(employer, target)
                 end
             end
         elseif kind == 3 and #banks > 0 then

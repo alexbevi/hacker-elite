@@ -72,6 +72,9 @@ GiveMission's append-before-ChangeBalance order, including nested overdraft fine
 [Internal Services creation](docs/evidence/all-file-theft.md#empty-pool-native-target-birth)
 maps GenerateInternalServicesMachine to selected world.internal-services, including
 background Data, paired logs, credentials and shared constructor draw order.
+[The empty-pool mission caller](docs/evidence/all-file-theft.md#live-empty-pool-composition)
+preserves company rejection draws, birth before employer comparison and later
+attempt visibility through the selected missions.generate rule.
 
 Every row belongs to `/Linux/uplink.bin.x86`. Function entries and their current
 symbol identities were rechecked in Ghidra on 2026-10-25. The contracts below

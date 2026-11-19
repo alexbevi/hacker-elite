@@ -511,7 +511,9 @@ type-2 computer with its background files, paired logs and admin account. It
 shares Lua location/numeric helpers and the scoped C++ creation mechanisms.
 Rules own every draw and generated value; C++ limits writes to that one new
 computer and returns its world/RNG together. The ALL-theft empty-pool caller
-still needs to compose it before checking employer ownership.
+now composes it before checking employer ownership. A same-employer result keeps
+the new computer and RNG without an offer; later attempts observe appended
+computers through the same scoped getters and refreshed eligibility pools.
 [Contract](docs/content/world.md#selected-internal-services-creation).
 Selected missions.all-theft-generation now composes the delivery-server child at its native RNG
 position with temporary accounts/codes, victim files, delivery growth and a typed

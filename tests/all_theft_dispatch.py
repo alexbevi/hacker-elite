@@ -46,6 +46,10 @@ def fixtures(root, base, name):
         'host.file_put(', 'host.file_resize(host.file_capacity()+3)\nhost.file_put(', 1))
     late = root / "children/late/scripts/generate.lua"
     late.write_text(late.read_text().replace('host.file_put(', 'host.file_resize(host.file_capacity()+3)\nhost.file_put(', 1))
+    resource_fixtures(root, name)
+
+
+def resource_fixtures(root, name):
     resources = root / "resources"
     resources.mkdir()
     for item in ["data", "graphics", "loading", "sounds", "music", "fonts"]:

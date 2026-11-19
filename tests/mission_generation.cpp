@@ -7,7 +7,7 @@
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
-#include "company_world_fixture.h"
+#include "mission_generation_world_fixture.h"
 #include <algorithm>
 #include <iostream>
 #include <map>
@@ -24,28 +24,7 @@ template<class F> void rejects(F operation, std::source_location at = std::sourc
     throw std::runtime_error("Expected generation rejection at line " + std::to_string(at.line()));
 }
 SessionState world(const ContentSet &content, const OnboardingProfile &profile) {
-    const Image mask{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)};
-    auto state = createSession(content, profile, mask, SessionRandom(12345));
-    Test::addCompanyWorld(state);
-    auto company = state.companyWorld->companies[0];
-    company.name = "Another Company"; company.mailbox = "jobs@Another"; company.publicHost = "10.20.30.42";
-    state.companyWorld->companies.push_back(company);
-    for (unsigned i = 0; i < 2; ++i) {
-        auto computer = state.companyWorld->computers[i];
-        computer.address = i ? "10.20.30.43" : "10.20.30.42";
-        computer.name = i ? "Another Internal" : "Another Public";
-        computer.company = company.name;
-        auto host = *state.findHost(i ? Test::companyInternal : Test::companyPublic);
-        host.address = computer.address;
-        host.name.arguments["company"] = company.name;
-        host.owner.arguments["company"] = company.name;
-        state.hosts.push_back(std::move(host));
-        state.companyWorld->computers.push_back(std::move(computer));
-    }
-    for (auto &host : state.hosts) if (host.files && state.findComputer(host.address)) host.files = FileBank(0);
-    state.generation = 1;
-    state.validate(content);
-    return state;
+    return Test::missionGenerationWorld(content, profile);
 }
 CompanyWorldSource generationSource() {
     return {[]{return Image{594,315,std::vector<std::uint8_t>(594*315*4,255)};},
@@ -478,8 +457,10 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
             "Unknown world generated guessed targets or consumed RNG");
     auto unavailable = initial;
     for (auto &computer : unavailable.companyWorld->computers) computer.running = false;
-    require(initialOffers(content, unavailable).missionBoard->offers.empty(),
-            "Unavailable population manufactured a job");
+    const auto recovered = initialOffers(content, unavailable);
+    require(recovered.companyWorld->computers.size() > unavailable.companyWorld->computers.size() &&
+        std::ranges::any_of(recovered.missionBoard->offers, [](const auto &offer) { return offer.mission.allFileTheft.has_value(); }),
+        "Empty target pool did not create a target and resume generation");
     auto open = initial;
     open.randomSeed = 12345;
     const auto openJobs = initialOffers(content, open);

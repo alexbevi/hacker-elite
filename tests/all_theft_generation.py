@@ -66,7 +66,8 @@ def expected(case, date, random=None):
         start=0
         for file in files:file["start"]=start;start+=file["size"]
     for file in files:
-        if file:file.update(type=1,compressed=0,version=1.0,software=0)
+        if file:
+            for key,value in dict(type=1,compressed=0,version=1.0,software=0).items():file.setdefault(key,value)
     created=date-draw(0,95)*3600-draw(0,59)*60
     if not case.get("initial"):created=date
     result = dict(seed=random.state,payment=payment,difficulty=difficulty,minimum=min(10,difficulty),accept=accept,

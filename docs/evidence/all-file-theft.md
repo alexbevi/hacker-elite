@@ -386,9 +386,9 @@ GetRandomComputer traverses the converted computer index, retaining entries with
 nonzero type-mask intersection, targetable/running flags and non-Government raw
 ownership. It then draws once from that filtered pool. There is no external-open,
 Proxy, Firewall or trace-action gate on this branch. If the pool is empty, native
-GetRandomCompany and GenerateComputer create a new target. That fallback is still
-unsupported in the standalone subset; an empty captured pool produces no supported
-job. Ordered captured indices retain the existing standalone world-order contract;
+GetRandomCompany and GenerateComputer create a new target. The standalone now
+composes that birth before the employer check, retaining it even when the check
+rejects the job. Ordered captured indices retain the existing standalone world-order contract;
 this does not infer native tree order by sorting names or addresses.
 
 ### Empty-pool native target birth
@@ -425,9 +425,9 @@ independent original. The final admin record draws GeneratePassword and stores
 security 1. The empty delivery-server factory omits these files/logs/password
 draws and cannot substitute for this target factory.
 
-The selected world.internal-services factory now returns this complete private
-birth with its files, logs, account and shared RNG. The empty-pool caller still
-needs to compose it before checking employer ownership. Native BTree insertion
+The selected world.internal-services factory returns this complete private
+birth with its files, logs, account and shared RNG. The live empty-pool caller
+composes it before checking employer ownership. Native BTree insertion
 0x08172aa0 accepts equal keys on the left; the factory does not resolve raw-name
 collisions. Standalone unique-name integrity remains a separate boundary on that
 path. [Delivery visibility](file-servers.md#native-behavior) uses the same verified
@@ -461,8 +461,44 @@ log sources/originals, password and final RNG. Custom providers separately cover
 owned fields/text, alternate resource paths, write-scope rejection, late errors
 and limits. Codec continuation and fresh-process inspection under an erroring
 replacement retain the saved result without executing creation. These checks
-do not establish live empty-pool composition, a paid UI journey, native index
-traversal/libc seed equivalence, physical input/audio or native gameplay parity.
+cover the private constructor. Live composition is checked separately below.
+Neither establishes a paid UI journey, native index traversal/libc seed
+equivalence, physical input/audio or native gameplay parity.
+
+### Live empty-pool composition
+
+Read-only recovery on 2026-11-19 at the same identity and revision follows
+WorldGenerator::GetRandomCompany 0x08154c80 and PlotGenerator::IsPlotCompany
+0x08144680. Company selection repeatedly draws from the full converted company
+index until type is nonzero and the raw name is outside Player, Government,
+Uplink, Sample Company, ARC, Arunmor and Darwin Research Associates. Rejected
+companies still consume draws. GetRandomComputer returns the new machine
+directly; Generate_StealFile then compares its raw owner with the employer.
+
+The default missions.generate v16 rule now requests the selected Internal
+Services constructor at that point. Lua owns company eligibility, rejection
+sampling and employer comparison. C++ passes the current private candidate and
+RNG into prepareInternalServices, then imports its hosts, company world and RNG
+without replacing the parent's board object. No extra target draw occurs after
+construction. Same-employer rejection retains the birth and consumes no offer ID.
+Later attempts refresh their captured target pools after computer counts change,
+so ordinary low-security selection can observe the newborn. A separate selected
+ALL-theft child composes source-file changes and delivery creation when an offer
+is produced. All fields publish through the existing checked world transaction.
+The [current API](../content/missions.md#live-all-theft-generation) defines the
+new host and retains the v15 provider contract without that host.
+
+[Caller checks](../../tests/all_theft_birth.py) compose the independent constructor
+and ALL-theft models. Fifteen scenarios cover native default draws and file/log
+metadata, full-array company rejection, same-employer birth without an offer,
+later low-security visibility, selected custom construction, current account/file
+authority, stale publication, name collisions, source/delivery capacity, late
+child/parent/cadence failures, instruction limits and v15 host denial. Preparation
+and failure preserve live state and disk bytes; publication preserves borrowed
+file-bank owners. Saved results reopen in a fresh process under erroring parent,
+constructor and theft replacements without replay. These are synthetic macOS
+checks. Paid UI journeys, native tree traversal/libc RNG equivalence, physical
+input/audio and native gameplay parity remain unproven.
 
 ### Captured-pool standalone publication
 
@@ -509,6 +545,7 @@ remain separate. [Live checks](../../tests/all_theft_dispatch.py) cover default
 opening and dispatch, protected/type-mask targets, selected custom children,
 no-job draw order, typed child failure, late parent/cadence failure, stale work,
 logging equality and fresh-process recurrence. The [canonical API](../content/missions.md#live-all-theft-generation)
-defines the extension and deliberate limits. These checks do not prove empty-pool
-computer fallback, the full paid transfer/UI journey, mainframe/LAN navigation,
+defines the extension and deliberate limits. Empty-pool fallback has its own
+[caller checks](#live-empty-pool-composition). These checks do not prove the full
+paid transfer/UI journey, mainframe/LAN navigation,
 physical input/audio, passive NPC execution or native runtime parity.

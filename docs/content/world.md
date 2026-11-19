@@ -308,8 +308,10 @@ with one new ordinary type-2 computer and its address. It never reuses a capture
 computer or edits an existing host, computer, account or bank. The new computer
 must belong to the requested company and own a FileBank; its log bank starts
 known empty. All other domains and time stay unchanged. Its parent owns live
-authority and checked publication. The ALL-theft empty-pool caller is not yet
-wired to this candidate.
+authority and checked publication. The
+[ALL-theft empty-pool caller](missions.md#live-all-theft-generation) composes this
+candidate before checking employer ownership, preserving a birth even without
+an offer.
 
 The invocation exposes the existing random/random31, extended-number/binary32,
 land/occupied, resource, computer/system/account/bank operations above. Their
@@ -349,5 +351,7 @@ contract records the new VM surface. Default limits are 8 MiB heap, 1,000,000
 instructions and 65,536 host calls. The
 [native mapping](../evidence/all-file-theft.md#empty-pool-native-target-birth) and
 [independent/default/custom checks](../../tests/internal_services_factory.py)
-cover private creation, rollback and fresh-process inspection. Live empty-pool
-composition, a complete paid UI journey and native runtime parity remain open.
+cover private creation, rollback and fresh-process inspection. The
+[caller check](../../tests/all_theft_birth.py) covers live composition, current
+account authority and saved opening. A complete paid UI journey and native
+runtime parity remain open.
