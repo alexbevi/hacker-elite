@@ -44,6 +44,7 @@
     "record-change-mission-v1",
     "social-security-record-v1",
     "proxy-disable-v1",
+    "firewall-disable-v1",
     "security-reset-v3",
     "initialized-computers-v3",
     "criminal-record-v1",
@@ -2236,6 +2237,36 @@
         "instructions": 100000,
         "host_calls": 16
       }
+    },
+    "tasks.firewall-disable": {
+      "script": "scripts/firewall_disable.lua",
+      "exports": {
+        "required": {
+          "function": "required",
+          "arguments": [
+            "string",
+            "integer"
+          ],
+          "result": "integer"
+        },
+        "advance": {
+          "function": "advance",
+          "arguments": [
+            "string",
+            "integer",
+            "integer",
+            "integer",
+            "number"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 512
+      },
+      "state_schema": null
     }
   }
 }

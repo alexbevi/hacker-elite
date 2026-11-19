@@ -5,6 +5,12 @@ Hacker Elite is a C++20 application. [README](README.md) covers building/running
 acceptance; [the runtime inventory](docs/runtime-inventory.md) maps active rules,
 owners and hosts. Read the contract for the affected module rather than a slice log.
 
+The selected Proxy/Firewall work rules share SecurityDisableRule's captured
+system observations and private result validation. Each Lua provider owns its
+budgets, eligibility and trace policy. Proxy has a live task; Firewall task/UI
+wiring remains a prerequisite for protected file missions.
+[Contract](docs/content/file-tools.md#security-disable-work-candidates).
+
 ## Runtime ownership
 
 | Owner | Responsibility |

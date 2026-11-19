@@ -70,11 +70,12 @@ not expose zero-size entries; the work rule checks their arithmetic separately.
 MS8b3 now supplies encrypted generated objectives through the generation API.
 See [native mapping](../evidence/decrypter.md).
 
-## Proxy Disable work candidates
+## Security Disable work candidates
 
-Selected `org.hackerelite.base:tasks.proxy-disable` requires proxy-disable-v1 and
-behaviors-v1, API 1/Lua 5.5 and null state_schema. Base 0.155.0/runtime v149 add
-this provider for 32 behaviors and 65 exports. The two fresh-VM exports are:
+Selected org.hackerelite.base:tasks.proxy-disable and tasks.firewall-disable
+require proxy-disable-v1 and firewall-disable-v1 respectively, plus behaviors-v1,
+API 1/Lua 5.5 and null state_schema. Both use SecurityDisableRule with an explicit
+kind and the same two fresh-VM exports:
 
 ```text
 required(stage: string, system_count: integer) -> integer
@@ -105,7 +106,7 @@ result distinguishes finished analysis from finished disabling. A complete expor
 returns explicit nil. C++ returns owned completed/outcome/trace/disabled-index
 candidates; the caller retains responsibility for checked world publication.
 
-The default Lua budgets are count*50 and count*100, including all systems. Each
+The default Proxy Lua budgets are count*50 and count*100, including all systems. Each
 advance increments work by one regardless of admitted units. It returns progress
 below the budget. Completed analysis returns ready and requests tracing when any
 enabled, unbypassed type-4 Monitor exists. Completed disabling visits enabled,
@@ -114,6 +115,13 @@ version and reports failed if any eligible higher level remains. Earlier disable
 survive that semantic failure. No eligible Proxy is succeeded. A zero budget still
 requires one advance; bar division/rendering is outside this rule.
 
+The Firewall provider uses count*40 and count*80 and selects type-2 systems.
+Analysis requests a trace for a running Monitor. Disabling also requests a trace
+when at least one Firewall is disabled and a Monitor is running, including an
+overall failed partial result. With no eligible Firewall, disabling succeeds
+without that request. Its default performs no RNG work. Each behavior is selected
+independently; a custom error never invokes the other tool or a default provider.
+
 Replacements can choose budgets, unit consumption, early/delayed outcomes, trace
 requests and other captured systems. C++ does not infer completion from work,
 enforce a native type/version predicate or undo a valid partial failed outcome.
@@ -121,7 +129,7 @@ Disable indices and trace requests may accompany progress or analysis candidates
 as an explicit custom-policy extension. The default preserves native timing and
 selection. No resource, RNG, bank, session mutation or UX host is available.
 
-Content outlives ProxyDisableRule; input systems are borrowed only for advance.
+Content outlives SecurityDisableRule; input systems are borrowed only for advance.
 Each export gets a fresh selected ContentSet::activate instance. Module-time or
 post-publish host use, invalid/duplicate indices, missing/duplicate/wrong-stage
 outcomes, bad work values, errors, exhaustion and cancellation retire the owner.
@@ -130,10 +138,12 @@ validation does not retire a healthy owner. Clearing an observed cancellation
 token cannot revive it. Default limits are 1 MiB heap, 100,000 instructions and
 512 host calls.
 
-This API adds no task, controls, canonical system publication, reset recurrence,
-catalog entry or saved field. Body 18 and English bytes are unchanged. The
-[native contract](../evidence/proxy-disable.md) separates partial disable from the
-later credential/reset paths; the playable tool remains gated on both.
+The private API adds no saved field, UI host or caption. Proxy's
+[live task](security.md#playable-proxy-disable-on-canonical-targets) already owns
+checked publication. Firewall task/controls/publication remain unwired. The
+[Proxy recovery](../evidence/proxy-disable.md) and
+[Firewall recovery](../evidence/firewall-disable.md) separate native rules,
+lifecycle and the private checks from live acceptance.
 
 ## File Deleter work rule
 

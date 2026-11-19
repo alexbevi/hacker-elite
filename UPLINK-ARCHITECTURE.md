@@ -67,6 +67,10 @@ balance changes and per-completion child composition in the private mail world.
 [Fine-assignment advances](docs/evidence/fines.md#selected-fine-advances) preserve
 GiveMission's append-before-ChangeBalance order, including nested overdraft fines.
 
+[Firewall Disable](docs/evidence/firewall-disable.md) maps its separate 40/80 work
+budgets, type-2 selection and disable-phase trace requests to a selected Lua rule.
+Its live lifecycle and protected mission caller remain unwired.
+
 ## Native anchors
 
 [Internal Services creation](docs/evidence/all-file-theft.md#empty-pool-native-target-birth)

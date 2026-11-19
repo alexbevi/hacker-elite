@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "game/proxy_disable.h"
+#include "game/security_disable.h"
 #include <atomic>
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -8,8 +9,8 @@
 
 namespace {
 using namespace HackerElite;
-using Stage = ProxyDisableStage;
-using Outcome = ProxyDisableOutcome;
+using Stage = SecurityDisableStage;
+using Outcome = SecurityDisableOutcome;
 void require(bool value, std::string_view why) {
     if (!value) throw std::runtime_error(std::string(why));
 }
@@ -22,8 +23,8 @@ template<class F> void rejects(F operation, std::source_location at = std::sourc
     }
     throw std::runtime_error("Expected rejection at line " + std::to_string(at.line()));
 }
-ProxyDisableProgress native(const ProxyDisableWork &work, std::span<const SecuritySystemState> systems) {
-    ProxyDisableProgress result{work.completed + 1, Outcome::Progress, false, {}};
+SecurityDisableProgress native(const SecurityDisableWork &work, std::span<const SecuritySystemState> systems, SecurityDisableKind kind) {
+    SecurityDisableProgress result{work.completed + 1, Outcome::Progress, false, {}};
     if (result.completed < work.required) return result;
     if (work.stage == Stage::Analyze) {
         result.outcome = Outcome::Ready;
@@ -33,21 +34,26 @@ ProxyDisableProgress native(const ProxyDisableWork &work, std::span<const Securi
         result.outcome = Outcome::Succeeded;
         for (std::size_t i = 0; i < systems.size(); ++i) {
             const auto &s = systems[i];
-            if (s.type != 1 || !s.enabled || s.bypassed) continue;
+            if (s.type != (kind==SecurityDisableKind::Firewall ? 2 : 1) || !s.enabled || s.bypassed) continue;
             if (static_cast<double>(s.level) <= work.version) result.disabled.push_back(i);
             else result.outcome = Outcome::Failed;
         }
     }
+    if (kind==SecurityDisableKind::Firewall && work.stage==Stage::Disable && !result.disabled.empty())
+        result.trace=std::ranges::any_of(systems,[](const auto &s){return s.type==4&&s.enabled&&!s.bypassed;});
     return result;
 }
-void run(const std::filesystem::path &data, const std::filesystem::path &base, const std::filesystem::path &root) {
+void run(const std::filesystem::path &data, const std::filesystem::path &base, const std::filesystem::path &root, SecurityDisableKind kind) {
     const IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
-    ProxyDisableRule rule(content);
+    rejects([&]{SecurityDisableRule invalid(content,static_cast<SecurityDisableKind>(99));});
+    SecurityDisableRule rule(content,kind);
+    const auto analyzeCost=kind==SecurityDisableKind::Firewall?40:50, disableCost=analyzeCost*2;
     for (int count = 0; count <= 64; ++count)
-        require(rule.required(Stage::Analyze, count) == count * 50 &&
-                    rule.required(Stage::Disable, count) == count * 100, "Native all-system budgets differ");
+        require(rule.required(Stage::Analyze, count) == count * analyzeCost &&
+                    rule.required(Stage::Disable, count) == count * disableCost, "Native all-system budgets differ");
     std::vector<std::vector<SecuritySystemState>> cases{
-        {}, {{1,1}}, {{4,1}}, {{1,1},{1,3},{4,1}},
+        {}, {{1,1}}, {{2,1}}, {{4,1}}, {{1,1},{1,3},{4,1}}, {{2,1},{2,3},{4,1}},
+        {{2,1,false,false},{2,3,true,true},{4,1}}, {{2,1},{2,3},{4,1,false,false}},
         {{1,1,false,false},{1,3,true,true},{4,1,false,false},{4,1,true,true}},
         {{1,3},{1,1},{0,0},{1,2},{4,2},{1,INT32_MAX}},
     };
@@ -62,16 +68,17 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
                     for (const auto units : {0, 1, INT32_MAX})
                         for (const auto version : {.5f, 1.f, std::nextafter(2.f, 0.f), 2.f,
                                                    std::nextafter(2.f, 3.f), 1000.f}) {
-                            const ProxyDisableWork work{stage, required, completed, units, version};
-                            require(rule.advance(work, systems) == native(work, systems),
+                            const SecurityDisableWork work{stage, required, completed, units, version};
+                            require(rule.advance(work, systems) == native(work, systems, kind),
                                     "Native one-unit crossing, trace request or partial disable differs");
                             ++vectors;
                         }
             }
-    const std::vector<SecuritySystemState> systems{{1,3},{1,1},{4,1}};
+    const auto targetType=kind==SecurityDisableKind::Firewall?2:1;
+    const std::vector<SecuritySystemState> systems{{targetType,3},{targetType,1},{4,1}};
     const auto original = systems;
     require(rule.advance({Stage::Disable,1,0,999,1}, systems) ==
-                ProxyDisableProgress{1,Outcome::Failed,false,{1}} && systems == original,
+                SecurityDisableProgress{1,Outcome::Failed,kind==SecurityDisableKind::Firewall,{1}} && systems == original,
             "Higher-level failure undid lower-level disable or changed captured systems");
     rejects([&] { rule.required(Stage::Analyze,-1); }); rejects([&] { rule.required(Stage::Analyze,65); });
     rejects([&] { rule.required(static_cast<Stage>(99),1); });
@@ -89,32 +96,32 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     require(rule.checkActive(),"Caller validation retired a healthy rule");
     const auto selected=[&](std::string_view name){return ContentSet::load({base,root/name},&icu);};
     {
-        const auto content=selected("custom");ProxyDisableRule custom(content);
+        const auto content=selected("custom");SecurityDisableRule custom(content,kind);
         const std::vector<SecuritySystemState> other{{4,99}};
         require(custom.required(Stage::Analyze,3)==9 && custom.required(Stage::Disable,3)==9 &&
-            custom.advance({Stage::Disable,99,2,3,.5f},other)==ProxyDisableProgress{8,Outcome::Failed,true,{0}} &&
-            custom.advance({Stage::Analyze,99,2,3,.5f},other)==ProxyDisableProgress{8,Outcome::Ready,true,{0}},
+            custom.advance({Stage::Disable,99,2,3,.5f},other)==SecurityDisableProgress{8,Outcome::Failed,true,{0}} &&
+            custom.advance({Stage::Analyze,99,2,3,.5f},other)==SecurityDisableProgress{8,Outcome::Ready,true,{0}},
             "C++ imposed native cost, work, system-type, version, trace or disable-phase policy");
     }
     for (const auto name:{"hold","early","fresh"}) {
-        const auto content=selected(name);ProxyDisableRule custom(content);
+        const auto content=selected(name);SecurityDisableRule custom(content,kind);
         if (name==std::string_view("hold")) require(custom.required(Stage::Disable,1)==0 &&
-            custom.advance({Stage::Disable,0,0,0,1},systems)==ProxyDisableProgress{9,Outcome::Progress,false,{}},
+            custom.advance({Stage::Disable,0,0,0,1},systems)==SecurityDisableProgress{9,Outcome::Progress,false,{}},
             "C++ inferred completion above required work");
         if (name==std::string_view("early")) require(
-            custom.advance({Stage::Disable,99,0,0,.5f},systems)==ProxyDisableProgress{0,Outcome::Succeeded,false,{}},
+            custom.advance({Stage::Disable,99,0,0,.5f},systems)==SecurityDisableProgress{0,Outcome::Succeeded,false,{}},
             "C++ imposed a work/version completion threshold");
         if (name==std::string_view("fresh")) require(custom.required(Stage::Analyze,1)==1 &&
             custom.required(Stage::Analyze,1)==1 &&
-            custom.advance({Stage::Disable,1,0,1,1},systems)==ProxyDisableProgress{1,Outcome::Progress,false,{}} &&
-            custom.advance({Stage::Disable,1,0,1,1},systems)==ProxyDisableProgress{1,Outcome::Progress,false,{}},
+            custom.advance({Stage::Disable,1,0,1,1},systems)==SecurityDisableProgress{1,Outcome::Progress,false,{}} &&
+            custom.advance({Stage::Disable,1,0,1,1},systems)==SecurityDisableProgress{1,Outcome::Progress,false,{}},
             "Fresh Proxy exports retained VM locals");
     }
     for (const auto name:{"feature","schema","signature","extra-export","no-gameplay"}) rejects([&] {
-        const auto content=selected(name);ProxyDisableRule broken(content);
+        const auto content=selected(name);SecurityDisableRule broken(content,kind);
     });
     for (const auto name:{"required-negative","required-overflow","required-type","required-host","module-host"}) {
-        const auto content=selected(name);ProxyDisableRule broken(content);
+        const auto content=selected(name);SecurityDisableRule broken(content,kind);
         rejects([&]{broken.required(Stage::Analyze,1);});
         require(!broken.checkActive(),"Failed requirement provider stayed active");
         rejects([&]{broken.advance({Stage::Disable,1,0,1,1},systems);});
@@ -122,16 +129,16 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     for (const auto name:{"missing","duplicate","negative","overflow","unknown","wrong-stage","trace-type","result",
                          "bad-index","negative-index","duplicate-disable","after-publish","query-after-publish",
                          "late-error","random","bank","ux","budget","heap","module-host"}) {
-        const auto content=selected(name);ProxyDisableRule broken(content);
+        const auto content=selected(name);SecurityDisableRule broken(content,kind);
         rejects([&]{broken.advance({Stage::Disable,1,0,1,1},systems);});
         require(!broken.checkActive(),"Failed progress provider stayed active");
         rejects([&]{broken.required(Stage::Analyze,1);});
     }
-    auto token=std::make_shared<std::atomic_bool>(false);ProxyDisableRule cancelled(content,token);
-    require(cancelled.required(Stage::Analyze,1)==50,"Cancellable requirement query failed");
+    auto token=std::make_shared<std::atomic_bool>(false);SecurityDisableRule cancelled(content,kind,token);
+    require(cancelled.required(Stage::Analyze,1)==analyzeCost,"Cancellable requirement query failed");
     token->store(true);rejects([&]{cancelled.advance({Stage::Disable,1,0,1,1},systems);});
     token->store(false);rejects([&]{cancelled.required(Stage::Analyze,1);});
-    std::cout<<vectors<<" independent native Proxy work/system vectors, custom outcomes and scoped guards passed\n";
+    std::cout<<vectors<<" independent native "<<(kind==SecurityDisableKind::Firewall?"Firewall":"Proxy")<<" work/system vectors, custom outcomes and scoped guards passed\n";
 }
 } // namespace
 #ifdef _WIN32
@@ -139,6 +146,6 @@ int wmain(int argc,wchar_t *argv[]) {
 #else
 int main(int argc,char *argv[]) {
 #endif
-    try {if(argc!=4)return 2;run(argv[1],argv[2],argv[3]);return 0;}
+    try {if(argc!=4&&argc!=5)return 2;run(argv[1],argv[2],argv[3],argc==5?SecurityDisableKind::Firewall:SecurityDisableKind::Proxy);return 0;}
     catch(const std::exception &why){std::cerr<<why.what()<<'\n';return 1;}
 }

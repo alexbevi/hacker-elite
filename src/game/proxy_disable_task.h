@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "game/proxy_disable.h"
+#include "game/security_disable.h"
 #include "game/session_state.h"
 #include <functional>
 
@@ -13,7 +13,7 @@ struct ProxyDisableState {
 };
 struct ProxyDisableChange {
     ProxyDisableState before, after;
-    std::optional<ProxyDisableWork> work;
+    std::optional<SecurityDisableWork> work;
     bool retired = false;
 };
 class ProxyDisableCommit {

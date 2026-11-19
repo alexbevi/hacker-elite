@@ -2,7 +2,7 @@
 #include "company_world_fixture.h"
 #include "game/access_codes.h"
 #include "game/game_session.h"
-#include "game/proxy_disable.h"
+#include "game/security_disable.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include <algorithm>
@@ -14,8 +14,8 @@
 namespace {
 using namespace HackerElite;
 namespace fs=std::filesystem;
-using Stage=ProxyDisableStage;
-using Outcome=ProxyDisableOutcome;
+using Stage=SecurityDisableStage;
+using Outcome=SecurityDisableOutcome;
 void require(bool value,const char *why){if(!value)throw std::runtime_error(why);}
 template<class F> void rejects(F operation,std::source_location at=std::source_location::current()) {
     try{operation();}
@@ -110,7 +110,7 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool res
         const auto deadline=s.security()->progress.deadline;s.state()->date+=7;
         auto oldLogin=s.prepareAuthentication("readwrite","rw");require(bool(oldLogin),"Cannot prepare old login");
         auto oldSecurity=s.prepareWorldUpdate();
-        ProxyDisableRule rule(content);auto systems=*s.securityComputer();
+        SecurityDisableRule rule(content,SecurityDisableKind::Proxy);auto systems=*s.securityComputer();
         const auto ready=rule.advance({Stage::Analyze,300,299,INT32_MAX,1},systems.systems);
         require(ready.outcome==Outcome::Ready && ready.trace && ready.disabled.empty(),"Selected analysis result differs");
         auto trace=f.command(ready.disabled,ready.trace);
@@ -141,7 +141,7 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool res
     }
     {
         const auto custom=selected("custom");Fixture f(custom,root/"custom-saved",false);f.connect();f.login();
-        ProxyDisableRule rule(custom);const auto systems=*f.session.securityComputer();
+        SecurityDisableRule rule(custom,SecurityDisableKind::Proxy);const auto systems=*f.session.securityComputer();
         const auto result=rule.advance({Stage::Disable,999,0,0,.5f},systems.systems);
         require(result.outcome==Outcome::Failed && result.disabled==std::vector<std::size_t>{3} && result.trace,"Custom tool outcome differs");
         auto change=f.command(result.disabled,result.trace);f.session.commitSecurity(change);
@@ -150,7 +150,7 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool res
     {
         const auto bypass=selected("bypass");Fixture f(bypass,root/"bypass-saved");f.connect();f.login();
         const auto systems=*f.session.securityComputer();require(systems.systems[5].bypassed,"Custom runtime bypass was absent");
-        ProxyDisableRule rule(bypass);const auto result=rule.advance({Stage::Disable,1,0,1,3},systems.systems);
+        SecurityDisableRule rule(bypass,SecurityDisableKind::Proxy);const auto result=rule.advance({Stage::Disable,1,0,1,3},systems.systems);
         auto change=f.command(result.disabled);f.session.commitSecurity(change);verify(*f.session.state(),"bypass");
         require(f.session.securityComputer()->systems[5].bypassed && !f.session.security()->progress.tracing,
                 "Flag publication cleared bypasses or inferred tracing from a Monitor");

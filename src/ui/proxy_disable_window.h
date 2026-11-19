@@ -28,5 +28,5 @@ class ProxyDisableWindow {
     struct State;
     std::shared_ptr<State> _state;
 };
-std::int32_t proxyDisableProgressWidth(const ProxyDisableWork &work);
+std::int32_t proxyDisableProgressWidth(const SecurityDisableWork &work);
 } // namespace HackerElite

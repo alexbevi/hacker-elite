@@ -11,7 +11,7 @@ class GameSession::ProxyDisableTask final : public Task {
   public:
     ProxyDisableTask(GameSession &session, const ContentSet &content, float version)
         : _session(session), _registry(session._tasks), _revision(session._revision),
-          _token(std::make_shared<std::atomic_bool>(false)), _rule(content, _token), _version(version) {}
+          _token(std::make_shared<std::atomic_bool>(false)), _rule(content, SecurityDisableKind::Proxy, _token), _version(version) {}
     void bind(TaskHandle handle) noexcept { _handle = handle; }
     void cancel() noexcept override { _token->store(true); }
     const ProxyDisableState &state() const { return _state; }
@@ -53,20 +53,20 @@ class GameSession::ProxyDisableTask final : public Task {
         auto target = _target;
         auto deadline = _deadline, time = _time;
         auto sample = _sample;
-        std::optional<ProxyDisableWork> work;
+        std::optional<SecurityDisableWork> work;
         std::optional<SessionSecurityChange> security;
         if (go) {
-            next = {ProxyDisablePhase::Analyze, _rule.required(ProxyDisableStage::Analyze, computer->systems.size()), 0};
+            next = {ProxyDisablePhase::Analyze, _rule.required(SecurityDisableStage::Analyze, computer->systems.size()), 0};
             target = endpoint; deadline = 0;
         } else if (!retire && (_state.phase == ProxyDisablePhase::Analyze || _state.phase == ProxyDisablePhase::Disable)) {
-            const auto stage = _state.phase == ProxyDisablePhase::Analyze ? ProxyDisableStage::Analyze : ProxyDisableStage::Disable;
+            const auto stage = _state.phase == ProxyDisablePhase::Analyze ? SecurityDisableStage::Analyze : SecurityDisableStage::Disable;
             const auto progress = _rule.advance({stage, _state.required, _state.completed, units, _version}, computer->systems);
             next.completed = progress.completed;
-            work = ProxyDisableWork{stage, _state.required, progress.completed, units, _version};
-            if (progress.outcome == ProxyDisableOutcome::Ready)
-                next = {ProxyDisablePhase::Disable, _rule.required(ProxyDisableStage::Disable, computer->systems.size()), 0};
-            else if (progress.outcome == ProxyDisableOutcome::Succeeded || progress.outcome == ProxyDisableOutcome::Failed) {
-                next.phase = progress.outcome == ProxyDisableOutcome::Succeeded ? ProxyDisablePhase::Success : ProxyDisablePhase::Failed;
+            work = SecurityDisableWork{stage, _state.required, progress.completed, units, _version};
+            if (progress.outcome == SecurityDisableOutcome::Ready)
+                next = {ProxyDisablePhase::Disable, _rule.required(SecurityDisableStage::Disable, computer->systems.size()), 0};
+            else if (progress.outcome == SecurityDisableOutcome::Succeeded || progress.outcome == SecurityDisableOutcome::Failed) {
+                next.phase = progress.outcome == SecurityDisableOutcome::Succeeded ? ProxyDisablePhase::Success : ProxyDisablePhase::Failed;
                 require(bool(_session._taskDispatchClock), "Proxy Disable requires a scoped task clock");
                 sample = (*_session._taskDispatchClock)(); time = sample; deadline = time / 1000 + 2;
             }
@@ -102,7 +102,7 @@ class GameSession::ProxyDisableTask final : public Task {
     std::uint64_t _revision, _serial = 0, _deadline = 0, _time = 0;
     std::uint32_t _sample = 0;
     std::shared_ptr<std::atomic_bool> _token;
-    ProxyDisableRule _rule;
+    SecurityDisableRule _rule;
     float _version;
     TaskHandle _handle;
     ProxyDisableState _state;

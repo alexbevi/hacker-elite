@@ -119,6 +119,7 @@ label_test_domain(security
     initialized-service-journey-contract
     access-code-contract
     proxy-disable-contract
+    firewall-disable-contract
     security-reset-contract
     password-task-contract
     password-screen-task-contract

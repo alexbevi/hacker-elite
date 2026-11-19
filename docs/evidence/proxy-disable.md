@@ -199,9 +199,9 @@ remain unverified.
 ## MS8d3a2a selected work rule
 
 Selected `org.hackerelite.base:tasks.proxy-disable` now provides stateless
-required/advance exports under proxy-disable-v1. The [public API](../content/file-tools.md#proxy-disable-work-candidates)
+required/advance exports under proxy-disable-v1. The [public API](../content/file-tools.md#security-disable-work-candidates)
 specifies stage names, typed outcomes, captured-system hosts and bounds.
-ProxyDisableRule returns owned work/outcome, trace-request and ordered disable
+SecurityDisableRule returns owned work/outcome, trace-request and ordered disable
 indices. It never changes a live system, account, saved record or RNG. Every
 export activates the selected provider through ContentSet::activate in a fresh
 VM; invalid/error/cancelled replacements never call a default rule.

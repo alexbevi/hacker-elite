@@ -41,14 +41,14 @@ struct RenderState {
     RenderState &operator=(const RenderState &) = delete;
 };
 }
-std::int32_t proxyDisableProgressWidth(const ProxyDisableWork &work) {
+std::int32_t proxyDisableProgressWidth(const SecurityDisableWork &work) {
     if (work.required < 0 || work.completed < 0) throw std::invalid_argument("Invalid Proxy Disable progress counters");
     // Native zero division produces x87 integer-indefinite. Bound only drawing.
     if (!work.required) return INT32_MIN;
     try {
         auto width = ExtendedFloat::fromInteger(work.completed) / ExtendedFloat::fromInteger(work.required);
-        width = width * ExtendedFloat::fromInteger(work.stage == ProxyDisableStage::Analyze ? 40 : 80);
-        if (work.stage == ProxyDisableStage::Disable) width = width + ExtendedFloat::fromInteger(40);
+        width = width * ExtendedFloat::fromInteger(work.stage == SecurityDisableStage::Analyze ? 40 : 80);
+        if (work.stage == SecurityDisableStage::Disable) width = width + ExtendedFloat::fromInteger(40);
         return width.truncate();
     } catch (const std::range_error &) { return INT32_MIN; }
 }
