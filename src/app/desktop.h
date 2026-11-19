@@ -51,6 +51,7 @@
 #include "app/help_page.h"
 #include "app/person_record_page.h"
 #include "app/criminal_record_page.h"
+#include <span>
 
 namespace HackerElite {
 class Desktop {
@@ -162,10 +163,10 @@ private:
     bool live() const;
     void dispatch(std::string_view source, std::string_view action, std::uint32_t now);
     void prepareNavigation(std::string_view source, std::string_view action);
-    void prepareGateway(std::string_view kind);
+    void prepareGateway(std::string_view kind, std::span<const std::string> lostLogins = {});
     void prepareLinks();
     void stageMessage(std::string_view key);
-    void prepareDisconnect(const SessionState *preview = nullptr);
+    void prepareDisconnect(const SessionState *preview = nullptr, std::span<const std::string> lostLogins = {});
     void registerGateway(Gateway &page);
     std::string destination() const;
     std::string destination(std::string_view address) const;

@@ -29,7 +29,9 @@ and [test-selection policy](TESTING.md).
   type-2 journeys now retain pending news, rewards and two generation boundaries
   across saved restarts. Mainframe/LAN navigation remains unsupported.
   Active tracing and saved type-6 attempts now compose selected caught effects,
-  matching Player teardown and committed tracing diagnostics. Checked uptake now
+  matching Player teardown and committed tracing diagnostics. Manual and caught
+  disconnects now publish the native ordered lost-login list, with default/custom
+  reset, reveal, rendered-pixel and rollback checks. Checked uptake now
   composes selected investigator creation, advances/grants, named attempts and
   recurring timing. NPC ALL-file attempts now compose bounce evidence, visible
   cleanup, source formatting and selected consequences. NPC bank-transfer attempts

@@ -460,7 +460,12 @@ active caught caller, which composes the shared prefix, connection, response and
 legal phases without passive status admission. world-security-v10 removes the
 duplicate caught export; canonical computer action owns consequences independently
 of the selected trace description. Desktop preflights the disconnected view before
-world publication, including a matching draft route. Checked NPC uptake now
+world publication, including a matching draft route. Manual and caught
+disconnects carry owned lost-login addresses into C++ presentation preflight.
+Desktop formats names from the captured world and owns the independent list
+reveal and one-use view lifetime; no UI queue enters saved state or Lua.
+[Native list contract](docs/evidence/connection-tracing.md#disconnected-lost-login-list).
+Checked NPC uptake now
 publishes selected investigator creation, assignment, advances, grants and timing.
 Selected NPC ALL-file attempts now compose bounce/log cleanup, formatting and
 file consequences. NPC bank-transfer attempts compose the same bounce mechanism,

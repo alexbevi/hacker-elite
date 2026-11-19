@@ -626,8 +626,10 @@ system changes. Desktop prepares the disconnected view before publication,
 including a matching draft route. View collisions and later rules must retain
 the source world, access and trace. Runtime v248 records the expanded operation
 and monitor-before-code order; body 54, providers and Lua host signatures do not
-change. Lost-login addresses survive in the command and diagnostics; Desktop
-does not yet render the native lost-login list.
+change. Lost-login addresses survive in the command and diagnostics. Desktop
+now preflights their ordered names and publishes the native lost-login list
+with the accepted world. [Presentation evidence](connection-tracing.md#disconnected-lost-login-list)
+owns its geometry, independent reveal and acknowledgement lifetime.
 [Canonical contract](../content/security.md#caught-warning-and-code-change-candidates).
 
 Disconnect's suspicion path depends on trace active but not yet traced. Its

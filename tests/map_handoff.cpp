@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "desktop_arrival_sounds.h"
+#include "company_world_fixture.h"
 #include "app/desktop.h"
+#include "game/access_codes.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -178,6 +180,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                         message->bounds.y == 120 && message->bounds.w == 400 && message->bounds.h == 30 &&
                         !desktop.buttons().contains(oldRemote),
                     "Disconnect notice ownership/geometry or initial caption changed");
+            require(!desktop.buttons().get("disconnectedscreen_loginslost"), "Empty capture created a lost-login list");
             require(desktop.buttons().get("hud_location")->caption == "127.0.0.1" && desktop.buttons().contains(map) &&
                         bool(desktop.buttons().get("worldmap_largemap")) == expanded &&
                         desktop.takeSoundCommands().empty() && !desktop.takeError(),
@@ -303,6 +306,110 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             frame(desktop);
         }
 
+        for (const std::string_view name : {"native", "lost-custom", "bad-lost", "bad-system", "lost-conflict", "lost-ack-conflict"}) {
+            const bool custom = name == "lost-custom";
+            const bool rejected = name == "bad-lost" || name == "bad-system" || name == "lost-conflict";
+            const bool catalog = custom || name == "bad-lost" || name == "bad-system";
+            auto shared = sharedData(catalog ? "disconnect-" + std::string(name) : std::string{});
+            GameSession session;
+            prepare(*shared, session);
+            auto &initial = *session.state();
+            initial.connected = false;
+            initial.route.resize(1);
+            Test::addCompanyWorld(initial);
+            initial.companyWorld->companies[0].administrator = "";
+            initial.companyWorld->computers[1].name = "Zulu café";
+            if (custom) {
+                auto peer = initial.companyWorld->computers[1];
+                peer.address = "lost-middle"; peer.name = "Alpha node";
+                auto host = *initial.findHost(Test::companyInternal); host.address = peer.address;
+                initial.hosts.push_back(std::move(host));
+                initial.companyWorld->computers.push_back(std::move(peer));
+            }
+            session.save(*shared->sessions, *shared->content);
+            auto opening = prepareSession(*shared->sessions, *shared->content, initial.profile, {}, {}, nullptr,
+                                          shared->resources->reader());
+            session.publish(opening, *shared->content);
+            auto &model = *session.state();
+            model.speed = 0;
+            model.rememberCode({Test::companyInternal, userIdAccessCode("admin", "ordinary-private-key")});
+            std::vector<std::string> route{"127.0.0.1"};
+            if (custom) {
+                model.rememberCode({"lost-middle", userIdAccessCode("admin", "ordinary-private-key")});
+                route.push_back("lost-middle");
+            }
+            route.push_back(Test::companyInternal);
+            auto connected = session.prepareConnection(route, true, *shared->content);
+            session.commitConnection(connected);
+            const auto original = encodeSessionRecord(model, *shared->content);
+            auto expected = session.prepareConnection({"127.0.0.1"}, false, *shared->content);
+            const std::vector<std::string> lost = custom ? std::vector<std::string>{Test::companyInternal, "lost-middle"}
+                                                        : std::vector<std::string>{Test::companyInternal};
+            require(expected.lostLogins() == lost, "Fixture did not produce actual ordered lost-login outcomes");
+            const auto accepted = encodeSessionRecord(*expected.state(), *shared->content);
+            const auto files = snapshot(root / "active");
+            auto *const computer = model.findComputer(Test::companyInternal);
+            Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+            enter(desktop);
+            const auto remote = desktop.buttons().get("linksscreen_link 0");
+            const auto foreign = name == "lost-conflict"
+                ? desktop.buttons().add("disconnectedscreen_loginslost", {1, 700, 5, 5}) : nullptr;
+            const auto controls = desktop.buttons().drawing();
+            click(desktop, "worldmap_connect", 1000);
+            if (rejected) {
+                require(encodeSessionRecord(model, *shared->content) == original && desktop.buttons().contains(remote) &&
+                            desktop.messages().visible() && desktop.takeError(), "Lost-login failure published world or replaced source page");
+                desktop.messages().close();
+                require(desktop.buttons().drawing().size() == controls.size(), "Lost-login rollback lost controls");
+                for (std::size_t i = 0; i < controls.size(); ++i)
+                    require(desktop.buttons().drawing()[i].button == controls[i].button, "Lost-login rollback reordered controls");
+                if (foreign) require(desktop.buttons().contains(foreign), "Lost-login rollback removed a foreign control");
+            } else {
+                const auto list = desktop.buttons().get("disconnectedscreen_loginslost");
+                const auto message = desktop.buttons().get("disconnectedscreen_message");
+                require(list && list->bounds.x == 50 && list->bounds.y == 180 && list->bounds.w == 400 && list->bounds.h == 200 &&
+                            list->caption.empty() && encodeSessionRecord(model, *shared->content) == accepted &&
+                            computer == model.findComputer(Test::companyInternal) && !desktop.takeError(),
+                        "Lost-login list did not publish with native geometry and the accepted world");
+                const auto blank = frame(desktop);
+                desktop.update(1100);
+                require(!list->caption.empty() && (!custom || message->caption.empty()),
+                        "List reveal stopped when the independent main caption was unchanged");
+                desktop.update(2999);
+                const auto partial = list->caption;
+                TextBuffer valid(shared->data, partial);
+                desktop.update(3001);
+                const std::string text = custom ? "Revoked:\n  * Zulu café\n  * Alpha node\n"
+                    : "Your username and password was revoked on these systems:\n\n    - Zulu café\n";
+                require(list->caption == text && partial != text && text.starts_with(partial),
+                        "Lost-login text/order, translation, UTF-8 or reveal duration changed");
+                const auto shown = frame(desktop);
+                bool changed = false;
+                for (int y = 180; y < 380; ++y)
+                    for (int x = 50; x < 450; ++x) {
+                        const auto a = color(blank, x, y), b = color(shown, x, y);
+                        changed |= a.r != b.r || a.g != b.g || a.b != b.b;
+                    }
+                require(changed, "Lost-login list did not draw glyph pixels in its native bounds");
+                if (name == "native") check(SDL_SaveBMP(shown.get(), utf8(root / "lost-logins.bmp").c_str()));
+                const auto sibling = name == "lost-ack-conflict"
+                    ? desktop.buttons().add("linksscreen_subtitle", {1, 700, 5, 5}) : nullptr;
+                click(desktop, "disconnectedscreen_click 0 127.0.0.1", 3002);
+                if (sibling) {
+                    require(desktop.buttons().contains(list) && desktop.buttons().contains(sibling) && desktop.messages().visible() &&
+                                desktop.takeError() && encodeSessionRecord(model, *shared->content) == accepted,
+                            "Failed acknowledgement retired the list or changed its accepted world");
+                } else {
+                    require(!desktop.buttons().contains(list) && desktop.buttons().get("linksscreen_link 0"),
+                            "Acknowledgement retained the lost-login list");
+                    desktop.update(50000);
+                    require(list->caption == text && encodeSessionRecord(model, *shared->content) == accepted &&
+                                !desktop.buttons().get("disconnectedscreen_loginslost"), "Retired lost-login list replayed");
+                }
+            }
+            require(snapshot(root / "active") == files && desktop.takeSoundCommands().empty(),
+                    "Lost-login presentation wrote storage or emitted audio");
+        }
         check(SDL_RenderPresent(renderer.get()));
         return;
     }

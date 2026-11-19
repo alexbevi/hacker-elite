@@ -111,6 +111,7 @@ if __name__ == "__main__":
             check=False,
         )
         assert "world-ui-private-key" not in result.stdout + result.stderr
+        assert "ordinary-private-key" not in result.stdout + result.stderr
         assert "send-provider-private-marker" not in result.stdout + result.stderr
         print(result.stdout, end="")
         if result.returncode:

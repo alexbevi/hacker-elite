@@ -13,6 +13,12 @@ void check(bool ok) {
 }
 } // namespace
 struct Desktop::Gateway {
+    struct LostLogins {
+        CatalogSelection message;
+        RemoteText text;
+        std::unique_ptr<CaptionReveal> reveal;
+        std::shared_ptr<Button> control;
+    };
     std::string kind;
     std::array<RemoteText, 5> text;
     std::array<std::string, 2> tips;
@@ -20,6 +26,7 @@ struct Desktop::Gateway {
     bool second = false, messageScreen = false;
     std::unique_ptr<CaptionReveal> reveal;
     std::optional<CatalogSelection> message;
+    std::optional<LostLogins> lost;
 };
 struct Desktop::Disconnection {
     enum class Reason { User, Remote };
@@ -293,6 +300,8 @@ void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
     _dialMode = DialMode::Map;
     if (_gateway && _gateway->reveal)
         _gateway->reveal->cancel();
+    if (_gateway && _gateway->lost)
+        _gateway->lost->reveal->cancel();
     record(owner, why.what());
     _messages.showError(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
                    _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"),
@@ -316,7 +325,7 @@ void Desktop::prepareLinks() {
     _nextLinksView->draw(*_nextLinks);
     _effect = Effect::Links;
 }
-void Desktop::prepareDisconnect(const SessionState *preview) {
+void Desktop::prepareDisconnect(const SessionState *preview, std::span<const std::string> lostLogins) {
     const auto &model = *_session->state();
     if (!model.connected && !preview)
         throw std::runtime_error("Disconnect requires a live connected session");
@@ -328,10 +337,12 @@ void Desktop::prepareDisconnect(const SessionState *preview) {
     auto change =
         preview ? std::optional<SessionConnectionChange>{}
                 : std::optional(_session->prepareConnection(candidate.route, candidate.connected, *_shared->content));
+    const std::vector<std::string> lost = preview ? std::vector<std::string>(lostLogins.begin(), lostLogins.end())
+                                                  : change->lostLogins();
     _nextDisconnect = std::make_unique<Disconnection>(
         Disconnection{candidate, model.route, std::move(location), std::move(change),
                       preview ? Disconnection::Reason::Remote : Disconnection::Reason::User});
-    prepareGateway("disconnected");
+    prepareGateway("disconnected", lost);
     _effect = Effect::Disconnect;
 }
 void Desktop::prepareNavigation(std::string_view source, std::string_view action) {
@@ -705,7 +716,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         stageMessage("desktop.unavailable");
     }
 }
-void Desktop::prepareGateway(std::string_view kind) {
+void Desktop::prepareGateway(std::string_view kind, std::span<const std::string> lostLogins) {
     auto page = std::make_unique<Gateway>();
     page->kind = kind;
     page->messageScreen = kind == "offline" || kind == "private";
@@ -765,6 +776,26 @@ void Desktop::prepareGateway(std::string_view kind) {
         page->text[2].text.clear();
         page->text[2].lines.clear();
         page->text[2].shaped.reset();
+    }
+    if (disconnected && !lostLogins.empty()) {
+        std::string systems;
+        for (const auto &address : lostLogins) {
+            const auto &state = _nextDisconnect->candidate;
+            const auto *computer = state.findComputer(address);
+            const auto *host = state.findHost(address);
+            if (!host) continue;
+            const auto name = computer ? computer->name : formatSessionText(*_shared->content, _shared->locale, host->name);
+            systems += _shared->content->catalogs().format(_shared->locale,
+                "org.hackerelite.base:desktop.gateway.disconnected.lost-system", {{"system", name}}).message.text;
+        }
+        auto message = _shared->content->catalogs().format(_shared->locale,
+            "org.hackerelite.base:desktop.gateway.disconnected.lost-logins", {{"systems", systems}});
+        auto text = prepareRemoteText(_shared->data, _shared->assets->fonts, message, RemoteTextStyle::Body,
+                                      {50, 180, 400, 200}, !_shared->localized && _shared->locale == "en");
+        auto reveal = std::make_unique<CaptionReveal>(_shared->data);
+        reveal->start(message.message.text, _now, 2000);
+        text.text.clear(); text.lines.clear(); text.shaped.reset();
+        page->lost.emplace(Gateway::LostLogins{std::move(message), std::move(text), std::move(reveal), {}});
     }
     drawGateway(*page);
     _nextGateway = std::move(page);
@@ -2186,6 +2217,8 @@ void Desktop::registerGateway(Gateway &page) {
         const std::string action = page.second ? (i ? "skip" : "tutorial") : "continue";
         b->on(PointerAction::Up, [this, action](Button &) { request("gateway", action, _now); });
     }
+    if (page.lost)
+        page.lost->control = passive("disconnectedscreen_loginslost", page.lost->text.bounds, page.lost->text.text);
 }
 void Desktop::installConnectionFailure() {
     if (!live() || !_nextConnection || !_nextGateway || !_nextGateway->messageScreen)
@@ -2250,16 +2283,23 @@ void Desktop::updateGateway(std::uint32_t now) {
     if (!_gateway || !_gateway->reveal || _navigationFailed)
         return;
     try {
-        _gateway->reveal->update(now);
-        if (_gateway->text[2].text == _gateway->reveal->text())
-            return;
-        auto selected = *_gateway->message;
-        selected.message.text = _gateway->reveal->text();
-        auto part = prepareRemoteText(_shared->data, _shared->assets->fonts, selected, RemoteTextStyle::Body,
-                                      _gateway->text[2].bounds, !_shared->localized && _shared->locale == "en");
-        auto caption = part.text;
-        _gateway->text[2] = std::move(part);
-        _gateway->controls[2]->caption = std::move(caption);
+        const auto update = [&](CaptionReveal &reveal, const CatalogSelection &message, RemoteText &text,
+                                const std::shared_ptr<Button> &control) {
+            reveal.update(now);
+            if (text.text == reveal.text()) return;
+            auto selected = message;
+            selected.message.text = reveal.text();
+            auto part = prepareRemoteText(_shared->data, _shared->assets->fonts, selected, RemoteTextStyle::Body,
+                                          text.bounds, !_shared->localized && _shared->locale == "en");
+            auto caption = part.text;
+            text = std::move(part);
+            control->caption = std::move(caption);
+        };
+        update(*_gateway->reveal, *_gateway->message, _gateway->text[2], _gateway->controls[2]);
+        if (_gateway->lost) {
+            auto &lost = *_gateway->lost;
+            update(*lost.reveal, lost.message, lost.text, lost.control);
+        }
     } catch (const std::exception &why) {
         navigationFailure(why, now);
     }
@@ -2282,6 +2322,7 @@ void Desktop::drawGateway(const Gateway &page) {
     } restore{_renderer, clipped, old, blend};
     check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
 
+    if (page.lost) _gatewayPainter.draw(page.lost->text);
     for (unsigned i = 0; i < (page.second ? 5U : 4U); ++i) {
         const auto &part = page.text[i];
         if (i < 3) {
@@ -2804,7 +2845,7 @@ void Desktop::serviceSecurity() {
             _sounds.preparePublication();
             if (change.outcome() == SecurityCaughtOutcome::Disconnect) {
                 stage = "disconnect-presentation";
-                prepareDisconnect(&after);
+                prepareDisconnect(&after, change.lostLogins());
                 stage = "disconnect-publication";
                 installDisconnection(&change);
             } else {
@@ -2928,7 +2969,8 @@ bool Desktop::animating() const {
             (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || (_market && _market->animating()) ||
             (_phone && _phone->animating()) || (_voiceAnalysis && _voiceAnalysis->animating()) || (_passwordScreen && _passwordScreen->animating()) || (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
             (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_transfer && _transfer->animating()) || (_gateways && _gateways->animating()) ||
-            (_gateway && _gateway->reveal && _gateway->reveal->active()) || (_links && _links->animating()) ||
+            (_gateway && ((_gateway->reveal && _gateway->reveal->active()) ||
+                          (_gateway->lost && _gateway->lost->reveal->active()))) || (_links && _links->animating()) ||
             _messages.animating() || _buttons.tooltipAnimating());
 }
 void Desktop::draw() {

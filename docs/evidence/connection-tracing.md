@@ -402,6 +402,42 @@ target/login/calendar events and preflight the C++ disconnect presentation;
 tracker observation and installed gameplay acceptance follow. [historical slice log](../STATUS.md#historical-checks)
 records the executed default/custom, record and lifecycle checks.
 
+## Disconnected lost-login list
+
+Read-only inspection on 2026-11-19 rechecked DisconnectedScreenInterface::Create
+at 0x08098e60 and Click at 0x080993e0 in the pinned Linux x86 reference above,
+revision 1792877132011:770c9b27:4, with no database changes. Create tests the
+captured DisconnectedScreen::loginslost array extent. When nonzero, it registers
+disconnectedscreen_loginslost at 50,180,400,200 with text drawing and no pointer
+callbacks. The prefix is `Your username and password was revoked on these systems:`
+followed by two newlines. It visits valid array indices in increasing order,
+resolves each location and appends four spaces, `- `, the computer's raw name and
+a newline. Missing locations are skipped; a missing computer asserts. It starts
+an independent 2000-ms caption reveal and clears the captured array. Click uses
+the existing OK next-page/address route; the list adds no action or navigation.
+
+Desktop consumes the owned lostLogins from SessionConnectionChange for manual
+disconnects and SessionSecurityChange for active/passive caught publication.
+It formats the ordered list before publishing the world or replacing controls,
+using desktop.gateway.disconnected.lost-logins with a systems argument and
+desktop.gateway.disconnected.lost-system with a system argument. Canonical
+computers supply their raw names. Supported legacy hosts without canonical
+computers use their catalog-formatted host names, an explicit standalone
+adaptation. Unresolved hosts are skipped. C++ owns the independent reveal,
+native bounds, clipping and acknowledgement retirement; no Lua API, runtime
+version, save field or persisted presentation queue is added. A failed preflight
+or registration leaves the source world and controls intact. An acknowledgement
+failure retains the accepted world and list. Captions do not produce tracing
+records; existing diagnostics retain their lost-login count.
+
+The focused desktop-disconnect-contract covers a real default credential reset,
+custom reverse-route resets and translated rows, UTF-8 reveal, native geometry,
+rendered glyph pixels, empty captures, failed list/row glyph preparation, control
+collisions and acknowledgement lifetime without storage writes. The
+desktop-npc-trace-contract covers the same captured list for active and passive
+caught paths, including draft-route teardown and failed publication. These are
+synthetic controller checks, not native execution or physical-input parity.
+
 ## T8b2c live dispatch and disconnect presentation
 
 Fresh read-only calls to the same project/program/revision recheck

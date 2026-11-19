@@ -15,8 +15,8 @@ cursor and passive lookup contracts.
    View All Accounts behavior separately from Bank Administration and host Logs.
    Primary-account earned fine payment/confirmation now has default/custom saved
    UI checks. Finish additional-account payment and earned fine failure UI
-   acceptance, plus the disconnected view lost-login list using the existing
-   owned address captures.
+   acceptance. The disconnected view now presents the existing owned lost-login
+   captures with independent native-timed reveal and checked publication.
 
 ## Diagnostic acceptance
 

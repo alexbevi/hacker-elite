@@ -2949,6 +2949,16 @@
         "desktop.gateway.disconnected.remote.body": {
           "address": "0x081cb3fc",
           "native_text": "Connection terminated by remote host"
+        },
+        "desktop.gateway.disconnected.lost-logins": {
+          "function": "DisconnectedScreenInterface::Create 0x08098e60",
+          "native_text": "Your username and password was revoked on these systems:\n\n",
+          "adaptation": "systems is the ordered C++-formatted list"
+        },
+        "desktop.gateway.disconnected.lost-system": {
+          "function": "DisconnectedScreenInterface::Create 0x08098e60",
+          "native_text": "    - ",
+          "adaptation": "system is the captured computer name followed by a newline"
         }
       }
     },

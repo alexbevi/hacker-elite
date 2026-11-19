@@ -1049,7 +1049,7 @@ admission and route-account observations use prepared post-reset authentication
 facts, so stale codes cannot extend the new trace. A rejected new destination
 still stages the old disconnect, then returns home through the existing admission
 outcome. The full preview is available from SessionConnectionChange::state;
-lostLogins exposes owned raw addresses for later C++ presentation preflight.
+lostLogins exposes owned raw addresses for C++ presentation preflight.
 
 Caught-hack Disconnect records evidence and retires monitors before exposed-route
 code resets. Selection uses the pre-retirement cursor and cumulative RNG. The
@@ -1088,7 +1088,9 @@ body-18 schema change in this integration. Existing records already store the
 accepted bank/security/RNG fields. The saved breach queue and migration/order
 are described below. Offline repair/news/Revelation and general legal/log effects remain unsupported.
 [Native mapping and checks](../evidence/proxy-disable.md#ms8d3a3b2-checked-reset-integration)
-record the supported transaction separately from recurrence and lost-login UI.
+record the supported transaction separately from recurrence. The
+[disconnected list](../evidence/connection-tracing.md#disconnected-lost-login-list)
+now presents captured lost-login outcomes through the same checked transaction.
 
 ### Scheduled security resets
 
@@ -1129,8 +1131,9 @@ Explicit saves retain phases/effects under body 20. Restore fills only missing
 preparation and adds no implicit save. The active rule owns later outcomes after
 the preserved pending date. Base 0.157.0/runtime v151, 33 behaviors/68 exports,
 null schemas, bindings, numeric semantics and English catalogs remain unchanged.
-Offline repair, general legal/log effects and lost-login presentation remain
-unsupported. [Evidence and checks](../evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence)
+Offline repair and general legal/log effects remain outside this bounded reset
+contract. Lost-login presentation now uses the shared disconnected view.
+[Evidence and checks](../evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence)
 separate kernel/codec behavior from the live UI acceptance.
 
 ### Playable security-disabling tools on canonical targets
@@ -1351,7 +1354,12 @@ failure. Repeated failures are reported once until a successful update. Remote
 termination collapses an expanded map and uses the catalog ID
 desktop.gateway.disconnected.remote.body. Its English text comes from native
 gateway page 2, distinct from manual page 1. Both reveal over 2000 ms and
-acknowledge to Links. Closing the tool or its CPU row does not cancel the connection's trace. No tracker task
+acknowledge to Links. Nonempty owned lost-login captures add the native ordered
+list at 50,180,400,200 with its own 2000-ms reveal. C++ preflights the full names
+and catalogs before publication and retires the list on acknowledgement.
+desktop.gateway.disconnected.lost-logins and .lost-system own its display text.
+[Native mapping and adaptations](../evidence/connection-tracing.md#disconnected-lost-login-list).
+Closing the tool or its CPU row does not cancel the connection's trace. No tracker task
 or tutorial timer is involved.
 
 ### Saved counters and transient tracing

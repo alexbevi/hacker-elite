@@ -581,6 +581,7 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
               const fs::path &font,const fs::path &example) {
     for(const auto name:{"npc-connected","npc-draft","npc-collision","npc-active","npc-active-full","npc-active-collision"}) {
         Fixture f(root,data,base,font,example,name);
+        f.session.state()->rememberCode({Test::npcTraceTarget,userIdAccessCode("admin","ordinary-private-key")});
         Desktop desktop(renderer,*f.shared,f.session,*f.session.state(),0,Desktop::Entry::Restored);
         open(desktop,renderer);
         auto &state=*f.session.state();
@@ -598,7 +599,8 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
         state.worldNextUpdate=0;state.validate(*f.shared->content);
         const auto original=f.encoded();const auto files=disk(root/"active");
         std::shared_ptr<Button> collision;
-        if(std::string_view(name).ends_with("collision"))collision=desktop.buttons().add("disconnectedscreen_click 0 127.0.0.1",{20,30,10,10});
+        if(std::string_view(name).ends_with("collision"))collision=desktop.buttons().add(
+            std::string_view(name)=="npc-collision" ? "disconnectedscreen_loginslost" : "disconnectedscreen_click 0 127.0.0.1",{20,30,10,10});
         desktop.takeSoundCommands();desktop.update(1001);
         if(collision) {
             require(f.encoded()==original && disk(root/"active")==files && desktop.buttons().contains(collision),
@@ -617,6 +619,14 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
         const auto count=std::string_view(name)=="npc-active-full" || std::string_view(name)=="npc-active-collision" ? 2u : 1u;
         require(seizures==count && warnings==count,"Caught action lost its delayed consequences");
         if(count==2)require(std::ranges::count(state.missions,20,&SessionMission::type)==1,"Active UI publication lost the fine");
+        const auto list=desktop.buttons().get("disconnectedscreen_loginslost");
+        require(list && list->caption.empty(),"Caught publication lost the captured lost-login list");
+        state.speed=0;desktop.update(3002);
+        require(list->caption=="Your username and password was revoked on these systems:\n\n    - Trace target\n",
+            "Active/passive disconnect did not reveal the captured system name");
+        click(desktop,renderer,"disconnectedscreen_click 0 127.0.0.1",3003);
+        require(!desktop.buttons().contains(list) && !desktop.buttons().get("disconnectedscreen_loginslost"),
+            "Caught acknowledgement retained its lost-login capture");
         desktop.draw();check(SDL_RenderPresent(&renderer));
     }
 }

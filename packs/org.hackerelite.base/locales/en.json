@@ -469,6 +469,8 @@
     "desktop.gateway.disconnected.body": "Connection terminated by Gateway",
     "desktop.gateway.disconnected.remote.body": "Connection terminated by remote host",
     "desktop.gateway.disconnected.tooltip": "Click to close this screen",
+    "desktop.gateway.disconnected.lost-logins": {"text": "Your username and password was revoked on these systems:\n\n{systems}", "format": "icu-mf1", "arguments": {"systems": "string"}},
+    "desktop.gateway.disconnected.lost-system": {"text": "    - {system}\n", "format": "icu-mf1", "arguments": {"system": "string"}},
     "desktop.destination.unavailable.title": "Destination unavailable",
     "desktop.destination.unavailable.body": "The screen for this destination is not available yet.",
     "desktop.public.registration.unavailable.title": "Registration unavailable",

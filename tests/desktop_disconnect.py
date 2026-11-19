@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Check the selected disconnect transaction and gateway acknowledgement."""
 
+import copy
+import json
 import subprocess
 import sys
 import tempfile
@@ -11,12 +13,46 @@ from map_handoff import fixtures as desktop_fixtures
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    (root / "data").mkdir(exist_ok=True)
+    (root / "data/wordlist.txt").write_text("amber birch cedar dawn ember")
     from navigation_fixture import translations
     translations(root, base, "map-handoff-disconnect-", [
         ("custom", {"desktop.gateway.disconnected.body": "Café", "desktop.gateway.ok": "Done"}),
         ("bad-body", {"desktop.gateway.disconnected.body": "\U0010ffff"}),
         ("bad-tip", {"desktop.gateway.disconnected.tooltip": "\U0010ffff"}),
+        ("lost-custom", {
+            "desktop.gateway.disconnected.body": "X",
+            "desktop.gateway.disconnected.lost-logins": "Revoked:\n{systems}",
+            "desktop.gateway.disconnected.lost-system": "  * {system}\n",
+        }),
+        ("bad-lost", {"desktop.gateway.disconnected.lost-logins": "\U0010ffff{systems}"}),
+        ("bad-system", {"desktop.gateway.disconnected.lost-system": "\U0010ffff{system}"}),
     ])
+    from catalog_fixture import write_json
+    manifest = json.loads((base / "manifest.json").read_text())
+    directory = root / "map-handoff-disconnect-lost-custom"
+    pack = json.loads((directory / "manifest.json").read_text())
+    pack["requires"].extend(["behaviors-v1", "security-reset-v3"])
+    pack.update(script_api=1, lua="5.5")
+    declaration = copy.deepcopy(manifest["behaviors"]["world.security-reset"])
+    declaration["script"] = "scripts/reset.lua"
+    pack["behaviors"] = {"reset": declaration}
+    pack["replacements"] = {"org.hackerelite.base:world.security-reset": "reset"}
+    write_json(directory / "manifest.json", pack)
+    (directory / "scripts").mkdir()
+    source = (base / "scripts/security_reset.lua").read_text()
+    start = source.index("local function disconnect(cursor)")
+    end = source.index("return {sweep=", start)
+    source = source[:start] + '''local function disconnect(cursor)
+    for hop = host.route_count() - 1, 1, -1 do
+        local i = host.route_computer(hop)
+        host.password(i, host.account_index(i, "admin"), "changed")
+        host.lost_login(i)
+    end
+    return nil
+end
+''' + source[end:]
+    (directory / "scripts/reset.lua").write_text(source)
 
 
 if __name__ == "__main__":
@@ -41,6 +77,7 @@ if __name__ == "__main__":
             timeout=280,
         )
         assert "handoff-private-key" not in result.stdout + result.stderr
+        assert "ordinary-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
