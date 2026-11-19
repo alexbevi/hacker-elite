@@ -52,16 +52,14 @@ and [test-selection policy](TESTING.md).
   two-release confirmation, failure mail, committed diagnostics and saved legal/UI
   continuation under default/custom rules. Additional-account payment and broader
   changed-provider reload remain open.
-- Additional Player-owned bank accounts have saved storage and ordered balance
-  queries. Private C++ selection candidates now preserve signed money/loan fields,
-  ordered ownership and histories through promotion, demotion and saves. Account
-  pages now display negative current/customer loans through selected APR rules.
-  Recurring interest now stages all ordered Player loans/notices and one successor,
-  including signed wrapping and saved multi-bank continuation under default/custom
-  rules. Additional-account UI acceptance remains gated.
-  Body 57 preserves mixed catalog/raw histories for every Player account,
-  including older raw pairs and the shared 4,096-slot bound. Live Finance selection
-  and additional-account opening remain gated on the remaining consumers.
+- Known additional Player-owned bank accounts now open live. Finance displays the
+  ordered list and selected total; checked selection preserves signed money/loans,
+  histories, connection/trace progress and customer scope. Dialing and open bank
+  pages retain their captured account after selection changes. Default/custom
+  saved UI checks cover two banks, stale/failed commands, reopening and interest
+  charged across all Player accounts. Creation, borrowing and withdrawal remain
+  unavailable; earned additional-account fine-payment acceptance remains open.
+  Player histories retain mixed catalog/raw pairs and the shared 4,096-slot bound.
   [Bank records recovery](evidence/bank-records.md) establishes the separate
   login-name/account-number and duplicate-match contracts needed by View All Accounts.
   Canonical validation, authentication and customer reads now preserve those

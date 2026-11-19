@@ -118,8 +118,9 @@ The total and the current debit are separate observations. A sufficient total
 can therefore leave the current account negative and create the overdraft fine.
 Software purchase preparation now composes this selected balance candidate after
 delivery. Checked publication includes the current debit, paired log, fine,
-mission ID and RNG, with Desktop notification/Finance preflight. Additional-account
-opening and selection remain gated.
+mission ID and RNG, with Desktop notification/Finance preflight. Known additional
+Player accounts now open and select through Finance; earned additional-account
+payment acceptance remains open.
 Automatic Accept and Contact agreement now compose this same operation between
 assignment and grants. The [assignment mapping](mission-board.md#automatic-admission)
 records native order, the private offer-move adaptation and independent checks.
@@ -370,8 +371,9 @@ logging equality and saved continuation. The
 [advance/balance check](../../tests/fine_advance_balance.py) uses an independent
 oracle for signed terms, sequential fine draws and current-account log ownership.
 It covers nested advances, capacity termination, typed child limits, rollback
-and codec continuation. Default fines still request no payment. Complete fine
-payment/failure UI acceptance and current-account selection remain unfinished.
+and codec continuation. Default fines still request no payment. Complete
+additional-account fine payment/failure UI acceptance remains unfinished.
+Current-account selection now publishes through the checked Finance boundary.
 These synthetic checks do not establish earned fine advances, physical input or
 native gameplay parity.
 
@@ -595,8 +597,8 @@ Selected startup policy is implemented below. Complete active/saved caught
 publication composes disconnect/response/legal effects with RNG, assignments,
 mail and queue changes atomically. The live primary-account bank-transfer path
 now has earned default/custom payment and confirmation UI checks below. Finish
-current-account selection, additional-account consumers and broader
-changed-provider reload before claiming complete fine acceptance.
+earned additional-account payment and broader changed-provider reload before
+claiming complete fine acceptance.
 The linked mission and mail contracts define the public APIs. Native evidence
 establishes default behavior, not the meaning of the new modding interfaces.
 
@@ -633,7 +635,7 @@ Read-only continuation preserves profile bytes and modification times. Both
 providers passed locally. The fixture supplies payment funds and installed
 software, suppresses unrelated offers and postpones other recurring events.
 It uses generated SDL input and synthetic assets. Earned expiry has its separate
-check below, followed by earned abandonment. Additional-account selection/payment,
+check below, followed by earned abandonment. Additional-account payment,
 broader provider-change reload, physical input,
 audible output and native executable/pixel parity remain unverified.
 

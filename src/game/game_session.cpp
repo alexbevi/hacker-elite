@@ -139,8 +139,6 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         (state->npcWorld && std::ranges::any_of(state->npcWorld->people,
             [&](const auto &person) { return std::ranges::any_of(person.missions, fine); })))
         throw std::runtime_error("Fine offer or NPC execution is unavailable");
-    if (state->financial && state->financial->playerAccounts && state->financial->playerAccounts->size() > 1)
-        throw std::runtime_error("Additional Player account gameplay is unavailable");
     GatewayValueSource gatewayValue;
     if (runtimeResources.mounted()) gatewayValue = [read = runtimeResources](std::string_view key) {
         GatewayDefinitions definitions;
@@ -264,24 +262,78 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
 void GameSession::updateClock(std::uint32_t now) {
     if (_state && !_state->obituary && _state->bootComplete && _clock) _clock->update(*_state, now);
 }
+SessionConnectionChange GameSession::prepareBankConnection(const FinancialAccountReference &account,
+                                                           const ContentSet &content) {
+    if (!_state || _state->connected || _state->route.size() != 1 || !_state->financial ||
+        !_state->financial->playerAccounts ||
+        std::ranges::find(*_state->financial->playerAccounts, account) ==
+            _state->financial->playerAccounts->end() ||
+        _accessEpoch >= UINT64_MAX - 1 || !_authentication || !_authentication->checkActive())
+        throw std::logic_error("Bank dial completion requires a reset route and a known Player account");
+    auto route = _state->route;
+    route.push_back(account.bank);
+    auto change = prepareConnection(std::move(route), true, content);
+    if (!change.connected())
+        return change;
+    const auto *candidate = change.state();
+    const auto *computer = candidate ? candidate->findComputer(account.bank) : nullptr;
+    const auto *record =
+        computer ? computer->records.first("Account Number", std::to_string(account.number)) : nullptr;
+    const auto *name = record ? record->field("Name") : nullptr;
+    const auto *security = record ? record->field("Security") : nullptr;
+    if (!name || name->empty() || name->size() > 127 || !security ||
+        !_authentication->matchesWorld(candidate->companyWorld, candidate->initializedWorld,
+                                       candidate->criminal))
+        throw std::runtime_error("Bank dial identity is unavailable");
+    std::int32_t level = -1;
+    const auto parsed = std::from_chars(security->data(), security->data() + security->size(), level);
+    if (parsed.ec != std::errc{} || parsed.ptr != security->data() + security->size() || level < 0)
+        throw std::runtime_error("Bank dial security is invalid");
+    BankConnectionIdentity identity{{*name, level}};
+    identity.readAccount =
+        _authentication->permits(account.bank, identity.principal, RemoteOperation::ReadBankAccount);
+    identity.manageAccount =
+        _authentication->permits(account.bank, identity.principal, RemoteOperation::ManageBankAccount);
+    identity.readStatement =
+        _authentication->permits(account.bank, identity.principal, RemoteOperation::ReadBankStatement);
+    if (!_authentication->checkActive())
+        throw std::runtime_error("Bank dial authority is inactive");
+    change._bank.emplace(SessionConnectionChange::BankLogin{
+        std::move(identity), candidate->profile.registration, candidate->route});
+    return change;
+}
 void GameSession::commitConnection(SessionConnectionChange &change) {
     if (!_state || !_state->bootComplete || change._owner != this || change._revision != _revision ||
         change._epoch != _accessEpoch || change._before != _state->route ||
-        change._connectedBefore != _state->connected || _accessEpoch == std::numeric_limits<std::uint64_t>::max() ||
+        change._connectedBefore != _state->connected ||
+        _accessEpoch == std::numeric_limits<std::uint64_t>::max() ||
         (_security && _security->_epoch == UINT64_MAX))
         throw std::logic_error("Connection preparation is stale or consumed");
     for (const auto &address : change._after)
-        if (!_state->findHost(address)) throw std::logic_error("Connection host changed before publication");
-    if (change._security) commitSecurity(*change._security);
+        if (!_state->findHost(address))
+            throw std::logic_error("Connection host changed before publication");
+    if (change._bank &&
+        (_accessEpoch >= UINT64_MAX - 1 || !_authentication || !_authentication->checkActive() ||
+         !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal)))
+        throw std::logic_error("Bank connection authority changed before publication");
+    if (change._security)
+        commitSecurity(*change._security);
     else if (_security) {
         _security->logTraceRetirement("connection-replaced", _state->date);
         _security->connectionChanged();
     }
-    if (change._security && !change._connectedAfter) _security->connectionChanged();
+    if (change._security && !change._connectedAfter)
+        _security->connectionChanged();
     _state->route.swap(change._after);
     _state->connected = change._connectedAfter;
     change._owner = nullptr;
     revokeAuthentication();
+    if (change._bank) {
+        auto &login = *change._bank;
+        auto accepted = SessionAuthentication(this, _revision, _accessEpoch, std::move(login.registration),
+                                              std::move(login.route), std::move(login.identity.principal));
+        publishAuthentication(accepted);
+    }
     HE_DEBUG(1, Debug::Component::Connections, "Route committed connected=%u hops=%zu target=%s",
              static_cast<unsigned>(_state->connected), _state->route.size(),
              _state->route.empty() ? "none" : _state->route.back().c_str());

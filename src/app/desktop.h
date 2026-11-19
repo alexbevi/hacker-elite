@@ -132,6 +132,7 @@ private:
         Bank,
         CustomerBank,
         BankPage,
+        CurrentAccount,
         Layout,
         Software,
         Mail,
@@ -283,6 +284,8 @@ private:
     std::unique_ptr<BankAccountPage> _account;
     std::unique_ptr<BankAccountView> _accountView;
     std::string _nextBank;
+    std::optional<FinancialAccountReference> _financeRequest;
+    std::unique_ptr<SessionSecurityChange> _nextAccountSelection;
     std::optional<AccountIdentity> _dialAccount, _nextDialAccount, _bankAccess;
     std::shared_ptr<BankCustomerAccess> _bankCustomer;
     DialMode _dialMode = DialMode::Map, _nextDialMode = DialMode::Map;

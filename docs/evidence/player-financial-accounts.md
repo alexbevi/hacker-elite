@@ -44,8 +44,9 @@ to resolve only to their own generated-person accounts. Equal numbers at distinc
 banks remain distinct. Invalid, foreign, duplicate, missing and orphan references
 reject before state publication.
 
-These are explicit standalone integrity and capacity choices. Empty lists and changing the selected account are outside
-this storage boundary. The existing SessionAccount still identifies the current
+These are explicit standalone integrity and capacity choices. Empty lists are
+outside this connected-session storage boundary; selection uses the separate C++
+ownership mechanism below. The existing SessionAccount still identifies the current
 account; its position in the ordered list is not a second mutable selector.
 No default list is inferred for old saves or from the existence of a financial
 world. Pure decoding, inspection and saving run no rules, resources or RNG.
@@ -61,12 +62,12 @@ additional values resolve independently through their financial bank.
 NPC accounts retain AccessLogBank. Player accounts share the existing catalog/raw
 log mechanism and retain separate owners, receipt projections and paired edits.
 Private Player transfer candidates support Player-owned endpoints and compose
-selected robbery admission. Primary-account transfers publish live; additional
-accounts retain their opening gate. Live gameplay opening with additional Player
-accounts rejects before rules, so existing single-account consumers cannot treat
-the primary value as a total.
-Saved terminal reporting remains a separate read-only route. This does not grant
-additional-account customer/log UI, transfers, borrowing, creation or withdrawal.
+selected robbery admission. Player transfers publish through their actual owners.
+Live opening preserves known additional accounts, and Finance displays the ordered
+list and selected total. Canonical dial completion supplies customer account,
+statement and transfer scope under selected permissions. Borrowing, account
+creation and withdrawal remain unsupported. Saved terminal reporting remains a
+separate read-only route.
 Selected link preparation, linked-balance policy and terminal fact capture have
 their own implemented rule/publication boundaries. The body-57 history adaptation
 adds no Lua host or behavior declaration. Runtime v260 records the increased
@@ -90,9 +91,8 @@ Player histories as raw paired values; older current histories retain their
 256-slot wire bound. Conversion runs no Lua, RNG, resource reads or rendering.
 
 The selected/default rules and stable save references do not change. Current
-selection now has a private C++ candidate. Live Finance selection and
-additional-account opening remain gated until their other consumers are consistent. The save format now
-represents the histories needed by that implementation without duplicating owners.
+selection has a private C++ candidate. Finance publishes selection and live
+opening retains known additional accounts. The save format represents the histories needed by that implementation without duplicating owners.
 
 ## Private current-account selection
 
@@ -108,8 +108,11 @@ The [selection contract](../content/financial-world.md#current-account-selection
 defines this mechanism separately from the selected link/balance rules. It runs
 no Lua or RNG. New-session account initialization retains its existing bounds.
 Runtime v261 records signed inputs to existing loan and account observations.
-Live controller publication, security rebinding and remaining multi-account
-consumers remain required before enabling additional-account opening.
+GameSession now publishes this candidate with selected security-bank descriptions.
+Desktop preflights Finance, retains connection/trace/customer lifetimes, and keeps
+dials/pages bound to their captured account. The security command epoch retires
+older commands; the session and customer-access revisions remain unchanged.
+Additional-account opening is enabled without a new Lua or save contract.
 
 ## Checks and limits
 
@@ -134,6 +137,9 @@ Fresh probe processes inspect and resave a selection at a different bank with a
 negative key/loan through both slots, retaining raw receipts, recipes and the
 starting-bank role without changing files during inspection.
 
-These are storage/integrity checks. They do not establish a live account-creation
-flow, automatic preparation of old Player links, total-balance gameplay, terminal
-publication or physical UI/native gameplay parity.
+The [Finance check](../../tests/finance.cpp) adds live saved opening at two banks,
+selected totals, non-first current selection, retained dialing/page ownership,
+stale/consumed commands, a failed selected security rebind, live interest effects
+and saved reopening. Active trace progress and access epoch remain unchanged.
+Account creation and earned additional-account fine journeys remain unfinished;
+synthetic UI checks do not establish physical input or native gameplay parity.

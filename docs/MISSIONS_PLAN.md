@@ -7,10 +7,7 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Fines.** Finish current-account selection and remaining additional-account
-   consumers before enabling their live opening; preserve the selected
-   [Player balance changes](content/financial-world.md#selected-player-balance-changes).
-   Verify additional-account payment, failure, changed-provider reload and saved
+1. **Fines.** Verify additional-account payment, failure, changed-provider reload and saved
    continuation in the existing UI, using original receipts and the selected
    daily due, expiry and legal paths.
    [Fine payment](content/missions.md#selected-fine-payment-query),

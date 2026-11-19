@@ -158,8 +158,8 @@ Financial validation requires resolvable unique known Player references. The
 older unknown-list path retains its existing single current account and does not
 invent additional links. The standalone seeds a missing event at the next native
 monthly 24th at or after now, with no guessed past charges; known dates are
-preserved. The shared queue/gate/two-pass mechanism is unchanged. Extra-account
-opening and Finance selection remain gated on other consumers and UI acceptance.
+preserved. The shared queue/gate/two-pass mechanism is unchanged. Known extra
+accounts now open live; Finance selection and retained-page checks compose the published interest effects without changing ownership.
 
 ## Checks and limits
 
@@ -185,5 +185,6 @@ and rejection without partial mutation. Session and recurring checks cover the
 shared dispatcher and existing single-account saved UI path. See the canonical
 [banking checks](../content/banking.md#l3b3b-live-loan-interest).
 Native runtime/UI/audio, interactive registration timing and other executable
-variants remain unverified. Multi-account codec continuation does not establish
-live additional-account opening or UI acceptance.
+variants remain unverified. The [Finance check](../../tests/finance.cpp) separately
+covers live opening, selection and charged loans in a retained bank page. Earned additional-account
+fine-payment acceptance remains outside this interest proof.

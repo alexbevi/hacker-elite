@@ -8,6 +8,10 @@
 
 namespace HackerElite {
 enum class FinanceAction { Close, Account };
+struct FinanceRequest {
+    FinanceAction action;
+    std::optional<FinancialAccountReference> account;
+};
 class FinancePane {
 public:
     // Session, content, fonts and shared controls/dialogs outlive this local pane.
@@ -20,7 +24,7 @@ public:
     void setEventTime(std::uint32_t now) noexcept;
     // The Desktop gates polling on positive game speed and services shared input/overlays.
     void update(std::uint32_t now);
-    std::optional<FinanceAction> takeRequest();
+    std::optional<FinanceRequest> takeRequest();
     std::optional<std::string> takeError();
     void cancel();
 
@@ -41,11 +45,12 @@ private:
     friend class Desktop;
     // Validate/render a future account without changing the native polling clock.
     void preflight(const FinancePane &pane, const SessionState &model);
+    void draw(const FinancePane &pane, const SessionState &model);
     SDL_Renderer *_renderer;
     const FontSet *_fonts;
     ButtonBackgrounds _backgrounds;
     TextRenderer _legacy, _shaped;
     ImageTexture _selected;
-    Rgb _text, _border, _title;
+    Rgb _text, _border, _title, _background;
 };
 } // namespace HackerElite

@@ -1606,25 +1606,18 @@ if __name__ == "__main__":
             new_theft = json.loads((theft_root/f"Agent.state{saved_slot}").read_bytes()[8:-4])
             expected_theft = copy.deepcopy(theft_state);expected_theft["generation"] = 5
             assert new_theft["version"]==58 and new_theft["state"]==expected_theft
-            live_root = root / "extra-player-opening"
+            live_root = root / "unsupported-fine-opening"
             live_root.mkdir()
             fixture.checkpoint(live_root, [BASE])
             live_body = copy.deepcopy(wire)
             live_body["state"].pop("obituary", None)
-            for reason in ["Fine offer or NPC execution is unavailable", "Additional Player account gameplay is unavailable"]:
-                if reason.startswith("Additional"):
-                    state = live_body["state"]
-                    state["missions"] = [m for m in state["missions"] if m["type"] != 20]
-                    state["mission_board"]["offers"] = [o for o in state["mission_board"]["offers"] if o["mission"]["type"] != 20]
-                    for person in state["npc_world"]["people"]:
-                        person["missions"] = [m for m in person["missions"] if m["type"] != 20]
-                (live_root / "Agent.state0").write_bytes(records.record(live_body))
-                live_before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in live_root.iterdir()}
-                refused = subprocess.run([str(STORAGE), "--open", str(live_root), "Agent", str(root / "absent-mask.tif"),
-                    "12345", str(DATA), str(BASE)], capture_output=True, text=True, encoding="utf-8", timeout=30)
-                assert refused.returncode == 1 and reason in refused.stderr, refused.stderr
-                assert not refused.stdout
-                assert live_before == {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in live_root.iterdir()}
+            (live_root / "Agent.state0").write_bytes(records.record(live_body))
+            live_before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in live_root.iterdir()}
+            refused = subprocess.run([str(STORAGE), "--open", str(live_root), "Agent", str(root / "absent-mask.tif"),
+                "12345", str(DATA), str(BASE)], capture_output=True, text=True, encoding="utf-8", timeout=30)
+            assert refused.returncode == 1 and "Fine offer or NPC execution is unavailable" in refused.stderr, refused.stderr
+            assert not refused.stdout
+            assert live_before == {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in live_root.iterdir()}
             saved = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.iterdir() if p.is_file()}
             subprocess.run([str(binary), str(DATA), str(BASE), str(root), "--inspect-logs"], check=True, timeout=30)
             assert saved == {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.iterdir() if p.is_file()}

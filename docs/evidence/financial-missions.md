@@ -985,7 +985,8 @@ extremes, ordered repeated attempts, original-world comparison and failed insert
 127/128-byte keys, absent/extra payloads, legacy/future bodies, queue bounds,
 read-only inspection, changed-rule resaving and corrupt newest-slot rejection
 without Lua or file mutation. Saved live opening and dispatch now use the
-separate integration above. Additional-account opening remains gated;
+separate integration above. Known additional accounts now open through the
+[checked Finance boundary](../content/financial-world.md#current-account-selection-candidates);
 no native gameplay was run.
 
 ### Implementation boundary

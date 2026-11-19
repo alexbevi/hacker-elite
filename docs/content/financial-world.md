@@ -170,16 +170,16 @@ Editing preserves untouched recipes and original evidence, formatting only edite
 visible copies under the existing adapter contract. No second history, Lua host
 or gameplay rule is introduced. Runtime v260 records the
 increased validated logging capacity; the base remains 0.1.0. This representation
-prepares lossless current-account selection; live additional-account opening
-remains gated.
+supports lossless current-account selection and live opening of known additional
+Player accounts.
 
-Live Finance selection, extra-account customer/log UI,
-creation, borrowing and withdrawal remain unavailable. Selected link preparation
+Finance lists and selects known Player accounts. Creation, borrowing and
+withdrawal remain unavailable. Selected link preparation
 and total-balance policy are described below.
 The [Player attempt](#player-bank-transfer-attempts) handles the current alias
-and additional Player accounts in private settlement/admission candidates. Live session opening
-with additional Player accounts also rejects before preparation until the remaining
-balance consumers are implemented. Pure storage/inspection and saved terminal
+and additional Player accounts in private settlement/admission candidates. Live
+session opening preserves known additional Player accounts and their ordered
+references. Pure storage/inspection and saved terminal
 reporting remain available. The storage representation itself adds no Lua surface;
 selected policy below uses the same body-39 values.
 [Native mapping and checks](../evidence/player-financial-accounts.md).
@@ -206,8 +206,24 @@ Subsequent selected balance changes address the promoted owner.
 This is a C++ ownership mechanism. Runtime v261 records the signed account/loan
 observations supplied to existing rules; no Lua export, host or feature is added.
 New-session account initialization keeps its existing number/loan bounds.
-Live Finance publication, security rebinding and retained bank-page identities
-still need composition before live additional-account opening is enabled.
+GameSession::prepareCurrentAccount retains a complete captured world and returns
+a checked selection command. It prepares owner promotion/demotion and selected
+security descriptions against the proposed current bank. Desktop preflights Finance
+before commit. Publication swaps only account/financial owners and the security
+bank/descriptions, then advances the security command epoch. Connection/trace
+progress, live authentication, task ownership and session revision remain intact.
+Stale, consumed, cancelled or failed candidates cannot publish. Selected security
+query failures retain the accepted world without running a fallback.
+
+Finance keeps one row per saved reference and polls each balance at the existing
+strict interval. Its total uses selected Player balance policy. Selecting another
+row publishes the candidate without dialing or saving; clicking the current row
+dials its captured bank/key. A later selection does not replace that retained
+reference. Known-account dial completion establishes the canonical Name/Security
+customer scope with selected permissions. Customer reads resolve the first Name
+match and open pages retain that resolved account with principal/epoch guards.
+See [customer navigation](authentication.md#customer-bank-pages).
+Live opening now accepts known additional Player accounts. Fine offer/NPC admission restrictions remain independent.
 [Interest](banking.md#l3b3b-live-loan-interest) now stages all captured Player loans,
 ordered notices and one successor atomically, preserving signed wrapping,
 account histories and NPC loans. [Selected APR queries](banking.md#l2a-bank-loan-terms-and-c-account-view)
@@ -258,8 +274,8 @@ authority and cancellation. [Deferred rewards](mail.md#mail-routing-and-result-c
 compose it synchronously at each pay call, including before later completion
 consequences or money observations. [Fine-assignment advances](missions.md#selected-player-fine-assignment)
 compose it after appending each fine; any child assignment returns its complete
-world before the parent resumes. Multiple-account selection remains unfinished.
-Fine offers, NPC fines and additional-account opening retain their gates.
+world before the parent resumes. Finance now publishes current-account selection
+through the checked owner mechanism above. Fine offers and NPC fines retain their gates.
 [Native contract](../evidence/fines.md#player-balance-change-candidates),
 [default/custom and rollback checks](../../tests/player_balance_change.py).
 
@@ -323,7 +339,7 @@ not share Lua locals or persist provider state.
 Normal opening prepares links after financial-world preparation. Saving and pure
 decoding still run no rule. Known saved links survive changed providers until an
 explicit selected preparation chooses to replace them. Additional-account live
-opening remains unavailable until the other balance consumers are wired; this
+opening preserves known links and actual account owners; this
 query does not grant purchases, transfers or UI access.
 [Canonical terminal capture](security.md#canonical-obituary-capture) now uses this
 query. Supported pending fatal seizures now use the
@@ -576,7 +592,7 @@ is replaced by a C++ fallback. Their unchanged public exports use fresh VMs.
 Writable facts cover all three canonical representations. The bank.transfer
 export remains the same eight-argument v1 contract; no domain hosts, state schema
 or save body are added. Private preparation supports known additional accounts;
-opening with additional Player accounts remains gated on its other consumers.
+live opening retains known additional Player accounts.
 Current-account log editing uses the shared selected tool; complete type-7
 gameplay remains unfinished. Current execution identity is recorded in the
 [runtime inventory](../runtime-inventory.md).
@@ -705,7 +721,7 @@ use [body 51](#saved-bank-robbery-events), with no new saved schema.
 
 This private pre-settlement mechanism is composed by the
 [Player attempt](#player-bank-transfer-attempts). Captured events use the
-[live dispatcher](#live-bank-robbery-dispatch). Additional-account opening remains unsupported. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-admission),
+[live dispatcher](#live-bank-robbery-dispatch). Additional Player accounts are accepted by live opening. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-admission),
 [default oracle and replacement checks](../../tests/bank_robbery_admission.py).
 
 ### Selected bank robbery outcomes
@@ -764,7 +780,7 @@ all outcomes. The existing body-51 codec stores the resulting ratings/notices or
 frozen obituary without reevaluating rules.
 
 This private composition grants no transfer authority. Captured events use the
-[live dispatcher](#live-bank-robbery-dispatch); additional-account opening remains gated. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-outcomes),
+[live dispatcher](#live-bank-robbery-dispatch); live opening retains known additional Player accounts. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-outcomes),
 [default/custom and rollback checks](../../tests/bank_robbery_outcome.py).
 
 ### Live bank robbery dispatch
@@ -797,7 +813,7 @@ Desktop, the live world and accepted slots intact.
 
 This C++ integration changes no Lua host API, runtime contract, catalog or save
 schema. Primary-account transfer/admission composition is implemented above.
-Additional-account opening remains unsupported.
+Additional Player accounts are accepted by live opening.
 [Native order](../evidence/financial-missions.md#live-bank-robbery-dispatch),
 [dispatch/publication checks](../../tests/bank_robbery_dispatch.cpp),
 [terminal UI checks](../../tests/seizure_ending.cpp).
@@ -832,7 +848,7 @@ normal strict failure behavior.
 Pure storage does not schedule attempts or execute outcomes. Selected private
 admission supplies the native deadline, and the [live dispatcher](#live-bank-robbery-dispatch)
 now opens and processes captured events through checked publication. General
-additional-account opening remains gated. Storage itself changes no provider,
+additional Player accounts now open with their known ownership. Storage itself changes no provider,
 catalog, feature or Lua runtime contract. [Native storage](../evidence/financial-missions.md#saved-bank-robbery-events),
 [codec/authority checks](../../tests/session_record.cpp),
 [wire, slot and reselection checks](../../tests/session_storage.py).
@@ -957,7 +973,7 @@ all 80 generated people. New bank-company internal servers participate in existi
 supported target selection. The extra phase changes subsequent initial offers and
 RNG; earlier saved offers remain authoritative rather than being regenerated.
 Customer account views use the authenticated read contract above. Initial/live
-Balance/Loan offers use the selected generator. Additional-account opening and complete type-7 gameplay remain unavailable.
+Balance/Loan offers use the selected generator. Known additional accounts open live; complete type-7 gameplay remains unavailable.
 
 Preparation and restored publication perform no implicit storage write. First
 new-world publication saves the complete candidate once. A first-save failure

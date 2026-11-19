@@ -44,6 +44,10 @@ Recurring interest captures the saved Player account list for one Lua event call
 Lua owns iteration, charges and the successor; BankLoanInterest composes the actual
 current/additional loans and ordered notices in a private world. SessionSecurity
 retains queue admission and checked publication. [Contract](docs/content/banking.md).
+Current-account selection stages owner promotion/demotion with selected security
+bank descriptions. Checked publication preserves connection/trace and customer
+lifetimes, advances the security command epoch and retains the session revision.
+Finance, pending dials and bank pages use captured account references.
 World/security candidates compare their captured canonical values directly in
 memory, ignoring only storage generation. Save encoding and wire-format validation
 belong to persistence, not live stale-state checks.
@@ -648,16 +652,18 @@ the same owned catalog/raw log bank and 4,096-slot bound, preserving valid older
 raw histories without formatting descriptions into evidence. Receipt projections,
 statement reads and log edits resolve the actual history owner. Current-account
 selection now has a private C++ ownership candidate, with body-58 signed
-current values and a separate starting-bank role. Live Finance selection and
-additional-account opening remain gated. Existing world guards
-cover all values.
+current values and a separate starting-bank role. Finance publishes selection
+and accepts saved additional accounts through the checked session mechanism.
+Selection preserves connection, trace and customer authority; it changes account ownership and the security bank binding together.
+Existing world guards cover all values.
 [Player storage](docs/content/financial-world.md#player-account-storage).
 [preparePlayerFinancial](src/game/player_financial.h) activates selected link
 preparation after financial-world preparation. Lua owns missing-link policy and
 the ordered signed-int32 total; C++ supplies immutable account observations and
 validates complete ownership/coverage before returning a private candidate.
-Unknown balance history rejects without a primary-account fallback. Remaining
-live consumers and additional-account opening remain gated.
+Unknown balance history rejects without a primary-account fallback. Finance reads
+each saved Player reference and the selected total. Account creation,
+borrowing and withdrawal remain unavailable.
 [Policy contract](docs/content/financial-world.md#selected-player-links-and-balance).
 [The storage contract](docs/content/financial-world.md#financial-world-storage) defines its
 references and bounds. [Selected preparation](docs/content/financial-world.md#selected-financial-world-preparation)
@@ -673,7 +679,10 @@ bind the selected permission and live principal to the login record's exact bank
 account reference, independently of Finance's current-account owner. Desktop owns
 the public/UserID/management/account page flow and prepares views before publishing
 login authority. Pages retain the connection/principal scope; same-bank navigation
-preserves authentication and disconnect retires it. Type-3 objectives retain a
+preserves authentication and disconnect retires it. Finance dial completion reads
+Name/Security from the retained account key and prepares the same customer scope
+with selected permissions, without a password query or Login event. Customer reads
+then resolve the first matching Name. Type-3 objectives retain a
 bank/account/mode and, for TraceTransfer, a bounded captured receiver name.
 Numeric modes observe current account values at delivery; trace matching uses the
 saved name with ASCII-only case folding. SessionMail supplies source-account facts

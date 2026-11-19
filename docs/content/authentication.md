@@ -392,8 +392,20 @@ returns to management; Done returns to the public menu on the same connection,
 preserving authentication. Disconnect/reconnect retires that authority. View
 preparation failure retains the source page; a provider failure still retires its
 authority according to the authentication contract. No customer navigation selects
-or changes Finance's current account. The Finance shortcut keeps its existing
-current-account adapter and behavior.
+or changes Finance's current account.
+
+For known Player references, Finance dial completion prepares the connection and
+customer scope together. It reads Name/Security from the first canonical record
+matching the retained Account Number and queries the selected account-read,
+statement-read and manage permissions. It does not query a password or emit a
+Login event. Publication validates the captured world and connection before
+installing the grant; errors publish neither connection nor identity, and denied
+permissions stay denied. Denied connection admission uses the existing
+offline/private failure screen with no customer scope. This grant supplies no bank-administration
+proof. Customer reads still resolve the first matching Name, including duplicate
+owner names projected by Records. Later Finance selection preserves the scope
+and any open page's resolved reference. Unknown legacy financial histories keep
+the explicit current-account overview adapter.
 
 View Statement opens the shared C++ LogScreenPage with a captured canonical
 account reference. It retains the same fifteen physical rows, sparse raw values,
@@ -408,13 +420,15 @@ Close/Escape returns to the same authenticated customer menu. Updates requery th
 captured bank/account under live authority, and compound world changes preflight
 their new rows before publication. Failed entry keeps the source menu and world;
 retired callbacks cannot act after a connection/grant changes. The Finance
-shortcut's legacy adapter does not supply this new canonical read authority.
+shortcut supplies canonical authority only through the checked dial completion
+above; its legacy overview adapter does not supply statement access.
 Log-task targeting and current-account editing remain unavailable.
 
 Known financial worlds restore disconnected without grants or tasks. Reauthentication
 and inspection do not rewrite profiles or regenerate saved financial facts.
-Transfers, loans, account creation/closure and admin
-authentication remain unsupported. Computer login logs use the separate
+Transfers use the [checked financial path](financial-world.md#player-bank-transfer-attempts).
+Loans and account creation/closure remain unsupported. Bank administration uses
+its separate challenge proof above. Computer login logs use the separate
 [access-log rule](logs.md#computer-access-log-storage). [Evidence](../evidence/financial-missions.md#customer-account-access)
 records native destinations, thresholds, binding and lifetime; the
 [customer UI check](../../tests/financial_customer.py) covers supported default/custom

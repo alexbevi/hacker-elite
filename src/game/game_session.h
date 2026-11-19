@@ -185,6 +185,10 @@ class SessionSocialSecurityEdit {
     std::vector<std::uint8_t> _before;
     ScriptCancellation _cancellation;
 };
+struct BankConnectionIdentity {
+    RemotePrincipal principal;
+    bool readAccount = false, manageAccount = false, readStatement = false;
+};
 // Prepared connection publication. Moving consumes the old handle. The session
 // outlives this value; commit checks its original connection and access epoch.
 class SessionConnectionChange {
@@ -194,7 +198,8 @@ public:
     SessionConnectionChange(SessionConnectionChange &&other) noexcept
         : _owner(std::exchange(other._owner, nullptr)), _revision(other._revision), _epoch(other._epoch),
           _before(std::move(other._before)), _after(std::move(other._after)), _connectedBefore(other._connectedBefore),
-          _connectedAfter(other._connectedAfter), _outcome(other._outcome), _security(std::move(other._security)) {}
+          _connectedAfter(other._connectedAfter), _outcome(other._outcome), _security(std::move(other._security)),
+          _bank(std::move(other._bank)) {}
     // Prepared destination, borrowed until this handle is moved or consumed.
     const std::vector<std::string> &route() const { return _after; }
     bool connected() const { return _connectedAfter; }
@@ -202,6 +207,7 @@ public:
     // Reset/connection preview, borrowed until move or consumption.
     const SessionState *state() const { return _security ? &_security->state() : nullptr; }
     const std::vector<std::string> &lostLogins() const;
+    const BankConnectionIdentity *bankIdentity() const { return _owner && _bank ? &_bank->identity : nullptr; }
 
   private:
     friend class GameSession;
@@ -215,6 +221,12 @@ public:
     bool _connectedBefore, _connectedAfter;
     ConnectionOutcome _outcome = ConnectionOutcome::Allowed;
     std::unique_ptr<SessionSecurityChange> _security;
+    struct BankLogin {
+        BankConnectionIdentity identity;
+        AgentRegistration registration;
+        std::vector<std::string> route;
+    };
+    std::optional<BankLogin> _bank;
 };
 class HighSecurityPresentation;
 // An accepted rule outcome, not live access. The borrowed session outlives this
@@ -235,7 +247,7 @@ public:
 private:
     friend class GameSession;
     SessionAuthentication(const GameSession *owner, std::uint64_t revision, std::uint64_t epoch,
-        AgentRegistration registration, std::vector<std::string> route, RemotePrincipal principal)
+        AgentRegistration registration, std::vector<std::string> route, RemotePrincipal principal) noexcept
         : _owner(owner), _revision(revision), _epoch(epoch), _registration(std::move(registration)),
           _route(std::move(route)), _principal(std::move(principal)) {}
     const GameSession *_owner;
@@ -366,6 +378,9 @@ public:
     // preflights canonical flags, derived security and copied account authority.
     SessionSecurityChange prepareSystemDisable(SecurityDisableRequest request, ScriptCancellation cancellation = {});
     SessionSecurityChange prepareSecurityReset(ScriptCancellation cancellation = {});
+    // Select a different known Player account while preserving connection/grants.
+    // Preflight its Finance view before committing this private candidate.
+    SessionSecurityChange prepareCurrentAccount(const FinancialAccountReference &account);
     void commitSecurity(SessionSecurityChange &change);
     // Preflight the terminal screen first. Success publishes the saved candidate
     // and retires the revision; destroy borrowed UI before resetting this session.
@@ -441,6 +456,9 @@ public:
     std::int32_t bankLoanRate(std::int32_t loan);
     SessionConnectionChange prepareConnection(std::vector<std::string> route, bool connected,
                                               const ContentSet &content);
+    // Trusted Finance callback after route reset. Resolve the retained Player
+    // account's Name/Security without a password or an extra Login event.
+    SessionConnectionChange prepareBankConnection(const FinancialAccountReference &account, const ContentSet &content);
     void commitConnection(SessionConnectionChange &change);
     // No match leaves an existing grant intact. Preparation never grants access.
     // A protected account child needs its live page; bank customer UserID is independent of the parent.

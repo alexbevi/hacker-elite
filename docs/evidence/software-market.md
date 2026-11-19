@@ -252,7 +252,8 @@ Selected balance changes now own overdraft effects. Invalid storage and stale
 complete-world/access facts reject publication. Mutable paired logs use the
 [account contract](../content/financial-world.md#player-account-storage).
 The C++ controller below owns market entry, presentation and launcher labels;
-additional-account opening and account selection remain unfinished.
+known additional accounts now open and Finance publishes selection through the
+[account boundary](../content/financial-world.md#current-account-selection-candidates).
 
 ## T7b3 C++ market
 

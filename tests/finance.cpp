@@ -2,6 +2,9 @@
 #include "desktop_arrival_sounds.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
+#include "game/company_world.h"
+#include "game/player_financial.h"
+#include "loan_interest_fixture.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
@@ -54,13 +57,25 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         shared->locale = std::move(locale);
-        if (!variant.empty())
+        if (variant == "world" || variant == "total" || variant == "rebind" || variant == "localized" ||
+            variant == "projected" || variant == "connection-denied" || variant == "permission-error" ||
+            variant == "permission-denied") {
+            std::vector<fs::path> packs{base, root / "finance-world"};
+            if (variant == "total")
+                packs.push_back(root / "finance-total");
+            if (variant == "rebind")
+                packs.push_back(root / "finance-rebind");
+            if (variant == "permission-error" || variant == "permission-denied" ||
+                variant == "connection-denied")
+                packs.push_back(root / ("finance-" + std::string(variant)));
+            shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
+        } else if (!variant.empty())
             shared->content = std::make_unique<const ContentSet>(
                 ContentSet::load({base, root / ("finance-" + std::string(variant))}, &shared->data));
         return shared;
     };
     unsigned serial = 0;
-    const auto prepare = [&](const CatalogLoginData &shared, GameSession &session) {
+    const auto prepare = [&](const CatalogLoginData &shared, GameSession &session, bool rich = false) {
         OnboardingProfile profile{{"Finance" + std::to_string(++serial), "finance-private-key"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -68,11 +83,17 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(shared.onboarding->create(profile).succeeded() && shared.onboarding->complete(profile).succeeded(),
                 "Cannot create finance checkpoint");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        auto opening = prepareSession(*shared.sessions, *shared.content, profile, [&](ScriptCancellation token) {
-            return createSession(*shared.content, profile,
-                                 Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
-                                 std::move(token));
-        });
+        const CompanyWorldSource source{
+            [] { return Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; },
+            [&](std::string_view key) { return shared.resources->read(key); }};
+        auto opening = prepareSession(
+            *shared.sessions, *shared.content, profile,
+            [&](ScriptCancellation token) {
+                return createSession(*shared.content, profile,
+                                     Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                                     SessionRandom(12345), std::move(token));
+            },
+            {}, rich ? &source : nullptr);
         session.publish(opening, *shared.content);
         auto &model = *session.state();
         model.bootComplete = true;
@@ -122,6 +143,251 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(bool(b), "Finance row is absent");
         return b->caption;
     };
+    for (const auto variant : {"connection-denied", "projected", "localized", "world", "total", "rebind",
+                               "permission-error", "permission-denied"}) {
+        auto shared = sharedData(variant, std::string_view(variant) == "localized" ? "fr" : "en");
+        GameSession session;
+        prepare(*shared, session, true);
+        auto &initial = *session.state();
+        const FinancialAccountReference starting{initial.account.bank, initial.account.number};
+        auto &banks = initial.financial->banks;
+        const auto other =
+            std::ranges::find_if(banks, [&](const auto &b) { return b.host != starting.bank; })->host;
+        const FinancialAccountReference first{starting.bank, -17}, last{other, -17};
+        for (const auto &ref : {first, last}) {
+            auto &bank = *std::ranges::find(banks, ref.bank, &SessionFinancialBank::host);
+            const auto cursor = bank.accounts.previousNumber();
+            auto values = FinancialBank::restore(bank.accounts.entries(), 0);
+            values.insert(
+                {ref.number, PlayerFinancialAccount{ref.bank == starting.bank ? 50 : 700, 7200, {}}});
+            bank.accounts = FinancialBank::restore(values.entries(), cursor);
+            auto &records =
+                std::ranges::find(initial.companyWorld->computers, ref.bank, &SessionComputer::address)
+                    ->records;
+            records.insertSorted({{"Name", std::to_string(ref.number)},
+                                  {"Account Number", std::to_string(ref.number)},
+                                  {"Password", "finance-owned-private-marker"},
+                                  {"Security", "3"}},
+                                 "Name");
+        }
+        initial.financial->playerAccounts = std::vector{first, starting, last};
+        if (std::string_view(variant) == "projected") {
+            auto &records =
+                std::ranges::find(initial.companyWorld->computers, starting.bank, &SessionComputer::address)
+                    ->records;
+            for (const auto &reference : {first, starting}) {
+                const auto id = records.first("Account Number", std::to_string(reference.number))->id;
+                require(records.setField(id, "Name", initial.profile.registration.name),
+                        "Cannot capture projected owner names");
+            }
+        }
+        initial.validate(*shared->content);
+        session.save(*shared->sessions, *shared->content);
+        const auto profile = initial.profile;
+        auto restored = prepareSession(*shared->sessions, *shared->content, profile, {});
+        session.publish(restored, *shared->content);
+        auto &model = *session.state();
+        require(model.financial->playerAccounts == std::vector{first, starting, last},
+                "Opening reordered additional Player accounts");
+        if (std::string_view(variant) == "permission-error" ||
+            std::string_view(variant) == "permission-denied") {
+            const auto before = encodeSessionRecord(model, *shared->content);
+            const auto files = snapshot(root / "active");
+            if (std::string_view(variant) == "permission-error") {
+                bool failed = false;
+                try {
+                    (void)session.prepareBankConnection(first, *shared->content);
+                } catch (const std::exception &) {
+                    failed = true;
+                }
+                require(failed && encodeSessionRecord(model, *shared->content) == before &&
+                            snapshot(root / "active") == files && !session.remotePrincipal(),
+                        "Failed Finance permission prepared a live connection or identity");
+            } else {
+                auto denied = session.prepareBankConnection(first, *shared->content);
+                const auto *identity = denied.bankIdentity();
+                require(identity && !identity->readAccount && !identity->manageAccount &&
+                            !identity->readStatement &&
+                            encodeSessionRecord(model, *shared->content) == before &&
+                            !session.remotePrincipal(),
+                        "Selected Finance denial became a default permission or early identity");
+                session.commitConnection(denied);
+                require(session.remotePrincipal() && !session.remoteBankAccount(),
+                        "Denied Finance identity gained an account read");
+            }
+            continue;
+        }
+        if (std::string_view(variant) == "rebind") {
+            auto sameBank = session.prepareCurrentAccount(first);
+            session.commitSecurity(sameBank);
+            const auto before = encodeSessionRecord(model, *shared->content);
+            const auto files = snapshot(root / "active");
+            bool failed = false;
+            try {
+                (void)session.prepareCurrentAccount(last);
+            } catch (const std::exception &) {
+                failed = true;
+            }
+            require(failed && encodeSessionRecord(model, *shared->content) == before &&
+                        snapshot(root / "active") == files,
+                    "Failed selected security rebind published account ownership or wrote files");
+            failed = false;
+            try {
+                (void)session.prepareCurrentAccount(last);
+            } catch (const std::exception &) {
+                failed = true;
+            }
+            require(failed, "Failed security rebind fell back or retried through a retired owner");
+            continue;
+        }
+        const auto random = model.randomSeed;
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        require(desktop.buttons().get("finance_account 2") &&
+                    desktop.buttons().get("finance_account 1")->bounds.y == 307 &&
+                    desktop.buttons().get("finance_account 2")->bounds.y == 327,
+                "Multiple Finance rows lost native spacing");
+        desktop.update(1002);
+        require(
+            row(desktop).ends_with("50c") &&
+                desktop.buttons().get("finance_account 1")->caption.ends_with("3000c") &&
+                desktop.buttons().get("finance_account 2")->caption.ends_with("700c") &&
+                desktop.buttons().get("finance_balance")->caption ==
+                    (std::string(variant) == "total" ? "Balance : 7777 credits" : "Balance : 3750 credits"),
+            "Finance rows or selected total lost additional ownership");
+        const auto background = shared->assets->theme.color("Background").rgb();
+        const std::array backgroundPixel{background.r, background.g, background.b};
+        auto selectedPixels = frame(desktop);
+        require(color(selectedPixels.get(), 735, 314)[0] > 50 &&
+                    color(selectedPixels.get(), 735, 294) == backgroundPixel,
+                "Current Finance row lost its complete selected background");
+        auto held = session.prepareCurrentAccount(last);
+        click(desktop, "finance_account 0", 1003);
+        require(model.account.number == -17 && model.account.bank == starting.bank &&
+                    model.account.balance == 50 && !desktop.buttons().get("dialler.number") &&
+                    !model.connected && model.route.size() == 1 && model.randomSeed == random,
+                "Another Finance row dialled, changed RNG or failed to select its owner");
+        bool rejected = false;
+        try {
+            session.commitSecurity(held);
+        } catch (const std::exception &) {
+            rejected = true;
+        }
+        require(rejected, "Selection did not retire an older security command");
+        selectedPixels = frame(desktop);
+        require(color(selectedPixels.get(), 735, 294)[0] > 50 &&
+                    color(selectedPixels.get(), 735, 314) == backgroundPixel,
+                "Finance selection highlight waited for a balance poll");
+        const auto selected = encodeSessionRecord(model, *shared->content);
+        auto pending = session.prepareCurrentAccount(last);
+        model.financial->banks.front().accounts =
+            FinancialBank::restore(model.financial->banks.front().accounts.entries(), 123);
+        bool stale = false;
+        try {
+            session.commitSecurity(pending);
+        } catch (const std::exception &) {
+            stale = true;
+        }
+        require(stale, "Account selection accepted stale financial history");
+        // Restore the captured cursor without replacing live session owners.
+        auto decoded = decodeSessionRecord(selected, profile, *shared->content);
+        model.financial = decoded.financial;
+        click(desktop, "finance_account 0", 1004);
+        require(bool(desktop.buttons().get("dialler.number")), "Selected additional row did not dial");
+        click(desktop, "finance_account 1", 1005);
+        require(model.account.number == starting.number && desktop.buttons().get("dialler.number"),
+                "Selection cancelled the independently retained dial");
+        for (unsigned tick = 1100; tick < 18000 && !desktop.buttons().get("bank_option0"); tick += 100) {
+            desktop.update(tick);
+            if (auto error = desktop.takeError())
+                throw std::runtime_error(*error);
+        }
+        if (std::string_view(variant) == "connection-denied") {
+            require(!model.connected && model.route == std::vector<std::string>{"127.0.0.1"} &&
+                        !session.remotePrincipal() && !desktop.buttons().get("bank_option0") &&
+                        desktop.buttons().get("messagescreen_subtitle") &&
+                        desktop.buttons().get("messagescreen_subtitle")->caption ==
+                            "External connections not permitted",
+                    "Denied Finance admission did not retain the disconnected failure screen");
+            continue;
+        }
+        require(model.connected && model.route.back() == first.bank && desktop.buttons().get("bank_option0"),
+                "Account dial lost its captured reference after selection changed");
+        desktop.update(18000);
+        require(session.remotePrincipal() && session.remotePrincipal()->security == 3 &&
+                    !session.permitsRemote(RemoteOperation::ReadRecords),
+                "Finance callback lost its customer identity or fabricated bank administration");
+        click(desktop, "bank_option0", 18001);
+        if (auto error = desktop.takeError())
+            throw std::runtime_error(*error);
+        require(desktop.buttons().get("accountscreen_accountnumber") &&
+                    desktop.buttons().get("accountscreen_accountnumber")->caption == "-17" &&
+                    desktop.buttons().get("accountscreen_balance")->caption == "50",
+                "Bank page followed current selection instead of the dialled account");
+        click(desktop, "finance_account 2", 18002);
+        require(
+            model.account.bank == other && model.connected && model.route.back() == first.bank &&
+                session.security(),
+            "Different-bank selection tore down connection or left security bound to the old current bank");
+        const auto notices = model.messages.size();
+        Test::setInterestDeadline(model, model.date - 1);
+        model.worldNextUpdate = model.date - 1;
+        desktop.update(25001);
+        require(model.messages.size() == notices + 3 && model.account.loan == 7619 &&
+                    model.financialAccount(first)->loan == 7619 &&
+                    model.financialAccount(starting)->loan == 3050 &&
+                    desktop.buttons().get("accountscreen_loan")->caption == "7619",
+                "Live additional-account interest lost its owners or retained bank-page consequence");
+        require(desktop.buttons().get("accountscreen_accountnumber")->caption == "-17" &&
+                    desktop.buttons().get("accountscreen_balance")->caption == "50",
+                "Retained bank page read the newly selected account");
+        if (std::string_view(variant) == "projected") {
+            click(desktop, "finance_account 1", 25002);
+            click(desktop, "finance_account 1", 25003);
+            for (unsigned tick = 25100; tick < 40000 && desktop.buttons().get("dialler.number"); tick += 100)
+                desktop.update(tick);
+            desktop.update(40000);
+            require(session.remotePrincipal() &&
+                        session.remotePrincipal()->name == profile.registration.name &&
+                        session.remoteBankAccount() && session.remoteBankAccount()->reference == first,
+                    "Finance callback bypassed native first-Name lookup after owner projection");
+            click(desktop, "bank_option0", 40001);
+            require(
+                desktop.buttons().get("accountscreen_accountnumber") &&
+                    desktop.buttons().get("accountscreen_accountnumber")->caption == "-17",
+                "Projected Finance identity followed its retained account key instead of native Name lookup");
+            click(desktop, "finance_account 2", 40002);
+        }
+        const auto traced = std::ranges::find_if(model.companyWorld->computers, [](const auto &c) {
+            return c.security.type == 2 && c.security.speed > 0;
+        });
+        require(traced != model.companyWorld->computers.end(), "Trace fixture has no monitored computer");
+        auto connection = session.prepareConnection({"127.0.0.1", traced->address}, true, *shared->content);
+        session.commitConnection(connection);
+        auto target = session.prepareSecurity(SecurityEvent::PasswordTarget);
+        session.commitSecurity(target);
+        require(session.security() && session.security()->progress.tracing,
+                "Trace fixture did not start tracing");
+        const auto trace = *session.security();
+        const auto epoch = session.remoteAccessEpoch();
+        auto restoreCurrent = session.prepareCurrentAccount(starting);
+        session.commitSecurity(restoreCurrent);
+        require(session.security() && session.security()->progress == trace.progress &&
+                    session.security()->remaining == trace.remaining && session.remoteAccessEpoch() == epoch,
+                "Selection replaced trace progress or customer access lifetime");
+        auto consumed = false;
+        try {
+            session.commitSecurity(restoreCurrent);
+        } catch (const std::exception &) {
+            consumed = true;
+        }
+        require(consumed, "Selection command published twice");
+        session.save(*shared->sessions, *shared->content);
+        auto saved = prepareSession(*shared->sessions, *shared->content, profile, {});
+        require(saved.state()->account.bank == starting.bank &&
+                    saved.state()->financial->playerAccounts == std::vector{first, starting, last},
+                "Saved continuation lost selected account or ordered owners");
+    }
     {
         auto shared = sharedData();
         GameSession session;

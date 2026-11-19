@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/finance_pane.h"
+#include "game/player_financial.h"
 #include "ui/legacy_text.h"
 #include <algorithm>
 #include <bit>
@@ -12,8 +12,7 @@ namespace {
 // Native panel geometry at the application's 1024x768 logical resolution.
 constexpr SDL_Rect panel{725, 187, 296, 480}, title{728, 190, 289, 15}, total{728, 237, 289, 15},
     headings{728, 267, 289, 15}, account{728, 287, 289, 15};
-constexpr std::array ids{"localint_background", "finance_title", "finance_balance", "finance_acctitle",
-                         "finance_account 0"};
+constexpr std::array ids{"localint_background", "finance_title", "finance_balance", "finance_acctitle"};
 constexpr std::array<int, 4> offsets{0, 55, 150, 220};
 void check(bool ok) {
     if (!ok)
@@ -29,8 +28,14 @@ struct Text {
 struct Page {
     Text title, total;
     std::array<Text, 3> headings;
-    std::array<Text, 4> row;
-    std::string closeTooltip, accountTooltip, rowCaption;
+    struct Row {
+        FinancialAccountReference account;
+        std::array<Text, 4> fields;
+        std::string caption;
+        std::optional<std::int32_t> balance;
+    };
+    std::vector<Row> rows;
+    std::string closeTooltip, accountTooltip;
 };
 Image selectedBackground() {
     auto image = makeButtonBackground(account.w, account.h, {.4f, .4f, .4f}, {.6f, .6f, .6f});
@@ -51,12 +56,12 @@ struct FinancePane::State {
     std::uint64_t revision;
     bool reference;
     ScriptCancellation cancellation;
-    std::array<std::shared_ptr<Button>, 5> controls;
+    std::vector<std::shared_ptr<Button>> controls;
     std::weak_ptr<Button> dialog;
+    std::weak_ptr<State> self;
     std::unique_ptr<Page> page;
-    std::optional<FinanceAction> request;
+    std::optional<FinanceRequest> request;
     std::optional<std::string> error;
-    std::optional<std::int32_t> previous;
     std::optional<std::uint32_t> lastPoll;
     std::uint32_t now = 0;
     enum class Call { None, Start, Advance, Activate } call = Call::None;
@@ -101,7 +106,9 @@ struct FinancePane::State {
             for (const auto &line : result.lines)
                 fonts->get(FontRole::Small).layoutLegacy(line);
         } else {
-            auto region = column ? SDL_Rect{bounds.x, bounds.y, 1024 - bounds.x, 768 - bounds.y} : bounds;
+            auto region =
+                column ? SDL_Rect{bounds.x, bounds.y, 1024 - bounds.x, std::max(bounds.h, 768 - bounds.y)}
+                       : bounds;
             if (!centered && !column) {
                 region.x += 10;
                 region.w -= 10;
@@ -122,15 +129,51 @@ struct FinancePane::State {
         if (messages->showError(title, body, now))
             dialog = buttons->get("msgbox_title");
     }
+    std::vector<FinancialAccountReference> accounts(const SessionState &model) const {
+        if (model.financial && model.financial->playerAccounts)
+            return *model.financial->playerAccounts;
+        return {{model.account.bank, model.account.number}};
+    }
+    std::shared_ptr<Button> rowControl(std::size_t i, const Page &next) {
+        auto control = buttons->add("finance_account " + std::to_string(i),
+                                    {account.x, account.y + 20 * int(i), account.w, account.h});
+        control->caption = next.rows[i].caption;
+        control->tooltip = next.accountTooltip;
+        control->on(PointerAction::Up, [weak = self, i](Button &) {
+            if (auto state = weak.lock())
+                state->invoke(Call::Activate, [&] {
+                    if (state->live() && i < state->page->rows.size())
+                        state->request = FinanceRequest{FinanceAction::Account, state->page->rows[i].account};
+                });
+        });
+        return control;
+    }
     bool publish(std::unique_ptr<Page> next) {
-        auto totalCaption = next->total.text, rowCaption = next->rowCaption;
         if (!live())
             return false;
-        page = std::move(next);
-        if (call != Call::Start) {
-            controls[2]->caption.swap(totalCaption);
-            controls[4]->caption.swap(rowCaption);
+        if (call == Call::Start) {
+            page = std::move(next);
+            return true;
         }
+        auto caption = next->total.text;
+        std::vector<std::string> rows;
+        for (const auto &row : next->rows)
+            rows.push_back(row.caption);
+        if (next->rows.size() != page->rows.size()) {
+            std::vector<std::shared_ptr<Button>> removed(controls.begin() + 4, controls.end());
+            ButtonManager::Replacement replacement(*buttons, removed);
+            std::vector<std::shared_ptr<Button>> prepared(controls.begin(), controls.begin() + 4);
+            for (std::size_t i = 0; i < next->rows.size(); ++i)
+                prepared.push_back(rowControl(i, *next));
+            if (!live())
+                return false;
+            controls.swap(prepared);
+            replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+        }
+        controls[2]->caption.swap(caption);
+        for (std::size_t i = 0; i < rows.size(); ++i)
+            controls[4 + i]->caption.swap(rows[i]);
+        page = std::move(next);
         return true;
     }
     void present() {
@@ -144,57 +187,75 @@ struct FinancePane::State {
         for (unsigned i = 0; i < headingKeys.size(); ++i)
             next->headings[i] = column(catalog(headingKeys[i]), i, headings.y);
         const auto loading = catalog("loading");
-        next->rowCaption = loading.message.text;
-        auto text = column(loading, 0, account.y);
-        if (text.legacy) {
-            // Native split drawing places up to four ASCII words in separate columns.
-            std::size_t start = 0;
-            for (unsigned i = 0; i < 4; ++i) {
-                start = loading.message.text.find_first_not_of(' ', start);
-                if (start == std::string::npos)
-                    break;
-                const auto end = loading.message.text.find(' ', start);
-                auto word = loading;
-                word.message.text = loading.message.text.substr(start, end == std::string::npos ? end : end - start);
-                next->row[i] = column(word, i, account.y);
-                if (end == std::string::npos)
-                    break;
-                start = end;
-            }
-        } else
-            next->row[0] = std::move(text);
+        for (const auto &reference : accounts(*live())) {
+            Page::Row row{reference, {}, loading.message.text, {}};
+            const int y = account.y + 20 * int(next->rows.size());
+            auto text = column(loading, 0, y);
+            if (text.legacy) {
+                std::size_t start = 0;
+                for (unsigned i = 0; i < 4; ++i) {
+                    start = loading.message.text.find_first_not_of(' ', start);
+                    if (start == std::string::npos)
+                        break;
+                    const auto end = loading.message.text.find(' ', start);
+                    auto word = loading;
+                    word.message.text =
+                        loading.message.text.substr(start, end == std::string::npos ? end : end - start);
+                    row.fields[i] = column(word, i, y);
+                    if (end == std::string::npos)
+                        break;
+                    start = end;
+                }
+            } else
+                row.fields[0] = std::move(text);
+            next->rows.push_back(std::move(row));
+        }
         publish(std::move(next));
     }
-    std::unique_ptr<Page> accountPage(const SessionAccount &snapshot) const {
-        const auto balance = std::int64_t(snapshot.balance);
+    std::unique_ptr<Page> accountPage(const SessionState &model) const {
         auto next = std::make_unique<Page>(*page);
-        next->total = prepare(catalog("total", {{"balance", balance}}), total);
-        next->row[0] = column(catalog("account.number", {{"number", std::int64_t(snapshot.number)}}), 0, account.y);
-        next->row[1] = column(catalog("account.bank", {{"bank", snapshot.bank}}), 1, account.y);
-        next->row[2] = column(catalog("account.balance", {{"balance", balance}}), 2, account.y);
-        next->row[3] = {};
-        if (previous && *previous != -1 && *previous != snapshot.balance) {
-            // Compare signed values, but retain the native 32-bit subtraction without signed overflow.
-            const auto bits = std::uint32_t(snapshot.balance) - std::uint32_t(*previous);
-            const auto change = std::int64_t(std::bit_cast<std::int32_t>(bits));
-            next->row[3] = column(catalog(snapshot.balance > *previous ? "delta.positive" : "delta.negative",
-                                          {{"change", change}}), 3, account.y);
+        next->rows.clear();
+        const auto references = accounts(model);
+        const auto totalBalance = model.financial && model.financial->playerAccounts
+                                      ? playerBalance(*content, model, cancellation)
+                                      : model.account.balance;
+        next->total = prepare(catalog("total", {{"balance", std::int64_t(totalBalance)}}), total);
+        for (std::size_t i = 0; i < references.size(); ++i) {
+            const auto &ref = references[i];
+            const auto snapshot = model.financial && model.financial->playerAccounts
+                                      ? model.financialAccount(ref)
+                                      : std::optional<FinancialAccountSummary>{
+                                            {agent, model.account.balance, model.account.loan}};
+            if (!snapshot)
+                throw std::runtime_error("Finance account is missing");
+            const auto balance = snapshot->balance;
+            Page::Row row{ref, {}, {}, balance};
+            const int y = account.y + 20 * int(i);
+            row.fields[0] = column(catalog("account.number", {{"number", std::int64_t(ref.number)}}), 0, y);
+            row.fields[1] = column(catalog("account.bank", {{"bank", ref.bank}}), 1, y);
+            row.fields[2] = column(catalog("account.balance", {{"balance", std::int64_t(balance)}}), 2, y);
+            const auto previous = i < page->rows.size() ? page->rows[i].balance : std::nullopt;
+            if (previous && *previous != -1 && *previous != balance) {
+                const auto change = std::int64_t(
+                    std::bit_cast<std::int32_t>(std::uint32_t(balance) - std::uint32_t(*previous)));
+                row.fields[3] = column(
+                    catalog(balance > *previous ? "delta.positive" : "delta.negative", {{"change", change}}),
+                    3, y);
+            }
+            row.caption = row.fields[0].text + "    " + row.fields[1].text + "    " + row.fields[2].text;
+            if (!row.fields[3].text.empty())
+                row.caption += "     " + row.fields[3].text;
+            next->rows.push_back(std::move(row));
         }
-        next->rowCaption = next->row[0].text + "    " + next->row[1].text + "    " + next->row[2].text;
-        if (!next->row[3].text.empty())
-            next->rowCaption += "     " + next->row[3].text;
         return next;
     }
     void poll() {
         const auto seconds = now / 1000;
-        if (lastPoll && std::uint32_t(seconds - *lastPoll) <= 5) return;
-        const auto model = live();
-        if (!model) return;
-        const auto snapshot = model->account;
-        if (publish(accountPage(snapshot))) {
-            previous = snapshot.balance;
+        if (lastPoll && std::uint32_t(seconds - *lastPoll) <= 5)
+            return;
+        const auto *model = live();
+        if (model && publish(accountPage(*model)))
             lastPoll = seconds;
-        }
     }
 
     template <typename Prepare> void invoke(Call operation, Prepare prepare) {
@@ -232,6 +293,7 @@ FinancePane::FinancePane(const IcuData &data, const ContentSet &content, std::st
     _state = std::make_shared<State>(data, content, fonts, buttons, messages, session, std::move(locale), localized,
                                      std::move(cancellation));
     auto &s = *_state;
+    s.self = _state;
     s.invoke(State::Call::Start, [&] { s.present(); });
     if (!s.live() || !s.page)
         throw std::runtime_error("Finance preparation was cancelled");
@@ -239,11 +301,11 @@ FinancePane::FinancePane(const IcuData &data, const ContentSet &content, std::st
     for (const auto id : ids)
         if (buttons.get(id))
             throw std::runtime_error("Finance control is already owned");
-    constexpr std::array bounds{panel, title, total, headings, account};
+    constexpr std::array bounds{panel, title, total, headings};
     for (unsigned i = 0; i < ids.size(); ++i) {
         auto control = buttons.add(ids[i], bounds[i]);
-        s.controls[i] = control;
-        if (i != 1 && i != 4)
+        s.controls.push_back(control);
+        if (i != 1)
             for (const auto action : {PointerAction::Down, PointerAction::Move, PointerAction::Up})
                 control->on(action, {});
     }
@@ -251,17 +313,15 @@ FinancePane::FinancePane(const IcuData &data, const ContentSet &content, std::st
     s.controls[1]->tooltip = s.page->closeTooltip;
     s.controls[3]->caption =
         s.page->headings[0].text + "     " + s.page->headings[1].text + "            " + s.page->headings[2].text;
-    s.controls[4]->caption = s.page->rowCaption;
-    s.controls[4]->tooltip = s.page->accountTooltip;
-    for (const auto index : {1u, 4u})
-        s.controls[index]->on(PointerAction::Up, [weak = std::weak_ptr<State>(_state), index](Button &) {
-            if (auto s = weak.lock()) {
-                s->invoke(State::Call::Activate, [&] {
-                    if (s->live())
-                        s->request = index == 1 ? FinanceAction::Close : FinanceAction::Account;
-                });
-            }
-        });
+    s.controls[1]->on(PointerAction::Up, [weak = std::weak_ptr<State>(_state)](Button &) {
+        if (auto state = weak.lock())
+            state->invoke(State::Call::Activate, [&] {
+                if (state->live())
+                    state->request = FinanceRequest{FinanceAction::Close, {}};
+            });
+    });
+    for (std::size_t i = 0; i < s.page->rows.size(); ++i)
+        s.controls.push_back(s.rowControl(i, *s.page));
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 FinancePane::~FinancePane() = default;
@@ -270,7 +330,7 @@ void FinancePane::update(std::uint32_t now) {
     _state->now = now;
     _state->invoke(State::Call::Advance, [&] { _state->poll(); });
 }
-std::optional<FinanceAction> FinancePane::takeRequest() {
+std::optional<FinanceRequest> FinancePane::takeRequest() {
     return _state->live() ? std::exchange(_state->request, {}) : std::nullopt;
 }
 std::optional<std::string> FinancePane::takeError() { return std::exchange(_state->error, {}); }
@@ -282,20 +342,25 @@ FinancePaneView::FinancePaneView(SDL_Renderer &renderer, const FontSet &fonts, c
     : _renderer(&renderer), _fonts(&fonts), _backgrounds(renderer, theme),
       _legacy(renderer, fonts.get(FontRole::Small)), _shaped(renderer, fonts.cascade(FontRole::Small)),
       _selected(renderer, selectedBackground()), _text(theme.color("DefaultText").rgb()),
-      _border(theme.color("PanelBorder").rgb()), _title(theme.color("TitleText").rgb()) {}
+      _border(theme.color("PanelBorder").rgb()), _title(theme.color("TitleText").rgb()),
+      _background(theme.color("Background").rgb()) {}
 void FinancePaneView::preflight(const FinancePane &pane, const SessionState &model) {
     auto &state = *pane._state;
     if (!state.live() || state.failed || !state.registered()) throw std::runtime_error("Finance view is inactive");
-    auto next = state.accountPage(model.account);
+    auto next = state.accountPage(model);
     state.page.swap(next);
     struct Restore {
         FinancePane::State &state;
         std::unique_ptr<Page> &page;
         ~Restore() { state.page.swap(page); }
     } restore{state, next};
-    draw(pane);
+    draw(pane, model);
 }
 void FinancePaneView::draw(const FinancePane &pane) {
+    if (const auto *model = pane._state->live())
+        draw(pane, *model);
+}
+void FinancePaneView::draw(const FinancePane &pane, const SessionState &model) {
     const auto &s = *pane._state;
     if (!s.live() || !s.page || !s.registered())
         return;
@@ -357,14 +422,24 @@ void FinancePaneView::draw(const FinancePane &pane) {
     check(SDL_SetRenderDrawColor(_renderer, _title.r, _title.g, _title.b, 255));
     check(SDL_RenderLine(_renderer, float(headings.x), float(headings.y + headings.h),
                          float(headings.x + headings.w - 1), float(headings.y + headings.h)));
-    _selected.draw(account.x, account.y, ImageDrawMode::Blend);
-    for (const auto &part : s.page->row)
-        draw(part);
-    if (s.buttons->state(s.controls[4]) != ButtonState::Normal) {
+    for (std::size_t i = 0; i < s.page->rows.size(); ++i) {
+        const auto &row = s.page->rows[i];
+        const int y = account.y + 20 * int(i);
         check(SDL_SetRenderClipRect(_renderer, nullptr));
-        check(SDL_SetRenderDrawColor(_renderer, 255, 255, 255, 255));
-        const SDL_FRect row{float(account.x), float(account.y), float(account.w), float(account.h)};
-        check(SDL_RenderRect(_renderer, &row));
+        const SDL_FRect frame{float(account.x), float(y), float(account.w), float(account.h)};
+        if (row.account.bank == model.account.bank && row.account.number == model.account.number)
+            _selected.draw(account.x, y, ImageDrawMode::Blend);
+        else {
+            check(SDL_SetRenderDrawColor(_renderer, _background.r, _background.g, _background.b, 255));
+            check(SDL_RenderFillRect(_renderer, &frame));
+        }
+        for (const auto &part : row.fields)
+            draw(part);
+        if (4 + i < s.controls.size() && s.buttons->state(s.controls[4 + i]) != ButtonState::Normal) {
+            check(SDL_SetRenderClipRect(_renderer, nullptr));
+            check(SDL_SetRenderDrawColor(_renderer, 255, 255, 255, 255));
+            check(SDL_RenderRect(_renderer, &frame));
+        }
     }
 }
 } // namespace HackerElite

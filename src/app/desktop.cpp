@@ -243,6 +243,8 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
             owner._nextLocal.clear();
             owner._mailRequest.reset();
             owner._nextBank.clear();
+            owner._financeRequest.reset();
+            owner._nextAccountSelection.reset();
             owner._nextDialAccount.reset();
             owner._nextDialMode = DialMode::Map;
             owner._nextLinksView.reset();
@@ -401,6 +403,12 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         _nextLayoutOpen = false;
         _effect = Effect::Layout;
         _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
+    } else if (source == "finance" && action == "select-account") {
+        if (!_finance || !_financeView || !_financeRequest)
+            throw std::logic_error("Finance selection is missing");
+        _nextAccountSelection =
+            std::make_unique<SessionSecurityChange>(_session->prepareCurrentAccount(*_financeRequest));
+        _effect = Effect::CurrentAccount;
     } else if (source == "finance" && action == "account") {
         if (!accountAvailable())
             stageMessage("desktop.destination.unavailable");
@@ -468,7 +476,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 stageMessage("desktop.destination.unavailable");
             else {
                 prepareAccountConnection();
-                _effect = Effect::Bank;
+                _effect = _nextConnection->change.outcome() == ConnectionOutcome::Allowed ? Effect::Bank
+                                                                                          : Effect::Connect;
             }
         } else if ((action == "quick-complete" && _dialMode == DialMode::Link) ||
                    (action == "complete" && _dialMode == DialMode::Map)) {
@@ -896,8 +905,13 @@ void Desktop::installMap(bool expanded) {
 }
 bool Desktop::matchesAccount(const AccountIdentity &identity) const {
     const auto *model = _session->state();
-    return model && model->profile.registration.name == identity.agent && model->account.bank == identity.bank &&
-           model->account.number == identity.number && model->findHost(identity.bank);
+    if (!model || model->profile.registration.name != identity.agent || !model->findHost(identity.bank))
+        return false;
+    if (model->financial && model->financial->playerAccounts)
+        return std::ranges::find(*model->financial->playerAccounts,
+                                 FinancialAccountReference{identity.bank, identity.number}) !=
+               model->financial->playerAccounts->end();
+    return model->account.bank == identity.bank && model->account.number == identity.number;
 }
 bool Desktop::BankCustomerAccess::current(GameSession &session) const {
     const auto *model = session.state();
@@ -1077,9 +1091,19 @@ void Desktop::prepareAccountConnection() {
         candidate.route.push_back(_dialAccount->bank);
     candidate.connected = true;
     candidate.validate(*_shared->content);
-    _nextConnection = std::make_unique<Connection>(Connection{
-        candidate, model.route, _header->prepareLocation(candidate), _map->connectionCaption(true), model.connected,
-        _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
+    auto change =
+        model.financial && model.financial->playerAccounts
+            ? _session->prepareBankConnection({_dialAccount->bank, _dialAccount->number}, *_shared->content)
+            : _session->prepareConnection(candidate.route, candidate.connected, *_shared->content);
+    candidate.route = change.route();
+    candidate.connected = change.connected();
+    if (change.outcome() != ConnectionOutcome::Allowed) {
+        prepareGateway(change.outcome() == ConnectionOutcome::Offline ? "offline" : "private");
+        _nextPublic = "connection-failed";
+    }
+    _nextConnection = std::make_unique<Connection>(
+        Connection{candidate, model.route, _header->prepareLocation(candidate),
+                   _map->connectionCaption(candidate.connected), model.connected, std::move(change)});
 }
 void Desktop::installBank(std::uint32_t now) {
     if (!live() || !_nextConnection || !_dialAccount || !matchesAccount(*_dialAccount) ||
@@ -1102,12 +1126,26 @@ void Desktop::installBank(std::uint32_t now) {
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
-    auto menu =
-        std::make_unique<BankMenu>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _buttons,
-                                   _messages, *_shared->resources, host->owner, now, _shared->localized, _menuImages);
-    auto view = std::make_unique<BankMenuView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *menu);
+    std::shared_ptr<BankCustomerAccess> customer;
+    BankMenuAccess permissions;
+    if (const auto *identity = connection.change.bankIdentity()) {
+        customer = std::make_shared<BankCustomerAccess>(
+            BankCustomerAccess{access.bank, identity->principal, _session->revision()});
+        permissions = {{identity->readAccount && identity->manageAccount,
+                        identity->readStatement && identity->manageAccount, identity->manageAccount,
+                        identity->manageAccount, identity->manageAccount},
+                       [session = _session, customer] { return customer->current(*session); }};
+    }
+    auto menu = std::make_unique<BankMenu>(_shared->data, *_shared->content, _shared->locale,
+                                           _shared->assets->fonts, _buttons, _messages, *_shared->resources,
+                                           host->owner, now, _shared->localized, _menuImages,
+                                           ScriptCancellation{}, std::move(permissions));
+    auto view =
+        std::make_unique<BankMenuView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *menu);
     view->draw(*menu);
     _session->commitConnection(connection.change);
+    if (customer)
+        customer->epoch = _session->remoteAccessEpoch();
     _header->publishLocation(std::move(connection.location));
     _map->publishConnectionCaption(std::move(connection.mapCaption));
     if (_expandedActive) {
@@ -1116,9 +1154,14 @@ void Desktop::installBank(std::uint32_t now) {
     }
     _expandedActive = false;
     clearRemote();
-    _bankAccess = std::move(access);
+    if (customer)
+        _bankCustomer = std::move(customer);
+    else
+        _bankAccess = std::move(access);
     _bank = std::move(menu);
     _bankView = std::move(view);
+    if (_bankCustomer)
+        _bank->start();
     _menuImages = _bank->images();
     replacement.commit();
     if (_dialler)
@@ -2054,6 +2097,13 @@ void Desktop::installLayout(bool open) {
     replacement.commit();
 }
 void Desktop::installEffect(std::uint32_t now) {
+    if (_effect == Effect::CurrentAccount) {
+        if (!_finance || !_financeView || !_nextAccountSelection)
+            throw std::logic_error("Finance selection is missing");
+        _financeView->preflight(*_finance, _nextAccountSelection->state());
+        _session->commitSecurity(*_nextAccountSelection);
+        return;
+    }
     if (_effect == Effect::Composer) { installComposer(); return; }
     if (_effect == Effect::Mission) {
         installMission(*_mailRequest);
@@ -2534,8 +2584,17 @@ void Desktop::consume(std::uint32_t now) {
     if (_finance) {
         if (auto error = _finance->takeError())
             record("desktop.finance", *error);
-        if (auto action = _finance->takeRequest())
-            request("finance", *action == FinanceAction::Close ? "close" : "account", now);
+        if (auto action = _finance->takeRequest()) {
+            if (action->action == FinanceAction::Close)
+                request("finance", "close", now);
+            else if (action->account) {
+                const auto &current = _session->state()->account;
+                const bool selected =
+                    action->account->bank == current.bank && action->account->number == current.number;
+                _financeRequest = std::move(action->account);
+                request("finance", selected ? "account" : "select-account", now);
+            }
+        }
     }
     if (_layout) {
         if (auto error = _layout->takeError())
@@ -2805,7 +2864,8 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
         notifications.emplace(_notifications->prepareChange(after, _now));
         _notificationView->preflight(*notifications);
     }
-    if (_finance && before.account != after.account) _financeView->preflight(*_finance, after);
+    if (_finance && (before.account != after.account || before.financial != after.financial))
+        _financeView->preflight(*_finance, after);
     if (_status && (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating))
         _statusView->preflight(*_status, after);
     return notifications;

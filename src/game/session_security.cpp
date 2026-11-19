@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_security.h"
+#include "game/player_financial.h"
 #include "scripts/program.h"
 #include "debug/log.h"
 #include "game/game_session.h"
@@ -188,6 +189,12 @@ struct SessionSecurityChange::Data {
     SecurityCaughtOutcome outcome = SecurityCaughtOutcome::None;
     std::optional<std::size_t> target;
     std::optional<Computers> computers;
+    struct BankBinding {
+        std::string bank;
+        std::map<std::string, std::optional<SecurityComputer>, std::less<>> computers;
+    };
+    std::optional<BankBinding> bankBinding;
+
     // Retain progress reached before an active or passive caught teardown.
     std::optional<SessionSecuritySnapshot> terminalTrace;
     std::optional<SecurityEvent> traceTrigger;
@@ -595,11 +602,12 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
         !_state->bootComplete || d.session != this || d.owner != _security || d.revision != _revision ||
         d.epoch != _security->_epoch || d.access != _accessEpoch || !d.inputs.matches(*_state))
         return false;
-    if ((d.world || d.computers || !d.logs.empty()) && !_state->sameWorld(*d.before)) return false;
-    if (!d.dispatchAllowed && d.event == SecurityEvent::Update &&
-        (hasRecipientMail(*_state) ||
-         (_state->worldSchedule && !_state->worldSchedule->events.empty() &&
-          _state->date > _state->worldSchedule->events.front().date))) return false;
+    if ((d.world || d.computers || d.bankBinding || !d.logs.empty()) && !_state->sameWorld(*d.before))
+        return false;
+    if (!d.bankBinding && !d.dispatchAllowed && d.event == SecurityEvent::Update &&
+        (hasRecipientMail(*_state) || (_state->worldSchedule && !_state->worldSchedule->events.empty() &&
+                                       _state->date > _state->worldSchedule->events.front().date)))
+        return false;
     for (const auto &address : d.inputs.route)
         if (!_state->findHost(address)) return false;
     if (!d.target) return true;
@@ -1257,6 +1265,39 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     recipients();
     return finish();
 }
+SessionSecurityChange GameSession::prepareCurrentAccount(const FinancialAccountReference &account) {
+    if (!_state || _state->obituary || !_state->bootComplete || !_security || !_authentication ||
+        !_authentication->checkActive() || !_security->_rule.checkActive() ||
+        _security->_epoch == UINT64_MAX || _security->_bank != _state->account.bank ||
+        !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal))
+        throw std::logic_error("Account selection requires a live supported session");
+    if (account.bank == _state->account.bank && account.number == _state->account.number)
+        throw std::invalid_argument("Account selection requires a different reference");
+    auto data = std::make_unique<SessionSecurityChange::Data>();
+    data->session = this;
+    data->event = SecurityEvent::Update;
+    data->owner = _security;
+    data->revision = _revision;
+    data->epoch = _security->_epoch;
+    data->access = _accessEpoch;
+    data->inputs = SessionSecurityChange::Data::Inputs(*_state);
+    data->before = std::make_unique<SessionState>(*_state);
+    data->after =
+        std::make_unique<SessionState>(preparePlayerAccountSelection(*_security->_content, *_state, account));
+    data->bankBinding.emplace();
+    data->bankBinding->bank = account.bank;
+    for (const auto &host : data->after->hosts) {
+        const auto *computer = data->after->findComputer(host.address);
+        data->bankBinding->computers.emplace(
+            host.address,
+            _security->_rule.describe(host.address, account.bank, computer ? &computer->security : nullptr,
+                                      _security->initializedFacts(host.address)));
+    }
+    SessionSecurityChange change(std::move(data));
+    if (!currentSecurity(change))
+        throw std::logic_error("Account selection became stale");
+    return change;
+}
 void GameSession::validateSecurityPublication(const SessionSecurityChange &change) {
     if (!currentSecurity(change) || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() || (!change._data->logs.empty() && !_security->_logs.checkActive()) ||
@@ -1292,6 +1333,18 @@ SessionPublication GameSession::completeTerminal(SessionSecurityChange &change, 
 }
 void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
     auto &d = *change._data;
+    if (d.bankBinding) {
+        using std::swap;
+        static_assert(std::is_nothrow_swappable_v<SessionAccount> &&
+                      std::is_nothrow_swappable_v<std::optional<SessionFinancialWorld>>);
+        swap(_state->account, d.after->account);
+        _state->financial.swap(d.after->financial);
+        _security->_bank.swap(d.bankBinding->bank);
+        _security->_computers.swap(d.bankBinding->computers);
+        ++_security->_epoch;
+        change._data.reset();
+        return;
+    }
     const auto previous = _security->_connection ? std::optional(_security->_connection->snapshot) : std::nullopt;
     if ((!d.logs.empty() || !d.breaches.empty() || !d.npcAttempts.empty()) && d.after->companyWorld) {
         static_assert(std::is_nothrow_swappable_v<std::optional<AccessLogBank>>);

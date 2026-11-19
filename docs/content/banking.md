@@ -125,8 +125,11 @@ three default/custom codec/fresh-VM continuations and whole-event failure.
 Session checks cover the shared gate/order, two passes, stale/cancelled commands
 and rollback. [Recurring acceptance](../evidence/recurring-interest.md) covers
 uninterrupted/default/capped saves, fresh-process continuation and existing single-
-account Desktop views. Additional-account live opening and Finance selection
-remain gated; codec/fresh-rule checks do not establish their UI acceptance.
+account Desktop views. [Finance selection checks](../../tests/finance.cpp) now
+open saved additional accounts, select/dial independently and display charges to
+all Player loans in a retained account page. The canonical
+[selection contract](financial-world.md#current-account-selection-candidates)
+owns this C++ publication. Earned additional-account fine-payment journeys remain open.
 
 ## L2a bank loan terms and C++ account view
 

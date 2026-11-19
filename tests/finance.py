@@ -44,6 +44,52 @@ def fixtures(root, base):
         pack["requires"].append("messageformat-v1")
         pack["dependencies"]["org.hackerelite.base"] = "0.1.0"
         write_json(directory / "manifest.json", pack)
+    (root / "data").mkdir(exist_ok=True)
+    for filename, prefix in [("companya", "Company"), ("companyb", "Suffix"),
+                             ("fornames", "First"), ("surnames", "Last"),
+                             ("agentaliases", "Alias")]:
+        (root / "data" / (filename + ".txt")).write_text(
+            "\n".join(prefix + str(i) for i in range(160)) + "\n", encoding="utf-8")
+    (root / "data/wordlist.txt").write_text("alpha\nbravo\ncharlie\n", encoding="utf-8")
+
+    def replacement(name, target, feature, source):
+        folder = root / ("finance-" + name)
+        pack = gameplay_pack(folder)
+        pack["id"] = "org.example.finance-" + name
+        pack["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        pack["requires"].append(feature)
+        declaration = copy.deepcopy(manifest["behaviors"][target])
+        declaration["script"] = "scripts/flow.lua"
+        pack["behaviors"] = {"rule": declaration}
+        pack["replacements"] = {"org.hackerelite.base:" + target: "rule"}
+        write_json(folder / "manifest.json", pack)
+        (folder / "scripts/flow.lua").write_text(source, encoding="utf-8")
+
+    replacement("world", "missions.generate", "mission-generation-v17",
+                'return {initialize=function() return nil end,generate=function() return nil end,'
+                'next_deadline=function(date) return date+3600 end,'
+                'file_completed=function() return "declined" end,'
+                'money_transferred=function() return "declined" end,'
+                'computer_hacked=function() return "declined" end}')
+    original = (base / "scripts/player_financial.lua").read_text(encoding="utf-8")
+    replacement("total", "world.player-financial", "player-financial-v1",
+                'local rule=(function() ' + original + ' end)(); '
+                'rule.balance=function() return 7777 end; return rule')
+    original = (base / "scripts/world_security.lua").read_text(encoding="utf-8")
+    replacement("rebind", "world.security", "world-security-v10",
+                'local rule=(function() ' + original + ' end)(); '
+                'local first; local describe=rule.describe; rule.describe=function(address,bank,...) '
+                'if first and first~=bank then error("rebind refused") end; '
+                'first=bank; return describe(address,bank,...) end; return rule')
+    original = (base / "scripts/world_authentication.lua").read_text(encoding="utf-8")
+    for name, operation, body in [
+        ("permission-error", "permits", 'error("trusted permission refused")'),
+        ("permission-denied", "permits", "return false"),
+        ("connection-denied", "connection", 'return "private"'),
+    ]:
+        replacement(name, "world.authentication", "world-authentication-v10",
+                    'local rule=(function() ' + original + ' end)(); rule.' + operation +
+                    '=function(...) ' + body + ' end; return rule')
     for name, feature in [("feature", "desktop-finance-v1"), ("target", None)]:
         directory = root / ("finance-retired-" + name)
         pack = gameplay_pack(directory)
