@@ -1,7 +1,7 @@
 # Implementation audit
 
-Updated 2026-11-18 from completed slices in the [mission plan](docs/MISSIONS_PLAN.md)
-and linked implementation evidence. Unfinished acceptance work earns no credit.
+Updated 2026-11-18 from implementation and linked evidence. See the
+[mission plan](docs/MISSIONS_PLAN.md) for open work.
 Scope: full-game capabilities beyond the completed migration/tutorial path.
 
 **Overall capability checklist: 45% (19/42 done).** Each numbered row has equal
