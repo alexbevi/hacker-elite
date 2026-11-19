@@ -5,33 +5,33 @@ description: Implement, verify and locally commit one bounded Hacker Elite chang
 
 # Complete one development slice
 
-[AGENTS.md](../../../AGENTS.md) owns policy, including ownership, validation,
-documentation and automatic commits. This skill is the execution sequence.
+[AGENTS.md](../../../AGENTS.md) owns project policy.
 
-1. Inspect Git status. Work in the assigned isolated worktree, or create one:
-   `git worktree add -b codex/TASK ../hacker-elite-TASK HEAD`. Each worktree uses
-   its own `build/dev`; do not copy a configured build from another checkout.
-2. Read [STATUS](../../../docs/STATUS.md), the relevant
-   [architecture](../../../ARCHITECTURE.md) section and the owning code.
-   Use [the runtime inventory](../../../docs/runtime-inventory.md) to locate
-   rule owners, evidence and focused checks. Follow only the relevant contract
-   in [the pack guide](../../../docs/CONTENT_PACKS.md).
-3. State one observable acceptance condition. Use
-   [ghidra-uplink](../ghidra-uplink/SKILL.md) before changing native behavior.
-   Tooling and documentation work need their own contracts, not native recovery.
-4. Select commands with [TESTING](../../../docs/TESTING.md). State the owner,
-   expected result and any reason for a broader run before building. Use
-   `python3 tools/check.py --list TEST_NAME` to resolve required targets, then
-   `python3 tools/check.py TEST_NAME` to build/run the registered selection.
-5. Implement the result, current contract and meaningful regressions. Validate
-   default native behavior separately from custom replacement when applicable.
-6. Run the selected local checks. Stop after they pass; repeat for new changes,
-   failures or unresolved questions. Inspect the full diff and new files.
-7. Update current contracts in place. Update STATUS or AUDIT only when their
-   tracked scope changes. Keep per-change results in Git and the final report.
-8. Stage this slice, inspect `git diff --cached --check` and the staged diff,
-   then auto-commit with a short Conventional Commit subject.
-9. Integrate verified commits after checking the main checkout. Follow AGENTS.md's
-   cross-thread policy; integration does not require contacting other sessions.
-   Report commit, checks, limits and next work. Stop unless more slices were
-   requested. A relevant unresolved failure keeps the slice incomplete.
+1. **Scope.** Check Git status and reuse the assigned worktree and its build.
+   Create a task worktree when starting in the shared checkout.
+   State one observable outcome and the invariant it must preserve. Read
+   [STATUS](../../../docs/STATUS.md) and use the [runtime inventory](../../../docs/runtime-inventory.md)
+   to find the owning code and relevant [architecture](../../../ARCHITECTURE.md)
+   or [pack contract](../../../docs/CONTENT_PACKS.md). For native behavior, link
+   the evidence covering the changed path and use [ghidra-uplink](../ghidra-uplink/SKILL.md)
+   to close any gaps before editing. For internal work, name the existing contract.
+2. **Smallest proof.** Identify what each selected check proves. When local
+   verification needs an unconfigured build, start the cold configure while
+   reading code or fixtures if the build inputs are settled. Use
+   `python3 tools/check.py TEST_NAME` for a known registered check. Use
+   `--list --json` when you need the targets or the command for a narrower
+   scenario. Follow [test selection](../../../docs/TESTING.md) and the
+   [domain recipes](../../../docs/testing/recipes.md) for details.
+3. **Implement and verify.** Update the owning code and current contract. Run
+   the smallest check likely to expose a defect first. Use fixtures that prepare
+   only the state the check needs. Check fixture assumptions and setup cost
+   before broadening a failing run. Run relevant integration or custom-provider
+   checks after the focused check passes. Update STATUS and AUDIT when their
+   tracked scope changes and inspect the complete diff, including new files.
+4. **Integrate.** Stage only this slice, inspect the staged diff, run
+   `git diff --cached --check`, and commit verified work with a short Conventional
+   Commit subject. Check the main checkout before integrating. After a fix or
+   rebase, rerun checks whose source, linked dependencies, content or fixtures
+   changed, plus any failed check the change addresses. Carry forward passing
+   results for unchanged inputs. Report the commit, checked revisions and limits,
+   then stop unless more slices were requested.
