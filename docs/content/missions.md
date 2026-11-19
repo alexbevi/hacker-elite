@@ -258,7 +258,7 @@ advances, selected children, nested chains, ID/list/log bounds, typed child limi
 late rollback and saved continuation. The binding change updates the execution
 contract without adding saved fields.
 [Saved type-6 attempts](npc.md#saved-trace-attempt-execution) now publish supported
-Player caught fines. Matching live Player teardown and complete fine
+Player caught fines. Full active caught composition and complete fine
 payment/failure UI acceptance remain open; these checks do not prove native parity.
 
 ### Selected fine payment query

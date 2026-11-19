@@ -318,7 +318,7 @@ void Desktop::prepareLinks() {
 }
 void Desktop::prepareDisconnect(const SessionState *preview) {
     const auto &model = *_session->state();
-    if (!model.connected)
+    if (!model.connected && !preview)
         throw std::runtime_error("Disconnect requires a live connected session");
     auto candidate = preview ? *preview : model;
     candidate.connected = false;
@@ -2212,7 +2212,7 @@ void Desktop::installConnectionFailure() {
     replacement.commit();
 }
 void Desktop::installDisconnection(SessionSecurityChange *security) {
-    if (!live() || !_nextDisconnect || !_nextGateway || !_session->state()->connected ||
+    if (!live() || !_nextDisconnect || !_nextGateway || (!_session->state()->connected && !security) ||
         _session->state()->route != _nextDisconnect->before)
         throw std::runtime_error("Disconnect source changed before publication");
     auto removed = remoteRegistrations();

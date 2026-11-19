@@ -94,7 +94,10 @@ populated entry is more than 300 seconds old. The latest type-2 entry with the
 same raw owner and source gets paired suspicion 1; otherwise the new disconnect entry gets 1.
 The equal five-minute boundary matches. Quiet and fully traced disconnects use 0.
 
-AccessLogContext defaults to Player and retains the live connected-route scope.
+AccessLogContext defaults to Player. Writes require a connected route except
+Disconnect, which accepts a captured route of at least two hops independently of
+the connected flag. This follows native target matching for passive caught work.
+The writer leaves connection retirement to its caller.
 For a non-Player Disconnect it resolves a canonical population or mailbox actor,
 requires known saved Connection history with at least two hops, and captures that
 route and raw owner. The trace byte is active when nonzero; traced requires exact

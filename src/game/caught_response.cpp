@@ -51,7 +51,8 @@ SessionState changeCodes(const ContentSet &content, const SessionState &state, s
 }
 }
 SessionState prepareCaughtConnection(const ContentSet &content, const SessionState &state,
-        const SessionActorReference &actor, std::string_view address, ScriptCancellation cancellation) {
+        const SessionActorReference &actor, std::string_view address,
+        const CaughtPlayerDisconnect &disconnectPlayer, ScriptCancellation cancellation) {
     const auto stopped = [&] {
         if (cancellation && cancellation->load())
             throw ScriptError(ScriptFailure::Cancelled, "Caught connection preparation cancelled");
@@ -77,18 +78,22 @@ SessionState prepareCaughtConnection(const ContentSet &content, const SessionSta
             active(); return matches();
         }},
         {"disconnect", {}, ScriptKind::Nil, [&](std::span<const ScriptValue>) -> ScriptValue {
-            active(); require(!player && !disconnected && matches() && facts->localHost && state.findHost(*facts->localHost));
+            active(); require(!disconnected && matches() && facts->localHost && state.findHost(*facts->localHost));
             try {
-                AccessLogRule logs(content,cancellation);
-                require(logs.evaluate(after,AccessLogEvent::Disconnect,{.actor=actor}));
+                if (player) {
+                    require(bool(disconnectPlayer)); disconnectPlayer(after);
+                } else {
+                    AccessLogRule logs(content,cancellation);
+                    require(logs.evaluate(after,AccessLogEvent::Disconnect,{.actor=actor}));
+                    *after.findActorConnection(actor) = SessionActorConnection{0,0,{std::string(*facts->localHost)}};
+                    if (const auto *person = std::get_if<PersonActor>(&actor))
+                        after.findPerson(person->person)->remoteHost = *facts->localHost;
+                    else {
+                        const auto &company = std::get<MailboxActor>(actor).company;
+                        std::ranges::find(after.actorWorld->mailboxes,company,&SessionMailboxPerson::company)->remoteHost = *facts->localHost;
+                    }
+                }
             } catch (const ScriptError &error) { nestedFailure = error.reason; throw; }
-            *after.findActorConnection(actor) = SessionActorConnection{0,0,{std::string(*facts->localHost)}};
-            if (const auto *person = std::get_if<PersonActor>(&actor))
-                after.findPerson(person->person)->remoteHost = *facts->localHost;
-            else {
-                const auto &company = std::get<MailboxActor>(actor).company;
-                std::ranges::find(after.actorWorld->mailboxes,company,&SessionMailboxPerson::company)->remoteHost = *facts->localHost;
-            }
             disconnected = true; return {};
         }}
     };

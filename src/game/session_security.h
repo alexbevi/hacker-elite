@@ -47,7 +47,9 @@ class SessionSecurity {
         std::vector<std::uint32_t> expiredFines;
         std::size_t fineRequests = 0;
     };
-    EventEffects prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches);
+    EventEffects prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
+                               const CaughtPlayerDisconnect &disconnectPlayer);
+    std::optional<SecurityComputer> prepareDescription(const SessionComputer &before, const SessionComputer &after);
     std::vector<std::string> prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
                                         std::span<const std::int32_t> accounts = {},
                                         std::vector<SecurityBreachObservation> *breaches = nullptr);

@@ -11,7 +11,7 @@ No native execution, annotation or binary mutation was performed.
 This establishes the state adapter and publication requirements around the
 existing selected [log-attempt candidates](../content/logs.md#target-bank-attempts).
 Saved type-6 NPC attempt events now execute through checked world publication.
-NPC uptake, other attempt kinds and matching Player teardown remain unfinished.
+NPC uptake, other attempt kinds and full active caught composition remain unfinished.
 
 ## Native call order
 
@@ -46,10 +46,10 @@ Rating::SetUplinkRating 0x08166720 confirms the already recovered +0x84 rank wri
 C++ captures the current queue head and first link, applies cumulative evidence,
 then invokes status admission and supported caught mechanisms before removing
 that head. Known nonzero status skips default caught effects. Player admission
-can now compose prefix, fines, codes and legal requests when its route does not
-request matching live teardown. A matching Player disconnect remains an explicit
-unsupported operation. No reward/claim route is used. Missing target banks and
-unknown required facts reject rather than becoming successful exhaustion.
+can now compose prefix, matching live teardown, fines, codes and legal requests.
+The Player operation comes from the live security owner; a standalone candidate
+without that operation rejects requested teardown. No reward/claim route is used.
+Missing target banks and unknown required facts reject rather than becoming successful exhaustion.
 Other native attempt types, including no-op/removal cases, remain gated.
 The [canonical contract](../content/npc.md#saved-trace-attempt-execution) owns
 this API and publication scope; the saved body remains 54.
@@ -113,9 +113,9 @@ The actor-world check independently compares default order/host outcomes, includ
 a relocated Uplink role and a named developer host. It also covers a custom order,
 host and negative status, 513-entry cohorts, failures/cancellation, immutable input,
 save round trips and normal opening without preparation writes. No native game
-execution was performed. Checked live publication remains pending, as do mailbox
-connection/rating facts required by caught effects. Private primitive vectors
-do not prove live passive publication.
+execution was performed. These checks establish capture and storage. The saved
+type-6 publisher now composes canonical ratings, connections and caught effects
+through its separately checked transaction.
 
 LogTraceRule's SessionState overload now captures all saved canonical references
 in order, resolving name/local host without filtering untargetable mailbox people.
@@ -133,7 +133,8 @@ Independent insertion-tree oracles cover sorted/reverse/shuffled 513-entry cohor
 dense paired logs and ambiguous hosts. Canonical default/custom checks prove
 mailbox inclusion, saved-order indices, unchanged input, missing-fact rejection
 and the full stored cohort bound. These establish adapter and selected-candidate
-scope; scheduled execution and caught publication are still separate work.
+scope. The saved type-6 transaction now publishes their accepted results with
+caught effects and queue-head removal.
 
 ## Passive caught consequences
 
@@ -152,15 +153,15 @@ date plus 180 minutes, with a warning two minutes before it. It captures the
 gateway ID when constructing the event. [Seizure recovery](gateway-seizure.md)
 now establishes the warning, same-ID game-over and changed-ID escape branches.
 Pending warning/fatal/escape execution, saved captures and terminal presentation
-are now implemented through the linked seizure contract. Caught admission still
-needs the complete immediate effects before it can schedule those events. Current
+are now implemented through the linked seizure contract. Saved type-6 admission
+composes immediate effects before scheduling those events. Current
 active-security support for none/disconnect cannot silently stand in for this path.
 
 SessionGateway now preserves an optional raw instance ID under body 34, independently
 of hardware/files and its definition key. Unknown historical identity stays unknown;
 pure storage performs no initialization or advance. Pending events preserve the
-captured ID and checked effects; new caught admission and ID advance remain
-separate. A definition name alone does not establish
+captured ID and checked effects. Saved type-6 admission uses that identity; live
+gateway ID advance remains separate. A definition name alone does not establish
 whether the delayed event still targets the same gateway.
 
 Native exhausted/nonzero-status cases and custom alternatives must be checked
@@ -412,8 +413,8 @@ No native executable, physical input, visual or audio parity was checked.
 Read-only recovery at the same verified Linux binary/revision establishes the
 bit-1 branch before warning/code and legal scheduling. The selected private
 non-Player stage now composes evidence, remote-host change and Connection reset.
-Complete caught/NPC live publication and Player monitor/code/UI composition
-remain unfinished.
+Saved type-6 publication now composes Player monitor/code/UI teardown with the
+remaining caught phases. Full active caught composition remains unfinished.
 
 | Qualified function | Address | Observed contract |
 | --- | --- | --- |
@@ -432,6 +433,27 @@ A match calls Disconnect then Reset. Only the Player additionally runs the new
 location/disconnected-screen presentation. The comparison is independent of
 whether tracing is active. A reset Connection's remaining local-host route is
 therefore distinct from an absent route.
+
+Read-only rechecks on 2026-11-19 of CaughtHacking, Disconnect and Reset at the
+same revision confirm no connected-state gate. Player Disconnect appends evidence,
+calls SecurityMonitor::EndAttack and LanMonitor::EndAttack, then rotates exposed
+route accounts. Its signed counter begins at cursor minus floor((route_size-1)/2)
+and descends through zero. Each iteration reads route_size-counter-1 and calls
+ChangeSecurityCodes only for a captured account. The cursor is cleared after
+those rotations; Reset then replaces the route with the local host.
+
+GameSession now supplies a synchronous private Player operation to the selected
+caught disconnect host. It records logs, evaluates selected monitor retirement,
+rotates exposed-route codes using the retained prepared cursor and resets the
+route before warning/fine/legal phases. The existing active disconnect shares
+this mechanism. C++ retains current bypass flags when projecting earlier private
+system changes. Desktop prepares the disconnected view before publication,
+including a matching draft route. View collisions and later rules must retain
+the source world, access and trace. Runtime v248 records the expanded operation
+and monitor-before-code order; body 54, providers and Lua host signatures do not
+change. Lost-login addresses survive in the command and diagnostics; Desktop
+does not yet render the native lost-login list.
+[Canonical contract](../content/security.md#caught-warning-and-code-change-candidates).
 
 Disconnect's suspicion path depends on trace active but not yet traced. Its
 ordinary target log uses type 3 and the previous route source. Missing target
@@ -454,9 +476,9 @@ the route with that one local hop, trace byte zero and cursor zero. It does not
 infer the old remote host or require it before overwriting it. Body 54 retains
 new mailbox remote-host observations and leaves absent older history unknown.
 The stage requires a two-hop matching route and known local location; malformed
-native previous-hop failures remain outside this supported scope. Complete
-prefix/response/legal publication remains separate. No live fact is
-inferred from an NPC grant or current remote-host string.
+native previous-hop failures remain outside this supported scope. Saved type-6
+publication composes the supported prefix/connection/response/legal path. No
+live fact is inferred from an NPC grant or current remote-host string.
 
 
 ### Connection facts at creation

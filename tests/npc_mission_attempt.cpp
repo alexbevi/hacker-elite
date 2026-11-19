@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "administrator_world_fixture.h"
+#include "npc_trace_fixture.h"
+#include "game/access_codes.h"
 #include "game/npc_mission_attempt.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
@@ -26,35 +27,8 @@ OnboardingProfile profile(const ContentSet &content) {
 }
 SessionState fixture(const ContentSet &content,int action=31,bool mailbox=false,int status=0) {
     auto state=createSession(content,profile(content),{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
-    Test::addAdministratorWorld(state);
-    for(auto &company:state.companyWorld->companies)company.administrator="";
-    for(auto &computer:state.companyWorld->computers) {
-        computer.logs.emplace();if(computer.address=="criminal")computer.cypherDifficulty=300;
-    }
-    for(auto &person:state.population->people) {person.ratings={3,4,10,6,10};person.incomingMail.emplace();}
-    auto &investigator=state.population->people[1];investigator.ratings={9,0,10,100,0};investigator.agent=SessionAgentFacts{"Investigator"};
-    auto &box=state.actorWorld->mailboxes[0];box.localHost="academic";box.status=status;box.ratings={3,4,10,6,10};box.incomingMail.emplace();
-    state.npcWorld->playerStatus=0;state.npcWorld->people[0].status=status;state.npcWorld->people[1].status=17;
-    auto comp=Test::companyFacts().computers[1];comp.address=target;comp.name="Trace target";comp.security.action=action;comp.logs.emplace();
-    state.companyWorld->computers.push_back(std::move(comp));
-    auto host=*state.findHost(Test::companyPublic);host.address=target;state.hosts.push_back(std::move(host));
-    const auto origin=mailbox?"academic":Test::companyPublic;
-    const auto suspect=state.population->people[0].name;
-    AccessLog entry{state.date-60,origin,suspect,2,1,{}};
-    state.companyWorld->computers.back().logs->append(entry);
-    auto &source=*std::ranges::find(state.companyWorld->computers,origin,&SessionComputer::address);
-    AccessLog local{state.date-60,"LOCAL",suspect,4,0,{std::string(target),{},{}}};source.logs->append(local);
-    const SessionActorConnection connection{1,0,{origin,target}};
-    state.population->people[0].connection=connection;box.connection=connection;
-    auto &criminal=*std::ranges::find(state.companyWorld->computers,"criminal",&SessionComputer::address);
-    for(const auto &name:{suspect,state.companyWorld->companies[0].mailbox})
-        criminal.records.append({{"Name",name},{"Convictions","None"}});
-    auto mission=state.missions.front();mission.id=state.missionBoard->nextMissionId++;mission.type=6;
-    mission.target=target;mission.links={target};mission.data.clear();mission.displayFile.clear();mission.traceHacker=suspect;
-    state.npcWorld->people[1].missions.push_back(std::move(mission));
-    state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
-    state.loanInterestNext=state.date+100000;state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
-    state.gateway.instanceId=17;state.worldNextUpdate=0;state.bootComplete=true;state.speed=1;state.validate(content);return state;
+    Test::addNpcTraceWorld(state,action,mailbox,status);
+    state.validate(content);return state;
 }
 SecurityResetSource source(const Resources::Reader &reader) {return [reader](std::string_view key){return reader.read(key);};}
 struct ReadyAttempt { SessionState state; NpcAttemptObservation observation; };
@@ -101,29 +75,19 @@ void privateChecks(const ContentSet &content,const Resources::Reader &reader) {
     unsupported.validate(content);
     rejects([&]{prepare(content,unsupported,unsupported.population->people[1].name,source(reader));});
 }
+enum class PlayerRoute { None, Connected, Tracing, Draft };
 struct LiveOptions {
     int action=31;
     bool mailbox=false;
     int status=0;
     bool fail=false, exhausted=false, empty=false, player=false, batch=false;
+    PlayerRoute route=PlayerRoute::None;
 };
 void live(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,LiveOptions options={}) {
     fs::create_directories(home);const auto p=profile(content);auto checkpoint=p;checkpoint.stage=OnboardingProfile::Stage::GatewaySelected;
     OnboardingProfiles profiles(home);require(profiles.create(checkpoint).succeeded()&&profiles.complete(checkpoint).succeeded(),"Cannot create NPC profile");
     SessionStorage storage(home);auto initial=fixture(content,options.action,options.mailbox,options.status);
-    if(options.player) {
-        auto gateway=initial.companyWorld->computers[0];gateway.address="127.0.0.1";gateway.name="Fixture Gateway";
-        gateway.security.type=16;gateway.records={};gateway.logs.emplace();
-        initial.companyWorld->computers.push_back(std::move(gateway));
-        if(!initial.initializedWorld)initial.initializedWorld.emplace();
-        initial.initializedWorld->roles[InitializedComputerRole::Gateway]="127.0.0.1";
-        std::ranges::find(initial.hosts,"127.0.0.1",&SessionHost::address)->targetable=true;
-        initial.gateway.instanceId=17;
-        auto &targetComputer=*std::ranges::find(initial.companyWorld->computers,target,&SessionComputer::address);
-        targetComputer.logs.emplace();targetComputer.logs->append({initial.date-60,"127.0.0.1","PLAYER",2,1,{}});
-        initial.companyWorld->computers.back().logs->append({initial.date-60,"LOCAL","PLAYER",4,0,{std::string(target),{},{}}});
-        initial.npcWorld->people[1].missions.front().traceHacker="PLAYER";
-    }
+    if(options.player) Test::attributeNpcTraceToPlayer(initial);
     if(options.exhausted)initial.companyWorld->computers.back().logs.emplace();
     if(options.empty)initial.npcWorld->people[1].missions.clear();
     initial.generation=0;storage.save(initial,content);
@@ -132,6 +96,22 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
     for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry})
         state.worldSchedule->insert(kind,state.date+100000);
+    std::optional<std::string> password;
+    if(options.route!=PlayerRoute::None) {
+        password=*state.findComputer(target)->records.first("Name","admin")->field("Password");
+        state.rememberCode({target,userIdAccessCode("admin",*password)});
+        std::vector<std::string> route{"127.0.0.1",target};
+        if(options.route==PlayerRoute::Tracing) route.insert(route.begin()+1,Test::companyPublic);
+        if(options.route==PlayerRoute::Draft)state.route=route;
+        else {
+            auto connection=game.prepareConnection(route,true,content);game.commitConnection(connection);
+            if(options.route==PlayerRoute::Tracing) {
+                auto login=game.prepareAuthentication("admin",*password);require(bool(login),"Cannot prepare trace login");game.commitAuthentication(*login);
+                require(game.security() && game.security()->progress.tracing,"NPC fixture did not start an active trace");
+                state.date=game.security()->progress.deadline+1;
+            }
+        }
+    }
     state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-2,state.population->people[1].name);
     if(options.batch) {
         std::erase_if(state.worldSchedule->events,[](const auto &event){return event.kind==WorldEventKind::LoanInterest;});
@@ -141,14 +121,25 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     }
     state.worldNextUpdate=0;state.validate(content);
     const auto before=encodeSessionRecord(state,content);
+    const auto security=game.security() ? std::optional(game.security()->progress) : std::nullopt;
     if(options.fail) {
-        rejects([&]{game.prepareWorldUpdate();});require(encodeSessionRecord(state,content)==before,"Failed NPC world update changed the queue, banks or RNG");return;
+        rejects([&]{game.prepareWorldUpdate();});require(encodeSessionRecord(state,content)==before,"Failed NPC world update changed the queue, banks or RNG");
+        require((game.security() ? std::optional(game.security()->progress) : std::nullopt)==security,"Failed NPC attempt retired accepted transient security");return;
     }
     auto pending=game.prepareWorldUpdate();const auto expected=pending.state();
     require(encodeSessionRecord(state,content)==before,"NPC preparation published before review");
     auto stale=game.prepareWorldUpdate();state.population->people[0].ratings.credit=11;
     rejects([&]{game.commitSecurity(stale);});state.population->people[0].ratings.credit=10;
+    if(options.route!=PlayerRoute::None) {
+        require(!pending.caught() && pending.outcome()==SecurityCaughtOutcome::Disconnect && !expected.connected &&
+            expected.route==std::vector<std::string>{"127.0.0.1"},"Passive attribution did not request Player teardown");
+        require(*expected.findComputer(target)->records.first("Name","admin")->field("Password")!=*password,"Disconnect did not rotate the exposed target account");
+        require(pending.lostLogins()==std::vector<std::string>{target},"Disconnect did not retain the exposed-route lost login");
+        if(options.action & 4)require(expected.missions.size()==state.missions.size()+1,"Matching Player catch did not assign its fine");
+        if(options.route==PlayerRoute::Tracing)require(game.remotePrincipal() && game.security()->progress.cursor==0,"Preparation changed accepted login or cursor");
+    }
     game.commitSecurity(pending);
+    if(options.route!=PlayerRoute::None)require(!game.security() && !game.remotePrincipal(),"Passive publication retained live security or authentication");
     require(game.state()->sameWorld(expected),"World publication omitted NPC ratings, records, connections, queue or evidence");
     rejects([&]{game.commitSecurity(pending);});
     game.save(storage,content);const auto saved=storage.load(p,content);require(saved&&saved->state.sameWorld(*game.state()),"Saved NPC result changed");
@@ -170,6 +161,12 @@ int main(int argc,char **argv) {
         live(content,reader,root/argv[4]/"empty",{.empty=true});
         live(content,reader,root/argv[4]/"player",{.player=true});
         live(content,reader,root/argv[4]/"batch",{.batch=true});
+        live(content,reader,root/argv[4]/"player-connected",{.action=9,.player=true,.route=PlayerRoute::Connected});
+        live(content,reader,root/argv[4]/"player-tracing",{.action=9,.player=true,.route=PlayerRoute::Tracing});
+        live(content,reader,root/argv[4]/"player-draft",{.action=9,.player=true,.route=PlayerRoute::Draft});
+        live(content,reader,root/argv[4]/"player-full",{.player=true,.route=PlayerRoute::Connected});
+        const auto forced=ContentSet::load({base,root/"forced"},&data);
+        live(forced,reader,root/argv[4]/"forced",{.action=0,.player=true,.route=PlayerRoute::Connected});
         const auto suppressed=ContentSet::load({base,root/"suppressed"},&data);
         live(suppressed,reader,root/argv[4]/"suppressed");
         const auto player=ContentSet::load({base,root/"player"},&data);
@@ -177,6 +174,7 @@ int main(int argc,char **argv) {
         if(argc==5) {
             auto model=ContentSet::load({base,root/"late"},&data);
             live(model,reader,root/"late-run",{.fail=true});
+            live(model,reader,root/"late-connected",{.action=9,.fail=true,.player=true,.route=PlayerRoute::Tracing});
         }
         return 0;
     }catch(const std::exception &error){std::cerr<<error.what()<<'\n';return 1;}

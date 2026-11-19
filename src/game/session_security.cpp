@@ -171,12 +171,12 @@ struct SessionSecurityChange::Data {
     std::unique_ptr<SessionSecurity::Connection> connection;
     std::vector<std::int32_t> accounts;
     bool world = false, dispatchAllowed = false, caught = false, legal = false;
-    bool generated = false;
+    bool generated = false, passiveDisconnect = false;
     std::uint32_t completed = 0;
     SecurityCaughtOutcome outcome = SecurityCaughtOutcome::None;
     std::optional<std::size_t> target;
     std::optional<Computers> computers;
-    // Caught disconnect preparation replaces the terminal result with teardown.
+    // Retain progress reached before an active or passive caught teardown.
     std::optional<SessionSecuritySnapshot> terminalTrace;
     std::optional<SecurityEvent> traceTrigger;
     std::vector<LogOperation> logs;
@@ -187,10 +187,15 @@ struct SessionSecurityChange::Data {
     std::string fineExpiryProvider, fineFailureProvider;
     std::vector<MailDispatch::Investigation> fileInvestigations;
     void prepareLogs(AccessLogEvent event, const AccessLogContext &context = {});
+    void prepareLogs(SessionState &candidate, AccessLogEvent event, const AccessLogContext &context);
     void logTrace(std::optional<SessionSecuritySnapshot> previous,
                   const SessionSecurity::Connection *accepted) const noexcept;
 };
 void SessionSecurityChange::Data::prepareLogs(AccessLogEvent event, const AccessLogContext &context) {
+    prepareLogs(*after,event,context);
+}
+void SessionSecurityChange::Data::prepareLogs(SessionState &candidate, AccessLogEvent event, const AccessLogContext &context) {
+    auto *after = &candidate;
     const auto previous = after->companyWorld;
     LogOperation operation{event, after->route.back(), owner->_logs.evaluate(*after, event, context)};
     if (after->companyWorld) {
@@ -214,8 +219,9 @@ void SessionSecurityChange::Data::logTrace(std::optional<SessionSecuritySnapshot
     // A rejected destination publishes disconnection, not its prepared trace.
     if (event == SecurityEvent::Connect && after && !after->connected) accepted = nullptr;
     const bool replaced = event == SecurityEvent::Connect;
+    const bool passiveTrace = passiveDisconnect && terminalTrace && terminalTrace->progress.tracing;
     if (previous && previous->progress.tracing &&
-        (replaced || (!caught && (!accepted || !accepted->snapshot.progress.tracing))))
+        (replaced || (!caught && !passiveTrace && (!accepted || !accepted->snapshot.progress.tracing))))
         logStoppedTrace(*previous, inputs.route, inputs.date,
                         replaced ? "connection-replaced" : securityEventName(event));
     const auto *result = terminalTrace ? &*terminalTrace : accepted ? &accepted->snapshot : nullptr;
@@ -253,6 +259,12 @@ void SessionSecurityChange::Data::logTrace(std::optional<SessionSecuritySnapshot
                  "Security monitor changed target=%s trigger=%s phase=%d->%d index=%d flagged=%d game-date=%u deadline=%u",
                  target, trigger, before.monitor, progress.monitor, progress.index, progress.flagged,
                  inputs.date, progress.monitorDeadline);
+    if (passiveDisconnect) {
+        if (progress.tracing) logStoppedTrace(*result,inputs.route,inputs.date,"passive-caught");
+        HE_DEBUG(1,Debug::Component::Tracing,
+            "Player passive disconnect committed target=%s progress=%d/%zu lost-logins=%zu game-date=%u",
+            target,progress.cursor,steps,computers ? computers->lostLogins.size() : 0,inputs.date);
+    }
 }
 SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation,
                                  Resources::Reader resources)
@@ -393,7 +405,8 @@ void SessionSecurity::prepareInterest(SessionState &after) {
         throw;
     }
 }
-SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches) {
+SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
+        const CaughtPlayerDisconnect &disconnectPlayer) {
     if (!after.worldSchedule) throw std::runtime_error("World dispatch requires a prepared schedule");
     // Pending callbacks see a valid candidate without a half-detached queue.
     // The complete queue is validated and published with all of their effects.
@@ -414,7 +427,7 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
             try {
                 if (event.kind == WorldEventKind::NpcMissionAttempt) {
                     const SecurityResetSource resetSource = [read = _resources](std::string_view key) { return read.read(key); };
-                    auto attempt = prepareNpcMissionAttempt(*_content,after,schedule,*event.agent,resetSource,_cancellation);
+                    auto attempt = prepareNpcMissionAttempt(*_content,after,schedule,*event.agent,resetSource,disconnectPlayer,_cancellation);
                     after = std::move(attempt.state);
                     schedule = std::move(attempt.schedule);
                     attempt.observation.eventSequence=event.sequence;attempt.observation.scheduledDate=event.date;
@@ -635,6 +648,29 @@ std::vector<std::int32_t> GameSession::securityAccounts(const SessionState &stat
     }
     return result;
 }
+std::optional<SecurityComputer> SessionSecurity::prepareDescription(const SessionComputer &before, const SessionComputer &after) {
+    if (before.address != after.address) throw std::logic_error("Security description target changed");
+    const auto existing = _computers.find(before.address);
+    if (existing == _computers.end()) throw std::runtime_error("Computer publication description is missing");
+    auto description = existing->second;
+    if (before.security != after.security) {
+        description = _rule.describe(before.address,_bank,&after.security, initializedFacts(before.address));
+        if (!description || !existing->second || description->type != existing->second->type ||
+            description->speed != existing->second->speed || description->action != existing->second->action ||
+            description->systems.size() != after.security.systems.size() ||
+            existing->second->systems.size() != before.security.systems.size())
+            throw std::runtime_error("Reset changed selected security identity or metadata");
+        for (std::size_t s = 0; s < after.security.systems.size(); ++s) {
+            const auto &value = description->systems[s], &fact = after.security.systems[s];
+            const auto &old = existing->second->systems[s], &oldFact = before.security.systems[s];
+            if (value.type != fact.type || value.level != fact.level || value.enabled != fact.enabled ||
+                old.type != oldFact.type || old.level != oldFact.level || old.enabled != oldFact.enabled)
+                throw std::runtime_error("Reset cannot map canonical and selected systems");
+            description->systems[s].bypassed = old.bypassed;
+        }
+    }
+    return description;
+}
 void GameSession::prepareComputerPublication(SessionSecurityChange &change, ScriptCancellation cancellation, bool reset) {
     auto &d = *change._data;
     SessionSecurityChange::Data::Computers publication;
@@ -659,25 +695,7 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
             const bool records = before.records != after.records;
             const bool highSecurity = before.highSecurity != after.highSecurity;
             if (!records && !highSecurity && before.security == after.security) continue;
-            const auto existing = _security->_computers.find(before.address);
-            if (existing == _security->_computers.end()) throw std::runtime_error("Computer publication description is missing");
-            auto description = existing->second;
-            if (before.security != after.security) {
-                description = _security->_rule.describe(before.address,_security->_bank,&after.security, _security->initializedFacts(before.address));
-                if (!description || !existing->second || description->type != existing->second->type ||
-                    description->speed != existing->second->speed || description->action != existing->second->action ||
-                    description->systems.size() != after.security.systems.size() ||
-                    existing->second->systems.size() != before.security.systems.size())
-                    throw std::runtime_error("Reset changed selected security identity or metadata");
-                for (std::size_t s = 0; s < after.security.systems.size(); ++s) {
-                    const auto &value = description->systems[s], &fact = after.security.systems[s];
-                    const auto &old = existing->second->systems[s], &oldFact = before.security.systems[s];
-                    if (value.type != fact.type || value.level != fact.level || value.enabled != fact.enabled ||
-                        old.type != oldFact.type || old.level != oldFact.level || old.enabled != oldFact.enabled)
-                        throw std::runtime_error("Reset cannot map canonical and selected systems");
-                    description->systems[s].bypassed = old.bypassed;
-                }
-            }
+            auto description = _security->prepareDescription(before,after);
             publication.changes.push_back({i,records,std::move(description),highSecurity});
             const auto &oldRecords = before.records.entries(), &newRecords = after.records.entries();
             const bool appendOnly = newRecords.size() >= oldRecords.size() &&
@@ -1077,6 +1095,38 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     data->dispatchAllowed = world;
     SessionSecurity::EventEffects scheduled;
     std::optional<std::vector<std::string>> lost;
+    const auto disconnect = [&](SessionState &candidate, SecurityState current) {
+        if (candidate.route.size() < 2) throw std::logic_error("Player disconnect requires a captured route");
+        const auto *beforeComputer = data->before->findComputer(candidate.route.back());
+        const auto *computer = candidate.findComputer(candidate.route.back());
+        const auto accepted = owner->_computers.find(candidate.route.back());
+        if (bool(beforeComputer) != bool(computer) || accepted == owner->_computers.end())
+            throw std::runtime_error("Player disconnect target is unavailable");
+        const auto description = beforeComputer ? owner->prepareDescription(*beforeComputer,*computer) : accepted->second;
+        if (!description) throw std::runtime_error("Player disconnect security is unavailable");
+        current.nextUpdate = candidate.worldNextUpdate;
+        data->accounts = securityAccounts(candidate);
+        const SecurityContext context{*description,data->accounts,candidate.date,{}};
+        data->prepareLogs(candidate,AccessLogEvent::Disconnect,{.tracing=current.tracing,
+            .traced=current.tracing && std::size_t(current.cursor)==candidate.route.size()-1});
+        const auto stopped = owner->_rule.evaluate(SecurityEvent::Disconnect,context,current,SessionRandom(candidate.randomSeed));
+        candidate.randomSeed = stopped.random.state();
+        candidate.worldNextUpdate = stopped.state.nextUpdate;
+        // Exposed-route selection uses the cursor from before EndAttack.
+        lost = owner->prepareReset(candidate,current.cursor,data->accounts,&data->breaches);
+        candidate.route = {"127.0.0.1"}; candidate.connected = false;
+        candidate.validate(*owner->_content);
+        data->outcome = SecurityCaughtOutcome::Disconnect;
+        data->connection.reset();
+    };
+    const CaughtPlayerDisconnect disconnectPlayer = [&](SessionState &candidate) {
+        if (candidate.worldSchedule ||
+            (candidate.connected && (!data->connection || data->connection->route != candidate.route)))
+            throw std::logic_error("Passive disconnect requires captured Player security");
+        data->terminalTrace = data->connection ? data->connection->snapshot : SessionSecuritySnapshot{};
+        disconnect(candidate,data->terminalTrace->progress);
+        data->passiveDisconnect = true;
+    };
     const auto recipients = [&] {
         const auto nextUpdate = data->after ? data->after->worldNextUpdate : data->progress->nextUpdate;
         if (!world || nextUpdate == source.worldNextUpdate) return;
@@ -1093,7 +1143,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->completed = delivered.completed;
         data->fileInvestigations = std::move(delivered.investigations);
         *data->after = std::move(delivered.state);
-        scheduled = owner->prepareEvents(*data->after,data->breaches);
+        scheduled = owner->prepareEvents(*data->after,data->breaches,disconnectPlayer);
         data->legal = scheduled.legal;
         data->generated = scheduled.generated;
         data->npcAttempts = std::move(scheduled.npcAttempts);
@@ -1150,13 +1200,9 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     if (data->outcome == SecurityCaughtOutcome::Disconnect) {
         data->after->randomSeed = result.random.state();
         data->after->worldNextUpdate = result.state.nextUpdate;
-        data->prepareLogs(AccessLogEvent::Disconnect, {.tracing = result.state.tracing,
-            .traced = result.state.tracing && std::size_t(result.state.cursor) == before.route.size() - 1});
-        lost = owner->prepareReset(*data->after,result.state.cursor,data->accounts,&data->breaches);
+        disconnect(*data->after,result.state);
         result.random = SessionRandom(data->after->randomSeed);
-        result = owner->_rule.evaluate(SecurityEvent::Disconnect, context, result.state, result.random);
-        data->after->route = {"127.0.0.1"};
-        data->after->connected = false;
+        result.state.nextUpdate = data->after->worldNextUpdate;
     } else {
         data->connection = std::make_unique<SessionSecurity::Connection>(
             SessionSecurity::Connection{before.route, before.profile.registration, {result.state, result.remaining}});

@@ -55,7 +55,7 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
         tracing = (*connection)->trace != 0;
         traced = tracing && (*connection)->cursor == std::int32_t(route.size()) - 1;
     }
-    require(preparation || ((!player || state.connected) && route.size() >= 2));
+    require(preparation || ((!player || state.connected || event == AccessLogEvent::Disconnect) && route.size() >= 2));
     const char *stage = "snapshot";
     try {
         auto candidate = state;

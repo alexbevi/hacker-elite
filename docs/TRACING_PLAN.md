@@ -7,13 +7,13 @@ cursor and passive lookup contracts.
 
 ## Remaining slices
 
-1. **Complete matching live Player teardown.** The saved type-6 caller already
-   composes supported prefix, connection, warning/code, fine and legal effects.
-   Connect a requested matching Player disconnect to the live security/UI owner,
-   preserving evidence, transient monitor/access retirement, native action-bit
-   order and rollback. Bank action 9 requires teardown before the delayed
-   gateway-ID-bound consequence. Reuse the selected legal scheduler and checked
-   publication.
+1. **Complete active caught composition.** Saved type-6 attempts now compose
+   matching Player teardown through the live security/UI owner, followed by
+   warning/code, fine and legal effects. The active trace caller still uses the
+   restricted world.security caught export and rejects broader action masks.
+   Map it to the shared selected caught phases, preserving trigger/status rules,
+   action order, current gateway identity, prepared trace progress and rollback.
+   Retire the duplicate active prefix/outcome rule without bypassing replacements.
    [Caught recovery](evidence/npc-trace-publication.md),
    [legal events](evidence/caught-legal-events.md),
    [fines](evidence/fines.md).
@@ -36,6 +36,8 @@ cursor and passive lookup contracts.
    Complete type-7 bank-target investigations
    and additional-account consumers before broader banking. Recover the native
    View All Accounts behavior separately from Bank Administration and host Logs.
+   Finish fine payment/failure UI acceptance and the disconnected view
+   lost-login list, using the existing owned address captures.
 
 ## Diagnostic acceptance
 

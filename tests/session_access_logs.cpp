@@ -96,9 +96,14 @@ void vectors(SessionState state, const ContentSet &content) {
             "Disconnect lost strict five-minute bound, hole handling or paired suspicion");
     }
     for (const auto &context : {AccessLogContext{}, AccessLogContext{.tracing=true,.traced=true}}) {
-        auto trial = state; AccessLogRule rule(content);
-        rule.evaluate(trial, AccessLogEvent::Disconnect, context);
-        require(bank(trial).entries().back().visible->suspicious == 0, "Quiet or fully traced disconnect became suspicious");
+        for (const bool connected : {false,true}) {
+            auto trial = state; trial.connected=connected; AccessLogRule rule(content);
+            rule.evaluate(trial, AccessLogEvent::Disconnect, context);
+            require(bank(trial).entries().back().visible->suspicious == 0 && trial.connected==connected && trial.route==state.route,
+                "Quiet or fully traced disconnect changed suspicion or connection ownership");
+            if(!connected)for(const auto event:{AccessLogEvent::Connect,AccessLogEvent::Login})
+                rejects([&]{rule.evaluate(trial,event);});
+        }
     }
     auto trial = state;
     AccessLogBank logs;

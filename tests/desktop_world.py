@@ -99,6 +99,7 @@ if __name__ == "__main__":
                 str(base),
                 str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"),
                 str(example),
+                *(["--npc"] if "--npc" in sys.argv else []),
             ],
             cwd=root,
             capture_output=True,

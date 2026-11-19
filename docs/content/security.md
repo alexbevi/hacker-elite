@@ -56,8 +56,8 @@ one million instructions and 64 host calls, including bounded old-text scanning.
 No provider state or new save field is added.
 
 prepare owns the prefix before caught action bits. Saved type-6 attempts now
-compose it with connection, warning/code, fine and legal phases. Matching live
-Player teardown and type-7 publication remain unfinished.
+compose it with connection, warning/code, fine and legal phases. Full active
+caught composition and type-7 publication remain unfinished.
 [Native evidence](../evidence/npc-trace-publication.md#immediate-caught-candidates),
 [focused check](../../tests/caught_immediate.py).
 
@@ -92,13 +92,13 @@ change_codes() -> nil
 
 [prepareCaughtConnection](../../src/game/caught_response.h) invokes disconnect in
 its own fresh VM for a canonical actor. Its only hosts are
-`target_matches() -> boolean` and `disconnect() -> nil`. target_matches requires
-known saved Connection history and compares its last hop with the captured caught
+`target_matches() -> boolean` and `disconnect() -> nil`. For non-Player actors,
+target_matches requires known saved Connection history and compares its last hop with the captured caught
 computer, independently of trace state; an empty route returns false. The default
 calls disconnect only for bit 1 and a match. An action without bit 1 leaves unknown
 history untouched. A custom provider may request disconnect for another mask.
 
-The disconnect operation requires a matching target, known local host, at least
+The non-Player disconnect operation requires a matching target, known local host, at least
 two captured hops and an available selected [log writer](logs.md#selected-access-log-writes).
 It prepares disconnect evidence before setting remote host to local host and
 replacing the Connection with trace 0, cursor 0 and one local-host hop. It accepts
@@ -107,10 +107,16 @@ RNG, clock and queue facts remain unchanged. Missing facts, unavailable writes,
 late errors, cancellation and limits discard the whole candidate. Nested log
 failures retain their typed category without exposing provider payloads.
 Mailbox remote-host results use [body-54 storage](npc.md#canonical-actor-cohort-storage).
-For Player, target_matches reads the captured Player route. A nonmatching route
-permits response/fine/legal preparation; a requested matching Player teardown
-rejects because it needs the live monitor/code/UI owner. v3 requires both exports;
-retired v2 requirements reject at load.
+For Player, target_matches reads the captured Player route independently of its
+connected or tracing flags. A requested teardown requires the synchronous
+CaughtPlayerDisconnect operation from the live GameSession owner; private callers
+without it reject. The operation prepares disconnect evidence, selected monitor
+retirement, exposed-route code changes and local route reset before respond runs.
+It uses the progress already prepared by this world update, including a hop
+advanced before the passive attempt. Exposed-route selection retains that cursor
+across monitor retirement. The owner preserves selected bypass flags while
+projecting earlier private system changes. v3 requires both exports; retired v2
+requirements reject at load.
 
 C++ captures the canonical actor and computer; scripts cannot substitute another
 recipient or target. warning validates catalog recipes and stages canonical notice
@@ -163,12 +169,22 @@ work; the saved-attempt parent reports committed consequences.
 The phase adds no saved fields; mail, records, fine assignments and RNG use their
 existing storage. [Queued confirmation](mail.md#fine-confirmation-mail) is implemented
 separately. Saved trace attempts now publish supported Player fine assignments
-and legal requests. Matching Player teardown and the remaining fine UI acceptance
-remain unfinished.
+and legal requests, including matching Player teardown. Full active caught
+composition and the remaining fine UI acceptance remain unfinished.
 Replacing the fine factory does not replace the response pack that owns a saved
 custom offence recipe; inspection still needs that pack's catalog.
 [Native mapping](../evidence/npc-trace-publication.md#caught-warning-and-code-composition),
 [independent/default/custom/saved checks](../../tests/caught_response.py).
+
+The live owner publishes route/security retirement, codes, access revocation,
+notices, fines, legal requests and queue removal in one checked world command.
+Desktop preflights the disconnected view even for a matching draft route before
+publication. A failed view or later rule retains the complete world and live
+security. Default bank-style action 9 resets the route before capturing its
+independent delayed gateway consequence. This adds no Lua host, feature, catalog
+entry or saved field. Runtime v248 records live Player disconnect scope and the
+shared EndAttack-before-code-reset execution order. Standalone direct connection
+queries still require an explicit live operation.
 
 ## Person legal candidates
 
@@ -305,8 +321,8 @@ addresses, stale/cancel/failure rollback and changed-provider fresh-process
 continuation. [The ending check](../../tests/seizure_ending.py) covers legal status
 rollback with failed terminal presentation/storage and accepted terminal saving.
 This enables existing pending legal events. Saved type-6 NPC attempts compose
-new requests through the selected scheduling candidate below. Matching live
-Player teardown and other caught callers remain unfinished.
+new requests through the selected scheduling candidate below. Full active caught
+composition and other caught callers remain unfinished.
 
 ## Caught legal request candidates
 
@@ -364,8 +380,8 @@ host calls, invalid handles/kinds/text/dates, duplicate insertions, limits, late
 errors and cancellation discard the entire candidate without fallback. Typed
 ScriptFailure survives diagnostic redaction. Counter/rating/criminal edits,
 disconnect/reset, warnings and fines compose before this phase in the
-[saved type-6 caller](npc.md#saved-trace-attempt-execution). Matching live Player
-teardown and other caught callers remain unfinished.
+[saved type-6 caller](npc.md#saved-trace-attempt-execution). Full active caught
+composition and other caught callers remain unfinished.
 
 Base 0.229.0/runtime v214 move scheduling out of world.gateway-seizure into this
 provider. Gateway-seizure-v2 retains only warning and resolve; the old v1 feature
@@ -943,8 +959,10 @@ still stages the old disconnect, then returns home through the existing admissio
 outcome. The full preview is available from SessionConnectionChange::state;
 lostLogins exposes owned raw addresses for later C++ presentation preflight.
 
-Caught-hack Disconnect resets with the updated trace cursor and RNG before trace
-teardown and recipient/event dispatch. Logoff prepares the same disconnect and
+Caught-hack Disconnect records evidence and retires monitors before exposed-route
+code resets. Selection uses the pre-retirement cursor and cumulative RNG. The
+active caller then dispatches recipients/events; a passive caller continues its
+caught phases in the current event batch. Logoff prepares its disconnect and
 saves its complete candidate before retiring the session. A failed logoff save
 retains the original live world/access for retry. Session restore itself retains
 the existing structural disconnected-opening contract and does not replay a reset.

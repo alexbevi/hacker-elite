@@ -136,6 +136,12 @@ describe accepted operations, including clearing that a later caught disconnect
 may mark again. Dropped, stale and failed preparations emit no successful attempt
 record. NPC uptake and other attempt types remain in the tracing plan.
 
+Matching Player teardown additionally reports a committed v1 target, reached
+cursor/route extent and lost-login count. A trace hop prepared before passive
+attribution is logged before retirement with reason passive-caught. This does
+not emit an Active trace caught record. Failed preparation retains the existing
+safe parent phase/provider diagnostics.
+
 Caught warning/code preparation emits no tracing success. Its notices,
 credentials and RNG remain private until a complete caught transaction publishes.
 Unsupported fines and failed preparation must not be reported as sent warnings or

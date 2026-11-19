@@ -290,6 +290,7 @@ label_test_domain(ui
     social-security-page-contract
     help-page-contract
     desktop-world-contract
+    desktop-npc-trace-contract
     desktop-contract
     links-contract
     links-filter-contract

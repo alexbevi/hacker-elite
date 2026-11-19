@@ -111,7 +111,8 @@ the selected credit on the scoped person. Criminal generation observes the
 canonical Uplink rank for ordinary people as well as agents. An unknown legacy
 rank still has the inherited zero observation described below.
 Saved type-6 attempts now use these ratings in supported caught effects.
-Matching Player teardown, other NPC attempts and type-7 completion remain unfinished.
+Other NPC attempts, full active caught composition and type-7 completion remain
+unfinished.
 
 Full-world comparison includes every optional field. Codec, slot publication,
 changed-provider inspection and fresh-process resaving preserve the distinction
@@ -711,10 +712,10 @@ bank recovery/clearing and removes the head. Attribution updates the private
 head's hacker, then passes the culprit's known status to selected caught
 admission. The default status-zero path composes prefix, matching connection,
 warning/fine/code response and independent legal requests, in that order.
-Non-Player caught effects are supported. Player caught effects are supported
-when no matching live teardown is requested; matching Player teardown remains
-unavailable. A rejected admission still finishes the attempt and removes its
-head. Investigator status and Agent subclass are not eligibility gates here.
+Non-Player and Player caught effects are supported. A matching Player teardown
+uses the synchronous live-owner operation; a standalone caller without that
+operation rejects the request. A rejected admission still finishes the attempt
+and removes its head. Investigator status and Agent subclass are not eligibility gates here.
 
 The head is removed only after the accepted terminal path. No Player claim
 publisher, completion reward or investigator grant is invoked. Every stage sees
@@ -732,9 +733,11 @@ strict due boundary and two-pass queue ordering. It publishes evidence, ratings,
 canonical inboxes, remote/connection state, records, assignments, legal requests,
 RNG and queue removal together after complete-world guards. Existing person,
 mailbox, host and record owners keep their addresses. Stale, discarded and failed
-commands produce no committed trace diagnostics. Opening preserves known queues
+commands produce no committed trace diagnostics. The live Player operation uses
+prepared security progress and returns its pre-teardown trace snapshot for
+committed hop/retirement diagnostics. Opening preserves known queues
 and does not replay attempts. NPC uptake/factory publication, other attempt types
-and matching Player teardown remain unfinished.
+and full active caught composition remain unfinished.
 [Native order](../evidence/npc-trace-publication.md#native-call-order),
 [checked default/custom coverage](../../tests/npc_mission_attempt.py).
 

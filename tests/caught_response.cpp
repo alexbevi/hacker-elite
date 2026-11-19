@@ -173,7 +173,7 @@ void connections(const ContentSet &content, const fs::path &root, const Json &ca
         Json result{{"before",Json::parse(before.begin()+8,before.end()-4)["state"]}};
         auto token = std::make_shared<std::atomic_bool>(test.value("cancelled",false));
         try {
-            const auto after = prepareCaughtConnection(content,state,reference,target,token);
+            const auto after = prepareCaughtConnection(content,state,reference,target,{},token);
             const auto bytes = encodeSessionRecord(after,content);
             require(decodeSessionRecord(bytes,state.profile,content).sameWorld(after),"Caught connection round trip changed its result");
             result["after"] = Json::parse(bytes.begin()+8,bytes.end()-4)["state"];

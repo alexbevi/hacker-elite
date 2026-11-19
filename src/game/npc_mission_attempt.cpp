@@ -20,7 +20,7 @@ std::string_view npcAttemptOutcomeName(NpcAttemptOutcome outcome) noexcept {
 }
 NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, const SessionState &state,
         const WorldSchedule &sourceSchedule, std::string_view investigator,
-        const SecurityResetSource &source, ScriptCancellation cancellation) {
+        const SecurityResetSource &source, const CaughtPlayerDisconnect &disconnectPlayer, ScriptCancellation cancellation) {
     const char *stage = "world-history";
     std::string provider;
     const auto stopped = [&] {
@@ -71,7 +71,7 @@ NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, c
             if (traceCaughtAllowed(content,*facts->status,cancellation)) {
                 stage = "caught-prefix"; after = prepareCaughtImmediate(content,after,actor,mission.links.front(),cancellation);
                 provider = content.behavior(caughtResponseTarget).provider;
-                stage = "caught-connection"; after = prepareCaughtConnection(content,after,actor,mission.links.front(),cancellation);
+                stage = "caught-connection"; after = prepareCaughtConnection(content,after,actor,mission.links.front(),disconnectPlayer,cancellation);
                 stage = "caught-response"; after = prepareCaughtResponse(content,after,actor,mission.links.front(),source,cancellation);
                 provider = content.behavior(caughtLegalTarget).provider;
                 stage = "caught-legal"; result.schedule = prepareCaughtLegal(content,after,result.schedule,actor,mission.links.front(),cancellation);

@@ -3,6 +3,7 @@
 #include "game/session_state.h"
 #include "game/log_trace.h"
 #include "game/security_reset.h"
+#include "game/caught_response.h"
 
 namespace HackerElite {
 enum class NpcAttemptOutcome { Empty, Exhausted, Skipped, Caught };
@@ -25,6 +26,7 @@ struct NpcMissionAttemptCandidate {
 // Captures the named population owner's current queue head. All banks, caught
 // effects and head removal remain private until checked world publication.
 NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, const SessionState &state,
-    const WorldSchedule &schedule, std::string_view investigator, const SecurityResetSource &source = {}, ScriptCancellation cancellation = {});
+    const WorldSchedule &schedule, std::string_view investigator, const SecurityResetSource &source = {},
+    const CaughtPlayerDisconnect &disconnectPlayer = {}, ScriptCancellation cancellation = {});
 std::string_view npcAttemptOutcomeName(NpcAttemptOutcome outcome) noexcept;
 }

@@ -6,6 +6,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "company_world_fixture.h"
+#include "npc_trace_fixture.h"
 #include "software_market_world_fixture.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
@@ -59,13 +60,19 @@ struct Fixture {
         require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
                 "Cannot prepare world UI profile");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](ScriptCancellation token) {
+        NewSessionFactory factory = [&](ScriptCancellation token) {
             auto state = createSession(*shared->content, profile,
                                  Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
                                  token);
             if (name == "send-company") { Test::addCompanyWorld(state); Test::useCompanyMission(state); }
+            if(name.starts_with("npc-")) {Test::addNpcTraceWorld(state,9);Test::attributeNpcTraceToPlayer(state);state.bootComplete=false;state.generation=0;}
             return state;
-        });
+        };
+        if(name.starts_with("npc-")) {
+            auto saved=factory({});saved.bootComplete=true;
+            shared->sessions->save(saved,*shared->content);factory={};
+        }
+        auto opening=prepareSession(*shared->sessions,*shared->content,profile,factory);
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
         session.state()->speed = 1;
@@ -567,6 +574,42 @@ void interestFlows(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         check(SDL_RenderPresent(&renderer));
     }
 }
+void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,
+              const fs::path &font,const fs::path &example) {
+    for(const auto name:{"npc-connected","npc-draft","npc-collision"}) {
+        Fixture f(root,data,base,font,example,name);
+        Desktop desktop(renderer,*f.shared,f.session,*f.session.state(),0,Desktop::Entry::Restored);
+        open(desktop,renderer);
+        auto &state=*f.session.state();
+        if(std::string_view(name)=="npc-draft")state.route={"127.0.0.1",Test::npcTraceTarget};
+        else {
+            auto connection=f.session.prepareConnection({"127.0.0.1",Test::npcTraceTarget},true,*f.shared->content);
+            f.session.commitConnection(connection);
+        }
+        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.population->people[1].name);
+        state.worldNextUpdate=0;state.validate(*f.shared->content);
+        const auto original=f.encoded();const auto files=disk(root/"active");
+        std::shared_ptr<Button> collision;
+        if(std::string_view(name)=="npc-collision")collision=desktop.buttons().add("disconnectedscreen_click 0 127.0.0.1",{20,30,10,10});
+        desktop.takeSoundCommands();desktop.update(1001);
+        if(collision) {
+            require(f.encoded()==original && disk(root/"active")==files && desktop.buttons().contains(collision),
+                "Rejected passive teardown changed world, storage or source controls");
+            require(desktop.messages().visible(),"Passive teardown collision was not reported");
+            desktop.messages().close();desktop.buttons().remove(collision);desktop.update(1002);
+        }
+        require(!state.connected && state.route==std::vector<std::string>{"127.0.0.1"} && !f.session.security() &&
+            state.npcWorld->people[1].missions.empty() && state.findHost(Test::npcTraceTarget)->recentHacks.recent==1 &&
+            desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1"),"Passive trace did not publish world and disconnected UI together");
+        unsigned seizures=0,warnings=0;
+        for(const auto &event:state.worldSchedule->events) {
+            if(event.kind==WorldEventKind::GatewaySeizure) {++seizures;require(event.seizure->gatewayId==17,"Passive seizure lost gateway identity");}
+            if(event.kind==WorldEventKind::GatewaySeizureWarning)++warnings;
+        }
+        require(seizures==1 && warnings==1,"Passive bank-style action lost its delayed consequence");
+        desktop.draw();check(SDL_RenderPresent(&renderer));
+    }
+}
 void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const fs::path &example) {
     {
@@ -741,7 +784,7 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
 } // namespace
 int main(int argc, char **argv) {
     try {
-        require(argc == 6, "Expected resources, ICU, base, font and example paths");
+        require(argc == 6 || (argc==7 && std::string_view(argv[6])=="--npc"), "Expected resources, ICU, base, font and example paths");
         check(SDL_Init(SDL_INIT_VIDEO));
         struct Quit {
             ~Quit() { SDL_Quit(); }
@@ -753,10 +796,12 @@ int main(int argc, char **argv) {
             SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
         check(bool(renderer));
         check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-        run(*renderer, fs::u8path(argv[1]), fs::u8path(argv[2]), fs::u8path(argv[3]), fs::u8path(argv[4]),
+        if(argc==7)npcTrace(*renderer,fs::u8path(argv[1]),fs::u8path(argv[2]),fs::u8path(argv[3]),fs::u8path(argv[4]),fs::u8path(argv[5]));
+        else run(*renderer, fs::u8path(argv[1]), fs::u8path(argv[2]), fs::u8path(argv[3]), fs::u8path(argv[4]),
             fs::u8path(argv[5]));
-        std::cout << "Desktop world publication, native view timing, rollback, caught results and selected save/reload "
-                     "passed\n";
+        if(argc==7)std::cout << "Desktop passive trace teardown, disconnected views and rollback passed\n";
+        else std::cout << "Desktop world publication, native view timing, rollback, caught results and selected save/reload "
+                          "passed\n";
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';
         return 1;

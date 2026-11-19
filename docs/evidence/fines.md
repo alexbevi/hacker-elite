@@ -10,7 +10,7 @@ execution or database mutation was performed. This records the fine prerequisite
 for [complete caught effects](caught-legal-events.md). The storage mapping below
 is implemented separately from the native observations. Software-overdraft
 assignment, saved Player-fine opening and supported saved type-6 caught fines are
-implemented. Matching live Player teardown and full earned payment/failure UI
+implemented. Full active caught composition and full earned payment/failure UI
 acceptance remain open.
 
 | Qualified function | Address | Contract |
@@ -301,7 +301,7 @@ The parent owns assignment, nextMissionId and RNG publication together. Generati
 does not create an offer, grant credentials or links, credit money, start a daily
 event or publish a committed trace. Software purchase and supported
 [saved type-6 caught effects](../content/npc.md#saved-trace-attempt-execution) are
-live consumers. Matching live Player teardown remains gated.
+live consumers. Full active caught composition remains gated.
 
 The default reconstructs the name tree from the saved computer sequence, then
 filters type bit 8, targetable, running and non-Government ownership. Account
@@ -365,8 +365,8 @@ logging equality and saved continuation. The
 [advance/balance check](../../tests/fine_advance_balance.py) uses an independent
 oracle for signed terms, sequential fine draws and current-account log ownership.
 It covers nested advances, capacity termination, typed child limits, rollback
-and codec continuation. Default fines still request no payment. Matching live
-Player teardown, complete fine payment/failure UI acceptance and current-account
+and codec continuation. Default fines still request no payment. Full active
+caught composition, complete fine payment/failure UI acceptance and current-account
 selection remain unfinished. These synthetic checks do not establish earned
 fine advances, physical input or native gameplay parity.
 
@@ -452,7 +452,7 @@ mission ID and RNG together. Later factory/reset/provider failures discard all
 earlier effects. The private phase emits no committed tracing output. Saved
 type-6 attempts now compose prefix, supported connection teardown, response and
 legal scheduling before checked publication. Confirmation and due checks retain
-their independent owners. Matching live Player teardown remains unfinished.
+their independent owners. Full active caught composition remains unfinished.
 
 The [response contract](../content/security.md#caught-warning-and-code-change-candidates)
 defines Player scope, catalog arguments and limits. Replacement factories with
