@@ -22,6 +22,25 @@ if __name__=='__main__':
             write_json(root/'custom/manifest.json',pack)
             source=(base/'scripts/log_deleter.lua').read_text().replace('slot,60,0','slot,2,0').replace('"Unknown"','"Alternate"')
             (root/'custom/scripts/flow.lua').write_text(source)
+            gameplay_pack(root/'current-custom')
+            write_json(root/'current-custom/manifest.json',pack)
+            (root/'current-custom/scripts/flow.lua').write_text('''return {
+              target=function(version,slot) host.publish(0,slot,0,1,0,0,"admitted"); return nil end,
+              advance=function(version,units,connected)
+                host.copy(0,1,host.date(0),-7)
+                host.set_data(0,1,"")
+                host.copy(2,0,host.date(2),1)
+                host.set_data(2,0,"")
+                host.clear(1)
+                host.shift(1)
+                host.shift(2)
+                host.set_data(2,1,"moved")
+                host.resize(3)
+                host.random(1,3)
+                host.publish(3,0,0,1,1,0,"modified")
+                return nil
+              end
+            }''')
             result=subprocess.run([str(binary),str(data),str(base),str(root),*flags],capture_output=True,text=True,timeout=150)
             assert result.returncode==0,result.stderr
             assert all(private not in result.stderr for private in ['log-task-private-marker','evidence-private-marker','payload-private-marker','third-private-marker','ordinary-private-key','private-bank-password'])
@@ -31,7 +50,7 @@ if __name__=='__main__':
                 assert 'Log deletion edit committed' in result.stderr and 'bank-changed=1' in result.stderr
                 assert 'reason=proxy' in result.stderr and 'Log deletion interrupted' in result.stderr
                 assert 'trigger=log-target' in result.stderr
-            for checkpoint in ['version-1','version-4','custom-world']:
+            for checkpoint in ['version-1','version-4','custom-world','current-version-1','current-version-4']:
                 restored=subprocess.run([str(binary),str(data),str(base),str(root),checkpoint],capture_output=True,text=True,timeout=90)
                 assert restored.returncode==0,restored.stderr
         assert outputs[0]==outputs[1],'Tracing configuration changed task state, evidence or RNG'

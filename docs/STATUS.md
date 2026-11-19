@@ -105,7 +105,7 @@ fine-payment queries now check original receipts with deferred Player/linked-own
 fallback, including missing versus unavailable accounts. Queued confirmation
 now composes captured claim/body matching, paid/unpaid replies and assignment removal without ordinary rewards, receipt consumption or RNG.
 Default/custom, rollback and saved queued-mail continuation are checked. Fine
-live admission and current-account raw receipt history remain open.
+live admission remains open; primary-account raw receipt history is implemented.
 [Query](content/missions.md#selected-fine-payment-query),
 [storage](content/sessions.md#saved-fine-objectives).
 
@@ -114,7 +114,7 @@ Player rating changes or current obituary capture, with default/custom, rollback
 and codec checks. Saved robbery events now open and dispatch through the shared
 mail-first scheduler and checked world/terminal publication. Due boundaries,
 ordered captures, failure rollback and the synthetic Disavowed/report route are
-checked; primary-account transfer writes and live admission are implemented below; current-account log editing remains unfinished.
+checked; primary-account transfer writes and live admission are implemented below; current-account log editing uses the shared selected Log Deleter.
 [Outcome contract](content/financial-world.md#selected-bank-robbery-outcomes).
 [Report scope](evidence/obituary-ui.md),
 [rating storage](content/npc.md#canonical-non-player-ratings).
@@ -200,7 +200,7 @@ same-route reconnection retire old results. Desktop now exposes the bank parent
 and all three child returns. Final preflight publishes bank-administration scope,
 reset rows and the known count together; computer Logs/Log Deleter and native
 menu returns are playable. Customer identity cannot authorize host Logs. View All
-Accounts and current-account editing remain unavailable.
+Accounts remains unavailable; current-account editing uses the shared Log Deleter.
 [Child contract](content/authentication.md#voice-child-and-playback-publication).
 
 Body 40 now preserves voice as a third requirement kind. Selected opening prepares
@@ -284,7 +284,7 @@ Customer login/menu/account views use selected permissions and canonical princip
 binding. Independently authorized statements use the shared log page
 for raw accounts and current-account recipes, with single-line clipped descriptions
 including transfer counterpart metadata. Raw NPC-account logs also support
-Log Deleter; current-account recipes explicitly reject editing. Default/custom password
+Log Deleter, including mixed current-account catalog/raw history. Default/custom password
 work, scoped navigation/polling, failed-view
 preservation and disconnected fresh-process inspection pass locally. Financial
 objectives/claims support Lua-authored Balance/Loan/TraceTransfer jobs through deferred mail.
@@ -305,7 +305,7 @@ purchases, raw receipts, independent originals and physical holes. Statements
 render visible recipes/raw rows; fine confirmation reads original evidence.
 Codec, slot/reselection, statement and existing-writer checks cover the boundary.
 [Current log storage](content/financial-world.md#current-account-log-storage).
-Live primary-account transfers now publish selected admission, balances and paired raw receipts atomically. Current-account editing and additional-account gameplay remain unavailable.
+Live primary-account transfers now publish selected admission, balances and paired raw receipts atomically. Current-account editing uses the shared selected Log Deleter; additional-account gameplay remains unavailable.
 The selected [bank robbery evidence query](content/financial-world.md#selected-bank-robbery-evidence)
 now preserves exact captured bank/account strings, source-first original matching,
 missing/unavailable distinctions and deferred immutable capture. Default/custom,
@@ -323,8 +323,7 @@ Disavowed/report path covers synthetic live UI and save/presentation rollback.
 Live primary-account transfer admission now composes before settlement refusal;
 successful/refused candidates publish complete account/log/queue values under the
 same stale/authority guard. Default/custom owner/attempt, save and controller
-checks cover this path. Current-account editing and additional-account opening
-remain unfinished.
+checks cover this path. Current-account editing now preserves untouched catalog recipes, materializes copied visible descriptions and retains or shifts originals under the same rule. Default/custom edits, failed/stale publication and fresh-process saves are checked. Additional-account opening remains unfinished.
 [Dispatch](content/financial-world.md#live-bank-robbery-dispatch).
 Typed trace objectives retain captured names through saves and selected deferred
 claims, including native ASCII matching and retry responses. Default TraceTransfer
@@ -358,7 +357,7 @@ counters, canonical criminal edits, company-size penalties and ordered Player/NP
 rating notices atomically. Full action-bit/legal scheduling and checked passive
 publication remain unfinished.
 Primary-account transfers and delayed robbery outcomes are implemented.
-Additional-account consumers, current-account editing and complete type-7
+Additional-account consumers and complete type-7
 consequences remain MS8f9 work; live type-7 jobs are unavailable.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.

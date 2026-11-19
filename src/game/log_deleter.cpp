@@ -119,7 +119,8 @@ LogDeletionResult LogDeleterRule::evaluate(const AccessLogBank &bank, const LogD
                 [&](std::span<const ScriptValue> a) -> ScriptValue {
                     editing(); const auto slot = at(a[0]); require(replaced.contains(slot) && entries[slot].visible);
                     auto log = *entries[slot].visible; log.data[integer(a[1],0,2)] = std::get<std::string>(a[2]); log.validate();
-                    entries[slot].visible = std::move(log); return {};
+                    entries[slot].visible = std::move(log);
+                    result.edits.push_back({LogDeletionEdit::Kind::SetData,std::int32_t(slot)}); return {};
                 }},
             {"clear", {ScriptKind::Integer}, ScriptKind::Nil, [&](std::span<const ScriptValue> a) -> ScriptValue {
                 editing(); const auto slot = at(a[0]); entries[slot].visible.reset();

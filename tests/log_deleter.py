@@ -82,6 +82,7 @@ def oracle(case):
                                 locations=preorder(case['locations']); seed,index=random_draw(seed,len(locations))
                                 value={'date':old['date'],'source':locations[index],'owner':' ','type':1,'suspicious':0,'data':['Accessed File',None,None]}
                         logs[slot][0]=value; edits.append([0,slot,source])
+                        if case['version']==3 and source==-1: edits.append([4,slot,-1])
                         phase,outcome=3,'modified'
             elif phase==2:
                 if not case['connected']: outcome='disconnected'; break

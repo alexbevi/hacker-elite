@@ -4,6 +4,7 @@
 #include "game/session_creation.h"
 #include "game/world_population.h"
 #include "profiles/onboarding_identity.h"
+#include "debug/log.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <fstream>
@@ -41,6 +42,8 @@ struct Fixture {
                                       "--pack", path(root / "no-offers")};
         if (name != "default")
             args.insert(args.end(), {"--pack", path(root / name)});
+        if (std::getenv("HE_BANK_TRACE"))
+            Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
         std::vector<char *> argv;
         for (auto &a : args)
             argv.push_back(a.data());
@@ -81,6 +84,9 @@ struct Fixture {
                 state = prepareFinancialWorld(*shared->content, state, source, true, token);
                 require(state.gateway.files.insert({"Password_Breaker", 2, 2, 0, 0, 1, 4}).has_value(),
                         "Cannot install customer tool");
+                if (name == "current")
+                    require(state.gateway.files.insert({"Log_Deleter", 2, 1, 0, 0, 4, 3}).has_value(),
+                            "Cannot install current-statement editor");
                 return state;
             },
             {}, nullptr, rules.reader());
@@ -289,6 +295,24 @@ void statement(Tour &t, const std::string &name) {
                     t.button("logscreen_log 3")->caption.ends_with("From unknown : Saved purchase é") &&
                     f.record() == expected,
                 "Current statement lost raw receipts, physical holes, catalog recipes or immutable evidence");
+        const auto original=f.session.state()->account.logs;
+        t.click("hud_software"); t.wait(6); t.click("hud_swmenu 3"); t.wait(6);
+        const auto program=t.button("hud_software 0")->caption; t.click("hud_software 0"); t.frame();
+        const auto task=f.session.tasks()->first("Log_Deleter"); require(bool(task),"Current statement tool did not launch from HUD: "+program);
+        t.click("logscreen_log 0");
+        require(f.session.logDeleter(task)->slot==3 && !t.desktop.messages().visible(),
+                "Current statement row did not bind its physical slot to the selected tool");
+        for (unsigned i=0;i<500 && f.session.logDeleter(task)->slot!=-1;++i) t.frame();
+        auto edited=original.entries(); edited.pop_back();
+        require(f.session.logDeleter(task)->slot==-1 && f.session.state()->account.logs==SessionAccountLogBank::restore(edited) &&
+                    t.button("logscreen_log 0")->caption.ends_with("From unknown : Saved purchase é") &&
+                    f.session.remotePrincipal() && f.session.state()->route.back()==f.target.bank,
+                "Current statement did not refresh paired deletion or retain catalog text/customer authority");
+        SDL_Event drop{}; drop.type=SDL_EVENT_MOUSE_BUTTON_UP;
+        drop.button.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&t.renderer)); drop.button.button=SDL_BUTTON_RIGHT;
+        t.desktop.event(drop,++f.now);
+        t.click("logdeleter_close "+std::to_string(task.instance));
+        require(!f.session.logDeleter(task),"Current statement tool did not retire after drop/Close");
         f.session.state()->account.logs = {}; expected = f.record(); t.frame();
         require(row->caption.empty(), "Current statement cached deleted fixture recipes");
     } else {

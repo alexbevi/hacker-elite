@@ -712,7 +712,7 @@ queue limits, cancellation and private codec continuation. Existing settlement,
 [session authority](../../tests/bank_transfer_access.cpp) and
 [controller checks](../../tests/bank_transfer_page.cpp) cover scoped publication,
 primary-account receipts/attempts and failed success/failure presentation.
-Additional-account opening, current-account log editing and complete type-7 paid
+Additional-account opening and complete type-7 paid
 gameplay remain unfinished. Synthetic local checks do not establish physical
 input, audible or native pixel parity.
 
@@ -942,7 +942,8 @@ branches recovered above. No database mutation or native execution was used.
 SessionSecurity now composes selected robbery outcomes in that shared mail-first
 scheduler. Unsupported outcomes reject the private world rather than consuming
 the event. Opening permits captured pending events; additional-account opening
-and current-account log editing remain unsupported. The existing completeTerminal save-before-publish
+remains unsupported. Current-account editing now uses the
+[shared tool](access-log-tracing.md#log-deleter-work). The existing completeTerminal save-before-publish
 mechanism and Frontend Disavowed/report route own durable terminal publication.
 [The canonical contract](../content/financial-world.md#live-bank-robbery-dispatch)
 defines ordering, atomic failure and the unchanged script/storage boundary.
@@ -982,7 +983,7 @@ extremes, ordered repeated attempts, original-world comparison and failed insert
 127/128-byte keys, absent/extra payloads, legacy/future bodies, queue bounds,
 read-only inspection, changed-rule resaving and corrupt newest-slot rejection
 without Lua or file mutation. Saved live opening and dispatch now use the
-separate integration above. Additional-account opening and current-account log editing remain gated;
+separate integration above. Additional-account opening remains gated;
 no native gameplay was run.
 
 ### Implementation boundary

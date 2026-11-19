@@ -391,8 +391,8 @@ owned originals without converting catalog text to receipts. Old flat catalog
 entries gain identical copies through structural decoding, with no Lua or new
 script interface. [Storage](docs/content/financial-world.md#current-account-log-storage).
 Live primary-account transfers now preserve their admitted robbery events with
-money/evidence. Current-account editing and additional-account opening remain
-separate. BankTransferPage owns customer form/result flow and
+money/evidence. Current-account editing uses the shared Log Deleter below;
+additional-account opening remains separate. BankTransferPage owns customer form/result flow and
 catalogs. It parses exact protocol prefixes, presents selected decisions and
 preflights result controls before session publication. Missing exact account keys
 reach the same selected funds rule as missing canonical accounts, without a
@@ -410,13 +410,16 @@ LogDeleterRule evaluates selected admission, work and evidence changes in Lua.
 C++ validates one copied log bank, work values and session RNG candidate; ordered
 edit descriptors carry physical indices without raw evidence. Preparing this
 candidate grants no live authority. SessionLogTarget binds the exact computer or
-NPC account under its current read grant, asks selected security for Proxy
+financial account under its current read grant, asks selected security for Proxy
 permission and prepares the Monitor event only after selected tool admission.
 LogDeleterTask checks the complete world and task/view scope before swapping the
 captured bank and RNG. FileToolWindow owns movement, controls and captions;
 ordered semantic work samples preserve presentation across a batched CPU tick.
 The [rule and task contract](docs/content/logs.md#log-deleter-rule) defines
-failure, hidden-view and current-account restrictions.
+failure and hidden-view behavior. Current-account catalog/raw pairs use the
+same rule input and ordered edits. The C++ adapter retains untouched recipes,
+materializes copied visible descriptions and moves originals with their pairs.
+Formatting and validation complete before bank/RNG publication.
 
 LogTraceRule prepares passive log-chain and target-attempt candidates. Selected
 Lua steps own matching, skill gates and original recovery on one copied computer
@@ -577,7 +580,7 @@ mail-first scheduler now composes selected outcomes through checked publication.
 Live primary-account transfers now compose raw-key robbery admission before
 settlement, with refused attempts retaining their event. Publication swaps the
 current account, financial domain and queue under one authority/world guard.
-Current-account log editing and additional-account opening remain separate work. [Storage](docs/content/financial-world.md#saved-bank-robbery-events).
+Current-account log editing uses the shared selected tool; additional-account opening remains separate work. [Storage](docs/content/financial-world.md#saved-bank-robbery-events).
 Selected bank.robbery-admission now owns eligibility and delay before settlement.
 C++ binds canonical actor identity, exact Player links and raw submission text,
 then prepares one owned queue candidate without financial effects. The Player

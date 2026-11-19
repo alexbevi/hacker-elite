@@ -16,6 +16,7 @@ from tiff_probe import tiff
 
 def fixtures(root, base):
     public_assets(root, base)
+    (root/'graphics/software/log.tif').write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
     (root / 'data').mkdir(exist_ok=True)
     (root / 'data/companya.txt').write_text('Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu Nu Xi Omicron Pi discarded\n')
     (root / 'data/companyb.txt').write_text('Net Systems Labs discarded\n')
@@ -84,6 +85,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite customer ') as directory:
         root=Path(directory);fixtures(root,base)
         environment=os.environ.copy()
+        if '--trace-logging' in sys.argv:environment['HE_BANK_TRACE']='1'
         if '--scenario' in sys.argv:
             scenario=sys.argv[sys.argv.index('--scenario')+1]
             assert scenario in ('default','custom','deny','limited','allow','bad-menu','bad-account',

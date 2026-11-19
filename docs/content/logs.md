@@ -211,7 +211,8 @@ after publish. advance may edit only its candidate bank; no host can read or edi
 another computer/account, credentials or financial values. Outcome values are
 unchanged, admitted, busy, empty, unsupported, removing, shifting, modified,
 compacted, finished, disconnected and lost-slot. Ordered edit descriptors contain
-kind and physical indices only. Diagnostics observe accepted edits;
+kind and physical indices only, including explicit data edits after a pair shift.
+Diagnostics observe accepted edits;
 a provider's outcome alone does not establish that evidence changed.
 
 The default admits versions 1..4 and sets 60 removal units. It preserves the
@@ -251,7 +252,19 @@ Commit swaps only the bank and RNG. A provider or presentation failure publishes
 no candidate edit and retires the task. Close cancels remaining work without
 rolling back earlier accepted compaction steps. A finished reset requests pickup
 only if this task is still the last target tool; later selection is preserved.
-Transient task state drops on restore; accepted bank edits persist in body 25.
+Transient task state drops on restore. Accepted raw-bank edits persist in body 25;
+current-account mixed catalog/raw pairs use body 50.
+
+Current-account statements target the same selected rule. SessionAccountLogBank
+supplies visible/original metadata for catalog entries and exact raw values for
+receipts. The rule cannot read description data. C++ replays its ordered edit
+descriptors against the mixed bank, retaining untouched catalog recipes and
+moving both typed copies on shifts. A copied catalog visible entry becomes raw
+evidence with its English description captured at edit time; explicit set_data
+values, including empty strings, take precedence. Originals retain their original
+representation. Formatting or storage validation failures reject the private
+bank/RNG candidate before presentation. This adapter adds no Lua hosts, exports,
+state schema or save fields. The current account retains its 256-slot bound.
 
 FileToolWindow owns four controls, movement, pointer pickup/drop, close and
 caption reveal. The native Log Deleter profile starts at y=450; targeting moves
@@ -259,12 +272,11 @@ to the clicked row over 1000 ms without delaying work. Ordered samples preserve
 removing/shifting/finished presentation across a large allocation; they do not
 instruct UI navigation or duplicate the Lua work loop. log-deleter.ui.* owns
 versioned title, tooltips and status captions. remote.logs.denied.* owns Proxy
-errors; remote.logs.unsupported.body explains immutable current-account recipes.
-Raw NPC-account logs use the same typed task. Current-account catalog recipes
-remain readable but cannot be edited as fabricated paired evidence.
+errors; remote.logs.unsupported.body explains an unavailable log bank.
+Computer, NPC-account and current-account logs use the same typed task.
 
 Tracing diagnostics identify selected providers and physical indices. Rejected
-Proxy/current-account/stale commands, interruption, failure and completion use
+Proxy/unavailable-bank/stale commands, interruption, failure and completion use
 v1; accepted edits and phase transitions use v2. Only checked publication emits
 edit success. Completion states whether this candidate changed its bank and
 counts retained originals; it never claims that an investigation chain broke.

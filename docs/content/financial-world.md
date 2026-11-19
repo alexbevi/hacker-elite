@@ -104,12 +104,17 @@ cannot become a receipt. SessionMail uses this projection for selected fine
 payment. Rendered statements use visible values, formatting catalog descriptions
 at read time and raw logs through the existing action formatter. Original-only
 slots do not enlarge the visible span; interior holes remain blank rows. Current
-log targeting/editing still returns the existing unsupported result.
+statements admit the [shared Log Deleter](logs.md#live-log-deleter) under their
+captured customer authority and selected Proxy permission. Its ordered edits
+retain untouched recipes and independent originals; copied catalog descriptions
+become raw text only in edited visible entries.
 
 Purchases, advances and rewards append catalog-backed pairs through the same
-bank. Raw storage does not enable live transfers, overdraft fine generation or
-robbery events. No Lua host, feature, provider, pack version or runtime contract
-changes here. [Native mapping](../evidence/financial-missions.md#current-account-paired-storage),
+bank. Live primary-account transfers and robbery dispatch use this same history.
+Overdraft fine generation and additional-account consumers remain unfinished.
+No Lua host, feature, provider, pack version or runtime contract changes are
+needed for this storage/edit adapter.
+[Native mapping](../evidence/financial-missions.md#current-account-paired-storage),
 [codec/wire checks](../../tests/session_record.py), [slot/restart checks](../../tests/session_storage.py),
 [statement checks](../../tests/financial_customer.py), [fine confirmation](../../tests/fine_confirmation.py).
 
@@ -530,7 +535,7 @@ This is a read-only query, separate from bank.transfer. It schedules no event,
 changes no rating or money, and publishes no ending. Selected private admission
 and outcome candidates are implemented below. Saved events now execute through
 the [live dispatcher](#live-bank-robbery-dispatch).
-Primary-account transfer writes use the [Player attempt](#player-bank-transfer-attempts); current-account log editing remains unfinished.
+Primary-account transfer writes use the [Player attempt](#player-bank-transfer-attempts); current-account log editing uses the [shared selected tool](logs.md#live-log-deleter).
 Raw history storage is implemented [above](#current-account-log-storage). General Player-account transfers
 retain their existing gates. No save schema or persistent Lua VM is introduced.
 Exact keys use the existing string export and hosts; this C++ request change
@@ -586,8 +591,7 @@ use [body 51](#saved-bank-robbery-events), with no new saved schema.
 
 This private pre-settlement mechanism is composed by the
 [Player attempt](#player-bank-transfer-attempts). Captured events use the
-[live dispatcher](#live-bank-robbery-dispatch). Additional-account opening and
-current-account log editing remain unsupported. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-admission),
+[live dispatcher](#live-bank-robbery-dispatch). Additional-account opening remains unsupported. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-admission),
 [default oracle and replacement checks](../../tests/bank_robbery_admission.py).
 
 ### Selected bank robbery outcomes
@@ -646,8 +650,7 @@ all outcomes. The existing body-51 codec stores the resulting ratings/notices or
 frozen obituary without reevaluating rules.
 
 This private composition grants no transfer authority. Captured events use the
-[live dispatcher](#live-bank-robbery-dispatch); additional-account opening and
-additional-account opening and current-account log editing remain gated. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-outcomes),
+[live dispatcher](#live-bank-robbery-dispatch); additional-account opening remains gated. [Native mapping](../evidence/financial-missions.md#selected-bank-robbery-outcomes),
 [default/custom and rollback checks](../../tests/bank_robbery_outcome.py).
 
 ### Live bank robbery dispatch
@@ -680,7 +683,7 @@ Desktop, the live world and accepted slots intact.
 
 This C++ integration changes no Lua host API, runtime contract, catalog or save
 schema. Primary-account transfer/admission composition is implemented above.
-Additional-account opening and current-account log editing remain unsupported.
+Additional-account opening remains unsupported.
 [Native order](../evidence/financial-missions.md#live-bank-robbery-dispatch),
 [dispatch/publication checks](../../tests/bank_robbery_dispatch.cpp),
 [terminal UI checks](../../tests/seizure_ending.cpp).
@@ -814,9 +817,8 @@ command. Failed layout/provider work retains the old fields, Tab order and live
 callbacks without publishing money, evidence or a queued attempt. Closed/replaced pages cancel their
 token and retire callbacks/editors. Accepted money/evidence survives ordinary
 save/reload; unfinished forms and commands do not. Primary-account transfers and
-successful/refused robbery admission use this path. Additional-account opening,
-current-account log editing and complete type-7 mission consequences remain
-unsupported.
+successful/refused robbery admission use this path. Additional-account opening
+and complete type-7 mission consequences remain unsupported.
 
 The controller check covers native parsing/keyboard, default and selected access/
 settlement decisions, result preflight rollback, original Player evidence and a

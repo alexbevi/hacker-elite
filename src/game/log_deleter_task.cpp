@@ -18,7 +18,7 @@ struct TargetCommit final : LogDeleterTargetCommit {
         require(bool(operation),"Consumed Log Deleter target"); auto pending=std::move(operation); pending(publish);
     }
 };
-std::size_t originals(const AccessLogBank &bank) {
+template<class Bank> std::size_t originals(const Bank &bank) {
     return std::ranges::count_if(bank.entries(),[](const auto &pair) { return pair.original.has_value(); });
 }
 } // namespace
@@ -53,7 +53,7 @@ class GameSession::LogDeleterTask final : public Task {
         const LogBankReference &reference, LogSelection selection) {
         require(current() && !_busy && _serial!=UINT64_MAX,"Log Deleter target is stale or reentered");
         _busy=true; struct Leave { bool &value; ~Leave() { value=false; } } leave{_busy};
-        const auto *bank=findLogBank(*_session._state,reference); require(bank,"Log Deleter requires a raw evidence bank");
+        const auto bank=captureLogBank(*_session._state,reference); require(bool(bank),"Log Deleter requires an available evidence bank");
         const auto before=*_session._state; const auto original=_state;
         const auto next=_rule.target(*bank,_state,_version,selection.slot);
         auto source=_source;
@@ -112,7 +112,8 @@ class GameSession::LogDeleterTask final : public Task {
         std::vector<LogDeletionSample> samples;
         bool retired=false, clear=false, bankChanged=false;
         _stage="source-resolution";
-        const auto *bank=_source ? findLogBank(before,*_source) : nullptr;
+        const auto bank=_source ? captureLogBank(before,*_source) : std::nullopt;
+        auto extent=bank ? bank->entries().size() : 0;
         if (_source && !bank) retired=true;
         else if (_source) {
             _stage="selected-rule";
@@ -121,16 +122,19 @@ class GameSession::LogDeleterTask final : public Task {
             const auto result=_rule.advance(*bank,_state,_version,units,before.connected,before.randomSeed,locations);
             next=result.work; outcome=result.outcome; edits=result.edits;
             samples=result.samples;
-            bankChanged=result.bank!=*bank;
+            bankChanged=result.bank!=*bank || !result.edits.empty();
             retired=outcome==LogDeletionOutcome::Disconnected;
             clear=next.slot==-1 && next.phase==LogDeletionPhase::Target;
             if (bankChanged || result.randomSeed!=before.randomSeed) {
-                after=before; *findLogBank(*after,*_source)=result.bank; after->randomSeed=result.randomSeed; after->validate(_content);
+                _stage="source-application";
+                after=before; applyLogDeletion(*after,*_source,result,_content);
+                bankChanged=!after->sameWorld(before);
+                after->randomSeed=result.randomSeed; after->validate(_content);
+                extent=result.bank.entries().size();
             }
         }
         const bool pickup=!retired && eligible && (next.phase==LogDeletionPhase::Finished || clear || !_source);
         _stage="presentation-preflight";
-        const auto extent=bank ? (after ? findLogBank(*after,*_source)->entries().size() : bank->entries().size()) : 0;
         auto presentation=view->prepare({_state,next,outcome,_version,extent,{},pickup,retired,samples});
         require(bool(presentation),"Missing Log Deleter work presentation");
         bool committed=false;
@@ -147,7 +151,10 @@ class GameSession::LogDeleterTask final : public Task {
             } else if (pickup) registry->select(_handle);
             if (after) {
                 static_assert(std::is_nothrow_swappable_v<AccessLogBank>);
-                using std::swap; swap(*findLogBank(*_session._state,*_source),*findLogBank(*after,*_source));
+                static_assert(std::is_nothrow_swappable_v<SessionAccountLogBank>);
+                using std::swap;
+                if (auto *raw=findLogBank(*_session._state,*_source)) swap(*raw,*findLogBank(*after,*_source));
+                else swap(_session._state->account.logs,after->account.logs);
                 _session._state->randomSeed=after->randomSeed; _changed=_changed || bankChanged;
             }
             const auto previous=_state; _state=next; ++_serial;
@@ -171,7 +178,8 @@ class GameSession::LogDeleterTask final : public Task {
             if (finished && _source) {
                 const auto *accepted=findLogBank(*_session._state,*_source);
                 HE_DEBUG(1,Debug::Component::Tracing,"Log deletion finished task=%llu bank-changed=%d originals-total=%zu provider=%s",
-                    static_cast<unsigned long long>(_handle.instance),int(_changed),accepted ? originals(*accepted) : 0,_rule.provider().c_str());
+                    static_cast<unsigned long long>(_handle.instance),int(_changed),
+                    accepted ? originals(*accepted) : originals(_session._state->account.logs),_rule.provider().c_str());
             }
             if (clear) _source.reset();
         };

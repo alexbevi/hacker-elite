@@ -4,6 +4,7 @@
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "game/session_files.h"
+#include "game/bank_robbery.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "content/sha256.h"
@@ -54,7 +55,7 @@ struct View final : LogDeleterPresentation {
     }
     void publishWorld(const SessionState &, const std::function<void()> &publish) override { if (world) world(); publish(); }
 };
-enum class Domain { Computer, Financial, Proxy, NoMonitor };
+enum class Domain { Computer, Financial, CurrentProxy, Proxy, NoMonitor };
 struct Fixture {
     const ContentSet &content;
     fs::path home;
@@ -72,7 +73,12 @@ struct Fixture {
         auto opening=prepareSession(SessionStorage(home),content,profile,[&](ScriptCancellation token) {
             scenario=name+"/create";
             auto state=createSession(content,profile,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345),token);
-            if (scope==Domain::Financial) Test::addFinancialWorld(state); else Test::addCompanyWorld(state);
+            if (scope==Domain::Financial || scope==Domain::CurrentProxy) {
+                Test::addFinancialWorld(state);
+                auto current=std::ranges::find(state.companyWorld->computers,state.account.bank,&SessionComputer::address);
+                current->security.systems={{4,1,true,false}}; current->security.action=1;
+                if (scope==Domain::CurrentProxy) current->security.systems.push_back({1,1,true,false});
+            } else Test::addCompanyWorld(state);
             auto &computer=state.companyWorld->computers[1]; computer.security.action=1;
             if (scope==Domain::Proxy) computer.security.systems.push_back({1,1,true,false});
             if (scope==Domain::NoMonitor) computer.security.systems.clear();
@@ -86,7 +92,8 @@ struct Fixture {
         scenario=name+"/publish";
         session.publish(opening,content); session.state()->bootComplete=true; session.state()->speed=1;
         scenario=name+"/connection";
-        connect(scope==Domain::Financial ? "50" : "admin",scope==Domain::Financial ? "private-bank-password-50" : "ordinary-private-key");
+        const bool financial=scope==Domain::Financial || scope==Domain::CurrentProxy;
+        connect(financial ? "50" : "admin",financial ? "private-bank-password-50" : "ordinary-private-key");
         if (session.security()->progress.tracing) { auto stop=session.prepareSecurity(SecurityEvent::EndTrace); session.commitSecurity(stop); }
         auto &logs=*findLogBank(*session.state(),reference()); logs={};
         for (int i=0;i<3;++i) logs.append({session.state()->date-100-std::uint32_t(i),"192.0.2."+std::to_string(i+1),
@@ -94,7 +101,7 @@ struct Fixture {
         scenario=name;
     }
     LogBankReference reference() const {
-        return domain==Domain::Financial ? LogBankReference(FinancialAccountReference{Test::companyInternal,50}) :
+        return domain==Domain::Financial || domain==Domain::CurrentProxy ? LogBankReference(FinancialAccountReference{Test::companyInternal,50}) :
             LogBankReference(ComputerLogReference{Test::companyInternal});
     }
     void connect(std::string_view name,std::string_view code) {
@@ -207,19 +214,99 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool log
         std::ofstream out(root/"custom-world.expected",std::ios::binary); out.write(reinterpret_cast<const char *>(bytes.data()),bytes.size());
         std::cout<<scenario<<" "<<digest(f.record())<<'\n';
     }
-    {
-        scenario="current-account"; Fixture f(content,root/scenario,Domain::Financial); auto &s=f.session;
+    for (int version=1;version<=4;++version) {
+        scenario="current-version-"+std::to_string(version); Fixture f(content,root/scenario,Domain::Financial); auto &s=f.session;
         const auto reference=FinancialAccountReference{s.state()->account.bank,std::int32_t(s.state()->account.number)};
+        f.disconnect();
         auto route=s.prepareConnection({"127.0.0.1",reference.bank},true,content); s.commitConnection(route);
         auto login=s.prepareAuthentication(std::to_string(reference.number),f.profile.registration.password);
         require(bool(login),"Current account login rejected"); s.commitAuthentication(*login);
-        const auto task=f.launch(); const auto before=f.record();
-        auto unsupported=s.prepareRemoteLogTarget(reference,{0,{}});
-        require(unsupported.outcome()==LogTargetOutcome::UnsupportedBank && !findLogBank(*s.state(),reference),"Current recipes fabricated a writable bank");
-        s.commitLogTarget(unsupported);
-        require(f.record()==before && s.tasks()->selected()==task,"Unsupported current logs changed money/evidence or consumed the tool");
+        if (s.security()->progress.tracing) { auto stop=s.prepareSecurity(SecurityEvent::EndTrace); s.commitSecurity(stop); }
+        const AccessLog receipt{s.state()->date-120,Test::companyInternal,"evidence-private-marker",7,1,
+            {std::string(Test::companyInternal)+" 50","500",std::nullopt}};
+        const SessionAccountLog catalog{s.state()->date-60,"unknown","Agent",1,0,
+            {"org.hackerelite.base:session.initialize","org.hackerelite.base:session.mail.welcome.subject",{}}};
+        s.state()->account.logs={}; s.state()->account.logs.appendRaw(receipt); s.state()->account.logs.append(catalog);
+        s.state()->account.logs.appendRaw({s.state()->date-30,"192.0.2.8","Agent",1,0,{"payload-private-marker",{}, {}}});
+        const auto task=f.launch(float(version)); auto view=std::make_shared<View>(); s.attachLogDeleter(task,view);
+        const auto before=*s.state(); const auto disk=files(f.home);
+        auto target=s.prepareRemoteLogTarget(reference,{0,LogTargetPosition{15,140}});
+        require(target.outcome()==LogTargetOutcome::Deleter && s.state()->sameWorld(before),"Current statement target was unavailable or published early");
+        s.commitLogTarget(target);
+        require(s.security()->progress.tracing,"Current account Monitor did not begin tracing accepted tool work");
+        for (unsigned i=0;i<100 && s.logDeleter(task)->slot!=-1;++i) f.step();
+        require(s.logDeleter(task)->slot==-1 && s.tasks()->selected()==task,"Current-account work did not complete");
+        auto pairs=before.account.logs.entries();
+        if (version<=2) pairs[0].visible=AccessLog{receipt.date,version==1 ? "Unknown" : " "," ",-1,0,{}};
+        else if (version==3) pairs[0].visible=AccessLog{receipt.date,catalog.source,catalog.owner,1,0,
+            {formatSessionText(content,"en",catalog.description),{}, {}}};
+        else pairs.erase(pairs.begin());
+        auto expected=before; expected.account.logs=SessionAccountLogBank::restore(pairs);
+        require(s.state()->sameWorld(expected) && files(f.home)==disk,"Current editing changed money, another bank, RNG or untouched catalog recipes");
+        const BankTransferSubmission transfer{{Test::companyInternal,"50"},{reference.bank,std::to_string(reference.number)},500};
+        const auto investigation=evaluateBankRobbery(content,transfer,[&](const auto &key) {
+            return key==transfer.destination ? BankRobberyEvidence{BankRobberyEvidence::State::Known,s.state()->account.logs.originalEvidence()} :
+                BankRobberyEvidence{BankRobberyEvidence::State::Missing,{}};
+        });
+        require(investigation==(version==4 ? BankRobberyOutcome::Clear : BankRobberyOutcome::Caught),"Current editing lost or retained the wrong investigation originals");
+        s.save(SessionStorage(f.home),content);
+        auto reopened=prepareSession(SessionStorage(f.home),content,f.profile,{});
+        require(reopened.state()->account.logs==s.state()->account.logs,"Save/reload changed edited current-account pairs");
+        const auto bytes=encodeSessionRecord(*reopened.state(),content);
+        std::ofstream out(root/(scenario+".expected"),std::ios::binary); out.write(reinterpret_cast<const char *>(bytes.data()),bytes.size());
+        std::cout<<scenario<<" "<<digest(f.record())<<'\n';
         s.tasks()->deselect(); auto idle=s.prepareRemoteLogTarget(reference,{0,{}});
         require(idle.outcome()==LogTargetOutcome::NoTarget,"An idle current statement reported an editing failure"); s.commitLogTarget(idle);
+    }
+    {
+        scenario="current-custom"; const auto selected=ContentSet::load({base,root/scenario},&icu);
+        const SessionAccountLog catalog{123,"unknown","Agent",1,0,
+            {"org.hackerelite.base:session.initialize","org.hackerelite.base:session.mail.welcome.subject",{}}};
+        SessionAccountLogBank logs; logs.appendRaw({234,"192.0.2.1","Agent",7,1,{"raw",{}, {}}});
+        logs.append(catalog); logs.appendRaw({345,"192.0.2.2","Agent",6,0,{"other",{}, {}}}); logs.append(catalog);
+        const auto before=logs;
+        LogDeleterRule rule(selected); const auto result=rule.advance(logs.editingEvidence(),{},1,1,true,123,{});
+        unsigned formatted=0;
+        const auto edited=logs.applyDeletion(result,[&](const auto &text) { ++formatted; return formatSessionText(selected,"en",text); });
+        const auto &first=std::get<AccessLog>(*edited.entries()[0].visible);
+        const auto &second=std::get<AccessLog>(*edited.entries()[1].visible);
+        const auto &moved=std::get<AccessLog>(*edited.entries()[2].visible);
+        require(first.date==234 && first.suspicious==-7 && first.data[0]==formatSessionText(selected,"en",catalog.description) &&
+            first.data[1]=="" && second.date==345 && second.suspicious==1 && second.data[0]=="" && second.data[1]=="" &&
+            edited.entries()[0].original==logs.entries()[0].original && edited.entries()[1].original==logs.entries()[2].original &&
+            edited.entries()[2].original==logs.entries()[3].original && moved.date==catalog.date &&
+            moved.data[0]==first.data[0] && moved.data[1]=="moved" && formatted==2 && result.randomSeed!=123 && logs==before,
+            "Custom copy/data/shift edits lost catalog provenance, raw null/empty data or original pairs");
+        rejects([&] { (void)logs.applyDeletion(result,[](const auto &) -> std::string { throw std::runtime_error("Formatting failed"); }); });
+        rejects([&] { (void)logs.applyDeletion(result,[](const auto &) { return std::string(AccessLogBank::maxDataBytes+1,'x'); }); });
+        require(logs==before,"Failed catalog materialization changed accepted evidence");
+    }
+    for (const auto name:{"current-world-error","current-stale","current-proxy","current-target-error"}) {
+        scenario=name; Fixture f(content,root/scenario,scenario=="current-proxy" ? Domain::CurrentProxy : Domain::Financial); auto &s=f.session;
+        const auto reference=FinancialAccountReference{s.state()->account.bank,std::int32_t(s.state()->account.number)};
+        f.disconnect();
+        auto route=s.prepareConnection({"127.0.0.1",reference.bank},true,content); s.commitConnection(route);
+        auto login=s.prepareAuthentication(std::to_string(reference.number),f.profile.registration.password);
+        require(bool(login),"Current failure fixture login rejected"); s.commitAuthentication(*login);
+        s.state()->account.logs.appendRaw({s.state()->date,"192.0.2.8","Agent",7,0,{"payload-private-marker","500",{}}});
+        const auto before=*s.state(); const auto task=f.launch(); auto view=std::make_shared<View>(); s.attachLogDeleter(task,view);
+        if (scenario=="current-target-error") {
+            view->preflight=[] { throw std::runtime_error("log-task-private-marker"); };
+            rejects([&] { auto target=s.prepareRemoteLogTarget(reference,{0,{}}); });
+            require(!s.logDeleter(task) && s.state()->sameWorld(before),"Failed current target changed canonical state"); continue;
+        }
+        auto target=s.prepareRemoteLogTarget(reference,{0,{}}); const auto outcome=target.outcome(); s.commitLogTarget(target);
+        if (scenario=="current-proxy") {
+            require(outcome==LogTargetOutcome::ProxyDenied,"Current Proxy did not deny targeting");
+            require(s.tasks()->selected()==task && s.state()->sameWorld(before),"Current Proxy denial changed world or selection"); continue;
+        }
+        view->world=[&] {
+            if (scenario=="current-stale") ++s.state()->account.balance;
+            else throw std::runtime_error("log-task-private-marker");
+        };
+        rejects([&] { for (unsigned i=0;i<100 && s.logDeleter(task);++i) f.step(); });
+        auto expected=before; if (scenario=="current-stale") ++expected.account.balance;
+        require(!s.logDeleter(task) && s.state()->sameWorld(expected),"Failed current publication changed evidence/RNG");
     }
     {
         scenario="ignored-and-empty"; Fixture f(content,root/scenario); auto &s=f.session;

@@ -21,7 +21,7 @@ struct LogDeletionAdmission {
     LogDeletionOutcome outcome;
 };
 struct LogDeletionEdit {
-    enum class Kind { ReplaceVisible, ClearVisible, ShiftPair, Resize };
+    enum class Kind { ReplaceVisible, ClearVisible, ShiftPair, Resize, SetData };
     Kind kind;
     std::int32_t slot, source = -1;
     bool operator==(const LogDeletionEdit &) const = default;

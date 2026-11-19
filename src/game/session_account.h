@@ -2,9 +2,11 @@
 #pragma once
 #include "game/access_log.h"
 #include "game/session_text.h"
+#include <functional>
 #include <variant>
 
 namespace HackerElite {
+struct LogDeletionResult;
 // Catalog-backed data1 for existing ChangeBalance entries. Raw receipts use
 // AccessLog so null/empty data and signed metadata remain independent of text.
 struct SessionAccountLog {
@@ -32,6 +34,11 @@ class SessionAccountLogBank {
     // Evidence queries never need translated purchase descriptions. Catalog
     // entries expose type-1 metadata with null raw data, while receipts stay exact.
     AccessLogBank originalEvidence() const;
+    // Rules inspect metadata only. Replaying their edits retains untouched
+    // catalog values and freezes descriptions copied into replacement entries.
+    AccessLogBank editingEvidence() const;
+    SessionAccountLogBank applyDeletion(const LogDeletionResult &result,
+        const std::function<std::string(const SessionText &)> &format) const;
     bool operator==(const SessionAccountLogBank &) const = default;
 
   private:

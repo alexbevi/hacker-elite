@@ -209,9 +209,34 @@ LogClick at 0x080a4240 checks a running Proxy before passing the physical index
 to TaskManager, including blank rows and no selected tool. TaskManager dispatches
 before consuming selection and recording the last target, even if the selected
 tool ignores/refuses that target. Standalone SessionLogTarget checks the captured
-read authority and selected Proxy permission in this order. NPC statement targets
-retain their exact bank/account reference; current-account catalog recipes cannot
-become editable paired evidence. That unsupported edit is a standalone boundary.
+read authority and selected Proxy permission in this order. Statement targets
+retain their exact authenticated bank/account reference, including the Player's
+current account.
+
+The pinned Linux program was re-read at revision 1792877132011:770c9b27:4.
+LogScreen::GetTargetLogBank at 0x0810f690 resolves TARGET 1 through the remote
+login record's exact Account Number and BankComputer's account tree, then returns
+that account's embedded log bank at +0xd4. It has no Player-account exclusion.
+LogDeleter::SetTarget at 0x080cf4b0 accepts OID_LOG_BANK 0x18 without consulting
+its owner. It rejects busy work; versions other than 4 reject absent visible
+entries, while version 4 requires a visible entry on both sides of a hole.
+Accepted work sets required 60/completed 0, starts the 1000-ms movement and asks
+the connected computer's Monitor to begin the Player trace. Missing native
+computer/login/account pointers assert; standalone captured authority and source
+validation reject instead.
+
+Standalone current-account editing uses the existing tasks.log-deleter provider,
+SessionLogTarget and LogDeleterTask, with no new policy or save shape. The mixed
+bank adapter preserves untouched catalog recipes and materializes a copied
+visible description as English raw data1. This is a representation adaptation;
+native entries already own raw data. Versions 1..3 retain the original receipt;
+version 4's incremental shifts move both copies. Local task checks cover these
+originals through the selected robbery query, unchanged money/other owners,
+failed/stale presentation, custom copy/data/shift edits and fresh-process saves.
+The [customer Desktop scenario](../../tests/financial_customer.py) also covers HUD
+launch, the current statement physical slot, refreshed catalog rows and native
+right-click drop/Close without losing customer authority.
+These synthetic checks do not establish visual or audible native parity.
 
 ## Company administration
 

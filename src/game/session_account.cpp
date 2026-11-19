@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_account.h"
+#include "game/log_deleter.h"
 #include "i18n/utf8.h"
 #include <stdexcept>
 
@@ -16,6 +17,12 @@ void validateValue(const SessionAccountLogValue &log) {
             value.owner.size() <= 127 && value.owner.find('\0') == value.owner.npos &&
             validUtf8(value.owner) && value.type == 1 && value.suspicious == 0);
     }
+}
+std::optional<AccessLog> evidence(const std::optional<SessionAccountLogValue> &entry) {
+    if (!entry) return {};
+    if (const auto *raw = std::get_if<AccessLog>(&*entry)) return *raw;
+    const auto &value = std::get<SessionAccountLog>(*entry);
+    return AccessLog{value.date, value.source, value.owner, value.type, value.suspicious, {}};
 }
 }
 SessionAccountLogBank SessionAccountLogBank::restore(std::vector<SessionAccountLogPair> logs) {
@@ -38,16 +45,65 @@ void SessionAccountLogBank::validate() const {
 AccessLogBank SessionAccountLogBank::originalEvidence() const {
     std::vector<AccessLogPair> result; result.reserve(_logs.size());
     for (const auto &pair : _logs) {
-        std::optional<AccessLog> original;
-        if (pair.original) {
-            if (const auto *raw = std::get_if<AccessLog>(&*pair.original)) original = *raw;
-            else {
-                const auto &value = std::get<SessionAccountLog>(*pair.original);
-                original = AccessLog{value.date, value.source, value.owner, value.type, value.suspicious, {}};
-            }
-        }
-        result.push_back({{}, std::move(original)});
+        result.push_back({{}, evidence(pair.original)});
     }
     return AccessLogBank::restore(std::move(result));
+}
+AccessLogBank SessionAccountLogBank::editingEvidence() const {
+    std::vector<AccessLogPair> result; result.reserve(_logs.size());
+    for (const auto &pair : _logs) result.push_back({evidence(pair.visible), evidence(pair.original)});
+    return AccessLogBank::restore(std::move(result));
+}
+SessionAccountLogBank SessionAccountLogBank::applyDeletion(const LogDeletionResult &result,
+    const std::function<std::string(const SessionText &)> &format) const {
+    struct Value {
+        std::optional<SessionAccountLogValue> origin;
+        bool edited = false;
+    };
+    struct Pair { Value visible, original; };
+    std::vector<Pair> origins; origins.reserve(_logs.size());
+    for (const auto &pair : _logs) origins.push_back({{pair.visible}, {pair.original}});
+    const auto index = [&](std::int32_t slot) {
+        require(slot >= 0 && std::size_t(slot) < origins.size());
+        return std::size_t(slot);
+    };
+    for (const auto &edit : result.edits) {
+        using Kind = LogDeletionEdit::Kind;
+        if (edit.kind == Kind::Resize) {
+            require(edit.slot >= 0 && std::size_t(edit.slot) <= origins.size());
+            origins.resize(std::size_t(edit.slot));
+        } else {
+            const auto slot = index(edit.slot);
+            if (edit.kind == Kind::ReplaceVisible) {
+                auto source = edit.source == -1 ? Value{} : origins[index(edit.source)].visible;
+                source.edited = true; origins[slot].visible = std::move(source);
+            } else if (edit.kind == Kind::SetData) origins[slot].visible.edited = true;
+            else if (edit.kind == Kind::ClearVisible) origins[slot].visible = {};
+            else if (edit.kind == Kind::ShiftPair) {
+                const auto source = index(edit.source);
+                require(source == slot + 1);
+                origins[slot] = std::move(origins[source]); origins[source] = {};
+            } else require(false);
+        }
+    }
+    require(origins.size() == result.bank.entries().size());
+    const auto restore = [&](const Value &value, const std::optional<AccessLog> &raw)
+        -> std::optional<SessionAccountLogValue> {
+        if (!value.edited) {
+            require(raw == evidence(value.origin));
+            return value.origin;
+        }
+        require(raw.has_value());
+        auto replacement = *raw;
+        if (value.origin && std::holds_alternative<SessionAccountLog>(*value.origin) && !replacement.data[0])
+            replacement.data[0] = format(std::get<SessionAccountLog>(*value.origin).description);
+        return replacement;
+    };
+    std::vector<SessionAccountLogPair> logs; logs.reserve(origins.size());
+    for (std::size_t i = 0; i < origins.size(); ++i) {
+        const auto &pair = result.bank.entries()[i];
+        logs.push_back({restore(origins[i].visible, pair.visible), restore(origins[i].original, pair.original)});
+    }
+    return SessionAccountLogBank::restore(std::move(logs));
 }
 }

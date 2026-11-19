@@ -18,7 +18,9 @@ const AccessLogBank *findLogBank(const SessionState &state, const LogBankReferen
     const auto *bank=state.findFinancialBank(account.bank);
     const auto *entry=bank ? bank->find(account.number) : nullptr;
     const auto *owned=entry ? std::get_if<OwnedFinancialAccount>(&entry->value) : nullptr;
-    return owned ? &owned->logs : nullptr;
+    if (owned) return &owned->logs;
+    const auto *player=entry ? std::get_if<PlayerFinancialAccount>(&entry->value) : nullptr;
+    return player ? &player->logs : nullptr;
 }
 AccessLogBank *findLogBank(SessionState &state, const LogBankReference &reference) {
     if (const auto *computer=std::get_if<ComputerLogReference>(&reference)) {
@@ -30,6 +32,27 @@ AccessLogBank *findLogBank(SessionState &state, const LogBankReference &referenc
     if (!state.financial) return nullptr;
     const auto bank=std::ranges::find(state.financial->banks,account.bank,&SessionFinancialBank::host);
     return bank!=state.financial->banks.end() ? bank->accounts.ownedLogs(account.number) : nullptr;
+}
+namespace {
+bool currentLogBank(const SessionState &state, const LogBankReference &reference) {
+    const auto *account=std::get_if<FinancialAccountReference>(&reference);
+    if (!account || account->bank!=state.account.bank || account->number!=std::int64_t(state.account.number)) return false;
+    const auto *bank=state.findFinancialBank(account->bank);
+    const auto *entry=bank ? bank->find(account->number) : nullptr;
+    return entry && std::holds_alternative<CurrentFinancialAccount>(entry->value);
+}
+}
+std::optional<AccessLogBank> captureLogBank(const SessionState &state, const LogBankReference &reference) {
+    if (const auto *raw=findLogBank(state,reference)) return *raw;
+    if (currentLogBank(state,reference)) return state.account.logs.editingEvidence();
+    return {};
+}
+void applyLogDeletion(SessionState &state, const LogBankReference &reference,
+    const LogDeletionResult &result, const ContentSet &content) {
+    if (auto *raw=findLogBank(state,reference)) *raw=result.bank;
+    else if (currentLogBank(state,reference))
+        state.account.logs=state.account.logs.applyDeletion(result,[&](const auto &text) { return formatSessionText(content,"en",text); });
+    else throw std::logic_error("Log deletion source is unavailable");
 }
 struct SessionLogTarget::Data {
     GameSession *session;
@@ -79,7 +102,7 @@ SessionLogTarget GameSession::prepareRemoteLogTarget(const LogBankReference &ref
     if (!_security->_rule.logTargetAllowed(*computer)) d->outcome=LogTargetOutcome::ProxyDenied;
     else if (d->selected) {
         if (logDeleter(d->selected)) {
-            if (!findLogBank(*_state,reference)) {
+            if (!captureLogBank(*_state,reference)) {
                 d->outcome=LogTargetOutcome::UnsupportedBank;
                 return SessionLogTarget(std::move(d));
             }
@@ -122,7 +145,7 @@ void GameSession::commitLogTarget(SessionLogTarget &target) {
         if (d.outcome==LogTargetOutcome::ProxyDenied || d.outcome==LogTargetOutcome::UnsupportedBank)
             HE_DEBUG(1,Debug::Component::Tracing,"Log targeting rejected target=%.*s slot=%d reason=%s provider=%s",
                 int(address.size()),address.data(),d.selection.slot,
-                d.outcome==LogTargetOutcome::ProxyDenied ? "proxy" : "immutable-current-account-logs",d.provider.c_str());
+                d.outcome==LogTargetOutcome::ProxyDenied ? "proxy" : "unavailable-log-bank",d.provider.c_str());
         else if (!d.task)
             HE_DEBUG(2,Debug::Component::Tracing,"Log targeting ignored target=%.*s slot=%d reason=%s",
                 int(address.size()),address.data(),d.selection.slot,d.outcome==LogTargetOutcome::Ignored ? "tool-does-not-handle-logs" : "no-selected-tool");
