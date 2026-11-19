@@ -7,9 +7,8 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **ALL-file generation.** Finish the paid default/custom ALL theft UI journey
-   for captured and newly created targets. Mainframe/LAN navigation remains
-   unsupported.
+1. **ALL-file generation.** Finish protected-source paid ALL theft acceptance.
+   Mainframe/LAN navigation remains unsupported.
    ALL deletion still needs default generation and destruction-news production.
    Preserve the distinct completion investigation chance and eligibility gates.
    Keep order, RNG and real Data changes together.

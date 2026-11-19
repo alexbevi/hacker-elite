@@ -500,7 +500,10 @@ source captures delivery-time facts; per-invocation identity caching avoids
 repeating a selected query. Automatic and Contact admission now pass known typed
 ALL theft offers through their existing selected rules and shared assignment
 helper. Older unknown objectives stay unsupported. Default ALL theft generation
-now composes its selected child through the existing checked world publisher. [Contract](docs/content/mail.md#all-theft-completion-mail).
+now composes its selected child through the existing checked world publisher.
+[Paid Desktop acceptance](docs/evidence/all-file-theft.md#paid-desktop-continuation)
+covers default/custom low-security targets, transfers, rewards and saved recurring
+boundaries through the existing controllers. [Contract](docs/content/mail.md#all-theft-completion-mail).
 
 A separate selected world.file-server factory now prepares the delivery-host
 prerequisite. It shares the Lua company location policy and the C++ world-birth

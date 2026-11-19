@@ -89,7 +89,11 @@ and [default/custom, retry, stale and fresh-process checks](../../tests/all_thef
 cover this boundary. Known typed ALL theft offers now use automatic/Contact
 admission and the same checked assignment helper. The journey includes an odd
 half advance, partial remaining payment, captured-objective stale rejection and
-fresh-process continuation. Default generation and NPC completion remain separate work.
+fresh-process continuation. A separate
+[Desktop journey](../evidence/all-file-theft.md#paid-desktop-continuation) covers
+default/custom generated ordinary ALL jobs, actual delivery, payment and saved
+recurrence through the existing UI. Protected-source/mainframe/LAN journeys and
+NPC completion remain separate work.
 
 ### Fine confirmation mail
 

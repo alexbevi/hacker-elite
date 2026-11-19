@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Paid default/custom ALL jobs through real Desktop transfers and saved recurrence."""
+import copy
+from contextlib import nullcontext
+import json
+import os
+import shutil
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from all_theft_generation import expected as theft
+from fixtures.all_theft_birth import EXCLUDED
+from fixtures.internal_services import ConstructorRandom, expected as constructor
+from catalog_fixture import write_json
+from desktop import fixtures
+from gameplay_pack_fixture import gameplay_pack
+from tiff_probe import tiff
+
+
+def prepare(root,base):
+    fixtures(root,base)
+    for name,w,h in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15),('software/dec',20,15),('software/del',20,15)]:
+        (root/f'graphics/{name}.tif').write_bytes(tiff(w,h,3,bytes([30,60,90])*w*h))
+    (root/'data/wordlist.txt').write_text('alpha beta gamma\n')
+    model=json.loads((base/'manifest.json').read_text());original=(base/'scripts/mission_generation.lua').read_text()
+    def rule(folder,target,feature,source):
+        manifest=gameplay_pack(folder);manifest['id']='org.example.'+folder.name
+        manifest['dependencies']={'org.hackerelite.base':model['version']};manifest['requires'].append(feature)
+        declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/flow.lua'
+        manifest['behaviors']={'rule':declaration};manifest['replacements']={'org.hackerelite.base:'+target:'rule'}
+        write_json(folder/'manifest.json',manifest);(folder/'scripts/flow.lua').write_text(source)
+    marker='initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
+    assert original.count(marker)==1
+    rule(root/'theft-parent','missions.generate','mission-generation-v16',original.replace(marker,'initialize=function() return nil end'))
+    start=original.index('local function all_theft(')
+    prefix,body=original[:start],original[start:]
+    for old,new in [
+        ('payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100','payment = 777'),
+        ('local count = truncate(normal(10.0, 5.0))','local count = truncate(normal(10.0, 5.0)); count = 2'),
+        ('local encrypted = math.min(7, truncate(normal(difficulty, difficulty)))','local encrypted = math.min(7, truncate(normal(difficulty, difficulty))); encrypted = 1')]:
+        assert body.count(old)==1;body=body.replace(old,new)
+    rule(root/'theft-custom','missions.all-theft-generation','all-theft-generation-v1',prefix+body)
+
+
+def model(seed,before,birth,custom=False):
+    companies=before['company_world']['companies']
+    random=ConstructorRandom(seed)
+    kind=random.draw(0,2**31-1)*100//2**31
+    def company():
+        while True:
+            index=random.draw(0,len(companies)-1)
+            if companies[index]['type']!=0 and companies[index]['name'] not in EXCLUDED:return index
+    employer=company();family=random.draw(0,1)
+    if not (kind<15 and family==1):return None
+    occupied=[(h['x'],h['y']) for h in before['hosts']]
+    if birth:
+        owner=company()
+        if employer==owner:return None
+        name=companies[owner]['name']
+        born=constructor(dict(seed=random.state,company=name,size=companies[owner]['size']),before)
+        random=ConstructorRandom(born['seed']);occupied.append((born['x'],born['y']))
+        files=copy.deepcopy(born['files'])
+        for file in files:
+            indexes=[i for i,value in enumerate(born['memory']) if value==file['id']-1];file['start']=indexes[0] if indexes else 0
+        capacity=born['capacity']
+    else:
+        candidates=[c for c in before['company_world']['computers'] if c['security']['type']&0x46 and next(h for h in before['hosts'] if h['address']==c['address'])['targetable'] and c['running'] and c['company']!='Government']
+        target=candidates[random.draw(0,len(candidates)-1)]
+        if target['company']==companies[employer]['name']:return None
+        name=target['company'];files=[]
+        capacity=len(next(h for h in before['hosts'] if h['address']==target['address'])['files']['memory'])
+    case=dict(kind=2,initial=False,files=files,capacity=capacity,prefix=name[:4],occupied=occupied)
+    if custom:case.update(count=2,encrypted=1,payment=777)
+    return theft(case,before['date']+3602,random)
+
+
+def run(command,mode,root):
+    result=subprocess.run([*command,mode],cwd=root,capture_output=True,text=True,timeout=600)
+    print(result.stdout,end='',flush=True)
+    assert 'all-journey-private-key' not in result.stdout+result.stderr
+    assert result.returncode==0,result.stderr
+
+
+if __name__=='__main__':
+    binary,data,base=(Path(x).resolve() for x in sys.argv[1:4]);font=Path(__file__).resolve().parent/'fixtures/calendar-fallback.ttf'
+    retained=os.environ.get('HE_ALL_THEFT_FIXTURE')
+    with nullcontext(retained) if retained else tempfile.TemporaryDirectory(prefix='hacker elite paid ALL ') as directory:
+        root=Path(directory);root.mkdir(exist_ok=True)
+        if not (root/'theft-parent').exists():prepare(root,base)
+        scenarios=['all-theft-captured-default','all-theft-captured-custom','all-theft-birth-default','all-theft-birth-custom']
+        if '--scenario' in sys.argv:scenarios=[sys.argv[sys.argv.index('--scenario')+1]]
+        for scenario in scenarios:
+            birth='-birth-' in scenario;custom=scenario.endswith('custom');case=root/(scenario+'.json')
+            command=list(map(str,[binary,root,data,base,font,scenario]))
+            shutil.rmtree(root/(scenario+'-profiles'),ignore_errors=True)
+            write_json(case,dict(birth=birth));run(command,'probe',root)
+            before=json.loads((root/(scenario+'-before.json')).read_text())
+            for seed in range(1,20000):
+                value=model(seed,before,birth)
+                if value and 5<=value['count']<=7 and value['accept']<=6 and max(f['size'] for f in value['files'])<=15:break
+            else:raise AssertionError('No bounded native ALL vector')
+            value=model(seed,before,birth,custom)
+            write_json(case,dict(birth=birth,seed=seed,payment=value['payment'],rng=value['seed']))
+            # Probe is a new-session inspection, with no journey checkpoint.
+            shutil.rmtree(root/(scenario+'-profiles'))
+            run(command,'journey',root)
+            home=root/(scenario+'-profiles');snapshot={p.name:(p.read_bytes(),p.stat().st_mtime_ns) for p in home.iterdir() if p.is_file()}
+            run(command,'restart',root)
+            assert snapshot=={p.name:(p.read_bytes(),p.stat().st_mtime_ns) for p in home.iterdir() if p.is_file()},'Restart inspection wrote a slot'
+            continuous=json.loads((root/(scenario+'-continuous.json')).read_text());resumed=json.loads((root/(scenario+'-resumed.json')).read_text())
+            assert continuous==resumed,(scenario,'Paid or recurring world differs after a process restart')
+        print(', '.join(scenarios)+' paid transfers, saved UI and two recurring boundaries agree')

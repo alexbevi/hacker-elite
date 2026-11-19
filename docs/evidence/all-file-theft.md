@@ -549,3 +549,48 @@ defines the extension and deliberate limits. Empty-pool fallback has its own
 [caller checks](#live-empty-pool-composition). These checks do not prove the full
 paid transfer/UI journey, mainframe/LAN navigation,
 physical input/audio, passive NPC execution or native runtime parity.
+
+## Paid Desktop continuation
+
+Read-only reinspection on 2026-11-19 of Agent::GiveMission 0x08101cf0,
+Generate_StealAllFiles 0x0813dc10 and IsMissionComplete_StealAllFiles 0x08131cb0
+retains the exact reference and revision above. GiveMission appends the same
+mission and grants its links/codes. The standalone retains these through its
+typed assignment. Completion scans the current delivery bank,
+excludes encrypted matches and enters the common reward path after the native
+size threshold. The existing copy, decryption and mail owners implement these
+steps; this acceptance adds no Lua/UI interface or second completion rule.
+
+[The Desktop journey](../../tests/all_theft_journey.py) starts with captured rank
+6, installed tools, two ordinary companies, one current financial account and
+80 discovered relay computers. This fixture isolates ordinary ALL theft from
+onboarding, purchases, other mission families and caught outcomes. A scheduled
+default attempt selects either an existing target or a new Internal Services
+machine after the captured target pool is made empty. Independent constructor
+and theft models select bounded native seeds and check payment and resulting RNG.
+The custom child draws the native count and encryption values before replacing
+them with two files at encryption level 1. It sets payment to 777 credits through
+the same selected API; its shorter file loop deliberately consumes fewer draws.
+
+The journey opens the board, accepts the actual offer and reads its assigned
+brief. A claim before delivery retains the assignment without payment or news.
+It then uses the existing long-bounce controls, Password Breaker, File Copier,
+Decrypter, dedicated delivery UserID/files page and local File Deleter to transfer
+every generated file. Source-file scrolling, local capacity, encryption metadata
+and delivery authority are checked. It saves after delivery, before claiming the
+reward. The captured start uses contiguous software placement so the selected
+files fit its existing gateway capacity.
+
+Both uninterrupted and fresh-process continuations inspect the saved brief and
+delivery bank, send the claim through Mission Reply and publish exactly one
+payment, difficulty score, theft news item and Player investigation offer. Finance,
+status and completion-mail controls display the accepted values. Complete encoded
+state, RNG and schedules agree after payment and two further generation
+boundaries. The restarted run leaves profile bytes and mtimes unchanged. The
+normal session clock runs during gameplay and due dispatch; presentation-only
+inspection holds the test clock fixed to compare both continuations.
+
+These are local macOS checks with synthetic resources and generated control
+events. They do not prove earned rank/tool purchases, full initial population,
+mainframe/LAN or protected-source journeys, physical input, audible output,
+retail typography or native full-flow parity.

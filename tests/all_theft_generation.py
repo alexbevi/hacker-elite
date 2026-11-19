@@ -20,6 +20,7 @@ def expected(case, date, random=None):
     mean = difficulty*1500
     payment = int(binary32(normal(mean, binary32(F(mean)*F(0.3)))))
     payment = int(F(payment, 100))*100
+    payment = case.get("payment",payment)
     accept = min(10, difficulty+draw(0,1))
     reuse=case.get("reuse") or case.get("provider")=="child-custom"
     if reuse:
@@ -36,6 +37,7 @@ def expected(case, date, random=None):
     username="temp"+"".join(chr(97+n) for n in reversed(letters))
     variant=draw(0,3)
     count=int(normal(10,5));encrypted=min(7,int(normal(difficulty,difficulty)))
+    count,encrypted=case.get("count",count),case.get("encrypted",encrypted)
     capacity=case.get("capacity", 16 if case.get("sparse") else 20)
     files=[None,dict(id=2,title="background",size=2,encrypted=0,start=8)] if case.get("sparse") else [dict(id=1,title="Fixture data",size=2,encrypted=0,start=0)]
     files=copy.deepcopy(case.get("files", files))

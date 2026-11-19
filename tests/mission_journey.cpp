@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "session_account_fixture.h"
+#include "mission_generation_world_fixture.h"
 #include "app/desktop.h"
 #include "game/company_world.h"
+#include "game/access_codes.h"
+#include "game/initialized_computers.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/resources.h"
@@ -42,9 +45,10 @@ struct Tour {
     bool retailAssets = false;
     std::uint32_t now = 0;
     unsigned frames = 0;
-    Tour(SDL_Renderer &r, CatalogLoginData &s, GameSession &game, fs::path capture)
+    bool clockRuns = true;
+    Tour(SDL_Renderer &r, CatalogLoginData &s, GameSession &game, fs::path capture, bool runClock = true)
         : renderer(r), shared(s), session(game), desktop(r, s, game, *game.state(), 0, Desktop::Entry::Restored),
-          captures(std::move(capture)) {
+          captures(std::move(capture)), clockRuns(runClock) {
         desktop.start(0);
         click("okbutton 0 0 127.0.0.1");
         wait(12);
@@ -73,7 +77,8 @@ struct Tour {
         }
     }
     void frame(std::uint32_t elapsed = 101,std::string_view expectedMessage = {}) {
-        session.updateClock(now += elapsed);
+        now += elapsed;
+        if (clockRuns) session.updateClock(now);
         desktop.update(now);desktop.takeSoundCommands();
         if (++frames % 5 == 0) { desktop.draw(); check(SDL_RenderPresent(&renderer)); }
         if (const auto error = desktop.takeError()) {
@@ -140,7 +145,18 @@ struct Tour {
             const auto &links = session.state()->links;
             const auto found = std::ranges::find(links, address);
             require(found != links.end(), "Missing mission link");
-            click("linksscreen_link " + std::to_string(found - links.begin()));
+            const auto visible=[&] {
+                for(const auto &row:desktop.buttons().drawing())
+                    if(row.button->id().starts_with("linksscreen_link ") && row.button->caption==address) return row.button->id();
+                return std::string{};
+            };
+            auto control=visible();
+            if(control.empty()) {
+                click("linksscreen_filtertext");key(SDLK_ESCAPE);text(std::string(address));click("linksscreen_filter");wait(3);
+                control=visible();
+            }
+            require(!control.empty(),"Mission link is absent from its filtered UI");
+            click(control);
         }
         until([&] { return session.state()->connected && !desktop.buttons().get("dialler.number"); }, "Connection did not finish");
         require(session.state()->route.back() == address && (!bounced || session.state()->route.size() >= 6),
@@ -196,8 +212,8 @@ struct Tour {
         }
         return task;
     }
-    void hack(std::string_view address, bool ordinary) {
-        connect(address, Route::Bounced);
+    void hack(std::string_view address, bool ordinary, Route route = Route::Bounced) {
+        connect(address, route);
         if (!ordinary) { click("messagescreen_click 1 128.185.0.4"); wait(3); }
         const auto task = launch("Password_Breaker", 4);
         const auto *computer = session.securityComputer();
@@ -209,14 +225,25 @@ struct Tour {
         require(session.security() && session.security()->progress.tracing == shouldTrace,
                 "Password targeting trace differs from the canonical Monitor/action facts");
         const auto expected = ordinary ? session.state()->findComputer(address)->accounts()[0].password : "rosebud";
-        until([&] { return button("useridscreen_code")->caption == expected; }, "Password reveal did not finish");
+        until([&] {
+            const auto *work=session.passwordBreaker(task);
+            return (!work || work->progress.locked==static_cast<int>(expected.size())) &&
+                button("useridscreen_name")->caption=="admin" && button("useridscreen_code")->caption==expected;
+        }, "Password reveal did not finish");
         require(!session.remotePrincipal(), "Password discovery granted access before Proceed");
         if (session.passwordBreaker(task)) click("passwordbreaker_close " + std::to_string(task.instance));
         if (ordinary) {
             disconnect();
-            connect(address, Route::Bounced);
-            click("useridscreen_code 0");
-            until([&] { return button("useridscreen_code")->caption == expected; },
+            connect(address, route);
+            unsigned index=0;std::optional<unsigned> current;
+            for(const auto &code:session.state()->codes) if(code.address==address) {
+                const auto parsed=parseAccessCode(code.value);
+                if(parsed && parsed->code==expected) current=index;
+                ++index;
+            }
+            require(current.has_value(),"Discovered ordinary code was not retained");
+            click("useridscreen_code " + std::to_string(*current));wait(40);
+            until([&] { return button("useridscreen_name")->caption=="admin" && button("useridscreen_code")->caption == expected; },
                   "Remembered ordinary access code did not populate UserID after reconnect");
         }
         click("useridscreen_proceed"); wait(12);
@@ -233,12 +260,7 @@ struct Tour {
         require(found != bank.entries().end(), "Generated objective has no actual target Data");
         const auto data = (*found)->data;
         const auto copier = launch("File_Copier", 1);
-        std::string source;
-        for (unsigned i = 0; i < 15; ++i)
-            if (const auto row = desktop.buttons().get("fileserverscreen_file " + std::to_string(i));
-                row && row->caption.starts_with(data.title + "    ")) source = row->id();
-        require(!source.empty(), "Generated Data is absent from the visible file-server rows");
-        click(source);
+        click(fileRow(data.title));
         until([&] { return session.fileCopier(copier)->phase == FileCopierPhase::Destination; }, "Mission download did not finish");
         click("hud_memory"); wait(12);
         const auto slot = session.state()->gateway.files.findPlacement(data);
@@ -304,7 +326,41 @@ struct Tour {
         drop.button.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));drop.button.x=200;drop.button.y=600;
         desktop.event(drop,++now);click("filedeleter_close " + std::to_string(task.instance));frame();click("hud_memory");
     }
-    FileData decrypt(FileData data, bool custom) {
+    std::string fileRow(std::string_view title) {
+        for (unsigned page = 0; page < 256; ++page) {
+            for (unsigned i = 0; i < 15; ++i)
+                if (const auto row = desktop.buttons().get("fileserverscreen_file " + std::to_string(i));
+                    row && row->caption.starts_with(std::string(title) + "    ")) return row->id();
+            require(bool(desktop.buttons().get("scrolldown fileserverscreen_scroll")), "Mission file is absent from the server UI");
+            click("scrolldown fileserverscreen_scroll");wait(2);
+        }
+        throw std::runtime_error("Mission file is absent from the scrolled server UI");
+    }
+    void upload(const FileData &data, std::string_view address) {
+        auto &bank = session.state()->gateway.files;
+        const auto found = std::ranges::find_if(bank.entries(), [&](const auto &f) { return f && f->data == data; });
+        require(found != bank.entries().end(), "Upload requires the actual local file");
+        const auto index = static_cast<std::int32_t>(found - bank.entries().begin());
+        const auto task = launch("File_Copier", 1);
+        click("hud_memory");wait(12);click("memory_block " + std::to_string(bank.memoryIndex(index)));
+        until([&] { return session.fileCopier(task)->phase == FileCopierPhase::Destination; }, "Mission upload work did not finish");
+        click("hud_memory");wait(5);
+        std::string empty;
+        for (unsigned i=0;i<15;++i) {
+            const auto id="fileserverscreen_file "+std::to_string(i);
+            if (button(id)->caption.starts_with("Free space    ")) {empty=id;break;}
+        }
+        require(!empty.empty(), "No visible delivery slot for the mission upload");
+        const auto before = bank;
+        click(empty);wait(3);
+        const auto &remote = *session.state()->findHost(address)->files;
+        require(bank == before && std::ranges::any_of(remote.entries(), [&](const auto &f) { return f && f->data == data; }),
+            "Mission upload changed its source or lost file metadata");
+        SDL_Event drop{};drop.type=SDL_EVENT_MOUSE_BUTTON_UP;drop.button.button=SDL_BUTTON_RIGHT;
+        drop.button.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));drop.button.x=200;drop.button.y=600;
+        desktop.event(drop,++now);click("filecopier_close "+std::to_string(task.instance));frame();
+    }
+    FileData decrypt(FileData data, bool custom, unsigned installedVersion = 3) {
         auto &bank = session.state()->gateway.files;
         const auto found = std::ranges::find_if(bank.entries(), [&](const auto &f) { return f && f->data == data; });
         require(found != bank.entries().end() && data.encrypted > 0, "Decryption requires the actual encrypted copy");
@@ -312,7 +368,7 @@ struct Tour {
         auto expected = bank;
         require(expected.setEncryption((*found)->id, 0), "Cannot prepare expected decrypted bank");
         const auto task = launch("Decrypter", 4);
-        require(session.tasks()->record(task)->version == (custom ? 1.f : 3.f), "Shop/launcher lost the purchased Decrypter version");
+        require(session.tasks()->record(task)->version == (custom ? 1.f : float(installedVersion)), "Shop/launcher lost the purchased Decrypter version");
         click("hud_memory");wait(12);
         click("memory_block " + std::to_string(bank.memoryIndex(index)));
         require(session.decrypter(task)->required == data.size * (custom ? 3 : 90), "Paid decryption ignored the selected work cost");
@@ -1635,6 +1691,135 @@ void resetJourney(Tour &t,const fs::path &home,bool custom,bool restart,const st
     std::ofstream(home/"expected.json")<<expected.dump(2);
     std::cout<<(custom?"custom":"default")<<" repeated reset/stale-code/crack/login UI and saved phase passed\n";
 }
+Json theftState(const SessionState &state, const ContentSet &content) {
+    const auto bytes=encodeSessionRecord(state,content);
+    return Json::parse(bytes.begin()+8,bytes.end()-4).at("state");
+}
+void allTheftJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
+                     const std::string &scenario,std::string_view mode) {
+    require(mode=="probe"||mode=="journey"||mode=="restart","Unknown ALL journey mode");
+    check(SDL_Init(SDL_INIT_VIDEO));struct Quit {~Quit(){SDL_Quit();}} quit;
+    Json test;std::ifstream(root/(scenario+".json"))>>test;
+    const bool custom=scenario.ends_with("custom"),restart=mode=="restart",birth=test.at("birth").get<bool>();
+    const auto home=root/(scenario+"-profiles");fs::create_directories(home);
+    std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(home),
+        "--fallback",utf8(font),"--pack",utf8(root/"theft-parent")};
+    if(custom)args.insert(args.end(),{"--pack",utf8(root/"theft-custom")});
+    std::vector<char*> argv;for(auto &arg:args)argv.push_back(arg.data());
+    auto shared=loadCatalogLogin(int(argv.size()),argv.data(),1);
+    const CompanyWorldSource source{[]{return Image{594,315,std::vector<std::uint8_t>(594*315*4,255)};},
+        [&](std::string_view key){return shared->resources->read(key);}};
+    OnboardingProfile profile;GameSession session;
+    if(restart) {
+        require(shared->onboarding->load("Agent",profile).succeeded(),"Missing ALL journey profile");
+        auto opening=prepareSession(*shared->sessions,*shared->content,profile,{}, {},&source,shared->resources->reader());
+        session.publish(opening,*shared->content);
+    } else {
+        profile={{"Agent","all-journey-private-key"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(*shared->content)};
+        require(shared->onboarding->create(profile).succeeded()&&shared->onboarding->complete(profile).succeeded(),"Cannot prepare ALL profile");
+        profile.stage=OnboardingProfile::Stage::GatewayConnected;
+        auto opening=prepareSession(*shared->sessions,*shared->content,profile,[&](ScriptCancellation){
+            auto state=Test::missionGenerationWorld(*shared->content,profile);state.generation=0;state.population.emplace();
+            state=prepareInitializedComputers(*shared->content,state,source.read,true);
+            state.financial=SessionFinancialWorld{{{state.account.bank,FinancialBank::restore(
+                {{std::int32_t(state.account.number),CurrentFinancialAccount{}}},{})}}, {}};
+            state.gateway.definitionValue=0;
+            for(unsigned i=0;i<80;++i) {
+                const auto address="1.2.3."+std::to_string(100+i);
+                auto host=*state.findHost(Test::companyPublic);host.address=address;host.location={int(10+i*5),200};host.targetable=false;
+                auto computer=*state.findComputer(Test::companyPublic);computer.address=address;computer.name="Relay "+std::to_string(i);
+                state.hosts.push_back(std::move(host));state.companyWorld->computers.push_back(std::move(computer));
+                state.links.push_back(address);
+            }
+            for(auto &company:state.companyWorld->companies) {company.administrator="Unlisted";company.managingDirector="Unlisted";}
+            if(birth)for(auto &host:state.hosts)host.targetable=false;
+            FileBank workspace(state.gateway.files.memory().size());
+            for(const auto &file:state.gateway.files.entries())if(file&&file->data.title!="Tutorial")
+                require(workspace.insert(file->data).has_value(),"Cannot place ALL fixture software");
+            require(workspace.insert({"Password_Breaker",2,2,0,0,1,4}).has_value()&&
+                workspace.insert({"Decrypter",2,5,0,0,7,4}).has_value(),"Cannot install ALL fixture tools");
+            state.gateway.files=std::move(workspace);
+            state.uplinkRating=state.creditRating=6;state.mail->uplinkScore=60;state.missions.clear();
+            return state;
+        },{},&source,shared->resources->reader());session.publish(opening,*shared->content);
+        auto &state=*session.state();state.bootComplete=true;state.speed=1;
+        state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
+        state.worldSchedule->insert(WorldEventKind::MissionGeneration,state.date+3600);
+        for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset})
+            state.worldSchedule->insert(kind,state.date+1000000);
+        state.loanInterestNext=state.date+1000000;state.worldNextUpdate=state.date;state.randomSeed=test.value("seed",1u);
+        if(mode=="probe") {std::ofstream(root/(scenario+"-before.json"))<<theftState(state,*shared->content);return;}
+    }
+    const auto checkpoint=root/(scenario+"-checkpoint.json");
+    Json expected;
+    if(restart) {std::ifstream(checkpoint)>>expected;require(theftState(*session.state(),*shared->content)==expected.at("state"),"ALL opening changed captured delivery or RNG");}
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Paid ALL theft",1024,768,0),SDL_DestroyWindow);
+    check(bool(window));std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    const auto capture=std::getenv("HE_MISSION_CAPTURE");
+    Tour t{*renderer,*shared,session,capture?fs::path(capture)/scenario:fs::path{},false};
+    auto &state=*session.state();
+    SessionMission mission;
+    if(!restart) {
+        t.clockRuns=true;
+        const auto computerCount=state.companyWorld->computers.size();
+        t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(10);
+        state.speed=4;t.until([&]{return !state.missionBoard->offers.empty();},"First ALL event produced no offer",20);state.speed=1;
+        const auto job=state.missionBoard->offers.front();mission=job.mission;
+        require(mission.allFileTheft&&mission.difficulty<=6&&mission.data=="ALL"&&
+            (custom?mission.payment==777:mission.payment==test.at("payment")),"ALL recurrence lost default/custom terms");
+        require(state.companyWorld->computers.size()==computerCount+(birth?2:1),"ALL source/delivery birth count differs");
+        require(state.randomSeed==test.at("rng"),"ALL generation RNG differs from the independent model");
+        t.capture("generated-board");t.accept(job);t.assignedBrief(mission,"all-brief");
+        t.submit(mission.id,{},Tour::Submission::Retry);
+        require(state.news->empty(),"Missing delivery published completion news");
+        const auto &objective=*mission.allFileTheft;
+        const auto owner=state.findComputer(mission.target)->company;
+        const auto suffix=objective.category=="SCIENTIFIC"?"rsrch":objective.category=="CORPORATE"?"corp":objective.category=="CUSTOMER"?"custmr":"softw";
+        const auto prefix=owner.substr(0,4)+"-"+suffix+" ";
+        std::vector<std::string> titles;
+        for(const auto &file:state.findHost(mission.target)->files->entries())if(file&&file->data.title.starts_with(prefix))titles.push_back(file->data.title);
+        require(titles.size()==std::size_t(objective.fileCount),"Generated ALL data is missing");
+        for(const auto &title:titles) {
+            t.hack(mission.target,true,Tour::Route::Long);auto data=t.copy(mission.target,title);t.disconnect();
+            if(data.encrypted)data=t.decrypt(data,false,7);
+            t.connect(objective.delivery);t.click("useridscreen_code 0");t.wait(40);t.click("useridscreen_proceed");t.wait(12);
+            require(session.permitsRemote(RemoteOperation::ListFiles),"Granted ALL delivery code did not authorize files");
+            t.upload(data,objective.delivery);t.capture("delivered-files");t.disconnect();t.clearLocal(title);
+        }
+        t.clockRuns=false;state.speed=1;session.save(*shared->sessions,*shared->content);
+        expected={{"state",theftState(state,*shared->content)},{"mission",mission.id},{"payment",mission.payment},
+            {"contact",mission.contact},{"balance",state.account.balance},{"score",state.mail->uplinkScore}};
+        std::ofstream(checkpoint)<<expected.dump();
+    } else {
+        const auto found=std::ranges::find(state.missions,expected.at("mission").get<std::uint32_t>(),&SessionMission::id);
+        require(found!=state.missions.end()&&found->allFileTheft,"ALL checkpoint lost its assignment");mission=*found;
+    }
+    t.assignedBrief(mission,restart?"restored-all-brief":"delivered-all-brief");
+    t.connect(mission.allFileTheft->delivery);t.click("useridscreen_code 0");t.wait(40);t.click("useridscreen_proceed");t.wait(12);
+    require(session.permitsRemote(RemoteOperation::ListFiles),"Saved ALL delivery lost its credentials");t.capture("restored-delivery");t.disconnect();
+    t.now+=2000;t.clockRuns=true;t.submit(mission.id);t.clockRuns=false;
+    require(state.account.balance==expected.at("balance").get<int>()+mission.payment&&state.mail->uplinkScore==expected.at("score").get<int>()+int(mission.difficulty),
+        "ALL payment or score was not applied exactly once");
+    require(state.news&&state.news->size()==1&&state.news->front().type==4&&
+        std::ranges::any_of(state.missionBoard->offers,[&](const auto &o){return o.mission.type==6&&o.mission.traceHacker=="PLAYER"&&o.mission.target==mission.target;}),
+        "ALL completion lost theft news or the Player investigation");
+    const auto reply=std::ranges::find_if(state.messages,[&](const auto &m){return m.sender==mission.contact&&formatSessionText(*shared->content,"en",m.subject)=="Mission completed";});
+    require(reply!=state.messages.end(),"Paid ALL job has no completion mail");
+    Json views{{"balance",state.account.balance},{"reward",mission.payment},{"contact",mission.contact},{"reply_id",reply->id},
+        {"rank_name","Skilled"},
+        {"neuro_name","Neutral"}};
+    t.views(views,restart?"restored-paid-":"paid-");
+    Json result{{"paid",theftState(state,*shared->content)}};
+    for(unsigned i=0;i<2;++i) {
+        const auto previous=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionGeneration,&WorldEvent::kind)->date;
+        t.clockRuns=true;state.speed=4;t.until([&]{return std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionGeneration,&WorldEvent::kind)->date>previous+1;},"Saved ALL recurrence did not advance",30);state.speed=1;t.clockRuns=false;
+        result["boundaries"].push_back(theftState(state,*shared->content));
+    }
+    std::ofstream(root/(scenario+(restart?"-resumed.json":"-continuous.json")))<<result.dump();
+    std::cout<<scenario<<" "<<mode<<" paid ALL delivery/UI and recurrence passed\n";
+}
+
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          std::string scenario, bool restart, std::string variant, const fs::path &retail,bool reselected,
          bool paidOnly) {
@@ -1897,7 +2082,9 @@ int main(int argc, char **argv) {
             (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Scripts))|
             (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Mission))});
         if(std::getenv("HE_MISSION_TASK_DEBUG"))Debug::configure({2,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tasks)});
-        const auto mode=std::string_view(argv[6]);if(mode!="journey" && mode!="restart" && mode!="reselected" && mode!="paid")return 2;
+        const auto mode=std::string_view(argv[6]);
+        if(std::string_view(argv[5]).starts_with("all-theft-")) {allTheftJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
+        if(mode!="journey" && mode!="restart" && mode!="reselected" && mode!="paid")return 2;
         run(argv[1],argv[2],argv[3],argv[4],argv[5],mode=="restart" || mode=="reselected",
             argc == 9 ? argv[7] : "macos", argc == 9 ? fs::path(argv[8]) : fs::path{},mode=="reselected",mode=="paid"); return 0;
     } catch (const HackerElite::ScriptError &error) {

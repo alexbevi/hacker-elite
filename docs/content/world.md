@@ -353,5 +353,8 @@ instructions and 65,536 host calls. The
 [independent/default/custom checks](../../tests/internal_services_factory.py)
 cover private creation, rollback and fresh-process inspection. The
 [caller check](../../tests/all_theft_birth.py) covers live composition, current
-account authority and saved opening. A complete paid UI journey and native
+account authority and saved opening. The
+[paid Desktop journey](../evidence/all-file-theft.md#paid-desktop-continuation)
+covers default/custom creation through ordinary low-security theft, delivery,
+rewards and saved recurrence. Protected-source/mainframe/LAN journeys and native
 runtime parity remain open.

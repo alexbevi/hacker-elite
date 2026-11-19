@@ -89,9 +89,12 @@ address collisions fail without fabricated success, truncation or rerolling.
 [Native recovery](../evidence/all-file-theft.md#selected-generation-candidates),
 [default/custom and saved-query checks](../../tests/all_theft_generation.py).
 [Captured dedicated layouts](authentication.md#dedicated-file-server-interface) now
-route through UserID and support live transfers. [Default target selection and checked publication](#live-all-theft-generation) now
-compose this child for supported captured worlds. Empty-pool computer fallback and
-full paid UI journeys remain separate work.
+route through UserID and support live transfers.
+[Default target selection and checked publication](#live-all-theft-generation)
+compose this child for captured and empty-pool targets. The
+[paid Desktop journey](../evidence/all-file-theft.md#paid-desktop-continuation)
+covers ordinary low-security targets; protected-source and mainframe/LAN journeys
+remain outside that check.
 
 ### Live ALL theft generation
 
@@ -166,8 +169,11 @@ publication, logging equality and fresh-process recurrence.
 [Empty-pool checks](../../tests/all_theft_birth.py) cover selected target birth,
 same-employer retention, later target visibility, company rejection draws,
 account authority, failure/capacity/stale guards and saved opening. These synthetic checks
-do not establish a complete paid transfer/UI journey, other native target layouts
-or retail runtime parity. [Native mapping](../evidence/all-file-theft.md#live-generation-selection-and-publication).
+cover private generation and publication. The separate
+[paid Desktop check](../../tests/all_theft_journey.py) covers default/custom
+ordinary low-security targets, transfers, rewards and two saved recurring
+boundaries. Protected-source/mainframe/LAN journeys and retail runtime parity
+remain unverified. [Native mapping](../evidence/all-file-theft.md#live-generation-selection-and-publication).
 
 ### Selected fine generation
 

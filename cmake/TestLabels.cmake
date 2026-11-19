@@ -61,6 +61,7 @@ label_test_domain(missions
     mission-contact-facts-contract
     mission-contact-contract
     mission-journey-contract
+    all-theft-journey-contract
     deletion-mission-journey-contract
     encrypted-mission-journey-contract
     academic-mission-journey-contract
@@ -358,6 +359,7 @@ set_property(TEST
     recurring-interest-contract
     tutorial-hack-contract
     mission-journey-contract
+    all-theft-journey-contract
     deletion-mission-journey-contract
     encrypted-mission-journey-contract
     tutorial-replay-contract
