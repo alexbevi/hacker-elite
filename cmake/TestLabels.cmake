@@ -69,6 +69,7 @@ label_test_domain(missions
     all-deletion-journey-contract
     fine-payment-journey-contract
     fine-additional-payment-journey-contract
+    fine-payment-reselection-journey-contract
     fine-expiry-journey-contract
     fine-abandonment-journey-contract
     fine-additional-expiry-journey-contract
@@ -382,6 +383,7 @@ set_property(TEST
     all-deletion-journey-contract
     fine-payment-journey-contract
     fine-additional-payment-journey-contract
+    fine-payment-reselection-journey-contract
     fine-expiry-journey-contract
     fine-abandonment-journey-contract
     fine-additional-expiry-journey-contract

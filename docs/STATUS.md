@@ -63,8 +63,11 @@ and [test-selection policy](TESTING.md).
   saved receipt/confirmation mail and two daily boundaries under default/custom
   caught rules. [Additional-account failure](evidence/fines.md#earned-additional-account-failure)
   now covers expiry and abandonment with second-account selection, unchanged
-  histories and the combined balance in saved terminal reports. Broader
-  changed-provider evaluation remains open.
+  histories and the combined balance in saved terminal reports.
+  [Payment rule selection after reload](evidence/fines.md#fine-payment-rule-selection-after-reload)
+  now checks paid/unpaid decisions under replacements against the same earned
+  checkpoints, preserving money, receipts and profile files. Active expiry/failure
+  evaluation after reload remains open.
 - Known additional Player-owned bank accounts now open live. Finance displays the
   ordered list and selected total; checked selection preserves signed money/loans,
   histories, connection/trace progress and customer scope. Dialing and open bank

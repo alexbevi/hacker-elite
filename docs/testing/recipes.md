@@ -466,6 +466,15 @@ the receipt predicate stays default. The driver accepts --additional and
 --scenario fine-additional-default/fine-additional-custom for a focused case.
 These fixtures do not test account creation or raw-owner alias fallback.
 
+fine-payment-reselection-journey-contract adds --additional --reselected to that
+driver. Separate processes select unpaid for an actual paid receipt and paid for
+an earned unpaid checkpoint, then check the default outcome from each original
+checkpoint. It preserves complete opening facts, account values/histories and
+profile bytes/mtimes; it reads new confirmation mail and advances two daily
+boundaries. Custom payment outcomes are deliberate policy changes. The caught
+amount also retains its default/custom coverage. Select --scenario
+fine-additional-default to run one amount with both receipt states.
+
 fine-expiry-journey-contract and fine-abandonment-journey-contract share the
 fine-failure-journey-contract executable and the mission journey's unpaid
 checkpoint mode. Both continue earned fines through Frontend, pending/warned

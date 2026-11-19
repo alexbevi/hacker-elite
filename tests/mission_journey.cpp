@@ -1900,9 +1900,15 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
 
 void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
                  const std::string &scenario,std::string_view mode) {
-    require(mode=="journey"||mode=="restart"||mode=="unpaid","Unknown fine journey mode");
+    require(mode == "journey" || mode == "restart" || mode == "unpaid" || mode == "unpaid-query" ||
+                mode == "reselected" || mode == "reselected-paid" || mode == "unpaid-restart",
+            "Unknown fine journey mode");
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit {~Quit(){SDL_Quit();}} quit;
-    const bool custom=scenario.ends_with("custom"),restart=mode=="restart";
+    const bool custom = scenario.ends_with("custom");
+    const bool reselected = mode == "reselected" || mode == "reselected-paid";
+    const bool unpaidResult = mode == "reselected" || mode == "unpaid-restart";
+    const bool unpaidCheckpoint = mode == "unpaid" || mode == "unpaid-query";
+    const bool restart = mode == "restart" || reselected || mode == "unpaid-restart";
     const bool additional = scenario.starts_with("fine-additional-");
     const bool abandon =
         scenario.starts_with("fine-abandon-") || scenario.starts_with("fine-additional-abandon-");
@@ -1910,6 +1916,9 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
     std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(home),
         "--fallback",utf8(font),"--pack",utf8(root/"fine-no-offers")};
     if(custom)args.insert(args.end(),{"--pack",utf8(root/"fine-custom")});
+    if (reselected)
+        args.insert(args.end(),
+                    {"--pack", utf8(root / (unpaidResult ? "fine-payment-unpaid" : "fine-payment-paid"))});
     if(custom && mode=="unpaid")args.insert(args.end(),{"--pack",utf8(root/"fine-expiry-custom")});
     if (custom && mode == "unpaid" && abandon)
         args.insert(args.end(),{"--pack",utf8(root/"fine-abandon-custom")});
@@ -1948,7 +1957,7 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
                     "Missing additional fine payer bank");
             const auto cursor = bank->accounts.previousNumber();
             auto accounts = FinancialBank::restore(bank->accounts.entries(), 0);
-            accounts.insert({-17, PlayerFinancialAccount{mode == "unpaid" ? 17000 : 20000, 0, {}}});
+            accounts.insert({-17, PlayerFinancialAccount{unpaidCheckpoint ? 17000 : 20000, 0, {}}});
             bank->accounts = FinancialBank::restore(accounts.entries(), cursor);
             std::ranges::find(state.companyWorld->computers, bank->host, &SessionComputer::address)
                 ->records.insertSorted({{"Name", "-17"},
@@ -2002,7 +2011,7 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
         fine=*assigned;t.click("disconnectedscreen_click 0 127.0.0.1");t.wait(12);
         t.assignedBrief(fine,"fine-assigned");
         t.clockRuns=true;t.submit(fine.id,{},Tour::Submission::Retry);t.clockRuns=false;
-        if (additional && mode == "unpaid") {
+        if (additional && unpaidCheckpoint) {
             const auto selected = state.financial->playerAccounts->back();
             t.click("hud_finance");
             t.wait(6);
@@ -2013,8 +2022,10 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
                     "Unpaid fine checkpoint lost its selected additional account");
         }
         const auto balance=state.account.balance,score=state.mail->uplinkScore,neuro=state.mail->neuromancerScore;
-        if(mode=="unpaid") {
-            t.click("hud_speed 0");session.save(*shared->sessions,*shared->content);
+        if (unpaidCheckpoint) {
+            if (mode == "unpaid")
+                t.click("hud_speed 0");
+            session.save(*shared->sessions,*shared->content);
             Json captured{{"state", theftState(state, *shared->content)},
                           {"mission", fine.id},
                           {"amount", amount},
@@ -2093,39 +2104,66 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
         const auto found=std::ranges::find(state.missions,expected.at("mission").get<std::uint32_t>(),&SessionMission::id);
         require(found!=state.missions.end()&&found->fine,"Saved fine was lost before confirmation");fine=*found;
     }
+    const auto missionsBeforeConfirmation = state.missions;
+    const auto messagesBeforeConfirmation = state.messages.size();
     const auto accountsBeforeConfirmation = state.financial;
     const auto currentBeforeConfirmation = state.account;
-    t.assignedBrief(fine,"fine-pending-confirmation");t.now+=2000;t.clockRuns=true;t.submit(fine.id);t.clockRuns=false;
+    t.assignedBrief(fine, "fine-pending-confirmation");
+    t.now += 2000;
+    t.clockRuns = true;
+    t.submit(fine.id, {}, unpaidResult ? Tour::Submission::Retry : Tour::Submission::Complete);
+    t.clockRuns = false;
     require(state.account.balance==expected.at("balance")&&state.mail->uplinkScore==expected.at("score")&&
         state.mail->neuromancerScore==expected.at("neuro"),"Fine confirmation applied ordinary mission rewards or changed money");
     require(state.financial == accountsBeforeConfirmation && state.account == currentBeforeConfirmation,
             "Fine confirmation changed a bank account or its original history");
+    if (unpaidResult)
+        require(state.missions == missionsBeforeConfirmation,
+                "Unpaid confirmation changed the captured assignment");
     t.click("hud_finance");t.wait(6);
-    require(t.button("finance_balance")->caption ==
-                "Balance : " +
-                    std::to_string(
-                        additional
-                            ? state.account.balance +
-                                  state.financialAccount(state.financial->playerAccounts->back())->balance
-                            : state.account.balance) +
-                    " credits",
-            "Finance lost the actual fine debit");
+    std::int64_t total = state.account.balance;
+    if (additional) {
+        total = 0;
+        for (const auto &reference : *state.financial->playerAccounts)
+            total += state.financialAccount(reference)->balance;
+    }
+    require(t.button("finance_balance")->caption == "Balance : " + std::to_string(total) + " credits",
+            "Finance lost the captured account balances");
     t.click("hud_finance");
-    const auto reply=std::ranges::find_if(state.messages,[&](const auto &m){return m.sender==fine.contact&&formatSessionText(*shared->content,"en",m.subject)=="Fine paid";});
-    require(reply!=state.messages.end(),"Paid fine has no confirmation mail");
+    const std::string subject = unpaidResult ? "Outstanding fine still not paid" : "Fine paid";
+    const auto reply = std::find_if(
+        state.messages.begin() + messagesBeforeConfirmation, state.messages.end(), [&](const auto &m) {
+            return m.sender == fine.contact &&
+                   formatSessionText(*shared->content, "en", m.subject) == subject;
+        });
+    require(reply != state.messages.end(), "Fine confirmation has no new mail for its selected outcome");
     t.click("hud_message "+std::to_string(reply-state.messages.begin()));
     const auto body=formatSessionText(*shared->content,"en",reply->body);
-    t.until([&]{return t.button("email_subject")->caption=="Subject : Fine paid"&&t.button("email_body box")->caption==body;},"Fine confirmation did not reach the mail UI");t.click("email_close");
-    Json result{{"paid",theftState(state,*shared->content)}};
+    t.until(
+        [&] {
+            return t.button("email_subject")->caption == "Subject : " + subject &&
+                   t.button("email_body box")->caption == body;
+        },
+        "Fine confirmation did not reach the mail UI");
+    t.click("email_close");
+    Json result{{unpaidResult ? "unpaid" : "paid", theftState(state, *shared->content)}};
     for(unsigned boundary=0;boundary<2;++boundary) {
         const auto previous=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind)->date;
         state.date=previous+1;t.now+=2000;t.clockRuns=true;t.frame(1001);t.clockRuns=false;
         require(std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind)->date==previous+86400,
-            "Paid fine continuation lost its daily cadence");
+            "Fine continuation lost its daily cadence");
+        if (unpaidResult)
+            require(state.missions == missionsBeforeConfirmation,
+                    "Unpaid fine was lost before its due date");
         result["boundaries"].push_back(theftState(state,*shared->content));
     }
-    std::ofstream(root/(scenario+(restart?"-resumed.json":"-continuous.json")))<<result.dump();
-    std::cout<<scenario<<" "<<mode<<" active catch, bank payment, confirmation UI and daily continuation passed\n";
+    const auto resultMode = mode == "journey"   ? std::string("continuous")
+                            : mode == "restart" ? std::string("resumed")
+                                                : std::string(mode);
+    std::ofstream(root / (scenario + "-" + resultMode + ".json")) << result.dump();
+    std::cout << scenario << " " << mode << " "
+              << (restart ? "saved facts and selected confirmation" : "active catch and actual payment")
+              << ", mail UI and daily continuation passed\n";
 }
 
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,

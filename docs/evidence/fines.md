@@ -17,7 +17,8 @@ daily path, saved warnings and terminal UI. [Earned abandonment](#earned-fine-ab
 covers confirmation, failure mail and saved legal follow-up.
 [Additional-account payment](#earned-additional-account-payment) now has saved
 UI checks. [Additional-account failure](#earned-additional-account-failure) now
-covers saved expiry and abandonment. Broader changed-provider reload remains open.
+covers saved expiry and abandonment. Active expiry/failure evaluation after
+reload remains open.
 
 | Qualified function | Address | Contract |
 | --- | --- | --- |
@@ -599,7 +600,8 @@ Selected startup policy is implemented below. Complete active/saved caught
 publication composes disconnect/response/legal effects with RNG, assignments,
 mail and queue changes atomically. The live primary-account bank-transfer path
 now has earned default/custom payment and confirmation UI checks below. Finish
-broader changed-provider reload before claiming complete fine acceptance.
+active expiry/failure evaluation after reload before claiming complete fine
+acceptance.
 The linked mission and mail contracts define the public APIs. Native evidence
 establishes default behavior, not the meaning of the new modding interfaces.
 
@@ -637,7 +639,7 @@ providers passed locally. The fixture supplies payment funds and installed
 software, suppresses unrelated offers and postpones other recurring events.
 It uses generated SDL input and synthetic assets. Earned expiry has its separate
 check below, followed by earned abandonment. Additional-account payment has its
-separate check below. Broader provider-change reload, physical input,
+separate check below. Active expiry/failure evaluation after reload, physical input,
 audible output and native executable/pixel parity remain unverified.
 
 ## Earned additional-account payment
@@ -667,8 +669,34 @@ The native evaluator at 0x081300f0 and original scan at 0x08107e30 were reinspec
 at the pinned binary/revision above. This acceptance changes no production rule,
 controller, script API, runtime contract or save schema. Fixtures supply funds,
 software and known accounts; synthetic assets and generated input do not establish
-physical input, audible output or native executable/raster parity. Broader
-changed-provider reload remains open.
+physical input, audible output or native executable/raster parity. Active
+expiry/failure evaluation after reload remains open.
+
+## Fine payment rule selection after reload
+
+[fine-payment-reselection-journey-contract](../../tests/fine_journey.py) adds two
+fresh-process policy changes to the earned additional-account journey. A valid
+`missions.fine-payment` replacement returns unpaid for a checkpoint containing an
+actual payment receipt. The confirmation UI shows Outstanding fine still not paid,
+retains the complete assignment and changes no bank value or history. Two daily
+boundaries preserve the fine before its captured deadline. A later process uses
+the default rule on the original checkpoint and reaches Fine paid; its world agrees
+with the uninterrupted default continuation.
+
+The inverse case earns an unpaid fine, selects the additional account and saves
+without a transfer. A replacement returning paid completes confirmation and
+shows Fine paid without changing money or creating a receipt. A later process
+using the default rule retains that fine and shows the unpaid reply. Both
+replacements are deliberate policy differences from the native receipt predicate.
+
+Default/custom caught amounts are preserved in every opening alongside all saved
+world facts. The selected rule owns each new decision; captured receipts and
+objectives do not cache the saved provider's result. Reload continuations preserve
+profile bytes and mtimes, and each UI assertion observes the new reply rather
+than an earlier unpaid message. No production rule, public API, runtime contract
+or save field changes. Active expiry/failure policy changes after reload remain
+separate. Synthetic input/assets do not establish physical input, audio or native
+executable/raster parity.
 
 ## Earned unpaid-fine expiry
 
@@ -704,9 +732,9 @@ requests emit neither again. Warning increments proximity by two, then the live
 terminal handoff saves before entering Disavowed. Return opens Login, and loading
 again presents the frozen report with the earned fine amount in its reason.
 These synthetic input/assets checks change no production rule, controller, VM or
-save schema. Additional-account failure has its separate check below; broader
-changed-provider acceptance remains open. Physical input, audible output and native
-executable/raster parity remain unverified.
+save schema. Additional-account failure has its separate check below. Active
+expiry/failure evaluation after reload remains open. Physical input, audible
+output and native executable/raster parity remain unverified.
 
 ## Earned fine abandonment
 
@@ -736,7 +764,7 @@ disabled/enabled worlds and checks one record only on the committing run.
 Profile bytes/mtimes remain unchanged during opening and frozen-report viewing.
 The shared driver retains expiry as a separate scenario. No game rule, public
 script interface or saved field changes. Additional-account failure is checked
-below. Broader changed-provider acceptance, physical input, audio and native
+below. Active expiry/failure evaluation after reload, physical input, audio and native
 executable/raster parity remain separate.
 
 ## Earned additional-account failure
@@ -763,9 +791,9 @@ Agent::CheckMissionDueDates 0x08100be0 and ConsequenceGenerator::DidntPayFine
 contracts depend on the fine and gateway, independently of current-account
 selection. This adds acceptance coverage without a new game rule, script API,
 controller or saved field. Known accounts and funds remain fixture inputs.
-Changed pending producers are not activated; broader changed-provider evaluation
-remains open. Generated input and synthetic assets do not prove physical input,
-audio or native executable/raster parity.
+Changed pending producers are not activated; active expiry/failure evaluation
+after reload remains open. Generated input and synthetic assets do not prove
+physical input, audio or native executable/raster parity.
 
 ## Saved daily phase
 

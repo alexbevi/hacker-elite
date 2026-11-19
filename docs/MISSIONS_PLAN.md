@@ -7,10 +7,9 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Fines.** Reload earned paid/unpaid checkpoints with changed fine-payment,
-   expiry and failure providers. Exercise active selection through confirmation
-   and daily/legal UI while preserving captured objectives, known daily phases
-   and accepted legal requests.
+1. **Fines.** Reload earned unpaid checkpoints with changed expiry and failure
+   providers. Exercise active daily/legal evaluation while preserving captured
+   objectives, known daily phases and accepted legal requests.
    [Fine payment](content/missions.md#selected-fine-payment-query),
    [saved fines](content/sessions.md#saved-fine-objectives),
    [caught prerequisites](TRACING_PLAN.md).

@@ -144,6 +144,8 @@ and saved reopening. Active trace progress and access epoch remain unchanged.
 [Earned additional-account fine payment](fines.md#earned-additional-account-payment)
 now checks the actual transfer and saved confirmation UI.
 [Additional-account failure](fines.md#earned-additional-account-failure) checks
-saved expiry/abandonment and combined terminal money. Account creation and broader
-provider-change acceptance remain open.
+saved expiry/abandonment and combined terminal money.
+[Payment rule selection](fines.md#fine-payment-rule-selection-after-reload) now
+checks changed confirmation outcomes with captured account histories preserved.
+Account creation and active expiry/failure evaluation after reload remain open.
 Synthetic UI checks do not establish physical input or native gameplay parity.

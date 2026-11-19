@@ -435,7 +435,9 @@ checks a retained second-bank payer, actual debit/credit and saved original rece
 through confirmation and two daily boundaries.
 [Additional-account failure](../evidence/fines.md#earned-additional-account-failure)
 covers saved expiry/abandonment and the combined balance in terminal reports.
-Broader changed-provider evaluation remains open. These synthetic
+[Payment rule selection after reload](../evidence/fines.md#fine-payment-rule-selection-after-reload)
+now checks both outcome changes with unchanged opening facts and receipt data.
+Active expiry/failure evaluation after reload remains open. These synthetic
 checks do not prove native parity.
 
 ### Selected fine payment query
