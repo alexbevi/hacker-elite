@@ -10,7 +10,8 @@ No native execution, annotation or binary mutation was performed.
 
 This establishes the state adapter and publication requirements around the
 existing selected [log-attempt candidates](../content/logs.md#target-bank-attempts).
-It does not enable a due NPC event or define a new Lua/save API.
+Saved type-6 NPC attempt events now execute through checked world publication.
+NPC uptake, other attempt kinds and matching Player teardown remain unfinished.
 
 ## Native call order
 
@@ -34,6 +35,24 @@ A standalone late failure must retain the accepted queue and every original
 bank, rather than publishing just recovery or deleting the mission first.
 The [attempt record](access-log-tracing.md#investigation-attempts-and-attribution)
 describes the physical-slot scan and nested lookup in detail.
+
+The live saved-event mapping follows this order through selected log attempts,
+world.caught-immediate admit/prepare, world.caught-response disconnect/respond and
+world.caught-legal schedule. Read-only rechecks on 2026-11-19 at the same revision
+of AttemptMissionEvent::Run
+0x08168240 confirm that it applies no investigator-status or subclass gate.
+Rating::SetUplinkRating 0x08166720 confirms the already recovered +0x84 rank write.
+
+C++ captures the current queue head and first link, applies cumulative evidence,
+then invokes status admission and supported caught mechanisms before removing
+that head. Known nonzero status skips default caught effects. Player admission
+can now compose prefix, fines, codes and legal requests when its route does not
+request matching live teardown. A matching Player disconnect remains an explicit
+unsupported operation. No reward/claim route is used. Missing target banks and
+unknown required facts reject rather than becoming successful exhaustion.
+Other native attempt types, including no-op/removal cases, remain gated.
+The [canonical contract](../content/npc.md#saved-trace-attempt-execution) owns
+this API and publication scope; the saved body remains 54.
 
 ## Complete attribution cohort
 
@@ -338,8 +357,9 @@ the existing helper; C++ validates password/system candidates and staged RNG.
 No route/log/investigation authority or lost-login result is provided. Existing
 role mapping and atomic candidate/failure bounds remain deliberate standalone
 contracts. This is a new scripting operation defined from the caught use case,
-not a recovered native API. It changes no saved shape or live world and emits no
-committed tracing success. Warning/fine/complete caught composition is still pending.
+not a recovered native API. It changes no saved shape and emits no committed
+tracing success itself. Saved type-6 attempts now compose warning/fine/code
+effects in their checked world publication.
 [The contract](../content/security.md#selected-security-reset-candidates) owns the
 API; [independent vectors](../../tests/security_reset.py) cover exact passwords,
 account/draw order, all-enabled/offline targets, the highest captured index,
@@ -372,8 +392,9 @@ fine generation/assignment and direct code changes in one private world. It appl
 no second native rule after replacement. Staged notices precede the first rotation; a full
 or unknown recipient queue fails before password work. A late reset/provider
 failure discards the earlier notice and all assignment/ID/record/RNG effects.
-Native NPC bit-4 rotation and private Player fine assignment are supported;
-live fine and complete caught publication remain unfinished.
+Saved type-6 attempts now publish NPC bit-4 rotation and supported Player fine
+assignment, with prefix, connection and legal phases. Matching live Player
+teardown and remaining fine UI acceptance stay open.
 [Fine mapping](fines.md#caught-fine-assignment-candidates). Catalog recipes, scoped
 immutable inputs and candidate rollback are standalone adaptations.
 

@@ -197,7 +197,7 @@ void unsupportedNpcEvents(const ContentSet &content, const fs::path &root) {
     s.state()->npcWorld->people[0].status = 0;
     s.state()->worldSchedule->events[0].date = now - 2;
     s.state()->loanInterestNext = now - 2;
-    for (const auto kind : {WorldEventKind::NpcMissionDispatch, WorldEventKind::NpcMissionAttempt}) {
+    for (const auto kind : {WorldEventKind::NpcMissionDispatch}) {
         s.state()->worldSchedule->insert(kind, now - 1,
             kind == WorldEventKind::NpcMissionAttempt ? std::optional(s.state()->population->people[0].name) : std::nullopt);
         s.state()->worldNextUpdate = 0;

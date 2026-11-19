@@ -150,5 +150,5 @@ end
 local function log_target_allowed()
     return not running_system(1, host.system_count())
 end
-return {describe=describe, evaluate=evaluate, caught=caught, idle=idle, caught_immediate=caught_immediate,
+return {describe=describe, evaluate=evaluate, caught=caught, idle=idle, caught_immediate=caught_immediate, admit=function(status) return status == 0 end,
     file_target_allowed=file_target_allowed, log_target_allowed=log_target_allowed}

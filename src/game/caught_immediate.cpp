@@ -11,6 +11,26 @@ std::int32_t integer(const ScriptValue &value) {
     const auto number = std::get<std::int64_t>(value); require(number >= INT32_MIN && number <= INT32_MAX);
     return std::int32_t(number);
 }
+ResolvedBehavior policy(const ContentSet &content) {
+    const auto selected = content.behavior(caughtImmediateTarget);
+    const auto &exports = selected.declaration.exports;
+    const auto prepare = exports.find("prepare"), admit = exports.find("admit");
+    require(selected.requirements.contains("caught-immediate-v2") && !selected.declaration.stateSchema &&
+        exports.size() == 2 && prepare != exports.end() && admit != exports.end() &&
+        prepare->second.arguments == std::vector(5, ScriptKind::Integer) && prepare->second.result == ScriptKind::Nil &&
+        admit->second.arguments == std::vector{ScriptKind::Integer} && admit->second.result == ScriptKind::Boolean);
+    return selected;
+}
+}
+bool traceCaughtAllowed(const ContentSet &content, std::int32_t status, ScriptCancellation cancellation) {
+    const auto selected = policy(content);
+    try {
+        auto instance = content.activate(caughtImmediateTarget,{},cancellation);
+        const std::array<ScriptValue,1> args{std::int64_t(status)};
+        return std::get<bool>(instance->invoke("admit",args,cancellation));
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason,"Caught admission failed: " + selected.provider);
+    } catch (...) { throw std::runtime_error("Caught admission failed: " + selected.provider); }
 }
 SessionState prepareCaughtImmediate(const ContentSet &content, const SessionState &state,
     const SessionActorReference &actor, std::string_view address, ScriptCancellation cancellation) {
@@ -27,11 +47,7 @@ SessionState prepareCaughtImmediate(const ContentSet &content, const SessionStat
     const auto name = std::holds_alternative<PlayerActor>(actor) ? state.profile.registration.name : std::string(facts->name);
     const auto *record = criminal ? criminal->records.first("Name", name) : nullptr;
     const auto *history = record ? record->field("Convictions") : nullptr;
-    const auto selected = content.behavior(caughtImmediateTarget);
-    const auto entry = selected.declaration.exports.find("prepare");
-    require(selected.requirements.contains("caught-immediate-v1") && !selected.declaration.stateSchema &&
-        selected.declaration.exports.size() == 1 && entry != selected.declaration.exports.end() &&
-        entry->second.arguments == std::vector(5, ScriptKind::Integer) && entry->second.result == ScriptKind::Nil);
+    const auto selected = policy(content);
     auto after = state;
     bool running = false, counted = false, criminalWritten = false;
     std::optional<ScriptFailure> nestedFailure;

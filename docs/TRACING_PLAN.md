@@ -7,19 +7,19 @@ cursor and passive lookup contracts.
 
 ## Remaining slices
 
-1. **Complete caught consequences.** Extend the existing private immediate
-   candidate with matching Connection disconnect/reset, company notices,
-   security-code rotations, Player fine generation and independent legal
-   requests. Preserve native action-bit order, actor-specific effects,
-   current-ID captures and rollback. Bit 1 uses captured Connection history.
-   The private non-Player disconnect stage now composes canonical target matching,
-   evidence and local-host reset. Player teardown and complete publication remain.
-   Bank action 9 requires the delayed gateway-ID-bound consequence. Reuse the
-   existing selected legal scheduler and checked publication.
+1. **Complete matching live Player teardown.** The saved type-6 caller already
+   composes supported prefix, connection, warning/code, fine and legal effects.
+   Connect a requested matching Player disconnect to the live security/UI owner,
+   preserving evidence, transient monitor/access retirement, native action-bit
+   order and rollback. Bank action 9 requires teardown before the delayed
+   gateway-ID-bound consequence. Reuse the selected legal scheduler and checked
+   publication.
    [Caught recovery](evidence/npc-trace-publication.md),
    [legal events](evidence/caught-legal-events.md),
    [fines](evidence/fines.md).
-2. **Publish passive attempts.** Wire the selected NPC choices and attempts to
+2. **Complete NPC uptake and remaining attempts.** Saved type-6 events now
+   publish recovery, attribution, supported caught effects and head removal
+   atomically. Wire selected NPC choices and other attempt mechanisms to
    the canonical Player/population/mailbox cohort and saved world queue.
    Preserve priority, age and rating selection, factory requests, first-link
    lookup, queue-head dispatch and deadlines measured from the prior event date.

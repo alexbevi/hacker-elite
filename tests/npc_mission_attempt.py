@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Saved NPC trace attempts through checked world publication."""
+import copy
+import json
+import re
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from archive_probe import archive
+from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
+
+if __name__=="__main__":
+    binary,data,base=map(lambda p:Path(p).resolve(),sys.argv[1:])
+    with tempfile.TemporaryDirectory(prefix="he npc publication é ") as folder:
+        root=Path(folder);dataset=root/'dataset';dataset.mkdir()
+        for name in ['data','graphics','loading','sounds','music','fonts']:
+            entries=[('data/wordlist.txt',b'amber birch cedar dawn ember')] if name=='data' else []
+            (dataset/(name+'.dat')).write_bytes(archive(entries))
+        m=gameplay_pack(root/'late');model=json.loads((base/'manifest.json').read_text())
+        m['id']='org.example.late-npc';m['requires'].append('caught-legal-v1');m['dependencies']={'org.hackerelite.base':model['version']}
+        d=copy.deepcopy(model['behaviors']['world.caught-legal']);d['script']='scripts/flow.lua'
+        m['behaviors']={'legal':d};m['replacements']={'org.hackerelite.base:world.caught-legal':'legal'}
+        write_json(root/'late/manifest.json',m)
+        source=(base/'scripts/caught_legal.lua').read_text().replace('return nil','error("npc-attempt-private")')
+        (root/'late/scripts/flow.lua').write_text(source)
+        for name,target,feature,source in [
+            ('suppressed','world.caught-immediate','caught-immediate-v2',(base/'scripts/world_security.lua').read_text().replace('return status == 0','return false')),
+            ('player','world.log-trace','log-trace-v2',(base/'scripts/log_trace.lua').read_text()),
+        ]:
+            path=root/name;p=gameplay_pack(path);p['id']='org.example.'+name
+            p['requires'].append(feature);p['dependencies']={'org.hackerelite.base':model['version']}
+            declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/flow.lua'
+            p['behaviors']={'rule':declaration};p['replacements']={'org.hackerelite.base:'+target:'rule'}
+            write_json(path/'manifest.json',p)
+            if name=='player':
+                source='local m=(function() '+source+' end)();m.attribute=function()return 2 end;return m'
+            (path/'scripts/flow.lua').write_text(source)
+        outputs=[]
+        for name,flags in [('off',[]),('on',['--logging'])]:
+            result=subprocess.run([str(binary),str(data),str(base),str(root),name,*flags],capture_output=True,text=True,timeout=240)
+            assert result.returncode==0,result.stderr
+            assert 'npc-attempt-private' not in result.stderr,result.stderr
+            if flags:
+                assert 'NPC attempt committed' in result.stderr and 'NPC trace lookup' in result.stderr,result.stderr
+                assert all('outcome='+value in result.stderr for value in ['caught','admission-skipped','exhausted','empty']),result.stderr
+                assert result.stderr.count('NPC attempt committed')==9,result.stderr
+            else:assert not result.stderr,result.stderr
+            assert len(result.stdout.splitlines())==9 and all(re.fullmatch(r"[0-9a-f]{64}",line) for line in result.stdout.splitlines()),result.stdout
+            outputs.append(result.stdout)
+        assert outputs[0]==outputs[1],(outputs[0],outputs[1])
+    print('NPC trace/caught ordering, world guards, queue removal, persistence, late rollback and diagnostic equality passed')

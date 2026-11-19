@@ -12,24 +12,25 @@ std::uint32_t date(const ScriptValue &value) {
     require(n > 0 && std::uint64_t(n) <= UINT32_MAX); return std::uint32_t(n);
 }
 }
-SessionState prepareCaughtLegal(const ContentSet &content, const SessionState &state,
-        const SessionActorReference &actor, std::string_view address, ScriptCancellation cancellation) {
+WorldSchedule prepareCaughtLegal(const ContentSet &content, const SessionState &state,
+        const WorldSchedule &sourceSchedule, const SessionActorReference &actor,
+        std::string_view address, ScriptCancellation cancellation) {
     const auto stopped = [&] {
         if (cancellation && cancellation->load())
             throw ScriptError(ScriptFailure::Cancelled, "Caught legal preparation cancelled");
     };
-    stopped(); state.validate(content);
+    stopped(); state.validate(content); sourceSchedule.validate(); require(!state.worldSchedule);
     const auto facts = state.actorFacts(actor);
     const auto *computer = state.findComputer(address);
-    require(facts && computer && state.findHost(address) && state.worldSchedule);
+    require(facts && computer && state.findHost(address));
     const auto selected = content.behavior(caughtLegalTarget);
     const auto &exports = selected.declaration.exports;
     require(selected.requirements.contains("caught-legal-v1") && !selected.declaration.stateSchema &&
         exports.size() == 1 && exports.contains("schedule") &&
         exports.at("schedule").arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean} &&
         exports.at("schedule").result == ScriptKind::Nil);
-    auto after = state;
-    LegalEventRequests events(*after.worldSchedule);
+    auto after = sourceSchedule;
+    LegalEventRequests events(after);
     bool running = false;
     const auto active = [&] { stopped(); require(running); };
     std::vector<ScriptHostFunction> hosts{
@@ -66,11 +67,18 @@ SessionState prepareCaughtLegal(const ContentSet &content, const SessionState &s
         const std::array<ScriptValue, 3> args{std::int64_t(computer->security.action), std::int64_t(state.date),
             std::holds_alternative<PlayerActor>(actor)};
         instance->invoke("schedule", args, cancellation);
-        running = false; stopped(); after.validate(content); return after;
+        running = false; stopped(); after.validate(); return after;
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Caught legal preparation failed: " + selected.provider);
     } catch (...) {
         throw std::runtime_error("Caught legal preparation failed: " + selected.provider);
     }
+}
+SessionState prepareCaughtLegal(const ContentSet &content, const SessionState &state,
+        const SessionActorReference &actor, std::string_view address, ScriptCancellation cancellation) {
+    require(state.worldSchedule.has_value());
+    auto after = state; auto schedule = std::move(*after.worldSchedule); after.worldSchedule.reset();
+    after.worldSchedule = prepareCaughtLegal(content,after,schedule,actor,address,std::move(cancellation));
+    after.validate(content); return after;
 }
 }

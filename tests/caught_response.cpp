@@ -154,6 +154,7 @@ void connections(const ContentSet &content, const fs::path &root, const Json &ca
         auto state = fixture(content); configure(state,test);
         for (auto &computer : state.companyWorld->computers) if (!computer.logs) computer.logs.emplace();
         const auto reference = actor(test.value("actor","person"));
+        if(test.value("player_connected",false)) {state.connected=true;state.route={"127.0.0.1",target};}
         const auto trace = test.value("trace",1), cursor = test.value("cursor",0);
         const auto route = test.value("route",std::vector<std::string>{Test::companyPublic,target});
         if (auto *value = state.findActorConnection(reference); value && !test.value("unknown_connection",false))

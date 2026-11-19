@@ -24,7 +24,9 @@ and [test-selection policy](TESTING.md).
 
 - Follow the [mission plan](MISSIONS_PLAN.md) and [tracing plan](TRACING_PLAN.md)
   for ALL theft empty-pool creation and paid UI acceptance, ALL deletion
-  generation, incomplete mission families, caught responses and live NPC attempts.
+  generation, incomplete mission families, matching Player caught teardown and
+  NPC uptake/remaining attempt kinds. Saved type-6 attempts now publish supported
+  caught effects and ordered tracing diagnostics.
 - Additional Player-owned bank accounts have saved storage and ordered balance
   queries. Live opening remains gated on current-account selection and remaining
   additional-account consumers. Use the

@@ -64,11 +64,13 @@ assignment, completion, warning or legal behavior is enabled by that validation.
 Bodies 1..31 reject the new key. Decoding their existing families leaves the
 cohort unknown without Lua, resource reads, RNG, current-owner guessing or writes.
 Selected missing-state preparation is defined below. Canonical capture feeds
-[private log attempts](logs.md#target-bank-attempts); checked live publication
-remains unfinished. Pure storage adds no Lua host/export/runtime contract.
+[log attempts](logs.md#target-bank-attempts) and
+[saved trace-attempt execution](#saved-trace-attempt-execution). Pure storage
+adds no Lua host/export/runtime contract.
 Canonical rating storage is described below; pending gateway captures use the
 [seizure contract](security.md#pending-seizure-execution-and-ordinary-endings).
-Connection facts and new caught admission remain separate work. [Native boundary](../evidence/npc-trace-publication.md).
+Connection facts are described below; saved type-6 attempts compose selected
+caught admission. [Native boundary](../evidence/npc-trace-publication.md).
 
 ### Canonical non-Player ratings
 
@@ -108,7 +110,8 @@ construction composes the selected rating rule below; financial_person stores
 the selected credit on the scoped person. Criminal generation observes the
 canonical Uplink rank for ordinary people as well as agents. An unknown legacy
 rank still has the inherited zero observation described below.
-Complete caught admission, NPC execution and type-7 completion remain unfinished.
+Saved type-6 attempts now use these ratings in supported caught effects.
+Matching Player teardown, other NPC attempts and type-7 completion remain unfinished.
 
 Full-world comparison includes every optional field. Codec, slot publication,
 changed-provider inspection and fresh-process resaving preserve the distinction
@@ -151,7 +154,7 @@ mission, grant or UI host is present. Base limits are 1 MiB, 10000 instructions
 and 256 host calls. Existing save fields retain the accepted values/messages;
 inspection and restoration never rerun transitions. The private
 [caught prefix](security.md#immediate-caught-effect-candidates) composes this
-operation; live caught admission remains unfinished.
+operation; saved type-6 attempts compose it after selected status admission.
 [Native mapping](../evidence/npc-trace-publication.md#immediate-caught-candidates),
 [independent checks](../../tests/caught_immediate.py).
 
@@ -381,7 +384,8 @@ history reject live opening, while inspection/resaving preserve them literally.
 interleaved order, missing history, failed later recipients, typed limits,
 cancellation, saved rule reselection and opening. Parent mail and codec/slot
 checks cover the affected boundaries. Private caught/rating candidates now compose
-this delivery; live caught callers and NPC attempt publication remain unfinished.
+this delivery. Saved type-6 callers now publish supported caught effects and
+queue removal; uptake and other attempt kinds remain unfinished.
 
 ### Opening actor-history ownership
 
@@ -484,7 +488,8 @@ parent rollback, limits, cancellation, saved reselection and the complete
 [Population](../../tests/world_population.py), [factory](../../tests/person_factory.py),
 [criminal records](../../tests/criminal_world.py) and
 [opening](../../tests/financial_opening.py) check the affected callers.
-This does not enable live NPC execution or type-7 completion.
+The adapter itself publishes no attempt. Saved type-6 execution is described
+below; NPC uptake, other attempt types and type-7 completion remain unfinished.
 
 ### Selected actor preparation
 
@@ -596,8 +601,9 @@ missing domain during opening when population is known. The default supplies
 zero player/person status and empty grants/queues. This is an explicit standalone
 legacy policy, not proof of an older person's native status. Known NPC facts skip
 the provider and remain unchanged; unknown population stays unknown. Agent
-creation, mission transfer/payment/grants and live event execution remain separate.
-Opening does not seed NPC events. A due NPC event currently fails the complete
+creation and mission transfer/payment/grants remain separate. Saved type-6
+attempt execution is described below; other attempt kinds remain unavailable.
+Opening does not seed NPC events. A due npc-dispatch event currently fails the complete
 world preparation atomically; it cannot fall through to offer expiry. The
 [private selected dispatch candidates](#npc-mission-dispatch-candidates) do not
 publish these facts. [Native persistence and adaptations](../evidence/access-log-tracing.md#npc-persistence)
@@ -687,6 +693,50 @@ PLAYER or the current agent. Accounts are unique per computer and limited to
 company size/type and account security are nonnegative. These are standalone
 integrity limits, not recovered population or generation policy. Credentials
 belong in the private record and must not appear in diagnostics.
+
+### Saved trace-attempt execution
+
+[prepareNpcMissionAttempt](../../src/game/npc_mission_attempt.h) resolves the
+scheduled raw name to a canonical population person and its known NPC queue.
+It captures the current head at execution, independently of the assignment that
+created the event. An empty queue changes nothing and does not require rank or
+activate a provider. Nonempty types other than 6 explicitly reject pending their
+attempt mechanisms, including native no-op/removal cases.
+
+For type 6, C++ captures the first link, hacker and known signed Uplink rank.
+The [selected log attempt](logs.md#target-bank-attempts) owns recovery, clearing,
+lookup and attribution. All canonical actors participate; missing required
+cohort/hosts or unavailable target evidence reject. Exhaustion retains accepted
+bank recovery/clearing and removes the head. Attribution updates the private
+head's hacker, then passes the culprit's known status to selected caught
+admission. The default status-zero path composes prefix, matching connection,
+warning/fine/code response and independent legal requests, in that order.
+Non-Player caught effects are supported. Player caught effects are supported
+when no matching live teardown is requested; matching Player teardown remains
+unavailable. A rejected admission still finishes the attempt and removes its
+head. Investigator status and Agent subclass are not eligibility gates here.
+
+The head is removed only after the accepted terminal path. No Player claim
+publisher, completion reward or investigator grant is invoked. Every stage sees
+the cumulative private world and RNG. Errors, unknown facts, cancellation and
+limits retain the source banks, queue and schedule. Custom admission and log
+providers use the same scoped calls, without default fallback.
+
+The input and result world have no attached schedule. The dispatcher passes its
+remaining queue separately, allowing legal requests while other due events are
+detached for the same batch. It recombines the schedule before full validation.
+This preserves loan-interest and fine-check invariants without inventing events.
+
+The world dispatcher now consumes saved npc-attempt events under its existing
+strict due boundary and two-pass queue ordering. It publishes evidence, ratings,
+canonical inboxes, remote/connection state, records, assignments, legal requests,
+RNG and queue removal together after complete-world guards. Existing person,
+mailbox, host and record owners keep their addresses. Stale, discarded and failed
+commands produce no committed trace diagnostics. Opening preserves known queues
+and does not replay attempts. NPC uptake/factory publication, other attempt types
+and matching Player teardown remain unfinished.
+[Native order](../evidence/npc-trace-publication.md#native-call-order),
+[checked default/custom coverage](../../tests/npc_mission_attempt.py).
 
 ### NPC mission dispatch candidates
 

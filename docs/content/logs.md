@@ -103,7 +103,9 @@ replace these saved facts. Other events reject non-Player contexts before
 activation. Unknown history is not reconstructed from grants or remote-host text.
 Only computer banks change. The operation leaves both actors' routes, remote
 hosts, trace state, grants, monitors, RNG and clock to the parent transaction.
-Complete caught matching, reset and live NPC publication remain unfinished.
+The [saved trace-attempt publisher](npc.md#saved-trace-attempt-execution) now
+composes these changes with caught effects; NPC uptake and other attempt kinds
+remain unfinished.
 The v4 contract adds connection_owner; retired v3 requirements reject at load.
 
 Dedicated file-server UserID acceptance next runs file_server in the same private
@@ -391,8 +393,10 @@ insertion while avoiding quadratic host calls. Unique names make ties impossible
 The default 8 MiB/one-million-instruction/65536-host-call budgets are unchanged.
 Independent insertion-tree oracles cover maximum, sorted/reverse/shuffled cohorts,
 shared endpoint ambiguity and dense log banks. Separate custom-provider checks
-retain selected attribution through canonical capture. Live queue/consequence
-publication remains unfinished.
+retain selected attribution through canonical capture.
+[Saved type-6 execution](npc.md#saved-trace-attempt-execution) now publishes
+accepted banks and consequences with queue-head removal. NPC uptake and other
+attempt kinds remain unfinished.
 [Recovery and required boundary](../evidence/npc-trace-publication.md#complete-attribution-cohort).
 
 A missing target computer or unknown target bank returns a distinct unavailable

@@ -83,9 +83,10 @@ publication stage once until an update succeeds. Provider diagnostics under
 scripts retain their separate safe error categories. A stale security command
 reports rejected publication, without a successful trace outcome. Accepted access
 log writes report action, target, appended/marked counts, handled/unavailable scope
-and provider at v2. They omit raw log metadata and entered text. Passive
-investigations remain in the [tracing plan](TRACING_PLAN.md); active hops do not
-claim log-led discovery.
+and provider at v2. They omit raw log metadata and entered text. Saved type-6
+passive attempts report committed log-led discovery below. NPC uptake
+and remaining attempts stay in the [tracing plan](TRACING_PLAN.md); active hops
+do not claim log-led discovery.
 
 Log targeting reports Proxy, immutable-current-account and stale-preparation
 rejection at v1, with the selected security provider. Allowed clicks with no
@@ -123,6 +124,17 @@ Ordinary generation emits an ALL-theft candidate record at mission v3 with
 source target, selected child provider, resource/bank availability and current
 host/computer counts. It precedes child preparation and makes no committed
 publication claim. It omits file titles, account names and passwords.
+
+Saved NPC type-6 attempts emit one committed v1 outcome with investigator ID,
+actual head ID, target, attributed actor index, selected providers, event sequence,
+scheduled date and execution date. Empty, exhausted, admission-skipped and caught
+remain distinct. At v2, ordered evidence operations and log lookup/hop progress
+report recovery, clearing, actual next hops and stop reasons. V3 adds rejected
+candidate-slot reasons. Only captured host IDs are printed for hops; raw owners,
+log data, credentials and message text are omitted. Evidence-operation records
+describe accepted operations, including clearing that a later caught disconnect
+may mark again. Dropped, stale and failed preparations emit no successful attempt
+record. NPC uptake and other attempt types remain in the tracing plan.
 
 Caught warning/code preparation emits no tracing success. Its notices,
 credentials and RNG remain private until a complete caught transaction publishes.

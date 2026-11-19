@@ -81,7 +81,7 @@ def fixtures(root, base):
         folder = root / name; manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         is_rating = name in ratings
-        feature = 'rating-change-v1' if is_rating else 'caught-immediate-v1'
+        feature = 'rating-change-v1' if is_rating else 'caught-immediate-v2'
         if name != 'feature': manifest['requires'].append(feature)
         target = 'world.rating-change' if is_rating else 'world.caught-immediate'
         entry = 'change' if is_rating else 'prepare'
@@ -92,7 +92,8 @@ def fixtures(root, base):
         manifest['behaviors'] = {'rule': declaration}; manifest['replacements'] = {'org.hackerelite.base:' + target: 'rule'}
         write_json(folder / 'manifest.json', manifest)
         prefix = 'host.counters(1,2,3);' if name == 'module' else ''
-        (folder / 'scripts/flow.lua').write_text(prefix + 'return {' + entry + '=function(...) ' + body + ';return nil end}')
+        admission = '' if is_rating else 'admit=function(status)return status==0 end,'
+        (folder / 'scripts/flow.lua').write_text(prefix + 'return {' + admission + entry + '=function(...) ' + body + ';return nil end}')
 
 
 def vectors():

@@ -72,7 +72,7 @@
     "actor-ratings-v1",
     "incoming-mail-v1",
     "rating-change-v1",
-    "caught-immediate-v1",
+    "caught-immediate-v2",
     "voice-transfer-v1",
     "actor-connections-v1",
     "person-legal-v1",
@@ -1874,6 +1874,13 @@
             "integer"
           ],
           "result": "nil"
+        },
+        "admit": {
+          "function": "admit",
+          "arguments": [
+            "integer"
+          ],
+          "result": "boolean"
         }
       },
       "state_schema": null,

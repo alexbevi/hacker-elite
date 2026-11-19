@@ -9,8 +9,9 @@ Responses retain revision `1792877132011:770c9b27:4`, unsaved false. No native
 execution or database mutation was performed. This records the fine prerequisite
 for [complete caught effects](caught-legal-events.md). The storage mapping below
 is implemented separately from the native observations. Software-overdraft
-assignment and saved Player-fine opening are implemented; caught admission and
-full earned payment/failure UI acceptance remain open.
+assignment, saved Player-fine opening and supported saved type-6 caught fines are
+implemented. Matching live Player teardown and full earned payment/failure UI
+acceptance remain open.
 
 | Qualified function | Address | Contract |
 | --- | --- | --- |
@@ -298,8 +299,9 @@ ContentSet activation path for default and replacement providers. Its request
 captures a canonical payer, employer company, signed amount, due date and offence.
 The parent owns assignment, nextMissionId and RNG publication together. Generation
 does not create an offer, grant credentials or links, credit money, start a daily
-event or publish a committed trace. Software purchase is a live consumer;
-caught-event fine admission remains gated.
+event or publish a committed trace. Software purchase and supported
+[saved type-6 caught effects](../content/npc.md#saved-trace-attempt-execution) are
+live consumers. Matching live Player teardown remains gated.
 
 The default reconstructs the name tree from the saved computer sequence, then
 filters type bit 8, targetable, running and non-Government ownership. Account
@@ -363,8 +365,8 @@ logging equality and saved continuation. The
 [advance/balance check](../../tests/fine_advance_balance.py) uses an independent
 oracle for signed terms, sequential fine draws and current-account log ownership.
 It covers nested advances, capacity termination, typed child limits, rollback
-and codec continuation. Default fines still request no payment. Live caught
-publication, complete fine payment/failure UI acceptance and current-account
+and codec continuation. Default fines still request no payment. Matching live
+Player teardown, complete fine payment/failure UI acceptance and current-account
 selection remain unfinished. These synthetic checks do not establish earned
 fine advances, physical input or native gameplay parity.
 
@@ -447,8 +449,10 @@ Selected world.caught-response now owns amount/deadline/offence decisions and
 the fine call's position among warnings and rotations. C++ invokes the selected
 fine factory against the staged world, appends its result and advances the shared
 mission ID and RNG together. Later factory/reset/provider failures discard all
-earlier effects. This remains a private candidate, without live caught admission,
-disconnect, legal scheduling, confirmation, due checks or committed tracing output.
+earlier effects. The private phase emits no committed tracing output. Saved
+type-6 attempts now compose prefix, supported connection teardown, response and
+legal scheduling before checked publication. Confirmation and due checks retain
+their independent owners. Matching live Player teardown remains unfinished.
 
 The [response contract](../content/security.md#caught-warning-and-code-change-candidates)
 defines Player scope, catalog arguments and limits. Replacement factories with

@@ -231,8 +231,9 @@ host; the payer is an independent captured name. Pure storage and inspection do
 not resolve accounts or seed a daily phase. Selected missions.fine now creates a
 private typed mission/RNG result for a parent to assign atomically. Lua owns bank/account selection and generation
 values; C++ validates captured observations, formats text and returns the value.
-Opening preserves assigned Player fines. Fine offers, NPC fine execution and
-live caught admission remain gated.
+Opening preserves assigned Player fines. Saved type-6 attempts now publish
+supported caught fine assignments. Fine offers, NPC fine execution and matching
+live Player teardown remain gated.
 [Storage contract](docs/content/sessions.md#saved-fine-objectives).
 Selected missions.fine-payment now evaluates original receipts with deferred
 Player/linked-owner fallback. Lua owns the predicate; C++ captures immutable
@@ -431,6 +432,17 @@ failure and hidden-view behavior. Current-account catalog/raw pairs use the
 same rule input and ordered edits. The C++ adapter retains untouched recipes,
 materializes copied visible descriptions and moves originals with their pairs.
 Formatting and validation complete before bank/RNG publication.
+
+Saved NPC type-6 events now resolve the current population queue head and feed
+LogTraceRule's canonical actor capture. The owned attempt composes selected
+status admission, caught prefix, connection, response and legal requests before
+removing the head. The dispatcher retains its detached due batch and passes the
+remaining schedule separately through legal preparation. SessionSecurity
+publishes its complete candidate and tracing observations only after the guard
+passes, preserving canonical object addresses.
+Nonmatching Player routes permit fine/legal effects; matching live Player
+teardown remains unavailable. NPC uptake and other attempt kinds are still gated.
+[Execution contract](docs/content/npc.md#saved-trace-attempt-execution).
 
 LogTraceRule prepares passive log-chain and target-attempt candidates. Selected
 Lua steps own matching, skill gates and original recovery on one copied computer

@@ -14,8 +14,10 @@ TARGET="10.20.30.99"
 
 
 def expected(test,before,custom=False):
-    if test.get("actor")=="player" or test.get("cancelled"):
+    if test.get("cancelled"):
         return None
+    if test.get("actor")=="player":
+        return None if test.get("player_connected") and (custom or test["action"] & 1) else before
     chosen=custom or test["action"] & 1
     if not chosen:
         return before
@@ -61,6 +63,7 @@ if __name__=="__main__":
         cases += [dict(action=action,actor="mailbox",route=route,remote_known=True)
                   for action in [0,1] for route in [[],[PUBLIC],[TARGET],[PUBLIC,"127.0.0.1",TARGET]]]
         cases += [dict(action=1,actor="player"),dict(action=1,actor="person",agent=True)]
+        cases += [dict(action=action,actor="player",player_connected=True) for action in [0,1]]
         for test,result in zip(cases,invoke(binary,data,base,root,cases),strict=True):
             want=expected(test,result["before"])
             assert (result.get("after")==want if want is not None else result.get("error")),(test,result)

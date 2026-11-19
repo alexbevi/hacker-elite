@@ -4,11 +4,12 @@
 
 ## Immediate caught-effect candidates
 
-`org.hackerelite.base:world.caught-immediate` requires caught-immediate-v1 and
-behaviors-v1, with null state_schema and exactly one export:
+`org.hackerelite.base:world.caught-immediate` requires caught-immediate-v2 and
+behaviors-v1, with null state_schema and exactly these exports:
 
 ```text
 prepare(action, company_size, recent, current_period, previous_period: integer) -> nil
+admit(status: integer) -> boolean
 ```
 
 [prepareCaughtImmediate](../../src/game/caught_immediate.h) resolves a captured
@@ -54,11 +55,20 @@ nested ScriptFailure categories survive redaction. Base limits are 1 MiB,
 one million instructions and 64 host calls, including bounded old-text scanning.
 No provider state or new save field is added.
 
-This is the prefix before caught action bits, not a live caught-event admission
-API. Connection matching/disconnect, warning/code rotation, fines and independent
-bit-8/16 legal scheduling still need composition before NPC/type-7 publication.
+prepare owns the prefix before caught action bits. Saved type-6 attempts now
+compose it with connection, warning/code, fine and legal phases. Matching live
+Player teardown and type-7 publication remain unfinished.
 [Native evidence](../evidence/npc-trace-publication.md#immediate-caught-candidates),
 [focused check](../../tests/caught_immediate.py).
+
+The same selected world.caught-immediate provider also exports
+`admit(status: integer) -> boolean` under caught-immediate-v2. Its fresh query has
+no domain hosts. The default accepts exactly status zero, matching trace-user
+completion's caller gate. Unknown status rejects before admission; a custom
+provider may suppress or admit another known status. This does not change the
+unconditional prefix's prepare entry. Both exports are required; retired v1
+requirements reject. [Live type-6 attempt ownership](npc.md#saved-trace-attempt-execution)
+composes admission with the prefix, connection, response and legal stages.
 
 ## Caught warning and code-change candidates
 
@@ -81,7 +91,7 @@ change_codes() -> nil
 ```
 
 [prepareCaughtConnection](../../src/game/caught_response.h) invokes disconnect in
-its own fresh VM for a canonical non-Player. Its only hosts are
+its own fresh VM for a canonical actor. Its only hosts are
 `target_matches() -> boolean` and `disconnect() -> nil`. target_matches requires
 known saved Connection history and compares its last hop with the captured caught
 computer, independently of trace state; an empty route returns false. The default
@@ -97,8 +107,10 @@ RNG, clock and queue facts remain unchanged. Missing facts, unavailable writes,
 late errors, cancellation and limits discard the whole candidate. Nested log
 failures retain their typed category without exposing provider payloads.
 Mailbox remote-host results use [body-54 storage](npc.md#canonical-actor-cohort-storage).
-Player's live monitor/code/UI teardown and complete caught publication remain
-separate. v3 requires both exports; retired v2 requirements reject at load.
+For Player, target_matches reads the captured Player route. A nonmatching route
+permits response/fine/legal preparation; a requested matching Player teardown
+rejects because it needs the live monitor/code/UI owner. v3 requires both exports;
+retired v2 requirements reject at load.
 
 C++ captures the canonical actor and computer; scripts cannot substitute another
 recipient or target. warning validates catalog recipes and stages canonical notice
@@ -146,12 +158,13 @@ errors, host/budget failures and cancellation discard it without fallback. Neste
 ScriptFailure categories survive the host bridge. Replacements may omit, repeat
 or reorder these operations, choose other fine terms and catalog text, or omit
 fines. C++ does not reapply native action-bit decisions. The retired v1 feature
-rejects at pack load. This does not add a
-caught-event publisher. No successful tracing record is emitted for private work.
+rejects at pack load. This phase emits no successful tracing record for private
+work; the saved-attempt parent reports committed consequences.
 The phase adds no saved fields; mail, records, fine assignments and RNG use their
 existing storage. [Queued confirmation](mail.md#fine-confirmation-mail) is implemented
-separately. Daily deadlines, Player-account transfers and complete caught publication
-remain unfinished. Live fine execution gates remain.
+separately. Saved trace attempts now publish supported Player fine assignments
+and legal requests. Matching Player teardown and the remaining fine UI acceptance
+remain unfinished.
 Replacing the fine factory does not replace the response pack that owns a saved
 custom offence recipe; inspection still needs that pack's catalog.
 [Native mapping](../evidence/npc-trace-publication.md#caught-warning-and-code-composition),
@@ -291,13 +304,18 @@ births, strict deadlines, independent warnings, ordered repeated status, owner
 addresses, stale/cancel/failure rollback and changed-provider fresh-process
 continuation. [The ending check](../../tests/seizure_ending.py) covers legal status
 rollback with failed terminal presentation/storage and accepted terminal saving.
-This enables existing pending legal events. The selected scheduling candidate
-below prepares new requests; complete caught callers remain separate work.
+This enables existing pending legal events. Saved type-6 NPC attempts compose
+new requests through the selected scheduling candidate below. Matching live
+Player teardown and other caught callers remain unfinished.
 
 ## Caught legal request candidates
 
-[prepareCaughtLegal](../../src/game/caught_legal.h) returns a complete private
-SessionState through org.hackerelite.base:world.caught-legal. The stateless
+[prepareCaughtLegal](../../src/game/caught_legal.h) prepares requests through
+org.hackerelite.base:world.caught-legal. Its event-dispatch overload takes a
+validated world without an attached schedule and returns the separately owned
+WorldSchedule. The dispatcher keeps detached due events outside that schedule
+and recombines the complete world after the batch. The standalone overload
+returns a complete private SessionState. The stateless
 caught-legal-v1 provider exports schedule(action: integer, now: integer,
 player: boolean) -> nil. C++ resolves the supplied actor and computer/host before
 activation and requires a prepared WorldSchedule. Action is the canonical 0..31
@@ -345,8 +363,9 @@ host calls. There are no RNG, resource, status, money, mail or UI hosts. Module
 host calls, invalid handles/kinds/text/dates, duplicate insertions, limits, late
 errors and cancellation discard the entire candidate without fallback. Typed
 ScriptFailure survives diagnostic redaction. Counter/rating/criminal edits,
-disconnect/reset, warnings and fines must still compose before this phase in the
-complete caught caller. This private API enables no live caught action mask.
+disconnect/reset, warnings and fines compose before this phase in the
+[saved type-6 caller](npc.md#saved-trace-attempt-execution). Matching live Player
+teardown and other caught callers remain unfinished.
 
 Base 0.229.0/runtime v214 move scheduling out of world.gateway-seizure into this
 provider. Gateway-seizure-v2 retains only warning and resolve; the old v1 feature
@@ -833,8 +852,9 @@ Role-based database mapping remains the existing standalone extension.
 This operation supplies the ChangeSecurityCodes mechanism needed by caught warning
 and fine branches. A caller must compose it after disconnect and before legal
 requests, preserving separate calls when both native bits require rotation.
-It remains a private candidate and emits no successful tracing record. Warning
-mail, fine missions and complete caught publication remain separate work.
+It remains a private candidate and emits no successful tracing record. The
+[saved type-6 parent](npc.md#saved-trace-attempt-execution) publishes supported
+warning/fine/code effects and their tracing record together.
 
 A disconnect captures 2..256 hops, cursor 0..size-1, and account values >=-1.
 Each known computer index must be in range and occur only once; -1 account means

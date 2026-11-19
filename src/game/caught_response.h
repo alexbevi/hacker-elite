@@ -5,7 +5,8 @@
 
 namespace HackerElite {
 inline constexpr std::string_view caughtResponseTarget = "org.hackerelite.base:world.caught-response";
-// Prepare only a canonical non-Player's matching disconnect evidence and reset.
+// Prepare a canonical actor's matching disconnect evidence and reset.
+// Matching Player teardown needs the live security/UI owner and rejects here.
 // The complete caught parent owns prefix/response/legal order and publication.
 SessionState prepareCaughtConnection(const ContentSet &content, const SessionState &state,
     const SessionActorReference &actor, std::string_view computer, ScriptCancellation cancellation = {});

@@ -7,6 +7,11 @@ namespace HackerElite {
 inline constexpr std::string_view caughtLegalTarget = "org.hackerelite.base:world.caught-legal";
 // Prepares only legal requests. The complete caught caller must compose earlier
 // consequences before publishing this candidate; this query changes no status.
+// The schedule overload requires a world without an attached schedule so an
+// event dispatcher can retain its detached due batch until full validation.
+WorldSchedule prepareCaughtLegal(const ContentSet &content, const SessionState &state,
+    const WorldSchedule &schedule, const SessionActorReference &actor, std::string_view computer,
+    ScriptCancellation cancellation = {});
 SessionState prepareCaughtLegal(const ContentSet &content, const SessionState &state,
     const SessionActorReference &actor, std::string_view computer, ScriptCancellation cancellation = {});
 }

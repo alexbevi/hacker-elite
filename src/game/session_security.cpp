@@ -181,6 +181,7 @@ struct SessionSecurityChange::Data {
     std::optional<SecurityEvent> traceTrigger;
     std::vector<LogOperation> logs;
     std::vector<SecurityBreachObservation> breaches;
+    std::vector<NpcAttemptObservation> npcAttempts;
     std::vector<std::uint32_t> expiredFines;
     std::size_t fineRequests = 0;
     std::string fineExpiryProvider, fineFailureProvider;
@@ -408,10 +409,18 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
         const auto oldCount = schedule.events.size();
         const auto due = schedule.detachDue(after.date);
         for (const auto &event : due) {
-            if (event.kind == WorldEventKind::NpcMissionDispatch || event.kind == WorldEventKind::NpcMissionAttempt)
+            if (event.kind == WorldEventKind::NpcMissionDispatch)
                 throw std::runtime_error("NPC event execution is unavailable");
             try {
-                if (event.kind == WorldEventKind::BankRobbery) {
+                if (event.kind == WorldEventKind::NpcMissionAttempt) {
+                    const SecurityResetSource resetSource = [read = _resources](std::string_view key) { return read.read(key); };
+                    auto attempt = prepareNpcMissionAttempt(*_content,after,schedule,*event.agent,resetSource,_cancellation);
+                    after = std::move(attempt.state);
+                    schedule = std::move(attempt.schedule);
+                    attempt.observation.eventSequence=event.sequence;attempt.observation.scheduledDate=event.date;
+                    effects.npcCaught = effects.npcCaught || attempt.observation.outcome == NpcAttemptOutcome::Caught;
+                    effects.npcAttempts.push_back(std::move(attempt.observation));
+                } else if (event.kind == WorldEventKind::BankRobbery) {
                     auto resolved = prepareBankRobberyOutcome(*_content, after, *event.robbery, _cancellation);
                     if (resolved.outcome == BankRobberyOutcome::Unsupported)
                         throw std::runtime_error("Bank robbery outcome is unavailable");
@@ -479,8 +488,10 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     throw std::runtime_error("Unknown scheduled world event");
                 }
             } catch (const ScriptError &error) {
+                if (event.kind == WorldEventKind::NpcMissionAttempt) throw;
                 throw ScriptError(error.reason, "Scheduled world event evaluation failed");
             } catch (...) {
+                if (event.kind == WorldEventKind::NpcMissionAttempt) throw;
                 throw std::runtime_error("Scheduled world event evaluation failed");
             }
         }
@@ -1085,6 +1096,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         scheduled = owner->prepareEvents(*data->after,data->breaches);
         data->legal = scheduled.legal;
         data->generated = scheduled.generated;
+        data->npcAttempts = std::move(scheduled.npcAttempts);
         data->expiredFines = std::move(scheduled.expiredFines);
         data->fineRequests = scheduled.fineRequests;
         if (!data->expiredFines.empty()) {
@@ -1094,7 +1106,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     };
     const auto finish = [&] {
         SessionSecurityChange change(std::move(data));
-        if (scheduled.reset || scheduled.legal || scheduled.generated || lost || !change._data->fileInvestigations.empty()) {
+        if (scheduled.reset || scheduled.legal || scheduled.generated || scheduled.npcCaught || lost || !change._data->fileInvestigations.empty()) {
             prepareComputerPublication(change,{},scheduled.reset || lost.has_value());
             if (lost) change._data->computers->lostLogins = std::move(*lost);
         }
@@ -1189,7 +1201,7 @@ SessionPublication GameSession::completeTerminal(SessionSecurityChange &change, 
 void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
     auto &d = *change._data;
     const auto previous = _security->_connection ? std::optional(_security->_connection->snapshot) : std::nullopt;
-    if ((!d.logs.empty() || !d.breaches.empty()) && d.after->companyWorld) {
+    if ((!d.logs.empty() || !d.breaches.empty() || !d.npcAttempts.empty()) && d.after->companyWorld) {
         static_assert(std::is_nothrow_swappable_v<std::optional<AccessLogBank>>);
         for (std::size_t c = 0; c < _state->companyWorld->computers.size(); ++c)
             _state->companyWorld->computers[c].logs.swap(d.after->companyWorld->computers[c].logs);
@@ -1235,6 +1247,23 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             _state->population->people[i].incomingMail.swap(d.after->population->people[i].incomingMail);
         if (_state->actorWorld) for (std::size_t i = 0; i < _state->actorWorld->mailboxes.size(); ++i)
             _state->actorWorld->mailboxes[i].incomingMail.swap(d.after->actorWorld->mailboxes[i].incomingMail);
+        if (!d.npcAttempts.empty()) {
+            static_assert(std::is_nothrow_swappable_v<SessionRatings> &&
+                std::is_nothrow_swappable_v<std::optional<SessionActorConnection>> &&
+                std::is_nothrow_swappable_v<std::optional<std::string>>);
+            if (_state->population) for (std::size_t i = 0; i < _state->population->people.size(); ++i) {
+                auto &person = _state->population->people[i]; auto &after = d.after->population->people[i];
+                swap(person.ratings,after.ratings); person.remoteHost.swap(after.remoteHost);
+                person.connection.swap(after.connection);
+            }
+            if (_state->actorWorld) for (std::size_t i = 0; i < _state->actorWorld->mailboxes.size(); ++i) {
+                auto &person = _state->actorWorld->mailboxes[i]; auto &after = d.after->actorWorld->mailboxes[i];
+                swap(person.ratings,after.ratings); person.remoteHost.swap(after.remoteHost);
+                person.connection.swap(after.connection);
+            }
+            for (std::size_t i = 0; i < _state->npcWorld->people.size(); ++i)
+                _state->npcWorld->people[i].missions.swap(d.after->npcWorld->people[i].missions);
+        }
         if ((d.legal || d.generated) && _state->companyWorld) {
             auto &world = *_state->companyWorld;
             auto &after = *d.after->companyWorld;
@@ -1339,6 +1368,42 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                     event.result.newsPublished ? "published" : "skipped");
             }
         },observation);
+    }
+    for (const auto &attempt : d.npcAttempts) {
+        for (const auto &observation : attempt.trace) {
+            if (const auto *recovery = std::get_if<LogTraceRecovery>(&observation)) {
+                HE_DEBUG(2,Debug::Component::Tracing,"NPC trace evidence op=recover slot=%d kind=%s changed=%d",
+                    recovery->slot,recovery->kind == LogRecoveryKind::Marker ? "marker" : "modified",int(recovery->changed));
+            } else if (const auto *clear = std::get_if<LogTraceClear>(&observation)) {
+                HE_DEBUG(2,Debug::Component::Tracing,"NPC trace evidence op=clear slot=%d visible-change=%d original-change=%d",
+                    clear->slot,int(clear->visibleChanged),int(clear->originalChanged));
+            } else if (const auto *lookup = std::get_if<LogTraceLookup>(&observation)) {
+                HE_DEBUG(2,Debug::Component::Tracing,"NPC trace lookup slot=%d stop=%s steps=%zu",
+                    lookup->slot,logTraceStopName(lookup->stop).data(),lookup->steps.size());
+                std::size_t hop = 0;
+                const auto address = [&](const std::string &value) { return _state->findHost(value) ? value.c_str() : "<unavailable>"; };
+                for (const auto &step : lookup->steps) {
+                    const auto outcome = step.outcome == LogTraceOutcome::Origin ? "origin" : step.outcome == LogTraceOutcome::Follow ? "follow" :
+                        step.outcome == LogTraceOutcome::Gateway ? "gateway" : "missing";
+                    HE_DEBUG(2,Debug::Component::Tracing,"NPC trace hop progress=%zu/%zu bank=%s destination=%s next=%s slot=%d outcome=%s",
+                        ++hop,lookup->steps.size(),address(step.bank),address(step.destination),step.outcome == LogTraceOutcome::Follow ? address(step.next) : "-",step.slot,outcome);
+                    for (const auto &recovery : step.recoveries)
+                        HE_DEBUG(2,Debug::Component::Tracing,"NPC trace hop recovery slot=%d kind=%s changed=%d",recovery.slot,
+                            recovery.kind == LogRecoveryKind::Marker ? "marker" : "modified",int(recovery.changed));
+                    for (const auto &rejection : step.rejected) {
+                        const auto reason = rejection.reason == LogTraceRejectionReason::SourceUnavailable ? "source-unavailable" :
+                            rejection.reason == LogTraceRejectionReason::ComputerSkill ? "computer-skill" : "company-skill";
+                        HE_DEBUG(3,Debug::Component::Tracing,"NPC trace hop rejected slot=%d reason=%s",rejection.slot,reason);
+                    }
+                }
+            } else if (const auto *unattributed = std::get_if<LogTraceUnattributed>(&observation)) {
+                HE_DEBUG(2,Debug::Component::Tracing,"NPC trace unattributed slot=%d",unattributed->slot);
+            }
+        }
+        HE_DEBUG(1,Debug::Component::Tracing,"NPC attempt committed investigator=%u mission=%u target=%s outcome=%s culprit-index=%d slot=%d provider=%s admission=%s event=%llu due=%u now=%u",
+            attempt.investigator,attempt.mission,attempt.target.c_str(),npcAttemptOutcomeName(attempt.outcome).data(),attempt.culprit,attempt.slot,
+            attempt.provider.empty()?"none":attempt.provider.c_str(),attempt.admission.empty()?"none":attempt.admission.c_str(),
+            static_cast<unsigned long long>(attempt.eventSequence),attempt.scheduledDate,_state->date);
     }
     if (!d.expiredFines.empty()) {
         HE_DEBUG(1, Debug::Component::Tracing,

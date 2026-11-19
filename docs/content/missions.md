@@ -256,7 +256,9 @@ advance policy, caught order and logging equality. The independent
 [balance-composition check](../../tests/fine_advance_balance.py) covers wrapped
 advances, selected children, nested chains, ID/list/log bounds, typed child limits,
 late rollback and saved continuation. The binding change updates the execution
-contract without adding saved fields. Live caught admission and complete fine
+contract without adding saved fields.
+[Saved type-6 attempts](npc.md#saved-trace-attempt-execution) now publish supported
+Player caught fines. Matching live Player teardown and complete fine
 payment/failure UI acceptance remain open; these checks do not prove native parity.
 
 ### Selected fine payment query

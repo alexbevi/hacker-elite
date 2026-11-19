@@ -59,8 +59,8 @@ SessionState prepareCaughtConnection(const ContentSet &content, const SessionSta
     stopped(); state.validate(content);
     const auto facts = state.actorFacts(actor);
     const auto *computer = state.findComputer(address);
-    require(!std::holds_alternative<PlayerActor>(actor) && facts &&
-        state.findActor(facts->name) == actor && computer);
+    require(facts && state.findActor(facts->name) == actor && computer);
+    const bool player = std::holds_alternative<PlayerActor>(actor);
     const auto *connection = state.findActorConnection(actor);
     const auto selected = policy(content);
     auto after = state;
@@ -68,6 +68,7 @@ SessionState prepareCaughtConnection(const ContentSet &content, const SessionSta
     std::optional<ScriptFailure> nestedFailure;
     const auto active = [&] { stopped(); require(running); };
     const auto matches = [&] {
+        if (player) return !state.route.empty() && state.route.back() == address;
         require(connection && connection->has_value());
         return !(*connection)->route.empty() && (*connection)->route.back() == address;
     };
@@ -76,7 +77,7 @@ SessionState prepareCaughtConnection(const ContentSet &content, const SessionSta
             active(); return matches();
         }},
         {"disconnect", {}, ScriptKind::Nil, [&](std::span<const ScriptValue>) -> ScriptValue {
-            active(); require(!disconnected && matches() && facts->localHost && state.findHost(*facts->localHost));
+            active(); require(!player && !disconnected && matches() && facts->localHost && state.findHost(*facts->localHost));
             try {
                 AccessLogRule logs(content,cancellation);
                 require(logs.evaluate(after,AccessLogEvent::Disconnect,{.actor=actor}));
