@@ -129,7 +129,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             auto state=createSession(*shared->content,profile,source.mask(),SessionRandom(12345),token);
             state.companyWorld.emplace();
             // This isolated academic world declares no initialized service computers.
-            state.initializedWorld.emplace();return state;
+            state.initializedWorld.emplace();state.criminal.emplace();return state;
         },{},&source,shared->resources->reader());
         session.publish(opening,*shared->content);session.state()->bootComplete=true;session.state()->speed=1;
         const auto address=*session.state()->population->academicHost;

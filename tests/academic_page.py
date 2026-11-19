@@ -49,6 +49,20 @@ return {generate=f,registered=f}'''
         value = source.replace('ADDRESS', address).replace('PROXY', "host.system('" + address + "',1,5,true)" if name in ['world-proxy','world-custom'] else '')
         value = value.replace('PHOTO', '99' if name == 'world-photo' else '1')
         if name == 'world-custom': value = value.replace('International Academic Database', 'Lua Academic Store').replace('Government', 'Lua Institute')
+        # Page fixtures have no mission targets or resource pools.
+        m['requires'].append('mission-generation-v16')
+        generation = copy.deepcopy(model['behaviors']['missions.generate'])
+        generation['script'] = 'scripts/missions.lua'
+        m['behaviors']['missions'] = generation
+        m['replacements']['org.hackerelite.base:missions.generate'] = 'missions'
+        mission_source = (base / 'scripts/mission_generation.lua').read_text()
+        for old in [
+            'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end',
+            'generate=function(date, rank, connected) return attempts(date, rank, 1, false, connected) end',
+        ]:
+            assert mission_source.count(old) == 1
+            mission_source = mission_source.replace(old, old.split('=')[0] + '=function() return nil end')
+        (folder / 'scripts/missions.lua').write_text(mission_source)
         write_json(folder / 'manifest.json', m)
         (folder / 'scripts/flow.lua').write_text(value)
         (folder / 'scripts/records.lua').write_text(records)
