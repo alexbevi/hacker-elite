@@ -164,12 +164,12 @@ only the probe or contract target needed for the issue.
 
 | Document | Purpose |
 | --- | --- |
-| [STATUS](docs/STATUS.md) | Current scope, open acceptance, future work and access to retired plans/checks. |
+| [STATUS](docs/STATUS.md) | Open acceptance, development priorities and historical check locations. |
 | [Game audit](AUDIT.md) / [missions plan](docs/MISSIONS_PLAN.md) | Game capabilities and current mission-development work. |
 | [ARCHITECTURE](ARCHITECTURE.md) | Dependencies, build decisions, structure and runtime ownership. |
 | [UPLINK-ARCHITECTURE](UPLINK-ARCHITECTURE.md) | Reference binary identity and a native-contract index. |
 | [Script boundary](docs/script-boundary.md) | Lua/C++ ownership and recurring gameplay acceptance. |
-| [Runtime inventory](docs/runtime-inventory.md) | Active rules, host owners, checks and persistent/transient state. |
+| [Runtime inventory](docs/runtime-inventory.md) | Selected rule IDs, owning code and focused checks. |
 | [Content packs](docs/CONTENT_PACKS.md) | Topic index for manifests, replacement, script APIs, catalogs and saves. |
 | [Native evidence](docs/evidence/README.md) | Focused recovery records and deliberate adaptations. |
 

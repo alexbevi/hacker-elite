@@ -27,7 +27,10 @@ description: Implement, verify and locally commit one bounded Hacker Elite chang
    only the state the check needs. Check fixture assumptions and setup cost
    before broadening a failing run. Run relevant integration or custom-provider
    checks after the focused check passes. Update STATUS and AUDIT when their
-   tracked scope changes and inspect the complete diff, including new files.
+   tracked scope changes and remove completed plan rows. At diff review,
+   name the contract updated, if any, and check for superseded prose. A new
+   doc needs a durable question and a link from the active index. Keep current
+   verification in the handoff and completed work in Git.
 4. **Integrate.** Stage only this slice, inspect the staged diff, run
    `git diff --cached --check`, and commit verified work with a short Conventional
    Commit subject. Check the main checkout before integrating. After a fix or

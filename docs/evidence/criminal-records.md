@@ -297,32 +297,17 @@ rule, VM API or saved schema changes in this acceptance work.
 Native executable, physical input and audible parity remain unverified. Arrest,
 Logs, Security and broader mission families retain their separate mechanisms.
 
-## Ownership and next bounded work
+## Criminal record ownership
 
 Raw conviction lists, probability/count/outcome rules, initialized metadata,
-permissions and mission objectives belong in selected Lua. Display text belongs
-in English catalogs. C++ owns canonical record/role validation, staged publication,
-two-part authentication, the scan/controller, Decypher task lifetime and
-UI timing. Challenge levels need explicit saved C++ mechanism state; cell/task
-progress and callback authority have separate lifetimes. Arrest needs a real
-saved event and downstream world mechanism.
+permissions and mission objectives belong in selected Lua. C++ owns canonical
+record/role validation, staged publication, two-part authentication and the
+Decypher task. Challenge levels require saved C++ state. Cell/task progress and
+callback authority have separate lifetimes. Arrest needs the native event
+mechanism and its downstream effects.
 
-The [mission plan](../MISSIONS_PLAN.md#implementation-sequence) uses this order:
-
-1. Add selected criminal record generation with independent conditional RNG/raw
-   byte vectors and custom lists. Do not insert records or enable offers yet.
-2. Add independent known/missing/absent role storage and selected preparation.
-   Preserve known people/social/academic/initialized facts and explicit save policy.
-   Resolve the existing playerConvictions projection against canonical ownership.
-3. Implement the recovered cypher/task and challenge lifetime. Add saved challenge
-   state and score, usable HighSecurity/cypher and selected Decypher work before
-   opening the database UI. Prove partial/full authority, scope retirement and failures.
-4. Add search/Add/Clear with selected permissions and real Proxy work. Keep Arrest
-   explicitly unavailable until its event/consequences are implemented.
-5. Validate/enable the three ordinary type-4 subtypes, then complete default/custom
-   paid, recurring, save/reload, changed-rule and retail-asset UI acceptance.
-
-These are proposed boundaries, not implemented pack IDs, host APIs or schemas.
+See the [current records contract](../content/records.md) for the implemented
+boundary and the [audit](../../AUDIT.md) for remaining record gameplay.
 
 ## MS8e1 checks and limits
 

@@ -1235,62 +1235,16 @@ storage integrity, not selected financial generation or playable banking.
 
 ## Standalone ownership and implementation gates
 
-The [mission sequence](../MISSIONS_PLAN.md#implementation-sequence) splits this
-family before enabling it. Current SessionAccount owns only the player's money,
-loan and immutable purchase-log subset. SessionFinancialWorld owns separate
-ordered account lists/credit for generated people. SessionComputer's RecordBank
-owns credentials and the financial bank owns money. Customer account views bind
-the authenticated numeric principal to that bank's exact financial account;
-Finance retains its separate current-player adapter. Session validation admits
-mission types 1/2/3/4.
+Use the [financial world contract](../content/financial-world.md) for canonical
+accounts, records, transfer publication and the selected initialization policy.
+The [mission plan](../MISSIONS_PLAN.md#implementation-sequence) tracks remaining
+family gates. Decoding a saved world preserves known facts and unknown history
+without replaying native startup, seeding accounts or consuming RNG.
 
-C++ owns bank/account identities, allocation counters, ordered references,
-the single balance/loan authority and paired log storage. Live selected preparation
-must use checked cross-owner publication and retain the existing player's account
-and known credentials. Legacy unknown counter/history facts must remain
-unknown until an explicit selected preparation policy supplies only missing
-facts. Pure decode must not seed accounts, replay transfers or consume RNG.
-
-Lua must own bank names and company token paths/pools, population counts,
-location/security declarations, account terms/credit/history choices, initial
-and live generation, completion predicates and economic outcomes. Names remain
-configurable through Lua resources or authored token lists, including bank names.
-Native startup ordering cannot be reproduced by silently rerunning generation
-against known saved companies or people.
-
-The independent preparation target is
-`org.hackerelite.base:world.financial`, with the
-[implemented initialization contract](../content/financial-world.md#selected-financial-world-preparation)
-for new bank/account/reference/log candidates. Type-3 claims use the registered
-`org.hackerelite.base:missions.financial-query` through the existing selected
-mail dispatcher. `missions.generate`, `missions.board`, `missions.contact`,
-`world.authentication` and `world.security` retain their existing owners, without
-a parallel reward or authentication path. The former planning name
-`missions.financial` is not an API.
-
-Financial missions need typed bank/account/mode references and a stored receiver
-identity for TraceTransfer. Body 23 retains account/reference/counter/credit/log
-facts; Lua VM locals are not durable state. C++ controls account
-login/menu/view/statement flow and presentation timing. Reuse the current bank
-catalog where meaning and named arguments match; proposed financial narrative
-keys belong under `org.hackerelite.base:missions.financial.*`. Raw modes, numbers,
-person identities and resource paths are never translated captions.
-
-Balance/Loan use real ordinary-account generation, login, account views and
-deferred claims. TraceTransfer generation, captured-name claims and paid
-statement-to-receiver journeys are implemented. General transfers, type-7 jobs,
-robbery/legal outcomes, admin voice authentication, full NPC accounts and native full-world warm-up remain
-separate gates. Account preorder, numeric/RNG vectors, rollback, changed Lua
-providers and recurring paid save/reload/UI checks belong to their owning slices.
-
-Type-7 [completion and consequences](account-change-missions.md) distinguish a
-scoped NPC-to-NPC transfer as Player from the general player-account robbery
-path. Its immediate priority money-transfer investigation must publish with
-mail rewards before enabling live completion; it cannot reuse the computer-breach
-factory or omit that consequence.
-
-This is read-only control/data-flow and disassembly evidence. It does not prove
-standalone gameplay, native execution, visual/audio parity or another platform.
+Type-7 [completion and consequences](account-change-missions.md) distinguish
+scoped NPC-to-NPC settlement as Player from general player-account robbery.
+Its immediate priority money-transfer investigation must publish with the mail
+outcome and cannot reuse the computer-breach factory.
 
 ## Default paid financial journey
 
