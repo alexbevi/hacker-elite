@@ -8,7 +8,12 @@ and [financial missions](evidence/financial-missions.md).
 ## Implementation sequence
 
 1. **Broader mission families.** Player acceptance/completion of non-self type-6
-   jobs remains open. Remove-computer generation and its Player admission/completion
+   jobs remains open. The selected read-only completion query handles captured
+   culprit/receiver names. Next preserve known empty receivers without inventing
+   older missing facts, recover the Player completion counter, and compose its
+   counter/caught effects, moral delta, rewards and replies atomically before
+   enabling automatic/Contact admission and saved default/custom UI acceptance.
+   Remove-computer generation and its Player admission/completion
    remain unsupported. Add remaining file, record, finance, destruction and story
    families only after recovering their objective, permissions and consequences.
    NPC activity must produce actual world effects. The supported NPC trace,

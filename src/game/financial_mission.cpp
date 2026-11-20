@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/financial_mission.h"
+#include "game/mission_text.h"
 #include "scripts/program.h"
 #include <algorithm>
 #include <array>
@@ -88,16 +89,11 @@ FinancialMissionOutcome evaluateFinancialMission(const ContentSet &content, cons
                                            ScriptKind::Boolean,
                                            [&](std::span<const ScriptValue> a) -> ScriptValue {
                                                active();
-                                               auto value = std::get<std::string>(a[0]),
-                                                    needle = std::get<std::string>(a[1]);
+                                               const auto &value = std::get<std::string>(a[0]),
+                                                          &needle = std::get<std::string>(a[1]);
                                                text(value, 32768);
                                                text(needle, 32768);
-                                               const auto lower = [](char c) {
-                                                   return c >= 'A' && c <= 'Z' ? char(c + ('a' - 'A')) : c;
-                                               };
-                                               std::ranges::transform(value, value.begin(), lower);
-                                               std::ranges::transform(needle, needle.begin(), lower);
-                                               return value.find(needle) != value.npos;
+                                               return missionAsciiContains(value, needle);
                                            }}},
                                          cancellation);
         stopped();

@@ -7,7 +7,9 @@ required money-transfer investigation. Typed deferred Player claims now compose
 rewards and investigations. Typed offers now use automatic/Contact admission;
 default type-7 generation now publishes these typed offers. Generated default/custom
 paid UI continuation is covered below.
-Scoped customer transfers are implemented separately below. Type-3 Balance/Loan/TraceTransfer remains
+Captured-name trace-user completion queries are read-only; their Player mail
+publication remains gated. Scoped customer transfers are implemented separately
+below. Type-3 Balance/Loan/TraceTransfer remains
 covered by [financial missions](financial-missions.md).
 
 Read-only MCP calls identify project Uplink, exact open program
@@ -261,20 +263,43 @@ failure looks up a current receiver or account. ConsequenceGenerator::MissionCom
 at `0x08123be0` resolves the culprit and first link and calls CaughtHacking only
 when culprit status is zero; it does not use C.
 
+Read-only recovery for the selected query retained revision
+`1792877132011:770c9b27:4` and the exact Linux identity above.
 LowerCaseString at `0x0804fee0` allocates a copy even for an empty string and
 folds only ASCII A..Z. Native empty C therefore remains an empty substring
 needle, which matches every body after a failed culprit test. The null-pointer
 branch in the evaluator is not an empty-string check. Preserve that distinction
-when implementing the selected query; this storage slice assigns no claim
-outcome to an absent receiver.
+in the selected query. An absent standalone receiver is an unknown historical
+fact and is not equivalent to native empty C.
+
+The successful predicate increments the dword at Player+`0x350` when the submitted
+Message sender at +`0x90` is exactly `PLAYER`, before common MissionCompleted.
+The counter's remaining readers and persistent mapping still need recovery.
+The common moral table's type-6 entry at `0x0818fbd8` contains `e2ffffff`, signed
+minus 30. These effects and the status-zero caught consequence are prerequisites
+for live Player completion; returning a query result applies none of them.
 
 C++ [body-31 storage](../content/record-missions.md#investigation-receiver-storage)
 preserves optional `traceReceiver` across assignments, offers and NPC queues.
 Nonempty values retain the native 63-byte bound. Absent stays absent, including
 older records, without inventing a subtype or consulting a current owner.
-The selected factory supplies this field; the receiver-specific claim reply
-remains unimplemented. This recovery does not establish live or native-execution
-parity.
+The selected factory supplies this field. The
+[selected stateless query](../content/record-missions.md#trace-user-completion-query)
+maps the native culprit-first and receiver-only decisions to
+`org.hackerelite.base:missions.trace-user`. Lua owns the decision and C++ supplies
+bounded ASCII substring matching through `host.ascii_contains`. The mechanism
+shares the existing financial query's folding operation. Known empty receivers
+are supported by the query but remain unsupported by current storage. A failed
+culprit match with an absent receiver returns `unsupported`, a deliberate
+standalone policy. There is no live caller or new catalog text yet.
+
+[Independent fixed vectors](../../tests/fixtures/trace-user-mission.json) and
+[the query check](../../tests/trace_user_mission.py) cover ASCII-only folding,
+literal substring priority, empty versus absent receivers, UTF-8 byte bounds,
+custom decisions, fresh instances, rejected declarations/host calls and safe
+failure categories. Counter publication, receiver-specific mail, caught effects,
+rewards and Player admission remain unimplemented. These checks do not establish
+live or native-execution parity.
 
 The separate [BankRobberyEvent gate](financial-missions.md#deferred-player-theft-gate)
 applies to actual Player transfers from an external account into a registered

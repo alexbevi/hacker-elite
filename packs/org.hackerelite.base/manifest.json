@@ -96,7 +96,8 @@
     "npc-connection-v1",
     "npc-mission-attempt-v1",
     "all-deletion-news-v1",
-    "bank-record-access-v1"
+    "bank-record-access-v1",
+    "trace-user-mission-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -2411,6 +2412,27 @@
         "host_calls": 8
       },
       "state_schema": null
+    },
+    "missions.trace-user": {
+      "script": "scripts/trace_user_mission.lua",
+      "state_schema": null,
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "string",
+            "boolean",
+            "string",
+            "string"
+          ],
+          "result": "string"
+        }
+      },
+      "limits": {
+        "heap_bytes": 2097152,
+        "instructions": 1000000,
+        "host_calls": 4
+      }
     }
   }
 }

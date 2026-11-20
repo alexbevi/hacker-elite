@@ -432,12 +432,24 @@ rejects stale duplicate publication, saves/restores the money/log effects and
 preserves safe VM categories plus state/storage on scheduled failures. Pair with
 session-security-contract when changing this shared publication path.
 
+trace-user-mission-contract owns the selected read-only captured-name query.
+Fixed native expectations and an independent ASCII byte oracle cover culprit-first
+substring decisions, receiver-only retries, non-ASCII bytes, empty versus unknown
+receivers and maximum UTF-8 bounds. It checks selected replacements, fresh VMs,
+invalid declarations/host calls, errors, budgets and cancellation. Run it through
+tools/check.py. Pair with financial-mission-contract when changing their shared
+ASCII matching mechanism, and gameplay-pack-contract for feature registration.
+It does not exercise Player admission, saved empty receivers, mail publication,
+completion counters, caught effects, rewards or UI.
+
 financial-mission-contract owns the selected Balance/Loan/TraceTransfer query and
 its connection to deferred mail. Independent signed substring vectors cover zero, extremes,
 negative signs and non-token matches. The same driver checks Lua-authored objectives,
 custom predicates/rewards, delivery-time value changes, retry, full/half/paid terms,
 stale/late rollback and separate-process continuation under current/reselected rules.
 It compares complete saved records and retains profile bytes/mtimes during inspection.
+A private selected generation replacement skips opening attempts so synthetic
+claim fixtures do not require a retail land mask; recurring generation is retained.
 Build its target and run the same-named CTest. Pair it with world-mail-contract and
 session-mail-contract for dispatcher changes, mission-board-contract for authoring/
 admission changes, and the record/storage owners for persisted-objective changes.

@@ -223,15 +223,58 @@ Player assignments, board offers and ordered NPC queues use the same value and
 codec. Complete-world comparison includes the receiver. Bodies 27..30 retain
 their existing type-6 shape and reject this new key. Decoding them does not infer
 a receiver from a current account, invoke Lua, draw RNG or write a save. Normal
-explicit saves use body 31. The envelope, four-MiB bound, two-slot publication
+explicit saves retain this field. The envelope, four-MiB bound, two-slot publication
 and gameplay fingerprint contract are unchanged.
 
 The [native money-transfer factory](../evidence/account-change-missions.md#captured-investigation-receiver)
 captures the destination owner for a distinct receiver-only retry answer.
 The [selected money-transfer factory](missions.md#money-transfer-investigation-candidates)
 now supplies this fact when preparing an investigation. There is no new mission
-subtype or provider. Claim consequences and the receiver-specific reply remain
-unfinished. NPC tracing retains the shared source-bank Computer-log path.
+subtype or provider. The selected query below handles captured names. Publishing
+claim consequences and the receiver-specific reply remains unfinished. NPC
+tracing retains the shared source-bank Computer-log path.
+
+### Trace-user completion query
+
+`org.hackerelite.base:missions.trace-user` requires `trace-user-mission-v1` and
+`behaviors-v1`. Runtime v267 identifies this host/export contract; the base
+pack remains 0.1.0 and the save format is unchanged. It has no state schema and
+exactly one export:
+
+```text
+evaluate(hacker: string, receiver_known: boolean, receiver: string,
+         body: string) -> string
+```
+
+[evaluateTraceUserMission](../../src/game/trace_user_mission.cpp) supplies the
+captured culprit and optional receiver to a fresh selected instance per query.
+The culprit must be nonempty; both names are at most 63 bytes. The body is at
+most 32,768 bytes. All strings must be valid UTF-8 without NUL. An absent receiver
+passes false and an empty placeholder. A known empty receiver passes true and
+an empty string. The current storage contract above still rejects a present
+empty receiver; this query alone does not make that value persistable.
+
+The invocation-only host is `ascii_contains(value: string, needle: string) ->
+boolean`. It validates a value of at most 32,768 bytes and a needle of at most
+63 bytes, folds only ASCII A..Z and performs a literal substring match. It leaves
+non-ASCII bytes unchanged. Empty needles match every value. Module-load calls,
+invalid text and overlong arguments reject.
+
+The default provider checks the culprit first and returns `completed` when its
+name matches. Otherwise a known matching receiver returns `receiver-only`;
+a known nonmatching receiver returns `not-responsible`. If the culprit does not
+match and the receiver is absent, it returns `unsupported`. This last rule is
+a standalone policy for incomplete historical facts, not a recovered native
+empty-string branch. A custom provider may replace these decisions through
+the same public selection API.
+
+Only those four result strings are accepted. Invalid declarations, return values,
+host calls, VM failures or cancellation reject without falling back to the
+default. Provider failures retain script categories and identify the provider
+without exposing the names or message body. The query performs no actor/account
+lookup, world mutation, RNG draw, counter change, payment or save. Player type-6
+admission and deferred completion remain gated until storage and the native
+counter, caught consequences and common rewards can publish together.
 
 ### Record-change objective storage
 

@@ -17,6 +17,13 @@ using namespace HackerElite;
 using Outcome = FinancialMissionOutcome;
 namespace fs = std::filesystem;
 std::string stage;
+ContentSet loadContent(const IcuData &icu, const fs::path &base, const fs::path &root,
+                       std::string_view replacement = {}) {
+    std::vector<fs::path> paths{base, root / "opening"};
+    if (!replacement.empty())
+        paths.push_back(root / replacement);
+    return ContentSet::load(paths, &icu);
+}
 void require(bool value, std::string_view why) {
     if (!value)
         throw std::runtime_error(std::string(why));
@@ -104,7 +111,7 @@ void predicates(const IcuData &icu, const ContentSet &content, const fs::path &b
     require(evaluateFinancialMission(content, mission, mail, claim, FinancialMissionValues{-321, 3000}) ==
                 Outcome::Inaccurate,
             "A fresh query reused an earlier immutable answer");
-    const auto selected = [&](std::string_view name) { return ContentSet::load({base, root / name}, &icu); };
+    const auto selected = [&](std::string_view name) { return loadContent(icu, base, root, name); };
     for (const auto name : {"fresh", "observations"}) {
         const auto replacement = selected(name);
         for (unsigned i = 0; i < 2; ++i)
@@ -293,7 +300,7 @@ void integration(const IcuData &icu, const ContentSet &content, const fs::path &
     for (const auto &name : std::vector<std::string>{"default", "custom"}) {
         stage = name;
         const auto selected =
-            name == "default" ? content : ContentSet::load({base, root / "custom", root / "reward"}, &icu);
+            name == "default" ? content : ContentSet::load({base, root / "opening", root / "custom", root / "reward"}, &icu);
         Fixture f(selected, root / (name + "-profiles"), restart);
         if (restart) {
             complete(f, name == "default" ? 101 : 118);
@@ -318,7 +325,7 @@ void integration(const IcuData &icu, const ContentSet &content, const fs::path &
     }
     if (restart) {
         stage = "reselected";
-        const auto changed = ContentSet::load({base, root / "deny"}, &icu);
+        const auto changed = loadContent(icu, base, root, "deny");
         Fixture f(changed, root / "default-profiles", true);
         const auto before = f.record();
         const auto disk = files(f.home);
@@ -364,7 +371,7 @@ void integration(const IcuData &icu, const ContentSet &content, const fs::path &
             "Retry reused the stale account answer");
     stale.game.commitSecurity(retry);
     stage = "late";
-    const auto late = ContentSet::load({base, root / "late"}, &icu);
+    const auto late = loadContent(icu, base, root, "late");
     Fixture broken(late, root / "late-profiles", false, [](auto &s) {
         auto m = s.missions.front();
         s.missionBoard->nextMissionId = 4;
@@ -408,7 +415,7 @@ void traceIntegration(const IcuData &icu, const ContentSet &content, const fs::p
     for (const auto &name : std::vector<std::string>{"trace-default", "trace-custom"}) {
         stage = name;
         const bool custom = name == "trace-custom";
-        const auto selected = custom ? ContentSet::load({base, root / "custom", root / "reward"}, &icu) : content;
+        const auto selected = custom ? ContentSet::load({base, root / "opening", root / "custom", root / "reward"}, &icu) : content;
         Fixture f(selected, root / (name + "-profiles"), restart, [](auto &state) {
             state.missions.front().financialQuery =
                 SessionFinancialQuery{50, FinancialQueryMode::TraceTransfer, "Captured Élodie"};
@@ -438,7 +445,7 @@ void traceIntegration(const IcuData &icu, const ContentSet &content, const fs::p
     }
     if (restart) {
         stage = "trace-reselected";
-        const auto changed = ContentSet::load({base, root / "deny"}, &icu);
+        const auto changed = loadContent(icu, base, root, "deny");
         Fixture f(changed, root / "trace-default-profiles", true);
         const auto before = f.record();
         const auto disk = files(f.home);
@@ -481,7 +488,7 @@ void authoring(const IcuData &icu, const ContentSet &content, const fs::path &ba
     state.missionBoard.reset();
     state.worldSchedule.reset();
     const auto original = encodeSessionRecord(state, content);
-    const auto selected = ContentSet::load({base, root / "board"}, &icu);
+    const auto selected = loadContent(icu, base, root, "board");
     auto prepared = prepareMissionBoard(selected, state);
     require(encodeSessionRecord(state, content) == original && prepared.missionBoard->offers.size() == 2 &&
                 prepared.missionBoard->offers[0].mission.financialQuery ==
@@ -489,7 +496,7 @@ void authoring(const IcuData &icu, const ContentSet &content, const fs::path &ba
                 prepared.missionBoard->offers[1].mission.financialQuery ==
                     SessionFinancialQuery{50, FinancialQueryMode::Loan},
             "Lua financial authoring changed the source or lost typed objectives");
-    const auto traceContent = ContentSet::load({base, root / "board-trace"}, &icu);
+    const auto traceContent = loadContent(icu, base, root, "board-trace");
     const auto traceBoard = prepareMissionBoard(traceContent, state);
     require(traceBoard.missionBoard->offers.size() == 1 &&
                 traceBoard.missionBoard->offers.front().mission.financialQuery ==
@@ -505,7 +512,7 @@ void authoring(const IcuData &icu, const ContentSet &content, const fs::path &ba
          {"board-missing", "board-mode", "board-duplicate", "board-number", "board-phase",
           "board-trace-empty", "board-trace-long", "board-trace-utf8", "board-trace-nul",
           "board-trace-duplicate", "board-trace-number", "board-trace-phase", "board-trace-wrong-type"}) {
-        rejects([&] { prepareMissionBoard(ContentSet::load({base, root / name}, &icu), state); });
+        rejects([&] { prepareMissionBoard(loadContent(icu, base, root, name), state); });
         require(encodeSessionRecord(state, content) == original,
                 "Invalid Lua financial objective changed source state");
     }
@@ -518,7 +525,7 @@ int main(int argc, char **argv) {
             return 2;
         IcuData icu(argv[1]);
         const fs::path base = argv[2], root = argv[3];
-        const auto content = ContentSet::load({base}, &icu);
+        const auto content = loadContent(icu, base, root);
         if (argc == 4) {
             predicates(icu, content, base, root);
             authoring(icu, content, base, root);

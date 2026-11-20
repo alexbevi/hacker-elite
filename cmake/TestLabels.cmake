@@ -33,6 +33,7 @@ label_test_domain(missions
     financial-mission-contract
     account-change-generation-contract
     account-change-mission-contract
+    trace-user-mission-contract
     account-change-mail-contract
     academic-mission-generation-contract
     social-mission-generation-contract

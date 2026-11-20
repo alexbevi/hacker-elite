@@ -14,6 +14,21 @@ from gameplay_pack_fixture import gameplay_pack
 def fixtures(root, base):
     model = json.loads((base / "manifest.json").read_text())
     default = (base / "scripts/financial_mission.lua").read_text()
+    # Claim fixtures have no retail land mask. Opening generation has separate coverage.
+    folder = root / "opening"
+    pack = gameplay_pack(folder)
+    pack["id"] = "org.example.financial-opening"
+    pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+    pack["requires"].append("mission-generation-v18")
+    declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
+    declaration["script"] = "scripts/flow.lua"
+    pack["behaviors"] = {"generation": declaration}
+    pack["replacements"] = {"org.hackerelite.base:missions.generate": "generation"}
+    generation = (base / "scripts/mission_generation.lua").read_text()
+    initial = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end,'
+    assert generation.count(initial) == 1
+    (folder / declaration["script"]).write_text(generation.replace(initial, 'initialize=function() return nil end,'))
+    write_json(folder / "manifest.json", pack)
     sources = {
         "custom": 'return {evaluate=function(_,body) return host.contains(body,"Lua approved") and "completed" or "inaccurate" end}',
         "fresh": 'local calls=0;return {evaluate=function() calls=calls+1;assert(calls==1);return "completed" end}',
