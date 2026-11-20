@@ -44,7 +44,7 @@ Json observation(const SessionState &s, PersonId id) {
     for (const auto &address : {p.localHost, p.phone}) {
         const auto &c = *s.findComputer(address); const auto &h = *s.findHost(address);
         require(c.logs && c.logs->entries().empty() && !h.listed && h.targetable == false && c.running &&
-                c.security.systems.empty() && c.records.entries().empty(), "New device constructor facts differ");
+                c.security.systems.empty() && c.records.entries().empty() && c.revelationVersion == 0.0f, "New device constructor facts differ");
         devices.push_back({address, c.name, c.company, h.location.x, h.location.y, c.security.type,
                            c.security.speed, c.security.action, c.loginDifficulty});
     }

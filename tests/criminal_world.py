@@ -110,6 +110,7 @@ return {initialize=f}'''
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         if name != 'feature': manifest['requires'].append('criminal-world-v1')
+        manifest['requires'].append('computer-revelation-v1')
         d = copy.deepcopy(model['behaviors']['world.criminal']); d['script'] = 'scripts/flow.lua'
         if name == 'signature': d['exports']['initialize']['arguments'] = []
         if name == 'schema': d['state_schema'] = 1

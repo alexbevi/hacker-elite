@@ -50,6 +50,7 @@ local function initialize(new_world)
         host.role(role, address)
         if host.has_computer(address) then return false end
         host.computer(address, name, owner, kind, speed, action, difficulty, true, true, false)
+        host.revelation_version(address, 0.0)
         return true
     end
     computer("gateway", "127.0.0.1", "Gateway", "Player", 0, 0, 0, 0)

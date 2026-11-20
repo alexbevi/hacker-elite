@@ -224,6 +224,7 @@ return {initialize=function(n,i)host.world();return nil end,generate=generate}''
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         v2 = name in ['paths', 'names-exhausted']
         if name != 'feature': manifest['requires'].append('financial-record-v1' if name in records else 'financial-world-v2' if v2 else 'financial-world-v1')
+        manifest['requires'].append('computer-revelation-v1')
         target = 'records.financial' if name in records else 'world.financial'
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/flow.lua'

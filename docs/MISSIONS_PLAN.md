@@ -7,15 +7,14 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Shutdown recovery and Player operations.** Populate the saved Revelation
-   observation from selected computer birth rules, preserving unknown restored
-   history. Extend the selected security sweep with native offline recovery and
-   type-5/type-6 news before relying on recurring shutdown missions. Positive
-   Revelation disinfection also requires the native plot-list and ending effects;
+1. **Shutdown recovery and Player operations.** Extend the selected security
+   sweep with native offline recovery and type-5/type-6 news before relying on
+   recurring shutdown missions. Positive Revelation disinfection also requires
+   the native plot-list and ending effects;
    retain that dependency until its storyline state is implemented. Recover console
-   setup, directory/deletion commands, Proxy
-   gates and timing; put command UI in C++ and gameplay changes in Lua. Recover
-   the mask-4 target factory/authority instead of replacing it with ordinary type 2.
+   setup, directory/deletion commands, Proxy gates and timing; put command UI in
+   C++ and gameplay changes in Lua. Recover the mask-4 target factory/authority
+   instead of replacing it with ordinary type 2.
 2. **Generated paid remove-computer journey.** Recover exact numeric conversions,
    create native kind-8 offers, enable Player automatic/Contact admission, and
    exercise actual deletion/shutdown, news, partial/full claims and payment.

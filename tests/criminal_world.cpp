@@ -91,6 +91,7 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool res
                 "Default criminal role, source cache or ordered RNG differs");
         const auto *computer=result.findComputer(*result.criminal->host);
         const auto *host=result.findHost(computer->address);
+        require(computer->revelationVersion == 0.0f, "Default birth omitted native clean Revelation state");
         require(computer->name=="Global Criminal Database" && computer->company=="Government" &&
                     computer->security==SecurityComputer{0,10,9,{{1,1,true,false},{4,1,true,false}}} &&
                     computer->loginDifficulty==180 && computer->cypherDifficulty==180 &&

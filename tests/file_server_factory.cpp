@@ -92,6 +92,7 @@ void run(const std::filesystem::path &data,const std::filesystem::path &base,con
                 {"type",computer.security.type},{"speed",computer.security.speed},{"action",computer.security.action},
                 {"difficulty",computer.loginDifficulty},{"running",computer.running},{"open",computer.externallyOpen}};
             if(created) {
+                if (!test.contains("provider")) require(computer.revelationVersion == 0.0f, "Default file server omitted clean Revelation state");
                 require(host.files&&host.files->entries().empty()&&computer.logs&&computer.logs->entries().empty()&&
                     computer.records.entries().empty()&&computer.security.systems.empty(),"Factory invented files, accounts, logs or systems");
                 result["capacity"]=host.files->memory().size();

@@ -848,3 +848,18 @@ checks two saved generations and fresh read-only processes. Run the four full
 record/storage checks for the changed body version and retained legacy/slot
 contracts. This is storage coverage; it does not initialize infection state or
 prove recovery, destruction news or storyline behavior.
+
+
+## Revelation observations at computer birth
+
+Start with company-world-contract and initialized-computers-contract for default
+clean values, custom positive observations, omission, feature gates, invalid
+binary32/range inputs, repeated/foreign writes, source rollback and saved
+continuation. The shared generated-world adapter and changed default scripts
+also select world-population-contract, social-security-world-contract,
+criminal-world-contract, financial-world-contract, person-factory-contract,
+file-server-factory-contract and internal-services-factory-contract. Existing
+copied-script replacements in public-service-entry-contract and ALL birth checks
+must declare the new feature. Gameplay-pack-contract owns feature admission.
+These checks establish birth observations and retained RNG, not infection,
+offline recovery, destruction news or plot completion.

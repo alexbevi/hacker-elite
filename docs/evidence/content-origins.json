@@ -33,7 +33,7 @@
           "source": "MissionGenerator::IsMissionComplete_RemoveComputer 0x08130790 / MissionNotCompleted 0x0812f380"
         }
       },
-      "mapping": "Selected missions.remove-computer owns ordered news completion; world.mail v15 owns partial settlement, full-only tracking and common reward decisions. C++ retains canonical observations and atomic publication."
+      "mapping": "Selected missions.remove-computer owns ordered news completion; world.mail v15 owns partial settlement, full-only tracking and common reward decisions. C++ retains canonical observations and atomic publication. Selected world birth scripts capture native constructor Revelation zero through the created-computer-only computer-revelation-v1 host."
     },
     "bank-loan-terms": {
       "evidence": "docs/evidence/bank-loan-terms.md",

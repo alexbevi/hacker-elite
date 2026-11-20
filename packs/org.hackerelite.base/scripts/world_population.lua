@@ -78,6 +78,7 @@ local function creation_context(dynamic)
     local function computer(address, raw_name, owner, x, y, listed, targetable, kind, speed, action, difficulty)
         host.computer(address, raw_name, owner, identity, identity, x, y, listed, 1, targetable,
             kind, speed, action, difficulty, true, true)
+        host.revelation_version(address, 0.0)
     end
 
     local function devices(person_name)
@@ -168,6 +169,7 @@ local function social_security(registered_name)
     local address, x, y = "653.76.235.432", position()
     host.computer(address, "International Social Security Database", "Government", identity, identity,
         x, y, true, 1, false, 0, 15, 5, 120, true, true)
+    host.revelation_version(address, 0.0)
     host.system(address, 1, 1, true)
     host.system(address, 4, 1, true)
     for _, account in ipairs({{"admin", 1}, {"readwrite", 2}, {"readonly", 4}}) do

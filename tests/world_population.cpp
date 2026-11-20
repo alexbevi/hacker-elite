@@ -130,7 +130,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
             require(a.address == e.at("address").get<std::string>() && a.name == e.at("name").get<std::string>() &&
                         a.company == e.at("owner").get<std::string>() && a.security.type == e.at("kind") &&
                         a.security.speed == e.at("speed") && a.security.action == e.at("action") &&
-                        a.loginDifficulty == e.at("difficulty") && a.running && a.externallyOpen &&
+                        a.loginDifficulty == e.at("difficulty") && a.running && a.externallyOpen && a.revelationVersion == 0.0f &&
                         h && h->location.x == e.at("x") && h->location.y == e.at("y") && h->display == 1 &&
                         h->listed == e.at("listed") && h->targetable == e.at("targetable") &&
                         formatSessionText(content, "en", h->name) == a.name && formatSessionText(content, "en", h->owner) == a.company,

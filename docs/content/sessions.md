@@ -606,19 +606,20 @@ when resaved. Null, booleans, strings, nonfinite values, out-of-range numbers
 and decimal values not exactly representable as binary32 reject. Bodies 1..59
 reject the new key and decode its absence as unknown, without inferring zero.
 
-The optional C++ member starts unknown. Storage preserves observations;
-it does not populate native constructor facts during world generation, infect a
-computer, evaluate recovery or perform a storyline action. Those operations need
-their own selected gameplay rules. In particular, the default reset still rejects
-offline recovery, and positive Revelation versions require the native plot
-consequence before they can be disinfected. Unknown must not silently select the
-clean-computer news path.
+The optional C++ member starts unknown. Selected
+[computer birth rules](world.md#computer-revelation-birth-observations) now capture
+native zero explicitly; restored existing computers keep their observations.
+Storage does not infect a computer, evaluate recovery or perform storyline
+operations. In particular, the default reset still rejects offline recovery,
+and positive Revelation versions require the native plot consequence before
+they can be disinfected. Unknown must not silently select the clean-computer
+news path.
 
 Encoding, decoding, read-only inspection and two-slot resaving preserve known
 zero, positive values and unknown separately without Lua, RNG, clock advancement
 or storage writes during inspection. No task/timer, infection date or plot state
-is added here. The Lua execution contract remains v271 and base remains 0.1.0;
-this changes the standalone save body, not the exposed VM surface.
+is added by storage. Body 60 is independent of the Lua execution contract;
+the birth host uses runtime v272 and base remains 0.1.0.
 [Native recovery](../evidence/ordinary-missions.md#remove-computer-generation-and-completion),
 [record checks](../../tests/session_record.cpp) and
 [slot/restart checks](../../tests/session_storage.py).

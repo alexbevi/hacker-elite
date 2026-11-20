@@ -2,6 +2,37 @@
 
 [All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
 
+### Computer Revelation birth observations
+
+The optional `computer-revelation-v1` feature adds one host to the selected
+company, population/social, criminal, financial, person, File Server,
+Internal Services and initialized-computer birth adapters:
+
+```text
+revelation_version(address: string, version: number) -> nil
+```
+
+Call it once after declaring that computer in the current candidate. C++ checks
+that the address belongs to this invocation, the observation is still unknown,
+and the value meets the [saved binary32 contract](sessions.md#saved-revelation-observations).
+An existing computer cannot be changed through this host, even when an initializer
+is preparing a missing role. Financial-record-only and later metadata phases do
+not expose it. A provider without the feature cannot call it. Omission leaves
+unknown history; the adapter supplies no fallback value.
+
+Default birth scripts explicitly pass `0.0`, matching the native constructor.
+The call consumes no RNG and changes no clock, files, logs or other
+computer facts. A replacement can capture another valid observation, or omit it.
+The full candidate, including these observations, uses existing validation,
+publication and saved restoration. A rejected call or later script failure
+publishes nothing. Known world/role phases and reused File Servers keep their
+saved observations without invoking birth rules.
+
+Runtime v272 identifies the new host; base remains 0.1.0. This API captures birth
+state. It does not infect a computer, supply an infection date, disinfect it,
+create destruction news or perform plot effects. Those remain separate gameplay
+operations. [Native contract](../evidence/ordinary-missions.md#remove-computer-generation-and-completion).
+
 ### Criminal-database role and cypher storage
 
 HESESS01 body 21 requires `state.criminal`. Null means preparation is unknown.

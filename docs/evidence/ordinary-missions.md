@@ -1365,6 +1365,13 @@ they do not establish native execution or a playable Player mission.
 | Computer::SetIsRunning | `0x08109a50` | Change only the running byte. The existing NPC shutdown attempt does not itself generate news or delete files. |
 | ConsoleScreenInterface::RunCommand_SHUTDOWN | `0x08090390` | Reject a running Proxy. Console state +0x44 selects successful reboot versus failed-kernel messages. The failure path marks the computer offline unless its virtual discriminator returns 15, and queues a later disconnect command. |
 
+The ComputerDestroyed assembly at 0x08141492..0x08141531 resolves the decompiler's
+argumentless str() calls: fetch response, impact, method and introduction streams,
+then join introduction, method, impact and response with two newlines between
+each section. The data-destroyed/salvaged sentence is already appended to the
+method stream with one leading newline. The headline is the separate first draw;
+no additional RNG is consumed during assembly.
+
 The completion predicate does not test the current running flag, file count,
 news date, message body or a claim-specific news timestamp. It does not skip an
 earlier matching partial entry to search for a later full one. Type 6 increments
@@ -1409,7 +1416,10 @@ be recovered before exposing Player commands. Target generation/authority for
 mask 4 also remains unsupported. The optional [saved version observation](../content/sessions.md#saved-revelation-observations)
 now preserves known clean/infected versus unknown facts without running these
 operations. It adds no infection date, plot registry or recovery policy. Native
-constructor capture during selected world birth remains open.
+constructor zero is now emitted by the selected company, population, record
+database, initialized-role and dynamic factory scripts. The
+`computer-revelation-v1` host retains custom values or omission without changing
+existing saved computers. [Authoring contract](../content/world.md#computer-revelation-birth-observations).
 The [mission plan](../MISSIONS_PLAN.md) retains
 these dependencies and the final default/custom saved journey.
 

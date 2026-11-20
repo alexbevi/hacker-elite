@@ -96,6 +96,7 @@ local function initialize(registered_name, initial)
     local function computer(address, raw_name, company, x, y, kind, speed, action, difficulty)
         host.computer(address, raw_name, company, identity, identity, x, y, true, 1, true,
             kind, speed, action, difficulty, true, true)
+        host.revelation_version(address, 0.0)
     end
     for _ = 1, 7 do
         name()

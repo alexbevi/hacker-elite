@@ -583,8 +583,11 @@ boundaries through the existing controllers. [Contract](docs/content/mail.md#all
 Canonical computers retain optional Revelation-version observations in the save
 owner. Exact binary32 zero is distinct from uncaptured history; decoding/resaving
 never supplies a clean default or invokes plot/recovery behavior. Native
-constructor capture and recovery remain selected-gameplay work. This storage
-extension changes body 60 without changing the Lua execution contract.
+constructor zero is captured explicitly by selected Lua birth rules through a
+host restricted to the current birth candidate. Replacements may capture another
+valid value or omit it. Recovery and plot effects remain open. Body 60 stores the
+observation;
+runtime v272 identifies the birth host.
 [Save contract](docs/content/sessions.md#saved-revelation-observations).
 
 world-mail-v15 composes the selected remove-computer news predicate and full-only

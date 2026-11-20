@@ -78,6 +78,17 @@ return {initialize=f}"""
         "return-type": "return {initialize=function(n) return 1 end}",
         "feature": custom, "signature": custom, "schema": custom,
     }
+    marker = 'host.system(address, 19, 2, false)'
+    sources['revelation'] = custom.replace(marker, 'host.revelation_version(address, 1.25); ' + marker)
+    for name, call in {
+        'revelation-negative': 'host.revelation_version(address, -1.0)',
+        'revelation-overflow': 'host.revelation_version(address, 1001.0)',
+        'revelation-inexact': 'host.revelation_version(address, 1.1)',
+        'revelation-duplicate': 'host.revelation_version(address, 0.0); host.revelation_version(address, 0.0)',
+        'revelation-foreign': 'host.revelation_version("10.20.30.41", 0.0)',
+        'revelation-no-feature': 'host.revelation_version(address, 0.0)',
+    }.items():
+        sources[name] = custom.replace(marker, call + '; ' + marker)
     for name, expression in {"cypher-custom":"17", "cypher-negative":"-1", "cypher-overflow":"2147483648",
                              "cypher-float":"1.5", "cypher-string":'"private"',
                              "cypher-host":"host.random31()"}.items():
@@ -93,6 +104,7 @@ return {initialize=f}"""
         manifest = gameplay_pack(folder)
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
         if name != "feature": manifest["requires"].append("initialized-computers-v3")
+        if name != "revelation-no-feature": manifest["requires"].append("computer-revelation-v1")
         declaration = copy.deepcopy(model["behaviors"]["world.initialized-computers"])
         declaration["script"] = "scripts/flow.lua"
         if name == "signature": declaration["exports"]["initialize"]["arguments"] = []

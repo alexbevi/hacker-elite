@@ -67,6 +67,7 @@ def prepare(root, base):
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
     manifest['requires'].append('initialized-computers-v3')
+    manifest['requires'].append('computer-revelation-v1')
     declaration = copy.deepcopy(model['behaviors']['world.initialized-computers'])
     declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'rule': declaration}

@@ -68,6 +68,7 @@ local function initialize()
         host.computer(public, company .. " Public Access Server", company,
             prefix .. "computer.public", prefix .. "company.name", px, py, true, 1, true,
             1, public_speed, 0, 0, true, true)
+        host.revelation_version(public, 0.0)
         local internal, ix, iy = location()
         local speed = truncate(normal(15.0, 1.5))
         local action = size < 5 and 3 or size < 12 and 5 or 9
@@ -75,6 +76,7 @@ local function initialize()
         host.computer(internal, company .. " Internal Services Machine", company,
             prefix .. "computer.internal", prefix .. "company.name", ix, iy, true, 1, true,
             2, speed, action, difficulty, true, true)
+        host.revelation_version(internal, 0.0)
         for _, system in ipairs({{1, 4}, {8, 1}, {10, 2}}) do
             if size > system[1] then
                 host.system(internal, system[2], math.max(1, math.min(5, (size - system[1]) // 3)), true)
@@ -94,6 +96,7 @@ local function file_server(company)
     local address, x, y = location()
     host.computer(address, name, company, prefix .. "computer.file-server", prefix .. "company.name",
         x, y, false, 1, false, 0, 0, 1, 1, true, true)
+    host.revelation_version(address, 0.0)
     host.bank(address, 100)
     return address
 end
@@ -106,6 +109,7 @@ local function internal_services(company)
     host.computer(address, company .. " Internal Services Machine", company,
         prefix .. "computer.internal", prefix .. "company.name", x, y, true, 1,
         company ~= "Government", 2, speed, action, difficulty, true, true)
+    host.revelation_version(address, 0.0)
     for _, system in ipairs({{1, 4}, {8, 1}, {10, 2}}) do
         if size > system[1] then
             host.system(address, system[2], math.max(1, math.min(5, (size - system[1]) // 3)), true)

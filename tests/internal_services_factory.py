@@ -42,6 +42,7 @@ def fixtures(root, base):
         folder = root/name
         manifest = gameplay_pack(folder);manifest['id'] = 'org.example.internal'
         manifest['requires'] += ['messageformat-v1'] + ([] if name=='feature' else ['internal-services-v1'])
+        manifest['requires'].append('computer-revelation-v1')
         manifest['dependencies'] = {'org.hackerelite.base':model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.internal-services'])
         declaration['script'] = 'scripts/create.lua'

@@ -70,6 +70,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         require(key == "data/wordlist.txt" || key == "data/custom-words.txt", "Unexpected initialized resource path");
         return pool;
     };
+    state.companyWorld->computers[0].revelationVersion = 2.0f;
     const auto original = encodeSessionRecord(state, content);
     phase = "default vectors";
     std::ifstream input(root / "vectors.json"); const auto vectors = Json::parse(input);
@@ -103,6 +104,10 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             require(computer && computer->security == SecurityComputer{0, speed, action, {}} && computer->accounts().empty(),
                     "Empty built-in bank/security acquired a Guest/admin or system");
         }
+        for (const auto &c : result.companyWorld->computers)
+            require(state.findComputer(c.address) ? c.revelationVersion == state.findComputer(c.address)->revelationVersion :
+                        c.revelationVersion == 0.0f,
+                    "Default initialized birth omitted clean state or rewrote an existing observation");
         auto retained = result;
         retained.companyWorld->computers.resize(state.companyWorld->computers.size());
         retained.companyWorld->companies.resize(state.companyWorld->companies.size());
@@ -207,6 +212,12 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                 computer->accounts() == std::vector<SessionComputerAccount>{{"Lua Member", "Lua Code", 7}} &&
                 *computer->records.entries()[0].field("Tag") == "Lua field" && custom.randomSeed == random.state(),
             "Custom names/roles/metadata/fields/RNG did not replace the default");
+    require(!computer->revelationVersion, "Legacy custom initializer invented a clean observation");
+    const auto observed = prepareInitializedComputers(selected("revelation"), state, unavailable, false);
+    require(observed.findComputer("128.185.0.4")->revelationVersion == 1.25f &&
+                !observed.findComputer("127.0.0.1")->revelationVersion &&
+                decodeSessionRecord(encodeSessionRecord(observed, content), profile, content).sameWorld(observed),
+            "Selected birth observation was lost, spread to another computer or failed to persist");
     auto unknownWorld = state; unknownWorld.companyWorld.reset();
     const auto empty = prepareInitializedComputers(selected("empty"), unknownWorld, unavailable, false);
     require(empty.initializedWorld && empty.initializedWorld->roles.empty() && !empty.companyWorld && empty.randomSeed == state.randomSeed,
@@ -219,7 +230,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     rejects([&] { prepareInitializedComputers(content, conflict, source, false); });
     for (const auto name : {"module-error", "module-host", "late-error", "bad-resource", "outside-resource", "double-company",
          "old-computer", "old-account", "missing-host", "double-computer", "missing-owner", "double-role", "unknown-role",
-         "duplicate-address", "bad-password", "bad-field", "missing-account", "budget", "return-type", "feature", "signature", "schema"})
+         "duplicate-address", "bad-password", "bad-field", "missing-account", "budget", "return-type", "feature", "signature", "schema", "revelation-negative", "revelation-overflow",
+         "revelation-inexact", "revelation-duplicate", "revelation-foreign", "revelation-no-feature"})
         rejects([&] { prepareInitializedComputers(selected(name), state, source, false); });
     for (const auto &invalid : {std::vector<std::uint8_t>{}, std::vector<std::uint8_t>{'a', 0, 'b'},
                               std::vector<std::uint8_t>(65537, 'x'), std::vector<std::uint8_t>(9, 'x')})

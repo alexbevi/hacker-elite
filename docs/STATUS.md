@@ -82,7 +82,10 @@ and [test-selection policy](TESTING.md).
   tracking through the deferred publisher. Backend default/custom checks cover
   signed payment status, +30 moral changes, rollback and saved continuation.
   Generated offers, admission, Player shutdown commands and offline recovery
-  remain outside that proof.
+  remain outside that proof. Selected computer birth rules now capture native
+  clean Revelation observations through a host restricted to new computers,
+  preserving custom values, omission and older saved history. This supplies recovery input;
+  destruction news and positive-version plot effects remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

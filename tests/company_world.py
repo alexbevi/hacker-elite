@@ -71,11 +71,24 @@ return nil end}''')
             "no-feature": original,
             "module-error": 'error("generation module failed")',
         }
+        capture = 'host.revelation_version(internal, 1.25); '
+        marker = 'host.system(internal, 4, 1, true)'
+        variants['revelation'] = original.replace(marker, capture + marker)
+        for name, call in {
+            'revelation-negative': 'host.revelation_version(internal, -1.0)',
+            'revelation-overflow': 'host.revelation_version(internal, 1001.0)',
+            'revelation-inexact': 'host.revelation_version(internal, 1.1)',
+            'revelation-duplicate': capture + 'host.revelation_version(internal, 0.0)',
+            'revelation-foreign': 'host.revelation_version("127.0.0.1", 0.0)',
+            'revelation-no-feature': 'host.revelation_version(internal, 0.0)',
+        }.items():
+            variants[name] = original.replace(marker, call + '; ' + marker)
         for name, script in variants.items():
             folder = root / name
             shutil.copytree(example, folder)
             (folder / "scripts/companies.lua").write_text(script)
             manifest = json.loads((folder / "manifest.json").read_text())
+            if name != "revelation-no-feature": manifest["requires"].append("computer-revelation-v1")
             if name == "bad-signature":
                 manifest["behaviors"]["companies"]["exports"]["initialize"]["arguments"] = ["integer"]
             if name == "no-feature":

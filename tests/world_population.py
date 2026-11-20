@@ -161,6 +161,7 @@ end,social_security=function(n) host.world();return nil end}"""
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['requires'].append('computer-revelation-v1')
         if name != 'feature':
             feature = 'world-population-v3' if name == 'paths' or (name in naming and name != 'naming-v2-host') else 'world-population-v2'
             manifest['requires'].append('world-population-v1' if name == 'retired-feature' else feature)

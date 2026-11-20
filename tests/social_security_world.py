@@ -94,6 +94,7 @@ return {initialize=function(n) host.world();return nil end,social_security=socia
     for name, source in sources.items():
         folder = root / name
         manifest = gameplay_pack(folder)
+        manifest['requires'].append('computer-revelation-v1')
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         if name != 'feature':
             feature = 'world-population-v3' if name in ['paths', 'opening-error', 'module-host'] else 'world-population-v2'

@@ -87,6 +87,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             require(std::equal(state.hosts.begin(), state.hosts.end(), result.state.hosts.begin()) &&
                 std::equal(state.companyWorld->computers.begin(), state.companyWorld->computers.end(), result.state.companyWorld->computers.begin()),
                 "Internal factory changed an existing host or computer");
+            if (!test.contains("provider")) require(result.state.findComputer(result.address)->revelationVersion == 0.0f,
+                "Default internal factory omitted clean Revelation state");
             auto isolated = result.state; isolated.hosts = state.hosts;
             isolated.companyWorld = state.companyWorld; isolated.randomSeed = state.randomSeed;
             require(isolated.sameWorld(state), "Internal factory changed another domain, clock, grant or mission");

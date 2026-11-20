@@ -29,6 +29,7 @@ def fixtures(root,base,case):
     def pack(folder,rules):
         manifest=gameplay_pack(folder);manifest['id']='org.example.birth-'+folder.name;manifest['dependencies']={'org.hackerelite.base':model['version']}
         manifest['behaviors'],manifest['replacements']={},{}
+        manifest['requires'].append('computer-revelation-v1')
         for index,(target,feature,text) in enumerate(rules):
             key='rule'+str(index);declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/'+key+'.lua'
             manifest['requires'].append(feature);manifest['behaviors'][key]=declaration

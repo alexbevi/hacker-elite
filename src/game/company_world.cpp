@@ -731,6 +731,17 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 random = SessionRandom(candidate.randomSeed); financialPeople.insert(PersonId(id)); return {};
             }});
     }
+    if (!financialRecord && selected.requirements.contains("computer-revelation-v1")) {
+        declarations.push_back({"revelation_version", {ScriptKind::String, ScriptKind::Number}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &value = computer(a[0]);
+                const auto version = std::get<double>(a[1]);
+                require(!value.revelationVersion && std::isfinite(version) && version >= 0 && version <= 1000 &&
+                            static_cast<double>(static_cast<float>(version)) == version,
+                        "Invalid or repeated Revelation version");
+                value.revelationVersion = static_cast<float>(version); return {};
+            }});
+    }
     hosts.insert(hosts.end(), std::make_move_iterator(declarations.begin()), std::make_move_iterator(declarations.end()));
     try {
         auto instance = content.activate(target, std::move(hosts), cancellation);

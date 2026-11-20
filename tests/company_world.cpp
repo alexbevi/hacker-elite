@@ -119,7 +119,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     for (const auto &computer : generated.companyWorld->computers) {
         const auto *host = generated.findHost(computer.address);
         require(host && host->targetable == true && host->listed && host->display == 1 &&
-                    computer.running && computer.externallyOpen &&
+                    computer.running && computer.externallyOpen && computer.revelationVersion == 0.0f &&
                     formatSessionText(content, "en", host->name) == computer.name &&
                     formatSessionText(content, "en", host->owner) == computer.company,
                 "Generated names depend on captions or failed catalog presentation");
@@ -190,6 +190,14 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     require(owned.companyWorld->companies.size() == 2 && owned.companyWorld->companies[0].name == "Scripted Research" &&
                 owned.companyWorld->companies[1].name == "Lua Systems" && owned.randomSeed == legacy.randomSeed && reads.empty(),
             "Lua-owned name/data lists used a C++ pool or consumed hidden RNG");
+    require(std::ranges::all_of(owned.companyWorld->computers, [](const auto &c) { return !c.revelationVersion; }),
+            "Legacy custom birth acquired an invented clean observation");
+    const auto observed = prepareCompanyWorld(variant("revelation"), legacy, source);
+    for (const auto &c : observed.companyWorld->computers)
+        require(c.security.type == 2 ? c.revelationVersion == 1.25f : !c.revelationVersion,
+                "Custom Revelation birth value was lost or applied to an undeclared computer");
+    require(decodeSessionRecord(encodeSessionRecord(observed, content), profile, content).sameWorld(observed),
+            "Selected Revelation birth facts did not survive storage");
     auto knownEmpty = legacy;
     knownEmpty.companyWorld.emplace();
     const CompanyWorldSource unavailable{};
@@ -200,7 +208,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     rejects([&] { prepareCompanyWorld(content, legacy, source, cancelled); });
     for (const auto name : {"missing-world", "double-world", "module-host", "bad-owner", "missing-mailbox", "missing-public", "bad-public", "bad-password",
         "bad-text", "bad-system", "bad-key", "outside-key", "big-resource", "late-error", "budget", "bad-signature",
-        "no-feature", "module-error"}) {
+        "no-feature", "module-error", "revelation-negative", "revelation-overflow", "revelation-inexact",
+        "revelation-duplicate", "revelation-foreign", "revelation-no-feature"}) {
         const auto readCount = reads.size();
         rejects([&] { prepareCompanyWorld(variant(name), legacy, source); });
         require(encodeSessionRecord(legacy, content) == original, "Failed generation published partial state or RNG");

@@ -186,6 +186,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                 "Default source paths/cache or lazy map differs");
         require(result.hosts.size() == state.hosts.size() + 21 && result.financial->banks.size() == 8,
                 "Default financial bank/company cohort differs");
+        for (std::size_t i = input.companyWorld->computers.size(); i < result.companyWorld->computers.size(); ++i)
+            require(result.companyWorld->computers[i].revelationVersion == 0.0f,
+                    "Default financial computer omitted clean Revelation state");
         retains(input, result, content);
         results.push_back(
             observation(result, state.companyWorld->computers.size(), state.companyWorld->companies.size()));

@@ -46,6 +46,7 @@ local function initialize(registered_name)
     local text = "org.hackerelite.base:world.population.identity"
     host.computer(address, "Global Criminal Database", "Government", text, text,
         x, y, true, 1, false, 0, 10, 9, 180, true, true)
+    host.revelation_version(address, 0.0)
     host.system(address, 1, 1, true)
     host.system(address, 4, 1, true)
     host.cypher(address, 180)
