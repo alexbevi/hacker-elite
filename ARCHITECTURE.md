@@ -580,6 +580,13 @@ now composes its selected child through the existing checked world publisher.
 covers default/custom low-security targets, transfers, rewards and saved recurring
 boundaries through the existing controllers. [Contract](docs/content/mail.md#all-theft-completion-mail).
 
+Canonical computers retain optional Revelation-version observations in the save
+owner. Exact binary32 zero is distinct from uncaptured history; decoding/resaving
+never supplies a clean default or invokes plot/recovery behavior. Native
+constructor capture and recovery remain selected-gameplay work. This storage
+extension changes body 60 without changing the Lua execution contract.
+[Save contract](docs/content/sessions.md#saved-revelation-observations).
+
 world-mail-v15 composes the selected remove-computer news predicate and full-only
 Player destruction tracking with deferred rewards. The query consumes ordered
 news metadata and the captured completion address in a fresh VM. Lua owns

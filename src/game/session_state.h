@@ -76,6 +76,8 @@ struct SessionComputer {
     std::optional<SessionPasswordChallenge> passwordChallenge{};
     // Captured C++ screen layout; unknown older computers keep their adapters.
     std::optional<ComputerLayout> layout{};
+    // Missing is uncaptured history; an observed zero is a clean computer.
+    std::optional<float> revelationVersion{};
     void validateHighSecurity() const;
     // A typed observation of Password-bearing records, never a second owner.
     std::vector<SessionComputerAccount> accounts() const;

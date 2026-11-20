@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <set>
 #include <type_traits>
 
@@ -57,10 +58,10 @@ std::string boundedString(const Json &value, std::size_t maximum) {
     return text;
 }
 std::string string(const Json &value) { return boundedString(value, 32768); }
-float binary32(const Json &value) {
+float binary32(const Json &value, float minimum = std::numeric_limits<float>::denorm_min()) {
     require(value.is_number());
     const auto number = value.get<double>();
-    require(std::isfinite(number) && number > 0 && number <= 1000);
+    require(std::isfinite(number) && number >= minimum && number <= 1000);
     const auto result = static_cast<float>(number);
     require(static_cast<double>(result) == number);
     return result;
@@ -556,6 +557,7 @@ Json companyWorldJson(const SessionCompanyWorld &world) {
             value["password_challenge"] = {{"password", computer.passwordChallenge->password},
                                             {"difficulty", computer.passwordChallenge->difficulty}};
         if (computer.layout) value["layout"] = "file-server";
+        if (computer.revelationVersion) value["revelation_version"] = *computer.revelationVersion;
         computers.push_back(std::move(value));
     }
     return {{"companies", std::move(companies)}, {"computers", std::move(computers)}};
@@ -581,7 +583,8 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
                    version >= 15 ? "records" : "accounts", version >= 21 ? "cypher_difficulty" : nullptr,
                    version >= 22 ? "high_security" : nullptr, version >= 25 ? "logs" : nullptr,
                    version >= 30 && item.contains("password_challenge") ? "password_challenge" : nullptr,
-                   version >= 52 && item.contains("layout") ? "layout" : nullptr);
+                   version >= 52 && item.contains("layout") ? "layout" : nullptr,
+                   version >= 60 && item.contains("revelation_version") ? "revelation_version" : nullptr);
             const auto &security = item.at("security");
             fields(security, {"type", "speed", "action", "systems"});
             SessionComputer result{string(item.at("address")), string(item.at("name")), string(item.at("company")),
@@ -611,6 +614,8 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
                 require(string(item.at("layout")) == "file-server");
                 result.layout = ComputerLayout::FileServer;
             }
+            if (version >= 60 && item.contains("revelation_version"))
+                result.revelationVersion = binary32(item.at("revelation_version"), 0.0f);
             if (version >= 21 && !item.at("cypher_difficulty").is_null())
                 result.cypherDifficulty = signed32(item.at("cypher_difficulty"));
             if (version >= 22 && !item.at("high_security").is_null()) {
@@ -1238,7 +1243,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 59}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 60}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1259,7 +1264,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 59))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 60))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

@@ -501,7 +501,7 @@ C++ defines the shared limit in [world_limits.h](../../src/game/world_limits.h).
 World birth, authentication, reset, log lookup and actor-connection captures use
 that bound. Session publication reserves stable host/computer storage before a
 view borrows it. Preparation and publication both reject growth beyond available
-stable capacity. Known old data decodes without Lua or RNG and resaves as body 59;
+stable capacity. Known old data decodes without Lua or RNG and resaves as body 60;
 there is no population or layout migration during inspection.
 
 [Wire checks](../../tests/session_record.py) accept 512 entries in body 53, reject
@@ -594,6 +594,34 @@ Inspection/resaving do not run that live path.
 [codec and restored-query checks](../../tests/session_record.cpp),
 [wire checks](../../tests/session_record.py) and
 [slot/reselection checks](../../tests/session_storage.py).
+
+## Saved Revelation observations
+
+Body 60 adds optional `revelation_version` to each canonical computer. It maps
+only to `SessionComputer::revelationVersion`; there is no second infection flag
+or registry. A supplied value must be an exact finite binary32 number in
+0..1000, using the software-version bound with zero additionally permitted.
+Observed zero means clean. Missing means uncaptured history and stays missing
+when resaved. Null, booleans, strings, nonfinite values, out-of-range numbers
+and decimal values not exactly representable as binary32 reject. Bodies 1..59
+reject the new key and decode its absence as unknown, without inferring zero.
+
+The optional C++ member starts unknown. Storage preserves observations;
+it does not populate native constructor facts during world generation, infect a
+computer, evaluate recovery or perform a storyline action. Those operations need
+their own selected gameplay rules. In particular, the default reset still rejects
+offline recovery, and positive Revelation versions require the native plot
+consequence before they can be disinfected. Unknown must not silently select the
+clean-computer news path.
+
+Encoding, decoding, read-only inspection and two-slot resaving preserve known
+zero, positive values and unknown separately without Lua, RNG, clock advancement
+or storage writes during inspection. No task/timer, infection date or plot state
+is added here. The Lua execution contract remains v271 and base remains 0.1.0;
+this changes the standalone save body, not the exposed VM surface.
+[Native recovery](../evidence/ordinary-missions.md#remove-computer-generation-and-completion),
+[record checks](../../tests/session_record.cpp) and
+[slot/restart checks](../../tests/session_storage.py).
 
 ## Saved shutdown missions
 
@@ -833,8 +861,10 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..58 and normal saves emit body 59. Bodies 9/10 require
+conversion accepts bodies 1..59 and normal saves emit body 60. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 60 preserves [optional Revelation observations](#saved-revelation-observations),
+including known zero separately from unknown history.
 Body 59 preserves [known empty trace receivers](record-missions.md#investigation-receiver-storage)
 independently of omitted unknown history. Bodies 31..58 retain their nonempty-only
 receiver validation; earlier bodies still reject that field.

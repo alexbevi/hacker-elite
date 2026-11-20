@@ -834,3 +834,17 @@ trace-user-mail-contract, account-change-mail-contract and
 mission-reward-balance-contract for retained claim/reward consumers.
 The new feature/export/host surface selects gameplay-pack-contract; English
 text selects base-catalog-contract. No save wire field changes in this slice.
+
+
+## Revelation observations in saves
+
+The owning checks are session-record-contract/probe and
+session-storage-contract/probe. Start with the mapped session-record command
+plus `--revelation` for known/unknown binary32 round trips, legacy rejection and
+malformed values. The parser's
+`SessionRecord.test_revelation_versions_and_body60_boundary` independently checks
+the wire; `SessionStorage.test_revelation_known_clean_and_unknown_survive_saved_restart`
+checks two saved generations and fresh read-only processes. Run the four full
+record/storage checks for the changed body version and retained legacy/slot
+contracts. This is storage coverage; it does not initialize infection state or
+prove recovery, destruction news or storyline behavior.

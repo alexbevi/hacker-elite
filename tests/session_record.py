@@ -810,6 +810,25 @@ class SessionRecord(unittest.TestCase):
         del target["layout"]
         self.assertEqual(self.restore(body=body), unknown)
 
+    def test_revelation_versions_and_body60_boundary(self):
+        body = password_challenge_body(self.body)
+        body["version"] = 60
+        target = body["state"]["company_world"]["computers"][0]
+        unknown = self.restore(body=body)
+        for value in [0, 0.0, -0.0, 1.25, 2**-149, 1000]:
+            with self.subTest(value=value):
+                target["revelation_version"] = value
+                self.assertEqual(self.restore(body=body), unknown)
+        for value in [None, False, True, "0", [], {}, -1, 1001, 1.1, 1e300]:
+            with self.subTest(invalid=value):
+                target["revelation_version"] = value
+                self.restore(body=body, error="invalid-fields")
+        target["revelation_version"] = 0
+        body["version"] = 59
+        self.restore(body=body, error="invalid-fields")
+        target.pop("revelation_version")
+        self.assertEqual(self.restore(body=body), unknown)
+
     def test_password_challenge_fields_and_body_29_boundary(self):
         body = password_challenge_body(self.body)
         target = body["state"]["company_world"]["computers"][0]
@@ -1141,7 +1160,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 60, "version"),
+            ("version", 61, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -1227,7 +1246,7 @@ if __name__ == "__main__":
             custom(root / "custom")
             custom(root / "stateful", state_schema=1)
             path = root / "private.state0"
-            scope = [flag for flag in ("--all-file-theft", "--financial-records") if flag in sys.argv]
+            scope = [flag for flag in ("--all-file-theft", "--financial-records", "--revelation") if flag in sys.argv]
             assert len(scope) <= 1
             subprocess.run(
                 [
@@ -1247,7 +1266,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 59
+            assert log_body["version"] == 60
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -1263,7 +1282,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 59
+            assert body["version"] == 60
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

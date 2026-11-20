@@ -1356,6 +1356,10 @@ they do not establish native execution or a playable Player mission.
 | MissionGenerator::IsMissionComplete_RemoveComputer | `0x08130790` | Require the target location/computer, then scan Uplink news in list order. The first type-6/exact-data1 match completes fully; the first type-5/exact-data1 match sends a partial notice and halves remaining payment before common completion. No match sends the not-yet-reported retry. |
 | CompanyUplink::CreateNews | `0x08103730` | Supply the world date only for an unset date, then prepend the item. Completion therefore observes the newest matching entry first in an ordinarily published list. |
 | MissionGenerator::MissionCompleted / NEUROMANCERCHANGE[8] | `0x0812f480` / `0x0818fbe0` | Common payment-status settlement precedes difficulty/Uplink and moral/Neuromancer changes. The table at 0x0818fbc0 stores signed-32 +30 for kind 8. |
+| Computer::Computer | `0x0810b920` | Initialize Revelation version at Computer+0xb8 to binary32 zero. |
+| Computer::Save / Load | `0x0810a340` / `0x0810a570` | Write/read four bytes at +0xb8, then the separate infection Date at +0xbc. |
+| Computer::DisinfectRevelation | `0x08109d90` | A positive version calls PlotGenerator::Disinfected before clearing +0xb8; zero skips the plot call. |
+| PlotGenerator::Disinfected | `0x0814e8a0` | Scan the infection list forward, advancing the index even after removal. An empty list, flag +0x26e, act 1 and incomplete special mission 4 trigger completion mail, the mission bit, ARU win code and plot scene 5/3 after three hours. |
 | Computer::CheckForSecurityBreaches | `0x0810aec0` | Offline with Revelation version exactly zero: generate ComputerDestroyed news using the all-files-deleted flag. The offline branch then restores running state, disinfects Revelation and clears that flag. It skips the running branch's suspicious-log/credential-reset path. |
 | NewsGenerator::ComputerDestroyed | `0x081412b0` | Consume five RandomNumber(3) choices for headline/body sections, create type 6 when all files were deleted or type 5 otherwise, use the computer address as data1, then prepend through CreateNews. |
 | Computer::SetIsRunning | `0x08109a50` | Change only the running byte. The existing NPC shutdown attempt does not itself generate news or delete files. |
@@ -1402,7 +1406,11 @@ that branch must be implemented before a default recurring shutdown-to-news
 journey can pass. Console construction, the writers of +0x44, the virtual
 15 exception, directory/deletion semantics and queue dispatch timing remain to
 be recovered before exposing Player commands. Target generation/authority for
-mask 4 also remains unsupported. The [mission plan](../MISSIONS_PLAN.md) retains
+mask 4 also remains unsupported. The optional [saved version observation](../content/sessions.md#saved-revelation-observations)
+now preserves known clean/infected versus unknown facts without running these
+operations. It adds no infection date, plot registry or recovery policy. Native
+constructor capture during selected world birth remains open.
+The [mission plan](../MISSIONS_PLAN.md) retains
 these dependencies and the final default/custom saved journey.
 
 

@@ -15,7 +15,12 @@
         "MissionGenerator::IsMissionComplete_RemoveComputer": "0x08130790",
         "MissionGenerator::MissionCompleted": "0x0812f480",
         "NEUROMANCERCHANGE[8]": "0x0818fbe0",
-        "CompanyUplink::CreateNews": "0x08103730"
+        "CompanyUplink::CreateNews": "0x08103730",
+        "Computer::Computer": "0x0810b920",
+        "Computer::Save": "0x0810a340",
+        "Computer::Load": "0x0810a570",
+        "Computer::DisinfectRevelation": "0x08109d90",
+        "PlotGenerator::Disinfected": "0x0814e8a0"
       },
       "catalogs": {
         "mail.destruction.partial.subject": {
