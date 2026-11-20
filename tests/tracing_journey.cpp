@@ -155,13 +155,18 @@ SessionState fixture(const ContentSet &content, const OnboardingProfile &profile
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const std::string &scenario, std::string_view mode, bool logging) {
     require(mode == "play" || mode == "first" || mode == "second", "Unknown trace journey mode");
-    const bool custom = scenario.starts_with("custom"), compact = scenario.ends_with("v4"), caught = !custom && !compact;
+    const bool custom = scenario.starts_with("custom"), compact = scenario.ends_with("v4");
+    const bool uptake = scenario.starts_with("uptake");
+    const bool caught = !custom && !compact && !uptake;
+    const PersonId investigator = uptake ? 7 : 9;
     if (logging) Debug::configure({3, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Tracing)});
     check(SDL_Init(SDL_INIT_VIDEO)); struct Quit { ~Quit() { SDL_Quit(); } } quit;
     const auto home = root / (scenario + (mode == "play" ? "-profiles" : "-" + std::string(mode)));
     fs::create_directories(home);
     std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(home),"--fallback",utf8(font)};
     if (custom) args.insert(args.end(), {"--pack", utf8(root / "custom")});
+    if (uptake)
+        args.insert(args.end(), {"--pack", utf8(root / (mode == "second" ? "uptake-retired" : "uptake"))});
     std::vector<char *> argv; for (auto &arg : args) argv.push_back(arg.data());
     auto shared = loadCatalogLogin(int(argv.size()), argv.data(), 1);
     OnboardingProfile profile; GameSession session;
@@ -233,9 +238,23 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Live breach sweep did not create the expected investigation");
         checkpoint("admitted");
         t.due(WorldEventKind::NpcMissionDispatch);
-        const auto &queue = std::ranges::find(state.npcWorld->people, PersonId(9), &SessionNpcPerson::person)->missions;
+        const auto &queue =
+            std::ranges::find(state.npcWorld->people, investigator, &SessionNpcPerson::person)->missions;
         require(queue.size() == 1 && queue.front().type == 6 && queue.front().target == target && state.missionBoard->offers.empty(),
                 "Live dispatch did not assign and schedule the investigation");
+        if (uptake) {
+            const auto &events = state.worldSchedule->events;
+            const auto attempt =
+                std::ranges::find(events, WorldEventKind::NpcMissionAttempt, &WorldEvent::kind);
+            const auto next =
+                std::ranges::find(events, WorldEventKind::NpcMissionDispatch, &WorldEvent::kind);
+            require(attempt != events.end() && next != events.end() &&
+                        attempt->agent == state.findPerson(investigator)->name &&
+                        next->date - attempt->date == 7 * 3600 &&
+                        std::ranges::find(state.npcWorld->people, PersonId(9), &SessionNpcPerson::person)
+                            ->missions.empty(),
+                    "Selected uptake lost its nondefault investigator or captured attempt date");
+        }
         // Both branches perform the same explicit saves, so generation remains
         // part of the complete stored-state comparison.
         if (mode == "play") save("second");
@@ -243,7 +262,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         checkpoint("second");
     }
     t.due(WorldEventKind::NpcMissionAttempt);
-    require(std::ranges::find(state.npcWorld->people, PersonId(9), &SessionNpcPerson::person)->missions.empty(), "Attempt did not consume the actual assigned investigation");
+    require(
+        std::ranges::find(state.npcWorld->people, investigator, &SessionNpcPerson::person)->missions.empty(),
+        "Attempt did not consume the actual assigned investigation");
     const auto &relayBank = *state.findComputer(relay)->logs;
     require((!compact && relayBank.entries().front().visible->type == 5) == caught, "Published recovery did not follow the selected policy");
     const auto notice = std::ranges::find_if(state.messages, [](const auto &message) {
@@ -254,7 +275,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const auto caughtCount = state.findHost(target)->recentHacks.recent;
     t.wait(12);
     require(state.findHost(target)->recentHacks.recent == caughtCount &&
-                std::ranges::find(state.npcWorld->people, PersonId(9), &SessionNpcPerson::person)->missions.empty(),
+                std::ranges::find(state.npcWorld->people, investigator, &SessionNpcPerson::person)
+                    ->missions.empty(),
             "Completed investigation replayed on a later world update");
     checkpoint("settled");
     std::string subject;

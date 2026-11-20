@@ -1105,6 +1105,10 @@ compare uninterrupted worlds with a process restart across three uptake boundari
 They retain world/RNG/schedule/event order and display the resulting default/custom
 balances through the existing C++ account page. A catalog-only selection changes
 its balance label without changing the captured world. This bounded advance
-acceptance uses action 1; it does not establish the full bounce/deletion journey.
-Other attempt types and the complete gameplay journey remain in the
-[tracing plan](../TRACING_PLAN.md).
+acceptance uses action 1. The [combined Desktop journey](../evidence/access-log-tracing.md#combined-diagnostic-journey)
+also composes actual bounces, deletion, admission, uptake and named attempts.
+A custom dispatch selects a lower-ranked investigator excluded by native status
+eligibility, changing recovery and attribution under the default trace rule.
+Post-assignment reload retains that investigator and attempt under a failing
+dispatch producer. Default/custom worlds agree across saved boundaries and
+logging modes. Remaining mission families stay in the [mission plan](../MISSIONS_PLAN.md).

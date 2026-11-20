@@ -7,14 +7,12 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **NPC competition and broader families.** Finish default/custom NPC uptake
-   acceptance and complete diagnostic journeys through the [tracing plan](TRACING_PLAN.md).
-   NPC trace, ALL-file, bank-transfer and shutdown attempts execute saved heads;
-   remove-computer generation and Player admission/completion remain unsupported.
-   Player acceptance/completion of
-   non-self type-6 jobs remains open. Add remaining file, record, finance,
-   destruction and story families only after recovering their objective,
-   permissions and consequences. NPC activity must produce actual world effects.
+1. **Broader mission families.** Player acceptance/completion of non-self type-6
+   jobs remains open. Remove-computer generation and its Player admission/completion
+   remain unsupported. Add remaining file, record, finance, destruction and story
+   families only after recovering their objective, permissions and consequences.
+   NPC activity must produce actual world effects. The supported NPC trace,
+   ALL-file, bank-transfer and shutdown attempts retain their existing contracts.
 
 ## Native fidelity gates
 

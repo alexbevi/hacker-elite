@@ -33,7 +33,9 @@ explicit limits; the broader game scope remains in [AUDIT](../AUDIT.md).
 
 The [combined Desktop journey](evidence/access-log-tracing.md#combined-diagnostic-journey)
 now covers default/custom recovery and version-1/version-4 deletion through live
-bounces, breach admission, NPC assignment and scheduled investigation. Separate
+bounces, breach admission, NPC assignment and scheduled investigation. Custom
+assignment changes the actual investigator and recovery outcome; a captured
+attempt survives reload under a failing dispatch producer. Separate
 processes resume after the first sweep and after assignment. Complete stored
 state, RNG, schedule/event order and warning UI agree with uninterrupted play
 and with tracing disabled/enabled. Native execution, physical input and retail

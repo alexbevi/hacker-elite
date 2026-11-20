@@ -133,6 +133,19 @@ fresh process without writes. Shared opening changes also select
 session-opening-contract and financial-opening-contract. These checks do not run
 an NPC attempt; live execution needs its later integration and journey checks.
 
+npc-mission-uptake-contract checks default/custom assignment advances, grants,
+births, rollback and three recurring boundaries with process restart and account
+UI. tracing-journey-contract composes actual bounces, Log Deleter, admission,
+uptake and scheduled investigation through Desktop. Its uptake-v1 scenario changes
+missions.npc-dispatch to select the lower-ranked person, then checks different
+recovery/attribution under the default log-trace rule. The post-assignment process
+uses a failing dispatch producer while retaining the accepted queue and named
+attempt. Select --scenario uptake-v1 for that complete logging/restart matrix.
+The other four scenarios retain native/custom recovery and version-1/version-4
+deletions. Use both checks for an NPC uptake acceptance checkpoint; the full
+tracing driver compares complete worlds across two saved boundaries with logging
+off/on. No native-execution or physical-input parity follows from these fixtures.
+
 Body-28 NPC storage changes select session-record-contract, session-storage-contract,
 session-record-probe, session-storage-probe, session-clock-contract and
 session-security-contract. The codec checks unknown/empty/complete cohorts,

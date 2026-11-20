@@ -31,10 +31,31 @@ def fixtures(root, base):
     assert "if skill > 6 then" in source
     (directory / declaration["script"]).write_text(source.replace("if skill > 6 then", "if skill > 100 then"))
 
+    dispatch = (base / "scripts/npc_mission_dispatch.lua").read_text()
+    selected = """local m=(function() %s end)()
+m.choose_agent=function()return 1 end
+m.choose_mission=function(now,notified)
+    host.assign(0);host.attempt(notified+3600);return nil
+end
+return m""" % dispatch
+    for name, script in [("uptake", selected),
+                         ("uptake-retired", 'error("npc-uptake-journey-private-provider")')]:
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = "org.example.trace-" + name
+        pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+        pack["requires"].append("npc-mission-dispatch-v3")
+        declaration = copy.deepcopy(model["behaviors"]["missions.npc-dispatch"])
+        declaration["script"] = "scripts/dispatch.lua"
+        pack["behaviors"] = {"dispatch": declaration}
+        pack["replacements"] = {"org.hackerelite.base:missions.npc-dispatch": "dispatch"}
+        write_json(folder / "manifest.json", pack)
+        (folder / declaration["script"]).write_text(script)
+
 
 if __name__ == "__main__":
     binary, data, base = [Path(value).resolve() for value in sys.argv[1:4]]
-    scenarios = ["default-v1", "default-v4", "custom-v1", "custom-v4"]
+    scenarios = ["default-v1", "default-v4", "custom-v1", "custom-v4", "uptake-v1"]
     if "--scenario" in sys.argv:
         scenarios = [sys.argv[sys.argv.index("--scenario") + 1]]
     with tempfile.TemporaryDirectory(prefix="he tracing journey é ") as directory:
@@ -59,7 +80,9 @@ if __name__ == "__main__":
                     assert result.returncode == 0, (scenario, mode, result.stderr)
                     if mode == "second":
                         assert stored == {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in home.iterdir() if p.is_file()}, "Restart wrote profile storage"
-                    for private in ["trace-journey-private-key", "ordinary-private-key", "Saved owner", "Other owner", "PLAYER", "CODE:'", "NAME:'"]:
+                    for private in ["trace-journey-private-key", "ordinary-private-key",
+                                    "npc-uptake-journey-private-provider", "Saved owner", "Other owner",
+                                    "PLAYER", "CODE:'", "NAME:'"]:
                         assert private not in result.stderr, (private, result.stderr)
                     if logging:
                         assert "NPC attempt committed" in result.stderr

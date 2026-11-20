@@ -75,13 +75,33 @@ provider changes marker recovery to require skill greater than 100. Its version-
 chain therefore stops despite retaining the original, while version 4 remains
 missing. This is an explicit custom gameplay difference, not native policy.
 
+The uptake-v1 scenario keeps the default log-trace rule and instead replaces
+missions.npc-dispatch. It selects the captured rank-3 person whose status excludes
+that person under native selection, assigns the investigation and requests an
+attempt one hour after notification. The default eligible investigator's queue
+stays empty. The named attempt uses the selected person's rank, cannot recover
+the version-1 marker and exhausts without Player attribution. The following
+dispatch remains eight hours after notification. This is an explicit custom
+eligibility/selection policy; C++ does not reapply native eligibility or choose a
+fallback investigator.
+
+The post-assignment reload for this scenario selects a dispatch module that
+fails if activated. Known-phase opening and the accepted named attempt still run
+without evaluating that producer. The saved queue, investigator and attempt date
+remain owned values. Read-only reinspection of WorldGenerator::GetRandomAgent
+0x08156aa0, NotificationEvent::GiveMissionToNPC 0x0816bcf0 and
+Agent::AttemptMission_TraceUser 0x08100200 retained the reference/revision above.
+Native selection checks targetability, positive rating and zero status; recovery
+uses the actual selected investigator's rating. The custom departure is confined
+to the fixture's public replacement.
+
 Separate processes resume after the first sweep and after assignment. They
 compare complete stored-state JSON at admission, assignment, attempt and later
 UI boundaries with uninterrupted execution, including RNG, event sequence/order,
 credentials, evidence, notices and save generation. The first continuation
 performs the same explicit second save as the baseline. The post-assignment
 continuation writes no profile files. Later updates must not replay the consumed
-attempt. All four scenarios run with tracing disabled and at v3; final stored
+attempt. All five scenarios run with tracing disabled and at v3; final stored
 state and UI results must match. Diagnostics separately require committed log
 deletion, admission, assignment, matched slots, recovery, actual next hops and
 origin/missing stop reasons, with no credentials or raw actor payloads.
@@ -608,8 +628,8 @@ news is covered by [theft](all-file-theft.md) and [deletion](file-deleter.md).
 
 ## Investigator selection and scheduling
 
-GetRandomAgent traverses the people tree's converted index array and retains
-people with targetability true, Uplink rating greater than zero and status zero.
+WorldGenerator::GetRandomAgent 0x08156aa0 traverses the people tree's converted
+index array and retains people with targetability true, Uplink rating greater than zero and status zero.
 Person::SetIsTargetable 0x08163880 and GetStatus 0x08163840 prove the two fields
 at +0x220/+0x224. Selection is not a test of a C++ Agent subclass or handle.
 Person::Person 0x08165250 initializes status at +0x224 to zero and targetability
@@ -637,7 +657,8 @@ statistic: Person constructs Rating at +0x188 (0x08165250), GenerateAgent passes
 that subobject to SetUplinkRating, and SetUplinkRating 0x08166720 stores at
 Rating+0x84. Their sum is Agent+0x20c, the attempted lookup's skill field.
 
-GiveMissionToNPC selects this investigator before inspecting the pending board.
+NotificationEvent::GiveMissionToNPC 0x0816bcf0 selects this investigator before
+inspecting the pending board.
 In board order it accepts nonzero mission types whose minimum rating is no
 greater than the investigator's rating, excluding type 6 naming that same
 investigator as the target. Mission::SetMinRating 0x08104130 proves +0x2d4.
