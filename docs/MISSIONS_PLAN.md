@@ -7,12 +7,7 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Trace addresses outside saved Links.** Recovery and four-relay reconstruction
-   now work for known fixture hosts. Generated investigations can point to hosts
-   absent from saved Links; the current Links UI has no address entry and IP tools
-   are not runnable. Recover the native lookup/add path and compose it with the
-   generated journey before claiming arbitrary-network investigation.
-2. **Broader mission families.** Remove-computer generation and its Player
+1. **Broader mission families.** Remove-computer generation and its Player
    admission/completion remain unsupported. Add remaining file, record, finance,
    destruction and story families only after recovering their objective,
    permissions and consequences. NPC activity must produce actual world effects.

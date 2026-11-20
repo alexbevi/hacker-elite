@@ -473,6 +473,14 @@ same rule input and ordered edits. The C++ adapter retains untouched recipes,
 materializes copied visible descriptions and moves originals with their pairs.
 Formatting and validation complete before bank/RNG publication.
 
+IpLookupTask/IpLookupWindow own canonical address lookup and its UI in C++.
+Go queues or cancels work; a visible task tick resolves the current field and
+prepares a producer-owned name plus checked saved-link/visibility changes.
+Desktop preflights new gateway Links before publication. Existing link order,
+colour, unrelated world values and RNG remain intact; transient text and timers
+are not saved. This mechanism adds no UI Lua or execution-contract change.
+[Lookup contract](docs/content/tutorial.md#ip-lookup-and-discovered-links).
+
 LogUndeleterRule prepares selected recovery work over one copied paired log bank.
 Lua decides eligibility, work and whether to request restoration; C++ copies the
 captured original into its existing visible slot without exposing original text

@@ -107,3 +107,9 @@ Target IDs use the prefix `org.hackerelite.base:`. Use the
 | [world.security-reset](../packs/org.hackerelite.base/scripts/security_reset.lua) | [security_reset](../src/game/security_reset.cpp) | [security_reset](../tests/security_reset.py) | [Contract](content/security.md) |
 | [world.voice-identification](../packs/org.hackerelite.base/scripts/voice_identification.lua) | [world_authentication](../src/game/world_authentication.cpp) | [voice_identification](../tests/voice_identification.py) | [Evidence](evidence/voice-identification.md) |
 | [world.voice-phone](../packs/org.hackerelite.base/scripts/voice_phone.lua) | [voice_phone_page](../src/app/voice_phone_page.h) | [voice_phone](../tests/voice_phone.py) | [Evidence](evidence/voice-identification.md#phone-routing-and-presentation) |
+
+## C++ lookup controller
+
+| Controller | Owner | Focused checks | Contract |
+| --- | --- | --- | --- |
+| IP Lookup | [task](../src/game/ip_lookup.cpp), [window](../src/ui/ip_lookup_window.cpp) | [task/publication](../tests/ip_lookup.py), [generated trace journey](../tests/trace_user_journey.py) | [Lookup and saved Links](content/tutorial.md#ip-lookup-and-discovered-links) |

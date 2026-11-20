@@ -1946,7 +1946,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
             host.name = {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", computer.name}}};
             host.owner = {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", computer.company}}};
             host.files.reset(); state.hosts.push_back(std::move(host));
-            state.companyWorld->computers.push_back(std::move(computer)); state.links.push_back(address);
+            state.companyWorld->computers.push_back(std::move(computer));
         }
         SessionComputer market{"128.185.0.8", "Fixture market", "Fixture Company", {0,5,9,{}}, 300, true, true, {}};
         market.records.append({{"Name", profile.registration.name}, {"Password", profile.registration.password}, {"Security", "5"}});
@@ -1954,7 +1954,11 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
         state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkInternal, "128.185.0.8");
         auto criminal = std::ranges::find(state.companyWorld->computers, "criminal", &SessionComputer::address);
         criminal->records.append({{"Name", profile.registration.name}, {"Convictions", "None"}});
-        for (auto &host : state.hosts) { host.targetable = host.address == target || std::ranges::find(relays, host.address) != relays.end(); host.display = 2; }
+        for (auto &host : state.hosts) {
+            const bool relay = std::ranges::find(relays, host.address) != relays.end();
+            host.targetable = host.address == target || relay;
+            host.display = relay || host.address == origin ? 0 : 2;
+        }
         auto &files = std::ranges::find(state.hosts, target, &SessionHost::address)->files;
         files.emplace(20); require(files->insert({"NPC data",1,4,2}).has_value(), "Cannot prepare NPC incident data");
         auto incident = state.missions.front(); incident.id = state.missionBoard->nextMissionId++;
@@ -1966,6 +1970,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
         state.gateway.definitionValue = 0;
         require(state.gateway.files.insert({"Password_Breaker",2,2,0,0,1,4}).has_value(), "Cannot install trace investigation tool");
         require(state.gateway.files.insert({"Log_UnDeleter",2,1,0,0,1,3}).has_value(), "Cannot install log recovery tool");
+        require(state.gateway.files.insert({"IP_Lookup",2,1,0,0,1,10}).has_value(), "Cannot install address lookup tool");
         state.uplinkRating = state.creditRating = 10; state.mail->uplinkScore = 220;
         state.mail->neuromancerScore = 0; state.neuromancerRating = 5; state.progress = SessionProgress{};
         state.worldSchedule = WorldSchedule{}; state.worldSchedule->missionDueEnabled = false;
@@ -2050,7 +2055,42 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
     } else if (mode == "assigned") mission = state.missions.front();
     if (play || mode == "assigned") {
         t.assignedBrief(mission, "trace-brief");
-        t.connect(target); t.click("useridscreen_code 0"); t.wait(40); t.click("useridscreen_proceed"); t.wait(12);
+        const auto lookup = [&](const std::string &input, std::string_view address, bool found) {
+            const auto before = state;
+            const auto task = t.launch("IP_Lookup", 10);
+            const auto field = "iplookup_display " + std::to_string(task.instance);
+            const auto bounds = t.button(field)->bounds;
+            require(bounds.x == 325 && bounds.y == 444 && bounds.w == 185 && bounds.h == 14,
+                    "Lookup display geometry differs from native");
+            t.click(field); t.key(SDLK_ESCAPE); t.text(input); t.key(SDLK_RETURN);
+            require(session.ipLookup(task)->phase == IpLookupPhase::Input,
+                    "Enter submitted lookup instead of editing the display");
+            t.click("iplookup_go " + std::to_string(task.instance));
+            const auto caption = found ? formatSessionText(content, "en", state.findHost(address)->name)
+                                       : "IP Not found";
+            t.until([&] {
+                return session.ipLookup(task) && session.ipLookup(task)->phase == IpLookupPhase::Result &&
+                       t.button(field)->caption == caption;
+            }, "Address lookup did not publish its rendered result");
+            auto expectedState = before;
+            if (found) {
+                if (std::ranges::find(expectedState.links, address) == expectedState.links.end())
+                    expectedState.links.insert(expectedState.links.begin(), std::string(address));
+                auto host = std::ranges::find(expectedState.hosts, address, &SessionHost::address);
+                if (!host->display) host->display = 1;
+            }
+            require(state.sameWorld(expectedState),
+                    "Rendered lookup changed more than its saved link and visibility");
+            t.capture(found ? "lookup-found" : "lookup-missing");
+            t.click("iplookup_close " + std::to_string(task.instance));
+            require(!session.ipLookup(task), "Lookup Close retained its task");
+        };
+        t.connect(target);
+        const auto name = t.button("useridscreen_name")->caption;
+        lookup("missing-address", {}, false);
+        require(!session.remotePrincipal() && t.button("useridscreen_name")->caption == name,
+                "Lookup input submitted or edited the underlying login form");
+        t.click("useridscreen_code 0"); t.wait(40); t.click("useridscreen_proceed"); t.wait(12);
         require(session.permitsRemote(RemoteOperation::ListFiles) && !session.permitsRemote(RemoteOperation::ReadLogs),
                 "Trace grant did not preserve native level-3 permissions");
         t.disconnect();
@@ -2073,6 +2113,10 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
         while (trail.size()<8) {
             require(std::ranges::find(trail,address)==trail.end(),"Rendered trace trail repeated a host");
             trail.push_back(address);
+            if (std::ranges::find(state.links, address) == state.links.end()) {
+                require(state.findHost(address)->display == 0, "Undiscovered trace host was already visible");
+                lookup(address, address, true);
+            }
             const auto title=readLogs(address);
             const auto predecessor=[&] {
                 for (unsigned row=0;row<15;++row) {

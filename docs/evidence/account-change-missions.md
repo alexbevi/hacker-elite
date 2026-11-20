@@ -428,8 +428,12 @@ launches the installed Log Undeleter and targets visible rows until restoration
 reveals that clue. Each accepted recovery must copy exactly its selected original
 without changing any other world value. The origin login title supplies the
 submitted owner name; navigation never uses the captured culprit or a hardcoded
-origin jump. All fixture hosts already have saved Links. Unknown-address lookup
-and discovery remain outside this check.
+origin jump. All four relays and the origin begin hidden and absent from saved
+Links. Each rendered predecessor address goes through the installed
+[IP Lookup](world-link-policy.md#ip-lookup-and-link-grants) before navigation.
+The lookup must prepend only its missing address and reveal that location,
+retaining every other world value. A missing-address case also checks that Enter
+and typing leave an underlying UserID form unchanged.
 
 Mission Reply/Send exercises the empty-receiver retry before a correct deferred
 claim. Finance, Status and employer mail present the committed payment, difficulty
@@ -451,8 +455,8 @@ late dispatch clock, owns each successor's phase.
 
 These local macOS checks use synthetic assets and controller captions. They do
 not establish retail visual parity, physical input, audible output, earlier
-career progression, unknown-address discovery or arbitrary-network recovery.
-Remaining discovery and mission families stay in [the mission plan](../MISSIONS_PLAN.md).
+career progression or arbitrary-network recovery. Remaining mission families
+stay in [the mission plan](../MISSIONS_PLAN.md).
 
 
 ## Selected completion candidates

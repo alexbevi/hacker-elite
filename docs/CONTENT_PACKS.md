@@ -18,7 +18,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Remote authentication and permissions | [content/authentication.md](content/authentication.md) |
 | File banks | [content/files.md](content/files.md) |
 | Tasks and CPU policy | [content/tasks.md](content/tasks.md) |
-| Tutorial and links | [content/tutorial.md](content/tutorial.md) |
+| Tutorial, links and IP Lookup | [content/tutorial.md](content/tutorial.md), [lookup/discovery](content/tutorial.md#ip-lookup-and-discovered-links) |
 | Bank loans, signed APR and Player-list interest | [content/banking.md](content/banking.md) |
 | Pack manifests | [content/manifest.md](content/manifest.md) |
 | Catalogs and text | [content/catalogs.md](content/catalogs.md) |

@@ -490,8 +490,10 @@ queued and paid checkpoints through two further reset boundaries under a changed
 catalog, comparing complete state/RNG/queues without modifying input storage.
 Start with the mapped driver command plus `--scenario trace-user-default
 --play-only`, then run the registered check for both providers and all saved
-boundaries. The synthetic network uses saved Links for every host; it does not
-prove unknown-address discovery, arbitrary-network recovery, physical input or
+boundaries. Four relays and the origin start hidden and absent from saved Links;
+installed IP Lookup resolves their rendered addresses before navigation. Its
+missing-address case also checks Enter/input isolation over a UserID form. The
+synthetic network does not prove arbitrary-network recovery, physical input or
 retail visual parity.
 
 Known-empty trace receivers select session-record-contract and
@@ -802,3 +804,16 @@ and empty-work vectors, password-task-contract for retained UserID behavior,
 access-code-contract for native protocol boundaries and gameplay-pack-contract
 for feature/VM validation. It does not establish a visible InterNIC route or
 native execution, visual or audible parity.
+
+## IP Lookup
+
+ip-lookup-contract selects the C++ lookup task, exact canonical resolution,
+Go toggles, visible dispatch, strict whole-second reset, duplicate/coloured links,
+late failures, stale input/world, diagnostic equality and fresh-process discovery.
+Start with this check. trace-user-journey-contract then exercises the installed
+window and shared input over four undiscovered relay hops and a recovered forged
+log through saved payment/recurrence. Its missing-address case runs over a live
+UserID form and verifies that lookup Enter does not submit that form. Input-style
+changes also select login-input-contract and configured-input-contract; fixed
+text selects base-catalog-contract. These local synthetic checks do not prove
+retail pixels, physical input or IME delivery.

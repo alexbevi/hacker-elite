@@ -324,3 +324,47 @@ protects the test machine instead of InterNIC, deliberately differing from nativ
 Its deletion persists through ordinary save/reload, using the same game operation
 and C++ UI. This one-shot permission does not satisfy the L3 recurring-rule gate.
 [Evidence](../evidence/world-link-policy.md) records native/source contracts and limits.
+
+## IP Lookup and discovered Links
+
+[IpLookupTask](../../src/game/ip_lookup.cpp) and
+[IpLookupWindow](../../src/ui/ip_lookup_window.cpp) own installed IP_Lookup in C++.
+This is UI flow and a canonical-location lookup mechanism, like the contact Add
+operation. It introduces no Lua behavior, export, host, VM contract or saved task
+schema. Lua-generated hosts and producer-owned name recipes supply the data;
+world.link-policy continues to own removal permission only.
+
+Go toggles Input to Pending and any other phase to Input, without capturing text
+or granting a link. The next visible shared CPU tick reads the current display,
+uses text before its first LF and compares the address exactly with canonical
+session hosts. It does not trim spaces or CR. Unknown addresses publish IP Not
+found. A found host publishes its producer-authorized name, prepends a missing
+saved link and reveals hidden display mode 0 as mode 1. Existing link order and
+coloured mode 2 remain intact. This works with any canonical virtual location,
+including one that is not targetable or has no computer.
+
+Both results retain a whole-second timestamp. A later visible tick requests Enter
+IP only when resultSecond + 5 < currentSecond. Shared CPU dispatch still gates
+Tick; work-unit count does not multiply lookups or result time. C++ uses the
+existing wrapping monotonic UI clock in whole seconds, rather than native UTC
+wall-clock adjustments. Hiding retains the task/phase and pauses evaluation;
+recreating the view starts its display at Enter IP. Close removes the task and
+preserves accepted links. Task state, text, focus and deadlines drop on reload;
+accepted link order and display flags use the existing save fields.
+
+The task prepares a private world and caption, then checks session/task/view
+lifetime, phase, input and complete-world equality before publication. It swaps
+only links and display flags. Desktop preflights a new gateway Links view when
+adding a link; this resets its filter and row offset as native GiveLink does.
+Failures publish no candidate, retire the task and report no entered text.
+Connections v2 diagnostics contain task ID, found/added flags and link count.
+
+The three native controls are iplookup_go, iplookup_display and iplookup_close
+with the task instance suffix. ip-lookup.ui.* owns Enter IP, IP Not found and the
+three tooltips. The window owns the grey backdrop; LoginInput OverlayText keeps
+shared editing, caret, focus and IME handling while leaving that backdrop visible.
+Enter inserts a newline rather than submitting another page's form. Result and
+prompt captions use shared whole-grapheme reveal at 50 ms per grapheme. The
+existing prepared-field reveal bound is 127 UTF-8 bytes; native names fit it.
+[Native mapping](../evidence/world-link-policy.md#ip-lookup-and-link-grants)
+and [checks](../testing/recipes.md#ip-lookup) record the timing and publication scope.

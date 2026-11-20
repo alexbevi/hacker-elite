@@ -1,4 +1,4 @@
-# Link permission and C++ Links view
+# Link permission, lookup and C++ Links view
 
 [WorldLinkPolicy](../../src/game/world_link_policy.cpp) selects permission;
 [GameSession](../../src/game/game_session.cpp) validates and commits saved-list
@@ -97,3 +97,53 @@ VM tests are retired. [The driver](../../tests/links.py) also checks live startu
 and old-feature/target rejection without profile/preferences writes.
 [historical slice log](../STATUS.md#historical-checks) records exact local/build/install/backend checks. No retail assets,
 native runtime, physical input/IME, listening or cross-platform parity is claimed.
+
+## IP lookup and link grants
+
+Read-only recovery on 2026-11-20 reused project /Users/alex/Uplink.gpr, exact
+program /Linux/uplink.bin.x86, x86:LE:32:default/gcc, base 0x08048000 and imported
+SHA-256 ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d.
+Revision 1792877132011:770c9b27:4 remained saved, with no database mutations.
+These are native control-flow findings, not a retail execution comparison.
+
+| Qualified function | Address | Recovered contract |
+| --- | --- | --- |
+| IPLookup::IPLookup | 0x080c6730 / 0x080c6760 | Initial phase 0. |
+| IPLookup::GoClick | 0x080c6790 | Set phase to 1 only from 0; otherwise set 0. No lookup here. |
+| IPLookup::Tick | 0x080c6440 | Visible and phase 1: read current display, strip at LF, exact World lookup, display name or IP Not found, grant a found link, set phase 2 and time(NULL). Phase 2 resets to Enter IP/phase 0 only when saved time + 5 < time(NULL). Units/version are not consulted. |
+| StripCarriageReturns | 0x08050820 | Copy bytes before the first LF, byte 10. CR, spaces and case remain. |
+| World::GetVLocation / BTree<VLocation*>::LookupTree | 0x08170700 / 0x080f7060 | Resolve the canonical address by strcmp. No IP syntax, running-computer, targetability or connection test. |
+| Agent::HasLink / GiveLink | 0x080ffa40 / 0x08100cf0 | Exact saved-list membership; prepend only a missing address, then mark its canonical location displayed. Added Player links refresh a gateway Links screen through SetFullList and ApplyFilter(null). |
+| VLocation::SetDisplayed | 0x0816f680 | Set displayed byte only; the separate colour flag remains. |
+| LinksScreenInterface::SetFullList(LList*) / ApplyFilter | 0x0809f780 / 0x0809f080 | Replace the full ordered list; null filter copies all and resets base offset to zero. |
+| IPLookup::IsInterfaceVisible / RemoveInterface | 0x080c5dc0 / 0x080c5ff0 | Visibility is the display registration; removal deletes the three controls without removing the task. |
+| IPLookup::CreateInterface / ShowInterface | 0x080c6190 / 0x080c5e50 | Create the editable display at Enter IP; bring all three controls forward on show. |
+| IPLookup::CloseClick / DisplayDraw | 0x080c67d0 / 0x080c6800 | Remove the task / draw alternating grey corners, text and hovered/pressed border. |
+
+At 1024x768 the Go rectangle is (305,444,20,15), display (325,444,185,14),
+and Close (510,445,13,13). Resources are software/go.tif and the three close
+bitmaps. Tooltips are Perform the lookup, Type your IP here and Close the IP
+Lookup program. Display corners alternate grey 0.6/0.4 starting high at top-left,
+alpha 0.85. The display remains editable in every phase. Hiding pauses Tick;
+showing an overdue result lets its next tick reset it. Go in result phase cancels
+that reset while retaining the displayed text. Pending evaluation uses the latest
+field value, not the earlier Go-click text.
+
+The [C++ contract](../content/tutorial.md#ip-lookup-and-discovered-links) maps this
+to IpLookupTask/IpLookupWindow and ip-lookup.ui.* catalogs. No UI Lua provider is
+introduced. Link grants are validated canonical-location/list operations; lookup
+has no game charge, RNG or world-time step. Private world/caption preparation and
+complete-world/task/input guards precede accepted publication. C++ maps separate
+native display/colour flags to the existing 0/1/2 display modes, preserving 2.
+It uses the existing monotonic UI clock in whole seconds and whole-grapheme
+caption reveal, rather than native UTC adjustments or partial UTF-8 bytes.
+
+ip-lookup-contract covers exact/suffixed/space/LF/CR input, duplicate and coloured
+links, latest pending text, Go cancellation, hidden/recreated views, strict
+whole-second reset, stale/failed publication, diagnostics and saved reopening.
+The generated trace journey now discovers four relays and an origin absent from
+saved Links, reaches their rendered log pages and retains additions through
+accepted/queued/paid restarts. It also checks that lookup Enter/input leaves an
+underlying UserID form unchanged. Shared input and catalog checks cover retained
+editing and English loading. Synthetic assets do not establish retail pixels,
+physical typing, IME or audible parity.

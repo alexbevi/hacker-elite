@@ -3254,6 +3254,11 @@
     "log-undeleter.ui.close.tooltip": "Close the LogUnDeleter",
     "log-undeleter.ui.status.target": "Select target log",
     "log-undeleter.ui.status.recovering": "Recovering log...",
-    "log-undeleter.ui.status.finished": "Finished"
+    "log-undeleter.ui.status.finished": "Finished",
+    "ip-lookup.ui.enter": "Enter IP",
+    "ip-lookup.ui.not-found": "IP Not found",
+    "ip-lookup.ui.go.tooltip": "Perform the lookup",
+    "ip-lookup.ui.display.tooltip": "Type your IP here",
+    "ip-lookup.ui.close.tooltip": "Close the IP Lookup program"
   }
 }

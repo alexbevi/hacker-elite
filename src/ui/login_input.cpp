@@ -590,6 +590,7 @@ LoginInput::Colors LoginInput::colors(InputFieldStyle style) const {
     case InputFieldStyle::LoginCode: return {_background,_foreground,_foreground,_reference?1:0};
     case InputFieldStyle::TextArea:
     case InputFieldStyle::BoxedText:
+    case InputFieldStyle::OverlayText:
     case InputFieldStyle::Text: return {_pageBackground,_foreground,_textBorder,0};
     case InputFieldStyle::Password: return {_pageBackground,{255,255,255},{255,255,255},0};
     }
@@ -619,7 +620,7 @@ void LoginInput::draw(std::int64_t now) {
         check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
         check(SDL_SetRenderDrawColor(_renderer, palette.background.r, palette.background.g, palette.background.b, 255));
         const SDL_FRect fill{static_cast<float>(b.x), static_cast<float>(b.y), static_cast<float>(b.w - palette.rightInset), static_cast<float>(b.h)};
-        check(SDL_RenderFillRect(_renderer, &fill));
+        if (field->style != InputFieldStyle::OverlayText) check(SDL_RenderFillRect(_renderer, &fill));
         if (field->style == InputFieldStyle::TextArea || field->style == InputFieldStyle::BoxedText || _buttons->state(field->button) != ButtonState::Normal) {
             check(SDL_SetRenderDrawColor(_renderer, palette.border.r, palette.border.g, palette.border.b, 255));
             const SDL_FRect border{fill.x, fill.y, static_cast<float>(b.w), fill.h}; check(SDL_RenderRect(_renderer, &border));

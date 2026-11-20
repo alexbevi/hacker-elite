@@ -151,6 +151,7 @@ label_test_domain(security
     remote-logs-contract
     log-deleter-contract
     log-undeleter-contract
+    ip-lookup-contract
     log-undeleter-task-contract
     log-undeleter-ui-contract
     log-trace-contract

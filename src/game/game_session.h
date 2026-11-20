@@ -21,6 +21,7 @@
 #include "game/session_security.h"
 #include "game/session_file_target.h"
 #include "game/trace_tracker.h"
+#include "game/ip_lookup.h"
 #include "game/voice_analyser.h"
 #include "game/file_copier_task.h"
 #include "game/file_deleter_task.h"
@@ -429,6 +430,9 @@ public:
     void goSecurityDisable(TaskHandle handle);
     const FileDeleterState *fileDeleter(TaskHandle handle) const;
     void attachFileDeleter(TaskHandle handle, std::shared_ptr<FileDeleterPresentation> view);
+    const IpLookupState *ipLookup(TaskHandle handle) const;
+    void attachIpLookup(TaskHandle handle, std::shared_ptr<IpLookupPresentation> view);
+    void goIpLookup(TaskHandle handle);
     const LogRecoveryWork *logUndeleter(TaskHandle handle) const;
     void attachLogUndeleter(TaskHandle handle, std::shared_ptr<LogUndeleterPresentation> view);
     const LogDeletionWork *logDeleter(TaskHandle handle) const;
@@ -588,6 +592,8 @@ private:
     TaskHandle addDecrypterTask(const ContentSet &content, float version);
     std::unique_ptr<FileTaskTargetCommit> prepareDecrypterTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
+    class IpLookupTask;
+    TaskHandle addIpLookupTask(const ContentSet &content, float version);
     class FileDeleterTask;
     template<class Tool> class LogToolTask;
     TaskHandle addLogUndeleterTask(const ContentSet &content, float version);

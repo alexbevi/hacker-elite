@@ -73,8 +73,10 @@ and [test-selection policy](TESTING.md).
   now covers a rank-9 NPC deletion incident, granted/cracked log access, four
   rendered relay hops and Log Undeleter recovery of forged evidence before retry
   and payment. Three saved boundaries and two recurring resets retain default/custom
-  payment, recovery work and complete world/RNG state. Unknown-address discovery
-  and earlier career progression remain outside the mission journey proof.
+  payment, recovery work and complete world/RNG state. Installed IP Lookup now
+  discovers the four relays and origin from rendered addresses, adds their saved
+  Links and reveals their map locations before navigation. Earlier career
+  progression and arbitrary-network investigation remain outside this proof.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)
