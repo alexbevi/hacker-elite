@@ -5,8 +5,8 @@
 This recovers ordinary type-7 ChangeAccount generation, completion and its
 required money-transfer investigation. Typed deferred Player claims now compose
 rewards and investigations. Typed offers now use automatic/Contact admission;
-default type-7 generation now publishes these typed offers. Earned recurring paid
-UI acceptance remains open.
+default type-7 generation now publishes these typed offers. Generated default/custom
+paid UI continuation is covered below.
 Scoped customer transfers are implemented separately below. Type-3 Balance/Loan/TraceTransfer remains
 covered by [financial missions](financial-missions.md).
 
@@ -335,8 +335,8 @@ authoring host, feature, VM contract, provider or catalog is added by storage.
 
 The completion query, typed persistence and Player settlement candidates are
 implemented. Scheduled NPC type-7 attempts now execute through checked publication.
-Default generation is implemented above; earned paid recurring UI acceptance
-remains unfinished. The ownership boundary is:
+Default generation and generated paid UI continuation are implemented.
+The ownership boundary is:
 
 - Lua owns type-7 generation, terms, account choices, captured balance policy,
   original-evidence matching, balance fallback, retry result, -10 moral delta,
@@ -360,7 +360,8 @@ remains unfinished. The ownership boundary is:
   [Deferred typed claims](#deferred-player-claims) now integrate selected
   money-transfer investigations and completion atomically. Typed offers use
   ordinary automatic/Contact admission and [default generation](#selected-ordinary-generation).
-  Earned recurring UI acceptance remains separate work.
+  [Generated paid UI continuation](#generated-paid-ui-continuation) checks both
+  admission paths through saved transfers and rewards.
   [Scheduled NPC attempts](npc-trace-publication.md#npc-bank-transfer-attempts) now
   compose bounce evidence, selected settlement and this investigation factory using
   the existing typed queue objective.
@@ -368,9 +369,9 @@ remains unfinished. The ownership boundary is:
   rule. Cover either-side originals, missing/malformed facts, substring and
   decimal equality, balance-only completion, aliasing, signed overflow, retry
   precedence, generator stores/rounding, Player/NPC investigation gates and late
-  failure. Custom replacements need separate outcome checks. Finish with earned
-  paid default/custom jobs, recurring rule/catalog replacement and exact
-  save/reload/UI continuation without inspection writes.
+  failure. Custom replacements retain separate outcome checks. Generated paid
+  default/custom jobs now have recurring rule/catalog and exact saved UI
+  continuation below; profile inspection remains read-only.
 
 This is native decompilation, disassembly, constant-data and current-source
 mapping evidence with query, persistence, settlement, admission and claim checks.
@@ -461,6 +462,47 @@ the source bank and executes the actual NPC-to-NPC transfer as Player. Saved
 queued claims continue into remaining payment, -10 moral change and the selected
 bank investigation in a fresh process. Tracing modes agree on complete state/RNG.
 The unit Contact check also confirms that opening has no persistent effect and
-that an available typed job can agree with full-upfront terms. These are authored
-offer/session checks; default generation, earned recurring paid UI acceptance,
-physical input, audible output and native execution remain unverified.
+that an available typed job can agree with full-upfront terms. These authored
+offer/session checks are complemented by [default generation](#selected-ordinary-generation)
+and the generated paid UI continuation below. Physical input, audible output
+and native execution remain unverified.
+
+## Generated paid UI continuation
+
+Fresh read-only recovery of IsMissionComplete_ChangeAccount and
+MissionCompleted_ChangeAccount retains the same native evidence/revision above.
+[account-change-journey-contract](../../tests/account_change_journey.py) now uses
+the existing Desktop controllers to obtain an ordinary type-7 assignment from
+scheduled generation. An independent rational/binary80 model chooses the first
+native bank/account/amount/payment/RNG vector. The default uses automatic
+admission; the custom parent uses Contact and all three generated answers.
+
+Actual Password Breaker discovery, customer login and Proxy Disable work precede
+the customer transfer controls. A claim before any transfer displays the native
+not-transferred reply. A one-credit partial transfer changes both accounts and
+produces the incorrect-amount reply. The full requested transfer then appends
+real original receipts and completes through deferred Send. Player money remains
+unchanged during the NPC-account transfers. Payment, difficulty score and -10
+moral change publish with the bank investigation, captured receiver, numeric
+source credential and NPC priority. Finance, Status, employer mail and generated
+mission/Contact terms display the resulting values through unchanged C++ UI.
+
+The selected custom recurring parent generates type 7, pays 777, requests 750
+and uses a 30-minute cadence. The default retains native selection and its
+12-hour cadence. Both continue over due boundaries until two further offers
+are generated, with intermediate complete stored worlds, RNG and event order
+compared. Separate processes resume accepted, partially transferred and paid
+checkpoints. Reloading an English catalog changes the retained description
+without changing the captured objective or gameplay identity. Replay saves go
+to copied stores so save generations also agree; original checkpoint bytes and
+mtimes remain unchanged. Tracing off/on produces identical complete results,
+with one committed investigation record per completion and no credential or
+owner-name disclosure.
+
+This synthetic macOS fixture starts at eligible rank 10 with installed tools,
+known NPC bank accounts and discovered relays. It suppresses startup offers and
+postpones NPC uptake, expiry, interest and security sweeps. The world clock is
+held during tool/dialog presentation and advanced at controlled dispatch dates.
+It does not replay earlier career progression, trace capture during tool work,
+investigator uptake, native execution, physical input or audible/retail rendering
+parity.

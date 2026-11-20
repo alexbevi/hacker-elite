@@ -521,6 +521,22 @@ financial-mission-generation-contract and mission-generation-contract when
 changing their shared parent/host context. These synthetic vectors do not prove
 native libc-seed parity or earned recurring paid UI acceptance.
 
+account-change-journey-contract uses the mission-journey executable's
+account-change-default/custom scenarios. The selected recurring parent supplies
+the assignment. Existing Desktop controls perform automatic/Contact admission,
+password discovery, Proxy work, two actual transfers, both native retry replies,
+paid Finance/Status/mail and two further generated offers. Custom generation
+changes amount/payment/family/cadence. Full stored worlds, RNG and event order
+agree across accepted, partially transferred and paid process restarts and
+tracing modes. A catalog-only reload changes the retained description. Replay
+saves use copied stores; source checkpoint bytes/mtimes remain unchanged. The
+fixture starts at rank 10, holds world time during UI presentation and postpones
+unrelated events. It does not replay career progression or native trace capture
+during tools. Use --scenario account-change-default/custom or --play-only for a
+focused run. Pair with account-change-generation-contract and
+account-change-mail-contract when their generation, objective or claim contracts
+change. These checks use synthetic assets and generated controller input.
+
 account-change-mail-contract uses the session-mail executable with typed assigned
 jobs and canonical financial accounts. Its fixture suppresses unrelated startup
 generation while retaining the default investigation factory. It checks exact

@@ -48,8 +48,12 @@ and [test-selection policy](TESTING.md).
   fresh-process checks. Typed account-change offers now use automatic/Contact
   admission, selected advances/grants and source-account transfers through saved
   claims. Default generation now preserves native bank/account draws, amount/payment
-  conversions and backdate RNG in typed saved offers. Earned paid recurring UI
-  acceptance remains open, along with Player remove-computer gameplay and the remaining callers/views.
+  conversions and backdate RNG in typed saved offers.
+  [Generated paid account-change UI](evidence/account-change-missions.md#generated-paid-ui-continuation)
+  now covers default/custom admission, actual transfers, both retries, rewards
+  and investigations across three saved boundaries, recurring offers, catalog
+  changes and tracing modes. Earlier career progression, Player remove-computer
+  gameplay and the remaining callers/views remain outside that acceptance.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

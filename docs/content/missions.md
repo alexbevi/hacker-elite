@@ -59,8 +59,9 @@ selection, amounts, terms, texts and cadence through these same operations.
 [Native arithmetic/order](../evidence/account-change-missions.md#generation-and-arithmetic)
 and [independent default/custom checks](../../tests/account_change_generation.py)
 cover initial/live offers and typed save/load. Automatic/Contact assignment and
-claims use their existing contracts below. Earned recurring paid UI acceptance
-remains open.
+claims use their existing contracts below. [Generated paid UI continuation](../evidence/account-change-missions.md#generated-paid-ui-continuation)
+checks default/custom rules across accepted, partially transferred and paid
+restarts, catalog changes, two further offers and tracing modes.
 
 ### ALL theft generation candidates
 
@@ -725,8 +726,9 @@ records numeric/order evidence. [Scheduled NPC type-7 attempts](npc.md#npc-file-
 now compose this factory after selected settlement, including a refused settlement
 under the default policy. [Typed Player claims](mail.md#account-change-completion-mail)
 now compose the query, reward and this factory in one checked transaction.
-Typed offers now use ordinary automatic/Contact admission. Default generation
-and earned paid UI acceptance remain gated.
+Typed offers use ordinary automatic/Contact admission and default generation.
+[Generated paid UI continuation](../evidence/account-change-missions.md#generated-paid-ui-continuation)
+checks the existing transfer, retry, reward and investigation path across restarts.
 
 ### Breach investigation admission
 
@@ -1565,8 +1567,9 @@ captured balances through that same mechanism. Admission performs no transfer
 or completion query. Full/half advances precede link/code grants, and later
 [deferred claims](mail.md#account-change-completion-mail) settle the captured
 remaining payment and selected investigation. The default now generates typed
-[account-change offers](#account-change-generation); earned paid UI acceptance
-remains separate work.
+[account-change offers](#account-change-generation).
+[Generated default/custom paid UI checks](../evidence/account-change-missions.md#generated-paid-ui-continuation)
+cover admission, transfers, retries and rewards across saved boundaries.
 
 Only admit may call `pay(amount: integer, description_id: string) -> nil`, at
 most once and only with an accepted outcome. Amount is signed int32, including

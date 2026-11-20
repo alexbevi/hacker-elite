@@ -7,17 +7,7 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Account-change jobs (type 7).** Typed deferred claims now compose the
-   evidence-or-balance predicate, payment, moral delta and bank investigation
-   with captured receiver, grant and priority. Typed offers now use automatic and
-   Contact admission. Default generation now preserves native bank/account draws,
-   same-reference handling, amount/payment conversions and backdate RNG without
-   rerolling rejected attempts. Finish earned paid recurring UI acceptance.
-   Distinguish scoped NPC-to-NPC settlement as Player from general Player-account robbery. Check earned
-   default/custom acceptance, transfer, retry, reward and investigation across
-   saved restarts. [Native contract](evidence/account-change-missions.md),
-   [financial recovery](evidence/financial-missions.md#standalone-ownership-and-implementation-gates).
-2. **NPC competition and broader families.** Finish default/custom NPC uptake
+1. **NPC competition and broader families.** Finish default/custom NPC uptake
    acceptance and complete diagnostic journeys through the [tracing plan](TRACING_PLAN.md).
    NPC trace, ALL-file, bank-transfer and shutdown attempts execute saved heads;
    remove-computer generation and Player admission/completion remain unsupported.

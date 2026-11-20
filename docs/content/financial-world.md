@@ -952,7 +952,9 @@ successful/refused robbery admission use this path. Known additional Player
 accounts now open live. [Typed Player type-7 claims](mail.md#account-change-completion-mail)
 now compose rewards and investigation consequences. Typed offers use ordinary
 automatic/Contact admission and [default generation](missions.md#account-change-generation);
-earned recurring UI acceptance remains separate work.
+[generated paid UI continuation](../evidence/account-change-missions.md#generated-paid-ui-continuation)
+checks actual transfers, retries, rewards and retained investigations under
+default/custom rules across saved boundaries.
 
 The controller check covers native parsing/keyboard, default and selected access/
 settlement decisions, result preflight rollback, original Player evidence and a

@@ -15,7 +15,9 @@ Typed type-7 claims now compose completion and investigations through
 [deferred mail](account-change-missions.md#deferred-player-claims). Stored typed
 offers now use ordinary automatic/Contact admission and
 [default generation](account-change-missions.md#selected-ordinary-generation).
-Earned recurring UI acceptance remains open. General
+[Generated paid UI continuation](account-change-missions.md#generated-paid-ui-continuation)
+now covers default/custom account-change jobs, actual transfers, retries, rewards
+and saved investigations. General
 Player transfer/robbery admission, account creation/closure UI,
 loan mutations and bank administration remain separate implementation work.
 

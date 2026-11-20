@@ -1,25 +1,9 @@
-# Remaining tracing and access-log work
+# Tracing and access-log acceptance
 
 [The log contract](content/logs.md) covers live log storage and Log Deleter.
 [Active-trace recovery](evidence/connection-tracing.md) and
 [access-log recovery](evidence/access-log-tracing.md) cover the distinct active
 cursor and passive lookup contracts.
-
-## Remaining slices
-
-1. **Finish the remaining callers and views.** Follow the remaining
-   [mission work](MISSIONS_PLAN.md) for Player claims and fine acceptance.
-   NPC type-7 consequences now create bank-target investigations, which use the
-   shared computer-log walk. Typed Player type-7 claims now compose rewards and
-   bank investigations atomically. Typed offers now use automatic/Contact
-   admission. Default generation now publishes typed saved offers with native
-   bank/account draws and terms. Finish earned paid recurring UI acceptance before
-   broader banking.
-   Primary- and additional-account earned fine payment/confirmation have
-   default/custom saved UI checks. Additional-account failure now covers saved
-   expiry/abandonment, retained selection and combined-balance terminal reports.
-   Finish broader changed-provider fine acceptance. The disconnected view now presents the
-   existing owned lost-login captures with independent native-timed reveal and checked publication.
 
 ## Diagnostic acceptance
 

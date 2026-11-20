@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "session_account_fixture.h"
+#include "software_market_world_fixture.h"
 #include "mission_generation_world_fixture.h"
 #include "app/desktop.h"
 #include "game/company_world.h"
@@ -518,7 +519,7 @@ struct Tour {
                     "Mission UI lost the custom recurring qualification");
         capture(captureName);click("mission_close");
     }
-    enum class Submission { Complete, Retry };
+    enum class Submission { Complete, Retry, Queued };
     void submit(std::uint32_t mission, std::optional<FileData> data = {}, Submission result = Submission::Complete,
                 std::string_view answer = {}) {
         const auto &missions = session.state()->missions;
@@ -548,6 +549,7 @@ struct Tour {
                     session.state()->mail->pending[0].mailbox == contact && session.state()->account.balance == balance &&
                     std::ranges::find(session.state()->missions, mission, &SessionMission::id) != session.state()->missions.end(),
                 "Send lost owned Data/identity, or completed a mission before deferred dispatch");
+        if (result == Submission::Queued) return;
         if (result == Submission::Retry) {
             until([&] { return session.state()->mail->pending.empty(); }, "Retry submission was not processed");
             require(session.state()->account.balance == balance &&
@@ -1898,6 +1900,258 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
 }
 
 
+void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::path &base,
+                          const fs::path &font, const std::string &scenario, std::string_view mode) {
+    const bool play = mode == "journey", custom = scenario.ends_with("custom");
+    require(play || mode == "assigned" || mode == "transferred" || mode == "paid", "Unknown account-change mode");
+    if (std::getenv("HE_ACCOUNT_TRACE"))
+        Debug::configure({3, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Tracing)});
+    check(SDL_Init(SDL_INIT_VIDEO)); struct Quit { ~Quit() { SDL_Quit(); } } quit;
+    Json test; std::ifstream(root / (scenario + ".json")) >> test;
+    const auto home = root / (scenario + (play ? "" : "-" + std::string(mode)) + "-profiles");
+    fs::create_directories(home);
+    std::vector<std::string> args{"test", "--login", "macos", utf8(root), utf8(data), utf8(base),
+        "--profiles", utf8(home), "--fallback", utf8(font), "--pack", utf8(root / (custom ? "account-custom" : "account-parent"))};
+    if (!play) args.insert(args.end(), {"--pack", utf8(root / "account-catalog")});
+    std::vector<char *> argv; for (auto &arg : args) argv.push_back(arg.data());
+    auto shared = loadCatalogLogin(int(argv.size()), argv.data(), 1);
+    const auto &content = *shared->content;
+    OnboardingProfile profile; GameSession session;
+    if (play) {
+        profile = {{"Agent", "account-journey-private-key"}, {3, true}, OnboardingProfile::Stage::GatewaySelected,
+            captureOnboardingIdentity(content)};
+        require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
+            "Cannot create account-change profile");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto opening = prepareSession(*shared->sessions, content, profile, [&](ScriptCancellation token) {
+            auto state = createSession(content, profile, {594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345), token);
+            state.account.number = 50; Test::addFinancialMarketWorld(state); state.population->academicHost.reset();
+            auto &computer = state.companyWorld->computers[1];
+            computer.security = {8,15,3,{{1,1,true,false},{4,1,true,false}}};
+            auto entries = state.financial->banks[0].accounts.entries();
+            for (std::size_t i = 0; i < entries.size(); ++i) {
+                auto &value = std::get<OwnedFinancialAccount>(entries[i].value);
+                value.balance = test.at("balances")[i].get<std::int32_t>(); value.logs = {};
+                const auto *record = computer.records.first("Account Number", std::to_string(entries[i].number));
+                require(record, "Account-change fixture lost its credential record");
+                computer.records.setField(record->id, "Password", "qq");
+            }
+            state.financial->banks[0].accounts = FinancialBank::restore(std::move(entries), 999);
+            for (unsigned i = 0; i < 80; ++i) {
+                const auto address = "1.2.3." + std::to_string(100+i);
+                auto host = *state.findHost(Test::companyPublic); host.address = address;
+                host.location = {int(10+i*5),200}; host.targetable = false;
+                auto relay = *state.findComputer(Test::companyPublic); relay.address = address;
+                relay.name = "Account relay " + std::to_string(i);
+                state.hosts.push_back(std::move(host)); state.companyWorld->computers.push_back(std::move(relay));
+                state.links.push_back(address);
+            }
+            state.gateway.definitionValue = 0;
+            FileBank tools(state.gateway.files.memory().size());
+            require(tools.insert({"Password_Breaker",2,2,0,0,1,4}).has_value() &&
+                tools.insert({"Proxy_Disable",2,3,0,0,5,3}).has_value(), "Cannot install account-change tools");
+            state.gateway.files = std::move(tools); state.missions.clear();
+            state.uplinkRating = state.creditRating = 10; state.mail->uplinkScore = 220;
+            state.mail->neuromancerScore = 0; state.neuromancerRating = 5;
+            return state;
+        }, {}, nullptr, shared->resources->reader());
+        session.publish(opening, content);
+        auto &state = *session.state(); state.bootComplete = true; state.speed = 1;
+        state.worldSchedule.emplace(); state.worldSchedule->missionDueEnabled = false;
+        state.worldSchedule->insert(WorldEventKind::MissionGeneration, state.date + 3600);
+        for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry,
+                               WorldEventKind::SecurityReset, WorldEventKind::NpcMissionDispatch})
+            state.worldSchedule->insert(kind, state.date + 1000000);
+        state.loanInterestNext = state.date + 1000000; state.worldNextUpdate = state.date;
+    } else {
+        require(shared->onboarding->load("Agent", profile).succeeded(), "Missing account-change checkpoint profile");
+        auto opening = prepareSession(*shared->sessions, content, profile, {}, {}, nullptr, shared->resources->reader());
+        session.publish(opening, content);
+        Json captured; std::ifstream(root / (scenario + "-" + std::string(mode) + "-checkpoint.json")) >> captured;
+        require(theftState(*session.state(), content) == captured.at("state"), "Account-change opening changed saved world facts");
+        require(!session.remotePrincipal() && !session.state()->connected && session.tasks()->snapshot().empty(),
+            "Account-change opening restored transient authority or tools");
+    }
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Account-change jobs",1024,768,0), SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr), SDL_DestroyRenderer);
+    check(bool(renderer)); check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    const auto capture = std::getenv("HE_MISSION_CAPTURE");
+    Tour t{*renderer, *shared, session, capture ? fs::path(capture)/scenario/std::string(mode) : fs::path{}, false};
+    auto &state = *session.state();
+    const auto deadline = [&] {
+        const auto event = std::ranges::find(state.worldSchedule->events, WorldEventKind::MissionGeneration, &WorldEvent::kind);
+        require(event != state.worldSchedule->events.end(), "Missing account-change generation event"); return event->date;
+    };
+    std::unique_ptr<SessionStorage> replayStorage;
+    const auto checkpoint = [&](std::string_view phase) {
+        t.desktop.storeState();
+        if (!play) {
+            // Match save generations in a copied store while retaining read-only input checkpoints.
+            if (!replayStorage) {
+                const auto copy=root/(scenario+"-"+std::string(mode)+"-output");
+                fs::copy(home,copy,fs::copy_options::recursive);
+                replayStorage=std::make_unique<SessionStorage>(copy);
+            }
+            session.save(*replayStorage,content);
+            return;
+        }
+        session.save(*shared->sessions, content);
+        const auto copy = root / (scenario + "-" + std::string(phase) + "-profiles");
+        fs::copy(home, copy, fs::copy_options::recursive);
+        std::ofstream(root / (scenario + "-" + std::string(phase) + "-checkpoint.json")) << Json{{"state",theftState(state,content)}};
+    };
+    SessionMission mission;
+    Json expected;
+    if (play) {
+        t.internal(); t.click("menuscreentext 1 4 128.185.0.8"); t.wait(10);
+        state.randomSeed = test.at("seed").get<std::uint32_t>();
+        state.date = deadline()+1; t.frame(1001);
+        require(state.missionBoard->offers.size() == 1, "Recurring account-change event did not create its native offer");
+        const auto offer = state.missionBoard->offers.front(); mission = offer.mission;
+        require(mission.type == 7 && mission.accountChange && mission.codes.empty() &&
+            mission.payment == test.at("payment") && state.randomSeed == test.at("rng"),
+            "Recurring account-change offer lost its selected terms or native RNG order");
+        const auto &objective = *mission.accountChange;
+        require(objective.source.number == test.at("from") && objective.destination.number == test.at("to") &&
+            objective.amount == test.at("amount") && objective.source != objective.destination,
+            "Generated account-change objective differs from the independent vector");
+        t.showOffer(offer); t.capture("account-board");
+        // Exercise automatic admission under the default and generated Contact under the custom parent.
+        if (custom) {
+            t.click("bbs_contact");
+            for (unsigned question = 0; question < 3; ++question) {
+                const auto &terms = *mission.contactTerms;
+                const auto &answer = question == 0 ? terms.moneyReason : question == 1 ? terms.targetInformation : terms.securityInformation;
+                t.click("contact_question " + std::to_string(question));
+                t.until([&] {
+                    std::string transcript;
+                    for (unsigned line=0;line<14;++line) transcript += t.button("contact_text "+std::to_string(line))->caption+'\n';
+                    return transcript.find(formatSessionText(content,"en",*answer)) != std::string::npos;
+                }, "Generated account-change Contact answer did not reveal");
+            }
+            t.capture("account-contact"); t.click("contact_question 6"); t.wait(12); t.disconnect();
+        } else { t.click("bbs_accept"); t.wait(12); t.disconnect(); }
+        require(state.missions.size()==1 && state.missions.front()==mission,
+            "Account-change admission lost its generated typed objective or terms");
+        t.assignedBrief(mission,"account-assigned"); checkpoint("assigned");
+        expected = {{"mission",mission.id},{"balance",state.account.balance},{"score",state.mail->uplinkScore},
+            {"neuro",state.mail->neuromancerScore},{"payment",mission.payment},{"gameplay",content.sha256()}};
+        std::ofstream(root/(scenario+"-expected.json")) << expected;
+    } else {
+        std::ifstream(root/(scenario+"-expected.json")) >> expected;
+        require(content.sha256()==expected.at("gameplay").get<std::string>(),"Catalog-only account-change reload changed gameplay identity");
+        if (mode != "paid") {
+            require(state.missions.size()==1 && state.missions.front().id==expected.at("mission"), "Checkpoint lost its assignment");
+            mission = state.missions.front();
+            require(formatSessionText(content,"en",mission.description).starts_with("Saved catalog"),
+                "Catalog-only reload did not change the retained brief");
+            t.assignedBrief(mission,"account-restored");
+        }
+    }
+    const auto transfer = [&](std::int32_t amount) {
+        const auto objective = *mission.accountChange;
+        openFinancialCustomer(t,objective.source);
+        const auto &systems = state.findComputer(objective.source.bank)->security.systems;
+        if (std::ranges::any_of(systems,[](const auto &s){return s.type==1 && s.enabled && !s.bypassed;})) {
+            const auto task=t.launch("Proxy_Disable",3); const auto suffix=" "+std::to_string(task.instance);
+            t.click("proxydisable_title"+suffix);
+            t.until([&]{return session.securityDisable(task) && session.securityDisable(task)->phase==SecurityDisablePhase::Success;},
+                "Account-change Proxy work did not finish");
+            t.until([&]{return t.button("proxydisable_progress"+suffix)->caption=="Success";},"Proxy result did not reveal");
+            t.click("proxydisable_close"+suffix);
+        }
+        const auto from=state.financialAccount(objective.source)->balance, to=state.financialAccount(objective.destination)->balance;
+        const auto player=state.account;
+        t.click("bank_option2"); t.wait(12);
+        const auto fill=[&](std::string_view id,const std::string &value){t.desktop.buttons().highlight(t.button(id));t.key(SDLK_ESCAPE);t.text(value);};
+        fill("t_ip_value 0 0",objective.destination.bank); fill("t_accno_value 0 0",std::to_string(objective.destination.number));
+        fill("amount_value 0 0",std::to_string(amount)); t.click("transfer 10 -1 "+objective.source.bank); t.wait(20);
+        require(t.button("messagescreen_subtitle")->caption=="Transfer completed" && state.account==player &&
+            state.financialAccount(objective.source)->balance==from-amount && state.financialAccount(objective.destination)->balance==to+amount,
+            "Account-change transfer UI lost its actual NPC debit/credit or changed Player money");
+        t.capture("account-transferred"); t.key(SDLK_RETURN); t.wait(12); t.disconnect();
+    };
+    const auto submit = [&](bool complete, std::string_view reason) {
+        const auto first=state.mail->nextMessageId;
+        t.submit(mission.id,{},Tour::Submission::Queued);
+        state.date=std::max(state.date,state.worldNextUpdate)+1; t.frame(1001);
+        require(state.mail->pending.empty(),"Account-change queued claim did not dispatch");
+        require((std::ranges::find(state.missions,mission.id,&SessionMission::id)==state.missions.end())==complete,
+            "Account-change claim published the wrong completion outcome");
+        const auto reply=std::ranges::find_if(state.messages,[&](const auto &m){return m.id>=first && m.sender==mission.contact;});
+        require(reply!=state.messages.end(),"Account-change claim omitted its employer reply");
+        if (!complete) {
+            require(state.account.balance==expected.at("balance") && state.mail->uplinkScore==expected.at("score") &&
+                state.mail->neuromancerScore==expected.at("neuro"),"Account-change retry paid or changed ratings");
+            const auto body=formatSessionText(content,"en",reply->body); require(body.starts_with(reason),"Wrong native account-change retry reason");
+            t.click("hud_message "+std::to_string(reply-state.messages.begin()));
+            t.until([&]{return t.button("email_body box")->caption==body;},"Account-change retry did not reach the mail UI");
+            t.capture("account-retry"); t.click("email_close");
+        }
+    };
+    if (play || mode=="assigned") {
+        submit(false,"The transfer has not occured."); transfer(1);
+        submit(false,"A transfer seem to have occured, verify the amount transfered.");
+        checkpoint("transferred");
+    }
+    if (mode!="paid") {
+        const auto objective=*mission.accountChange; transfer(objective.amount);
+        require(state.financialAccount(objective.source)->balance==objective.sourceBalance-objective.amount-1 &&
+            state.financialAccount(objective.destination)->balance==objective.destinationBalance+objective.amount+1,
+            "Account-change full transfer lost captured balance continuity");
+        const auto receipt = [&](const FinancialAccountReference &reference, const FinancialAccountReference &other,
+                                 std::int32_t type) {
+            const auto *entry=state.findFinancialBank(reference.bank)->find(reference.number);
+            const auto *owned=std::get_if<OwnedFinancialAccount>(&entry->value);
+            require(owned && owned->logs.entries().size()==2,"Account-change transfer lost its paired account histories");
+            const AccessLog expectedLog{state.date,objective.source.bank,profile.registration.name,type,0,
+                {other.bank+" "+std::to_string(other.number),std::to_string(objective.amount),
+                 std::string(state.financialAccount(other)->owner)}};
+            const auto &pair=owned->logs.entries().back();
+            require(pair.visible==expectedLog && pair.original==expectedLog,
+                "Account-change transfer did not publish the exact original and visible receipt");
+        };
+        receipt(objective.source,objective.destination,6); receipt(objective.destination,objective.source,7);
+        submit(true,{});
+        require(state.account.balance==expected.at("balance").get<int>()+mission.payment &&
+            state.mail->uplinkScore==expected.at("score").get<int>()+int(mission.difficulty) &&
+            state.mail->neuromancerScore==expected.at("neuro").get<int>()-10,
+            "Account-change completion lost its native payment or ratings");
+        const auto investigation=std::ranges::find_if(state.missionBoard->offers,[&](const auto &o){
+            return o.mission.type==6 && o.mission.traceHacker=="PLAYER" && o.mission.target==objective.source.bank;
+        });
+        require(investigation!=state.missionBoard->offers.end() && investigation->mission.npcPriority &&
+            investigation->mission.traceReceiver==state.financialAccount(objective.destination)->owner &&
+            investigation->mission.codes==std::vector<SessionCode>{{objective.source.bank,userIdAccessCode(std::to_string(objective.source.number),"qq")}},
+            "Paid account-change job lost its bank investigation, captured receiver or grant");
+        checkpoint("paid");
+    }
+    const auto paidReply=std::ranges::find_if(state.messages,[&](const auto &m){return m.subject.key=="org.hackerelite.base:mail.completed.subject";});
+    require(paidReply!=state.messages.end(),"Paid checkpoint lost its completion mail");
+    Json views{{"balance",state.account.balance},{"reward",expected.at("payment")},{"reply_id",paidReply->id},
+        {"contact",paidReply->sender},{"rank_name","Professional"},{"neuro_name","Untrustworthy"}};
+    t.views(views,"account-paid-");
+    Json result{{"paid",theftState(state,content)}};
+    t.internal(); t.click("menuscreentext 1 4 128.185.0.8"); t.wait(10);
+    unsigned generated=0;
+    for (unsigned boundary=0; boundary<20 && generated<2; ++boundary) {
+        const auto due=deadline(); const auto previous=state.missionBoard->nextMissionId;
+        state.date=due+1; t.frame(1001); t.wait(12);
+        require(deadline()==due+(custom?1800:43200),"Account-change generation lost its selected saved cadence");
+        for (const auto &offer:state.missionBoard->offers) if (offer.mission.id>=previous && offer.mission.type==7) {
+            const auto job=offer;
+            require(job.mission.accountChange && (!custom || (job.mission.payment==777 && job.mission.accountChange->amount==750)),
+                "Saved recurring account-change rule lost its distinct custom consequences");
+            t.showOffer(job); t.capture("account-recurring"); ++generated; break;
+        }
+        result["boundaries"].push_back(theftState(state,content));
+    }
+    require(generated==2,"Saved recurring account-change generation did not produce two further offers");
+    std::ofstream(root/(scenario+"-"+std::string(mode)+"-result.json")) << result;
+    std::cout<<scenario<<" "<<mode<<" generated job, transfers, paid UI and recurrence passed\n";
+}
+
 void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
                  const std::string &scenario,std::string_view mode) {
     require(mode == "journey" || mode == "restart" || mode == "unpaid" || mode == "unpaid-query" ||
@@ -2429,6 +2683,7 @@ int main(int argc, char **argv) {
             (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Mission))});
         if(std::getenv("HE_MISSION_TASK_DEBUG"))Debug::configure({2,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tasks)});
         const auto mode=std::string_view(argv[6]);
+        if(std::string_view(argv[5]).starts_with("account-change-")) {accountChangeJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("fine-")) {fineJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("all-theft-")||std::string_view(argv[5]).starts_with("all-deletion-")) {allFileJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(mode!="journey" && mode!="restart" && mode!="reselected" && mode!="paid")return 2;
