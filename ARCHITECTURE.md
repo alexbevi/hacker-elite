@@ -473,6 +473,15 @@ same rule input and ordered edits. The C++ adapter retains untouched recipes,
 materializes copied visible descriptions and moves originals with their pairs.
 Formatting and validation complete before bank/RNG publication.
 
+LogUndeleterRule prepares selected recovery work over one copied paired log bank.
+Lua decides eligibility, work and whether to request restoration; C++ copies the
+captured original into its existing visible slot without exposing original text
+to the provider. The result carries a restored-slot descriptor and semantic
+samples, preserving a completed copy across a batched reset. This boundary has
+no live task authority or RNG and adds no saved state. The
+[recovery contract](docs/content/logs.md#selected-log-undeleter) owns its host API;
+live task and UI integration remain open.
+
 Saved NPC type-6 events now resolve the current population queue head and feed
 LogTraceRule's canonical actor capture. The owned attempt composes selected
 status admission, caught prefix, connection, response and legal requests before

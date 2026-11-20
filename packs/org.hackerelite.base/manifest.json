@@ -97,7 +97,8 @@
     "npc-mission-attempt-v1",
     "all-deletion-news-v1",
     "bank-record-access-v1",
-    "trace-user-mission-v1"
+    "trace-user-mission-v1",
+    "log-undeleter-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -2433,6 +2434,34 @@
         "instructions": 1000000,
         "host_calls": 4
       }
+    },
+    "tasks.log-undeleter": {
+      "script": "scripts/log_undeleter.lua",
+      "exports": {
+        "target": {
+          "function": "target",
+          "arguments": [
+            "number",
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "advance": {
+          "function": "advance",
+          "arguments": [
+            "number",
+            "integer",
+            "boolean"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 256
+      },
+      "state_schema": null
     }
   }
 }

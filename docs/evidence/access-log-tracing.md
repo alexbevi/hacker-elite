@@ -472,6 +472,50 @@ No success diagnostic follows from preparing a candidate. Synthetic checks cover
 default/custom task publication, failure rollback, logging equality, fresh-process
 restore and Desktop controls; they do not establish native execution or parity.
 
+## Log Undeleter work
+
+Recovered from the Linux x86 reference identified above, project
+`/Users/alex/Uplink.gpr`, program `/Linux/uplink.bin.x86`, revision
+`1792877132011:770c9b27:4`. The findings below use decompiled control flow and
+field-copy calls, without database mutations or a retail execution comparison.
+
+| Qualified function | Address | Contract |
+| --- | --- | --- |
+| LogUnDeleter::LogUnDeleter | 0x080d5230 | Source null, slot -1, phase 0, required/completed zero. |
+| LogUnDeleter::SetTarget | 0x080d4d50 | Phase 0 only; object ID 0x18 and ValidIndex in both visible and original arrays. Captures bank/slot, required 60 and completed zero. Version is not consulted. |
+| LogUnDeleter::Tick | 0x080d44b0 | Visible-interface gate and per-CPU-unit state machine below. No RNG. |
+| AccessLog::SetProperties(AccessLog*) | 0x0811b000 | Requires a nonnull original; copies date, source, owner, type, suspicion and each nullable Data1/2/3 value. Original is retained. |
+| LogUnDeleter_ReSetTargetProgram | 0x080d4210 | Only when this task remains the last target program, removes its four caption/movement animations and requests target pickup. |
+
+Accepted targeting requires the target row button and moves the tool there over
+1000 ms. If the displayed computer has a running Monitor it begins active tracing
+after acceptance. UI movement, captions and target selection belong to C++.
+Tick first checks interface visibility and processes each positive CPU unit:
+
+| Phase | Native action |
+| --- | --- |
+| 0 | With no source, request target pickup; otherwise select phase 1 and publish Recovering log..., consuming one unit without incrementing completed work. |
+| 1 | Check both indices. Disconnection removes the task before increment/copy. Otherwise increment completed, set progress width to ROUND(completed / required * 120), and at required work copy the original into the visible log, select phase 2, publish Finished and request pickup. |
+| 2 | Clear source, slot, required/completed; select phase 0, publish Finished and request pickup. |
+
+Additional CPU units can complete recovery and reset within one Tick. Hidden
+interfaces pause work. Both entries must exist even when the visible entry has
+been modified into a deletion marker; an original-only hole cannot be targeted.
+Copying preserves null versus allocated-empty data strings and does not edit any
+other pair. If either index disappears during phase 1, native sets phase 2 but
+continues into increment and possible invalid access. The standalone default
+instead returns lost-slot without copying. This is an explicit safe adaptation,
+not a claim to emulate the unsafe dereference.
+
+This is a mixed contract. The selected tasks.log-undeleter rule owns eligibility,
+work and recovery decisions; C++ owns immutable capture, bounded state, exact
+original copying, and later live authority/publication. Original text is never
+exposed to the provider. The [host contract](../content/logs.md#selected-log-undeleter)
+currently returns private candidates only. Independent per-unit fixtures cover
+work boundaries, versions, sparse/bounded banks, exact copies and disconnection;
+selected replacements cover changed cost, suppression, fresh VMs and atomic
+failure. Live task, UI, longer-route and saved workflow acceptance remain open.
+
 ## Investigation admission
 
 The following admission, dispatch and attribution findings were recovered on

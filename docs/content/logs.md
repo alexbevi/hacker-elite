@@ -1,4 +1,4 @@
-# Computer logs and deletion
+# Computer logs, deletion and recovery
 
 [All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
 
@@ -205,8 +205,8 @@ remote.internal.admin, remote.internal.cypher and remote.internal.proceed.
 
 ### Log Deleter rule
 
-Runtime org.hackerelite.lua-5.5.1.v174 and base 0.180.0 provide log-deleter-v1 and
-org.hackerelite.base:tasks.log-deleter, implemented in log_deleter.lua. Its
+The log-deleter-v1 feature provides org.hackerelite.base:tasks.log-deleter,
+implemented in log_deleter.lua. Its
 state_schema is null. C++ creates a fresh VM per call and retains no hidden
 provider state. The exports
 are target(number version, integer slot) -> nil and advance(number version,
@@ -264,6 +264,51 @@ from counters. Body 25 and existing persistent-state schemas are unchanged.
 The runtime/provider change affects live gameplay identity; saved fingerprints
 remain diagnostic under the save contract.
 [Native contract and deliberate adaptations](../evidence/access-log-tracing.md#log-deleter-work).
+
+### Selected Log Undeleter
+
+The stateless target org.hackerelite.base:tasks.log-undeleter requires
+log-undeleter-v1. Its exports are target(number version, integer slot) -> nil
+and advance(number version, integer units, boolean connected) -> nil.
+[LogUndeleterRule](../../src/game/log_undeleter.h) activates a fresh selected VM
+per call. The declaration requires exactly these exports and a null state schema.
+Errors or cancellation retire the rule and discard the private candidate, with
+no default fallback. Base budgets are 1 MiB heap, 100,000 instructions and 256
+host calls. This host addition changes scriptRuntimeContract; saved gameplay
+fingerprints remain diagnostic under the save contract.
+
+C++ supplies one immutable bank and captured work. Admission returns work and an
+outcome. Advance returns an owned bank, work, outcome, optional restored physical
+slot and ordered semantic samples. Inputs remain unchanged. A result grants no
+live authority: this boundary does not yet install a task or publish a live bank.
+It has no RNG, clock, payment, credential, navigation or save operation.
+
+| Host operation | Contract |
+| --- | --- |
+| work(string field) -> integer | Captured phase, slot, required or completed. Phases 0/1/2 mean target/recovering/finished. Slot is -1 or 0..4095, counters are nonnegative signed-32. Slot -1 requires idle phase and zero counters. |
+| pair(integer slot) -> boolean | Both visible and original exist at this physical slot; false for holes or out-of-range slots. Does not expose original text. |
+| restore() -> nil | Advance only, once per invocation. Copies every original field into the visible entry at the captured work slot. Requires both entries. Cannot select another slot, alter the original, grow the bank or resurrect an original-only hole. |
+| sample(integer phase, integer slot, integer required, integer completed, string outcome) -> nil | Advance only; append at most 16 validated semantic samples before publication. A restored outcome requires an actual restore request. |
+| publish(integer phase, integer slot, integer required, integer completed, string outcome) -> nil | Exactly once, after all other hosts. Admitted target work must name the clicked paired slot; non-admission retains work. Advance retains the captured slot or clears it to -1. A restored outcome requires an actual restore request. |
+
+All hosts reject module-time and post-publication calls. C++ validates signed
+work bounds and the private bank; it does not infer success from counters.
+Outcomes are unchanged, admitted, busy, empty, unsupported, recovering, restored,
+finished, disconnected and lost-slot. The restored-slot descriptor survives a
+batched transition that also resets work to idle, so a later live adapter can
+preserve catalog-backed original recipes without decoding them into Lua.
+
+The default admits an idle paired slot independently of version, sets required
+work to 60 and completed work to zero. One unit selects recovery without adding
+completed work. Each subsequent connected unit increments work; reaching 60
+restores all original fields and selects finished. The following unit clears the
+source slot and counters. A disconnected recovery returns before incrementing or
+copying. Large allocations batch increments while retaining the startup, restored
+and reset samples. Lost pairs finish without copying, a safe adaptation of the
+native invalid-access branch. Custom rules can change admission, work and whether
+to request restoration within the captured-slot integrity constraint. Work and
+samples are transient; the candidate introduces no saved schema.
+[Native contract](../evidence/access-log-tracing.md#log-undeleter-work).
 
 ### Live Log Deleter
 

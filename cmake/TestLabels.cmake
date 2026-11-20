@@ -150,6 +150,7 @@ label_test_domain(security
     session-access-logs-contract
     remote-logs-contract
     log-deleter-contract
+    log-undeleter-contract
     log-trace-contract
     all-theft-consequence-contract
     trace-admission-contract

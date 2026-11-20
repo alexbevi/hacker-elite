@@ -47,6 +47,13 @@ target and run the same-named CTest. The feature/runtime boundary also selects
 gameplay-pack-contract, and the new evidence text selects base-catalog-contract.
 These rule checks do not publish a live task or establish Proxy/Monitor/UI acceptance.
 
+log-undeleter-contract compares selected recovery with an independent per-unit
+native oracle, including the separate startup unit, 60-unit recovery, reset,
+version independence, sparse slots, null/empty fields and captured original copies.
+Custom providers cover changed cost, suppression, fresh VMs, declaration/host
+rejection, late failure and cancellation. This check covers private candidates;
+it does not prove a live task, rendered recovery or saved trace workflow.
+
 log-deleter-task-contract owns typed computer/NPC-account targeting, Proxy and
 Monitor admission, hidden pause, completion/pickup, checked bank/RNG publication,
 stale and failed preflight, selection preservation and current-account rejection.

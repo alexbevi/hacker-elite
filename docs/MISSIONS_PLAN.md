@@ -9,8 +9,9 @@ and [financial missions](evidence/financial-missions.md).
 
 1. **Broader trace recovery.** The generated default/custom UI journey covers a
    short network with a deleted relay and corroboration at a known origin. Player
-   Log Undeleter is unimplemented, and longer-chain reconstruction remains
-   unverified. Recover the missing tool before claiming the general workflow.
+   Log Undeleter now has a selected private recovery rule; live task/UI integration
+   and longer-chain reconstruction remain unverified. Finish the tool and use it
+   in the journey before claiming the general workflow.
 2. **Broader mission families.** Remove-computer generation and its Player
    admission/completion remain unsupported. Add remaining file, record, finance,
    destruction and story families only after recovering their objective,
