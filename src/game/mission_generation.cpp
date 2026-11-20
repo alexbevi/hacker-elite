@@ -72,14 +72,15 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     require(candidate.missionBoard.has_value(), "Mission generation requires a prepared board");
     const auto selected = content.behavior(missionGenerationTarget);
     const auto operation = selected.declaration.exports.find("initialize");
-    const bool accountChange = selected.requirements.contains("mission-generation-v18");
+    const bool removeComputer = selected.requirements.contains("mission-generation-v19");
+    const bool accountChange = removeComputer || selected.requirements.contains("mission-generation-v18");
     const bool allDeletion = accountChange || selected.requirements.contains("mission-generation-v17");
     const bool targetCreation = allDeletion || selected.requirements.contains("mission-generation-v16");
     require((targetCreation || selected.requirements.contains("mission-generation-v15")) && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 6 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
                 operation->second.result == ScriptKind::Nil,
-            "Mission generation requires mission-generation-v15/v16/v17/v18 and stateless commands");
+            "Mission generation requires mission-generation-v15/v16/v17/v18/v19 and stateless commands");
     TraceAdmissionResult admission;
     auto &board = *candidate.missionBoard;
     const auto firstGeneratedId = board.nextMissionId;
@@ -793,22 +794,50 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
         domain.push_back({"transfer_code", {}, ScriptKind::String,
             [&](std::span<const ScriptValue>) -> ScriptValue { return transferFacts().code; }});
     }
-    if (!incident && targetCreation) domain.push_back({"internal_services", {ScriptKind::Integer}, ScriptKind::Integer,
-        [&](std::span<const ScriptValue> a) -> ScriptValue {
+    const auto factory = [&](const char *name, auto create) {
+        domain.push_back({name, {ScriptKind::Integer}, ScriptKind::Integer,
+        [&,create](std::span<const ScriptValue> a) -> ScriptValue {
             try {
                 const auto owner = company(a[0]).name;
-                require(request.worldSource, "Internal Services creation resources are unavailable");
+                require(request.worldSource, "Computer creation resources are unavailable");
                 auto captured = candidate; captured.randomSeed = random.state();
-                auto result = prepareInternalServices(content, captured, owner, *request.worldSource, cancellation);
+                auto result = create(content, captured, owner, *request.worldSource, cancellation);
                 candidate.hosts = std::move(result.state.hosts);
                 candidate.companyWorld = std::move(result.state.companyWorld);
                 random = SessionRandom(result.state.randomSeed);
                 const auto &computers = candidate.companyWorld->computers;
                 const auto found = std::ranges::find(computers, result.address, &SessionComputer::address);
-                require(found != computers.end(), "Internal Services creation returned an unavailable computer");
+                require(found != computers.end(), "Computer creation returned an unavailable computer");
                 return std::int64_t(found - computers.begin() + 1);
             } catch (...) { childFailure = std::current_exception(); throw; }
         }});
+    };
+    if (!incident && targetCreation) factory("internal_services", prepareInternalServices);
+    if (!incident && removeComputer) {
+        factory("central_mainframe", prepareCentralMainframe);
+        domain.push_back({"remove_computer_offer",
+            {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer,
+             ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String,
+             ScriptKind::String, ScriptKind::String, ScriptKind::String}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &employer = company(a[0]);
+                const auto &target = computer(a[1]);
+                require(board.offers.size() < 256 && board.nextMissionId <= UINT32_MAX,
+                        "Generated offer capacity or identity exhausted");
+                const auto date = std::get<std::int64_t>(a[6]);
+                require(date > 0 && date <= UINT32_MAX, "Generated offer date is out of range");
+                const auto id = static_cast<std::uint32_t>(board.nextMissionId);
+                auto details = text(a[10]);
+                details.arguments = {{"contact", employer.mailbox}};
+                SessionMission mission{id, 8, static_cast<std::uint32_t>(integer(a[2], 0, 65535)), integer(a[3]),
+                    text(a[7]), text(a[8]), std::move(details), employer.mailbox, target.address, target.address,
+                    {}, {target.address}};
+                board.offers.push_back({std::move(mission), static_cast<std::uint32_t>(date), text(a[9]),
+                    integer(a[4], 0, 65535), integer(a[5], -1, 65535)});
+                ++board.nextMissionId;
+                return std::int64_t(id);
+            }});
+    }
     if (!incident && accountChange) {
         domain.push_back({"financial_balance", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
@@ -939,14 +968,14 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
         const auto found = exports.find(key);
         return found != exports.end() && found->second.arguments == args && found->second.result == result;
     };
-    require((selected.requirements.contains("mission-generation-v15") || selected.requirements.contains("mission-generation-v16") || selected.requirements.contains("mission-generation-v17") || selected.requirements.contains("mission-generation-v18")) && !selected.declaration.stateSchema &&
+    require((selected.requirements.contains("mission-generation-v15") || selected.requirements.contains("mission-generation-v16") || selected.requirements.contains("mission-generation-v17") || selected.requirements.contains("mission-generation-v18") || selected.requirements.contains("mission-generation-v19")) && !selected.declaration.stateSchema &&
             exports.size() == 6 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
             matches("generate", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil) &&
             matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer) &&
             matches("computer_hacked", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::String) &&
             matches("money_transferred", {ScriptKind::Integer, ScriptKind::String, ScriptKind::Boolean}, ScriptKind::String) &&
             matches("file_completed", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::String),
-            "Invalid mission-generation-v15/v16/v17/v18 provider");
+            "Invalid mission-generation-v15/v16/v17/v18/v19 provider");
 }
 bool MissionGeneration::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();

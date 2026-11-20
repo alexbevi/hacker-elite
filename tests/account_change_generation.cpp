@@ -24,6 +24,17 @@ SessionState world(const ContentSet &content) {
     state.account.number = 50;
     state.codes.clear();
     Test::addFinancialWorld(state);
+    auto mainframe = state.companyWorld->computers[1];
+    mainframe.address = "10.20.30.43";
+    mainframe.name = "Captured Mainframe";
+    mainframe.security.type = 4;
+    mainframe.records = Test::accountRecords({{"admin", "mainframe-private", 1}});
+    mainframe.highSecurity = std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Password, 10},
+                                                                 {SecurityChallengeKind::Voice, 10}};
+    auto host = *state.findHost(Test::companyInternal);
+    host.address = mainframe.address;
+    state.companyWorld->computers.push_back(std::move(mainframe));
+    state.hosts.push_back(std::move(host));
     state.generation = 1;
     state.validate(content);
     return state;
@@ -32,6 +43,7 @@ Json summary(const SessionState &state, const ContentSet &content) {
     Json offers = Json::array();
     for (const auto &offer : state.missionBoard->offers) {
         const auto &m = offer.mission;
+        if (m.type == 8) continue;
         require(m.type == 7 && m.accountChange && !m.financialQuery && !m.recordChange && m.contactTerms &&
             m.contactTerms->moneyReason && m.contactTerms->targetInformation && m.contactTerms->securityInformation &&
             m.data.empty() && m.displayFile.empty() && m.codes.empty() &&

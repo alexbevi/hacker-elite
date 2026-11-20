@@ -4,7 +4,7 @@
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v18,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v19,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
@@ -25,6 +25,56 @@ prepares private missions and [caught response](security.md#caught-warning-and-c
 composes private Player assignment. [Queued confirmation](mail.md#fine-confirmation-mail)
 composes payment queries with replies/removal. Unpaid-fine legal requests are
 described below; daily due processing and live callers remain unimplemented.
+
+### Remove-computer generation
+
+mission-generation-v19 retains the six exports and v18 bindings. During
+initialize/generate only, it adds:
+
+| Host | Result and scope |
+| --- | --- |
+| central_mainframe(company: integer) -> integer | Invoke selected world.central-mainframe for the indexed company with the current private world and session RNG. Stage its complete new host/computer and return the one-based computer index. Source callbacks must be available. |
+| remove_computer_offer(employer, target, difficulty, payment, minimum, accept, date: integer, employer_key, description_key, public_key, details_key: string) -> integer | Append a type-8 offer using an existing company/computer. Target, completion data and sole link capture the target's exact address. Difficulty/minimum are 0..65535; accept is -1..65535, payment is signed int32 and date is positive uint32. Return the allocated offer ID. |
+
+The offer has no file, account, record or expiry objective and grants no codes.
+Details initially receive contact; existing named offer setters supply catalog
+arguments. offer_contact supplies the maximum payment and optional answer recipes.
+The default uses missions.remove-computer.* for its description, public/full
+text, money reason and target ownership, with native wording and spelling.
+Host validation covers identities, capacity, date, recipe authority and complete
+persistent-state integrity. Lua chooses eligibility, values, pool order and RNG.
+Incident, cadence and module-time calls cannot use the new hosts. Older v15..v18
+providers retain their prior bindings and do not gain the new operations.
+
+Default attempts use the native rank-weighted family draw, followed by employer
+selection. Kind 8 filters the canonical computer cohort by type bit 4, running,
+targetable and company other than Government. It draws once from a nonempty
+pool, including a target owned by the employer. An empty pool selects a company
+with the existing rejection draws and creates its mainframe before offer draws.
+Native global indexes map to the standalone canonical cohort order; a new host
+appends to that cohort. Full native startup/index construction remains outside
+this supported world subset. LAN type 0x40 is excluded from mask 4.
+
+The default preserves direct x87 difficulty truncation, lower bound 6, separate
+binary32 mean/deviation arguments, the binary32 payment-result store, rank draw,
+signed hundred-credit rounding, direct x87 1.1 maximum-payment conversion and
+backdate draws. Initial offers use the backdate; live offers still consume the
+draws and retain the current game date. [Native arithmetic and birth order](../evidence/ordinary-missions.md#remove-computer-offer-arithmetic-and-target-birth)
+own the exact stores and addresses.
+
+GameSession publishes a due birth, authority, offer, RNG and successor together
+through its existing checked generation transaction. Preparation changes no live
+owners; errors, cancellation or stale world/access discard the entire candidate.
+Existing file-bank addresses survive append publication. Saves retain generated
+facts and terms without rerunning the generator or factory on restore. Runtime
+v276 identifies the new bindings; base remains 0.1.0 and save body remains 60.
+
+Default automatic admission now accepts type 8 after its rating check. Contact
+uses its generated terms and the existing minimum-rating/conviction and
+negotiation rules. Both publish assignment and grants through the shared checked
+mechanism. [Claims](mail.md#remove-computer-completion-mail) remain tied to the
+selected news predicate. [Generation checks](../../tests/remove_computer_generation.py)
+are separate from a complete paid Desktop journey.
 
 ### Account-change generation
 

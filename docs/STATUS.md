@@ -94,8 +94,9 @@ and [test-selection policy](TESTING.md).
   Captured type-4 targets now enter their password/voice gate through checked private
   routing, then use native file/log/console permissions. Default/custom Desktop
   checks cover reordered requirements, partial child identity, final aggregation,
-  saved restart and failed entry/menu rollback. Generated mainframe birth and
-  paid mission journeys remain open. Selected
+  saved restart and failed entry/menu rollback. Generated kind-8 offers now compose selected mainframe births, native numeric/RNG
+  order and automatic/Contact admission. Independent vectors and checked saved
+  publication cover the backend; paid mainframe UI journeys remain open. Selected
   computer births capture clean Revelation observations while
   preserving custom values, omission and older saved history. The selected
   [offline reset](content/security.md#selected-offline-recovery) now publishes

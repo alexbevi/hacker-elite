@@ -1085,7 +1085,7 @@ unchanged; runtime v273 identifies these hosts and the selected news child.
 [independent native text fixture](../../tests/fixtures/computer-destruction-news.json),
 [query/live/saved checks](../../tests/offline_recovery.py) and
 [NPC shutdown/recovery UI checks](../../tests/npc_shutdown_attempt.py).
-Player console commands, generated remove-computer offers and positive Revelation
+Paid remove-computer Desktop journeys and positive Revelation
 plot consequences remain separate work.
 
 ### Checked reset publication
@@ -1514,7 +1514,7 @@ The stateless target `org.hackerelite.base:world.console` requires
 `shutdown(system_files_deleted: boolean) -> string`. Each invocation activates
 the selected provider through ContentSet. The default uses no clock increments
 or RNG. Base budgets are 1 MiB heap, one million instructions and 32768 host calls,
-including a complete 4096-slot bank traversal. The runtime execution contract is v275; the base pack remains 0.1.0.
+including a complete 4096-slot bank traversal. The runtime execution contract is v276; the base pack remains 0.1.0.
 
 Directories are protocol values `/`, `pub`, `usr`, `log`, `rec` and `sys`.
 `delete` returns `ready`, `ready-format`, `proxy`, `firewall` or `inaccessible`.
@@ -1584,5 +1584,5 @@ ASCII console rows retain byte-glyph rendering, including HELP tabs, even when
 shaped presentation is otherwise requested; UTF-8 rows use the fallback pipeline. English retains native spacing and
 spelling. C++ owns glyph preparation before publication, modal Proxy refusal for
 shutdown, queued deletion refusals and output reveal. The VM contract is
-v275 and save body remains 60. Tests use synthetic SDL input and software-rendered
+v276 and save body remains 60. Tests use synthetic SDL input and software-rendered
 pixels; they do not establish physical input or retail interactive parity.

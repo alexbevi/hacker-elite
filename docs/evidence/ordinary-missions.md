@@ -1421,8 +1421,11 @@ its rejection draws, then GenerateComputer(company,4), which creates a central
 mainframe before the mission's difficulty/payment draws. The company selector
 rejects Player, Government, Uplink, Sample Company, plot companies and type zero.
 The full world index must be nonempty even when its filtered pool is empty.
-This recovery does not establish standalone index ordering or implement the
-checked birth/offer publisher; those remain the next generation contract.
+The standalone adapter retains canonical cohort order and appends new computers;
+this differs from reconstructing the native global name index. The selected
+[checked birth/offer contract](../content/missions.md#remove-computer-generation)
+now composes the factory, offer, authority, RNG and successor. Full startup/index
+construction remains outside that supported world subset.
 
 LAN construction is separate. WorldGenerator::GenerateLAN `0x08155110` calls
 LanGenerator::GenerateLAN `0x0812d5c0`, which sets TYPE 0x40 after constructing
@@ -1525,7 +1528,7 @@ contracts; native code has no corresponding content-pack API.
 
 The existing [stored kind-8/NPC attempt](npc-trace-publication.md#npc-shutdown-attempts)
 is a prerequisite. Captured Player assignments now support deferred claims;
-generation and admission remain unavailable; captured mask-4 Player target navigation is implemented below. Current
+generation and admission now use the selected v19 path; captured mask-4 Player target navigation is implemented below. Current
 [security reset](../content/security.md#selected-offline-recovery) now admits the
 known-clean offline branch through the selected computer-destruction-news child.
 The default retains the five draws, captured flag, type 5/6, target/date and
@@ -1607,7 +1610,7 @@ uses the common C++ private world adapter. New challenge hosts capture data;
 they do not grant authority or drive navigation. Default files/logs/passwords,
 custom requirements and save/reselection checks are separate from live gameplay.
 [Current authoring contract](../content/world.md#selected-central-mainframe-creation).
-Mask-4 mission birth/admission and generated paid journeys remain
+Mask-4 mission birth/admission is implemented; generated paid Desktop journeys remain
 open. Full native startup ordering and population are outside this constructor.
 
 
@@ -1652,5 +1655,10 @@ Independent menu, page and permission expectations live in
 [the native fixture](../../tests/fixtures/mainframe_native.h).
 The focused Desktop fixture starts with selected constructor output and disabled
 systems; a separate entry case retains Monitor to check partial-row tracing.
-It does not prove live mission target generation, native pixels,
-audible playback, physical input or a paid mission journey.
+It does not prove native pixels, audible playback, physical input or a paid mission
+journey. The separate [generation checks](../../tests/remove_computer_generation.py)
+compare independent kind-8 numeric/RNG/text vectors, complete constructor output,
+custom providers, failure rollback, stale live publication, automatic/Contact
+admission and saved restart. The payment-store boundary in
+[the fixture](../../tests/fixtures/remove_computer_generation.py) retains seed
+303001, where binary32 storage changes the rounded payment from 11600 to 11700.

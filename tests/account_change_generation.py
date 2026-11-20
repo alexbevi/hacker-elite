@@ -12,6 +12,7 @@ from catalog_fixture import write_json
 from extended_float import rounded
 from gameplay_pack_fixture import gameplay_pack
 from mission_generation import binary32, Random
+from fixtures.remove_computer_generation import offer as remove_computer_offer
 
 RANKS = ['Unregistered', 'Registered', 'Beginner', 'Novice', 'Confident', 'Intermediate', 'Skilled',
          'Experienced', 'Knowledgeable', 'Uber-Skilled', 'Professional']
@@ -45,6 +46,11 @@ def expected(case, date, coverage):
     for _ in range(1 if case['live'] else 20):
         kind = draw(0, 0x7fffffff) * 100 // (1 << 31)
         draw(1, 1)  # employer, even for unsupported types
+        if 60 <= kind < 70:
+            draw(1,1)
+            remove_computer_offer(random,date,dict(address='10.20.30.43',name='Captured Mainframe',company='Fixture Company'),next_id,not case['live'])
+            next_id += 1
+            continue
         if not 30 <= kind < 60 or not banks:
             continue
         source, destination = banks[draw(1, len(banks)) - 1], banks[draw(1, len(banks)) - 1]

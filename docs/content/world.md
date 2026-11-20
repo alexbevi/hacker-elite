@@ -28,7 +28,7 @@ publication and saved restoration. A rejected call or later script failure
 publishes nothing. Known world/role phases and reused File Servers keep their
 saved observations without invoking birth rules.
 
-Runtime v275 includes this host; base remains 0.1.0. This API captures birth
+Runtime v276 includes this host; base remains 0.1.0. This API captures birth
 state. It does not infect a computer, supply an infection date, disinfect it,
 create destruction news or perform plot effects. Those remain separate gameplay
 operations. [Native contract](../evidence/ordinary-missions.md#remove-computer-generation-and-completion).
@@ -440,13 +440,14 @@ the refusal as native code does. Resources remain mounted-data inputs chosen by
 Lua. Display uses world.computer.mainframe, world.company.name and
 access-log.file-access. Account identities, filenames and addresses stay raw.
 
-Runtime v275 records the new host contract; base remains 0.1.0 and save body
+Runtime v276 records the new host contract; base remains 0.1.0 and save body
 remains 60. Known challenge/voice/cypher, files, logs and Revelation facts use
 existing storage. Module calls, invalid scope/fields, source failure, script
 failure/budgets and cancellation discard the complete candidate without fallback.
 The default budget is 8 MiB, one million instructions and 65536 host calls.
 [Focused checks](../../tests/central_mainframe_factory.py) compare independent
 native draw/numeric vectors, custom rows, rollback and fresh-process saved
-inspection. Default startup generation, live mission births and offers remain
+inspection. [Live kind-8 generation](missions.md#remove-computer-generation) now
+composes this candidate with its offer and authority. Full default startup remains
 separate. [Captured target access](authentication.md#captured-mainframe-access)
 uses the shared checked parent, connection and remote controllers.

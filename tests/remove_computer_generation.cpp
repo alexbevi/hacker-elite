@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "company_world_fixture.h"
+#include "game/company_world.h"
+#include "game/game_session.h"
+#include "game/mission_generation.h"
+#include "game/session_creation.h"
+#include "game/world_limits.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include "resources/resources.h"
+#include <algorithm>
+#include <atomic>
+#include <fstream>
+#include <iostream>
+#include <nlohmann/json.hpp>
+
+namespace {
+using namespace HackerElite;
+using Json=nlohmann::json;
+namespace fs=std::filesystem;
+std::string phase;
+void require(bool ok,const char *why){if(!ok)throw std::runtime_error(phase+": "+why);}
+Json wire(const SessionState &state,const ContentSet &content){
+    const auto bytes=encodeSessionRecord(state,content);return Json::parse(bytes.begin()+8,bytes.end()-4).at("state");
+}
+SessionState world(const ContentSet &content, const OnboardingProfile &profile) {
+    auto state=createSession(content,profile,{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
+    Test::addCompanyWorld(state);state.generation=1;state.uplinkRating=10;
+    auto &target=state.companyWorld->computers[1];target.name="Fixture Mainframe";target.security.type=4;
+    target.highSecurity=std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Password,10},{SecurityChallengeKind::Voice,10}};
+    target.externallyOpen=false;target.logs.emplace();
+    state.companyWorld->companies[0].administrator="Unlisted";state.companyWorld->companies[0].managingDirector="Unlisted";
+    state.validate(content);return state;
+}
+SessionState configure(SessionState state,const Json &test){
+    state.randomSeed=test.at("seed").get<std::uint32_t>();state.uplinkRating=test.value("rank",10u);
+    auto &target=state.companyWorld->computers[1];
+    if(test.value("birth",false)){target.security.type=0;target.highSecurity.reset();}
+    if(test.value("offline",false))target.running=false;
+    if(test.value("protected",false))std::ranges::find(state.hosts,target.address,&SessionHost::address)->targetable=false;
+    if(test.value("government",false)){
+        state.companyWorld->companies.push_back({"Government",{},{},2,3,0,0,false});target.company="Government";
+    }
+    if(test.value("extra",false)){
+        auto computer=target;computer.address="10.20.30.43";computer.name="Second Mainframe";
+        auto host=*state.findHost(target.address);host.address=computer.address;
+        state.companyWorld->computers.push_back(std::move(computer));state.hosts.push_back(std::move(host));
+    }
+    if(test.value("excluded",false))for(const std::string name:{"Player","Government","Uplink","Sample Company","ARC","Arunmor","Darwin Research Associates","Inactive"})
+        state.companyWorld->companies.push_back({name,{},{},name=="Inactive"?0:2,3,0,0,false});
+    if(test.value("full",false))while(state.hosts.size()<maxWorldHosts){auto host=state.hosts[0];host.address="extra-"+std::to_string(state.hosts.size());state.hosts.push_back(std::move(host));}
+    return state;
+}
+Json summary(const SessionState &state,const ContentSet &content){
+    Json offers=Json::array();
+    for(const auto &offer:state.missionBoard->offers){
+        const auto &m=offer.mission;
+        require(m.type==8&&m.data==m.target&&m.displayFile.empty()&&m.links==std::vector<std::string>{m.target}&&m.codes.empty()&&
+            !m.accountChange&&!m.financialQuery&&!m.recordChange&&!m.traceHacker&&!m.allFileTheft&&!m.allDeletionCategory&&
+            m.contactTerms&&m.contactTerms->moneyReason&&m.contactTerms->targetInformation&&!m.contactTerms->securityInformation,
+            "Generated remove-computer fields or Contact terms differ");
+        const auto text=[&](const SessionText &value){return formatSessionText(content,"en",value);};
+        const auto *target=state.findComputer(m.target);
+        offers.push_back({{"id",m.id},{"target",m.target},{"location",target->name},{"difficulty",m.difficulty},{"payment",m.payment},
+            {"minimum",offer.minimumRating},{"accept",offer.acceptRating},{"date",offer.date},{"maximum",m.contactTerms->maximumPayment},
+            {"owner",target->company},{"description",text(m.description)},{"public",text(offer.publicDetails)},
+            {"details",text(m.details)},{"money",text(*m.contactTerms->moneyReason)},{"target_info",text(*m.contactTerms->targetInformation)}});
+    }
+    return {{"seed",state.randomSeed},{"next",state.missionBoard->nextMissionId},{"offers",offers}};
+}
+void matrix(const fs::path &data,const fs::path &base,const fs::path &root){
+    IcuData icu(data);const auto normal=ContentSet::load({base},&icu);
+    OnboardingProfile profile{{"Agent","remove-generation-private"},{3,true},OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(normal)};
+    const auto original=world(normal,profile);Json cases;std::ifstream(root/"cases.json")>>cases;Json outputs=Json::array();
+    for(std::size_t i=0;i<cases.size();++i){
+        phase="vector "+std::to_string(i);const auto &test=cases[i];
+        std::vector<fs::path> packs{base};if(test.contains("provider"))packs.push_back(root/test.at("provider").get<std::string>());
+        const auto content=ContentSet::load(packs,&icu);auto state=configure(original,test);state.validate(content);
+        const auto before=state;auto token=std::make_shared<std::atomic_bool>(false);unsigned masks=0,reads=0;
+        CompanyWorldSource source{[&]{++masks;if(test.value("cancel",false))token->store(true);
+            return Image{594,315,std::vector<std::uint8_t>(594*315*4,255)};},
+            [&](std::string_view key){++reads;require(key=="data/wordlist.txt","Unexpected birth resource");
+                if(test.value("source_error",false))throw std::runtime_error("remove-generation-private");
+                const std::string words="alpha beta gamma";return std::vector<std::uint8_t>(words.begin(),words.end());}};
+        MissionGeneration owner(content,token);Json value{{"before",wire(before,content)}};
+        try{
+            const auto after=owner.generate(state,test.value("initial",false),test.value("no_source",false)?nullptr:&source);
+            value["after"]=wire(after,content);value["summary"]=summary(after,content);
+            auto isolated=after;isolated.randomSeed=before.randomSeed;isolated.hosts=before.hosts;
+            isolated.companyWorld=before.companyWorld;isolated.missionBoard=before.missionBoard;
+            require(isolated.sameWorld(before),"Generation changed another game domain");
+            const auto saved=encodeSessionRecord(after,content);
+            require(decodeSessionRecord(saved,profile,content).sameWorld(after),"Offer/birth state failed save round trip");
+            if(test.value("save",false)){
+                std::ofstream stream(root/"matrix-saved.bin",std::ios::binary);stream.write(reinterpret_cast<const char*>(saved.data()),saved.size());
+            }
+        }catch(const ScriptError &error){require(!owner.checkActive(),"Failed provider retained authority");value["error"]=int(error.reason);}
+        catch(const std::exception &error){
+            require(std::string_view(error.what()).find("remove-generation-private")==std::string_view::npos,"Private error escaped");
+            require(!owner.checkActive(),"Failed provider retained authority");value["error"]=-1;
+        }
+        require(state.sameWorld(before),"Generation changed borrowed input");value["masks"]=masks;value["reads"]=reads;outputs.push_back(std::move(value));
+    }
+    std::ofstream(root/"observed.json")<<outputs.dump();
+}
+void live(const fs::path &data,const fs::path &base,const fs::path &root,bool restore){
+    IcuData icu(data);const auto content=ContentSet::load({base,root/(restore?"poison":"live-parent")},&icu);
+    Resources resources;resources.load(root/"resources",ResourceVariant::MacOS);const auto home=root/"profiles";fs::create_directory(home);
+    OnboardingProfiles profiles(home);SessionStorage storage(home);GameSession game;
+    OnboardingProfile profile{{"Agent","remove-generation-private"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(content)};
+    if(restore){
+        require(profiles.load("Agent",profile).succeeded(),"Missing saved profile");const auto saved=storage.load(profile,content);require(bool(saved),"Missing saved live birth");
+        const auto opening=prepareSession(storage,content,profile,{}, {},nullptr,resources.reader());
+        require(opening.state()->sameWorld(saved->state),"Restore regenerated saved mainframe or offers");return;
+    }
+    require(profiles.create(profile).succeeded()&&profiles.complete(profile).succeeded(),"Cannot create live profile");profile.stage=OnboardingProfile::Stage::GatewayConnected;
+    auto opening=prepareSession(storage,content,profile,[&](ScriptCancellation){
+        auto state=configure(world(content,profile),{{"seed",1},{"birth",true}});
+        state.generation=0;state.gateway.definitionValue=0;state.playerConvictions=std::string{};return state;
+    }, {},nullptr,resources.reader());
+    game.publish(opening,content);auto &state=*game.state();state.bootComplete=true;state.speed=1;state.uplinkRating=10;
+    const auto date=state.date;state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
+    state.worldSchedule->insert(WorldEventKind::MissionGeneration,date);
+    for(const auto kind:{WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})state.worldSchedule->insert(kind,date+1000000);
+    state.loanInterestNext=date+1000000;state.date=date+1;state.worldNextUpdate=date;
+    Json config;std::ifstream(root/"live.json")>>config;state.randomSeed=config.at("seed").get<std::uint32_t>();
+    const auto before=state;const auto *borrowed=&*state.findHost(Test::companyInternal)->files;
+    auto pending=game.prepareWorldUpdate();require(state.sameWorld(before),"Live preparation changed world");
+    require(pending.state().hosts.size()==before.hosts.size()+1&&pending.state().missionBoard->offers.size()==1,"Live kind-8 birth/offer missing");
+    ++state.age;bool rejected=false;try{game.commitSecurity(pending);}catch(const std::exception &){rejected=true;}
+    require(rejected,"Stale birth published");--state.age;require(state.sameWorld(before),"Stale birth leaked fields");
+    auto accepted=game.prepareWorldUpdate();Json value{{"before",wire(before,content)},{"after",wire(accepted.state(),content)},{"summary",summary(accepted.state(),content)}};
+    const auto address=accepted.state().missionBoard->offers.front().mission.target;game.commitSecurity(accepted);
+    require(&*state.findHost(Test::companyInternal)->files==borrowed&&state.findComputer(address)&&state.findComputer(address)->highSecurity,
+        "Birth publication replaced a borrowed bank or omitted requirements");
+    require(MissionGeneration(content).nextDeadline(state.date)==state.date+720*60,"Generation cadence changed");
+    std::ofstream(root/"live-observed.json")<<value.dump();
+    auto route=game.prepareMainframeConnection({"127.0.0.1",Test::companyPublic,address},content);require(route.connected(),"New mainframe lacks connection authority");game.commitConnection(route);
+    require(!game.remotePrincipal(),"New mainframe connection bypassed its parent");
+    auto internal=game.prepareConnection({"127.0.0.1","128.185.0.8"},true,content);game.commitConnection(internal);
+    auto login=game.prepareAuthentication(profile.registration.name,profile.registration.password);
+    require(bool(login),"Internal Services login failed");game.commitAuthentication(*login);
+    const auto offered=state.missionBoard->offers.front();const auto beforeAdmission=state;
+    auto admission=game.prepareMissionAdmission(offered.mission.id,content);
+    require(admission.outcome()==MissionAdmissionOutcome::Accepted&&state.sameWorld(beforeAdmission),"Type-8 automatic admission failed or published early");
+    game.commitMissionAdmission(admission);
+    require(state.missions.back()==offered.mission&&state.missionBoard->offers.empty()&&
+        std::ranges::find(state.links,address)!=state.links.end(),"Type-8 admission lost completion or grants");
+    auto contact=offered;contact.mission.id=state.missionBoard->nextMissionId++;contact.acceptRating=-1;contact.mission.paymentStatus=1;
+    state.missionBoard->offers.push_back(contact);
+    auto refused=game.prepareMissionAdmission(contact.mission.id,content);
+    require(refused.outcome()==MissionAdmissionOutcome::ContactRequired,"Contact-only shutdown job was auto-accepted");
+    auto chat=game.prepareMissionContact(contact.mission.id,content);
+    require(chat.outcome()==MissionContactOutcome::Eligible,"Type-8 Contact eligibility failed");game.commitMissionContact(chat);
+    const auto balance=state.account.balance;auto agree=game.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+    require(agree.outcome()==MissionContactOutcome::Agreed&&state.account.balance==balance,"Type-8 Contact agreement failed or paid early");game.commitMissionContact(agree);
+    require(state.missions.back()==contact.mission&&state.account.balance==balance+contact.mission.payment/2&&state.missionBoard->offers.empty(),
+        "Type-8 Contact assignment lost upfront payment or completion fields");
+    auto leave=game.prepareConnection({"127.0.0.1"},false,content);game.commitConnection(leave);game.save(storage,content);
+}
+} // namespace
+int main(int argc,char **argv){
+    try{if(argc<4||argc>5)return 2;if(argc==4)matrix(argv[1],argv[2],argv[3]);else live(argv[1],argv[2],argv[3],std::string_view(argv[4])=="--restore");return 0;}
+    catch(const std::exception &error){std::cerr<<phase<<": "<<error.what()<<'\n';return 1;}
+}

@@ -385,6 +385,38 @@ local function account_change(date, employer, source, destination, initial)
     end
 end
 
+local function remove_computer(date, employer, target, initial)
+    local difficulty = truncate(normal(6.0, 2.0))
+    local mean, variation = 9600.0, 2880.0
+    if difficulty < 6 then difficulty = 6
+    else
+        mean = stored(integer(difficulty * 1600))
+        variation = stored(mul(integer(difficulty * 1600), number(0.3)))
+    end
+    local payment = stored(normal(mean, variation))
+    local acceptance = math.min(10, difficulty + host.random(0, 2))
+    payment = truncate(number(payment))
+    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
+    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    if not initial then created = date end
+    local prefix = "org.hackerelite.base:missions.remove-computer."
+    local id = host.remove_computer_offer(employer, target, difficulty, payment,
+        math.min(10, difficulty), acceptance, created, "org.hackerelite.base:world.company.name",
+        prefix .. "description", prefix .. "public", prefix .. "details")
+    host.offer_contact(id, truncate(mul(integer(payment), number(1.1))), prefix .. "money", prefix .. "target", "")
+    host.offer_text(id, "employer", "company", host.company_name(employer))
+    host.offer_integer(id, "public-details", "payment", payment)
+    host.offer_integer(id, "public-details", "difficulty", difficulty)
+    host.offer_reference(id, "public-details", "rank",
+        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+    host.offer_text(id, "details", "location", host.computer_text(target, "name"))
+    host.offer_text(id, "details", "address", host.computer_text(target, "address"))
+    host.offer_text(id, "contact-target", "company", host.computer_text(target, "company"))
+    for position = 1, host.offer_count() do
+        if host.offer_date(position) < created then host.offer_move(id, position); break end
+    end
+end
+
 local function attempts(date, rank, count, initial, connected)
     if rank < 0 or rank > 16 then error("Unsupported generation rank") end
     local companies, targets, eligible, banks = {}, {}, {}, {}
@@ -451,6 +483,22 @@ local function attempts(date, rank, count, initial, connected)
             local source = banks[host.random(1, #banks)]
             local destination = banks[host.random(1, #banks)]
             account_change(date, employer, source, destination, initial)
+        elseif kind == 8 then
+            if host.computer_count() == 0 then error("Remove-computer generation requires a populated world index") end
+            local candidates = {}
+            for i = 1, host.computer_count() do
+                if (host.computer_integer(i, "type") & 4) ~= 0 and host.computer_flag(i, "targetable") and
+                    host.computer_flag(i, "running") and host.computer_text(i, "company") ~= "Government" then
+                    candidates[#candidates + 1] = i
+                end
+            end
+            local target
+            if #candidates == 0 then
+                local owner
+                repeat owner = host.random(1, #companies) until companies[owner]
+                target = host.central_mainframe(owner)
+            else target = candidates[host.random(1, #candidates)] end
+            remove_computer(date, employer, target, initial)
         elseif kind == 4 then
             local family = host.random(0, 2)
             if family == 0 then academic(date, employer, initial)
