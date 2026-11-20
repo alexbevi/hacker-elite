@@ -1378,7 +1378,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         return;
     }
     const auto previous = _security->_connection ? std::optional(_security->_connection->snapshot) : std::nullopt;
-    if ((!d.logs.empty() || !d.breaches.empty() || !d.npcAttempts.empty()) && d.after->companyWorld) {
+    if ((!d.logs.empty() || !d.breaches.empty() || !d.npcAttempts.empty() || d.traceConsequences) && d.after->companyWorld) {
         static_assert(std::is_nothrow_swappable_v<std::optional<AccessLogBank>>);
         for (std::size_t c = 0; c < _state->companyWorld->computers.size(); ++c)
             _state->companyWorld->computers[c].logs.swap(d.after->companyWorld->computers[c].logs);
@@ -1420,12 +1420,14 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         _state->messages.swap(d.after->messages);
         _state->missions.swap(d.after->missions);
         _state->mail.swap(d.after->mail);
+        static_assert(std::is_nothrow_swappable_v<std::optional<SessionProgress>>);
+        _state->progress.swap(d.after->progress);
         static_assert(std::is_nothrow_swappable_v<std::optional<SessionIncomingMail>>);
         if (_state->population) for (std::size_t i = 0; i < _state->population->people.size(); ++i)
             _state->population->people[i].incomingMail.swap(d.after->population->people[i].incomingMail);
         if (_state->actorWorld) for (std::size_t i = 0; i < _state->actorWorld->mailboxes.size(); ++i)
             _state->actorWorld->mailboxes[i].incomingMail.swap(d.after->actorWorld->mailboxes[i].incomingMail);
-        if (!d.npcAttempts.empty()) {
+        if (!d.npcAttempts.empty() || d.traceConsequences) {
             static_assert(std::is_nothrow_swappable_v<SessionRatings> &&
                 std::is_nothrow_swappable_v<std::optional<SessionActorConnection>> &&
                 std::is_nothrow_swappable_v<std::optional<std::string>>);

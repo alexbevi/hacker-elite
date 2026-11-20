@@ -474,7 +474,17 @@ int main(int argc, char **argv) {
             }
             require(pending.completedMissions() == std::uint32_t(test.value("complete", false)),
                     "Trace completion count differs");
+            const auto expectedWorld = encodeSessionRecord(pending.state(), content);
             f.game.commitSecurity(pending);
+            const auto actualWorld = f.record();
+            if (actualWorld != expectedWorld) {
+                const auto expected = Json::parse(expectedWorld.begin() + 8, expectedWorld.end() - 4);
+                const auto actual = Json::parse(actualWorld.begin() + 8, actualWorld.end() - 4);
+                std::string paths;
+                for (const auto &difference : Json::diff(expected, actual))
+                    paths += " " + difference.at("path").get<std::string>();
+                throw std::runtime_error("Trace publication discarded prepared world fields:" + paths);
+            }
             rejects([&] { f.game.commitSecurity(pending); });
             require(snapshot(f.home) == disk, "Trace publication wrote a profile implicitly");
             if (name == "full") {

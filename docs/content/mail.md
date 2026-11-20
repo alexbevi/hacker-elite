@@ -71,7 +71,9 @@ An admitted consequence composes the existing immediate, connection, response
 and legal stages. C++ publishes replies, money/logs, ratings, the existing
 SessionProgress counter, caught world/queue changes, hidden links and removal in
 one checked world transaction. Failed, cancelled or stale candidates publish
-none of these effects. No second counter or save field is introduced.
+none of these effects. Publication adopts Player progress and the culprit
+ratings/connection fields and disconnect logs even when the batch contains no
+NPC mission attempt. No second counter or save field is introduced.
 
 A processed v14 result cannot identify an assignment without completing it or
 complete type 6 without identifying it. Custom parents may change rewards or omit

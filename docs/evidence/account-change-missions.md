@@ -375,10 +375,11 @@ native retry text and expected counter/payment/moral/timing values.
 non-self assignments, preserving default query/reward/caught rules while
 postponing unrelated recurring events. It covers full, odd-half and paid terms,
 status-zero admission, known-empty and missing receivers, wrapped/unknown counters,
-retry/unmatched mail, duplicate/stale publication, cancellation before preparation
-and commit, selected replacements, late query/caught errors and whole-record/storage
-rollback. A fresh process continues
-saved pending mail; a failing query provider can inspect the same save without
+retry/unmatched mail and complete world equality after publication, including
+Player progress, culprit ratings/connections and disconnect logs. It also covers
+duplicate/stale publication, cancellation before preparation and commit, selected
+replacements, late query/caught errors and whole-record/storage rollback.
+A fresh process continues saved pending mail; a failing query provider can inspect the same save without
 executing a claim or writing it.
 
 Read-only admission reinspection retained the same program/revision.
