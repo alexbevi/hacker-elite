@@ -1364,6 +1364,41 @@ they do not establish native execution or a playable Player mission.
 | NewsGenerator::ComputerDestroyed | `0x081412b0` | Consume five RandomNumber(3) choices for headline/body sections, create type 6 when all files were deleted or type 5 otherwise, use the computer address as data1, then prepend through CreateNews. |
 | Computer::SetIsRunning | `0x08109a50` | Change only the running byte. The existing NPC shutdown attempt does not itself generate news or delete files. |
 | ConsoleScreenInterface::RunCommand_SHUTDOWN | `0x08090390` | Reject a running Proxy. Console state +0x44 selects successful reboot versus failed-kernel messages. The failure path marks the computer offline unless its virtual discriminator returns 15, and queues a later disconnect command. |
+| ConsoleScreenInterface::ConsoleScreenInterface | `0x080935b0` | Initialize paused +0x34 false, wait +0x38 to -1 and SYS-deleted +0x44 false for each new interface. |
+| ConsoleScreenInterface::SetCurrentDir | `0x08091870` | Lowercase the input; accept pub/usr/log/rec/sys and root. Dot and dot-dot select root. Invalid names preserve the current directory and refresh its prompt. |
+| ConsoleScreenInterface::RunCommand_DELETEALL | `0x08091f80` | The initial null-argument request checks Proxy; USR also checks Firewall. Queued named callbacks set SYS-deleted, format USR or replace populated visible LOG slots with fresh Unknown sentinels without replacing the originals. |
+| ConsoleScreenInterface::RunCommand / Update | `0x08092f40` / `0x08093100` | Positive command delays schedule a wait and reinsert the command at the front with zero delay. Update executes at most one command and resumes only when the deadline is strictly before the UI clock. |
+| EclGetAccurateTime | `0x08177bb0` | Return gettimeofday-derived milliseconds, independent of the game clock. |
+| Computer / BankComputer / LanComputer::GetOBJECTID | `0x08109ab0` / `0x08108ea0` / `0x08117c10` | The respective virtual IDs are 20, 27 and 15. The shutdown exception is LanComputer, not the security TYPE mask. |
+
+The console's +0x44 flag belongs to the interface, not the saved Computer. SYS
+finalization sets it to one; constructing another console starts it at zero.
+With a missing kernel, SHUTDOWN changes running state immediately except on a
+LanComputer, then queues failure text and a later disconnect. The intact-kernel
+branch queues reboot text without writing running state. SHUTDOWN checks Proxy
+before choosing either branch.
+
+DELETEALL first builds its display/work queue; mutation occurs when its named
+callback runs. SYS schedules boot/kernel/os messages and a SYS callback using
+0/5000/5000/5000 millisecond delays in execution order. If the bank has no data
+files at request time it also queues USR finalization after SYS. USR queues file
+messages in reverse index order with size-times-150 delays, then its completion
+text and Format callback. LOG uses reverse visible-slot order and 300 millisecond
+message delays before replacing the visible entries. Neither SYS nor LOG checks
+Firewall. Named callbacks do not repeat the initial Proxy/Firewall checks.
+PUB and REC report inaccessible; an invalid directory selects root. The branch
+string bytes at 0x0819be39/0x081b0a9a/0x0818ddc0/0x0819bc14/0x0819c50b confirm
+SYS/LOG/USR/PUB/REC respectively.
+
+At 0x08092f67..0x08092f83 the dispatcher selects x87 truncation toward zero,
+converts the UI-clock value to signed 32 bits, restores the control word and
+adds the command delay for the deadline. It zeroes that delay before reinserting
+the command. Update respects the paused flag, uses -1 for no wait and checks a
+strict deadline comparison. These are presentation timings owned by C++; game
+permissions and outcomes remain Lua work. Input parsing/history, directory
+listing, screen creation and cancellation/lifetime still need recovery before
+Player operations can be implemented. No console provider or view is enabled by
+these findings.
 
 The ComputerDestroyed assembly at 0x08141492..0x08141531 resolves the decompiler's
 argumentless str() calls: fetch response, impact, method and introduction streams,
@@ -1419,10 +1454,10 @@ query and live checks retain exact text, custom outcomes, failure rollback and
 fresh offline/online phases. NPC default/custom recurring checks now earn the
 offline target, preserve two saved reset boundaries and reopen UserID. Unknown
 Revelation/deletion history rejects. Positive versions retain their unresolved
-plot dependency and are not cleared as successful recovery. Console construction,
-the writers of +0x44, the virtual 15 exception, directory/deletion semantics and queue dispatch timing remain to
-be recovered before exposing Player commands. Target generation/authority for
-mask 4 also remains unsupported. The optional [saved version observation](../content/sessions.md#saved-revelation-observations)
+plot dependency and are not cleared as successful recovery. The console flag,
+deletion callbacks, LAN exception and queue timing are recovered above; input,
+listing and lifetime recovery still precede Player commands. Target generation
+and authority for mask 4 also remain unsupported. The optional [saved version observation](../content/sessions.md#saved-revelation-observations)
 now preserves known clean/infected versus unknown facts without running these
 operations. It adds no infection date, plot registry or recovery policy. Native
 constructor zero is now emitted by the selected company, population, record

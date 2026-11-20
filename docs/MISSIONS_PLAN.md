@@ -7,10 +7,11 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Player shutdown operations and target authority.** Recover remaining console
-   setup, directory/deletion commands, Proxy gates, virtual discriminator 15 and
-   queue timing; put command UI in C++ and gameplay changes in Lua. Recover the
-   mask-4 target factory/authority instead of replacing it with ordinary type 2.
+1. **Player shutdown operations and target authority.** Finish console input,
+   listing, screen setup and cancellation/lifetime recovery. Apply the recovered
+   SYS/USR/LOG callbacks, LAN exception and queue timing with command UI in C++
+   and gameplay decisions in Lua. Recover the mask-4 target factory/authority
+   instead of replacing it with ordinary type 2.
    Positive Revelation disinfection remains a dependency on native plot-list and
    ending state; retain it until the storyline implementation supplies those effects.
 2. **Generated paid remove-computer journey.** Recover exact numeric conversions,

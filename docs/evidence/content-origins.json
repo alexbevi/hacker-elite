@@ -22,7 +22,17 @@
         "Computer::DisinfectRevelation": "0x08109d90",
         "PlotGenerator::Disinfected": "0x0814e8a0",
         "Computer::CheckForSecurityBreaches": "0x0810aec0",
-        "NewsGenerator::ComputerDestroyed": "0x081412b0"
+        "NewsGenerator::ComputerDestroyed": "0x081412b0",
+        "ConsoleScreenInterface::ConsoleScreenInterface": "0x080935b0",
+        "ConsoleScreenInterface::SetCurrentDir": "0x08091870",
+        "ConsoleScreenInterface::RunCommand_DELETEALL": "0x08091f80",
+        "ConsoleScreenInterface::RunCommand_SHUTDOWN": "0x08090390",
+        "ConsoleScreenInterface::RunCommand": "0x08092f40",
+        "ConsoleScreenInterface::Update": "0x08093100",
+        "EclGetAccurateTime": "0x08177bb0",
+        "Computer::GetOBJECTID": "0x08109ab0",
+        "BankComputer::GetOBJECTID": "0x08108ea0",
+        "LanComputer::GetOBJECTID": "0x08117c10"
       },
       "catalogs": {
         "mail.destruction.partial.subject": {
