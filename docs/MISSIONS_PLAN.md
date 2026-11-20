@@ -7,21 +7,16 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Paid remove-computer journey.** Generated native kind-8 offers now compose
-   selected mainframe births, exact payment/RNG stores and Player automatic/Contact
-   admission. Exercise actual deletion/shutdown, news, partial/full claims and
-   payment through the UI. Compare default/custom saved restarts and recurring
-   boundaries. [The recovered contract](evidence/ordinary-missions.md#remove-computer-offer-arithmetic-and-target-birth)
-   owns draw order and numeric stores. Captured mainframes already use their
-   password/voice gate, private bounce access and native menu permissions.
-   Ordinary-company public welcomes now open contact details and save discovered
-   administrator phones, supplying the acquisition route for a mainframe voice
-   sample. [InterNIC Browse/Search](evidence/links.md#internic-public-directory)
-   now discovers listed public servers independently of saved Links and supports
-   Add or direct dialing. Compose directory discovery, contacts and actual
-   analyser work with the paid journey. Its uncommitted scenario is in progress;
-   the complete default/custom saved continuation has not passed yet.
-2. **Remaining mission families.** Add remaining file, record, finance,
+1. **Offline target fallback.** Recover native name-index behavior when the
+   mask-4 pool is empty but the selected company already has an offline mainframe.
+   The current factory rejects a duplicate canonical name. The paid journey's
+   captured recovery phase precedes the next custom generation event and does not
+   exercise this fallback.
+2. **Anonymous background-log investigations.** Recover actor resolution for
+   generated suspicious logs whose owner is a single space. The current selected
+   investigation rejects an unresolved actor. The paid shutdown journey cleans
+   visible logs through Console; it does not establish that investigation path.
+3. **Remaining mission families.** Add remaining file, record, finance,
    destruction and story families after recovering their objective, permissions
    and consequences. NPC activity must produce actual world effects. The
    supported NPC trace, ALL-file, bank-transfer and shutdown attempts retain

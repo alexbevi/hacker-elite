@@ -76,6 +76,7 @@ label_test_domain(missions
     all-deletion-journey-contract
     trace-user-journey-contract
     account-change-journey-contract
+    remove-computer-journey-contract
     fine-payment-journey-contract
     fine-additional-payment-journey-contract
     fine-payment-reselection-journey-contract
@@ -401,6 +402,7 @@ set_property(TEST
     all-deletion-journey-contract
     trace-user-journey-contract
     account-change-journey-contract
+    remove-computer-journey-contract
     fine-payment-journey-contract
     fine-additional-payment-journey-contract
     fine-payment-reselection-journey-contract

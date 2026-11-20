@@ -1509,9 +1509,10 @@ address, sets an employer contact of internal@<company>.net, gives the target
 link and offers no generated login code. Payment uses a normal draw with a mean
 of difficulty * 1600 and a spread derived from nominal * 0.3. Its converted integer
 result is divided by 100 and multiplied by 100 using signed integer operations;
-the maximum derives from payment * 1.1. Exact floating-point stores and x87
-integer conversion/control-word behavior still need an assembly check before
-implementing those numeric operations. Backdate draws occur before the running-game decision
+the maximum derives from payment * 1.1. The
+[assembly mapping](#remove-computer-offer-arithmetic-and-target-birth) resolves
+floating-point stores and x87 integer conversion/control-word behavior.
+Backdate draws occur before the running-game decision
 on whether to retain the generated date, as in other ordinary factories.
 
 These are mixed responsibilities under the standalone ownership contract. Lua
@@ -1544,7 +1545,9 @@ plot dependency and are not cleared as successful recovery. The console flag,
 deletion callbacks, LAN exception and queue timing are recovered above; input,
 listing and lifetime are implemented by ConsolePage for ordinary company and
 Uplink Test targets. The selected mainframe constructor below now captures native
-type-4 facts; [captured mainframe access](#central-mainframe-access) now uses the shared controllers. Live mission target generation remains unsupported. The optional [saved version observation](../content/sessions.md#saved-revelation-observations)
+type-4 facts; [captured mainframe access](#central-mainframe-access) uses the shared
+controllers. Live kind-8 generation uses the selected v19 path. The optional
+[saved version observation](../content/sessions.md#saved-revelation-observations)
 now preserves known clean/infected versus unknown facts without running these
 operations. It adds no infection date, plot registry or recovery policy. Native
 constructor zero is now emitted by the selected company, population, record
@@ -1610,8 +1613,10 @@ uses the common C++ private world adapter. New challenge hosts capture data;
 they do not grant authority or drive navigation. Default files/logs/passwords,
 custom requirements and save/reselection checks are separate from live gameplay.
 [Current authoring contract](../content/world.md#selected-central-mainframe-creation).
-Mask-4 mission birth/admission is implemented; generated paid Desktop journeys remain
-open. Full native startup ordering and population are outside this constructor.
+Mask-4 mission birth/admission is implemented. The
+[paid Desktop continuation](#paid-remove-computer-continuation) composes these
+facts with live access and shutdown. Full native startup ordering and population
+are outside this constructor.
 
 
 ## Central-mainframe access
@@ -1662,3 +1667,43 @@ custom providers, failure rollback, stale live publication, automatic/Contact
 admission and saved restart. The payment-store boundary in
 [the fixture](../../tests/fixtures/remove_computer_generation.py) retains seed
 303001, where binary32 storage changes the rounded payment from 11600 to 11700.
+
+## Paid remove-computer continuation
+
+The [Desktop journey](../../tests/remove_computer_journey.py) composes the
+recovered kind-8 generator, mainframe access, Console and deferred claims above.
+Its captured midcareer world has tools, an answerable administrator and no
+mainframe, voice sample or assigned offer. An independent native constructor/RNG
+fixture selects a bounded live-generation vector. Only opening offers are
+disabled in the default test provider; live family selection, birth, terms and
+cadence retain the default rules.
+The captured recovery phase falls before the next custom generation event, so
+the fixture does not request another mainframe while its sole eligible company's
+existing mainframe is offline. Duplicate canonical-name rejection and anonymous
+background-log actor resolution remain in the [mission plan](../MISSIONS_PLAN.md).
+
+The journey accepts the generated job, submits a no-news retry, discovers the
+company public server through InterNIC, adds its administrator phone through
+contacts, records that phone with Voice Analyser and stores the sample in Memory.
+A same-company bounce reaches the private mainframe. Proxy/Firewall Disable,
+Password Breaker and replay of the stored recording earn the parent grant.
+Console deletes USR/LOG/SYS and shuts down the actual target. LOG cleanup removes
+visible suspicious evidence before later running sweeps. A second retry while
+offline earns no reward. The scheduled security sweep supplies destruction news;
+Reply/Send then earns the reward shown in Finance, Status and employer mail.
+
+| Selected rules | Observed consequence |
+| --- | --- |
+| Default | Automatic admission, actual full deletion, type-6 news, full payment and one system-destroyed count. |
+| Custom | Contact half-upfront agreement, payment 777, refused USR erase, type-5 partial news and remaining payment 194 after both native halvings. No system-destroyed count. Future offers use a 1,800-second cadence. |
+
+Fresh processes resume assigned, offline, queued-claim and paid checkpoints.
+Complete saved world/RNG results must equal uninterrupted play after payment and
+at every generation boundary until two further kind-8 offers appear. Input
+checkpoint bytes and timestamps must remain unchanged. The scenario advances
+captured game dates to known event boundaries while C++ presentation queues and
+real phone/playback clocks run; it does not prove elapsed wall-clock gameplay,
+full career/startup population, unresolved-actor investigations from anonymous
+background logs, LAN, positive Revelation plot effects, native
+pixels, audible output or physical input. Existing rule-specific checks own
+rollback and independent arithmetic coverage.

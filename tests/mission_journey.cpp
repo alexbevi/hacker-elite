@@ -2467,6 +2467,211 @@ void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::
     std::cout<<scenario<<" "<<mode<<" generated job, transfers, paid UI and recurrence passed\n";
 }
 
+void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
+                           const std::string &scenario,std::string_view mode) {
+    const bool play=mode=="journey",custom=scenario.ends_with("custom"),probe=mode=="probe";
+    require(play || probe || mode=="assigned" || mode=="offline" || mode=="queued" || mode=="paid","Unknown remove-computer mode");
+    check(SDL_Init(SDL_INIT_VIDEO));struct Quit{~Quit(){SDL_Quit();}}quit;
+    Json test;std::ifstream(root/(scenario+".json"))>>test;
+    const auto home=root/(scenario+((play || probe)?"":"-"+std::string(mode))+"-profiles");fs::create_directories(home);
+    std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(home),
+        "--fallback",utf8(font),"--pack",utf8(root/(custom?"remove-custom":"remove-parent"))};
+    std::vector<char*> argv;for(auto &a:args)argv.push_back(a.data());
+    auto shared=loadCatalogLogin(int(argv.size()),argv.data(),1);const auto &content=*shared->content;
+    constexpr auto phone="10.20.30.44",directorPhone="10.20.30.45";
+    OnboardingProfile profile;GameSession session;
+    if(play || probe) {
+        profile={{"Agent","remove-journey-private-key"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(content)};
+        require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),"Cannot create remove-computer profile");
+        profile.stage=OnboardingProfile::Stage::GatewayConnected;
+        auto opening=prepareSession(*shared->sessions,content,profile,[&](ScriptCancellation token) {
+            auto s=createSession(content,profile,{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345),token);
+            Test::addFinancialMarketWorld(s);
+            s.companyWorld->companies.push_back({"Government",{},{},0,0,0,0,false,"Unlisted","Unlisted"});
+            s.companyWorld->computers.push_back({"458.615.48.651","InterNIC","Government",{0,15,3,{}},0,true,true,{}});
+            std::ranges::find(s.hosts,"458.615.48.651",&SessionHost::address)->targetable=false;
+            s.initializedWorld->roles.emplace(InitializedComputerRole::InterNic,"458.615.48.651");
+            s.companyWorld->companies[0].administrator="Speaker";s.companyWorld->companies[0].managingDirector="Director";
+            for(unsigned i=0;i<2;++i) {
+                auto &person=s.population->people[i];person.name=i?"Speaker":"Director";person.phone=i?phone:directorPhone;
+                person.voice=i;
+                s.companyWorld->companies.push_back({person.name,{},{},0,0,0,0,false,"Unlisted","Unlisted"});
+                s.companyWorld->computers.push_back({person.phone,person.name+" phone",person.name,{32,0,1,{}},0,true,true,{}});
+                auto host=*s.findHost(Test::companyPublic);host.address=person.phone;host.display=0;host.listed=false;
+                host.location={300+int(i)*80,100};host.targetable=false;s.hosts.push_back(std::move(host));
+            }
+            s.npcWorld=SessionNpcWorld{0,{{7,0,{},{},{}},{9,0,{},{},{}}}};
+            s.gateway.definitionValue=0;s.gateway.memory=128;FileBank tools(128);
+            for(const auto &file:std::array{FileData{"Password_Breaker",2,2,0,0,1,4},FileData{"Proxy_Disable",2,3,0,0,5,3},
+                FileData{"Firewall_Disable",2,3,0,0,5,3},FileData{"Voice_Analyser",2,5,0,0,2,10}})
+                require(tools.insert(file).has_value(),"Cannot install remove-computer tools");
+            s.gateway.files=std::move(tools);s.missions.clear();s.generation=0;
+            s.uplinkRating=s.creditRating=10;s.mail->uplinkScore=220;s.mail->neuromancerScore=0;s.neuromancerRating=5;
+            s.progress=SessionProgress{0,0,0};s.highSecurityHacks=0;s.playerConvictions=std::string{};
+            return s;
+        },{},nullptr,shared->resources->reader());session.publish(opening,content);
+        auto &s=*session.state();s.bootComplete=true;s.speed=1;s.worldSchedule.emplace();s.worldSchedule->missionDueEnabled=false;
+        s.worldSchedule->insert(WorldEventKind::MissionGeneration,s.date+3600);
+        for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset,WorldEventKind::NpcMissionDispatch})
+            s.worldSchedule->insert(kind,s.date+(kind==WorldEventKind::SecurityReset?4500:10000000));
+        s.loanInterestNext=s.date+10000000;s.worldNextUpdate=s.date;
+        if(probe){std::ofstream(root/(scenario+"-before.json"))<<theftState(s,content);return;}
+    } else {
+        require(shared->onboarding->load("Agent",profile).succeeded(),"Missing remove-computer checkpoint");
+        auto opening=prepareSession(*shared->sessions,content,profile,{}, {},nullptr,shared->resources->reader());session.publish(opening,content);
+        Json saved;std::ifstream(root/(scenario+"-"+std::string(mode)+"-checkpoint.json"))>>saved;
+        require(theftState(*session.state(),content)==saved,"Remove-computer opening changed saved world facts");
+        require(!session.state()->connected && !session.remotePrincipal() && session.tasks()->snapshot().empty(),"Remove-computer restore retained transient work");
+    }
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Paid mainframe shutdown",1024,768,0),SDL_DestroyWindow);check(bool(window));
+    std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    const auto capture=std::getenv("HE_MISSION_CAPTURE");
+    Tour t{*renderer,*shared,session,capture?fs::path(capture)/scenario/std::string(mode):fs::path{},false};auto &state=*session.state();
+    const auto due=[&](WorldEventKind kind) {
+        const auto event=std::ranges::find(state.worldSchedule->events,kind,&WorldEvent::kind);
+        require(event!=state.worldSchedule->events.end(),"Remove-computer schedule lost an event");return event->date;
+    };
+    std::unique_ptr<SessionStorage> replay;
+    const auto checkpoint=[&](std::string phase) {
+        t.desktop.storeState();
+        if(!play) {
+            if(!replay){const auto output=root/(scenario+"-"+std::string(mode)+"-output");fs::copy(home,output,fs::copy_options::recursive);replay=std::make_unique<SessionStorage>(output);}
+            session.save(*replay,content);return;
+        }
+        session.save(*shared->sessions,content);fs::copy(home,root/(scenario+"-"+phase+"-profiles"),fs::copy_options::recursive);
+        std::ofstream(root/(scenario+"-"+phase+"-checkpoint.json"))<<theftState(state,content);
+    };
+    SessionMission mission;Json expected;
+    if(play) {
+        t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(10);
+        state.randomSeed=test.at("seed").get<std::uint32_t>();state.date=due(WorldEventKind::MissionGeneration)+1;t.frame(1001);
+        require(state.missionBoard->offers.size()==1,"Native kind-8 event did not create one offer");const auto offer=state.missionBoard->offers.front();mission=offer.mission;
+        require(mission.type==8 && mission.payment==test.at("payment") && mission.target==test.at("target").get<std::string>() && state.randomSeed==test.at("rng") &&
+            mission.links==std::vector<std::string>{mission.target} && mission.codes.empty(),"Generated remove-computer terms or constructor RNG differ");
+        t.showOffer(offer);t.capture("remove-board");const auto admissionBalance=state.account.balance;
+        if(custom) {
+            t.click("bbs_contact");t.click("contact_question 4");
+            t.until([&]{return state.missionBoard->offers.front().mission.paymentStatus==1;},"Half-upfront negotiation did not change native terms");
+            t.click("contact_question 6");t.wait(12);mission=state.missions.front();t.disconnect();
+        } else {t.click("bbs_accept");t.wait(12);t.disconnect();}
+        require(state.missions.size()==1 && mission.paymentStatus==(custom?1:0) &&
+            state.account.balance==admissionBalance+(custom?mission.payment/2:0),"Remove-computer admission lost its negotiated assignment or advance");
+        expected={{"mission",mission.id},{"target",mission.target},{"balance",state.account.balance},{"score",state.mail->uplinkScore},
+            {"neuro",state.mail->neuromancerScore},{"payment",mission.payment},{"difficulty",mission.difficulty}};
+        std::ofstream(root/(scenario+"-expected.json"))<<expected;checkpoint("assigned");
+    } else {
+        std::ifstream(root/(scenario+"-expected.json"))>>expected;
+        if(mode!="paid"){require(state.missions.size()==1,"Saved remove-computer assignment missing");mission=state.missions.front();}
+    }
+    const auto target=expected.at("target").get<std::string>();
+    const auto dispatch=[&] {state.date=std::max(state.date,state.worldNextUpdate)+1;t.frame(1001);};
+    const auto retry=[&] {
+        const auto before=state.account.balance;const auto next=state.mail->nextMessageId;
+        t.submit(mission.id,{},Tour::Submission::Queued);dispatch();
+        require(state.missions.size()==1 && state.account.balance==before && state.mail->pending.empty() &&
+            state.mail->uplinkScore==expected.at("score") && state.mail->neuromancerScore==expected.at("neuro"),"No-news claim changed reward or assignment");
+        const auto response=std::ranges::find_if(state.messages,[&](const auto &m){return m.id>=next && m.subject.key=="org.hackerelite.base:mail.incomplete.subject";});
+        require(response!=state.messages.end(),"No-news claim omitted its retry mail");
+        t.click("hud_message "+std::to_string(response-state.messages.begin()));
+        const auto body=formatSessionText(content,"en",response->body);t.until([&]{return t.button("email_body box")->caption==body;},"No-news retry did not reach the UI");
+        t.capture("remove-awaiting-news");t.click("email_close");
+    };
+    if(play || mode=="assigned") {
+        t.assignedBrief(mission,"remove-assigned");retry();
+        t.connect("458.615.48.651");t.key(SDLK_RETURN);t.wait(12);t.click("menuscreentext 0 2 458.615.48.651");
+        int publicRow=-1;for(int i=0;i<33;++i)if(t.button("linksscreen_link "+std::to_string(i))->caption==Test::companyPublic)publicRow=i;
+        require(publicRow>=0,"InterNIC directory did not list the target company's public server");
+        t.click("linksscreen_addlink "+std::to_string(publicRow));t.capture("remove-directory");t.click("linksscreen_close");t.disconnect();
+        t.click("worldmap_smallmap");t.wait(12);if(state.route.size()>1)t.click("worldmap_cancel");
+        t.click("worldmap "+std::string(Test::companyPublic));t.click("worldmap_connect");
+        t.until([&]{return state.connected && t.desktop.buttons().get("messagescreen_click 1 "+std::string(Test::companyPublic));},"Company public discovery did not connect");
+        t.key(SDLK_RETURN);t.click("companyscreen_adminadd");t.capture("remove-company-contact");t.disconnect();
+        const auto analyser=t.launch("Voice_Analyser",10);const auto suffix=" "+std::to_string(analyser.instance);t.connect(phone);
+        const auto limit=SDL_GetTicks()+40000;
+        while(session.voiceAnalyser(analyser)->phase!=VoiceAnalyserPhase::Ready && SDL_GetTicks()<limit){SDL_Delay(10);t.frame();}
+        require(session.voiceAnalyser(analyser)->phase==VoiceAnalyserPhase::Ready && session.voiceAnalyser(analyser)->sample==VoiceSample{"Speaker",phone},
+            "Actual company phone did not supply a recorded administrator voice");
+        t.click("hud_memory");t.wait(12);t.click("analyser_title"+suffix);
+        const FileData sample{std::string(phone)+" Speaker",1,1,0,0,1,0};const auto placement=state.gateway.files.findPlacement(sample);
+        require(placement && *placement<48,"Recorded sample has no visible storage slot");t.click("memory_block "+std::to_string(*placement));t.wait(3);
+        require(state.gateway.files.atMemory(*placement) && state.gateway.files.atMemory(*placement)->data==sample,"Voice recording did not publish its real Data");
+        t.click("memory_title");t.wait(12);t.click("analyser_close"+suffix);t.disconnect();
+        t.click("worldmap_smallmap");t.wait(12);if(state.route.size()>1)t.click("worldmap_cancel");
+        t.click("worldmap "+std::string(Test::companyPublic));t.click("worldmap "+target);t.click("worldmap_connect");
+        t.until([&]{return bool(t.desktop.buttons().get("highsecurity_proceed"));},"Private mainframe did not enter its parent through a same-company bounce");t.wait(12);
+        for(const auto &[title,component]:std::array{std::pair{"Proxy_Disable","proxydisable"},std::pair{"Firewall_Disable","firewalldisable"}}) {
+            const auto task=t.launch(title,3);const auto id=" "+std::to_string(task.instance);t.click(std::string(component)+"_title"+id);
+            t.until([&]{return session.securityDisable(task) && session.securityDisable(task)->phase==SecurityDisablePhase::Success;},"Mainframe security work did not finish");
+            t.click(std::string(component)+"_close"+id);
+        }
+        const auto row=[&](SecurityChallengeKind kind) {
+            const auto &rows=*state.findComputer(target)->highSecurity;
+            t.click("highsecurity_systemtitle "+std::to_string(std::ranges::find(rows,kind,&SessionSecurityChallenge::kind)-rows.begin()));t.wait(12);
+        };
+        row(SecurityChallengeKind::Password);const auto breaker=t.launch("Password_Breaker",4);t.click("useridscreen_image");
+        const auto password=state.findComputer(target)->accounts().front().password;
+        t.until([&]{return t.button("useridscreen_code")->caption==password;},"Mainframe Password Breaker did not discover the generated secret");
+        if(session.passwordBreaker(breaker))t.click("passwordbreaker_close "+std::to_string(breaker.instance));
+        t.click("useridscreen_proceed");t.wait(12);require(!session.remotePrincipal(),"Password child bypassed the mainframe parent");
+        const auto voice=t.launch("Voice_Analyser",10);const auto voiceId=" "+std::to_string(voice.instance);
+        t.click("hud_memory");t.wait(12);t.click("analyser_title"+voiceId);t.click("memory_block "+std::to_string(*placement));
+        t.until([&]{return session.voiceAnalyser(voice)->phase==VoiceAnalyserPhase::Ready;},"Saved recording did not load for mainframe playback");
+        t.click("memory_title");t.wait(12);row(SecurityChallengeKind::Voice);t.click("analyser_play"+voiceId);
+        const auto playback=SDL_GetTicks()+10000;
+        while(session.voiceAnalyser(voice)->phase==VoiceAnalyserPhase::Playing && SDL_GetTicks()<playback){SDL_Delay(10);t.frame();}
+        require(t.button("voicescreen_access")->caption=="Access granted","Recorded administrator voice did not identify the mainframe owner");
+        t.click("voicescreen_access");t.wait(12);t.click("analyser_close"+voiceId);t.click("highsecurity_proceed");t.wait(12);
+        require(session.permitsRemote(RemoteOperation::OpenConsole) && state.highSecurityHacks==1,"Completed mainframe gate did not grant Console once");
+        t.click("menuscreentext 2 6 "+target);state.speed=0;
+        t.until([&]{return !t.desktop.animating();},"Console introduction did not finish");
+        const auto command=[&](const char *text) {
+            t.button("console_typehere")->caption+=text;t.click("console_post");
+            t.until([&]{return !t.desktop.animating();},"Console command queue did not finish");
+        };
+        command("cd usr");command("delete");
+        require(state.findHost(target)->files->formatted()!=custom,"Selected Console USR policy did not affect actual target files");
+        command("cd log");command("delete");
+        command("cd sys");command("delete");t.capture("remove-console");command("shutdown");
+        require(!state.connected && !state.findComputer(target)->running && state.news->empty(),"Console shutdown lost pending offline state or invented immediate news");
+        t.click("disconnectedscreen_click 0 127.0.0.1");t.wait(12);state.speed=1;checkpoint("offline");
+    }
+    if(play || mode=="assigned" || mode=="offline") {
+        require(!state.findComputer(target)->running && state.news->empty(),"Saved offline checkpoint lost its pending destruction facts");retry();
+        state.date=due(WorldEventKind::SecurityReset)+1;t.frame(1001);
+        require(state.findComputer(target)->running && state.news && state.news->size()==1 && state.news->front().type==(custom?5:6) &&
+            state.news->front().data1==target,"Scheduled recovery did not publish the actual full/partial target news");
+        t.submit(mission.id,{},Tour::Submission::Queued);checkpoint("queued");
+    }
+    const auto reward=custom?expected.at("payment").get<int>()/2/2:expected.at("payment").get<int>();
+    if(mode!="paid") {
+        dispatch();require(state.missions.empty() && state.mail->pending.empty() && state.account.balance==expected.at("balance").get<int>()+reward &&
+            state.mail->uplinkScore==expected.at("score").get<int>()+expected.at("difficulty").get<int>() &&
+            state.mail->neuromancerScore==expected.at("neuro").get<int>()+30 && state.progress->systemsDestroyed==(custom?0:1),
+            "Remove-computer settlement lost partial/upfront arithmetic, rewards or destruction tracking");
+        checkpoint("paid");
+    }
+    const auto reply=std::ranges::find_if(state.messages,[](const auto &m){return m.subject.key=="org.hackerelite.base:mail.completed.subject";});
+    require(reply!=state.messages.end(),"Paid remove-computer mail missing");
+    t.views({{"balance",state.account.balance},{"reward",custom?expected.at("payment").get<int>()/2/2:reward},
+        {"reply_id",reply->id},{"contact",reply->sender},{"rank_name","Professional"},{"neuro_name","Neutral"}},"remove-paid-");
+    Json result{{"paid",theftState(state,content)}};t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(10);
+    unsigned generated=0;
+    for(unsigned n=0;n<80 && generated<2;++n) {
+        const auto previous=state.missionBoard->nextMissionId;const auto date=due(WorldEventKind::MissionGeneration);
+        state.date=date+1;t.frame(1001);t.wait(12);
+        require(due(WorldEventKind::MissionGeneration)==date+(custom?1800:43200),"Saved recurring shutdown cadence changed");
+        for(const auto &offer:state.missionBoard->offers)if(offer.mission.id>=previous && offer.mission.type==8) {
+            const auto next=offer;require(!custom || next.mission.payment==777,"Recurring custom shutdown lost its changed reward");
+            t.showOffer(next);t.capture("remove-recurring");++generated;break;
+        }
+        result["boundaries"].push_back(theftState(state,content));
+    }
+    require(generated==2,"Saved recurring rules did not produce two further remove-computer offers");
+    std::ofstream(root/(scenario+"-"+std::string(mode)+"-result.json"))<<result;
+    std::cout<<scenario<<" "<<mode<<" earned mainframe access, actual shutdown, paid UI and recurrence passed\n";
+}
+
 void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
                  const std::string &scenario,std::string_view mode) {
     require(mode == "journey" || mode == "restart" || mode == "unpaid" || mode == "unpaid-query" ||
@@ -2998,6 +3203,7 @@ int main(int argc, char **argv) {
             (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Mission))});
         if(std::getenv("HE_MISSION_TASK_DEBUG"))Debug::configure({2,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tasks)});
         const auto mode=std::string_view(argv[6]);
+        if(std::string_view(argv[5]).starts_with("remove-computer-")) {removeComputerJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("trace-user-")) {traceUserJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("account-change-")) {accountChangeJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("fine-")) {fineJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}

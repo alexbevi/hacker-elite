@@ -81,9 +81,11 @@ source reports type-8 claims/abandonment unsupported without v15 hosts.
 Claims add no saved field or task. Body 60 retains the kind-8 assignment,
 ordered news, Player progress and queued claim. The query and v15 host surface
 are included in runtime v273; base remains 0.1.0. Saved opening/inspection does not
-run the query, including under a failing replacement. Player admission,
-generation and console operations remain unsupported. The selected
-[known-clean offline reset](security.md#selected-offline-recovery) now produces
+run the query, including under a failing replacement. Player admission and
+[generation](missions.md#remove-computer-generation) use the selected v19 path.
+The [Console](security.md#selected-console-operations) supplies deletion and
+shutdown through selected game rules and C++ command/navigation mechanisms. The
+selected [known-clean offline reset](security.md#selected-offline-recovery) produces
 full/partial destruction news; positive Revelation plot disinfection remains open.
 [Native recovery](../evidence/ordinary-missions.md#remove-computer-generation-and-completion)
 and [default/custom checks](../../tests/remove_computer_mail.py).

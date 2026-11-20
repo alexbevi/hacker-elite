@@ -74,7 +74,10 @@ uses its generated terms and the existing minimum-rating/conviction and
 negotiation rules. Both publish assignment and grants through the shared checked
 mechanism. [Claims](mail.md#remove-computer-completion-mail) remain tied to the
 selected news predicate. [Generation checks](../../tests/remove_computer_generation.py)
-are separate from a complete paid Desktop journey.
+retain independent numeric/birth coverage. The
+[paid Desktop continuation](../evidence/ordinary-missions.md#paid-remove-computer-continuation)
+composes default/custom admission, directory/contact discovery, earned voice
+access, actual Console work, deferred claims and saved recurring offers.
 
 ### Account-change generation
 

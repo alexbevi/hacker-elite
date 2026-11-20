@@ -56,8 +56,8 @@ and [test-selection policy](TESTING.md).
   [Generated paid account-change UI](evidence/account-change-missions.md#generated-paid-ui-continuation)
   now covers default/custom admission, actual transfers, both retries, rewards
   and investigations across three saved boundaries, recurring offers, catalog
-  changes and tracing modes. Earlier career progression, Player remove-computer
-  gameplay and the remaining callers/views remain outside that acceptance.
+  changes and tracing modes. Earlier career progression and the remaining
+  callers/views remain outside that account-change acceptance.
   The [selected trace-user completion query](content/record-missions.md#trace-user-completion-query)
   now checks captured culprit/receiver names with default/custom and bounded
   failure checks. Body 59 preserves known empty receivers separately from omitted
@@ -77,44 +77,24 @@ and [test-selection policy](TESTING.md).
   discovers the four relays and origin from rendered addresses, adds their saved
   Links and reveals their map locations before navigation. Earlier career
   progression and arbitrary-network investigation remain outside this proof.
-  [Captured remove-computer claims](content/mail.md#remove-computer-completion-mail)
-  now use selected ordered news, full/partial rewards and full-only destruction
-  tracking through the deferred publisher. Backend default/custom checks cover
-  signed payment status, +30 moral changes, rollback and saved continuation.
-  The [console](content/security.md#selected-console-operations) now supplies native
-  command parsing, directory listings, delayed SYS/USR/LOG work and shutdown.
-  C++ owns the queue, input and navigation; selected Lua owns permissions and game
-  effects. Default/custom ordinary-company Desktop checks cover menu return,
-  per-view SYS reset, saved pending offline state and full/partial reports after
-  the scheduled sweep. Mask-4 targets, generated offers/admission and a paid
-  remove-computer journey remain outside that proof. The selected
-  [central-mainframe factory](content/world.md#selected-central-mainframe-creation)
-  now returns private native type-4 files/logs, complex credentials, requirement
-  facts and RNG, with independent/default/custom and saved-inspection checks.
-  Captured type-4 targets now enter their password/voice gate through checked private
-  routing, then use native file/log/console permissions. Default/custom Desktop
-  checks cover reordered requirements, partial child identity, final aggregation,
-  saved restart and failed entry/menu rollback. Generated kind-8 offers now compose selected mainframe births, native numeric/RNG
-  order and automatic/Contact admission. Independent vectors and checked saved
-  publication cover the backend; paid mainframe UI journeys remain open.
-  Ordinary-company public welcomes now open native contacts, preserve the absent
-  Back destination and save discovered administrator phones for calling after
-  reload. Default/replaced catalogs and failure preflight are checked; acquisition
-  still needs to compose with the paid mainframe journey.
-  [InterNIC Browse/Search](evidence/links.md#internic-public-directory) now lists
-  declared public locations independently of saved Links, map visibility, private
-  access or running state. Name filtering, Add/direct dialing, Close, failure
-  preflight and saved discovery are covered. The pending paid mission scenario
-  now uses directory discovery before contacts, but its complete default/custom
-  saved continuation remains unverified. Selected
-  computer births capture clean Revelation observations while
-  preserving custom values, omission and older saved history. The selected
-  [offline reset](content/security.md#selected-offline-recovery) now publishes
-  destruction news, running state and deletion-flag consumption together, skipping
-  the running log/credential path. Default/custom NPC shutdown-to-recovery checks
-  retain news/RNG and two recurring saved boundaries before reopening the live
-  UserID view. Unknown Revelation/deletion history and positive-version plot
-  disinfection remain unsupported.
+  [Paid remove-computer continuation](evidence/ordinary-missions.md#paid-remove-computer-continuation)
+  now composes generated kind-8 mainframes, automatic/Contact admission, InterNIC
+  discovery, company contacts and a recorded administrator voice. Actual
+  Proxy/Firewall Disable, Password Breaker and voice playback earn the private
+  parent grant before Console deletion/shutdown. No-news retries before and after
+  shutdown retain the assignment; the scheduled sweep publishes full/partial news
+  before deferred payment, ratings and full-only destruction tracking. Default
+  and custom rules retain complete world/RNG equality across assigned, offline,
+  queued-claim and paid restarts, then two further kind-8 offers. The custom pack
+  changes payment, USR erasure and recurrence. Independent arithmetic, failure
+  rollback and captured-mainframe permission checks remain separate.
+  [InterNIC Browse/Search](evidence/links.md#internic-public-directory) also covers
+  name filtering, Add/direct dialing, Close, failure preflight and saved discovery.
+  Selected computer births preserve clean Revelation observations, custom values,
+  omission and older saved history. The selected
+  [offline reset](content/security.md#selected-offline-recovery) publishes news,
+  running state and deletion-flag consumption together. Full career/startup
+  population, LAN and positive Revelation plot effects remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)
