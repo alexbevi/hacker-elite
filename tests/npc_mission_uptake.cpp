@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "npc_trace_fixture.h"
 #include "game/game_session.h"
+#include "game/mission_generation.h"
 #include "game/npc_mission_dispatch.h"
 #include "game/session_creation.h"
 #include "game/world_population.h"
@@ -22,7 +23,7 @@ namespace fs=std::filesystem;
 void require(bool value,const char *why) {if(!value)throw std::runtime_error(why);}
 struct Options {
     std::int32_t payment=101,status=0,action=9;
-    bool factory=false,empty=false,oldHead=false,custom=false,journey=false,noAccounts=false;
+    bool factory=false,empty=false,oldHead=false,custom=false,journey=false,noAccounts=false,generated=false;
 };
 std::string hash(const SessionState &state,const ContentSet &content) {
     const auto bytes=encodeSessionRecord(state,content);
@@ -52,6 +53,20 @@ struct Fixture {
         auto state=createSession(content,profile,{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
         Test::addNpcTraceWorld(state,options.action);Test::attributeNpcTraceToPlayer(state);
         auto offered=state.npcWorld->people[1].missions.front();
+        if(options.generated) {
+            state.missionBoard->offers.clear();
+            auto investigation=MissionGeneration(content).computerHacked(state,Test::npcTraceTarget,
+                AccessLog{state.date,"127.0.0.1","PLAYER"},
+                [&](std::string_view key){return reader.read(key);});
+            require(investigation.result.mission!=0,"Generated uptake investigation was declined");
+            const auto found=std::ranges::find(investigation.state.missionBoard->offers,investigation.result.mission,
+                [](const auto &offer){return offer.mission.id;});
+            require(found!=investigation.state.missionBoard->offers.end(),"Generated uptake offer is absent");
+            offered=found->mission;
+            require(offered.traceReceiver && offered.traceReceiver->empty(),
+                "Generated uptake offer lost its known empty receiver");
+            state=std::move(investigation.state);
+        }
         for(auto &person:state.npcWorld->people) {person.status=0;person.missions.clear();}
         for(auto &person:state.population->people) {person.targetable=false;person.ratings.uplink=0;}
         state.findPerson(7)->ratings.uplink=9;state.findPerson(7)->targetable=!options.factory&&!options.custom;
@@ -112,6 +127,8 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
     require(assigned.missions.size()==std::size_t(!options.empty)+std::size_t(options.oldHead),"Uptake did not append one queue entry");
     if(!options.empty) {
         require(assigned.missions.back().id==f.mission&&expected.missionBoard->offers.empty(),"Assigned identity remained on the board or changed");
+        if(options.generated)require(assigned.missions.back().traceReceiver && assigned.missions.back().traceReceiver->empty(),
+            "Uptake changed the generated receiver fact");
         require(assigned.links==(options.custom?std::vector<std::string>{Test::companyPublic}:options.factory?
             std::vector<std::string>{Test::companyPublic,Test::npcTraceTarget}:
             std::vector<std::string>{Test::npcTraceTarget,Test::companyPublic}),"Selected link grants were replaced or reordered");
@@ -158,6 +175,8 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
     }
     SessionStorage storage(home);f.game.save(storage,content);
     const auto saved=storage.load(f.profile,content);require(saved.has_value(),"Uptake result did not save");
+    if(options.generated)require(queue(saved->state,f.investigator).missions.back().traceReceiver==std::optional<std::string>(""),
+        "Saved uptake lost the generated empty receiver");
     auto opening=prepareSession(storage,content,f.profile,{}, {},nullptr,reader);f.game.publish(opening,content);
     require(f.game.state()->sameWorld(saved->state),"Opening replayed uptake, grants or payments");
     std::cout<<hash(*f.game.state(),content)<<'\n';
@@ -267,6 +286,9 @@ void inspect(const ContentSet &changed,const fs::path &root,const Resources::Rea
         SessionStorage storage(root/run/name);OnboardingProfile profile;
         require(OnboardingProfiles(root/run/name).load("Agent",profile).succeeded(),"Saved uptake profile is absent");
         const auto saved=storage.load(profile,changed);require(saved.has_value(),"Saved uptake state is absent");
+        if(std::string_view(name)=="half" || std::string_view(name)=="custom")
+            require(queue(saved->state,7).missions.back().traceReceiver==std::optional<std::string>(""),
+                "Fresh changed-provider inspection lost the generated empty receiver");
         auto opening=prepareSession(storage,changed,profile,{}, {},nullptr,reader);GameSession game;game.publish(opening,changed);
         require(game.state()->sameWorld(saved->state),"Fresh changed-provider opening replayed a known uptake phase");
     }
@@ -292,14 +314,14 @@ int main(int argc,char **argv) {
         if(argc==7)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
         const auto home=root/argv[4];
         exercise(content,resources.reader(),home/"default",{.oldHead=true,.journey=true});
-        exercise(content,resources.reader(),home/"half",{.payment=101,.status=1});
+        exercise(content,resources.reader(),home/"half",{.payment=101,.status=1,.generated=true});
         exercise(content,resources.reader(),home/"negative",{.payment=-101,.status=1});
         exercise(content,resources.reader(),home/"wrapped",{.payment=INT32_MIN,.status=2});
         exercise(content,resources.reader(),home/"no-account",{.status=2,.noAccounts=true});
         exercise(content,resources.reader(),home/"empty",{.empty=true});
         exercise(content,resources.reader(),home/"birth",{.factory=true});
         exercise(content,resources.reader(),home/"birth-empty",{.factory=true,.empty=true});
-        exercise(selected("custom"),resources.reader(),home/"custom",{.status=2,.custom=true});
+        exercise(selected("custom"),resources.reader(),home/"custom",{.status=2,.custom=true,.generated=true});
         if(argc==6) {
             for(const auto name:{"assignment-error","assignment-budget","assignment-double","delay-error","cadence-error"})
                 failures(selected(name),resources.reader(),root/(std::string("failed-")+name),{.status=2},

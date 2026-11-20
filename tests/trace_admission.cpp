@@ -147,6 +147,8 @@ void vectors(const ContentSet &content, const fs::path &root) {
                 for(const auto &item:afterWire["mission_board"]["offers"])if(item["mission"]["id"]==generated->result.mission)offer=item;
                 const auto found=std::ranges::find(after.missionBoard->offers,generated->result.mission,[](const auto &o){return o.mission.id;});
                 const auto &m=found->mission;
+                require(m.traceReceiver && m.traceReceiver->empty(),
+                    "New computer investigation omitted its known empty receiver");
                 texts={{"description",formatSessionText(content,"en",m.description)},{"public",formatSessionText(content,"en",found->publicDetails)},
                     {"details",formatSessionText(content,"en",m.details)},{"employer",formatSessionText(content,"en",m.employer)}};
                 require(MissionBoardRule(content).admit(0,*found).outcome==

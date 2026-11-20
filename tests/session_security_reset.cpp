@@ -309,6 +309,7 @@ void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &roo
         require(offers.size()==(declined?0u:1u),"Selected admission result was ignored: "+std::string(name)+" offers="+std::to_string(offers.size())+
             " action="+std::to_string(computer(phase2.state()).security.action)+" recent="+std::to_string(phase2.state().findHost(Test::companyInternal)->recentHacks.recent));
         if(!declined)require(offers[0].mission.type==6&&offers[0].mission.traceHacker=="PLAYER"&&
+            offers[0].mission.traceReceiver==std::optional<std::string>("")&&
             offers[0].mission.codes.size()==1&&offers[0].mission.npcPriority==!custom&&
             phase2.state().findHost(Test::companyInternal)->recentHacks.recent== (custom?2:1),"Investigation lost selected mission/credential/priority/counter facts");
         require(phase2.state().news&&state.news&&phase2.state().news->size()==state.news->size()+(declined?0:1),

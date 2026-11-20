@@ -231,16 +231,19 @@ and gameplay fingerprint contract are unchanged.
 The [native money-transfer factory](../evidence/account-change-missions.md#captured-investigation-receiver)
 captures the destination owner for a distinct receiver-only retry answer.
 The [selected money-transfer factory](missions.md#money-transfer-investigation-candidates)
-now supplies this fact when preparing an investigation. There is no new mission
-subtype or provider. The selected query below handles captured names. Publishing
+supplies this fact when preparing an investigation. Computer and file-completion
+investigations capture the native known empty value through the same scoped host.
+There is no new mission subtype or provider. The selected query below handles
+captured names. Publishing
 claim consequences and the receiver-specific reply remains unfinished. NPC
 tracing retains the shared source-bank Computer-log path.
 
 ### Trace-user completion query
 
 `org.hackerelite.base:missions.trace-user` requires `trace-user-mission-v1` and
-`behaviors-v1`. Runtime v267 identifies this host/export contract; the base
-pack remains 0.1.0. It has no state schema and exactly one export:
+`behaviors-v1`. The [runtime contract](../../src/scripts/contract.h) identifies the
+selected execution and host semantics; the base pack remains 0.1.0. This query
+has no state schema and exactly one export:
 
 ```text
 evaluate(hacker: string, receiver_known: boolean, receiver: string,

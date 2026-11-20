@@ -10,8 +10,8 @@ and [financial missions](evidence/financial-missions.md).
 1. **Broader mission families.** Player acceptance/completion of non-self type-6
    jobs remains open. The selected read-only completion query handles captured
    culprit/receiver names. Storage preserves known empty receivers without inventing
-   older missing facts. Next capture that fact in new computer-investigation jobs
-   and compose the existing lives-ruined counter, caught effects, moral delta,
+   older missing facts, and new computer-investigation jobs capture that value.
+   Next compose the existing lives-ruined counter, caught effects, moral delta,
    rewards and replies atomically before
    enabling automatic/Contact admission and saved default/custom UI acceptance.
    Remove-computer generation and its Player admission/completion

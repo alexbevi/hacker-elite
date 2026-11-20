@@ -700,7 +700,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                 SessionMission mission{id, 6, static_cast<std::uint32_t>(integer(a[2], 0, 65535)), integer(a[3]),
                     text(a[8]), text(a[9]), std::move(details), string(a[7]), target.address, {}, {}, {target.address}};
                 mission.traceHacker = string(a[1]);
-                if (transferred) mission.traceReceiver = transferFacts().receiver;
+                mission.traceReceiver = transferred ? transferFacts().receiver : std::string{};
                 board.offers.push_back({std::move(mission), static_cast<std::uint32_t>(date), text(a[10]),
                                        integer(a[4], 0, 65535), integer(a[5], -1, 65535)});
                 return std::int64_t(id);

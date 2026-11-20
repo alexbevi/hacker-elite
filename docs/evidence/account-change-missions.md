@@ -300,8 +300,15 @@ bounded ASCII substring matching through `host.ascii_contains`. The mechanism
 shares the existing financial query's folding operation. Body 59 now preserves
 known empty receivers across assignments, offers and NPC queues, while bodies
 31..58 retain their nonempty-only wire checks. Decoding omitted history does not
-infer native empty C, execute the selected query or look up a current owner. New
-computer-investigation generation still needs to capture the known empty fact.
+infer native empty C, execute the selected query or look up a current owner.
+[MissionGeneration's trace_offer mechanism](../../src/game/mission_generation.cpp)
+now captures that known empty value for newly created computer and file-completion
+investigations. The money-transfer branch keeps the captured destination name.
+This is C++ objective capture from the incident facts; the selected Lua rule still
+chooses admission, terms and whether to create an offer. Host arguments and export
+signatures remain unchanged, including for legacy selected providers. The runtime
+contract changes to identify the new host-result facts; base remains 0.1.0.
+Existing saved offers and assignments retain their captured or unknown values.
 A failed culprit match with an absent receiver returns `unsupported`, a deliberate
 standalone policy. There is no live caller or new catalog text yet.
 
@@ -314,6 +321,13 @@ rewards and Player admission remain unimplemented. Record/storage contracts and
 focused CLI checks cover empty versus unknown history, legacy rejection,
 complete-world comparison and explicit saves under a failing replacement query.
 These checks do not establish live or native-execution parity.
+
+The independent admission oracle now expects an explicit empty receiver on every
+new computer/file investigation. Live default and replacement-rule breach checks
+retain that fact across saved continuation. NPC uptake starts from generated
+offers under default/custom assignment, retains the empty receiver through queue
+insertion and save/reload, and inspects it under a changed failing dispatch provider.
+These checks leave Player trace claims and admission gated.
 
 The separate [BankRobberyEvent gate](financial-missions.md#deferred-player-theft-gate)
 applies to actual Player transfers from an external account into a registered

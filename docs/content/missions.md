@@ -742,6 +742,12 @@ Native eligibility, draw order, casts and factory text are recorded in
 
 The result is exactly created, trace-action, chance, duplicate or declined.
 Created requires exactly one new type-6 offer for this target and captured hacker.
+`trace_offer` also captures a known empty receiver for computer and file-completion
+investigations. Money-transfer investigations retain the actual destination-owner
+name described above. This immutable objective capture belongs to the C++ mechanism;
+Lua chooses whether to create the investigation. It applies to every supported
+selected provider without changing host arguments or exports. Existing offers and
+assignments keep their saved facts, including an omitted unknown receiver.
 Other outcomes cannot allocate an offer. A replacement may decline without incident
 effects, change eligibility/costs/priority or use authorized catalog text. There is
 no default fallback after an error. Preparation emits no committed tracing record.

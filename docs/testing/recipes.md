@@ -112,8 +112,10 @@ temporary account effects, capacities and failed preparation. trace-breach-contr
 uses session-security-reset-contract's executable for strict due boundaries,
 two-sweep detection/admission, default/custom/declined policy, full prepared versus
 committed records, unchanged reader authority, stale/late failures, logging equality
-and fresh-process saved continuation without storage writes. These checks do not
-select an NPC or publish a lookup/terminal outcome. Shared body-27 changes also
+and fresh-process saved continuation without storage writes. Both require a known
+empty receiver on newly generated computer/file investigations; old missing facts
+stay unknown. These checks do not select an NPC or publish a lookup/terminal
+outcome. Shared body-27 changes also
 select session-record/session-storage and board/Contact code-grant checks; shared
 generation changes select the financial and other affected generator contracts.
 
@@ -135,7 +137,10 @@ an NPC attempt; live execution needs its later integration and journey checks.
 
 npc-mission-uptake-contract checks default/custom assignment advances, grants,
 births, rollback and three recurring boundaries with process restart and account
-UI. tracing-journey-contract composes actual bounces, Log Deleter, admission,
+UI. Its native half-advance and custom-assignment cases start with actual generated
+offers and retain their empty receiver through assignment, saved reopening and
+changed-provider inspection. tracing-journey-contract composes actual bounces,
+Log Deleter, admission,
 uptake and scheduled investigation through Desktop. Its uptake-v1 scenario changes
 missions.npc-dispatch to select the lower-ranked person, then checks different
 recovery/attribution under the default log-trace rule. The post-assignment process

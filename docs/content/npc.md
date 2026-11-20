@@ -1050,7 +1050,9 @@ C++ does not reapply targetability/status eligibility. Player and mailbox queue
 assignment are explicitly unsupported, with no fallback to another investigator.
 
 The selected mission moves from the board to the investigator's queue tail under
-its existing ID. This occurs before the selected
+its existing ID. It retains captured objective facts, including a known empty or
+omitted unknown trace receiver, without consulting the current generation provider.
+This occurs before the selected
 org.hackerelite.base:missions.npc-assignment operation. That stateless behavior
 requires npc-mission-assignment-v1 and behaviors-v1, and exports exactly
 `assign(payment, status: integer) -> nil`. Its invocation-only hosts are:

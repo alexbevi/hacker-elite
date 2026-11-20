@@ -62,8 +62,10 @@ and [test-selection policy](TESTING.md).
   now checks captured culprit/receiver names with default/custom and bounded
   failure checks. Body 59 preserves known empty receivers separately from omitted
   history across assignments, offers and NPC queues, with codec and read-only
-  saved/reselected checks. New investigation capture, lives-ruined publication,
-  caught effects, common rewards, deferred replies and Player admission/UI remain open.
+  saved/reselected checks. New computer/file investigations now capture that fact;
+  generated offers retain it through default/custom NPC uptake and saved inspection.
+  Lives-ruined publication, caught effects, common rewards, deferred replies and
+  Player admission/UI remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

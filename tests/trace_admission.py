@@ -104,6 +104,7 @@ def expected(case, before, coverage):
          "details": recipe(PREFIX + ("details.credentials" if username else "details"), details,
                            {"incident_date": recipe("org.hackerelite.base:calendar.short", fields)}),
          "target": TARGET, "data": "", "display_file": "", "links": [TARGET], "trace_hacker": hacker,
+         "trace_receiver": "",
          "contact_terms": {"maximum_payment": int(F(payment) * F(1.1)), "money_reason": recipe(PREFIX + "money_reason"),
                            "target_information": recipe(PREFIX + "target"), "security_information": recipe(PREFIX + "security")}}
     if hacker == "PLAYER":
