@@ -7,13 +7,7 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Fines.** Reload earned unpaid checkpoints with changed expiry and failure
-   providers. Exercise active daily/legal evaluation while preserving captured
-   objectives, known daily phases and accepted legal requests.
-   [Fine payment](content/missions.md#selected-fine-payment-query),
-   [saved fines](content/sessions.md#saved-fine-objectives),
-   [caught prerequisites](TRACING_PLAN.md).
-2. **Account-change jobs (type 7).** Typed deferred claims now compose the
+1. **Account-change jobs (type 7).** Typed deferred claims now compose the
    evidence-or-balance predicate, payment, moral delta and bank investigation
    with captured receiver, grant and priority. Typed offers now use automatic and
    Contact admission. Default generation now preserves native bank/account draws,
@@ -23,7 +17,7 @@ and [financial missions](evidence/financial-missions.md).
    default/custom acceptance, transfer, retry, reward and investigation across
    saved restarts. [Native contract](evidence/account-change-missions.md),
    [financial recovery](evidence/financial-missions.md#standalone-ownership-and-implementation-gates).
-3. **NPC competition and broader families.** Finish default/custom NPC uptake
+2. **NPC competition and broader families.** Finish default/custom NPC uptake
    acceptance and complete diagnostic journeys through the [tracing plan](TRACING_PLAN.md).
    NPC trace, ALL-file, bank-transfer and shutdown attempts execute saved heads;
    remove-computer generation and Player admission/completion remain unsupported.

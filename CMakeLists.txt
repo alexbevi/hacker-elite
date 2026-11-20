@@ -1277,6 +1277,12 @@ if(BUILD_TESTING)
     add_test(NAME fine-additional-abandonment-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fine_failure_journey.py"
         "$<TARGET_FILE:fine-failure-journey-contract>" "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --additional --abandon)
     set_tests_properties(fine-additional-abandonment-journey-contract PROPERTIES TIMEOUT 900 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_test(NAME fine-expiry-reselection-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fine_failure_journey.py"
+        "$<TARGET_FILE:fine-failure-journey-contract>" "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --additional --reselected)
+    set_tests_properties(fine-expiry-reselection-journey-contract PROPERTIES TIMEOUT 900 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_test(NAME fine-abandonment-reselection-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fine_failure_journey.py"
+        "$<TARGET_FILE:fine-failure-journey-contract>" "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --additional --reselected --abandon)
+    set_tests_properties(fine-abandonment-reselection-journey-contract PROPERTIES TIMEOUT 900 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_test(NAME financial-mission-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_journey.py"
         "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --financial)
     set_tests_properties(financial-mission-journey-contract PROPERTIES TIMEOUT 4000 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")

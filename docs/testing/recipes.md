@@ -499,6 +499,16 @@ preservation. Wait until Finance owns its click point while paused: Frontend
 rebases toolbar presentation after loading, so a fixed frame count can leave
 Send Mail over that point. Select --additional --scenario fine-additional-expiry-default or
 --additional --abandon --scenario fine-additional-abandon-custom for a focused case.
+The rule-selection registrations, fine-expiry-reselection-journey-contract and
+fine-abandonment-reselection-journey-contract, add --reselected. Both reload the
+earned unpaid world with an expiry initializer that must not run for a known
+phase and selected failure timing of 181/183 minutes. Active expiry changes
+eligibility to one day before the captured deadline and subsequent cadence to
+six hours. Saved pending/warned requests remain usable under failing producers.
+Use --additional --reselected --scenario fine-additional-expiry-reselected-default
+or --additional --reselected --abandon --scenario fine-additional-abandon-reselected-custom
+for a focused case. Default/custom here identify the original caught rule; both
+reload with the new expiry/failure selection.
 These checks use synthetic assets and generated input.
 
 account-change-generation-contract owns default type-7 initial/live generation.

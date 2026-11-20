@@ -111,6 +111,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     const bool continuous=phase=="continuous",pending=phase=="pending"||phase=="changed";
     require(continuous||pending||phase=="warned","Unknown fine expiry phase");
     const bool custom=scenario.ends_with("custom");
+    const bool reselected = scenario.find("-reselected-") != std::string::npos;
     const bool abandon =
         scenario.starts_with("fine-abandon-") || scenario.starts_with("fine-additional-abandon-");
     const bool additional = scenario.starts_with("fine-additional-");
@@ -121,12 +122,17 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     std::vector<std::string> args{"test","--login","macos",root.string(),data.string(),base.string(),
         "--profiles",home.string(),"--fallback",font.string(),"--pack",(root/"fine-no-offers").string()};
     if(custom) args.insert(args.end(),{"--pack",(root/"fine-custom").string()});
-    if(custom && abandon && phase!="changed") args.insert(args.end(),{"--pack",(root/"fine-abandon-custom").string()});
+    if (custom && abandon && !reselected && phase != "changed")
+        args.insert(args.end(), {"--pack", (root / "fine-abandon-custom").string()});
     if(phase=="changed") {
         args.insert(args.end(),{"--pack",(root/"fine-retired-expiry").string()});
-        if(abandon) args.insert(args.end(),{"--pack",(root/"fine-retired-failure").string()});
-    }
-    else if(custom) args.insert(args.end(),{"--pack",(root/"fine-expiry-custom").string()});
+        if (abandon || reselected)
+            args.insert(args.end(), {"--pack", (root / "fine-retired-failure").string()});
+    } else if (reselected) {
+        args.insert(args.end(), {"--pack", (root / "fine-expiry-reselected").string(), "--pack",
+                                 (root / "fine-failure-reselected").string()});
+    } else if (custom)
+        args.insert(args.end(), {"--pack", (root / "fine-expiry-custom").string()});
     std::vector<char*> argv;for(auto &a:args)argv.push_back(a.data());
     auto shared=loadCatalogLogin(int(argv.size()),argv.data(),1);
     Debug::configure(tracing?Debug::Configuration{3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)}:Debug::Configuration{});
@@ -205,12 +211,24 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 const auto next=std::ranges::find(t.front.session()->worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind)->date;
                 if(next!=previous) {
                     require(t.front.session()->date<=fine.fine->dueDate,"Fine survived a daily check after its due date");
-                    require(next==previous+(custom?43200:86400)+1,"Fine daily cursor lost previous-event cadence or native fast-clock head shift");
+                    require(next == previous +
+                                        (reselected ? 21600
+                                         : custom   ? 43200
+                                                    : 86400) +
+                                        1,
+                            "Fine daily cursor lost previous-event cadence or native fast-clock head shift");
+                    require(t.front.session()->missions == before.missions,
+                            "Daily evaluation rewrote the captured fine before removal");
                     result["checks"].push_back(facts(*t.front.session(),content));
                 }
             }
             require(t.front.session()->missions.empty(),"Earned unpaid fine did not expire");
             failureDate=t.front.session()->date;
+            if (reselected) {
+                require(result.contains("checks") && !result["checks"].empty() &&
+                            failureDate <= fine.fine->dueDate && failureDate + 86400 > fine.fine->dueDate,
+                        "Reloaded expiry policy did not remove the unchanged fine one day early");
+            }
         }
         const auto &after=*t.front.session();
         require(after.account==before.account && after.financial==before.financial && after.randomSeed==before.randomSeed &&
@@ -235,11 +253,23 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(!t.buttons().get("hud_mission 0"),"Expired fine retained its HUD assignment");
         const auto warning=std::ranges::find(after.worldSchedule->events,WorldEventKind::GatewaySeizureWarning,&WorldEvent::kind);
         const auto terminal=std::ranges::find(after.worldSchedule->events,WorldEventKind::GatewaySeizure,&WorldEvent::kind);
-        require(warning!=after.worldSchedule->events.end() && terminal!=after.worldSchedule->events.end() &&
-                warning->date==failureDate+(abandon&&custom?179:178)*60 && terminal->date==failureDate+(abandon&&custom?181:180)*60 && warning->seizure && terminal->seizure && warning->seizure->wrappedDate==terminal->date &&
-                warning->seizure->reason==terminal->seizure->reason && warning->seizure->gatewayId==after.gateway.instanceId && warning->seizure->name=="PLAYER" &&
-                formatSessionText(content,"en",terminal->seizure->reason)=="For refusing to pay a "+std::to_string(fine.fine->amount)+"c fine.\n",
-                "Fine failure lost expected warning/terminal timing, copied gateway or captured reason");
+        require(
+            warning != after.worldSchedule->events.end() && terminal != after.worldSchedule->events.end() &&
+                warning->date == failureDate + (reselected          ? 181
+                                                : abandon && custom ? 179
+                                                                    : 178) *
+                                                   60 &&
+                terminal->date == failureDate + (reselected          ? 183
+                                                 : abandon && custom ? 181
+                                                                     : 180) *
+                                                    60 &&
+                warning->seizure && terminal->seizure && warning->seizure->wrappedDate == terminal->date &&
+                warning->seizure->reason == terminal->seizure->reason &&
+                warning->seizure->gatewayId == after.gateway.instanceId &&
+                warning->seizure->name == "PLAYER" &&
+                formatSessionText(content, "en", terminal->seizure->reason) ==
+                    "For refusing to pay a " + std::to_string(fine.fine->amount) + "c fine.\n",
+            "Fine failure lost expected warning/terminal timing, copied gateway or captured reason");
         t.capture(root/(prefix+"-removed.bmp"));t.click("hud_speed 0");
         result["pending"]=facts(after,content);write(checkpointFile("pending"),result["pending"]);
         checkpoint(root/(prefix+"-pending-profiles"),after,content);

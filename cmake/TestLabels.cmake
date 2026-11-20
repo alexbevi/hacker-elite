@@ -74,6 +74,8 @@ label_test_domain(missions
     fine-abandonment-journey-contract
     fine-additional-expiry-journey-contract
     fine-additional-abandonment-journey-contract
+    fine-expiry-reselection-journey-contract
+    fine-abandonment-reselection-journey-contract
     deletion-mission-journey-contract
     encrypted-mission-journey-contract
     academic-mission-journey-contract
@@ -388,6 +390,8 @@ set_property(TEST
     fine-abandonment-journey-contract
     fine-additional-expiry-journey-contract
     fine-additional-abandonment-journey-contract
+    fine-expiry-reselection-journey-contract
+    fine-abandonment-reselection-journey-contract
     deletion-mission-journey-contract
     encrypted-mission-journey-contract
     tutorial-replay-contract

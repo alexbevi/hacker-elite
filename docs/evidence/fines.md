@@ -599,9 +599,9 @@ described above. Saved daily phases now compose expiry beside queued confirmatio
 Selected startup policy is implemented below. Complete active/saved caught
 publication composes disconnect/response/legal effects with RNG, assignments,
 mail and queue changes atomically. The live primary-account bank-transfer path
-now has earned default/custom payment and confirmation UI checks below. Finish
-active expiry/failure evaluation after reload before claiming complete fine
-acceptance.
+now has earned default/custom payment and confirmation UI checks below. Active
+expiry/failure selection after reload is checked below. These synthetic journeys
+do not establish full native parity.
 The linked mission and mail contracts define the public APIs. Native evidence
 establishes default behavior, not the meaning of the new modding interfaces.
 
@@ -669,8 +669,9 @@ The native evaluator at 0x081300f0 and original scan at 0x08107e30 were reinspec
 at the pinned binary/revision above. This acceptance changes no production rule,
 controller, script API, runtime contract or save schema. Fixtures supply funds,
 software and known accounts; synthetic assets and generated input do not establish
-physical input, audible output or native executable/raster parity. Active
-expiry/failure evaluation after reload remains open.
+physical input, audible output or native executable/raster parity.
+[Expiry/failure rule selection](#fine-expiry-and-failure-rule-selection-after-reload)
+has its separate earned-checkpoint checks.
 
 ## Fine payment rule selection after reload
 
@@ -694,9 +695,45 @@ world facts. The selected rule owns each new decision; captured receipts and
 objectives do not cache the saved provider's result. Reload continuations preserve
 profile bytes and mtimes, and each UI assertion observes the new reply rather
 than an earlier unpaid message. No production rule, public API, runtime contract
-or save field changes. Active expiry/failure policy changes after reload remain
-separate. Synthetic input/assets do not establish physical input, audio or native
-executable/raster parity.
+or save field changes. Active expiry/failure policy changes after reload are
+checked in the next section. Synthetic input/assets do not establish physical
+input, audio or native executable/raster parity.
+
+## Fine expiry and failure rule selection after reload
+
+[fine-expiry-reselection-journey-contract](../../tests/fine_failure_journey.py)
+and fine-abandonment-reselection-journey-contract reload earned unpaid checkpoints
+under public expiry/failure replacements. Both start with actual active-catch
+fines, unpaid confirmation and selected additional accounts. The captured amount,
+objective, account histories and known daily phase agree with the saved world on
+opening. Profile bytes and mtimes stay unchanged. Default and custom caught
+amounts are checked separately.
+
+The selected expiry initializer fails if invoked. Known-phase opening therefore
+must retain its saved cursor. Active checks use a six-hour successor and allow
+expiry during the day before the captured deadline. Intervening checks retain
+the full assignment. This changes eligibility as well as cadence without rewriting the
+deadline. The failure replacement schedules warning/seizure at 181/183 minutes
+from failure, using the earned amount and captured gateway. Confirmed abandonment
+uses the same newly selected failure rule before the due date, including the
+native two-release UI and employer failure mail.
+
+Pending and warned process restarts preserve complete accepted request values.
+A further pending restart selects failing expiry and failure modules; the saved
+warning and seizure still run without consulting their producers. Uninterrupted,
+pending, warned and changed-producer worlds agree through Disavowed and the frozen
+report, with tracing both off and on. Finance and the report retain both accounts'
+combined money. No payment, receipt, reward, rating or RNG change accompanies
+failure. Each journey protects the original earned checkpoint's bytes and mtimes.
+
+Read-only Ghidra reinspection of Agent::CheckMissionDueDates 0x08100be0 and
+ConsequenceGenerator::DidntPayFine 0x08122b80 used the reference identity and
+revision recorded above. Native expiry requires a strictly overdue type-20 fine;
+failure captures its amount/gateway with warning/seizure at 178/180 minutes.
+Earlier eligibility, six-hour checks and 181/183-minute requests are deliberate
+custom-provider differences. The checks establish selected-rule and saved-state
+behavior in Hacker Elite with synthetic assets and generated input. They do not
+prove physical input or native executable parity.
 
 ## Earned unpaid-fine expiry
 
@@ -732,9 +769,10 @@ requests emit neither again. Warning increments proximity by two, then the live
 terminal handoff saves before entering Disavowed. Return opens Login, and loading
 again presents the frozen report with the earned fine amount in its reason.
 These synthetic input/assets checks change no production rule, controller, VM or
-save schema. Additional-account failure has its separate check below. Active
-expiry/failure evaluation after reload remains open. Physical input, audible
-output and native executable/raster parity remain unverified.
+save schema. Additional-account failure has its separate check below.
+[Expiry/failure rule selection](#fine-expiry-and-failure-rule-selection-after-reload)
+is checked separately. Physical input, audible output and native executable/raster
+parity remain unverified.
 
 ## Earned fine abandonment
 

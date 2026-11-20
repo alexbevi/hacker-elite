@@ -437,8 +437,10 @@ through confirmation and two daily boundaries.
 covers saved expiry/abandonment and the combined balance in terminal reports.
 [Payment rule selection after reload](../evidence/fines.md#fine-payment-rule-selection-after-reload)
 now checks both outcome changes with unchanged opening facts and receipt data.
-Active expiry/failure evaluation after reload remains open. These synthetic
-checks do not prove native parity.
+[Expiry and failure rule selection after reload](../evidence/fines.md#fine-expiry-and-failure-rule-selection-after-reload)
+checks changed active eligibility, cadence and legal timing while preserving the
+captured fine, known daily phase and accepted requests. These synthetic checks
+do not prove native parity.
 
 ### Selected fine payment query
 

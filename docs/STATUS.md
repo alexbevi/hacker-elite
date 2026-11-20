@@ -66,8 +66,10 @@ and [test-selection policy](TESTING.md).
   histories and the combined balance in saved terminal reports.
   [Payment rule selection after reload](evidence/fines.md#fine-payment-rule-selection-after-reload)
   now checks paid/unpaid decisions under replacements against the same earned
-  checkpoints, preserving money, receipts and profile files. Active expiry/failure
-  evaluation after reload remains open.
+  checkpoints, preserving money, receipts and profile files.
+  [Expiry/failure rule selection after reload](evidence/fines.md#fine-expiry-and-failure-rule-selection-after-reload)
+  now checks earlier active expiry and changed legal timing with unchanged opening
+  facts, retained daily phase and saved pending/warned requests.
 - Known additional Player-owned bank accounts now open live. Finance displays the
   ordered list and selected total; checked selection preserves signed money/loans,
   histories, connection/trace progress and customer scope. Dialing and open bank

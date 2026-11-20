@@ -20,6 +20,9 @@ def prepare(root, base):
     native = (base / 'scripts/fine_expiry.lua').read_text()
     for name, source in (
         ('fine-expiry-custom', native.replace('1440*60', '720*60')),
+        ('fine-expiry-reselected', native.replace('1440*60', '360*60').replace(
+            'now>host.due(i)', 'now+86400>host.due(i)').replace(
+            'return new_world and now or now+360*60', 'error("unpaid-fine-private-provider")')),
         ('fine-retired-expiry', 'error("unpaid-fine-private-provider")'),
     ):
         folder = root / name
@@ -46,6 +49,13 @@ def prepare(root, base):
     failure = (base / 'scripts/fine_failure.lua').read_text()
     (folder / declaration['script']).write_text(failure.replace('now + 180 * 60', 'now + 181 * 60').replace(
         'now + 178 * 60', 'now + 179 * 60'))
+    selected = root / 'fine-failure-reselected'
+    gameplay_pack(selected)
+    selected_pack = copy.deepcopy(pack)
+    selected_pack['id'] = 'org.example.fine-failure-reselected'
+    write_json(selected / 'manifest.json', selected_pack)
+    (selected / 'scripts/flow.lua').write_text(failure.replace('now + 180 * 60', 'now + 183 * 60').replace(
+        'now + 178 * 60', 'now + 181 * 60'))
     retired = root / 'fine-retired-failure'
     gameplay_pack(retired)
     retired_pack = copy.deepcopy(pack)
@@ -78,7 +88,8 @@ if __name__ == '__main__':
         abandon = '--abandon' in sys.argv
         family = 'abandon' if abandon else 'expiry'
         prefix = 'fine-additional-' if '--additional' in sys.argv else 'fine-'
-        scenarios = [prefix + family + '-' + provider for provider in ['default', 'custom']]
+        selection = 'reselected-' if '--reselected' in sys.argv else ''
+        scenarios = [prefix + family + '-' + selection + provider for provider in ['default', 'custom']]
         if '--scenario' in sys.argv:
             scenarios = [sys.argv[sys.argv.index('--scenario') + 1]]
         for scenario in scenarios:
