@@ -55,6 +55,7 @@ label_test_domain(missions
     high-security-authority-contract
     company-world-contract
     file-server-factory-contract
+    central-mainframe-factory-contract
     internal-services-factory-contract
     all-theft-birth-contract
     all-deletion-birth-contract

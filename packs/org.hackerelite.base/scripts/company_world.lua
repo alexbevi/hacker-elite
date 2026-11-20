@@ -138,4 +138,53 @@ local function internal_services(company)
     host.account(address, "admin", passwords[host.random(1, #passwords)], 1)
     return address
 end
-return {initialize=initialize, file_server=file_server, internal_services=internal_services}
+local function central_mainframe(company)
+    local address, x, y = location()
+    local speed = truncate(normal(5.0, 0.5))
+    local difficulty = truncate(normal(80.0, 12.0))
+    host.computer(address, company .. " Central Mainframe", company,
+        prefix .. "computer.mainframe", prefix .. "company.name", x, y, false, 1,
+        company ~= "Government", 4, speed, 9, difficulty, true, false)
+    host.revelation_version(address, 0.0)
+    local size = host.company_size()
+    for _, system in ipairs({{1, 4}, {8, 1}, {10, 2}}) do
+        host.system(address, system[2], math.max(1, math.min(5, (size - system[1]) // 3)), true)
+    end
+    host.challenges(address)
+    host.challenge(address, "password", 10)
+    host.challenge(address, "voice", 10)
+    host.bank(address, truncate(normal(100.0, 40.0)))
+    local count = truncate(normal(10.0, 5.0))
+    for _ = 1, count do
+        local kind = host.random(1, 2)
+        local bytes = truncate(normal(6.0, 4.0))
+        local encryption, compression = host.random(0, 1), host.random(0, 1)
+        local suffix = host.random(0, 99998)
+        local title = #company < 3 and company or string.sub(company, 1, 3) ..
+            (kind == 1 and "-data-" or "-prog-") .. suffix
+        if compression ~= 0 then compression = host.random(0, 4) end
+        if encryption ~= 0 then encryption = host.random(0, 4) end
+        host.file(address, title, kind, bytes, encryption, compression, 1.0, 0)
+    end
+    for _ = 1, host.random(0, 9) do
+        local source = host.location_address(host.random(1, host.location_count()))
+        host.log(address, host.world_date(), source, " ", 0, 1,
+            "org.hackerelite.base:access-log.file-access")
+    end
+    local passwords = tokens("data/wordlist.txt", false)
+    if #passwords[host.random(1, #passwords)] > 8 then error("Discarded password exceeds native capacity") end
+    local word, buffer = passwords[host.random(1, #passwords)], {}
+    for i = 1, 8 do buffer[i] = string.byte(word, i) or 0 end
+    for _ = 1, host.random(0, 4) do
+        local index = host.random(1, 8)
+        buffer[index] = 97 + host.random(0, 25)
+    end
+    local password = {}
+    for i = 1, 8 do
+        if buffer[i] == 0 then break end
+        password[#password + 1] = string.char(buffer[i])
+    end
+    host.account(address, "admin", table.concat(password), 1)
+    return address
+end
+return {central_mainframe=central_mainframe, initialize=initialize, file_server=file_server, internal_services=internal_services}

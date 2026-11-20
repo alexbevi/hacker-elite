@@ -7,11 +7,13 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Player shutdown target authority.** Recover the mask-4 target factory and
-   authority instead of replacing it with ordinary type 2. Apply the native LAN
-   shutdown exception once its canonical class and navigation exist. The
-   [console contract](content/security.md#selected-console-operations) owns the
-   ordinary company and Uplink Test command path.
+1. **Mainframe publication and authority.** Integrate the selected
+   [central-mainframe factory](content/world.md#selected-central-mainframe-creation)
+   into live target creation. Implement its password/voice gate, private bounce
+   access, File Server at security 3 and Logs/Console at security 1. Apply the
+   native LAN shutdown exception once its canonical class and navigation exist.
+   The [console contract](content/security.md#selected-console-operations) owns
+   the ordinary company and Uplink Test command path.
    Positive Revelation disinfection remains a dependency on native plot-list and
    ending state; retain it until the storyline implementation supplies those effects.
 2. **Generated paid remove-computer journey.** Recover exact numeric conversions,

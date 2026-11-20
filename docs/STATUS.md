@@ -87,8 +87,12 @@ and [test-selection policy](TESTING.md).
   effects. Default/custom ordinary-company Desktop checks cover menu return,
   per-view SYS reset, saved pending offline state and full/partial reports after
   the scheduled sweep. Mask-4 targets, generated offers/admission and a paid
-  remove-computer journey remain outside that proof. Selected computer births
-  capture clean Revelation observations while
+  remove-computer journey remain outside that proof. The selected
+  [central-mainframe factory](content/world.md#selected-central-mainframe-creation)
+  now returns private native type-4 files/logs, complex credentials, requirement
+  facts and RNG, with independent/default/custom and saved-inspection checks.
+  Live birth, private routing and its password/voice gate remain open. Selected
+  computer births capture clean Revelation observations while
   preserving custom values, omission and older saved history. The selected
   [offline reset](content/security.md#selected-offline-recovery) now publishes
   destruction news, running state and deletion-flag consumption together, skipping

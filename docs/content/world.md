@@ -28,7 +28,7 @@ publication and saved restoration. A rejected call or later script failure
 publishes nothing. Known world/role phases and reused File Servers keep their
 saved observations without invoking birth rules.
 
-Runtime v273 includes this host; base remains 0.1.0. This API captures birth
+Runtime v275 includes this host; base remains 0.1.0. This API captures birth
 state. It does not infect a computer, supply an infection date, disinfect it,
 create destruction news or perform plot effects. Those remain separate gameplay
 operations. [Native contract](../evidence/ordinary-missions.md#remove-computer-generation-and-completion).
@@ -389,3 +389,63 @@ account authority and saved opening. The
 covers default/custom creation through ordinary low-security theft, delivery,
 rewards and saved recurrence. Protected-source/mainframe/LAN journeys and native
 runtime parity remain open.
+
+
+### Selected central-mainframe creation
+
+`org.hackerelite.base:world.central-mainframe` requires `central-mainframe-v1`.
+Its stateless `create(company: string) -> string` export returns one fresh type-4
+computer for an existing exact company. The default shares the location and
+extended-number helpers in company_world.lua through ContentSet activation.
+[prepareCentralMainframe](../../src/game/company_world.h) returns a private
+ComputerCreation, without publishing live authority or grants. Existing hosts,
+computers, records and unrelated world fields remain unchanged. Reuse and partial
+creation reject. The returned computer must own a file bank and a known parent
+requirement list, which may be explicitly empty under a replacement.
+
+The adapter exposes the Internal Services factory's resource, numeric/RNG,
+placement, computer/system/account/bank, company_size, location_count/address,
+world_date, file and log operations. Writes remain limited to this invocation's
+new computer. It additionally exposes:
+
+| Host | Contract |
+| --- | --- |
+| challenges(address: string) -> nil | Capture one empty high-security requirement list on the new computer. Repetition rejects. |
+| challenge(address, kind: string, security: integer) -> nil | Append password, voice or cypher to that captured list, with a unique kind and nonnegative signed-32 level. At most three rows; a cypher row requires known cypher difficulty. |
+| cypher(address: string, difficulty: integer) -> nil | Capture one nonnegative signed-32 cypher difficulty; repetition rejects. |
+
+These are declarative world facts. They do not request a screen, complete a
+challenge, authenticate, increment the high-security score or invoke presentation.
+The default captures password/voice at level 10 and leaves cypher unknown. A
+replacement can change the rows, their order/levels and difficulty through the
+same validated mechanism. `computer-revelation-v1` separately exposes the
+created-computer-only observation; default mainframes capture clean zero, while
+custom omission remains unknown.
+
+The default preserves native placement/IP, normal-number truncation, company-size
+security levels, background file draws/placement and paired log order. Unlike the
+ordinary Internal Services constructor, it always creates Monitor, Proxy and
+Firewall in that order, makes the location unlisted and the computer private,
+uses trace action 9, and generates a complex eight-byte admin password. The
+password consumes a discarded pool draw, a retained pool draw, a mutation count
+and ordered index/letter draws. Native numeric stores and sequencing are mapped
+in [the evidence](../evidence/ordinary-missions.md#central-mainframe-construction).
+
+The standalone host-order location adaptation, bounded FileBank placement and
+UTF-8/raw-name integrity rules remain those of the Internal Services factory.
+The raw computer name must fit the existing 63-byte bound; an overlong name or
+invalid three-byte filename prefix rejects rather than truncating a new identity.
+Failed file placement preserves the bank and counter, and the default ignores
+the refusal as native code does. Resources remain mounted-data inputs chosen by
+Lua. Display uses world.computer.mainframe, world.company.name and
+access-log.file-access. Account identities, filenames and addresses stay raw.
+
+Runtime v275 records the new host contract; base remains 0.1.0 and save body
+remains 60. Known challenge/voice/cypher, files, logs and Revelation facts use
+existing storage. Module calls, invalid scope/fields, source failure, script
+failure/budgets and cancellation discard the complete candidate without fallback.
+The default budget is 8 MiB, one million instructions and 65536 host calls.
+[Focused checks](../../tests/central_mainframe_factory.py) compare independent
+native draw/numeric vectors, custom rows, rollback and fresh-process saved
+inspection. This constructor does not expand default startup generation or add
+mainframe navigation, live births, mission offers or access policy.

@@ -1514,7 +1514,7 @@ The stateless target `org.hackerelite.base:world.console` requires
 `shutdown(system_files_deleted: boolean) -> string`. Each invocation activates
 the selected provider through ContentSet. The default uses no clock increments
 or RNG. Base budgets are 1 MiB heap, one million instructions and 32768 host calls,
-including a complete 4096-slot bank traversal. The runtime execution contract is v274; the base pack remains 0.1.0.
+including a complete 4096-slot bank traversal. The runtime execution contract is v275; the base pack remains 0.1.0.
 
 Directories are protocol values `/`, `pub`, `usr`, `log`, `rec` and `sys`.
 `delete` returns `ready`, `ready-format`, `proxy`, `firewall` or `inaccessible`.
@@ -1583,6 +1583,6 @@ one clipped row, the ten-pixel inset and the theme DefaultText color. Native
 ASCII console rows retain byte-glyph rendering, including HELP tabs, even when
 shaped presentation is otherwise requested; UTF-8 rows use the fallback pipeline. English retains native spacing and
 spelling. C++ owns glyph preparation before publication, modal Proxy refusal for
-shutdown, queued deletion refusals and output reveal. The VM contract remains
-v274 and save body remains 60. Tests use synthetic SDL input and software-rendered
+shutdown, queued deletion refusals and output reveal. The VM contract is
+v275 and save body remains 60. Tests use synthetic SDL input and software-rendered
 pixels; they do not establish physical input or retail interactive parity.

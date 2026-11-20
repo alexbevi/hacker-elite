@@ -1841,6 +1841,7 @@
         "company": "string"
       }
     },
+    "world.computer.mainframe": {"format": "icu-mf1", "text": "{company} Central Mainframe", "arguments": {"company": "string"}},
     "world.computer.internal": {
       "text": "{company} Internal Services Machine",
       "format": "icu-mf1",

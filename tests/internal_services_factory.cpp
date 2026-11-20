@@ -19,7 +19,9 @@ Json wire(const SessionState &state, const ContentSet &content) {
     const auto bytes = encodeSessionRecord(state, content);
     return Json::parse(bytes.begin()+8, bytes.end()-4).at("state");
 }
-void run(const fs::path &data, const fs::path &base, const fs::path &root, bool inspect) {
+enum class Factory { Internal, Mainframe };
+void run(const fs::path &data, const fs::path &base, const fs::path &root, bool inspect, Factory factory) {
+    const auto create = factory == Factory::Mainframe ? prepareCentralMainframe : prepareInternalServices;
     const IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
     OnboardingProfile profile{{"Agent", "internal-factory-private"}, {3,true},
         OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
@@ -40,7 +42,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         company.name = test.value("company", company.name); company.size = test.value("size", company.size);
         for (auto &computer : state.companyWorld->computers) computer.company = company.name;
         const auto name = company.name;
-        if (test.value("duplicate", false)) state.companyWorld->computers.front().name = name + " Internal Services Machine";
+        if (test.value("duplicate", false)) state.companyWorld->computers.front().name = name + (factory==Factory::Mainframe ? " Central Mainframe" : " Internal Services Machine");
         for (const auto &point : test.value("occupied", Json::array())) {
             auto host = *state.findHost(Test::companyPublic);
             host.address = "900.900.900." + std::to_string(state.hosts.size());
@@ -78,7 +80,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                 replacement.emplace(ContentSet::load({base,root/test.at("provider").get<std::string>()}, &icu));
                 selected = &*replacement;
             }
-            const auto result = prepareInternalServices(*selected, state,
+            const auto result = create(*selected, state,
                 test.value("unknown_company", false) ? "Missing Company" : name, source, token);
             const auto firstMasks = masks, firstReads = reads;
             require(result.state.hosts.size() == state.hosts.size()+1 &&
@@ -95,7 +97,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             const auto saved = encodeSessionRecord(result.state, *selected);
             require(decodeSessionRecord(saved, profile, *selected).sameWorld(result.state), "Internal factory candidate failed to round trip");
             const auto restored = decodeSessionRecord(encodeSessionRecord(state, content), profile, *selected);
-            require(prepareInternalServices(*selected, restored, name, source, token).state.sameWorld(result.state),
+            require(create(*selected, restored, name, source, token).state.sameWorld(result.state),
                 "Saved input changed internal factory state or RNG");
             actual = {{"after",wire(result.state,*selected)}, {"address",result.address}, {"masks",firstMasks}, {"reads",firstReads}};
             if (test.value("save", false)) {
@@ -122,6 +124,9 @@ int main(int argc, char **argv) {
 #endif
     try {
         if (argc!=4 && argc!=5) return 2;
-        run(fs::path(argv[1]),fs::path(argv[2]),fs::path(argv[3]),argc==5);return 0;
+        const auto mode=argc==5?fs::path(argv[4]).string():std::string{};
+        const auto mainframe=mode=="--mainframe"||mode=="--mainframe-inspect";
+        run(fs::path(argv[1]),fs::path(argv[2]),fs::path(argv[3]),argc==5&&mode!="--mainframe",
+            mainframe?Factory::Mainframe:Factory::Internal);return 0;
     } catch (const std::exception &error) {std::cerr<<error.what()<<'\n';return 1;}
 }

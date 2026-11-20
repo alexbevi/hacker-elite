@@ -31,14 +31,15 @@ std::int32_t recordUplinkRating(const SessionPerson &person) {
     // Legacy record preparation keeps its zero observation without filling history.
     return person.ratings.uplink.value_or(0);
 }
-enum class PopulationDomain { Companies, People, SocialSecurity, Criminal, Financial, FinancialRecord, PersonFactory, FileServer, InternalServices };
+enum class PopulationDomain { Companies, People, SocialSecurity, Criminal, Financial, FinancialRecord, PersonFactory, FileServer, InternalServices, CentralMainframe };
 ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet &content, const SessionState &state,
                                     const CompanyWorldSource &source, ScriptCancellation cancellation, bool initial = false,
                                     std::optional<PersonId> financialPerson = {}, PersonKind personKind = PersonKind::Ordinary,
                                     std::string_view serverCompany = {}) {
     const bool fileServer = domain == PopulationDomain::FileServer;
     const bool internal = domain == PopulationDomain::InternalServices;
-    const bool computerFactory = fileServer || internal;
+    const bool mainframe = domain == PopulationDomain::CentralMainframe;
+    const bool computerFactory = fileServer || internal || mainframe;
     const auto stopped = [&] {
         if (cancellation && cancellation->load()) {
             if (computerFactory) throw ScriptError(ScriptFailure::Cancelled, "Computer creation cancelled");
@@ -65,6 +66,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         case PopulationDomain::PersonFactory: return false;
         case PopulationDomain::FileServer: return false;
         case PopulationDomain::InternalServices: return false;
+        case PopulationDomain::CentralMainframe: return false;
         }
         return false;
     };
@@ -84,7 +86,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     [&](const auto &person) { return person.person == *financialPerson; }),
                 "Financial records require one uncaptured person in a known financial world");
     }
-    const auto target = internal ? internalServicesFactoryTarget : fileServer ? fileServerFactoryTarget : companies ? companyWorldTarget : criminal ? criminalWorldTarget :
+    const auto target = mainframe ? centralMainframeFactoryTarget : internal ? internalServicesFactoryTarget : fileServer ? fileServerFactoryTarget : companies ? companyWorldTarget : criminal ? criminalWorldTarget :
                         factory ? personFactoryTarget : financialRecord ? financialRecordTarget : financial ? financialWorldTarget : worldPopulationTarget;
     const auto selected = content.behavior(target);
     const bool financialV2 = selected.requirements.contains("financial-world-v2");
@@ -95,7 +97,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         const auto operation = selected.declaration.exports.find(std::string(name));
         return operation != selected.declaration.exports.end() && operation->second.arguments == arguments && operation->second.result == result;
     };
-    if (computerFactory) require(selected.requirements.contains(internal ? "internal-services-v1" : "file-server-v1") && !selected.declaration.stateSchema &&
+    if (computerFactory) require(selected.requirements.contains(mainframe ? "central-mainframe-v1" : internal ? "internal-services-v1" : "file-server-v1") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 1 && matches("create", {ScriptKind::String}, ScriptKind::String),
                 "Computer creation requires its factory feature and stateless create(string) -> string");
     else if (factory) require(selected.requirements.contains("person-factory-v1") && !selected.declaration.stateSchema &&
@@ -290,7 +292,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 return found == state.companyWorld->computers.end() ? std::string{} : found->address;
             }});
     }
-    if (internal) {
+    if (internal || mainframe) {
         std::erase_if(declarations, [](const auto &host) { return host.name == "world" || host.name == "company"; });
         declarations.push_back({"company_size", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
             active(); return std::int64_t(std::ranges::find(world.companies, serverCompany, &SessionCompany::name)->size);
@@ -320,6 +322,32 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 value.logs->append({std::uint32_t(date), string(a[2]), string(a[3]), integer(a[4]), integer(a[5]),
                     {caption, std::nullopt, std::nullopt}});
                 return {};
+            }});
+    }
+    if (mainframe) {
+        declarations.push_back({"challenges", {ScriptKind::String}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &value = computer(a[0]);
+                require(!value.highSecurity, "Generated requirements were already captured");
+                value.highSecurity.emplace(); return {};
+            }});
+        declarations.push_back({"cypher", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &value = computer(a[0]);
+                require(!value.cypherDifficulty, "Generated cypher difficulty was already captured");
+                value.cypherDifficulty = integer(a[1],0); return {};
+            }});
+        declarations.push_back({"challenge", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &value = computer(a[0]);
+                const auto &name = string(a[1]);
+                require(name == "password" || name == "voice" || name == "cypher", "Unknown generated challenge kind");
+                const auto kind = name == "password" ? SecurityChallengeKind::Password :
+                    name == "voice" ? SecurityChallengeKind::Voice : SecurityChallengeKind::Cypher;
+                require(value.highSecurity && value.highSecurity->size() < 3 &&
+                    std::ranges::none_of(*value.highSecurity,[&](const auto &row){return row.kind == kind;}) &&
+                    (kind != SecurityChallengeKind::Cypher || value.cypherDifficulty), "Invalid generated requirement");
+                value.highSecurity->push_back({kind,integer(a[2],0)}); return {};
             }});
     }
     if (people) {
@@ -757,6 +785,9 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     world.computers.size() == state.companyWorld->computers.size() + 1 &&
                     candidate.findHost(serverAddress)->files.has_value())),
                     "File server factory returned an unavailable or different computer");
+            if (mainframe) require(created.size() == 1 && created.contains(serverAddress) &&
+                candidate.findComputer(serverAddress)->security.type == 4 && candidate.findComputer(serverAddress)->highSecurity.has_value(),
+                "Mainframe factory requires one new type-4 computer with captured requirements");
             if (internal) require(created.size() == 1 && created.contains(serverAddress) &&
                 candidate.findComputer(serverAddress)->security.type == 2, "Internal factory requires one new type-2 computer");
         } else if (factory) {
@@ -796,10 +827,11 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         stopped();
         return {std::move(candidate), std::move(serverAddress)};
     } catch (const ScriptError &error) {
-        const auto context = internal ? "Internal-services creation" : fileServer ? "File server creation" : factory ? "Person creation" : financial ? "Financial world generation" :
+        const auto context = mainframe ? "Central-mainframe creation" : internal ? "Internal-services creation" : fileServer ? "File server creation" : factory ? "Person creation" : financial ? "Financial world generation" :
             criminal ? "Criminal world generation" : !companies ? "Population generation" : "Company world generation";
         throw ScriptError(ratingFailure.value_or(error.reason), std::string(context) + " failed: " + selected.provider);
     } catch (...) {
+        if (mainframe) throw std::runtime_error("Central-mainframe creation failed: " + selected.provider);
         if (internal) throw std::runtime_error("Internal-services creation failed: " + selected.provider);
         if (fileServer) throw std::runtime_error("File server creation failed: " + selected.provider);
         if (factory) throw std::runtime_error("Person creation failed: " + selected.provider);
@@ -856,6 +888,12 @@ ComputerCreation prepareInternalServices(const ContentSet &content, const Sessio
                                         std::string_view company, const CompanyWorldSource &source,
                                         ScriptCancellation cancellation) {
     return prepareGeneratedWorld(PopulationDomain::InternalServices, content, state, source,
+        std::move(cancellation), false, {}, PersonKind::Ordinary, company);
+}
+ComputerCreation prepareCentralMainframe(const ContentSet &content, const SessionState &state,
+                                        std::string_view company, const CompanyWorldSource &source,
+                                        ScriptCancellation cancellation) {
+    return prepareGeneratedWorld(PopulationDomain::CentralMainframe, content, state, source,
         std::move(cancellation), false, {}, PersonKind::Ordinary, company);
 }
 } // namespace HackerElite

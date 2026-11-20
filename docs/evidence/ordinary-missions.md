@@ -1490,8 +1490,9 @@ offline target, preserve two saved reset boundaries and reopen UserID. Unknown
 Revelation/deletion history rejects. Positive versions retain their unresolved
 plot dependency and are not cleared as successful recovery. The console flag,
 deletion callbacks, LAN exception and queue timing are recovered above; input,
-listing and lifetime recovery still precede Player commands. Target generation
-and authority for mask 4 also remain unsupported. The optional [saved version observation](../content/sessions.md#saved-revelation-observations)
+listing and lifetime are implemented by ConsolePage for ordinary company and
+Uplink Test targets. The selected mainframe constructor below now captures native
+type-4 facts; live target generation and mainframe authority remain unsupported. The optional [saved version observation](../content/sessions.md#saved-revelation-observations)
 now preserves known clean/infected versus unknown facts without running these
 operations. It adds no infection date, plot registry or recovery policy. Native
 constructor zero is now emitted by the selected company, population, record
@@ -1514,3 +1515,48 @@ continue in fresh processes; opening under a failing query remains read-only.
 Logging modes retain equal state/RNG. These are backend checks with synthetic
 worlds, not a Player console, generated remove-computer journey, retail execution
 or physical-input proof.
+
+
+## Central-mainframe construction
+
+Read-only recovery reused the project/program/hash recorded in the remove-computer
+section and saved revision `1792877132011:770c9b27:4`. No database changes were made.
+
+| Native function | Address | Contract |
+| --- | --- | --- |
+| WorldGenerator::GenerateCentralMainframe | `0x081587f0` | Create a base Computer of TYPE 4 at an unlisted location. It is private, trace action 9, with Monitor/Proxy/Firewall and an admin account at security 1. Government alone is untargetable. |
+| NameGenerator::GenerateCentralMainframeName | `0x0813f860` | Append Central Mainframe to the raw company name with one leading space. |
+| HighSecurityScreen::AddSystem | `0x0810ed50` | Append the child option with initial security 10. The factory adds password then voice, returning to main menu page 3. |
+| NameGenerator::GenerateComplexPassword / GeneratePassword | `0x0813fe10` / `0x0813fd80` | Draw and length-check a discarded pool word, draw another for a nine-byte zero-padded copy, draw 0..4 mutations, then index 0..7 before letter 0..25 for each. The ninth byte remains zero; return bytes before the first zero. |
+
+The factory draws location/IP, normal trace speed `(5,0.5)`, normal login difficulty
+`(80,12)`, normal bank capacity `(100,40)`, then normal file count `(10,5)`.
+The Monitor, Proxy and Firewall levels are signed integer `(size-offset)/3`, each
+clamped to 1..5, for offsets 1, 8 and 10. All three are present even for a small
+company. The gate has password/page 1 and voice/page 2; each returns to page 0.
+The main menu offers File Server/page 4 at security 3, Logs/page 5 at security 1,
+and Console/page 6 at security 1. Child pages return to menu page 3.
+
+Each file draws kind 1..2, normal size `(6,4)`, encryption and compression flags,
+then the name suffix 0..99998. Compression level is drawn before encryption
+level, when each flag is set. Native insertion does not grow the bank on failure.
+After files, draw 0..9 background logs. Each selects a random location and writes
+world date, source address, owner one space, type 0, suspicion 1 and Accessed File
+metadata into independent visible/original copies. The complex admin password
+comes last. The native full-world location container differs from the standalone
+ordered captured-host container; the existing factory adaptation remains explicit.
+
+Assembly at `0x081588e9..0x0815890f`, `0x08158b27..0x08158b47`,
+`0x08158e42..0x08158ea6` and `0x08158f65..0x08158f87` switches the x87 control
+word to truncation toward zero for the signed-32 conversions. Speed, difficulty,
+capacity, count and file size have no extra binary32 store between the normal
+result and conversion. The shared extended-number helper retains the normal
+sampler's twelve draws and intermediate binary32 sum stores.
+
+The selected world.central-mainframe provider owns these birth decisions and
+uses the common C++ private world adapter. New challenge hosts capture data;
+they do not grant authority or drive navigation. Default files/logs/passwords,
+custom requirements and save/reselection checks are separate from live gameplay.
+[Current authoring contract](../content/world.md#selected-central-mainframe-creation).
+Mainframe access, mask-4 mission admission and generated paid journeys remain
+open. Full native startup ordering and population are outside this constructor.

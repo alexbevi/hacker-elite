@@ -104,7 +104,8 @@
     "computer-destruction-news-v1",
     "security-offline-recovery-v1",
     "console-operations-v1",
-    "access-logs-console-v1"
+    "access-logs-console-v1",
+    "central-mainframe-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -2543,6 +2544,24 @@
         "heap_bytes": 1048576,
         "instructions": 1000000,
         "host_calls": 32768
+      }
+    },
+    "world.central-mainframe": {
+      "script": "scripts/company_world.lua",
+      "exports": {
+        "create": {
+          "function": "central_mainframe",
+          "arguments": [
+            "string"
+          ],
+          "result": "string"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 65536
       }
     }
   }

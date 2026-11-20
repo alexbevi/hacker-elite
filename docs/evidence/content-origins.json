@@ -4399,6 +4399,25 @@
         "missions.financial.money_reason": "Native financial mission Contact money answer.",
         "missions.financial.target": "Native financial mission Contact target answer."
       }
+    },
+    "central-mainframe": {
+      "evidence": "docs/evidence/ordinary-missions.md#central-mainframe-construction",
+      "native": {
+        "WorldGenerator::GenerateCentralMainframe": "0x081587f0",
+        "NameGenerator::GenerateCentralMainframeName": "0x0813f860",
+        "HighSecurityScreen::AddSystem": "0x0810ed50",
+        "NameGenerator::GenerateComplexPassword": "0x0813fe10",
+        "NameGenerator::GeneratePassword": "0x0813fd80"
+      },
+      "catalogs": {
+        "world.computer.mainframe": {
+          "source": "NameGenerator::GenerateCentralMainframeName 0x0813f860"
+        },
+        "access-log.file-access": {
+          "source": "WorldGenerator::GenerateCentralMainframe 0x081587f0"
+        }
+      },
+      "mapping": "Selected world.central-mainframe owns constructor decisions, private RNG, raw accounts and requirement facts. The company-world C++ adapter validates and stages one new computer, files, paired logs and captured parent data. UI navigation and live authority remain separate."
     }
   }
 }
