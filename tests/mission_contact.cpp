@@ -48,6 +48,11 @@ void rules(const ContentSet &content,const IcuData &data,const fs::path &base,co
     require(rule.eligible(2,2,std::string(32768,'x'))==O::Eligible &&
                 rule.eligible(2,2,std::string(32767,'x')+'\n')==O::CriminalRefusal,
             "Maximum-size raw record exceeded the default budget or lost a final newline");
+    require(rule.eligible(0, 2, "None", 6, "PLAYER") == O::Denied &&
+                rule.eligible(2, 2, "None", 6, "Other hacker") == O::Eligible &&
+                rule.eligible(1, 2, "None", 6, "Other hacker") == O::InsufficientRating &&
+                rule.eligible(2, 2, "None\n", 6, "Other hacker") == O::CriminalRefusal,
+            "Trace Contact lost captured-culprit denial or ordinary rank/history policy");
     const auto vectors = Json::parse(Detail::readFile(root/"vectors.json",256*1024));
     for (const auto &v : vectors) {
         offer.acceptRating = v.at("acceptance").get<std::int32_t>(); offer.mission.payment = v.at("payment").get<std::int32_t>();

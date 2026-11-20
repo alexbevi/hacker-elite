@@ -152,14 +152,20 @@ host calls per invocation. This covers byte scanning at the raw-record storage
 bound without adding a C++ conviction predicate or exposing pattern matching.
 
 Eligibility outcomes are eligible/criminal-refusal/insufficient-rating/
-unsupported/denied. Type-6 PLAYER targets return denied before rank; other type-6
-targets currently return unsupported because their player workflow is unfinished.
+unsupported/denied. Type-6 PLAYER targets return denied before rank; non-self
+type-6 jobs use the ordinary rank, known-history and conviction checks.
 For supported types, the default first applies the Contact minimum-rank check,
 then rejects unknown criminal facts as unsupported. A newline byte in the raw
 field restricts exactly-minimum-rank agents to refusal; other words or CR alone
 do not count. Higher-rank agents pass that criminal-history branch. A replacement
 can explicitly choose different eligibility using the same known/raw inputs.
 Viewing and automatic-Accept policy remain separate.
+
+Non-self trace-user offers retain captured culprit/receiver names through
+negotiated terms, advances and grants. Contact does not identify or catch the
+culprit; [deferred mail](mail.md#trace-user-completion-mail) owns that boundary.
+Authored saved jobs cover ordinary/custom advances, stale captured receivers and
+saved agreement followed by a paid claim. Earned trace UI acceptance remains open.
 
 Known typed account-change offers use this same eligibility/negotiation path.
 Agreement retains their endpoint references, amount and captured balances while

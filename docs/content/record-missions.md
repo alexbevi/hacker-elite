@@ -279,7 +279,8 @@ without exposing the names or message body. The query performs no actor/account
 lookup, world mutation, RNG draw, counter change, payment or save.
 [Deferred type-6 mail](mail.md#trace-user-completion-mail) composes this query with
 the native counter, caught consequences and common rewards in one checked world
-candidate. Player admission and earned UI acceptance remain gated.
+candidate. Non-self offers now use ordinary automatic/Contact admission. Earned
+UI acceptance remains open.
 
 ### Record-change objective storage
 

@@ -213,6 +213,88 @@
       "lives": 1,
       "caught": true,
       "cancel_prepared": true
+    },
+    {
+      "name": "auto-full",
+      "admission": "auto",
+      "status": 0,
+      "upfront": 0,
+      "payment": 101,
+      "answer": "hacker",
+      "complete": true,
+      "lives": 1,
+      "caught": true,
+      "negotiate": false
+    },
+    {
+      "name": "auto-half",
+      "admission": "auto",
+      "status": 1,
+      "upfront": 50,
+      "payment": 50,
+      "answer": "hacker",
+      "complete": true,
+      "lives": 1,
+      "caught": true,
+      "negotiate": false
+    },
+    {
+      "name": "auto-paid",
+      "admission": "auto",
+      "status": 2,
+      "upfront": 101,
+      "payment": 0,
+      "answer": "hacker",
+      "complete": true,
+      "lives": 1,
+      "caught": true,
+      "negotiate": false
+    },
+    {
+      "name": "auto-custom",
+      "admission": "auto",
+      "status": 1,
+      "upfront": 17,
+      "payment": 50,
+      "answer": "hacker",
+      "complete": true,
+      "lives": 1,
+      "caught": true,
+      "negotiate": false
+    },
+    {
+      "name": "contact-half",
+      "admission": "contact",
+      "status": 0,
+      "upfront": 50,
+      "payment": 50,
+      "answer": "hacker",
+      "complete": true,
+      "lives": 1,
+      "caught": true,
+      "negotiate": false
+    },
+    {
+      "name": "contact-custom",
+      "admission": "contact",
+      "status": 0,
+      "upfront": 60,
+      "payment": 60,
+      "answer": "hacker",
+      "complete": true,
+      "lives": 1,
+      "caught": true,
+      "negotiate": true
+    },
+    {
+      "name": "auto-self",
+      "admission": "auto",
+      "self": true
+    },
+    {
+      "name": "contact-self",
+      "admission": "contact",
+      "self": true
     }
   ]
 }

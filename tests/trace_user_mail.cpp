@@ -134,6 +134,28 @@ struct Fixture {
              {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration, WorldEventKind::SecurityReset,
               WorldEventKind::OfferExpiry, WorldEventKind::NpcMissionDispatch})
             state.worldSchedule->insert(kind, *state.loanInterestNext);
+        if (test.contains("admission")) {
+            SessionComputer market{
+                "128.185.0.8", "Fixture market", "Fixture Company", {0, 5, 9, {}}, 300, true, true, {}};
+            market.records.append({{"Name", profile.registration.name},
+                                   {"Password", profile.registration.password},
+                                   {"Security", "5"}});
+            state.companyWorld->computers.push_back(std::move(market));
+            state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkInternal, "128.185.0.8");
+            for (auto &host : state.hosts)
+                if (host.address == "128.185.0.8")
+                    host.targetable = false;
+            auto criminal =
+                std::ranges::find(state.companyWorld->computers, "criminal", &SessionComputer::address);
+            criminal->records.append({{"Name", profile.registration.name}, {"Convictions", "None"}});
+            mission.contactTerms = SessionMissionContact{111, {}, {}, {}};
+            mission.codes = {{Test::npcTraceTarget, "NAME:'fixture', CODE:'trace-fixture'"}};
+            const bool contact = test.at("admission").get<std::string>() == "contact";
+            state.missions.clear();
+            state.missionBoard->offers = {{mission, state.date, mission.description, 2, contact ? -1 : 2}};
+            std::erase(state.links, Test::npcTraceTarget);
+            target->display = 0;
+        }
         state.generation = 0;
         phase = "seed";
         SessionStorage(home).save(state, content);
@@ -144,6 +166,87 @@ struct Fixture {
         game.state()->bootComplete = true;
     }
     std::vector<std::uint8_t> record() const { return encodeSessionRecord(*game.state(), content); }
+    bool admit(const Json &test) {
+        phase = "admission";
+        auto route = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
+        game.commitConnection(route);
+        auto login = game.prepareAuthentication(profile.registration.name, profile.registration.password);
+        require(login.has_value(), "Trace board authentication failed");
+        game.commitAuthentication(*login);
+        const bool contact = test.at("admission").get<std::string>() == "contact";
+        const auto before = record();
+        const auto money = game.state()->account.balance;
+        const auto seed = game.state()->randomSeed;
+        if (contact) {
+            auto automatic = game.prepareMissionAdmission(mission.id, content);
+            require(automatic.outcome() == MissionAdmissionOutcome::ContactRequired,
+                    "Trace Contact-only job was automatically accepted");
+            game.commitMissionAdmission(automatic);
+            auto opening = game.prepareMissionContact(mission.id, content);
+            require(opening.outcome() == (test.value("self", false) ? MissionContactOutcome::Denied
+                                                                    : MissionContactOutcome::Eligible),
+                    "Trace Contact eligibility differs");
+            game.commitMissionContact(opening);
+            if (test.value("self", false)) {
+                require(record() == before, "Denied trace Contact changed the world");
+                return false;
+            }
+            if (test.value("negotiate", false)) {
+                auto terms = game.prepareMissionContactQuestion(MissionContactQuestion::MoreMoney);
+                game.commitMissionContact(terms);
+            }
+            auto half = game.prepareMissionContactQuestion(MissionContactQuestion::HalfUpfront);
+            game.commitMissionContact(half);
+            auto stale = game.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+            game.state()->missionBoard->offers.front().mission.traceReceiver = "stale receiver";
+            const auto changed = record();
+            rejects([&] { game.commitMissionContact(stale); });
+            require(record() == changed, "Stale trace Contact published effects");
+            game.state()->missionBoard->offers.front().mission.traceReceiver = mission.traceReceiver;
+            auto accepted = game.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+            require(accepted.outcome() == MissionContactOutcome::Agreed, "Trace Contact agreement failed");
+            game.commitMissionContact(accepted);
+            rejects([&] { game.commitMissionContact(accepted); });
+        } else {
+            auto stale = game.prepareMissionAdmission(mission.id, content);
+            if (test.value("self", false)) {
+                require(stale.outcome() == MissionAdmissionOutcome::Denied, "Player trace was admitted");
+                game.commitMissionAdmission(stale);
+                require(record() == before, "Denied trace admission changed the world");
+                return false;
+            }
+            game.state()->missionBoard->offers.front().mission.traceReceiver = "stale receiver";
+            const auto changed = record();
+            rejects([&] { game.commitMissionAdmission(stale); });
+            require(record() == changed, "Stale trace admission published effects");
+            game.state()->missionBoard->offers.front().mission.traceReceiver = mission.traceReceiver;
+            auto accepted = game.prepareMissionAdmission(mission.id, content);
+            require(accepted.outcome() == MissionAdmissionOutcome::Accepted,
+                    "Trace automatic admission failed");
+            game.commitMissionAdmission(accepted);
+            rejects([&] { game.commitMissionAdmission(accepted); });
+        }
+        const auto &state = *game.state();
+        require(state.missions.size() == 1 && state.missionBoard->offers.empty() &&
+                    state.missions.front().traceHacker == mission.traceHacker &&
+                    state.missions.front().traceReceiver == mission.traceReceiver &&
+                    state.account.balance == money + test.value("upfront", 0) && state.randomSeed == seed &&
+                    state.progress && state.progress->livesRuined == 0 &&
+                    std::ranges::find(state.codes, mission.codes.front()) != state.codes.end() &&
+                    std::ranges::count(state.links, Test::npcTraceTarget) == 1 &&
+                    state.findHost(Test::npcTraceTarget)->display == 1,
+                "Trace admission lost captures, grants or selected advance, or ran completion early");
+        mission = state.missions.front();
+        const auto account = state.account;
+        game.save(SessionStorage(home), content);
+        auto restored =
+            prepareSession(SessionStorage(home), content, profile, {}, cancellation, nullptr, reader);
+        game.publish(restored, content);
+        game.state()->bootComplete = true;
+        require(game.state()->missions == std::vector{mission} && game.state()->account == account,
+                "Saved trace admission changed assignment terms or money");
+        return true;
+    }
     void send(const Json &test) {
         const auto description = formatSessionText(content, "en", mission.description);
         std::string body = description + '\n';
@@ -309,6 +412,8 @@ int main(int argc, char **argv) {
             phase = "fixture";
             const auto content = selected(name);
             Fixture f(content, root / (name + "-saved"), resources.reader(), test);
+            if (test.contains("admission") && !f.admit(test))
+                continue;
             if (test.value("abandon", false)) {
                 const auto before = *f.game.state();
                 auto pending = f.game.prepareMissionAbandonment(f.mission.id);

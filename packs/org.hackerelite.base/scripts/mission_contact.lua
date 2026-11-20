@@ -9,7 +9,6 @@ end
 return {
     eligible = function(rank, minimum, known, convictions, kind, hacker)
         if kind == 6 and hacker == "PLAYER" then return "denied" end
-        if kind == 6 then return "unsupported" end
         if rank < minimum then return "insufficient-rating" end
         if not known then return "unsupported" end
         if rank == minimum then

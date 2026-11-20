@@ -33,6 +33,10 @@ def fixtures(root, base, case=None):
     for name, allowed in [('caught-declined', 'false'), ('caught-admitted', 'true')]:
         source = 'local m=(function()\n' + caught + '\nend)();m.admit=function()return ' + allowed + ' end;return m'
         variants[name] = [('world.caught-immediate', 'caught-immediate-v2', source)]
+    board = (base / model['behaviors']['missions.board']['script']).read_text()
+    variants['auto-custom'] = [('missions.board', 'mission-board-v6', board.replace('host.pay(half,', 'host.pay(17,'))]
+    contact = (base / model['behaviors']['missions.contact']['script']).read_text()
+    variants['contact-custom'] = [('missions.contact', 'mission-contact-v2', contact.replace('payment = maximum', 'payment = payment + 20'))]
     operation = '  if kind == 6 then host.trace_consequence(index) end'
     identify = '            if kind == 6 then host.identify_hacker(i) end'
     assert mail.count(operation) == mail.count(identify) == 1

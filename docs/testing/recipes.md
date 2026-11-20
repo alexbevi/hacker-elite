@@ -458,7 +458,10 @@ the mapped driver command with `--case full`. Pair with world-mail-contract,
 session-mail-contract, account-change-mail-contract and mission-reward-balance-contract
 when changing the shared parent or callbacks; base-catalog-contract and
 gameplay-pack-contract own catalog and binding declarations. This is backend
-coverage, not automatic/Contact admission or earned paid UI acceptance.
+coverage. Authored offer cases also cover automatic/Contact admission, ordinary
+and selected advances, self-target denial, stale receivers, saved agreement and
+subsequent paid claims. Pair with mission-board-contract and mission-contact-contract
+when changing admission policy. Earned paid UI acceptance remains separate.
 
 Known-empty trace receivers select session-record-contract and
 session-storage-contract. The focused CLI cases

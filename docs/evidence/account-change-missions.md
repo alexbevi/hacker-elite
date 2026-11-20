@@ -8,9 +8,9 @@ rewards and investigations. Typed offers now use automatic/Contact admission;
 default type-7 generation now publishes these typed offers. Generated default/custom
 paid UI continuation is covered below.
 Captured-name trace-user queries remain read-only; deferred Player mail now
-composes their results with tracking, rewards and caught consequences. Player
-trace admission remains gated. Scoped customer transfers are implemented separately
-below. Type-3 Balance/Loan/TraceTransfer remains
+composes their results with tracking, rewards and caught consequences. Non-self
+Player trace admission now uses the ordinary board/Contact mechanism. Scoped
+customer transfers are implemented separately below. Type-3 Balance/Loan/TraceTransfer remains
 covered by [financial missions](financial-missions.md).
 
 Read-only MCP calls identify project Uplink, exact open program
@@ -318,8 +318,8 @@ standalone policy. Deferred Player mail now consumes the query as described belo
 literal substring priority, empty versus absent receivers, UTF-8 byte bounds,
 custom decisions, fresh instances, rejected declarations/host calls and safe
 failure categories. Deferred mail now composes counter publication, receiver-specific
-mail, caught effects and rewards. Player admission remains gated. Record/storage
-contracts and focused CLI checks cover empty versus unknown history, legacy rejection,
+mail, caught effects and rewards. Non-self Player admission is implemented.
+Record/storage contracts and focused CLI checks cover empty versus unknown history, legacy rejection,
 complete-world comparison and explicit saves under a failing replacement query.
 These checks do not establish live or native-execution parity.
 
@@ -328,8 +328,8 @@ new computer/file investigation. Live default and replacement-rule breach checks
 retain that fact across saved continuation. NPC uptake starts from generated
 offers under default/custom assignment, retains the empty receiver through queue
 insertion and save/reload, and inspects it under a changed failing dispatch provider.
-These checks leave Player admission gated; the deferred claim mechanism is
-covered below.
+These checks cover NPC uptake separately from the Player admission and deferred
+claim mechanisms below.
 
 The separate [BankRobberyEvent gate](financial-missions.md#deferred-player-theft-gate)
 applies to actual Player transfers from an external account into a registered
@@ -354,8 +354,8 @@ ConsequenceGenerator::MissionCompleted_TraceUser at `0x08123be0` resolves the fi
 mission link to a computer and completion A to a person. Missing identities assert
 in retail. It calls CaughtHacking only at person status zero. The standalone live
 mechanism rejects unavailable identities and currently rejects a Player culprit;
-self teardown remains outside this non-self claim slice. The existing selected
-caught admission and four caught stages own gameplay decisions, code changes,
+self teardown remains outside the supported non-self claim path. The existing
+selected caught admission and four caught stages own gameplay decisions, code changes,
 notices and legal timing. C++ owns identity lookup and private composition.
 
 [The mail API](../content/mail.md#trace-user-completion-mail) defines v14 from this
@@ -379,9 +379,28 @@ retry/unmatched mail, duplicate/stale publication, cancellation before preparati
 and commit, selected replacements, late query/caught errors and whole-record/storage
 rollback. A fresh process continues
 saved pending mail; a failing query provider can inspect the same save without
-executing a claim or writing it. These backend checks do not prove automatic or
-Contact admission, earned paid UI, native execution, audible output or another OS.
+executing a claim or writing it.
 
+Read-only admission reinspection retained the same program/revision.
+BBSScreenInterface::AcceptClick at `0x0808b7f0` checks Contact-only acceptance,
+then rejects type 6 with completion A exactly PLAYER, then checks acceptance
+rank. ContactClick at `0x0808b580` applies that captured-culprit exclusion before
+minimum rank and opening Contact. Non-self type-6 jobs have no additional native
+family gate. Both ultimately use Agent::GiveMission at `0x08101cf0` for advances
+and grants. The shared native admission evidence remains in
+[the board mapping](mission-board.md#automatic-admission).
+
+Default missions.board and missions.contact now enable these non-self jobs
+through the existing selected APIs. No host, VM or save-format change is needed.
+Canonical type-6 validation already requires a resolvable captured culprit and
+first-link computer. The authored claim fixture now covers automatic full/half/paid
+terms, Contact half terms, selected replacement advances/negotiation, self-target
+denial in both callers and stale receiver rejection. Successful admission retains
+names, codes, links and terms without running identification or caught effects.
+Save/load preserves the accepted assignment and account before its paid deferred
+claim. Board and Contact rule checks retain the independent rank/history gates.
+These backend checks do not prove earned paid UI, native execution, audible output
+or another OS.
 
 ## Selected completion candidates
 

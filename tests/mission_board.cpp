@@ -99,7 +99,7 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
             "Player-target trace mission was admitted");
     offered.mission.traceHacker = "Other hacker";
     offered.mission.contact = "PLAYER";
-    require(native.admit(10, offered).outcome == MissionAdmissionOutcome::Unsupported,
+    require(native.admit(10, offered).outcome == MissionAdmissionOutcome::Accepted,
             "Trace guard used contact instead of the captured hacker");
     offered.mission = state.missions[0];
     offered.mission.type = 2;

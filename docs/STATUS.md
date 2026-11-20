@@ -67,7 +67,9 @@ and [test-selection policy](TESTING.md).
   [Deferred trace-user mail](content/mail.md#trace-user-completion-mail) now composes
   lives-ruined tracking, common rewards, -30 moral changes, distinct retries and
   selected caught effects atomically. Backend default/custom and saved continuation
-  checks cover this boundary. Player admission and earned UI remain open.
+  checks cover this boundary. Non-self jobs now use automatic/Contact admission,
+  selected advances and grants, with saved agreement-to-claim checks. Earned trace
+  UI acceptance remains open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)
