@@ -1505,3 +1505,54 @@ survive save/reload while transient tasks/tracing drop; actual target credential
 remain usable. [The acceptance record](../evidence/connection-tracing.md#t8b4-installed-trace-acceptance)
 defines controlled clock/input scope and the remaining mutable-account/log,
 physical/listening and full-chapter limits. It adds no API or persistence change.
+
+## Selected console operations
+
+The stateless target `org.hackerelite.base:world.console` requires
+`console-operations-v1`. Its exports are `delete(directory: string) -> string`,
+`erase(directory: string) -> boolean` and
+`shutdown(system_files_deleted: boolean) -> string`. Each invocation activates
+the selected provider through ContentSet. The default uses no clock increments
+or RNG. Base budgets are 1 MiB heap, one million instructions and 32768 host calls,
+including a complete 4096-slot bank traversal. The runtime execution contract is v274; the base pack remains 0.1.0.
+
+Directories are protocol values `/`, `pub`, `usr`, `log`, `rec` and `sys`.
+`delete` returns `ready`, `ready-format`, `proxy`, `firewall` or `inaccessible`.
+`ready-format` is valid only for SYS with a captured file bank. It requests the
+extra USR finalizer after SYS messages. `erase` reports applied or declined and
+cannot decline after staging a write. `shutdown` returns `proxy`, `reboot` or
+`kernel-missing`; the last requires exactly one `stop` request and the others
+forbid it. SYS deletion is interface-local, resets on a new console and has no
+save field. C++ owns the command parser, directory navigation, messages, delays
+and callback lifetime. The console view is still being implemented.
+
+| Invocation host | Scope |
+| --- | --- |
+| `system_running(type)` | Any captured selected system of that signed-32 type which is enabled and not bypassed. |
+| `file_count()` | Populated entries in the known target bank. |
+| `format_files()` | USR erase only, once; stage FileBank::format without changing the borrowed bank. |
+| `log_count(); log_present(slot)` | Known sparse visible-bank extent and presence at a valid zero-based index. |
+| `replace_log(slot, source, owner, type, suspicious)` | LOG erase only, once per populated slot; stage a visible replacement at the current game date with null data fields, retaining the original copy. Raw log bounds apply. |
+| `stop()` | Shutdown only, once; stage running=false. |
+
+The default checks Proxy before every deletion request, Firewall for USR only,
+and neither gate again in the erase callback. SYS queues its extra format only
+when no populated files exist at request time. LOG replaces each populated
+visible slot with source `Unknown`, owner one space, type -1 and suspicion 0.
+An intact SYS reboot leaves running unchanged. Missing-kernel shutdown stops
+ordinary computers. The native LAN class exception remains outside the current
+supported target set, independently of the security TYPE mask.
+
+GameSession requires current OpenConsole permission, a captured file/log bank
+and a supported ordinary type-2 or initialized TestMachine target. Entry uses
+the selected access-log writer's console event. Effects stage a complete private
+candidate and retain connection/security/access scope. Commit checks the world,
+authority and cancellation again, preserves live FileBank addresses, and publishes
+logs, file contents, running state and authentication authority together.
+Consumed, moved-from, stale and cancelled commands cannot publish. Provider errors
+retire the console rule and expose only a host diagnostic. Pending UI callbacks
+must prepare against the then-current world instead of retaining a candidate
+across presentation delays. No new save fields or provider-state schema are added.
+
+Native control flow and remaining scope are recorded in
+[remove-computer evidence](../evidence/ordinary-missions.md#remove-computer-generation-and-completion).

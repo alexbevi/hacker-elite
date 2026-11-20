@@ -102,7 +102,9 @@
     "remove-computer-mission-v1",
     "log-undeleter-v1",
     "computer-destruction-news-v1",
-    "security-offline-recovery-v1"
+    "security-offline-recovery-v1",
+    "console-operations-v1",
+    "access-logs-console-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -1465,6 +1467,12 @@
             "integer"
           ],
           "result": "boolean"
+        },
+        "console": {
+          "function": "console",
+          "arguments": [],
+          "result": "boolean",
+          "optional": true
         }
       },
       "state_schema": null,
@@ -2503,6 +2511,38 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 1024
+      }
+    },
+    "world.console": {
+      "script": "scripts/console.lua",
+      "exports": {
+        "delete": {
+          "function": "delete",
+          "arguments": [
+            "string"
+          ],
+          "result": "string"
+        },
+        "erase": {
+          "function": "erase",
+          "arguments": [
+            "string"
+          ],
+          "result": "boolean"
+        },
+        "shutdown": {
+          "function": "shutdown",
+          "arguments": [
+            "boolean"
+          ],
+          "result": "string"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 1000000,
+        "host_calls": 32768
       }
     }
   }

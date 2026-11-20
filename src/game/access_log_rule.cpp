@@ -25,8 +25,12 @@ AccessLogRule::AccessLogRule(const ContentSet &content, ScriptCancellation cance
         const auto found = selected.declaration.exports.find(name);
         return found != selected.declaration.exports.end() && found->second.arguments == arguments && found->second.result == result;
     };
+    _console = selected.requirements.contains("access-logs-console-v1");
+    const bool consoleExport = selected.declaration.exports.contains("console");
+    require(!_console || consoleExport);
+    require(!consoleExport || signature("console", {}, ScriptKind::Boolean));
     require(selected.requirements.contains("access-logs-v5") && !selected.declaration.stateSchema &&
-        selected.declaration.exports.size() == 8 && signature("prepare", {}, ScriptKind::Nil) &&
+        selected.declaration.exports.size() == (consoleExport ? 9 : 8) && signature("prepare", {}, ScriptKind::Nil) &&
         signature("connect", {}, ScriptKind::Boolean) &&
         signature("login", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Boolean) &&
         signature("password", {}, ScriptKind::Boolean) &&
@@ -41,6 +45,7 @@ bool AccessLogRule::checkActive() {
 }
 bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const AccessLogContext &context) {
     if (!checkActive()) throw std::runtime_error("Access-log rule is inactive");
+    require(event != AccessLogEvent::Console || _console);
     const bool preparation = event == AccessLogEvent::Prepare;
     const bool player = std::holds_alternative<PlayerActor>(context.actor);
     require(event != AccessLogEvent::RecordCommit || context.record >= 0);
@@ -147,6 +152,10 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
                 running(); require(event == AccessLogEvent::FileServer);
                 return _content->format(target, "en", "org.hackerelite.base:access-log.file-server", {}).message.text;
             }},
+            {"console_text", {}, ScriptKind::String, [&](auto) -> ScriptValue {
+                running(); require(event == AccessLogEvent::Console);
+                return _content->format(target, "en", "org.hackerelite.base:access-log.console", {}).message.text;
+            }},
             {"records_text", {}, ScriptKind::String, [&](auto) -> ScriptValue {
                 running(); require(event == AccessLogEvent::Records);
                 return _content->format(target, "en", "org.hackerelite.base:access-log.records", {}).message.text;
@@ -171,13 +180,14 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
         stage = preparation ? "prepare" : event == AccessLogEvent::Connect ? "connect" :
                 event == AccessLogEvent::Login ? "login" : event == AccessLogEvent::Password ? "password" :
                 event == AccessLogEvent::FileServer ? "file_server" : event == AccessLogEvent::Records ? "records" :
-                event == AccessLogEvent::RecordCommit ? "record_commit" : "disconnect";
+                event == AccessLogEvent::RecordCommit ? "record_commit" : event == AccessLogEvent::Console ? "console" : "disconnect";
         ScriptValue result;
         switch (event) {
         case AccessLogEvent::Prepare: result = instance->invoke("prepare", {}, _cancellation); break;
         case AccessLogEvent::Connect: result = instance->invoke("connect", {}, _cancellation); break;
         case AccessLogEvent::Password: result = instance->invoke("password", {}, _cancellation); break;
         case AccessLogEvent::FileServer: result = instance->invoke("file_server", {}, _cancellation); break;
+        case AccessLogEvent::Console: result = instance->invoke("console", {}, _cancellation); break;
         case AccessLogEvent::Records: result = instance->invoke("records", {}, _cancellation); break;
         case AccessLogEvent::RecordCommit: {
             const std::array<ScriptValue, 1> args{std::int64_t(context.record)};

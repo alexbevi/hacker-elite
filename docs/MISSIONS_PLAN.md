@@ -7,8 +7,9 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Player shutdown operations and target authority.** Finish console input,
-   listing, screen setup and cancellation/lifetime recovery. Apply the recovered
+1. **Player shutdown operations and target authority.** Implement the recovered console input,
+   listing, screen setup and cancellation/lifetime contract. Wire the selected
+   checked console effects into the actual command page. Apply the recovered
    SYS/USR/LOG callbacks, LAN exception and queue timing with command UI in C++
    and gameplay decisions in Lua. Recover the mask-4 target factory/authority
    instead of replacing it with ordinary type 2.

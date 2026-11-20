@@ -264,6 +264,23 @@ private:
     std::shared_ptr<CypherTargetState> _cypherTarget{};
     unsigned _unlocked = 0;
 };
+// Owns a private console candidate until the view has preflighted its output.
+class SessionConsoleChange {
+public:
+    SessionConsoleChange(SessionConsoleChange &&) noexcept = default;
+    SessionConsoleChange(const SessionConsoleChange &) = delete;
+    ConsoleOutcome outcome() const { return _outcome; }
+    const SessionState &state() const {
+        if (!_change) throw std::logic_error("Consumed console preparation");
+        return _change->state();
+    }
+private:
+    friend class GameSession;
+    SessionConsoleChange(std::unique_ptr<SessionSecurityChange> change, ConsoleOutcome outcome)
+        : _change(std::move(change)), _outcome(outcome) {}
+    std::unique_ptr<SessionSecurityChange> _change;
+    ConsoleOutcome _outcome;
+};
 class HighSecurityPresentation {
 public:
     virtual ~HighSecurityPresentation() = default;
@@ -383,6 +400,8 @@ public:
     // Preflight its Finance view before committing this private candidate.
     SessionSecurityChange prepareCurrentAccount(const FinancialAccountReference &account);
     void commitSecurity(SessionSecurityChange &change);
+    SessionConsoleChange prepareConsole(ConsoleRequest request, ScriptCancellation cancellation = {});
+    void commitConsole(SessionConsoleChange &change);
     // Preflight the terminal screen first. Success publishes the saved candidate
     // and retires the revision; destroy borrowed UI before resetting this session.
     SessionPublication completeTerminal(SessionSecurityChange &change, const SessionStorage &storage,

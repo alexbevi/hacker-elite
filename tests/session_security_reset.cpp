@@ -738,6 +738,128 @@ void run(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool
     require(absent.record()==original&&absent.session.security(),"Missing runtime source tore down connection or published partial reset");
     std::cout<<"Default/custom reset publication, exposed disconnect/redial/caught paths, authority/bank identity and rollback guards passed\n";
 }
+void queryConsole(const fs::path &dataPath,const fs::path &base,const fs::path &root) {
+    const IcuData data(dataPath);Json cases;std::ifstream(root/"console-queries.json")>>cases;
+    const auto defaults=ContentSet::load({base},&data);Json results=Json::array();
+    for(const auto &c:cases) {
+        try {
+            std::optional<ContentSet> custom;
+            if(c.contains("provider"))custom.emplace(ContentSet::load({base,root/c["provider"].get<std::string>()},&data));
+            const auto &content=custom?*custom:defaults;
+            auto cancelled=std::make_shared<std::atomic_bool>(c.value("cancelled",false));
+            ConsoleRule rule(content,cancelled);
+            FileBank files(20);if(!c.value("empty",false))require(bool(files.insert({"Fixture data",1,2,0,0,1.0f,0})),"Cannot populate console file bank");
+            const AccessLog entry{42,"Relay","PLAYER",1,2,{std::string("Private evidence"),{}, {}}};
+            AccessLogBank logs=AccessLogBank::restore({{entry,entry},{{},entry},{entry,entry}});
+            if(c.value("full_bank",false))while(logs.entries().size()<AccessLogBank::maxSlots)logs.append(entry);
+            const auto beforeFiles=files;const auto beforeLogs=logs;
+            std::vector<SecuritySystemState> systems;
+            for(const auto &v:c.value("systems",Json::array()))systems.push_back({v[0].get<std::int32_t>(),1,v[1].get<bool>(),v[2].get<bool>()});
+            const auto request=ConsoleRequest{static_cast<ConsoleAction>(c.at("action").get<int>()),static_cast<ConsoleDirectory>(c.value("directory",0)),c.value("deleted",false)};
+            const auto result=rule.prepare({systems,c.value("files_known",true)?&files:nullptr,c.value("logs_known",true)?&logs:nullptr,100},request);
+            require(files==beforeFiles&&logs==beforeLogs,"Console query changed borrowed input");
+            Json value{{"outcome",int(result.outcome)},{"files",result.files.has_value()},{"logs",result.logs.has_value()},{"stopped",result.stopped}};
+            if(result.files)require(result.files->formatted() && std::ranges::none_of(result.files->entries(),[](const auto &f){return f.has_value();}),"Invalid console formatted result");
+            if(result.logs)for(std::size_t i=0;i<logs.entries().size();++i) {
+                require(result.logs->entries()[i].original==logs.entries()[i].original,"Query destroyed original evidence");
+                if(logs.entries()[i].visible && !c.contains("provider"))require(result.logs->entries()[i].visible==AccessLog{100,"Unknown"," ",-1,0,{}},"Default query changed native sentinel");
+                else if(!logs.entries()[i].visible)require(!result.logs->entries()[i].visible,"Console filled a log hole");
+            }
+            results.push_back(std::move(value));
+        } catch(const std::exception &e) {
+            require(std::string_view(e.what()).find("console-private-marker")==std::string_view::npos,"Console leaked private diagnostics");
+            results.push_back({{"error",true}});
+        }
+    }
+    std::cout<<results.dump()<<'\n';
+}
+void runConsole(const fs::path &dataPath,const fs::path &base,const fs::path &root) {
+    const IcuData data(dataPath); const auto content=ContentSet::load({base},&data);
+    Fixture f(content,root/"console-profile",root,{.revelationVersion=0.0f});
+    f.connect(); f.login("admin","ordinary-private-key");
+    auto &s=f.session;
+    const auto initial=f.record();
+    auto opened=s.prepareConsole({ConsoleAction::Enter});
+    require(opened.outcome()==ConsoleOutcome::Opened && f.record()==initial,"Console entry published before commit");
+    const auto logCount=computer(*s.state()).logs->entries().size();
+    s.commitConsole(opened);
+    const auto &entry=computer(*s.state()).logs->entries().back();
+    require(computer(*s.state()).logs->entries().size()==logCount+1 && entry.visible==entry.original &&
+        entry.visible->data[0]=="Accessed console" && entry.visible->source=="127.0.0.1" &&
+        entry.visible->owner=="PLAYER" && entry.visible->type==1 && entry.visible->suspicious==0,
+        "Console entry lost native paired evidence");
+    auto denied=s.prepareConsole({ConsoleAction::Delete,ConsoleDirectory::System});
+    require(denied.outcome()==ConsoleOutcome::Proxy,"Live Proxy did not deny console deletion"); s.commitConsole(denied);
+    f.disable();
+    auto ready=s.prepareConsole({ConsoleAction::Delete,ConsoleDirectory::System});
+    require(ready.outcome()==ConsoleOutcome::Ready,"Populated SYS unexpectedly requested a data-bank format");s.commitConsole(ready);
+    const auto beforeErase=f.record(); auto erased=s.prepareConsole({ConsoleAction::Erase,ConsoleDirectory::User});
+    require(erased.state().findHost(Test::companyInternal)->files->formatted() && f.record()==beforeErase,
+        "Console format was not private");
+    const auto *bank=&*s.state()->findHost(Test::companyInternal)->files;
+    s.commitConsole(erased);
+    require(&*s.state()->findHost(Test::companyInternal)->files==bank && bank->formatted() &&
+        std::ranges::none_of(bank->entries(),[](const auto &v){return v.has_value();}),"Console format lost bank identity or contents");
+    auto empty=s.prepareConsole({ConsoleAction::Delete,ConsoleDirectory::System});
+    require(empty.outcome()==ConsoleOutcome::ReadyFormat,"Empty SYS did not request native data-bank formatting");s.commitConsole(empty);
+    const auto oldLogs=*computer(*s.state()).logs;
+    auto logs=s.prepareConsole({ConsoleAction::Erase,ConsoleDirectory::Logs});s.commitConsole(logs);
+    const auto &newLogs=computer(*s.state()).logs->entries();
+    for(std::size_t i=0;i<newLogs.size();++i) {
+        require(newLogs[i].original==oldLogs.entries()[i].original,"Console rewrote recoverable original evidence");
+        if(oldLogs.entries()[i].visible)require(newLogs[i].visible==AccessLog{s.state()->date,"Unknown"," ",-1,0,{}},"Console sentinel changed");
+    }
+    const auto beforeReboot=f.record();auto reboot=s.prepareConsole({ConsoleAction::Shutdown});
+    require(reboot.outcome()==ConsoleOutcome::Reboot && computer(reboot.state()).running,"Intact SYS shutdown stopped host");
+    s.commitConsole(reboot);require(f.record()==beforeReboot,"Reboot changed durable world state");
+    const auto access=s.remoteAccessEpoch(); const auto principal=*s.remotePrincipal();
+    auto stopped=s.prepareConsole({ConsoleAction::Shutdown,ConsoleDirectory::System,true});
+    require(stopped.outcome()==ConsoleOutcome::KernelMissing && !computer(stopped.state()).running && computer(*s.state()).running,
+        "Kernel-missing shutdown was not private");s.commitConsole(stopped);
+    require(!computer(*s.state()).running && s.remoteAccessEpoch()==access && *s.remotePrincipal()==principal && s.security(),
+        "Shutdown lost pre-disconnect authority or running state");
+    f.save();const auto loaded=SessionStorage(f.home).load(f.profile,content);
+    require(loaded && !computer(loaded->state).running && loaded->state.findHost(Test::companyInternal)->files->formatted() &&
+        computer(loaded->state).logs==computer(*s.state()).logs,"Console facts did not survive save/reload");
+    Fixture guarded(content,root/"console-guards",root);guarded.connect();guarded.login("admin","ordinary-private-key");guarded.disable();
+    auto &g=guarded.session;
+    auto stale=g.prepareConsole({ConsoleAction::Erase,ConsoleDirectory::User});++g.state()->date;const auto changed=guarded.record();
+    rejects([&]{g.commitConsole(stale);});require(guarded.record()==changed,"Stale console format published");
+    auto token=std::make_shared<std::atomic_bool>(false);
+    auto cancelled=g.prepareConsole({ConsoleAction::Erase,ConsoleDirectory::Logs},token);token->store(true);
+    rejects([&]{g.commitConsole(cancelled);});token->store(false);rejects([&]{g.commitConsole(cancelled);});
+    require(guarded.record()==changed,"Cancelled console log erasure published");
+    auto once=g.prepareConsole({ConsoleAction::Shutdown});auto moved=std::move(once);
+    rejects([&]{g.commitConsole(once);});g.commitConsole(moved);rejects([&]{g.commitConsole(moved);});
+    auto retired=g.prepareConsole({ConsoleAction::Shutdown});g.reset();rejects([&]{g.commitConsole(retired);});
+    const auto custom=ContentSet::load({base,root/"console-changed"},&data);
+    Fixture selected(custom,root/"console-selected",root);selected.connect();selected.login("admin","ordinary-private-key");
+    auto replacement=selected.session.prepareConsole({ConsoleAction::Erase,ConsoleDirectory::Logs});
+    const auto original=computer(*selected.session.state()).logs->entries()[0].original;
+    selected.session.commitConsole(replacement);
+    const auto &rewritten=computer(*selected.session.state()).logs->entries()[0];
+    require(rewritten.visible->source=="Selected" && rewritten.visible->owner=="Custom" && rewritten.visible->type==7 &&
+        rewritten.visible->suspicious==9 && rewritten.original==original,"Live selected console policy was bypassed");
+    auto customStop=selected.session.prepareConsole({ConsoleAction::Shutdown});
+    require(customStop.outcome()==ConsoleOutcome::KernelMissing,"Selected shutdown did not replace intact-SYS decision");
+    selected.session.commitConsole(customStop);require(!computer(*selected.session.state()).running,"Custom stop was not published");
+    const auto late=ContentSet::load({base,root/"console-late"},&data);
+    Fixture failure(late,root/"console-failure",root);failure.connect();failure.login("admin","ordinary-private-key");
+    const auto unchanged=failure.record();
+    rejects([&]{failure.session.prepareConsole({ConsoleAction::Erase,ConsoleDirectory::User});});
+    require(failure.record()==unchanged,"Late console provider failure published staged format");
+    rejects([&]{failure.session.prepareConsole({ConsoleAction::Shutdown});});
+    require(failure.record()==unchanged,"Retired console provider published stop");
+    const auto legacyLogs=ContentSet::load({base,root/"console-logs-legacy"},&data);
+    Fixture legacy(legacyLogs,root/"console-legacy",root);legacy.connect();legacy.login("admin","ordinary-private-key");
+    const auto oldWriter=legacy.record();rejects([&]{legacy.session.prepareConsole({ConsoleAction::Enter});});
+    require(legacy.record()==oldWriter,"Unavailable console log writer fell back or changed live state");
+    auto retained=legacy.session.prepareConsole({ConsoleAction::Shutdown});legacy.session.commitConsole(retained);
+    Fixture limited(content,root/"console-limited",root);limited.connect();limited.login();
+    const auto deniedRecord=limited.record();rejects([&]{limited.session.prepareConsole({ConsoleAction::Enter});});
+    require(limited.record()==deniedRecord,"Unauthorized console entry wrote evidence");
+    std::cout<<"Console private effects, evidence, authority, saves and publication guards passed\n";
+}
 } // namespace
 #ifdef _WIN32
 int wmain(int argc,wchar_t **argv) {
@@ -747,7 +869,9 @@ int main(int argc,char **argv) {
     try {
         if(argc!=4&&argc!=5)return 2;
         const auto mode=argc==5?fs::path(argv[4]).string():std::string{};
-        if(mode=="recovery-query")queryRecoveryNews(argv[1],argv[2],argv[3]);
+        if(mode=="console-query")queryConsole(argv[1],argv[2],argv[3]);
+        else if(mode=="console")runConsole(argv[1],argv[2],argv[3]);
+        else if(mode=="recovery-query")queryRecoveryNews(argv[1],argv[2],argv[3]);
         else if(mode=="recovery-live"||mode=="recovery-logged"||mode=="recovery-restart")runRecovery(argv[1],argv[2],argv[3],mode=="recovery-restart",mode=="recovery-logged");
         else if(mode=="deletion-query")queryDeletionNews(argv[1],argv[2],argv[3]);
         else if(mode=="deletion-live"||mode=="deletion-logged"||mode=="deletion-restart")runDeletionNews(argv[1],argv[2],argv[3],mode=="deletion-restart",mode=="deletion-logged");

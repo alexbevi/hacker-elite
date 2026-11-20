@@ -105,6 +105,7 @@ if __name__=="__main__":
             path=root/name;m=gameplay_pack(path);m['id']='org.example.caught-log'
             m['requires'].append('access-logs-v5');m['dependencies']={'org.hackerelite.base':model['version']}
             d=copy.deepcopy(model['behaviors']['world.access-logs']);d['script']='scripts/flow.lua'
+            d['exports'].pop('console')
             m['behaviors']={'logs':d};m['replacements']={'org.hackerelite.base:world.access-logs':'logs'}
             write_json(path/'manifest.json',m)
             script='local m=(function() '+logs+' end)();local old=m.disconnect;m.disconnect=function(tracing,traced) '+body+' end;return m'

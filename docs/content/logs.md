@@ -38,10 +38,14 @@ record the recovered computer/account owner and standalone bounds.
 ### Selected access-log writes
 
 The stateless target org.hackerelite.base:world.access-logs requires access-logs-v5.
-Its eight exports are prepare() -> nil, connect() -> boolean, login(name: string,
+Its eight required exports are prepare() -> nil, connect() -> boolean, login(name: string,
 security: integer) -> boolean, password() -> boolean, file_server() -> boolean,
 records() -> boolean, record_commit(ordinal: integer) -> boolean and
-disconnect(tracing: boolean, traced: boolean) -> boolean. The
+disconnect(tracing: boolean, traced: boolean) -> boolean. The optional feature
+access-logs-console-v1 adds console() -> boolean. Without it a console event
+rejects rather than falling back to another writer. A declared console export
+without the feature stays unavailable; older eight-export providers remain
+compatible. The base enables the feature and marks the target export optional. The
 [runtime inventory](../runtime-inventory.md) owns current selection counts. Every call
 activates the selected provider through ContentSet. An error or cancellation
 discards all candidate edits and makes the live writer inactive; there is no
@@ -73,10 +77,11 @@ The per-invocation host API uses zero-based computer, route, slot and data indic
 | password_text() | Password only; formats org.hackerelite.base:access-log.password through the selected target's catalog authority. It receives no entered caption or credential. |
 | login_text(name, security) | Login only; formats org.hackerelite.base:access-log.login through the selected target's catalog authority. Level uses ungrouped signed decimal text. |
 | file_server_text() | File-server entry only; formats org.hackerelite.base:access-log.file-server without receiving input fields, filenames or credentials. |
+| console_text() | Console entry only; formats org.hackerelite.base:access-log.console without receiving command input. |
 | records_text() | Record entry only; formats org.hackerelite.base:access-log.records without receiving record values. |
 | record_commit_text(ordinal) | Record Commit only; the argument must match the captured nonnegative signed-32 context ordinal. Formats org.hackerelite.base:access-log.record-commit using ungrouped decimal text. |
 
-Mutation is limited to route computers for connect and the target for login, password, file-server/record entry, record Commit or
+Mutation is limited to route computers for connect and the target for login, password, file-server/record/console entry, record Commit or
 disconnect. Preparation cannot use append/set_data/mark_suspicious. Boolean
 results report the selected writer's handled/unavailable outcome, independently
 of how many records it chooses to append. The default skips noncanonical route
@@ -92,7 +97,9 @@ admin trace evaluation. PasswordScreen acceptance separately writes type 1,
 suspicion 0, owner PLAYER and the ghost source with data[0] Password authentication
 accepted; the other data fields remain null. It runs without UserID Login or
 Monitor evaluation and without any entered caption/secret in the log. Invalid
-credentials write nothing. Disconnect always
+credentials write nothing. Console entry writes a paired type-1, suspicion-0
+entry owned by PLAYER, with the ghost source and data[0] Accessed console.
+Disconnect always
 appends type 3. An unfinished trace scans visible entries backwards until a
 populated entry is more than 300 seconds old. The latest type-2 entry with the
 same raw owner and source gets paired suspicion 1; otherwise the new disconnect entry gets 1.

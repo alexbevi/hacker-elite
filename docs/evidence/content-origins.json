@@ -32,7 +32,27 @@
         "EclGetAccurateTime": "0x08177bb0",
         "Computer::GetOBJECTID": "0x08109ab0",
         "BankComputer::GetOBJECTID": "0x08108ea0",
-        "LanComputer::GetOBJECTID": "0x08117c10"
+        "LanComputer::GetOBJECTID": "0x08117c10",
+        "ConsoleScreenInterface::Create": "0x08091aa0",
+        "ConsoleScreenInterface::Remove": "0x0808fea0",
+        "ConsoleScreenInterface::PostClick": "0x08093260",
+        "ConsoleScreenInterface::ReturnKeyPressed": "0x08093420",
+        "ConsoleScreenInterface::RunCommand(char*)": "0x08091470",
+        "ConsoleScreenInterface::RunCommand_TEXT": "0x080911a0",
+        "ConsoleScreenInterface::RunCommand_TEXT_DIR": "0x080913d0",
+        "ConsoleScreenInterface::WaitingCallback": "0x08090890",
+        "ConsoleScreenInterface::RunCommand_DIR": "0x08092a50",
+        "ConsoleScreenInterface::RunCommand_HELP": "0x080900c0",
+        "ConsoleScreenInterface::AddUser": "0x080908b0",
+        "ConsoleScreenInterface::RunCommand_EXIT": "0x08090330",
+        "ConsoleScreenInterface::RunCommand_DISCONNECT": "0x08090290",
+        "ConsoleCommand::ConsoleCommand": "0x0808fdc0",
+        "ConsoleCommand::~ConsoleCommand": "0x0808fd80",
+        "ConsoleScreenInterface::MessageDraw": "0x08093440",
+        "Connection::GetGhost": "0x0811fa80",
+        "DataBank::NumDataFiles": "0x081119d0",
+        "DataBank::GetDataSize": "0x081119e0",
+        "DataBank::GetDataFile": "0x081128f0"
       },
       "catalogs": {
         "mail.destruction.partial.subject": {

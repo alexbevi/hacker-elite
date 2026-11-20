@@ -1368,6 +1368,16 @@ they do not establish native execution or a playable Player mission.
 | ConsoleScreenInterface::SetCurrentDir | `0x08091870` | Lowercase the input; accept pub/usr/log/rec/sys and root. Dot and dot-dot select root. Invalid names preserve the current directory and refresh its prompt. |
 | ConsoleScreenInterface::RunCommand_DELETEALL | `0x08091f80` | The initial null-argument request checks Proxy; USR also checks Firewall. Queued named callbacks set SYS-deleted, format USR or replace populated visible LOG slots with fresh Unknown sentinels without replacing the originals. |
 | ConsoleScreenInterface::RunCommand / Update | `0x08092f40` / `0x08093100` | Positive command delays schedule a wait and reinsert the command at the front with zero delay. Update executes at most one command and resumes only when the deadline is strictly before the UI clock. |
+| ConsoleScreenInterface::Create / Remove | `0x08091aa0` / `0x0808fea0` | Own title, border, 21 rows, editable prompt and Post. Entry appends Accessed console using Connection::GetGhost; removal unregisters all controls. |
+| ConsoleScreenInterface::PostClick / ReturnKeyPressed | `0x08093260` / `0x08093420` | Return submits through PostClick. Split after the first greater-than byte, enqueue echo then parsed command then a blank line, and restore the prompt immediately. Without that byte, echo the whole input and enqueue an unrecognised command. |
+| ConsoleScreenInterface::RunCommand(char*) | `0x08091470` | Lowercase the whole input and search substrings in precedence help, dir, cd-space, delete, run-space, exit, shutdown, disconnect. CD and RUN take the whole line starting at byte 3 or 4, even if their matching substring appeared later. |
+| ConsoleScreenInterface::RunCommand_TEXT / TEXT_DIR / WaitingCallback | `0x080911a0` / `0x080913d0` / `0x08090890` | Shift the 21 rows and reveal the last caption over 200 milliseconds while paused. TEXT_DIR resolves the current prompt when executed. WaitingCallback unpauses the current console. |
+| ConsoleScreenInterface::RunCommand_DIR / HELP | `0x08092a50` / `0x080900c0` | Front insertion reverses listing traversal. Root displays sys/rec/log/usr/pub; SYS displays kernel/os/boot until the interface deletion flag is set. USR traverses sparse extent; LOG traverses visible slots. Help lists the eight supported native commands including RUN. |
+| ConsoleScreenInterface::AddUser / EXIT / DISCONNECT | `0x080908b0` / `0x08090330` / `0x08090290` | Queue session-start and raw user-name text. EXIT runs the configured next screen; DISCONNECT disconnects/resets the Player connection and opens the new-location screen. |
+| ConsoleCommand constructor / destructor | `0x0808fdc0` / `0x0808fd80` | Copy a nonnull command payload and delete it with the command. The interface destructor destroys the pending list. |
+| ConsoleScreenInterface::MessageDraw | `0x08093440` | Clear each row and draw its caption with RGB 0.6/1.0/0.6. |
+| DataBank::NumDataFiles / GetDataSize / GetDataFile | `0x081119d0` / `0x081119e0` / `0x081128f0` | Return populated count, sparse array extent and a nullable indexed file respectively. USR deletion loops only below populated count; DIR traverses extent. |
+| Connection::GetGhost | `0x0811fa80` | Return the preceding route address when at least two route entries exist. |
 | EclGetAccurateTime | `0x08177bb0` | Return gettimeofday-derived milliseconds, independent of the game clock. |
 | Computer / BankComputer / LanComputer::GetOBJECTID | `0x08109ab0` / `0x08108ea0` / `0x08117c10` | The respective virtual IDs are 20, 27 and 15. The shutdown exception is LanComputer, not the security TYPE mask. |
 
@@ -1382,7 +1392,8 @@ DELETEALL first builds its display/work queue; mutation occurs when its named
 callback runs. SYS schedules boot/kernel/os messages and a SYS callback using
 0/5000/5000/5000 millisecond delays in execution order. If the bank has no data
 files at request time it also queues USR finalization after SYS. USR queues file
-messages in reverse index order with size-times-150 delays, then its completion
+messages below the populated-count bound in reverse index order with
+size-times-150 delays, then its completion
 text and Format callback. LOG uses reverse visible-slot order and 300 millisecond
 message delays before replacing the visible entries. Neither SYS nor LOG checks
 Firewall. Named callbacks do not repeat the initial Proxy/Firewall checks.
@@ -1395,10 +1406,30 @@ converts the UI-clock value to signed 32 bits, restores the control word and
 adds the command delay for the deadline. It zeroes that delay before reinserting
 the command. Update respects the paused flag, uses -1 for no wait and checks a
 strict deadline comparison. These are presentation timings owned by C++; game
-permissions and outcomes remain Lua work. Input parsing/history, directory
-listing, screen creation and cancellation/lifetime still need recovery before
-Player operations can be implemented. No console provider or view is enabled by
-these findings.
+permissions and outcomes remain Lua work. The input path has no command-history
+operation. Pending commands own copied text; destroying the interface drops the
+queue. The standalone view must also retire its field input and caption work.
+
+Create positions the title at 20/30 with size 405/15, border at 20/45 with size
+405/325, and 21 rows at x=22, y=50+15*i with size 390/15. The input is
+20/371 with size 355/15, and Post is 375/371 with size 50/15. Prompt text is
+current-directory followed by colon and greater-than. The native misspellings
+Direcory listing of SYS: and Not accessable from console. are display text.
+USR's empty check uses DataBank::GetDataSize, while SYS's extra format check uses
+NumDataFiles; a sparse USR extent containing only holes does not print No files
+found. Directory rows appear in reverse index order because of front insertion.
+
+An intact reboot queues Shutting down system, System shut down complete,
+Rebooting, Loading Kernel, Loading Operating System, Starting User Services,
+Running Console Services and Reboot completed with delays
+500/500/2000/4000/2000/2000/2000/2000 milliseconds. A failed boot shares the first
+four, then queues Failed after 5000 milliseconds, the disconnect warning after
+2000 and DISCONNECT after 3000. Each caption reveal adds its own pause. The
+Proxy refusal for shutdown is a modal Error, while deletion prints a queued line.
+The default game-policy provider maps these permissions and mutations through
+[console operations](../content/security.md#selected-console-operations). The
+command screen remains under implementation; these findings alone do not prove
+interactive parity.
 
 The ComputerDestroyed assembly at 0x08141492..0x08141531 resolves the decompiler's
 argumentless str() calls: fetch response, impact, method and introduction streams,

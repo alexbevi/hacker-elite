@@ -81,7 +81,10 @@ and [test-selection policy](TESTING.md).
   now use selected ordered news, full/partial rewards and full-only destruction
   tracking through the deferred publisher. Backend default/custom checks cover
   signed payment status, +30 moral changes, rollback and saved continuation.
-  Generated offers, admission and Player shutdown commands remain outside that
+  Selected console game effects now stage entry logs, USR/LOG deletion and running
+  state through checked session publication, with default/custom backend and saved
+  fact checks. The command screen remains unfinished. Generated offers, admission
+  and Player shutdown commands remain outside that
   proof. Selected computer births capture clean Revelation observations while
   preserving custom values, omission and older saved history. The selected
   [offline reset](content/security.md#selected-offline-recovery) now publishes

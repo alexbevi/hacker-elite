@@ -3,7 +3,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-enum class AccessLogEvent { Prepare, Connect, Login, Password, FileServer, Records, RecordCommit, Disconnect };
+enum class AccessLogEvent { Prepare, Connect, Login, Password, FileServer, Records, RecordCommit, Disconnect, Console };
 struct AccessLogContext {
     std::string name;
     std::int32_t security = 0;
@@ -25,6 +25,7 @@ class AccessLogRule {
     ScriptCancellation _cancellation;
     std::string _provider;
     bool _failed = false;
+    bool _console = false;
 };
 SessionState prepareComputerLogs(const ContentSet &content, const SessionState &state,
                                  ScriptCancellation cancellation = {});

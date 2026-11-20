@@ -179,6 +179,7 @@ struct SessionSecurityChange::Data {
     std::vector<std::int32_t> accounts;
     bool world = false, dispatchAllowed = false, caught = false, legal = false;
     bool generated = false, passiveDisconnect = false, npcBorn = false;
+    bool console = false;
     std::uint32_t completed = 0;
     struct CaughtRules {
         std::int32_t action;
@@ -294,7 +295,7 @@ SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &
                                  Resources::Reader resources)
     : _cancellation(std::move(cancellation)), _rule(content, _cancellation), _content(&content),
       _mail(content, _cancellation), _loanTerms(content, _cancellation), _interest(content, _loanTerms, _cancellation),
-      _generation(content, _cancellation), _expiry(content, _cancellation), _reset(content, _cancellation), _logs(content, _cancellation),
+      _generation(content, _cancellation), _expiry(content, _cancellation), _reset(content, _cancellation), _logs(content, _cancellation), _console(content, _cancellation),
       _resources(std::move(resources)), _bank(state.account.bank), _initializedWorld(state.initializedWorld) {
     for (const auto &host : state.hosts) {
         const auto *facts = state.findComputer(host.address);
@@ -451,6 +452,7 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
 }
 void SessionSecurity::cancel() noexcept {
     _rule.cancel();
+    _console.cancel();
     _mail.cancel();
     _interest.cancel();
     _generation.cancel();
@@ -952,6 +954,51 @@ void GameSession::commitHighSecurity(SessionHighSecurityChange &change) {
     if (change._authentication) publishAuthentication(*change._authentication);
     change._change.reset();
 }
+SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptCancellation cancellation) {
+    if ((cancellation && cancellation->load()) || !security() || !permitsRemote(RemoteOperation::OpenConsole) ||
+        !_authentication->checkActive() || !_security->_console.checkActive() ||
+        !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) ||
+        _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
+        throw std::logic_error("Console requires a live authorized connection");
+    const auto address = _state->route.back();
+    const auto *computer = _state->findComputer(address);
+    const auto *host = _state->findHost(address);
+    const auto *description = securityComputer();
+    const bool test = _state->initializedWorld &&
+        _state->initializedWorld->role(address) == InitializedComputerRole::UplinkTest;
+    if (!computer || !host || !host->files || !computer->logs || !description ||
+        (computer->security.type != 2 && !test))
+        throw std::logic_error("Console target is unsupported or incomplete");
+    auto data = std::make_unique<SessionSecurityChange::Data>();
+    data->session = this; data->owner = _security; data->revision = _revision;
+    data->epoch = _security->_epoch; data->access = _accessEpoch;
+    data->event = SecurityEvent::SystemsChanged;
+    data->inputs = SessionSecurityChange::Data::Inputs(*_state);
+    data->before = std::make_unique<SessionState>(*_state); data->after = std::make_unique<SessionState>(*_state);
+    data->connection = std::make_unique<SessionSecurity::Connection>(*_security->_connection);
+    data->world = true; data->console = true;
+    auto outcome = ConsoleOutcome::Opened;
+    if (request.action == ConsoleAction::Enter) data->prepareLogs(AccessLogEvent::Console);
+    else {
+        auto result = _security->_console.prepare({description->systems, &*host->files, &*computer->logs, _state->date}, request);
+        outcome = result.outcome;
+        auto &after = *data->after;
+        auto &target = *std::ranges::find(after.companyWorld->computers, address, &SessionComputer::address);
+        if (result.files) std::ranges::find(after.hosts, address, &SessionHost::address)->files = std::move(result.files);
+        if (result.logs) target.logs = std::move(result.logs);
+        if (result.stopped) target.running = false;
+    }
+    data->after->validate(*_security->_content);
+    auto change = std::make_unique<SessionSecurityChange>(SessionSecurityChange(std::move(data)));
+    prepareComputerPublication(*change, std::move(cancellation), false);
+    if (!currentSecurity(*change)) throw std::runtime_error("Console preparation became stale or cancelled");
+    return SessionConsoleChange(std::move(change), outcome);
+}
+void GameSession::commitConsole(SessionConsoleChange &change) {
+    if (!change._change) throw std::logic_error("Consumed console preparation");
+    commitSecurity(*change._change);
+    change._change.reset();
+}
 SessionSecurityChange GameSession::prepareSecurityReset(ScriptCancellation cancellation) {
     return prepareSecurityReset(std::nullopt,std::move(cancellation));
 }
@@ -1360,6 +1407,7 @@ SessionSecurityChange GameSession::prepareCurrentAccount(const FinancialAccountR
 void GameSession::validateSecurityPublication(const SessionSecurityChange &change) {
     if (!currentSecurity(change) || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() || (!change._data->logs.empty() && !_security->_logs.checkActive()) ||
+        (change._data->console && !_security->_console.checkActive()) ||
         (change._data->computers && change._data->computers->reset && !_security->_reset.checkActive()) ||
         (std::ranges::any_of(change._data->breaches, [](const auto &event) { return std::holds_alternative<SecurityHackAdmission>(event); }) &&
             !_security->_generation.checkActive()) ||
@@ -1405,7 +1453,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         return;
     }
     const auto previous = _security->_connection ? std::optional(_security->_connection->snapshot) : std::nullopt;
-    if ((!d.logs.empty() || !d.breaches.empty() || !d.npcAttempts.empty() || d.traceConsequences) && d.after->companyWorld) {
+    if ((d.console || !d.logs.empty() || !d.breaches.empty() || !d.npcAttempts.empty() || d.traceConsequences) && d.after->companyWorld) {
         static_assert(std::is_nothrow_swappable_v<std::optional<AccessLogBank>>);
         for (std::size_t c = 0; c < _state->companyWorld->computers.size(); ++c)
             _state->companyWorld->computers[c].logs.swap(d.after->companyWorld->computers[c].logs);
@@ -1667,7 +1715,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         const auto event = operation.event == AccessLogEvent::Connect ? "connect" :
                            operation.event == AccessLogEvent::Login ? "login" :
                            operation.event == AccessLogEvent::Password ? "password" :
-                           operation.event == AccessLogEvent::FileServer ? "file-server" : "disconnect";
+                           operation.event == AccessLogEvent::Console ? "console" : operation.event == AccessLogEvent::FileServer ? "file-server" : "disconnect";
         HE_DEBUG(2, Debug::Component::Tracing,
             "Access logs committed event=%s target=%s appended=%zu marked=%zu scope=%s provider=%s",
             event, operation.target.c_str(), operation.appended, operation.marked,

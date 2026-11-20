@@ -8,6 +8,7 @@
 #include "game/mission_expiry.h"
 #include "game/security_reset.h"
 #include "game/access_log_rule.h"
+#include "game/console_operation.h"
 #include "game/npc_mission_attempt.h"
 #include "game/npc_mission_dispatch.h"
 #include "resources/resources.h"
@@ -69,6 +70,7 @@ class SessionSecurity {
     MissionExpiry _expiry;
     SecurityResetRule _reset;
     AccessLogRule _logs;
+    ConsoleRule _console;
     Resources::Reader _resources;
     std::string _bank;
     std::optional<SessionInitializedWorld> _initializedWorld;

@@ -3178,6 +3178,7 @@
         "category": "string"
       }
     },
+    "access-log.console": "Accessed console",
     "access-log.records": "Accessed logs",
     "access-log.record-commit": {
       "format": "icu-mf1",

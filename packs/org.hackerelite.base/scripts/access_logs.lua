@@ -90,4 +90,12 @@ local function record_commit(ordinal)
     return true
 end
 
-return {prepare = prepare, connect = connect, login = login, password = password, file_server = file_server, disconnect = disconnect, records = records, record_commit = record_commit}
+local function console()
+    local last = host.route_count() - 1
+    local c = host.route_computer(last)
+    if c == -1 then return false end
+    append(c, host.route_address(last - 1), 1, 0, host.console_text())
+    return true
+end
+
+return {console = console, prepare = prepare, connect = connect, login = login, password = password, file_server = file_server, disconnect = disconnect, records = records, record_commit = record_commit}
