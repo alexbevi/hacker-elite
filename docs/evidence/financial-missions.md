@@ -565,6 +565,36 @@ matches outgoing type 6 and incoming type 7 through counterpart substrings plus
 exact decimal amount; its flag selects either-side versus both-side evidence.
 These are not statement filters or permission checks.
 
+#### Player identity in transfer receipts
+
+Read-only reinspection retains the pinned Linux reference and revision above.
+WorldGenerator::GeneratePlayer 0x08155e70 constructs the Player, calls
+Person::SetName with PLAYER, then Agent::SetHandle with the registered handle.
+BankAccount::TransferMoney 0x08108360 passes the acting Person's name at +4 to
+AccessLog::SetProperties for both receipts. Its data3 setters separately use the
+opposite BankAccount's owner at +4. The Player actor and a Player account's owner
+are therefore different values even when they participate in the same transfer.
+
+Settlement captures its typed actor through SessionState::actorFacts. The actual
+Player writes PLAYER in both original/visible log owners; an NPC writes that
+person's canonical name. Data3 retains the counterpart account owner, including
+the registered Player handle. An NPC sharing that handle does not acquire Player
+authority. Existing log owners stay unchanged; new transfers use the typed actor
+without adding a host API or changing the save schema.
+
+The [settlement](../../tests/bank_transfer.cpp) and
+[Player submission](../../tests/player_bank_transfer.py) checks compare complete
+candidates, including exact raw originals, Player/NPC identity, aliasing, signed
+wrapping, selected admission, saved continuation and failure rollback. The
+[customer-page check](../../tests/bank_transfer_page.py) exercises the actual
+Player operation. [Generated type-7 UI continuation](account-change-missions.md#generated-paid-ui-continuation)
+checks exact receipts and complete worlds across assigned/transferred/paid restarts
+with default/custom rules and tracing off/on.
+The [additional-account fine journey](fines.md#earned-additional-account-payment)
+also retains actual receipt matching, saved confirmation and two daily boundaries.
+These local synthetic checks do not establish native execution or physical-input
+parity.
+
 ### Selected NPC settlement candidates
 
 The bank.transfer behavior separates native amount/funds decisions from the

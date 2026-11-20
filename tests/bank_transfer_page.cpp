@@ -117,9 +117,9 @@ void success(Fixture &f, Harness &h) {
     auto expected = *f.game.state(); auto &bank = expected.financial->banks.front().accounts; auto entries = bank.entries();
     for (auto &entry : entries) {
         auto &a = std::get<OwnedFinancialAccount>(entry.value);
-        if (entry.number == 6) { a.balance -= 17; a.logs.append({expected.date, Test::companyInternal, "Agent", 6, 0,
+        if (entry.number == 6) { a.balance -= 17; a.logs.append({expected.date, Test::companyInternal, "PLAYER", 6, 0,
             {std::string(Test::companyInternal) + " 3", std::string("17"), std::string("Other owner")}}); }
-        if (entry.number == 3) { a.balance += 17; a.logs.append({expected.date, Test::companyInternal, "Agent", 7, 0,
+        if (entry.number == 3) { a.balance += 17; a.logs.append({expected.date, Test::companyInternal, "PLAYER", 7, 0,
             {std::string(Test::companyInternal) + " 6", std::string("17"), std::string("Saved owner é")}}); }
     }
     bank = FinancialBank::restore(std::move(entries), bank.previousNumber());

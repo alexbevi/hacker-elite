@@ -2105,7 +2105,7 @@ void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::
             const auto *entry=state.findFinancialBank(reference.bank)->find(reference.number);
             const auto *owned=std::get_if<OwnedFinancialAccount>(&entry->value);
             require(owned && owned->logs.entries().size()==2,"Account-change transfer lost its paired account histories");
-            const AccessLog expectedLog{state.date,objective.source.bank,profile.registration.name,type,0,
+            const AccessLog expectedLog{state.date,objective.source.bank,"PLAYER",type,0,
                 {other.bank+" "+std::to_string(other.number),std::to_string(objective.amount),
                  std::string(state.financialAccount(other)->owner)}};
             const auto &pair=owned->logs.entries().back();

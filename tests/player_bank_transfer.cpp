@@ -75,7 +75,7 @@ void run(const IcuData &icu,const fs::path &basePath,const fs::path &root,const 
             auto expected=state;
             if(result.outcome==BankTransferOutcome::Transferred) {
                 const auto source=state.financialAccount(keys[from]),destination=state.financialAccount(keys[to]);
-                const std::string actor=test.value("player",true)?profile.registration.name:state.population->people.front().name;
+                const std::string actor=test.value("player",true)?std::string("PLAYER"):state.population->people.front().name;
                 const auto receipt=[&](int type,const auto &other,std::string_view owner) {
                     return AccessLog{state.date,request.source.bank,actor,type,0,
                         {other.bank+" "+other.account,std::to_string(request.amount),std::string(owner)}};

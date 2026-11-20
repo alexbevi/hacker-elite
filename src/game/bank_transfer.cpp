@@ -34,12 +34,10 @@ BankTransferResult prepareSettlement(const ContentSet &content, const SessionSta
         stopped(); state.validate(content); request.validate();
         for (const auto *key : {&request.source,&request.destination})
             require(key->bank.size()+1+key->account.size() <= 127);
-        std::string_view actor = state.profile.registration.name;
-        if (npc) {
-            require(state.population.has_value());
-            const auto person = std::ranges::find(state.population->people,*npc,&SessionPerson::id);
-            require(*npc != 0 && person != state.population->people.end()); actor = person->name;
-        }
+        const auto actorFacts = state.actorFacts(npc ? SessionActorReference{PersonActor{*npc}}
+                                                    : SessionActorReference{PlayerActor{}});
+        require(actorFacts.has_value());
+        const auto actor = actorFacts->name;
         const auto &exports = selected.declaration.exports;
         const auto operation = exports.find("evaluate");
         const std::vector signature{ScriptKind::Integer,ScriptKind::Boolean,ScriptKind::Boolean,ScriptKind::Boolean,

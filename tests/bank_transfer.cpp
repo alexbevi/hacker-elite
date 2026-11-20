@@ -34,7 +34,7 @@ std::int32_t normalized(std::int64_t value) {
 SessionState expectedTransfer(SessionState expected, const NpcBankTransfer &request, Actor who) {
     const std::string sourceOwner(expected.financialAccount(request.source)->owner);
     const std::string destinationOwner(expected.financialAccount(request.destination)->owner);
-    const auto actor = who == Actor::Player ? expected.profile.registration.name :
+    const auto actor = who == Actor::Player ? std::string("PLAYER") :
         std::ranges::find(expected.population->people, request.actor, &SessionPerson::id)->name;
     change(expected, request.source, [&](auto &account) {
         account.balance = normalized(std::int64_t(account.balance) - request.amount);

@@ -535,6 +535,10 @@ no access grant. This boundary changes no live session, profile or saved file.
 The mechanism debits then credits with deliberate signed-32 wrapping. Aliased
 source/destination references keep the balance and still append both logs. Type 6
 and 7 use the captured date, source bank IP and canonical actor name on both sides.
+The typed Player actor uses PLAYER, independently of the registered handle; NPCs
+use their canonical person names. [Native identity evidence](../evidence/financial-missions.md#player-identity-in-transfer-receipts)
+keeps this actor separate from account-owner data3. Existing stored originals are
+not normalized when opening a session.
 Data1 is the counterpart bank/account, data2 is the signed decimal amount and
 data3 is the counterpart owner. Each append retains independent visible/original
 copies at the array extent. Loans, order, allocation cursors, credit, other accounts,
