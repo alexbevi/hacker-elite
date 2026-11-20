@@ -413,8 +413,10 @@ unknown old values untouched. The rule has no RNG, resource or UI authority.
 Constructor rank zero and raw Neuromancer score zero remain independent before
 the first score change. Private caught penalties, criminal edits and rating
 notices now compose through selected rules. Complete action bits and legal
-scheduling must join that same candidate before general passive publication. NPC
-execution and type-7 completion remain gated. No native gameplay execution was
+scheduling now join that same candidate through the
+[saved attempt publisher](../content/npc.md#saved-trace-attempt-execution).
+[Player type-7 claims](account-change-missions.md#deferred-player-claims) share
+checked rewards and investigation publication. No native gameplay execution was
 performed in this recovery.
 
 Read-only follow-up on 2026-11-18 at the same identity/revision also checked
@@ -462,7 +464,9 @@ pending owner. Body 43 captures each submission's preceding notice ID to preserv
 one combined recipient order without reconstructing it from dates. This is a
 standalone adaptation; native messages occupy one Person list. Unknown mixed
 history and incoming PLAYER evaluation remain unsupported. Notice delivery does
-not expose attachments or grant import. Caught callers remain unfinished.
+not expose attachments or grant import. The
+[caught response owner](../content/security.md#caught-warning-and-code-change-candidates)
+now composes canonical notice delivery with its other accepted effects.
 [The incoming-mail contract](../content/npc.md#non-player-incoming-mail-storage)
 defines the standalone local IDs, integrity bounds and codec/slot checks.
 
@@ -559,7 +563,8 @@ first rotation, Player fine if applicable, and second rotation, before bit-8/16
 legal requests. No status filter occurs inside CaughtHacking. Its caller owns
 that eligibility decision. PayFine generation uses type 20;
 [the fine contract](fines.md) maps storage, private generation/assignment and queued
-confirmation, with remaining live admission, recurring due and legal dependencies.
+confirmation, live caught admission, recurring due checks and supported legal
+continuation through their selected owners.
 
 Selected world.caught-response now owns warning/fine/code decisions. C++ captures
 one actor/computer, formats recipes, composes canonical notice delivery, selected
@@ -569,7 +574,10 @@ or unknown recipient queue fails before password work. A late reset/provider
 failure discards the earlier notice and all assignment/ID/record/RNG effects.
 Saved type-6 attempts now publish NPC bit-4 rotation and supported Player fine
 assignment, with prefix, connection and legal phases. Matching live Player
-teardown and remaining fine UI acceptance stay open.
+teardown now publishes with the same accepted world.
+[Generated paid account-change UI](account-change-missions.md#generated-paid-ui-continuation)
+and [earned fine UI](fines.md#earned-primary-account-payment) cover the supported
+Player consequence paths.
 [Fine mapping](fines.md#caught-fine-assignment-candidates). Catalog recipes, scoped
 immutable inputs and candidate rollback are standalone adaptations.
 

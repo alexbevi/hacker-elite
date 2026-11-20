@@ -99,10 +99,10 @@ passive attempts report committed log-led discovery below. NPC uptake reports
 its published assignment and schedule. The
 [combined journey](evidence/access-log-tracing.md#combined-diagnostic-journey)
 checks bounces, live deletion, scheduled discovery, warning UI and fresh-process
-continuation with output off/on for default/custom recovery. Remaining callers
-stay in the [tracing plan](TRACING_PLAN.md); active hops do not claim log-led discovery.
+continuation with output off/on for default/custom recovery. [Tracing acceptance](TRACING_PLAN.md)
+maps the supported callers; active hops do not claim log-led discovery.
 
-Log targeting reports Proxy, immutable-current-account and stale-preparation
+Log targeting reports Proxy, unavailable-log-bank and stale-preparation
 rejection at v1, with the selected security provider. Allowed clicks with no
 selected tool or an unrelated tool report their distinct reason at v2. The live
 Log Deleter reports admitted targeting, interruption, retirement, safe failure
@@ -149,7 +149,7 @@ log data, credentials and message text are omitted. Evidence-operation records
 describe accepted operations, including clearing that a later caught disconnect
 may mark again. Dropped, stale and failed preparations emit no successful attempt
 record. File, bank-transfer and shutdown attempts have their distinct records
-below; remaining callers stay in the tracing plan.
+below; [tracing acceptance](TRACING_PLAN.md) maps their owning checks.
 
 NPC uptake reports accepted assignments at v1 and no-assignment notifications at
 v2. Records include investigator/mission IDs, birth status, attempted/recurring

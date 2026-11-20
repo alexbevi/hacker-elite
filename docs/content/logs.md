@@ -29,8 +29,9 @@ account serialization keeps its existing fields and uses the same bank codec.
 
 The [selected log-writing rule](#selected-access-log-writes) prepares missing banks
 during live opening and records accepted connection/login/password/disconnect actions.
-Pure decoding still preserves unknown banks. Logs pages, deletion and
-investigations remain in [the tracing plan](../TRACING_PLAN.md).
+Pure decoding still preserves unknown banks. Logs presentation, deletion and
+passive lookup are defined below; [tracing acceptance](../TRACING_PLAN.md) maps
+their combined default/custom and saved UI checks.
 [Native ownership/persistence and adaptations](../evidence/access-log-tracing.md#computer-storage)
 record the recovered computer/account owner and standalone bounds.
 
@@ -413,8 +414,10 @@ Independent insertion-tree oracles cover maximum, sorted/reverse/shuffled cohort
 shared endpoint ambiguity and dense log banks. Separate custom-provider checks
 retain selected attribution through canonical capture.
 [Saved type-6 execution](npc.md#saved-trace-attempt-execution) now publishes
-accepted banks and consequences with queue-head removal. NPC uptake and other
-attempt kinds remain unfinished.
+accepted banks and consequences with queue-head removal.
+[Checked NPC uptake](npc.md#checked-npc-uptake) and the supported
+[file, bank-transfer and shutdown commands](npc.md#npc-attempt-commands-and-bounce-evidence)
+now publish through the same world dispatcher.
 [Recovery and required boundary](../evidence/npc-trace-publication.md#complete-attribution-cohort).
 
 A missing target computer or unknown target bank returns a distinct unavailable

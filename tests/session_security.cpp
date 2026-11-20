@@ -27,7 +27,8 @@ void rejects(F operation, std::string_view part = {},
     } catch (const std::exception &error) {
         const std::string_view message(error.what());
         require(message.find("security-owner-private-key") == message.npos, "Security diagnostic leaked a credential");
-        require(message.find(part) != message.npos, "Unexpected security rejection");
+        if (message.find(part) == message.npos)
+            throw std::runtime_error("Unexpected security rejection at line " + std::to_string(caller.line()));
         return;
     }
     throw std::runtime_error("Expected security rejection at line " + std::to_string(caller.line()));
@@ -182,7 +183,7 @@ void savedWorldGate(const ContentSet &content, const fs::path &root) {
     f.event(SecurityEvent::Update);
     require(s.state()->worldNextUpdate == now + 5, "Reload lost the next eligible world sweep");
 }
-void unsupportedNpcEvents(const ContentSet &content, const fs::path &root) {
+void invalidScheduledContext(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "npc-events");
     auto &s = f.session;
     // A known cohort is captured explicitly; an ordinary person can still carry status.
@@ -199,18 +200,21 @@ void unsupportedNpcEvents(const ContentSet &content, const fs::path &root) {
     s.state()->npcWorld->people[0].status = 0;
     s.state()->worldSchedule->events[0].date = now - 2;
     s.state()->loanInterestNext = now - 2;
-    for (const auto kind : {WorldEventKind::NpcMissionDispatch}) {
-        s.state()->worldSchedule->insert(kind, now - 1,
-            kind == WorldEventKind::NpcMissionAttempt ? std::optional(s.state()->population->people[0].name) : std::nullopt);
-        s.state()->worldNextUpdate = 0;
-        s.state()->validate(content);
-        const auto before = *s.state();
-        const auto files = disk(f.home);
-        rejects([&] { s.prepareWorldUpdate(); }, "NPC event execution is unavailable");
-        require(s.state()->sameWorld(before) && disk(f.home) == files && !s.security(),
-                "Unsupported NPC execution consumed a queue, expired offers or published world/RNG effects");
-        std::erase_if(s.state()->worldSchedule->events, [&](const auto &event) { return event.kind == kind; });
-    }
+    // Dispatch is implemented, but it cannot invent a missing canonical actor cohort.
+    const auto actors = s.state()->actorWorld;
+    s.state()->actorWorld.reset();
+    s.state()->worldSchedule->insert(WorldEventKind::NpcMissionDispatch, now - 1);
+    s.state()->worldNextUpdate = 0;
+    s.state()->validate(content);
+    const auto before = *s.state();
+    const auto files = disk(f.home);
+    rejects([&] { s.prepareWorldUpdate(); }, "NPC mission dispatch failed: world-history");
+    require(s.state()->sameWorld(before) && disk(f.home) == files && !s.security(),
+            "Invalid NPC history consumed a queue or published earlier world/RNG effects");
+    std::erase_if(s.state()->worldSchedule->events, [](const auto &event) {
+        return event.kind == WorldEventKind::NpcMissionDispatch;
+    });
+    s.state()->actorWorld = actors;
     for (const auto kind : {WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning}) {
         GatewaySeizureEventData payload{"Missing seizure person", -1, s.state()->missions.front().description};
         if (kind == WorldEventKind::GatewaySeizureWarning) payload.wrappedDate = now + 1;
@@ -450,7 +454,7 @@ int main(int argc, char *argv[]) {
         }
         defaults(base, root);
         savedWorldGate(base, root);
-        unsupportedNpcEvents(base, root);
+        invalidScheduledContext(base, root);
         lifecycle(base, root);
         const auto selected = ContentSet::load({pack, example, root / "accounts"}, &data);
         custom(selected, root);

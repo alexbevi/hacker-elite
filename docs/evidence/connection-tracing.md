@@ -2,8 +2,9 @@
 
 This records the shared active trace, monitor and caught contracts used by the
 standalone session. Passive access-log recovery has a
-[separate contract](access-log-tracing.md). Remaining gameplay and interactive
-acceptance are tracked in the [tracing plan](../TRACING_PLAN.md).
+[separate contract](access-log-tracing.md).
+[Tracing acceptance](../TRACING_PLAN.md) maps the implemented mechanics and combined
+saved UI checks.
 
 ## Active-trace diagnostics
 
@@ -301,7 +302,7 @@ TraceDraw uses a blue gradient with a beep-phase highlight, centered Small text
 and clipping. Close/audio use close and software/audioon/audiooff bitmap states.
 Do not reuse the Password Breaker body-selection or title-drag behavior here.
 
-## Standalone mapping and remaining work
+## Standalone ownership
 
 T8b2a's rule ID is `org.hackerelite.base:world.security`, selected through
 ContentSet::activate for both defaults and replacements. Lua owns host security
@@ -310,18 +311,20 @@ outcomes. C++ owns scoped connection/account snapshots, game-date dispatch,
 portable arithmetic, validation and atomic publication. No tutorial-only timer
 or hidden default-provider fallback is permitted. Export/host signatures and
 state schemas must be explicit, not inferred from function addresses or added
-as undocumented globals. The candidate API is defined below; session and saved
-consequence ownership remain T8b2b/c.
+as undocumented globals. The current candidate and shared caught composition are
+defined below; session owners retain complete-world publication and saved
+consequence authority.
 
 Validated relay account facts must come from the existing selected account
 authority, including credential validity. Do not copy a second account table
-into security or trust SessionCode presence. The current authentication adapter
-covers initialized Internal Services/test accounts; bank and mutable records
-need explicit extension or an unsupported-operation boundary.
+into security or trust SessionCode presence. The
+[canonical authentication owner](../content/authentication.md) supplies initialized,
+company, bank and mutable-record account facts to security. Unknown required
+history rejects through the explicit supported-operation boundary.
 
 A C++ Trace Tracker task/view observes accepted shared trace state and owns
 geometry, interpolation, caption refresh, prediction and audio. It needs no Lua
-UX provider. Proposed catalog family trace-tracker.ui owns status captions with
+UX provider. Catalog family trace-tracker.ui owns status captions with
 named percentage/seconds/estimate arguments, tooltips and compact CPU caption.
 Canonical Trace_Tracker, resource paths, trace reasons and action bits remain
 independent of translations. Implement these IDs with the view, not in this
@@ -535,14 +538,14 @@ during inspection. Reconnecting and authenticating after restore proves the
 test administrator credential remains usable.
 
 The custom fixture replaces the selected world.security provider through the
-existing v3 API. It sets first/subsequent actual hop delays to 90 seconds,
-increments caught counters by two and consumes no variance RNG. The same C++
+current explicit activation contract. It sets first/subsequent actual hop delays
+to 90 seconds, increments caught counters by two and consumes no variance RNG. The same C++
 views/operations handle it. No provider, host, public API, catalog, runtime
-version or save field is added by this acceptance slice. [historical slice log](../STATUS.md#historical-checks) records
-executed renderer, sanitizer and installed-content checks.
+version or save field is added by these observer checks.
 
-Mutable remote account/log banks, relay-account revocation and non-test legal
-consequences remain unsupported. Unchanged remembered-code records do not prove
-those native operations. Physical input/listening and native raster comparison
-remain separate. T8b4 does not implement chapter-two progression, file copying,
-mission submission or L3's durable recurring-rule/restart contract.
+Mutable [log banks](../content/logs.md), exposed-route account revocation and
+supported [caught/legal consequences](npc-trace-publication.md) now have separate
+owners and checks. Unchanged remembered-code records in this observer fixture do
+not prove those operations. Physical input/listening and native raster comparison
+remain separate. Tutorial and paid recurring mission acceptance retain their own
+contracts.

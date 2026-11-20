@@ -5,6 +5,30 @@
 [access-log recovery](evidence/access-log-tracing.md) cover the distinct active
 cursor and passive lookup contracts.
 
+## Scope and owning checks
+
+The tracing scope includes the log-producing and investigation mechanics that
+make the diagnostics observable during play. These boundaries preserve the
+separate active cursor and passive evidence walk.
+
+| Requirement | Current owner | Focused checks |
+| --- | --- | --- |
+| Active start, hop, deadline, stop and terminal caught records after publication; observer visibility has no authority over tracing. | [Logging levels and fields](DEBUG_LOGGING.md), [active contract](evidence/connection-tracing.md#active-trace-diagnostics) | session-security-contract, active-caught-contract, trace-tracker-contract |
+| Canonical paired computer logs, sparse slots, unknown/empty compatibility and accepted route/login/disconnect writes. | [Log storage and writes](content/logs.md#computer-access-log-storage) | session-record-contract, session-access-logs-contract |
+| Authenticated Logs and versioned Log Deleter admission, work, cancellation, edits and retained originals. | [Logs UI](content/logs.md#remote-computer-logs), [deletion](content/logs.md#live-log-deleter) | remote-logs-contract, log-deleter-contract, log-deleter-task-contract, log-deleter-ui-contract |
+| Native breach admission, NPC uptake, saved attempts, matching/recovery, next hops and explicit terminal/unsupported outcomes. | [Passive lookup](content/logs.md#passive-log-lookup), [scheduled publication](content/npc.md#saved-trace-attempt-execution) | trace-breach-contract, trace-admission-contract, npc-mission-uptake-contract, npc-mission-attempt-contract, log-trace-contract, desktop-npc-trace-contract |
+| Real bounced evidence, recoverable/deep deletion and broken-chain outcomes; complete default/custom saved world/RNG/event/UI continuation with logging off/on. | [Combined journey](evidence/access-log-tracing.md#combined-diagnostic-journey) | tracing-journey-contract |
+
+Run listed check names with `python3 tools/check.py` on the local macOS host,
+following [test selection](TESTING.md).
+
+Logger filters, safe formatting, disabled-output laziness and Lua attribution
+are covered by debug-log-contract, debug-cli-contract and script-debug-contract.
+[Generated account-change continuation](evidence/account-change-missions.md#generated-paid-ui-continuation)
+and [fine rule selection](evidence/fines.md#fine-expiry-and-failure-rule-selection-after-reload)
+cover the supported consequence callers. Their canonical contracts retain
+explicit limits; the broader game scope remains in [AUDIT](../AUDIT.md).
+
 ## Diagnostic acceptance
 
 The [combined Desktop journey](evidence/access-log-tracing.md#combined-diagnostic-journey)

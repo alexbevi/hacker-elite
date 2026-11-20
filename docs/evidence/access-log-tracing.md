@@ -13,8 +13,8 @@ Optional computer access-log banks have C++ ownership and standalone persistence
 Selected connection/login/disconnect writes, computer/account Logs and live
 Log Deleter are implemented. Company, Uplink and bank administration reach the
 shared Logs controller. Saved investigations use checked admission, NPC assignment
-and scheduled attempts; [the active plan](../TRACING_PLAN.md) retains remaining
-callers and views.
+and scheduled attempts. [Tracing acceptance](../TRACING_PLAN.md) maps the
+implemented scope to its owning contracts and checks.
 [Connection tracing](connection-tracing.md) owns the separate active cursor,
 deadline and caught contract.
 
@@ -157,20 +157,22 @@ not gate evidence creation. TraceInProgress at 0x0811fa20 returns the raw +0x58
 byte. Traced at 0x0811fa50 tests that byte for nonzero and compares signed +0x5c
 with size minus one using equality. A cursor beyond the last hop is not traced.
 
-The access-logs-v4 invocation captures a canonical population/mailbox Connection
+The current access-log invocation captures a canonical population/mailbox Connection
 without borrowing Player route/connected state. Lua uses connection_owner for
 append and matching; C++ resolves immutable actor/history facts and derives the
 two trace observations. Tests vary raw trace bytes and signed cursor boundaries,
 including an unrelated newer PLAYER record, custom rules, rollback and saved
 round trips. The separate selected
 [caught connection stage](../content/security.md#caught-warning-and-code-change-candidates)
-now composes target matching, evidence and reset in one private candidate. Full
-caught/NPC publication remains unfinished.
+now composes target matching, evidence and reset in one private candidate. The
+[saved trace-attempt publisher](../content/npc.md#saved-trace-attempt-execution)
+commits this candidate with caught consequences and queue-head removal.
 
 The [selected standalone API](../content/logs.md#selected-access-log-writes) maps
 this policy to world.access-logs in access_logs.lua and checked SessionSecurity
 publication. prepare fills unknown canonical banks without inventing activity;
-known sparse values survive opening and restore. Record body 25 is unchanged.
+known sparse values survive opening and restore. This event context adds no
+wire fields.
 Legacy route adapters without canonical computers produce an explicit partial
 scope, not a second evidence bank. C++ validates permitted owners/slots and raw
 values, formats login metadata through the selected catalog authority and swaps
@@ -549,9 +551,11 @@ Unknown legacy banks skip evidence scanning with an explicit unavailable observa
 Empty/NUL pools, duplicate temporary names, capacity and invalid output fail without
 publication; they do not reroll or synthesize success. Selected hacked-computer
 news now shares that transaction, as described below. ALL deletion uses the
-[separate completion caller](file-deleter.md#all-deletion-completion); ALL theft,
-NPC queues/attempts and legal consequences remain
-unsupported. Non-self type-6 player acceptance/completion is explicitly unsupported;
+[separate completion caller](file-deleter.md#all-deletion-completion).
+[NPC queues/attempts](../content/npc.md#saved-trace-attempt-execution),
+[ALL theft consequences](all-file-theft.md) and supported
+[legal consequences](caught-legal-events.md) now share checked publication.
+Non-self type-6 Player acceptance/completion is explicitly unsupported;
 self targets retain the native denial. Private lookup candidates remain uncommitted.
 
 ## Hacked-computer news
@@ -599,7 +603,8 @@ pre-chance RNG order, unknown/full history, retained entry order and save round
 trips. [Live breach checks](../../tests/trace_breach.py) cover default/custom
 selection, stale/duplicate/failed publication, invalid news arguments, logging
 equality and fresh-process continuation. No native executable run or news-screen
-UI parity is established; the news UI and all-files news remain unsupported.
+UI parity is established. The news UI remains unavailable; ALL-file completion
+news is covered by [theft](all-file-theft.md) and [deletion](file-deleter.md).
 
 ## Investigator selection and scheduling
 
@@ -843,7 +848,7 @@ synthetic vectors and custom replacements check candidates, rollback and logging
 silence. No native execution, saved investigator, live publication or legal parity
 is established by these checks.
 
-## Ownership, diagnostics and unresolved recovery
+## Ownership, diagnostics and standalone limits
 
 The standalone mapping must keep log values/storage and checked publication in
 C++, matching/recovery, game work and scheduling in selected Lua rules, and
@@ -856,15 +861,14 @@ They never call TraceLog again, emit raw log contents or infer successful
 chain-breaking from a completed tool caption. Report the actual matched slot,
 recovery operation, next host and stopping branch using safe IDs and counts.
 
-Before implementing live passive investigations, define selected target-scan,
-admission/generation and NPC-dispatch boundaries around these recovered actions.
-The optional NPC storage domain now captures person status, mission queues
-and named attempt identities. Selected initialization fills only missing facts;
-live execution remains unfinished. Do not substitute implicit zero status or
-treat handles as native selection proof.
-Preserve shared board ordering, queue-head dispatch, admission RNG,
-credential effects and complete-world publication. Recover the remaining legal
-event owners before enabling their effects. Administration challenges and other
-log producers retain their own recovery boundaries. Replacement behavior,
-cycle/depth bounds and unsupported operations require documented standalone
-contracts rather than invented native guarantees.
+Selected [admission/generation](../content/missions.md#breach-investigation-admission)
+and [NPC dispatch/attempts](../content/npc.md#saved-trace-attempt-execution) now
+compose these recovered actions. The optional NPC domain captures person status,
+mission queues, named attempts and Connection history. Initialization fills only
+missing facts; execution retains shared board order, queue-head dispatch,
+admission RNG, grants and complete-world publication. Missing required history
+rejects rather than inventing zero status or a route. Supported caught/legal
+owners are mapped in [the publication evidence](npc-trace-publication.md).
+Administration challenges and other log producers retain their own recovery
+boundaries. Replacement behavior, cycle/depth bounds and unsupported operations
+are standalone contracts rather than native guarantees.
