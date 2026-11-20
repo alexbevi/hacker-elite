@@ -52,6 +52,52 @@ the source's safe bounded rendering; localized names retain complete UTF-8. Miss
 hosts use an expired-link caption natively; current standalone records require
 known references, so expired-host presentation remains unsupported.
 
+## InterNIC public directory
+
+Read-only recovery on 2026-11-20 uses the same project, program, language,
+compiler, base and imported hash above, at saved revision
+1792877132011:770c9b27:4 with no unsaved changes. No database mutation or native
+runtime observation was made. The paid remove-computer journey exposed this
+missing entry path: a mission grants its private target, while the owning
+company's public server must be discovered separately before contact acquisition.
+The current map requires saved Links or an existing route; a displayed host alone
+does not create a selectable map control.
+
+| Native anchor | Linux address | Contract |
+| --- | --- | --- |
+| WorldGenerator::GenerateInterNIC | 0x0815cb20 | Public menu page 1 has Browse/Search leading to page 2 at security 10. Page 2 is LinksScreen type 1, title InterNIC, subtitle Search list and Close destination 1. |
+| LinksScreenInterface::Create | 0x0809f8e0 | Type 1 snapshots every listed VLocation from the global index. It does not require a saved link, displayed location, running computer, company or authentication grant. Type 2 instead uses saved Player Links; type 3 has a separate company-prefix list. |
+| VLocation::SetListed | 0x0816f670 | Writes the byte at +0x64 tested by the type-1 list builder. It is separate from the displayed byte at +0x65. |
+| BTree<VLocation*>::ConvertToDArray / RecursiveConvertToDArray | 0x080a1d10 / 0x080a1c90 | Emit a populated node before its left and right subtrees. This is index traversal order, not a lexical sort of addresses. |
+| LinksScreenInterface::SetFullList | 0x0809f780 | Copy bounded addresses into the full list, then apply a null filter. The view owns its copied list. |
+| LinksScreenInterface::ApplyFilter | 0x0809f080 | Nonnull input lowercases the pattern and location name and uses substring matching for type 1. It searches names, not addresses or company fields. Null input restores the full list. Reset base offset to zero, dirty rows/Add controls and update the scrollbar. |
+| LinksScreenInterface::CreateScrollBarAndFilter | 0x0809eb90 | Type 1 always has address/name headers. Scrollbar and Filter/input appear when the unfiltered list count is at least the visible row count. A Close destination shortens the filter field by 50 pixels. |
+| LinksScreenInterface::NumLinksOnScreen | 0x0809e890 | Truncate (screen height - 265) / 15. Rows begin at y=145, advance 15 pixels and use x=30 for text and x=15 for Add. |
+| LinksScreenInterface::AddLinkDraw / AddLinkClick | 0x080a09d0 / 0x080a08a0 | Draw Add only for a missing Player link. Reject actions while the expanded map is visible. Resolve the filtered row plus base offset; call GiveLink only when absent. An existing hidden link therefore remains hidden on this action. |
+| Agent::GiveLink | 0x08100cf0 | Prepend a missing bounded address and reveal its location. No gameplay RNG, account authority or target connection is added. The direct routine also reveals an existing link, but the directory callback skips that call for duplicates. |
+| LinksScreenInterface::LinkClick / AfterPhoneDialler | 0x080a1300 / 0x080a1200 | Clicking a row disconnects and resets the existing route, dials the selected address, then connects directly and opens its new location. It does not save the link. |
+| LinksScreenInterface::CloseClick | 0x080a0150 | Follow the captured nonnegative next page on the same computer; InterNIC returns to public menu page 1. |
+| LinksScreenInterface::LinkDraw | 0x080a0e20 | Draw address and location name at row x+10/x+120 and y+10, alternating DarkPanel gradients. Hover adds PanelHighlightBorder. |
+
+The implementation should extend the C++ Links controller's source and actions
+for the native type-1 directory, retaining its shared filtering, row geometry,
+scrolling and rendering. Lua already supplies listed/name facts through world
+content. Directory navigation, filtering and connection presentation remain in
+C++; checked link publication owns integrity and saved link/reveal changes.
+No Lua UI behavior is needed. Protect gateway type-2 removal/display behavior
+and keep the native duplicate-Add distinction from company-phone discovery.
+
+The standalone does not preserve the complete native VLocation tree or startup
+insertion sequence. Its canonical cohort order must remain an explicit index
+adaptation until that construction is recovered. Do not replace the native
+preorder observation with an assumed alphabetical sort.
+
+Required checks are listed/hidden/private/offline source inclusion, unlisted
+exclusion, name filtering and scrolling, Add versus direct connection, saved
+discovery, failed/stale publication and Close/menu return. The paid journey must
+use this discovery path before company contacts; seeding the public link would
+leave that gameplay dependency untested. The directory is not implemented yet.
+
 ## Standalone ownership and content
 
 [Links](../../src/ui/links.h) borrows stable GameSession and shared controls,
