@@ -116,8 +116,12 @@ reconnecting creates a fresh call.
 
 ### Company contact discovery
 
-C++ [CompanyContactPage](../../src/app/company_contact_page.h) owns bank About Us,
-the native Company data layout, Back/Escape, icon feedback and callback lifetime.
+C++ [CompanyContactPage](../../src/app/company_contact_page.h) owns bank About Us
+and ordinary-company contact pages, their layout, icon feedback and callback lifetime.
+Ordinary type-1 computers enter the public welcome described below, then open
+contacts on OK or Return. Their native contact page has no return destination,
+so it has no Back control and Escape leaves it open. Bank Back/Escape returns
+to the public bank menu.
 It reads the connected computer's raw company and independently captured director
 and administrator names. remote.company-contact.* supplies 12 English catalog IDs.
 Names remain raw identity values. Email presentation replaces spaces, periods and
@@ -147,11 +151,12 @@ no-op. The other role retains its original Add visibility when both share one
 phone. Reopening recalculates both controls from current facts. Replaced,
 disconnected or retired page callbacks cannot act. Changed role/phone facts reject
 a captured Add request instead of granting a different phone behind stale text.
-That source check is a standalone integrity adaptation. Back remains available.
+That source check is a standalone integrity adaptation.
 
 This is a C++ mechanism/UI slice, with no Lua behavior, VM surface, gameplay timing,
-RNG or save-field change. Body 44 retains the existing identity/link/host facts.
-The base pack is 0.220.0; runtime v209 and provider/export counts are unchanged.
+RNG or save-field change. The existing identity/link/host facts retain discoveries
+across saved restarts. Runtime v276 and body 60 remain unchanged; the base pack
+stays at 0.1.0.
 [Native mapping](../evidence/voice-identification.md#administrator-phone-discovery),
 [default/catalog, failure, restart and saved-phone checks](../../tests/company_contact.py).
 
@@ -702,7 +707,7 @@ Continued UI work rejects stale selected credentials, discovers current ones and
 retains canonical service permissions. Saved bytes/timestamps remain unchanged.
 
 Bank Finance entry retains its canonical Go setup/cancel check. Public bank map
-entry and InterNIC pages use the [entry controller](#public-bank-and-internic-entry).
+entry and InterNIC pages use the [entry controller](#public-company-bank-and-internic-entry).
 MS8d3b2c3c now completes their actual tool/window, exposed/unexposed disconnect,
 recurring reset and fresh-process paths. Bank titles display the Lua-owned raw
 company name, and public callbacks remain live after Proxy flag publication.
@@ -741,14 +746,28 @@ The resolved gameplay SHA-256 is
 `36073883fde487cab6a85c8f36022cee339db5ef7036d805a21e5a763c0e9440`.
 [Native evidence and checks](../evidence/initialized-computers.md#bank-customer-userid-correction).
 
-### Public bank and InterNIC entry
+### Public company, bank and InterNIC entry
 
-PublicServicePage is a C++ UI owner for the bank's public menu and InterNIC's
-welcome/menu. Desktop selects banks by canonical financial declaration or initialized
+PublicServicePage is a C++ UI owner for ordinary-company welcomes, the bank's
+public menu and InterNIC's welcome/menu. Desktop selects banks by canonical financial declaration or initialized
 role, and InterNIC by initialized role, preserving
 fixed-address compatibility only for unknown preparation. Known absence suppresses
 that fallback. Selected world.authentication connection admission remains in force.
 Entry adds no Guest record, authentication grant or financial identity.
+
+Canonical type-1 computers with a known owning company use the ordinary welcome
+after bank and initialized-role routing. Known initialized roles retain their
+own destinations. The title formats raw computer.company and the body formats raw
+computer.name through public-service.company.title and welcome.body, with
+company:string and server:string respectively. welcome.subtitle and welcome.ok
+own the native Public Access Server and OK captions. The body reveals over
+2,000 ms; the 40-by-20 OK control at 300,370 and Return/keypad Return open
+CompanyContactPage directly. No menu or authentication step is inserted.
+Selected connection admission and preflight rendering precede publication.
+Invalid welcome text leaves Links and the disconnected world intact; failed
+contact preparation retains the connected welcome. The
+[native mapping](../evidence/voice-identification.md#ordinary-company-public-entry)
+also records the contact page's absent return destination.
 
 The bank title formats the canonical computer.company through
 org.hackerelite.base:public-service.bank.title with company:string. Lua supplies
@@ -757,7 +776,7 @@ computers use the host's existing owner text. The controller never infers a comp
 from its displayed caption. The ordinary company generator's name-token sources
 also remain selected Lua policy.
 
-Catalog IDs under public-service.internic and public-service.bank own
+Catalog IDs under public-service.company, public-service.internic and public-service.bank own
 welcome/menu captions, login subtitle and tooltips. C++ owns reveal,
 row motion, icon hover art, Return/OK navigation and callback/dialog lifetime.
 Connection and page publication preflight text/images/rendering before retiring

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "app/public_service_page.h"
 #include "debug/log.h"
 #include "financial_world_fixture.h"
 #include "game/session_creation.h"
@@ -30,7 +31,8 @@ struct Fixture {
         const auto home = root / (name + "-profiles"); fs::create_directory(home);
         std::vector<std::string> args{"test", "--login", "macos", path(root), path(data), path(base),
             "--profiles", path(home), "--fallback", path(font)};
-        if (name == "custom" || name == "bad") args.insert(args.end(), {"--pack", path(root / name)});
+        if (name == "custom" || name == "bad" || name == "public-custom" || name == "public-bad-welcome" || name == "public-bad-contact")
+            args.insert(args.end(), {"--pack", path(root / name)});
         std::vector<char *> argv; for (auto &a : args) argv.push_back(a.data());
         shared = loadCatalogLogin(argv.size(), argv.data(), 1);
         OnboardingProfile profile{{"Agent", "contact-private-marker"}, {3, true},
@@ -59,6 +61,7 @@ struct Fixture {
             }
             if (name == "shared") s.population->people[1].phone = directorPhone;
             s.links.push_back(Test::companyInternal);
+            if (name.starts_with("public-")) s.links.push_back(Test::companyPublic);
             return s;
         }, {}, nullptr, shared->resources->reader());
         game.publish(opening, *shared->content); game.state()->bootComplete = true; game.state()->speed = 1;
@@ -191,11 +194,73 @@ struct Tour {
         check(SDL_SaveBMP(image.get(),path(file).c_str()));
     }
 };
+void publicCompanies(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,bool restore) {
+    if (restore) {
+        for (const auto name:{"public-persist","public-custom"}) {
+            Fixture f(root,data,base,font,name,true);Tour t(renderer,f);
+            require(f.game.state()->links.front()==adminPhone && f.game.state()->findHost(adminPhone)->display==1,
+                "Restored company contact lost its discovered phone");
+            t.dial(Test::companyPublic);t.key(SDLK_RETURN);
+            require(t.button("companyscreen_admin")->caption=="Admin O'Neil" && !t.desktop->buttons().get("companyscreen_adminadd") &&
+                !t.desktop->buttons().get("companyscreen_back"),"Restored company welcome did not use current saved contacts");
+            t.click("worldmap_connect");t.click("disconnectedscreen_click 0 127.0.0.1");t.advance(1100);t.dial(adminPhone);
+            require(t.button("voicescreen_maintitle")->caption=="Admin O'Neil" && !f.game.remotePrincipal(),
+                "Restored public-company discovery did not reach the administrator call");
+        }
+        return;
+    }
+    for (const auto name:{"public-persist","public-custom","public-bad-welcome","public-bad-contact"}) {
+        Fixture f(root,data,base,font,name);Tour t(renderer,f);const auto before=f.record();
+        require(publicServiceKind(*f.game.state(),Test::companyPublic)==PublicServiceKind::Company &&
+                publicServiceKind(*f.game.state(),Test::companyInternal)==PublicServiceKind::Bank,
+                "Ordinary public routing changed financial-bank precedence");
+        if (std::string_view(name)=="public-bad-welcome") {
+            const auto &links=f.game.state()->links;
+            t.click("linksscreen_link "+std::to_string(std::ranges::find(links,Test::companyPublic)-links.begin()));
+            for(unsigned n=0;n<18 && t.desktop->buttons().get("dialler.number");++n)t.desktop->update(t.now+=110);
+            require(t.desktop->messages().visible() && t.desktop->takeError() && f.record()==before && !f.game.state()->connected &&
+                t.desktop->buttons().get("linksscreen_link 0") && !t.desktop->buttons().get("messagescreen_maintitle"),
+                "Failed public-company welcome published connection or retired Links");
+            continue;
+        }
+        t.dial(Test::companyPublic);t.advance(2100);
+        const bool custom=std::string_view(name)=="public-custom";
+        require(t.button("messagescreen_maintitle")->caption==(custom?"Selected Fixture Company":"Fixture Company") &&
+                t.button("messagescreen_subtitle")->caption=="Public Access Server" &&
+                t.button("messagescreen_message")->caption==(custom?"Selected Fixture Public":"Fixture Public") &&
+                t.button("messagescreen_click 1 "+std::string(Test::companyPublic))->bounds.w==40 && !f.game.remotePrincipal(),
+                "Company welcome lost canonical names, selected formatting, native geometry or unauthenticated entry");
+        const auto connected=f.record();const auto welcome=t.button("messagescreen_click 1 "+std::string(Test::companyPublic));
+        if(custom)t.key(SDLK_KP_ENTER);else t.click(welcome->id());
+        if(std::string_view(name)=="public-bad-contact") {
+            require(t.desktop->messages().visible() && t.desktop->buttons().get(welcome->id())==welcome && f.record()==connected &&
+                !t.desktop->buttons().get("companyscreen_maintitle"),"Failed company-contact preflight retired welcome or changed state");
+            continue;
+        }
+        require(t.button("companyscreen_admin")->caption=="Admin O'Neil" && !t.desktop->buttons().get("companyscreen_back") &&
+                !f.game.remotePrincipal() && f.record()==connected,"Public-company contacts changed authority/state or invented Back");
+        t.capture(root/(std::string(name)+".bmp"));
+        const auto contact=t.button("companyscreen_maintitle");t.key(SDLK_ESCAPE);
+        require(t.desktop->buttons().get("companyscreen_maintitle")==contact && f.record()==connected,
+                "Public-company Escape invented a return page");
+        t.click("companyscreen_adminadd");
+        require(f.game.state()->links.front()==adminPhone && f.game.state()->findHost(adminPhone)->display==1 &&
+                !t.desktop->buttons().get("companyscreen_adminadd") && !f.game.remotePrincipal() &&
+                f.game.state()->randomSeed==decodeSessionRecord(connected,f.game.state()->profile,*f.shared->content).randomSeed,
+                "Public-company Add lost checked phone discovery or consumed RNG");
+        t.click("worldmap_connect");t.click("disconnectedscreen_click 0 127.0.0.1");t.advance(1100);
+        f.game.save(*f.shared->sessions,*f.shared->content);
+        t.dial(adminPhone);require(t.button("voicescreen_maintitle")->caption=="Admin O'Neil",
+                "Public-company discovery did not open the administrator phone");
+    }
+    std::cout<<"Ordinary-company welcome/contact routing, native no-return page, selected catalogs, rollback and saved phone calling passed\n";
+}
 void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,bool restore) {
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit{~Quit(){SDL_Quit();}}quit;
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Company contacts",1024,768,0),SDL_DestroyWindow);check(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    publicCompanies(*renderer,root,data,base,font,restore);
     if(restore) {
         Fixture f(root,data,base,font,"persist",true);const auto before=f.record();
         require(!f.game.state()->connected && f.game.state()->links.front()==adminPhone && f.game.state()->findHost(adminPhone)->display==1,

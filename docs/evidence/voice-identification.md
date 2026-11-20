@@ -274,8 +274,45 @@ visibility, while old C++ callback owners retire.
 the API and scope. Synthetic macOS checks cover formatting/bounds, independent
 buttons, unknown directors, link/reveal/RNG publication, failure rollback, stale
 worlds and connection epochs, fresh-process storage and saved-link calling.
-Native visual/audio or physical-input parity is not established. The analyser, voice child and Desktop bank entry use the checked three-child flow. IP Lookup is an independent
-unimplemented tool rather than a prerequisite for this path.
+Native visual/audio or physical-input parity is not established. The analyser,
+voice child and Desktop bank entry use the checked three-child flow. IP Lookup
+independently discovers saved Links; it is not a prerequisite for this contact path.
+
+### Ordinary-company public entry
+
+Read-only recovery on 2026-11-20 retained the exact binary and clean revision
+above. WorldGenerator::GeneratePublicAccessServer at 0x08159e60 creates TYPE 1.
+Page 0 is a MessageScreen titled with the raw company name, subtitle Public
+Access Server, body equal to the generated computer name, and OK leading to
+page 1. Page 1 is a GenericScreen titled with the same company, subtitle Company
+data and screen type 28. It receives no SetNextPage call.
+GenericScreen::GenericScreen at 0x0810ea70 initializes that field to -1.
+CompanyInfoScreenInterface::Create at 0x0808ed70 therefore omits Back for this
+page. BackClick 0x0808f850 only navigates when that field differs from -1;
+EscapeKeyPressed 0x0808f8f0 delegates to it, leaving ordinary contacts open.
+This differs from the bank's explicit return to page 0.
+
+MessageScreenInterface::Create 0x080a5400 uses the shared title/body rectangles,
+reveals the body over 2,000 ms, and makes OK 40 by 20 at 300,370. Click
+0x080a59e0 dispatches the configured page and computer; ReturnKeyPressed
+0x080a5890 dispatches the same next page without waiting for reveal completion.
+No permission or account screen appears between the welcome and contacts.
+
+PublicServicePage now maps this C++ flow through public-service.company.*.
+company:string and server:string format captured canonical company and computer
+names. Desktop retains financial/initialized-service routing precedence, applies
+selected connection admission, and preflights the welcome before committing the
+connection. It preflights contacts before retiring the welcome. CompanyContactPage
+retains the existing checked Add mechanism, with no Back control on this family.
+No Lua UI rule, gameplay host, runtime revision or saved field is added.
+
+The synthetic company-contact check exercises ordinary and bank routes,
+default/replaced catalogs, early Return/keypad Return, native no-return behavior,
+rendered contact text, failed welcome/contact publication, phone discovery,
+saved restart and subsequent administrator phone calling. The shared public
+service entry check protects bank/InterNIC routing and presentation. These
+checks do not prove native pixels, audible calls, physical input or a complete
+paid remove-computer journey.
 
 ## Standalone mapping
 

@@ -2183,6 +2183,18 @@
     "public-service.internic.menu.browse.tooltip": "Click here to use a list of all known IP's",
     "public-service.internic.menu.admin.label": "Admin",
     "public-service.internic.menu.admin.tooltip": "Click here to modify the database",
+    "public-service.company.title": {
+      "format": "icu-mf1",
+      "text": "{company}",
+      "arguments": {"company": "string"}
+    },
+    "public-service.company.welcome.subtitle": "Public Access Server",
+    "public-service.company.welcome.body": {
+      "format": "icu-mf1",
+      "text": "{server}",
+      "arguments": {"server": "string"}
+    },
+    "public-service.company.welcome.ok": "OK",
     "public-service.bank.title": {
       "format": "icu-mf1",
       "text": "{company}",

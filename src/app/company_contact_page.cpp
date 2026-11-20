@@ -28,7 +28,7 @@ struct CompanyContactPage::State {
     AddButtons adds{};
     std::uint64_t revision, access = 0;
     std::uint32_t now;
-    bool started = false, reference;
+    bool started = false, reference, returnsToMenu = false;
     std::vector<RemoteText> text;
     std::array<std::unique_ptr<ImageTexture>, 3> images;
     std::array<std::shared_ptr<Button>, 2> addControls;
@@ -41,8 +41,11 @@ struct CompanyContactPage::State {
           painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme), route(snapshot.route),
           contacts(companyContacts(snapshot, route.empty() ? "" : route.back())), revision(game.revision()),
           now(time), reference(!s.localized && s.locale == "en") {
-        if (!snapshot.connected || route.size() < 2 || publicServiceKind(snapshot, route.back()) != PublicServiceKind::Bank)
-            throw std::logic_error("Company contact page requires a prepared bank destination");
+        const auto kind=publicServiceKind(snapshot,route.empty()?"":route.back());
+        if (!snapshot.connected || route.size() < 2 ||
+            (kind!=PublicServiceKind::Bank && kind!=PublicServiceKind::Company))
+            throw std::logic_error("Company contact page requires a prepared company or bank destination");
+        returnsToMenu=kind==PublicServiceKind::Bank;
         for (unsigned i = 0; i < 2; ++i)
             adds.visible[i] = contacts.people[i].phone &&
                 std::ranges::find(snapshot.links, *contacts.people[i].phone) == snapshot.links.end();
@@ -104,8 +107,10 @@ struct CompanyContactPage::State {
             for (unsigned i = 0; i < paths.size(); ++i)
                 images[i] = std::make_unique<ImageTexture>(renderer, decodeTiff(shared.resources->read("graphics/" + std::string(paths[i])), paths[i]));
         }
-        back = label("companyscreen_back", lookup("back.label"), RemoteTextStyle::Button, {300, 250, 60, 15});
-        back->tooltip = lookup("back.tooltip").message.text; buttons.validateTooltip(back->tooltip); action(back, Request::Back);
+        if (returnsToMenu) {
+            back = label("companyscreen_back", lookup("back.label"), RemoteTextStyle::Button, {300, 250, 60, 15});
+            back->tooltip = lookup("back.tooltip").message.text; buttons.validateTooltip(back->tooltip); action(back, Request::Back);
+        }
     }
 };
 CompanyContactPage::CompanyContactPage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m,
@@ -120,7 +125,7 @@ void CompanyContactPage::start() noexcept { _state->access = _state->session.rem
 bool CompanyContactPage::current() const { return _state->live(); }
 bool CompanyContactPage::event(const SDL_Event &event, std::uint32_t now) {
     auto &s = *_state; s.now = now;
-    if (!s.live() || s.controls.messages().visible() || event.type != SDL_EVENT_KEY_DOWN ||
+    if (!s.live() || !s.back || s.controls.messages().visible() || event.type != SDL_EVENT_KEY_DOWN ||
         event.key.windowID != SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) || event.key.key != SDLK_ESCAPE) return false;
     s.request = Request::Back; return true;
 }
@@ -141,12 +146,14 @@ void CompanyContactPage::draw() {
     auto &s = *_state; if (!s.registered() || (s.started && !s.valid())) return;
     const bool clipped = SDL_RenderClipEnabled(&s.renderer); SDL_Rect old{}; check(SDL_GetRenderClipRect(&s.renderer, &old));
     struct Restore { SDL_Renderer &r; bool clipped; SDL_Rect old; ~Restore() { SDL_SetRenderClipRect(&r, clipped ? &old : nullptr); } } restore{s.renderer, clipped, old};
-    for (std::size_t i = 0; i + 1 < s.text.size(); ++i) s.painter.draw(s.text[i]);
+    for (std::size_t i = 0; i < s.text.size()-(s.back?1U:0U); ++i) s.painter.draw(s.text[i]);
     for (const auto &button : s.addControls) if (button) {
         check(SDL_SetRenderClipRect(&s.renderer, &button->bounds));
         s.images[static_cast<unsigned>(s.buttons.state(button))]->draw(button->bounds.x, button->bounds.y, ImageDrawMode::Opaque);
     }
-    check(SDL_SetRenderClipRect(&s.renderer, &s.back->bounds));
-    s.backgrounds.button(s.back->bounds, s.buttons.state(s.back)); s.painter.draw(s.text.back());
+    if (s.back) {
+        check(SDL_SetRenderClipRect(&s.renderer, &s.back->bounds));
+        s.backgrounds.button(s.back->bounds, s.buttons.state(s.back)); s.painter.draw(s.text.back());
+    }
 }
 } // namespace HackerElite

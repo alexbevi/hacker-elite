@@ -14,6 +14,9 @@ and [financial missions](evidence/financial-missions.md).
    boundaries. [The recovered contract](evidence/ordinary-missions.md#remove-computer-offer-arithmetic-and-target-birth)
    owns draw order and numeric stores. Captured mainframes already use their
    password/voice gate, private bounce access and native menu permissions.
+   Ordinary-company public welcomes now open contact details and save discovered
+   administrator phones, supplying the acquisition route for a mainframe voice
+   sample. The paid journey must still compose that route with actual analyser work.
 2. **Remaining mission families.** Add remaining file, record, finance,
    destruction and story families after recovering their objective, permissions
    and consequences. NPC activity must produce actual world effects. The

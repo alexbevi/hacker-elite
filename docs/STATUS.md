@@ -96,7 +96,11 @@ and [test-selection policy](TESTING.md).
   checks cover reordered requirements, partial child identity, final aggregation,
   saved restart and failed entry/menu rollback. Generated kind-8 offers now compose selected mainframe births, native numeric/RNG
   order and automatic/Contact admission. Independent vectors and checked saved
-  publication cover the backend; paid mainframe UI journeys remain open. Selected
+  publication cover the backend; paid mainframe UI journeys remain open.
+  Ordinary-company public welcomes now open native contacts, preserve the absent
+  Back destination and save discovered administrator phones for calling after
+  reload. Default/replaced catalogs and failure preflight are checked; acquisition
+  still needs to compose with the paid mainframe journey. Selected
   computer births capture clean Revelation observations while
   preserving custom values, omission and older saved history. The selected
   [offline reset](content/security.md#selected-offline-recovery) now publishes

@@ -19,11 +19,21 @@ if __name__ == '__main__':
         for i, name in enumerate(['add', 'add_h', 'add_c']):
             (root / f'graphics/{name}.tif').write_bytes(tiff(13, 13, 3, bytes([50, 80 + 50*i, 30])*169))
         model = json.loads((base / 'manifest.json').read_text())
-        for name, text in [('custom', 'Directory é'), ('bad', 'invalid\nsubtitle')]:
+        for name, text in [('custom', 'Directory é'), ('bad', 'invalid\nsubtitle'), ('public-bad-contact', 'invalid\nsubtitle')]:
             manifest, _ = translation_fixture(root / name, identity='org.example.contact-text',
                 namespace='org.hackerelite.base', locale='en',
                 messages={'remote.company-contact.subtitle': message(text)},
                 replaces=['remote.company-contact.subtitle'])
+            manifest['dependencies']['org.hackerelite.base'] = model['version']
+            write_json(root / name / 'manifest.json', manifest)
+        for name, messages in [
+            ('public-custom', {
+                'public-service.company.title': {'text': 'Selected {company}', 'format': 'icu-mf1', 'arguments': {'company': 'string'}},
+                'public-service.company.welcome.body': {'text': 'Selected {server}', 'format': 'icu-mf1', 'arguments': {'server': 'string'}}}),
+            ('public-bad-welcome', {'public-service.company.welcome.subtitle': message('invalid\nsubtitle')})]:
+            manifest, _ = translation_fixture(root / name, identity='org.example.public-contact-text',
+                namespace='org.hackerelite.base', locale='en', messages=messages, replaces=list(messages))
+            if name == 'public-custom': manifest['requires'].append('messageformat-v1')
             manifest['dependencies']['org.hackerelite.base'] = model['version']
             write_json(root / name / 'manifest.json', manifest)
         command = [str(binary), str(root), str(data), str(base), str(font)]

@@ -490,7 +490,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             else {
                 prepareConnection(kind == "mainframe" ? "mainframe-parent" : kind == "gateway" ? "links" : kind == "internal-services" || kind == "company-internal" || kind == "file-server" ? "userid" :
                                   kind == "criminal" ? "criminal-welcome" : kind == "academic" ? "academic-welcome" : kind == "social-security" ? "social-welcome" : kind == "test-machine" ? "test-welcome" :
-                                  kind == "voice-phone" ? "voice-phone" : kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : "about");
+                                  kind == "voice-phone" ? "voice-phone" : kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : kind == "company-public" ? "company-welcome" : "about");
                 if (_nextConnection->candidate.connected &&
                     (kind == "mainframe" || kind == "internal-services" || kind == "company-internal" || kind == "file-server" || kind == "test-machine" || kind == "academic" || kind == "social-security" || kind=="criminal"))
                     _sounds.stage(CacheSound{"sounds/login.wav"});
@@ -518,8 +518,9 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 throw std::runtime_error("Bank record permission changed");
             _effect=Effect::Records;
         }
-        else if (action == "about" && _service->kind() == PublicServiceKind::Bank &&
-                 !_service->isWelcome() && !_service->isAdministration()) _effect = Effect::CompanyContacts;
+        else if (action == "about" && !_service->isAdministration() &&
+                 ((_service->kind() == PublicServiceKind::Bank && !_service->isWelcome()) ||
+                  (_service->kind() == PublicServiceKind::Company && _service->isWelcome()))) _effect = Effect::CompanyContacts;
         else if (action == "manage" && _service->kind() == PublicServiceKind::Bank &&
                  remoteComputerKind(*_session->state(), _session->state()->route.back()) ==
                      RemoteComputerKind::Bank)
@@ -1198,7 +1199,7 @@ std::string Desktop::destination(std::string_view address) const {
         return "company-internal";
     }
     if (const auto kind=publicServiceKind(*model,address))
-        return *kind==PublicServiceKind::InterNic?"internic":"bank-public";
+        return *kind==PublicServiceKind::InterNic?"internic":*kind==PublicServiceKind::Company?"company-public":"bank-public";
     const bool publicServer = model->initializedWorld
         ? model->initializedWorld->role(address) == InitializedComputerRole::UplinkPublic
         : address == "234.773.0.666";
@@ -1248,6 +1249,7 @@ void Desktop::prepareConnection(std::string page) {
         (kind == "criminal" && page != "criminal-welcome") ||
         (kind == "voice-phone" && page != "voice-phone") ||
         (kind == "internic" && page != "internic-welcome") ||
+        (kind == "company-public" && page != "company-welcome") ||
         (kind == "bank-public" && page != "bank-menu") ||
         (kind == "test-machine" && page != "test-welcome") || kind == "unavailable")
         throw std::runtime_error("Connection page does not belong to the supported destination");
@@ -1334,7 +1336,9 @@ void Desktop::clearRemote() {
 }
 void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role) {
     if (!live() || (role ? !_companyContacts || !_companyContacts->current() :
-        !_service || _service->kind() != PublicServiceKind::Bank || _service->isWelcome() || _service->isAdministration()))
+        !_service || _service->isAdministration() ||
+        !((_service->kind()==PublicServiceKind::Bank && !_service->isWelcome()) ||
+          (_service->kind()==PublicServiceKind::Company && _service->isWelcome()))))
         throw std::logic_error("Company contact publication requires its current source");
     std::optional<SessionCompanyPhoneLink> change;
     std::optional<CompanyContactPage::AddButtons> retained;
@@ -2194,7 +2198,7 @@ void Desktop::installEffect(std::uint32_t now) {
         if (_nextPublic == "mainframe-parent") {installHighSecurity(now,HighSecurityPage::Kind::Parent,_nextConnection.get());return;}
         if (_nextPublic == "voice-phone") { installVoicePhone(*_nextConnection); return; }
         if (_nextPublic == "connection-failed") { installConnectionFailure(); return; }
-        if (_nextPublic=="internic-welcome" || _nextPublic=="bank-menu") {installPublicService(now,_nextConnection.get());return;}
+        if (_nextPublic=="internic-welcome" || _nextPublic=="bank-menu" || _nextPublic=="company-welcome") {installPublicService(now,_nextConnection.get());return;}
         if (_nextPublic == "userid" || _nextPublic == "test-welcome" || _nextPublic == "academic-welcome" || _nextPublic == "social-welcome" || _nextPublic=="criminal-welcome") {
             installComputer(now,_nextConnection.get(),_nextPublic != "userid" ?
                 RemoteComputerPage::Entry::Welcome : RemoteComputerPage::Entry::UserId); return;

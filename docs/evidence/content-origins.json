@@ -4363,6 +4363,20 @@
         "missions.theft.details.heavy-encryption": "Native heavily encrypted line for levels above 4."
       }
     },
+    "company-public-ui": {
+      "evidence": "docs/evidence/voice-identification.md#ordinary-company-public-entry",
+      "native": {
+        "factory": "WorldGenerator::GeneratePublicAccessServer 0x08159e60",
+        "welcome": "MessageScreenInterface::Create 0x080a5400, ReturnKeyPressed 0x080a5890 and Click 0x080a59e0",
+        "contacts": "CompanyInfoScreenInterface::Create 0x0808ed70, BackClick 0x0808f850 and EscapeKeyPressed 0x0808f8f0",
+        "no_return": "GenericScreen::GenericScreen 0x0810ea70 initializes next page to -1; the ordinary factory leaves it unset."
+      },
+      "mapping": "C++ PublicServicePage opens ordinary-company welcomes and Desktop preflights direct contact navigation. CompanyContactPage omits Back on ordinary public servers; the existing checked phone-link action persists discovery without authority or RNG changes.",
+      "catalogs": {
+        "public-service.company.title/welcome.body": "Raw canonical company/computer names, using company:string and server:string arguments.",
+        "public-service.company.welcome.subtitle/welcome.ok": "Native Public Access Server and OK captions."
+      }
+    },
     "bank-customer-ui": {
       "evidence": "docs/evidence/financial-missions.md#customer-account-access",
       "native": {
