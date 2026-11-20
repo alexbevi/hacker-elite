@@ -488,11 +488,11 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             if (kind == "unavailable")
                 stageMessage("desktop.destination.unavailable");
             else {
-                prepareConnection(kind == "gateway" ? "links" : kind == "internal-services" || kind == "company-internal" || kind == "file-server" ? "userid" :
+                prepareConnection(kind == "mainframe" ? "mainframe-parent" : kind == "gateway" ? "links" : kind == "internal-services" || kind == "company-internal" || kind == "file-server" ? "userid" :
                                   kind == "criminal" ? "criminal-welcome" : kind == "academic" ? "academic-welcome" : kind == "social-security" ? "social-welcome" : kind == "test-machine" ? "test-welcome" :
                                   kind == "voice-phone" ? "voice-phone" : kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : "about");
                 if (_nextConnection->candidate.connected &&
-                    (kind == "internal-services" || kind == "company-internal" || kind == "file-server" || kind == "test-machine" || kind == "academic" || kind == "social-security" || kind=="criminal"))
+                    (kind == "mainframe" || kind == "internal-services" || kind == "company-internal" || kind == "file-server" || kind == "test-machine" || kind == "academic" || kind == "social-security" || kind=="criminal"))
                     _sounds.stage(CacheSound{"sounds/login.wav"});
                 _effect = Effect::Connect;
             }
@@ -560,7 +560,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
     } else if (source == "remote-computer") {
         if (!_computer || !_session->state()->connected ||
             (destination() != "internal-services" && destination() != "company-internal" &&
-             destination() != "file-server" &&
+             destination() != "file-server" && destination() != "mainframe" &&
              destination() != "test-machine" && destination() != "academic" &&
              destination() != "social-security" && destination() != "criminal" &&
              destination() != "bank-public"))
@@ -573,7 +573,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         }
         else if (action == "login" && _computer->isUserId() && _remoteCredentials) {
             auto authentication = _session->prepareAuthentication(_remoteCredentials->name,_remoteCredentials->password,
-                destination() == "criminal" ? _computer->presentation() : nullptr);
+                destination() == "criminal" || destination() == "mainframe" ? _computer->presentation() : nullptr);
             if (!authentication) _effect = Effect::RemoteDenied;
             else if (destination() == "file-server") {
                 if (!_session->permitsRemote(*authentication, RemoteOperation::ListFiles))
@@ -591,7 +591,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _nextAuthentication.emplace(std::move(*authentication));
                 _sounds.stage(PlaySound{"sounds/login.wav", .25f});
                 _effect = Effect::CustomerBank;
-            } else if (destination() == "criminal") {
+            } else if (destination() == "criminal" || destination() == "mainframe") {
                 _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_computer->presentation(),std::move(*authentication)));
                 _sounds.stage(PlaySound{"sounds/login.wav",.25f});
                 _effect=Effect::HighParent;
@@ -609,7 +609,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
             _effect = Effect::RemoteMenu;
         } else if (action == "page" && !_computer->isUserId() && _remoteOperation) {
-            const auto prefix = destination()=="criminal" ? "remote.criminal." : destination() == "academic" ? "remote.academic." :
+            const auto prefix = destination()=="mainframe" ? "remote.mainframe." : destination()=="criminal" ? "remote.criminal." : destination() == "academic" ? "remote.academic." :
                                 destination() == "social-security" ? "remote.social-security." :
                                 destination() == "company-internal" ? "remote.company." :
                                 destination() == "test-machine" ? "remote.test." : "remote.internal.";
@@ -624,7 +624,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                      destination() == "internal-services")
                 _effect = Effect::Gateways;
             else if (permitted && *_remoteOperation == RemoteOperation::ListFiles &&
-                     (destination() == "test-machine" || destination() == "company-internal"))
+                     (destination() == "test-machine" || destination() == "company-internal" || destination() == "mainframe"))
                 _effect = Effect::Files;
             else if (permitted && *_remoteOperation == RemoteOperation::AdministerHost &&
                      destination() == "company-internal" && !_computer->isAdministration()) {
@@ -636,14 +636,14 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             } else if (permitted && *_remoteOperation == RemoteOperation::ReadLogs && _session->remoteComputerLogs())
                 _effect = Effect::Logs;
             else if (permitted && *_remoteOperation == RemoteOperation::OpenConsole &&
-                     (destination()=="test-machine" || destination()=="company-internal"))
+                     (destination()=="test-machine" || destination()=="company-internal" || destination()=="mainframe"))
                 _effect = Effect::Console;
             else if (permitted && *_remoteOperation == RemoteOperation::ReadRecords && (destination() == "academic" || destination() == "social-security" || destination() == "criminal"))
                 _effect = Effect::Records;
             else stageMessage(std::string(prefix) + (permitted?"unavailable":"denied"));
         } else throw std::runtime_error("Invalid remote page request");
     } else if (source=="high-security") {
-        if (!_highSecurity || (destination()!="criminal" && destination()!="internal-services" && destination()!="bank-public"))
+        if (!_highSecurity || (destination()!="criminal" && destination()!="internal-services" && destination()!="bank-public" && destination()!="mainframe"))
             throw std::logic_error("Cypher navigation requires its current page");
         if (action=="password" && _highSecurity->kind()==HighSecurityPage::Kind::Parent)
             _effect=destination()=="bank-public"?Effect::PasswordScreen:Effect::RemoteUserId;
@@ -675,7 +675,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             }
             else {
                 RemoteMenuAccess access{authentication->principal(),{}};
-                for (const auto operation:remoteComputerOperations(RemoteComputerKind::Criminal))
+                for (const auto operation:remoteComputerOperations(*remoteComputerKind(*_session->state(), _session->state()->route.back())))
                     access.permitted.push_back(_session->permitsRemote(*authentication,operation));
                 _nextRemoteAccess=std::move(access);_effect=Effect::Remote;
             }
@@ -702,7 +702,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
              : source == "help"            ? (!_help || destination() != "internal-services")
              : source == "mission-board"   ? (!_board || destination() != "internal-services")
              : source == "software-market" ? (!_market || destination() != "internal-services")
-                                           : (!_files || (destination() != "test-machine" && destination() != "company-internal"))))
+                                           : (!_files || (destination() != "test-machine" && destination() != "company-internal" && destination() != "mainframe"))))
             throw std::runtime_error("Remote menu return requires its current connection");
         if (source=="logs" && (destination()=="internic" || destination()=="bank-public")) {
             _nextServiceAccess=serviceAdministrationAccess();
@@ -1194,6 +1194,7 @@ std::string Desktop::destination(std::string_view address) const {
         if (*kind == RemoteComputerKind::Academic) return "academic";
         if (*kind == RemoteComputerKind::SocialSecurity) return "social-security";
         if (*kind == RemoteComputerKind::Criminal) return "criminal";
+        if (*kind == RemoteComputerKind::Mainframe) return "mainframe";
         return "company-internal";
     }
     if (const auto kind=publicServiceKind(*model,address))
@@ -1240,6 +1241,7 @@ void Desktop::prepareConnection(std::string page) {
         (kind == "public-server" && page != "about" && page != "menu" && page != "membership") ||
         (kind == "internal-services" && page != "userid") ||
         (kind == "company-internal" && page != "userid") ||
+        (kind == "mainframe" && page != "mainframe-parent") ||
         (kind == "file-server" && page != "userid") ||
         (kind == "academic" && page != "academic-welcome") ||
         (kind == "social-security" && page != "social-welcome") ||
@@ -1251,7 +1253,9 @@ void Desktop::prepareConnection(std::string page) {
         throw std::runtime_error("Connection page does not belong to the supported destination");
     candidate.connected = kind != "gateway";
     candidate.validate(*_shared->content);
-    auto change = _session->prepareConnection(candidate.route, candidate.connected, *_shared->content);
+    auto change = kind == "mainframe" ? _session->prepareMainframeConnection(candidate.route, *_shared->content)
+                                     : _session->prepareConnection(candidate.route, candidate.connected, *_shared->content);
+    if (kind == "mainframe" && change.state()) candidate = *change.state();
     candidate.route = change.route();
     candidate.connected = change.connected();
     if (change.outcome() != ConnectionOutcome::Allowed) {
@@ -1470,21 +1474,34 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     _attachTaskViews = !connection;
     replacement.commit();
 }
-void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind) {
-    if (!live() || (!_highSecurity && !_computer && !_service && !_passwordScreen && !_voiceAnalysis))
+void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, Connection *connection) {
+    if (!live() || (!connection && !_highSecurity && !_computer && !_service && !_passwordScreen && !_voiceAnalysis))
         throw std::logic_error("High-security publication requires its source page");
-    ButtonManager::Replacement replacement(_buttons,{});
-    const auto &snapshot=_nextHighSecurity?_nextHighSecurity->state():*_session->state();
+    auto removed = connection ? remoteRegistrations() : std::vector<std::shared_ptr<Button>>{};
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    if (_expandedActive) {
+        const auto map = _expanded->registrations(); removed.insert(removed.end(),map.begin(),map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons,removed);
+    if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
+    const auto &snapshot=connection?connection->candidate:_nextHighSecurity?_nextHighSecurity->state():*_session->state();
     auto next=std::make_unique<HighSecurityPage>(*_renderer,*_shared,_buttons,_messages,*_session,snapshot,kind,now,
         static_cast<std::uint32_t>(SDL_GetTicksNS()));
     next->draw();
-    if (_nextHighSecurity) _session->commitHighSecurity(*_nextHighSecurity);
+    if (connection) {
+        _session->commitConnection(connection->change);
+        _header->publishLocation(std::move(connection->location));
+        _map->publishConnectionCaption(std::move(connection->mapCaption));
+    } else if (_nextHighSecurity) _session->commitHighSecurity(*_nextHighSecurity);
+    if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
+    _expandedActive = false;
     clearRemote();_highSecurity=std::move(next);_highSecurity->start();
-    _attachTaskViews=true; replacement.commit();
+    _attachTaskViews=!connection; replacement.commit();
 }
 void Desktop::installVoiceAnalysis(std::uint32_t now) {
-    if(!live() || !_highSecurity || _highSecurity->kind()!=HighSecurityPage::Kind::Parent || destination()!="bank-public")
-        throw std::logic_error("Voice entry requires its current bank parent");
+    if(!live() || !_highSecurity || _highSecurity->kind()!=HighSecurityPage::Kind::Parent ||
+        (destination()!="bank-public" && destination()!="mainframe"))
+        throw std::logic_error("Voice entry requires its current parent");
     ButtonManager::Replacement replacement(_buttons,{});
     auto next=std::make_unique<VoiceAnalysisPage>(*_renderer,*_shared,_buttons,_messages,*_session,*_session->state(),now,
         static_cast<std::uint32_t>(SDL_GetTicksNS()));
@@ -2174,6 +2191,7 @@ void Desktop::installEffect(std::uint32_t now) {
         return;
     }
     if (_effect == Effect::Public || _effect == Effect::Connect) {
+        if (_nextPublic == "mainframe-parent") {installHighSecurity(now,HighSecurityPage::Kind::Parent,_nextConnection.get());return;}
         if (_nextPublic == "voice-phone") { installVoicePhone(*_nextConnection); return; }
         if (_nextPublic == "connection-failed") { installConnectionFailure(); return; }
         if (_nextPublic=="internic-welcome" || _nextPublic=="bank-menu") {installPublicService(now,_nextConnection.get());return;}

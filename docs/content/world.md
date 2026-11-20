@@ -447,5 +447,6 @@ failure/budgets and cancellation discard the complete candidate without fallback
 The default budget is 8 MiB, one million instructions and 65536 host calls.
 [Focused checks](../../tests/central_mainframe_factory.py) compare independent
 native draw/numeric vectors, custom rows, rollback and fresh-process saved
-inspection. This constructor does not expand default startup generation or add
-mainframe navigation, live births, mission offers or access policy.
+inspection. Default startup generation, live mission births and offers remain
+separate. [Captured target access](authentication.md#captured-mainframe-access)
+uses the shared checked parent, connection and remote controllers.

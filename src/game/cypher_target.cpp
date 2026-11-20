@@ -30,7 +30,8 @@ void CypherTarget::close() noexcept {
 bool GameSession::highSecurityRequired() const {
     if (!_state || _state->route.empty()) return false;
     const auto *computer = _state->findComputer(_state->route.back());
-    return computer && (computer->highSecurity || (_state->criminal && _state->criminal->host == computer->address));
+    return computer && (computer->highSecurity || computer->security.type == 4 ||
+        (_state->criminal && _state->criminal->host == computer->address));
 }
 bool GameSession::currentCypherTarget(const std::shared_ptr<CypherTargetState> &target) const {
     if (!target || !target->live || target->owner != this || target->registry.lock() != _tasks || !_state || !_state->bootComplete ||

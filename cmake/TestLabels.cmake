@@ -56,6 +56,7 @@ label_test_domain(missions
     company-world-contract
     file-server-factory-contract
     central-mainframe-factory-contract
+    mainframe-access-contract
     internal-services-factory-contract
     all-theft-birth-contract
     all-deletion-birth-contract

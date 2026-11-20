@@ -3341,6 +3341,28 @@
         "company": "string",
         "computer": "string"
       }
-    }
+    },
+    "remote.mainframe.high-security.subtitle": "Authorisation required",
+    "remote.mainframe.high-security.password": "UserID / password verification",
+    "remote.mainframe.high-security.cypher": "Elliptic-Curve Encryption Cypher",
+    "remote.mainframe.high-security.system.tooltip": "Click here to access this system",
+    "remote.mainframe.high-security.granted": "Access granted",
+    "remote.mainframe.high-security.denied": "Access denied",
+    "remote.mainframe.cypher.subtitle": "Enter elliptic-curve encryption cypher",
+    "remote.mainframe.proceed": "Proceed",
+    "remote.mainframe.proceed.tooltip": "Click here when done",
+    "remote.mainframe.high-security.voice": "Voice Print Identification",
+    "remote.mainframe.userid.subtitle": "Log in",
+    "remote.mainframe.menu.subtitle": "Central Mainframe Main Menu",
+    "remote.mainframe.menu.files.label": " File Server",
+    "remote.mainframe.menu.files.tooltip": "Access the file server",
+    "remote.mainframe.menu.logs.label": "View logs",
+    "remote.mainframe.menu.logs.tooltip": "View the access logs on this system",
+    "remote.mainframe.menu.console.label": "Console",
+    "remote.mainframe.menu.console.tooltip": "Use a console on this system",
+    "remote.mainframe.denied.title": "Error",
+    "remote.mainframe.denied.body": "Access denied",
+    "remote.mainframe.unavailable.title": "Unavailable",
+    "remote.mainframe.unavailable.body": "This operation is not available yet."
   }
 }

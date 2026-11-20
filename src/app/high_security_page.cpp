@@ -80,7 +80,8 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     Kind kind;
     std::uint32_t now;
     bool started = false, reference;
-    bool bank = false;
+    enum class Family { Criminal, Bank, Mainframe };
+    Family family = Family::Criminal;
     std::string company;
     std::string computer;
     std::vector<RemoteText> text;
@@ -101,7 +102,8 @@ struct HighSecurityPage::State : CypherTargetPresentation {
           now(time), reference(!s.localized && s.locale == "en"), clock(std::move(timer)) {
         const auto *facts = route.empty() ? nullptr : snapshot.findComputer(route.back());
         const bool administration = kind == Kind::AdministrationCypher;
-        bank=hasBankAdministration(snapshot,route.empty()?"":route.back());
+        if (hasBankAdministration(snapshot, route.empty()?"":route.back())) family = Family::Bank;
+        else if (facts && facts->security.type == 4 && facts->highSecurity) family = Family::Mainframe;
         if (!snapshot.connected || route.size() < 2 || !facts)
             throw std::logic_error("Cypher page requires its configured connection");
         if (administration) {
@@ -109,12 +111,12 @@ struct HighSecurityPage::State : CypherTargetPresentation {
                 !facts->cypherDifficulty || facts->highSecurity || !g.remotePrincipal())
                 throw std::logic_error("Administration cypher requires its authenticated Uplink computer");
             accessEpoch = g.remoteAccessEpoch();
-        } else if (!facts->highSecurity || (!bank && (!snapshot.criminal || snapshot.criminal->host != route.back())))
-            throw std::logic_error("High-security page requires its configured criminal or bank connection");
+        } else if (!facts->highSecurity || (family == Family::Criminal && (!snapshot.criminal || snapshot.criminal->host != route.back())))
+            throw std::logic_error("High-security page requires its configured connection");
         computer = facts->name;
         company = facts->company;
         if (facts->highSecurity) status.requirements = *facts->highSecurity;
-        if (!bank && kind == Kind::Parent && std::ranges::any_of(status.requirements, [](const auto &value) {
+        if (family == Family::Criminal && kind == Kind::Parent && std::ranges::any_of(status.requirements, [](const auto &value) {
                 return value.kind == SecurityChallengeKind::Voice;
             }))
             throw std::logic_error("Voice challenge navigation is unavailable");
@@ -141,7 +143,8 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     unsigned unlocked() const noexcept override { return grid ? grid->unlocked() : CypherGrid::cellCount; }
     CatalogSelection lookup(std::string_view key) const {
         const auto prefix = kind == Kind::AdministrationCypher ? "org.hackerelite.base:remote.internal." :
-            bank?"org.hackerelite.base:remote.bank.":"org.hackerelite.base:remote.criminal.";
+            family == Family::Mainframe ? "org.hackerelite.base:remote.mainframe." :
+            family == Family::Bank ? "org.hackerelite.base:remote.bank.":"org.hackerelite.base:remote.criminal.";
         return shared.content->catalogs().lookup(shared.locale, std::string(prefix) + std::string(key));
     }
     RemoteText prepare(std::string_view key, RemoteTextStyle style, SDL_Rect bounds) const {
@@ -195,7 +198,8 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     }
     void build(const SessionState &snapshot) {
         const std::string stem = kind == Kind::Parent ? "highsecurity" : "cypherscreen";
-        const auto title = bank?shared.content->catalogs().format(shared.locale,"org.hackerelite.base:public-service.bank.title",{{"company",company}}):
+        const auto title = family == Family::Mainframe ? shared.content->catalogs().format(shared.locale,"org.hackerelite.base:remote.company.title",{{"company",company}}) :
+            family == Family::Bank?shared.content->catalogs().format(shared.locale,"org.hackerelite.base:public-service.bank.title",{{"company",company}}):
             kind == Kind::AdministrationCypher ? lookup("title") :
             shared.content->catalogs().format(shared.locale, "org.hackerelite.base:remote.criminal.title", {{"computer", computer}});
         label(stem + "_maintitle", prepareRemoteText(shared.data, shared.assets->fonts, title,
@@ -267,7 +271,7 @@ HighSecurityPage::~HighSecurityPage() {
     _state->controls.cancel();
 }
 void HighSecurityPage::start() noexcept {
-    if(_state->bank)_state->accessEpoch=_state->session.remoteAccessEpoch();
+    if(_state->family != State::Family::Criminal)_state->accessEpoch=_state->session.remoteAccessEpoch();
     _state->started = true;
 }
 HighSecurityPage::Kind HighSecurityPage::kind() const { return _state->kind; }

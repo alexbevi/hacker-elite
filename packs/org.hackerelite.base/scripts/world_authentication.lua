@@ -87,6 +87,8 @@ return {
         elseif role ~= "" then threshold = nil
         elseif host.computer_type() >= 0 then
             if host.computer_type() == 2 then threshold = company_thresholds[operation]
+            elseif host.computer_type() == 4 then
+                threshold = ({["files.list"]=3, ["logs.read"]=1, ["console.open"]=1})[operation]
             elseif host.computer_type() == 0 then
                 threshold = ({["records.read"]=3, ["logs.read"]=1})[operation]
             elseif host.computer_type() == 8 then

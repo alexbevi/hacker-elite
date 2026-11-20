@@ -127,7 +127,9 @@ struct VoiceAnalysisPage::State {
     void build(const SessionState &snapshot) {
         RenderState restore(renderer);
         const auto *computer = snapshot.findComputer(route.back());
-        auto heading = hasBankAdministration(snapshot,computer->address)
+        auto heading = computer->security.type == 4
+            ?shared.content->catalogs().format(shared.locale,"org.hackerelite.base:remote.company.title",{{"company",computer->company}})
+            :hasBankAdministration(snapshot,computer->address)
             ?shared.content->catalogs().format(shared.locale,"org.hackerelite.base:public-service.bank.title",{{"company",computer->company}})
             :shared.content->catalogs().format(shared.locale, "org.hackerelite.base:remote.voice.title",{{"computer", computer->name}});
         label("voicescreen_maintitle", heading, RemoteTextStyle::Title, {80, 60, 350, 25});

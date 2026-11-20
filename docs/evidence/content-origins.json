@@ -81,7 +81,7 @@
           "source": "ConsoleScreenInterface::Create, HELP, DIR, DELETEALL, SHUTDOWN and parser functions listed in the linked evidence; declined/RUN-unavailable are authored unsupported/custom outcomes"
         }
       },
-      "mapping": "Selected missions.remove-computer owns ordered news completion; world.mail v15 owns partial settlement, full-only tracking and common reward decisions. C++ retains canonical observations and atomic publication. Selected world birth scripts capture native constructor Revelation zero through the created-computer-only computer-revelation-v1 host. Selected world.computer-destruction-news owns clean offline reports and private RNG; security-reset requests clean recovery, and SessionSecurity publishes news/running/version/flag changes atomically. Positive plot disinfection remains unsupported. Selected world.console owns deletion gates, visible LOG replacements, formatting and stop outcomes; world.access-logs has optional console entry evidence. C++ ConsolePage owns parsing, directory state, command order, caption reveal, UI delays, navigation and cancellation. Story RUN effects and mask-4 target navigation remain unsupported."
+      "mapping": "Selected missions.remove-computer owns ordered news completion; world.mail v15 owns partial settlement, full-only tracking and common reward decisions. C++ retains canonical observations and atomic publication. Selected world birth scripts capture native constructor Revelation zero through the created-computer-only computer-revelation-v1 host. Selected world.computer-destruction-news owns clean offline reports and private RNG; security-reset requests clean recovery, and SessionSecurity publishes news/running/version/flag changes atomically. Positive plot disinfection remains unsupported. Selected world.console owns deletion gates, visible LOG replacements, formatting and stop outcomes; world.access-logs has optional console entry evidence. C++ ConsolePage owns parsing, directory state, command order, caption reveal, UI delays, navigation and cancellation. Story RUN effects and live mission target birth remain unsupported; captured type-4 navigation uses the mainframe contract."
     },
     "bank-loan-terms": {
       "evidence": "docs/evidence/bank-loan-terms.md",
@@ -4406,10 +4406,19 @@
         "WorldGenerator::GenerateCentralMainframe": "0x081587f0",
         "NameGenerator::GenerateCentralMainframeName": "0x0813f860",
         "HighSecurityScreen::AddSystem": "0x0810ed50",
+        "HighSecurityScreenInterface::Create": "0x0809b8c0",
+        "HighSecurityScreenInterface::ProceedClick": "0x0809bf40",
+        "HighSecurityScreenInterface::SystemClick": "0x0809c0e0",
+        "RemoteInterface::RunNewLocation": "0x080aed20",
+        "VoiceAnalysisScreenInterface::FinishVoicePlayback": "0x080b8410",
+        "VoiceAnalysisScreenInterface::ClickAccess": "0x080b84e0",
         "NameGenerator::GenerateComplexPassword": "0x0813fe10",
         "NameGenerator::GeneratePassword": "0x0813fd80"
       },
       "catalogs": {
+        "remote.mainframe.*": {
+          "source": "WorldGenerator::GenerateCentralMainframe 0x081587f0 and shared HighSecurityScreenInterface 0x0809b8c0"
+        },
         "world.computer.mainframe": {
           "source": "NameGenerator::GenerateCentralMainframeName 0x0813f860"
         },
@@ -4417,7 +4426,7 @@
           "source": "WorldGenerator::GenerateCentralMainframe 0x081587f0"
         }
       },
-      "mapping": "Selected world.central-mainframe owns constructor decisions, private RNG, raw accounts and requirement facts. The company-world C++ adapter validates and stages one new computer, files, paired logs and captured parent data. UI navigation and live authority remain separate."
+      "mapping": "Selected world.central-mainframe owns constructor decisions, private RNG, raw accounts and requirement facts. The company-world C++ adapter validates and stages one new computer, files, paired logs and captured parent data. Captured mainframe entry composes selected connection, parent and voice policy with C++ checked route/authority publication and shared UserID, voice, file, log and console controllers. Live mission births remain separate."
     }
   }
 }

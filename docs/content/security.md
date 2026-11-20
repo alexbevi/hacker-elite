@@ -1546,7 +1546,7 @@ ordinary computers. The native LAN class exception remains outside the current
 supported target set, independently of the security TYPE mask.
 
 GameSession requires current OpenConsole permission, a captured file/log bank
-and a supported ordinary type-2 or initialized TestMachine target. Entry uses
+and an ordinary type-2, captured type-4 mainframe or initialized TestMachine target. Entry uses
 the selected access-log writer's console event. Effects stage a complete private
 candidate and retain connection/security/access scope. Commit checks the world,
 authority and cancellation again, preserves live FileBank addresses, and publishes

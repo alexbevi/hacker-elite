@@ -13,6 +13,7 @@ constexpr std::string_view socialPrefix = "org.hackerelite.base:remote.social-se
 constexpr std::string_view academicPrefix = "org.hackerelite.base:remote.academic.";
 constexpr std::string_view companyPrefix = "org.hackerelite.base:remote.company.";
 constexpr std::string_view criminalPrefix = "org.hackerelite.base:remote.criminal.";
+constexpr std::string_view mainframePrefix = "org.hackerelite.base:remote.mainframe.";
 constexpr std::array fields{"useridscreen_name", "useridscreen_code"};
 constexpr std::array menuKeys{"news", "missions", "software", "hardware", "gateway", "rankings", "help", "admin"};
 constexpr std::array internalOperations{RemoteOperation::ReadNews,         RemoteOperation::ListMissions,
@@ -58,6 +59,7 @@ std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, 
         if (state.criminal && state.criminal->host == address) return RemoteComputerKind::Criminal;
         if (state.population && state.population->academicHost == address) return RemoteComputerKind::Academic;
         if (state.socialSecurity && state.socialSecurity->host == address) return RemoteComputerKind::SocialSecurity;
+        if (computer->security.type == 4 && computer->highSecurity) return RemoteComputerKind::Mainframe;
         return computer->security.type == 2 ? std::optional(RemoteComputerKind::CompanyInternal) : std::nullopt;
     }
     if (!state.initializedWorld) {
@@ -71,6 +73,7 @@ std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kin
     if (kind == RemoteComputerKind::FileServer) return fileOperations;
     if (kind == RemoteComputerKind::Uplink) return internalOperations;
     if (kind == RemoteComputerKind::TestMachine) return testOperations;
+    if (kind == RemoteComputerKind::Mainframe) return testOperations;
     if (kind == RemoteComputerKind::CompanyInternal) return companyOperations;
     if (kind == RemoteComputerKind::Criminal) return criminalOperations;
     if (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) return recordOperations;
@@ -95,7 +98,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         }
         std::optional<SecurityChallengeKind> challenge() const noexcept override {
             const auto s = owner.lock();
-            if (s && s->kind == RemoteComputerKind::Criminal && s->input && !s->access && !s->welcome)
+            if (s && (s->kind == RemoteComputerKind::Criminal || s->kind == RemoteComputerKind::Mainframe) && s->input && !s->access && !s->welcome)
                 return SecurityChallengeKind::Password;
             return {};
         }
@@ -151,7 +154,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             throw std::logic_error("Remote menu permissions do not match its operations");
         if (kind == RemoteComputerKind::FileServer && access)
             throw std::logic_error("Dedicated file servers have no intermediate menu");
-        if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::Bank || kind == RemoteComputerKind::FileServer)
+        if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::Bank || kind == RemoteComputerKind::FileServer)
             company = snapshot.findComputer(route.back())->company;
         if (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::Criminal) company = snapshot.findComputer(route.back())->name;
     }
@@ -207,6 +210,11 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         return shared->content->catalogs().lookup(shared->locale, std::string(prefix) + std::string(key));
     }
     CatalogSelection siteLookup(std::string_view key) const {
+        if (kind == RemoteComputerKind::Mainframe) {
+            if (key == "title") return shared->content->catalogs().format(shared->locale,
+                "org.hackerelite.base:remote.company.title", {{"company", company}});
+            return shared->content->catalogs().lookup(shared->locale, std::string(mainframePrefix) + std::string(key));
+        }
         if (kind == RemoteComputerKind::FileServer) {
             if (key == "title") return shared->content->catalogs().format(shared->locale,
                 "org.hackerelite.base:remote.company.title", {{"company", company}});
@@ -402,6 +410,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             const bool exit = administration && i == requests.size();
             const bool permitted = menuPermitted(i);
             const auto page = administration ? (kind == RemoteComputerKind::Uplink ? std::array{14,9,10,1}[i] : std::array{3,5,8,1}[i]) :
+                              kind == RemoteComputerKind::Mainframe ? std::array{4,5,6}[i] :
                               kind==RemoteComputerKind::Criminal ? std::array{7,6,9}[i] :
                               (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) ? std::array{5,4}[i] :
                               kind == RemoteComputerKind::CompanyInternal ? std::array{2, 4, 6, 7}[i] :
@@ -413,7 +422,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                 "menu." + (kind==RemoteComputerKind::Criminal ? std::string(std::array{"records","logs","security"}[i]) :
                                        (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) ? std::string(std::array{"records", "logs"}[i]) :
                                        kind == RemoteComputerKind::CompanyInternal ? std::string(std::array{"files", "records", "links", "admin"}[i]) :
-                                       kind == RemoteComputerKind::TestMachine ? std::string(std::array{"files", "logs", "console"}[i])
+                                       (kind == RemoteComputerKind::TestMachine || kind == RemoteComputerKind::Mainframe) ? std::string(std::array{"files", "logs", "console"}[i])
                                                     : std::string(menuKeys[i]));
             auto icon = controls.add("menuscreenimage " + suffix, {-350, 120 + 30 * static_cast<int>(i), 16, 16});
             auto row =

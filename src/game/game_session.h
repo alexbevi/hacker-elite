@@ -484,6 +484,8 @@ public:
     // Trusted Finance callback after route reset. Resolve the retained Player
     // account's Name/Security without a password or an extra Login event.
     SessionConnectionChange prepareBankConnection(const FinancialAccountReference &account, const ContentSet &content);
+    // Compose entry to a captured mainframe parent with its connection candidate.
+    SessionConnectionChange prepareMainframeConnection(std::vector<std::string> route, const ContentSet &content);
     void commitConnection(SessionConnectionChange &change);
     // No match leaves an existing grant intact. Preparation never grants access.
     // A protected account child needs its live page; bank customer UserID is independent of the parent.

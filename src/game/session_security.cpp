@@ -967,7 +967,7 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
     const bool test = _state->initializedWorld &&
         _state->initializedWorld->role(address) == InitializedComputerRole::UplinkTest;
     if (!computer || !host || !host->files || !computer->logs || !description ||
-        (computer->security.type != 2 && !test))
+        (computer->security.type != 2 && !(computer->security.type == 4 && computer->highSecurity) && !test))
         throw std::logic_error("Console target is unsupported or incomplete");
     auto data = std::make_unique<SessionSecurityChange::Data>();
     data->session = this; data->owner = _security; data->revision = _revision;
@@ -1086,6 +1086,40 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
     }
     auto result = SessionConnectionChange(this,_revision,_accessEpoch,_state->route,std::move(candidate.route),_state->connected,candidate.connected);
     result._outcome = outcome; result._security = std::move(securityChange);
+    return result;
+}
+SessionConnectionChange GameSession::prepareMainframeConnection(std::vector<std::string> route, const ContentSet &content) {
+    const auto *computer = !_state || route.empty() ? nullptr : _state->findComputer(route.back());
+    if (!computer || computer->security.type != 4 || !computer->highSecurity)
+        throw std::logic_error("Mainframe entry requires captured type-4 requirements");
+    auto result = prepareConnection(std::move(route), true, content);
+    if (result.outcome() != ConnectionOutcome::Allowed) return result;
+    auto &change = *result._security;
+    auto &d = *change._data;
+    auto &target = *std::ranges::find(d.after->companyWorld->computers, d.after->route.back(), &SessionComputer::address);
+    const auto description = _security->prepareDescription(*d.before->findComputer(target.address), target);
+    if (!description) throw std::logic_error("Mainframe entry has no security authority");
+    const bool monitor = std::ranges::any_of(description->systems, [](const auto &system) {
+        return system.type == 4 && system.enabled && !system.bypassed;
+    });
+    const auto review = reviewHighSecurity(content, *target.highSecurity, {}, 10, monitor, _security->_cancellation);
+    target.highSecurity = review.challenges;
+    const SecurityContext context{*description, d.accounts, d.after->date, {}};
+    for (unsigned i = 0; i < review.traceRequests; ++i) {
+        const auto trace = _security->_rule.evaluate(SecurityEvent::TraceRequest, context,
+            d.connection->snapshot.progress, SessionRandom(d.after->randomSeed));
+        if (trace.caught) throw std::runtime_error("Mainframe entry cannot publish caught consequences");
+        if (!d.connection->snapshot.progress.tracing && trace.state.tracing) d.traceTrigger = SecurityEvent::TraceRequest;
+        d.connection->snapshot = {trace.state, trace.remaining};
+        d.after->randomSeed = trace.random.state(); d.after->worldNextUpdate = trace.state.nextUpdate;
+    }
+    d.after->validate(content);
+    const bool reset = d.computers && d.computers->reset;
+    auto lostLogins = d.computers ? d.computers->lostLogins : std::vector<std::string>{};
+    prepareComputerPublication(change, _security->_cancellation, reset);
+    d.computers->lostLogins = std::move(lostLogins);
+    d.computers->revokeAccess = false;
+    if (!currentSecurity(change)) throw std::runtime_error("Mainframe entry became stale or cancelled");
     return result;
 }
 SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest request, ScriptCancellation cancellation) {

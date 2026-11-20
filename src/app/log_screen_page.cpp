@@ -74,7 +74,8 @@ struct LogScreenPage::State {
             auto snapshot = game.remoteComputerLogs();
             if (!snapshot) throw std::logic_error("Logs require an authenticated computer bank");
             address = std::move(snapshot->address); title = std::move(snapshot->title);
-            if (remoteComputerKind(*game.state(), address) == RemoteComputerKind::CompanyInternal)
+            if (remoteComputerKind(*game.state(), address) == RemoteComputerKind::CompanyInternal ||
+                remoteComputerKind(*game.state(), address) == RemoteComputerKind::Mainframe)
                 title = game.state()->findComputer(address)->company;
             else if (remoteComputerKind(*game.state(), address) == RemoteComputerKind::Uplink)
                 title = s.content->catalogs().lookup(s.locale, "org.hackerelite.base:remote.internal.title").message.text;

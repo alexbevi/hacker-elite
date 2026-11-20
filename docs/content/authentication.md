@@ -519,9 +519,9 @@ belong to the requesting GameSession and access epoch through belongsTo, and
 report a Password challenge through HighSecurityPresentation::challenge.
 The canonical computer must have a configured password requirement, and it must
 not be a customer bank. RemoteComputerPage reports this challenge only for its
-criminal UserID input; welcome, menu and other account pages do not. Desktop
-supplies that page for criminal entry. A protected non-bank account without the
-page rejects, including a canonical criminal role with missing configuration.
+criminal or mainframe UserID input; welcome, menu and other account pages do not. Desktop
+supplies that page for protected account entry. A protected non-bank account without the
+page rejects, including a canonical criminal role or type-4 mainframe with missing configuration.
 
 Customer bank UserID remains full account authentication when that host has
 captured administrator requirements. It cannot be submitted as an administrator
@@ -551,16 +551,52 @@ The C++ CypherGrid owns transient digit/lock animation and samples the accurate
 presentation clock twice for an admitted cycle. Its UI random stream is separate
 from saved gameplay RNG. It exposes no pack API or serialized state. Native
 navigation, draw order and timing are recorded in the
-[cypher evidence](../evidence/criminal-authentication.md#grid-and-presentation);
-page drawing and entry-controller wiring remain pending.
+[cypher evidence](../evidence/criminal-authentication.md#grid-and-presentation).
 
 The selected reset rule receives the criminal role, so relocated TYPE-0 criminal
 computers rotate admin/readwrite/readonly with the same native password draws.
 Reset publication preserves challenge levels and score, and invalidates exposed
 account identities. Existing fixed-address reset compatibility remains unchanged.
 [Checked parent/final publication](software.md#checked-high-security-publication) supplies
-the final authority boundary. C++ entry screens remain pending; these mechanisms
-do not yet enable playable criminal entry.
+the final authority boundary. Desktop and HighSecurityPage own the live entry
+and child/menu transitions.
+
+### Captured mainframe access
+
+A canonical type-4 computer with known parent requirements opens directly on
+HighSecurityPage. Missing requirements remain unsupported; opening does not
+invent a gate from the type. The selected factory captures the native password
+and voice requirements. Custom factories may change their order or provide a
+known empty list. Known cypher children use the existing checked controller.
+
+GameSession::prepareMainframeConnection composes the selected connection policy,
+connection evidence and initial parent review in one private candidate. The
+source is the preceding route computer. Default Lua rejects a private target
+unless that computer has the same raw company name, and rejects offline targets.
+For admitted entry, selected review retains each captured level and requests
+Monitor traces in requirement order. Destination text/layout preflight precedes
+one checked publication of route, logs, requirements, trace and RNG. Failed,
+stale or cancelled preparation publishes none of these effects.
+
+The UserID child uses actual account credentials and supplies partial identity
+with Login effects. The voice child compares the sample with the target company's
+captured administrator through world.voice-identification. Both return through
+the shared selected parent review. Default Proceed requires all levels below
+10, grants Valid at their maximum with a minimum of 1, resets requirements to 10
+and increments known high-security count once. A failed menu preflight retains
+the original parent, levels and score. Restore retains facts and recreates no grant.
+
+The C++ main menu presents native pages 4/5/6 for File Server, Logs and Console,
+returning each child to page 3. Default world.authentication permits files.list
+through level 3 and logs.read/console.open through level 1. Other operations deny.
+These levels are Lua policy; C++ still requires full parent authority and current
+page/connection scope. Mainframe text uses remote.mainframe.* and the shared
+company title. Files, logs and console reuse their existing checked controllers.
+No Lua UI behavior, new host surface or save format is introduced.
+
+[Native evidence](../evidence/ordinary-missions.md#central-mainframe-access) and
+[Desktop checks](../../tests/mainframe_access.py) cover captured target access.
+Generated mission birth/admission and a paid mainframe mission remain separate.
 
 ### Initialized authority and known absence
 

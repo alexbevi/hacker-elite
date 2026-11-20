@@ -65,6 +65,8 @@ struct Fixture {
             auto state = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345), token);
             require(state.highSecurityHacks == 0, "A new player did not start with zero high-security hacks");
             Test::addCompanyWorld(state);
+            // This authentication fixture has no mission-generating employer.
+            state.companyWorld->companies[0].type = 0;
             auto &target = computer(state);
             target.name = "Moved Criminal Store";
             target.security = {0,10,9,{{1,1,false},{4,1,true}}};

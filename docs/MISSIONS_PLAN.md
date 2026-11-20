@@ -7,10 +7,10 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Mainframe publication and authority.** Integrate the selected
+1. **Mainframe target publication and LAN exception.** Integrate the selected
    [central-mainframe factory](content/world.md#selected-central-mainframe-creation)
-   into live target creation. Implement its password/voice gate, private bounce
-   access, File Server at security 3 and Logs/Console at security 1. Apply the
+   into live mission target creation. Captured mainframes now use their checked
+   password/voice gate, private bounce access and native menu permissions. Apply the
    native LAN shutdown exception once its canonical class and navigation exist.
    The [console contract](content/security.md#selected-console-operations) owns
    the ordinary company and Uplink Test command path.

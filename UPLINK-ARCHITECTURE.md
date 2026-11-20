@@ -74,6 +74,10 @@ Protected-source paid mission acceptance remains open.
 
 ## Native anchors
 
+[Central-mainframe access](docs/evidence/ordinary-missions.md#central-mainframe-access)
+maps its password/voice parent, private route and file/log/console menu to the
+shared checked controllers and selected permissions.
+
 [Internal Services creation](docs/evidence/all-file-theft.md#empty-pool-native-target-birth)
 maps GenerateInternalServicesMachine to selected world.internal-services, including
 background Data, paired logs, credentials and shared constructor draw order.

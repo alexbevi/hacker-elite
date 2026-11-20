@@ -28,7 +28,7 @@ and [test-selection policy](TESTING.md).
   Default ALL-deletion parent generation, selected source/file factories and
   running-computer destruction news are implemented. Paid default/custom ordinary
   type-2 journeys now retain pending news, rewards and two generation boundaries
-  across saved restarts. Mainframe/LAN navigation remains unsupported.
+  across saved restarts. Captured mainframe navigation is implemented; LAN navigation remains unsupported.
   Active tracing and saved type-6 attempts now compose selected caught effects,
   matching Player teardown and committed tracing diagnostics. Manual and caught
   disconnects now publish the native ordered lost-login list, with default/custom
@@ -91,7 +91,11 @@ and [test-selection policy](TESTING.md).
   [central-mainframe factory](content/world.md#selected-central-mainframe-creation)
   now returns private native type-4 files/logs, complex credentials, requirement
   facts and RNG, with independent/default/custom and saved-inspection checks.
-  Live birth, private routing and its password/voice gate remain open. Selected
+  Captured type-4 targets now enter their password/voice gate through checked private
+  routing, then use native file/log/console permissions. Default/custom Desktop
+  checks cover reordered requirements, partial child identity, final aggregation,
+  saved restart and failed entry/menu rollback. Generated mainframe birth and
+  paid mission journeys remain open. Selected
   computer births capture clean Revelation observations while
   preserving custom values, omission and older saved history. The selected
   [offline reset](content/security.md#selected-offline-recovery) now publishes

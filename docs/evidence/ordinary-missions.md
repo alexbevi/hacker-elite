@@ -1492,7 +1492,7 @@ plot dependency and are not cleared as successful recovery. The console flag,
 deletion callbacks, LAN exception and queue timing are recovered above; input,
 listing and lifetime are implemented by ConsolePage for ordinary company and
 Uplink Test targets. The selected mainframe constructor below now captures native
-type-4 facts; live target generation and mainframe authority remain unsupported. The optional [saved version observation](../content/sessions.md#saved-revelation-observations)
+type-4 facts; [captured mainframe access](#central-mainframe-access) now uses the shared controllers. Live mission target generation remains unsupported. The optional [saved version observation](../content/sessions.md#saved-revelation-observations)
 now preserves known clean/infected versus unknown facts without running these
 operations. It adds no infection date, plot registry or recovery policy. Native
 constructor zero is now emitted by the selected company, population, record
@@ -1558,5 +1558,50 @@ uses the common C++ private world adapter. New challenge hosts capture data;
 they do not grant authority or drive navigation. Default files/logs/passwords,
 custom requirements and save/reselection checks are separate from live gameplay.
 [Current authoring contract](../content/world.md#selected-central-mainframe-creation).
-Mainframe access, mask-4 mission admission and generated paid journeys remain
+Mask-4 mission birth/admission and generated paid journeys remain
 open. Full native startup ordering and population are outside this constructor.
+
+
+## Central-mainframe access
+
+Read-only recovery reused the pinned project, program, hash and clean saved
+revision `1792877132011:770c9b27:4` above. GenerateCentralMainframe `0x081587f0`
+configures parent page 0, UserID page 1 and generic voice page 2. Both children
+return to 0; Proceed goes to main menu page 3. The company name is each title.
+The native menu subtitle is Central Mainframe Main Menu. Its options are
+` File Server` at page 4/security 3, `View logs` at page 5/security 1 and
+`Console` at page 6/security 1, each with return page 3.
+
+HighSecurityScreenInterface::Create `0x0809b8c0` copies the remote security only
+into the child matching the previously displayed page, and only below 10. It
+then requests BeginTrace for each non-10 requirement when Monitor is running.
+Initial mainframe entry has no previous child, so captured levels are retained.
+SystemClick `0x0809c0e0` runs the configured child; status and title both navigate.
+ProceedClick `0x0809bf40` takes the maximum requirement level, starting at 1.
+Below 10 and with a next page, it sets Valid/security, runs that page, resets
+requirements and increments Player high-security count. Incomplete entry does nothing.
+
+VoiceAnalysisScreenInterface::FinishVoicePlayback `0x080b8410` resolves the current
+computer's company and compares the raw sample name with its administrator.
+ClickAccess `0x080b84e0` supplies Admin/1 only after a match, then returns to the
+configured page. This decision is shared with banks and has no bank-type guard.
+The existing [voice evidence](voice-identification.md) owns playback and lifetime.
+RemoteInterface::RunNewLocation `0x080aed20` checks running separately from
+external-open. Private entry compares the ghost computer's raw company with the
+target's company; a mismatch disconnects/resets and displays the private failure page.
+
+The standalone connection candidate composes admitted entry review with the
+existing checked route/log publisher. It retains the established adaptation of
+preflighting rejected connection outcomes before any live destination publication.
+Lua owns connection decisions, parent levels/traces, voice identity and menu
+permission thresholds. C++ owns screen choice, typed child proof, navigation and
+atomic publication after text/layout preparation. Existing saves retain parent
+facts, credentials, files, logs and RNG, with no transient authority on restore.
+No new Lua host surface or save fields are required.
+[Authoring and ownership contract](../content/authentication.md#captured-mainframe-access).
+Independent menu, page and permission expectations live in
+[the native fixture](../../tests/fixtures/mainframe_native.h).
+The focused Desktop fixture starts with selected constructor output and disabled
+systems; a separate entry case retains Monitor to check partial-row tracing.
+It does not prove live mission target generation, native pixels,
+audible playback, physical input or a paid mission journey.

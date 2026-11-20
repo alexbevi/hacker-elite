@@ -15,7 +15,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | File tools, security-disabling work candidates, file missions and ALL theft delivery queries | [content/file-tools.md](content/file-tools.md) |
 | Security, caught warning/fine/code and legal request candidates, pending legal publication, gateway seizures and ordinary terminal handoff | [content/security.md](content/security.md), [destruction news](content/security.md#all-deletion-news-candidates) |
 | Software and challenges | [content/software.md](content/software.md), [market catalogue, quotes and purchases](content/software.md#software-market-contract) |
-| Remote authentication and permissions | [content/authentication.md](content/authentication.md) |
+| Remote authentication and permissions | [content/authentication.md](content/authentication.md), [captured mainframe access](content/authentication.md#captured-mainframe-access) |
 | File banks | [content/files.md](content/files.md) |
 | Tasks and CPU policy | [content/tasks.md](content/tasks.md) |
 | Tutorial, links and IP Lookup | [content/tutorial.md](content/tutorial.md), [lookup/discovery](content/tutorial.md#ip-lookup-and-discovered-links) |

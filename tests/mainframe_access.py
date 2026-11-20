@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Captured mainframe entry, private route, child returns and menu publication."""
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import message, write_json
+from catalog_selection_fixture import translation_fixture
+from gameplay_pack_fixture import gameplay_pack
+from public_service_entry import prepare
+from tiff_probe import tiff
+
+
+def replacement(root, base, name, sources):
+    model = json.loads((base / 'manifest.json').read_text())
+    folder = root / name
+    manifest = gameplay_pack(folder)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['behaviors'], manifest['replacements'] = {}, {}
+    for target, feature, source in sources:
+        key = target.split('.')[-1]
+        manifest['requires'].append(feature)
+        if target == 'world.central-mainframe':
+            manifest['requires'].append('computer-revelation-v1')
+        declaration = copy.deepcopy(model['behaviors'][target])
+        declaration['script'] = f'scripts/{key}.lua'
+        manifest['behaviors'][key] = declaration
+        manifest['replacements']['org.hackerelite.base:' + target] = key
+        (folder / declaration['script']).write_text(source)
+    write_json(folder / 'manifest.json', manifest)
+
+
+if __name__ == '__main__':
+    binary, data, base = [Path(value).resolve() for value in sys.argv[1:]]
+    with tempfile.TemporaryDirectory(prefix='he mainframe access é ') as directory:
+        root = Path(directory)
+        prepare(root, base)
+        model = json.loads((base / 'manifest.json').read_text())
+        constructor = (base / 'scripts/company_world.lua').read_text()
+        marker = 'host.challenge(address, "password", 10)\n    host.challenge(address, "voice", 10)'
+        assert constructor.count(marker) == 1
+        replacement(root, base, 'custom', [
+            ('world.central-mainframe', 'central-mainframe-v1', constructor.replace(marker,
+             'host.challenge(address, "voice", 10)\n    host.challenge(address, "password", 10)')),
+            ('world.voice-identification', 'voice-identification-v1',
+             'return {authenticate=function(name) if name=="Speaker" then host.grant("Lua voice",2) else host.deny() end;return nil end}'),
+        ])
+        high = (base / 'scripts/high_security.lua').read_text()
+        replacement(root, base, 'review-error', [('world.high-security', 'high-security-v3', high.replace(
+            'review = function(returned_kind, security, monitor_running)',
+            'review = function(returned_kind, security, monitor_running) host.level(0,1);error("mainframe-private-marker")'))])
+        for name, key in [('bad-entry', 'remote.mainframe.high-security.subtitle'),
+                          ('bad-final', 'remote.mainframe.menu.subtitle')]:
+            manifest, _ = translation_fixture(root / name, namespace='org.hackerelite.base', locale='en',
+                messages={key: message('invalid\ncaption')}, replaces=[key])
+            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            write_json(root / name / 'manifest.json', manifest)
+        for suffix in ['', '_h', '_c']:
+            (root / f'graphics/software/play{suffix}.tif').write_bytes(tiff(15, 15, 3, bytes([50, 120, 130]) * 225))
+        font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
+        for mode in ['prepare', 'restore']:
+            result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
+                text=True, capture_output=True, timeout=180)
+            assert 'mainframe-private-marker' not in result.stdout + result.stderr
+            assert result.returncode == 0, result.stderr
+            assert not result.stderr, result.stderr
+            print(result.stdout, end='')

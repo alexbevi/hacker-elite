@@ -1197,6 +1197,12 @@ if(BUILD_TESTING)
     add_test(NAME log-undeleter-ui-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/log_undeleter_ui.py"
         "$<TARGET_FILE:internal-services-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(log-undeleter-ui-contract PROPERTIES TIMEOUT 600 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_executable(mainframe-access-contract tests/mainframe_access.cpp)
+    target_link_libraries(mainframe-access-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets mainframe-access-contract)
+    add_test(NAME mainframe-access-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mainframe_access.py"
+        "$<TARGET_FILE:mainframe-access-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(mainframe-access-contract PROPERTIES TIMEOUT 420 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(bank-administration-contract tests/bank_administration.cpp)
     target_link_libraries(bank-administration-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets bank-administration-contract)

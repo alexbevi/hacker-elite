@@ -191,7 +191,7 @@ private:
     PublicServicePage::AdministrationAccess serviceAdministrationAccess(const SessionAuthentication *pending = nullptr);
     void installComputer(std::uint32_t now, Connection *connection = nullptr,
                          RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId);
-    void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind);
+    void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, Connection *connection = nullptr);
     void installVoiceAnalysis(std::uint32_t now);
     void installMarket(std::uint32_t now);
     void installFiles(std::uint32_t now);
