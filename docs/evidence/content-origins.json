@@ -9,6 +9,27 @@
     "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d"
   },
   "records": {
+    "remove-computer-missions": {
+      "evidence": "docs/evidence/ordinary-missions.md#remove-computer-generation-and-completion",
+      "native": {
+        "MissionGenerator::IsMissionComplete_RemoveComputer": "0x08130790",
+        "MissionGenerator::MissionCompleted": "0x0812f480",
+        "NEUROMANCERCHANGE[8]": "0x0818fbe0",
+        "CompanyUplink::CreateNews": "0x08103730"
+      },
+      "catalogs": {
+        "mail.destruction.partial.subject": {
+          "source": "MissionGenerator::IsMissionComplete_RemoveComputer 0x08130790"
+        },
+        "mail.destruction.partial.body": {
+          "source": "MissionGenerator::IsMissionComplete_RemoveComputer 0x08130790"
+        },
+        "mail.incomplete.destruction": {
+          "source": "MissionGenerator::IsMissionComplete_RemoveComputer 0x08130790 / MissionNotCompleted 0x0812f380"
+        }
+      },
+      "mapping": "Selected missions.remove-computer owns ordered news completion; world.mail v15 owns partial settlement, full-only tracking and common reward decisions. C++ retains canonical observations and atomic publication."
+    },
     "bank-loan-terms": {
       "evidence": "docs/evidence/bank-loan-terms.md",
       "native": {

@@ -77,6 +77,12 @@ and [test-selection policy](TESTING.md).
   discovers the four relays and origin from rendered addresses, adds their saved
   Links and reveals their map locations before navigation. Earlier career
   progression and arbitrary-network investigation remain outside this proof.
+  [Captured remove-computer claims](content/mail.md#remove-computer-completion-mail)
+  now use selected ordered news, full/partial rewards and full-only destruction
+  tracking through the deferred publisher. Backend default/custom checks cover
+  signed payment status, +30 moral changes, rollback and saved continuation.
+  Generated offers, admission, Player shutdown commands and offline recovery
+  remain outside that proof.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

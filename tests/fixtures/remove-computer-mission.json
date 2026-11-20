@@ -1,0 +1,10 @@
+[
+  {"address":"10.20.30.41","news":[],"expected":"awaiting-news"},
+  {"address":"10.20.30.41","news":[[6,"10.20.30.41"]],"expected":"completed"},
+  {"address":"10.20.30.41","news":[[5,"10.20.30.41"]],"expected":"partial"},
+  {"address":"10.20.30.41","news":[[1,"10.20.30.41"],[4,"10.20.30.41"]],"expected":"awaiting-news"},
+  {"address":"10.20.30.41","news":[[6,"10.20.30.41X"],[5," 10.20.30.41"]],"expected":"awaiting-news"},
+  {"address":"10.20.30.41","news":[[5,"10.20.30.41"],[6,"10.20.30.41"]],"expected":"partial"},
+  {"address":"10.20.30.41","news":[[6,"10.20.30.41"],[5,"10.20.30.41"]],"expected":"completed"},
+  {"address":"Host","news":[[6,"host"],[5,"Host"]],"expected":"partial"}
+]

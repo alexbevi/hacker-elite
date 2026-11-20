@@ -817,3 +817,20 @@ UserID form and verifies that lookup Enter does not submit that form. Input-styl
 changes also select login-input-contract and configured-input-contract; fixed
 text selects base-catalog-contract. These local synthetic checks do not prove
 retail pixels, physical input or IME delivery.
+
+
+## Remove-computer claims
+
+Start with remove-computer-mission-contract for first-match exact news metadata,
+full/partial/no-news outcomes and independent bounded/replacement/VM failures.
+Then run remove-computer-mail-contract for deferred full/partial/already-paid
+settlement, signed odd payments, +30 moral changes, full-only progress, delivery-time
+news, failure rollback, stale/cancelled publication and default/custom saved
+continuation with logging equality. Both checks use synthetic facts. They do
+not supply generation, admission, console commands or offline recovery.
+
+Mail-parent or host changes also select world-mail-contract, session-mail-contract,
+trace-user-mail-contract, account-change-mail-contract and
+mission-reward-balance-contract for retained claim/reward consumers.
+The new feature/export/host surface selects gameplay-pack-contract; English
+text selects base-catalog-contract. No save wire field changes in this slice.

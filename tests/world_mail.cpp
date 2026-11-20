@@ -115,12 +115,12 @@ void deletionClaims(const ContentSet &content, const IcuData &icu, const std::fi
         body(content, awaiting->responses.front()) == "We have not heard word yet that the damage has been done.\n\n"
             "THIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.", "ALL inferred destruction from unavailable files");
     for (const auto type : {1, 3, 4, 6, -3}) {
-        in.news = std::vector<FileDeletionNews>{{type, mission.target + "other"}, {type, mission.target}};
+        in.news = std::vector<MissionNews>{{type, mission.target + "other"}, {type, mission.target}};
         const auto result = rule.process(MailEvent::Recipient, in);
         require(result && (result->completed.size() == (type == 3 || type == 6 ? 1u : 0u)),
             "ALL deletion did not use the native news type and exact address");
     }
-    in.news=std::vector<FileDeletionNews>(4096,{3,"other-address"});
+    in.news=std::vector<MissionNews>(4096,{3,"other-address"});
     in.news->back()={6,mission.target};
     require(rule.process(MailEvent::Recipient,in)->completed==std::vector<std::uint32_t>{1},
         "ALL predicate could not scan the full supported news history");

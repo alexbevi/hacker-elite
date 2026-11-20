@@ -49,7 +49,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    _traceUsers = selected.requirements.contains("world-mail-v14");
+    _removeComputers = selected.requirements.contains("world-mail-v15");
+    _traceUsers = _removeComputers || selected.requirements.contains("world-mail-v14");
     const bool accountChange = _traceUsers || selected.requirements.contains("world-mail-v13");
     const bool allTheft = accountChange || selected.requirements.contains("world-mail-v12");
     _fineAbandonment = allTheft || selected.requirements.contains("world-mail-v11");
@@ -89,6 +90,37 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
     read("analysis", ScriptKind::Boolean, [this] { return _input->connectionAnalysis; });
     read("mission_count", ScriptKind::Integer, [this] { return std::int64_t(_remaining.size()); });
     read("balance", ScriptKind::Integer, [this] { return std::int64_t(_pending->balance); });
+    if (_removeComputers) {
+        hosts.push_back({"remove_computer_result", {ScriptKind::Integer}, ScriptKind::String,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &facts = mission(a[0]);
+                require(_event == MailEvent::Recipient && facts.mission.type == 8);
+                if (!facts.targetKnown || !_input->news) return std::string("unsupported");
+                constexpr std::array outcomes{"completed", "partial", "awaiting-news", "unsupported"};
+                if (const auto found = _destructionResults.find(facts.mission.id); found != _destructionResults.end())
+                    return std::string(outcomes[static_cast<unsigned>(found->second)]);
+                try {
+                    const auto outcome = evaluateRemoveComputerMission(*_content, facts.mission.data,
+                        *_input->news, _cancellation);
+                    _destructionResults.emplace(facts.mission.id, outcome);
+                    return std::string(outcomes[static_cast<unsigned>(outcome)]);
+                } catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
+                catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
+            }});
+        hosts.push_back({"record_destruction", {ScriptKind::Integer}, ScriptKind::Nil,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &value = mission(a[0]).mission;
+                const auto result = _destructionResults.find(value.id);
+                require(_event == MailEvent::Recipient && value.type == 8 &&
+                    _input->submission.sender == "PLAYER" && result != _destructionResults.end() &&
+                    result->second == RemoveComputerMissionOutcome::Completed && _input->recordDestruction &&
+                    _destructions.insert(value.id).second);
+                try { _input->recordDestruction(*_pending, value); }
+                catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
+                catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
+                return {};
+            }});
+    }
     if (_traceUsers) {
         hosts.push_back({"trace_user_result", {ScriptKind::Integer}, ScriptKind::String,
             [this](std::span<const ScriptValue> a) -> ScriptValue {
@@ -226,7 +258,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
              if (m.type == 2)
                  return std::string(deletionOutcomes[static_cast<unsigned>(
                      _deletions->evaluate(m, _input->submission.draft, *found, facts.targetFilePresent,
-                         {facts.targetKnown, _input->news ? std::optional(std::span<const FileDeletionNews>(*_input->news)) : std::nullopt}))]);
+                         {facts.targetKnown, _input->news ? std::optional(std::span<const MissionNews>(*_input->news)) : std::nullopt}))]);
              return std::string("unsupported");
          }});
     hosts.push_back({"encryption", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
@@ -379,6 +411,12 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
              require(_event == MailEvent::Recipient);
              const auto id = mission(a[0]).mission.id;
              require(!_traceUsers || mission(a[0]).mission.type != 6 || _traceIdentified.contains(id));
+             if (_removeComputers && mission(a[0]).mission.type == 8) {
+                 const auto result = _destructionResults.find(id);
+                 require(result != _destructionResults.end() &&
+                     (result->second == RemoveComputerMissionOutcome::Partial ||
+                      (result->second == RemoveComputerMissionOutcome::Completed && _destructions.contains(id))));
+             }
              _pending->completed.push_back(id);
              if (_input->completion && mission(a[0]).mission.type != 7 &&
                  (!_traceUsers || mission(a[0]).mission.type != 6)) {
@@ -439,6 +477,8 @@ void MailRule::idle() noexcept {
     _traceAccepted.clear();
     _traceIdentified.clear();
     _traceConsequences.clear();
+    _destructionResults.clear();
+    _destructions.clear();
 }
 void MailRule::fail() noexcept {
     _failed = true;
@@ -580,6 +620,8 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
             return {};
         }
         for (const auto id : _traceIdentified)
+            require(std::ranges::find(_pending->completed, id) != _pending->completed.end());
+        for (const auto id : _destructions)
             require(std::ranges::find(_pending->completed, id) != _pending->completed.end());
         require(event != MailEvent::GatewayEscape || (_pending->balance == input.balance &&
                 _pending->logs.empty() && _pending->hidden.empty() && _pending->completed.empty() && _pending->failed.empty()));

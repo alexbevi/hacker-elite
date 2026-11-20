@@ -9,6 +9,7 @@
 #include "game/fine_payment.h"
 #include "game/record_change_mission.h"
 #include "game/trace_user_mission.h"
+#include "game/remove_computer_mission.h"
 #include <set>
 
 namespace HackerElite {
@@ -52,7 +53,7 @@ struct MailInput {
     std::vector<MailMission> missions;
     // One owned snapshot per completion computer, captured at delivery.
     std::map<std::string, RecordBank, std::less<>> recordBanks{};
-    std::optional<std::vector<FileDeletionNews>> news{};
+    std::optional<std::vector<MissionNews>> news{};
     // Invocation-local legal request composition for the captured fine amount.
     std::function<void(std::int32_t)> refuseFine{};
     // Synchronous mechanisms over the private parent candidate, borrowed only
@@ -62,6 +63,8 @@ struct MailInput {
     // Identification precedes rewards; the caught consequence follows ratings.
     std::function<void(const MailEvaluation &, const SessionMission &)> identifyHacker{};
     std::function<std::int32_t(const MailEvaluation &, const SessionMission &)> traceConsequence{};
+    // A full destruction is recorded before the common reward path.
+    std::function<void(const MailEvaluation &, const SessionMission &)> recordDestruction{};
 };
 enum class MailEvent { Recipient, Bounce, Abandon, GatewayEscape };
 struct MailEvaluation {
@@ -111,12 +114,15 @@ class MailRule {
     std::map<std::uint32_t, AllFileTheftResult> _theftResults;
     std::set<std::uint32_t> _transferConsequences;
     std::set<std::uint32_t> _traceAccepted, _traceIdentified, _traceConsequences;
+    std::map<std::uint32_t, RemoveComputerMissionOutcome> _destructionResults;
+    std::set<std::uint32_t> _destructions;
     std::vector<std::string> _mailboxes;
     Phase _phase = Phase::Idle;
     MailEvent _event = MailEvent::Recipient;
     bool _failed = false, _initialized = false, _gatewayEscape = false;
     bool _fineAbandonment = false, _fineFailureRequested = false;
     bool _traceUsers = false;
+    bool _removeComputers = false;
     std::optional<ScriptFailure> _nestedFailure;
 };
 } // namespace HackerElite

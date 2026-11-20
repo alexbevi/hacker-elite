@@ -5,13 +5,13 @@
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current provider requires world-mail-v14, behaviors-v1 and
+The current provider requires world-mail-v15, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
 independently selected missions.file-copy, missions.file-delete, missions.record-change,
 missions.financial-query, missions.fine-payment, missions.all-file-theft,
-missions.account-change and missions.trace-user queries
+missions.account-change, missions.trace-user and missions.remove-computer queries
 through ContentSet::activate.
 Replacing file acceptance therefore changes the result seen by world.mail.
 There is no default fallback after a provider fails.
@@ -38,6 +38,53 @@ SessionCompanyWorld company mailboxes. No parsing, case folding, suffix matching
 or trimming occurs. Removing a job does not remove its employer mailbox. Other
 native people and plot hooks remain outside this supported population; selected
 replacements can define additional known IDs.
+
+### Remove-computer completion mail
+
+world-mail-v15 retains the four exports and all v14 hosts. It adds two
+recipient-process operations for captured type-8 assignments:
+
+| Host | Contract |
+| --- | --- |
+| `remove_computer_result(index: integer) -> string` | Require a canonical computer at the assignment's raw data address and known news. Run the selected missions.remove-computer query over delivery-time ordered metadata. Return completed, partial, awaiting-news or unsupported. Missing observations return unsupported. Cache the first result for this assignment in the invocation. |
+| `record_destruction(index: integer) -> nil` | Require sender PLAYER, a completed query, a bound counter mechanism and one call per assignment. Apply preceding private effects, then increment known systems-destroyed progress with signed-32 wrapping. Unknown progress stays unknown. This does not shut down a computer. |
+
+The default requires exact mailbox/contact equality, a captured claim and its
+case-sensitive description substring. It queries the raw data address rather
+than generic target, first link or rendered text. The [selected predicate](missions.md#remove-computer-completion-query)
+owns first-match full/partial/no-news decisions. Subject, attachment, other body
+text and current running/file state do not alter that decision.
+
+Awaiting-news sends mail.incomplete.destruction with the native automated suffix,
+consumes the queued submission and retains the unchanged assignment without
+payment, counters, ratings or RNG. Unknown news rejects the whole dispatch.
+Full success records destruction before common rewards. Partial success sends
+mail.destruction.partial.subject/body first, divides the original signed payment
+by two toward zero, then supplies that amount to common settlement. Payment
+status 1 halves it again; status 2 sends the already-paid result without a debit
+or credit. Partial success does not record a destroyed system. Both successes
+apply difficulty to Uplink score and native +30 to Neuromancer score, hide
+eligible links and remove the assignment. Type 8 has no native caught or
+investigation consequence in the shared consequence dispatcher.
+
+A v15 result cannot complete type 8 without a successful full/partial query;
+full completion also requires recording the counter. A recorded destruction
+must be consumed by completion. Repeated, wrong-kind and partial-only counter
+requests reject. Child failure rejects the parent even through Lua pcall.
+SessionMail publishes replies, paired payment logs, money, ratings, progress,
+link visibility, queue consumption and removal through the existing checked
+world transaction. Failed, stale, cancelled or dropped candidates publish none
+of these effects. Abandonment uses ordinary selected failure without success
+effects. Legacy v8..v14 host sets retain their contracts and current default
+source reports type-8 claims/abandonment unsupported without v15 hosts.
+
+This adds no saved field or task. Body 59 retains the existing kind-8 assignment,
+ordered news, Player progress and queued claim. Runtime v271 identifies the new
+query and v15 host surface; base remains 0.1.0. Saved opening/inspection does not
+run the query, including under a failing replacement. Player admission,
+generation, console operations and offline news recovery remain unsupported.
+[Native recovery](../evidence/ordinary-missions.md#remove-computer-generation-and-completion)
+and [default/custom checks](../../tests/remove_computer_mail.py).
 
 ### Trace-user completion mail
 

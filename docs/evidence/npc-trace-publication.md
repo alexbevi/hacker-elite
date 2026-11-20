@@ -213,7 +213,8 @@ uses the existing fixed completion buffer. Older bodies reject the new kind.
 Current source mapping and [storage](../content/sessions.md#saved-shutdown-missions)
 keep all owners, raw/display separation and read-only decoding explicit. Runtime
 v259 records shutdown's additive host; base stays 0.1.0. Default generation and
-Player admission/completion of remove-computer jobs remain unsupported.
+Player admission and shutdown operations remain unsupported. Captured Player
+assignments now use [selected deferred claims](../content/mail.md#remove-computer-completion-mail).
 
 [Live checks](../../tests/npc_shutdown_attempt.py) compare actual bounce logs/RNG,
 changed and already-offline targets, a decoy generic/display target, connected

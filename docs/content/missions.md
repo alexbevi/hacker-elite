@@ -921,6 +921,53 @@ The [theft mail journey](mail.md#all-theft-completion-mail) now composes this
 private result through live checked publication. The deletion journey separately
 verifies its caller remains intact.
 
+### Remove-computer completion query
+
+[evaluateRemoveComputerMission](../../src/game/remove_computer_mission.h)
+activates `org.hackerelite.base:missions.remove-computer` through the public
+ContentSet API for each synchronous query. The provider requires
+remove-computer-mission-v1 and behaviors-v1, a null state_schema and exactly
+`evaluate(address: string) -> string`. The default is
+[remove_computer_mission.lua](../../packs/org.hackerelite.base/scripts/remove_computer_mission.lua).
+This read-only rule decides completion from news; it does not shut down a
+computer, change payment or send mail.
+
+The caller supplies the captured completion address, a nonempty UTF-8 value of
+at most 23 bytes without NUL. The live mail owner resolves it to a canonical
+computer before invoking this rule. The borrowed ordered MissionNews span has
+at most 4,096 rows, each with a signed-32 type and a UTF-8/NUL-free target of at
+most 127 bytes. These are metadata projections from the saved news list;
+headlines, details and dates are not script observations. Unknown news stays
+unsupported in the parent, distinct from a captured empty span.
+
+Only an active evaluate invocation can call these hosts:
+
+```text
+news_count() -> integer
+news_type(index: integer) -> integer
+news_target(index: integer) -> string
+```
+
+Indices are zero-based and checked against the captured span. The default scans
+in order and returns completed for the first type-6/exact-address match, partial
+for the first type-5/exact-address match, or awaiting-news if neither occurs.
+It does not prefer full destruction over an earlier partial match. No case
+folding, trimming, prefix matching, running-state test or news-date test applies.
+The result set also admits unsupported for a replacement's explicit refusal.
+No clock, RNG, catalog, live mutation, storage or UI host is available.
+
+Each activation has a fresh VM. The default limits are 2 MiB heap, 1,000,000
+instructions and 16,384 host calls, enough for the bounded complete scan. Invalid
+input, provider features/schema/signature, host use, results, execution, budgets
+or cancellation reject without fallback and without exposing input or script
+error text. The default/native ordering vectors and independent permutations
+live in [fixtures](../../tests/fixtures/remove-computer-mission.json) and
+[the driver](../../tests/remove_computer_mission.py). Replacements separately
+cover changed decisions, fresh VMs and failed/forbidden calls.
+[Deferred mail](mail.md#remove-computer-completion-mail) composes this predicate
+with partial settlement, counters and common rewards. Native mapping and
+remaining gameplay dependencies belong to [ordinary missions](../evidence/ordinary-missions.md#remove-computer-generation-and-completion).
+
 ### Ordinary generation context
 
 The default supports ordinary file theft/deletion and academic, social-security

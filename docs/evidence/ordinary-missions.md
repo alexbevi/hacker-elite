@@ -1355,6 +1355,7 @@ they do not establish native execution or a playable Player mission.
 | MissionGenerator::Generate_RemoveComputer | `0x08132e70` | Draw difficulty from normal(6,2), with a lower bound of 6; retain the uncapped difficulty for payment while minimum/automatic ranks cap at 10. Draw payment and RandomNumber(3), store kind 8 with the target address as its sole completion field, add that link, configure Contact, consume backdate draws and publish the offer. |
 | MissionGenerator::IsMissionComplete_RemoveComputer | `0x08130790` | Require the target location/computer, then scan Uplink news in list order. The first type-6/exact-data1 match completes fully; the first type-5/exact-data1 match sends a partial notice and halves remaining payment before common completion. No match sends the not-yet-reported retry. |
 | CompanyUplink::CreateNews | `0x08103730` | Supply the world date only for an unset date, then prepend the item. Completion therefore observes the newest matching entry first in an ordinarily published list. |
+| MissionGenerator::MissionCompleted / NEUROMANCERCHANGE[8] | `0x0812f480` / `0x0818fbe0` | Common payment-status settlement precedes difficulty/Uplink and moral/Neuromancer changes. The table at 0x0818fbc0 stores signed-32 +30 for kind 8. |
 | Computer::CheckForSecurityBreaches | `0x0810aec0` | Offline with Revelation version exactly zero: generate ComputerDestroyed news using the all-files-deleted flag. The offline branch then restores running state, disinfects Revelation and clears that flag. It skips the running branch's suspicious-log/credential-reset path. |
 | NewsGenerator::ComputerDestroyed | `0x081412b0` | Consume five RandomNumber(3) choices for headline/body sections, create type 6 when all files were deleted or type 5 otherwise, use the computer address as data1, then prepend through CreateNews. |
 | Computer::SetIsRunning | `0x08109a50` | Change only the running byte. The existing NPC shutdown attempt does not itself generate news or delete files. |
@@ -1363,8 +1364,10 @@ they do not establish native execution or a playable Player mission.
 The completion predicate does not test the current running flag, file count,
 news date, message body or a claim-specific news timestamp. It does not skip an
 earlier matching partial entry to search for a later full one. Type 6 increments
-Player's systems-destroyed counter at +0x354 only when the incoming message's To
-is PLAYER, before common completion. Type 5 does not increment that counter;
+Player's systems-destroyed counter at +0x354 only when the incoming message's
+From is PLAYER, before common completion. Message::SetFrom at 0x081630f0 writes
+Message+0x90; SetTo at 0x081631b0 writes Message+0x10. Type 5 does not increment
+that counter;
 it sends Problems with mission completion, divides the remaining payment by two
 with native signed integer semantics, and then uses common completion. Target
 lookup failure is a native assertion, not a successful destruction result.
@@ -1384,10 +1387,16 @@ chooses generation, news, completion, partial payment and gameplay effects. C++
 validates canonical identities and atomic publication when an operation touches
 several owners, including running state, file/log banks, news, ratings or assignment
 removal. C++ owns console editing/navigation and its queued display messages.
-No new behavior/API is implemented by this recovery record.
+[The selected completion query](../content/missions.md#remove-computer-completion-query)
+now maps ordered raw news metadata to missions.remove-computer.
+[Deferred mail](../content/mail.md#remove-computer-completion-mail) maps partial
+settlement, full-only tracking, +30 moral changes and common rewards to
+world.mail v15 and its checked C++ publisher. The new APIs are standalone
+contracts; native code has no corresponding content-pack API.
 
 The existing [stored kind-8/NPC attempt](npc-trace-publication.md#npc-shutdown-attempts)
-is a prerequisite, with Player admission/completion still unavailable. Current
+is a prerequisite. Captured Player assignments now support deferred claims;
+generation, admission and Player shutdown operations remain unavailable. Current
 [security reset](../content/security.md) explicitly rejects offline recovery;
 that branch must be implemented before a default recurring shutdown-to-news
 journey can pass. Console construction, the writers of +0x44, the virtual
@@ -1395,3 +1404,17 @@ journey can pass. Console construction, the writers of +0x44, the virtual
 be recovered before exposing Player commands. Target generation/authority for
 mask 4 also remains unsupported. The [mission plan](../MISSIONS_PLAN.md) retains
 these dependencies and the final default/custom saved journey.
+
+
+The independent news vectors and permutations cover exact address matching,
+first-match ordering and the complete 4,096-entry bound. Query replacements
+cover changed outcomes, fresh VMs, feature/schema/signature errors, forbidden
+hosts, invalid indices, malformed results, module failure, budgets and cancellation.
+Deferred default/custom checks cover full/partial/already-paid settlement,
+signed odd values, delivery-time news, full-only/wrapping/unknown progress,
+no-news retries, abandoned/unmatched claims, late/swallowed failures and stale
+or cancelled publication. Saved full, partial and changed-query checkpoints
+continue in fresh processes; opening under a failing query remains read-only.
+Logging modes retain equal state/RNG. These are backend checks with synthetic
+worlds, not a Player console, generated remove-computer journey, retail execution
+or physical-input proof.

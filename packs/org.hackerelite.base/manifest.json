@@ -23,7 +23,7 @@
     "file-deleter-v1",
     "file-mission-v1",
     "all-file-theft-v1",
-    "world-mail-v14",
+    "world-mail-v15",
     "mission-board-v6",
     "gateway-catalogue-v1",
     "bank-loan-interest-v3",
@@ -98,6 +98,7 @@
     "all-deletion-news-v1",
     "bank-record-access-v1",
     "trace-user-mission-v1",
+    "remove-computer-mission-v1",
     "log-undeleter-v1"
   ],
   "id": "org.hackerelite.base",
@@ -2413,6 +2414,24 @@
         "host_calls": 8
       },
       "state_schema": null
+    },
+    "missions.remove-computer": {
+      "script": "scripts/remove_computer_mission.lua",
+      "state_schema": null,
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "string"
+          ],
+          "result": "string"
+        }
+      },
+      "limits": {
+        "heap_bytes": 2097152,
+        "instructions": 1000000,
+        "host_calls": 16384
+      }
     },
     "missions.trace-user": {
       "script": "scripts/trace_user_mission.lua",

@@ -2,21 +2,18 @@
 #pragma once
 #include "content/content_set.h"
 #include "game/mission_claim.h"
+#include "game/mission_news.h"
 #include "game/session_state.h"
 #include <span>
 
 namespace HackerElite {
 inline constexpr std::string_view fileDeleteMissionTarget = "org.hackerelite.base:missions.file-delete";
 enum class FileDeleteMissionOutcome { Unmatched, FilePresent, Completed, Rejected, Unsupported, AwaitingNews };
-struct FileDeletionNews {
-    std::int32_t type;
-    std::string target;
-};
 // The news span is borrowed only for this synchronous query. Unknown history is
 // distinct from a captured empty list; headlines and bodies are not exposed.
 struct FileDeletionEvidence {
     bool targetKnown = false;
-    std::optional<std::span<const FileDeletionNews>> news{};
+    std::optional<std::span<const MissionNews>> news{};
 };
 
 // The optional observation distinguishes a known empty bank from unavailable

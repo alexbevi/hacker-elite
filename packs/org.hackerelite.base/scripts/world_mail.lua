@@ -67,7 +67,7 @@ local function award(index, payment)
   local difficulty = host.mission(index, "difficulty")
   local score, current, credit = change_uplink(difficulty)
   local kind = host.mission(index, "type")
-  local neuro_score, neuro = change_neuromancer(kind == 2 and 5 or kind == 4 and -5 or kind == 6 and -30 or kind == 7 and -10 or 0)
+  local neuro_score, neuro = change_neuromancer(kind == 2 and 5 or kind == 4 and -5 or kind == 6 and -30 or kind == 7 and -10 or kind == 8 and 30 or 0)
   host.ratings(score, neuro_score, current, neuro, credit)
   if kind == 7 then host.transfer_consequence(index) end
   if kind == 6 then host.trace_consequence(index) end
@@ -80,7 +80,8 @@ local function abandon()
   local kind = host.mission(0, "type")
   if kind ~= 1 and kind ~= 2 and kind ~= 3 and kind ~= 4 and kind ~= 20 and
       (kind ~= 7 or not host.account_change_result) and
-      (kind ~= 6 or not host.trace_user_result) then return "unsupported" end
+      (kind ~= 6 or not host.trace_user_result) and
+      (kind ~= 8 or not host.remove_computer_result) then return "unsupported" end
   local employer = host.employer_name(0)
   if employer == "" and host.contact(0) == internal then employer = "Uplink" end
   if employer == "" then return "unsupported" end
@@ -180,13 +181,17 @@ return {
         else
           if kind ~= 1 and kind ~= 2 and kind ~= 3 and kind ~= 4 and
               (kind ~= 7 or not host.account_change_result) and
-              (kind ~= 6 or not host.trace_user_result) then return "unsupported" end
+              (kind ~= 6 or not host.trace_user_result) and
+              (kind ~= 8 or not host.remove_computer_result) then return "unsupported" end
           local outcome
           if kind == 7 then
             if host.contains(host.body(), host.claim_description(i)) then outcome = host.account_change_result(i)
             else outcome = "unmatched" end
           elseif kind == 6 then
             if host.contains(host.body(), host.claim_description(i)) then outcome = host.trace_user_result(i)
+            else outcome = "unmatched" end
+          elseif kind == 8 then
+            if host.contains(host.body(), host.claim_description(i)) then outcome = host.remove_computer_result(i)
             else outcome = "unmatched" end
           elseif kind == 4 then outcome = host.record_result(i)
           elseif kind == 3 then outcome = host.financial_result(i)
@@ -197,11 +202,18 @@ return {
           if outcome == "completed" or outcome == "partial" then
             local payment
             if outcome == "partial" then
-              payment = host.theft_payment(i)
-              reply(host.contact(i), "theft.partial.subject", "theft.partial.body")
-              host.text("body", "payment", tostring(payment))
+              if kind == 8 then
+                local original = host.mission(i, "payment")
+                payment = original < 0 and -((-original) // 2) or original // 2
+                reply(host.contact(i), "destruction.partial.subject", "destruction.partial.body")
+              else
+                payment = host.theft_payment(i)
+                reply(host.contact(i), "theft.partial.subject", "theft.partial.body")
+                host.text("body", "payment", tostring(payment))
+              end
             end
             if kind == 6 then host.identify_hacker(i) end
+            if kind == 8 and outcome == "completed" then host.record_destruction(i) end
             if not award(i, payment) then return "unsupported" end
           elseif outcome == "missing-files" or outcome == "encrypted-files" or
               outcome == "insufficient-data" or outcome == "insufficient-encrypted-data" then
@@ -214,7 +226,7 @@ return {
           elseif outcome == "file-present" then
             reply(host.contact(i), "incomplete.subject", "incomplete.not-deleted")
           elseif outcome == "awaiting-news" then
-            reply(host.contact(i), "incomplete.subject", "incomplete.damage")
+            reply(host.contact(i), "incomplete.subject", kind == 8 and "incomplete.destruction" or "incomplete.damage")
           elseif outcome == "unchanged" then
             reply(host.contact(i), "incomplete.subject", "incomplete.not-changed")
           elseif outcome == "inaccurate" then

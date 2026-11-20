@@ -580,6 +580,14 @@ now composes its selected child through the existing checked world publisher.
 covers default/custom low-security targets, transfers, rewards and saved recurring
 boundaries through the existing controllers. [Contract](docs/content/mail.md#all-theft-completion-mail).
 
+world-mail-v15 composes the selected remove-computer news predicate and full-only
+Player destruction tracking with deferred rewards. The query consumes ordered
+news metadata and the captured completion address in a fresh VM. Lua owns
+full/partial/retry outcomes, signed partial settlement and native rating policy;
+C++ validates canonical identity and publishes counters, money/logs, replies,
+visibility and removal together. The existing news/progress/save owners remain
+canonical. [Contract](docs/content/mail.md#remove-computer-completion-mail).
+
 world-mail-v13 adds typed account-change queries and an explicit transfer
 consequence operation. The default composes payment and ratings before the
 selected bank investigation, then hides links and removes the assignment.

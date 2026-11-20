@@ -80,6 +80,8 @@ MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmissi
         for (const auto &mission : after.missions) {
             MailMission facts{mission, {}, {}, {}};
             facts.targetKnown = after.findHost(mission.target) != nullptr;
+            if (mission.type == 8)
+                facts.targetKnown = after.findComputer(mission.data) != nullptr;
             if (mission.type == 2) {
                 const auto *host = after.findHost(mission.target);
                 if (host && host->files)
@@ -254,6 +256,13 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                 if (after.progress)
                     after.progress->livesRuined = std::bit_cast<std::int32_t>(
                         std::bit_cast<std::uint32_t>(after.progress->livesRuined) + std::uint32_t{1});
+            };
+            input.recordDestruction = [&](const MailEvaluation &effects, const SessionMission &mission) {
+                applyMailEffects(after, effects, applied);
+                if (mission.type != 8) throw std::runtime_error("Destruction requires a remove-computer assignment");
+                if (after.progress)
+                    after.progress->systemsDestroyed = std::bit_cast<std::int32_t>(
+                        std::bit_cast<std::uint32_t>(after.progress->systemsDestroyed) + std::uint32_t{1});
             };
             input.traceConsequence = [&](const MailEvaluation &effects, const SessionMission &mission) {
                 applyMailEffects(after, effects, applied);
