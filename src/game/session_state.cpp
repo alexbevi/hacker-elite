@@ -424,7 +424,7 @@ void SessionState::validate(const ContentSet &content) const {
                     text(mission.target, 23));
             mission.financialQuery->validate();
         } else if (mission.type == 6) {
-            require(!mission.traceReceiver || (!mission.traceReceiver->empty() && text(*mission.traceReceiver, 63)));
+            require(!mission.traceReceiver || text(*mission.traceReceiver, 63));
             require(mission.traceHacker && !mission.traceHacker->empty() && text(*mission.traceHacker, 63) &&
                     (*mission.traceHacker == "PLAYER" || (population && std::ranges::any_of(population->people,
                         [&](const auto &person) { return person.name == *mission.traceHacker; })) ||

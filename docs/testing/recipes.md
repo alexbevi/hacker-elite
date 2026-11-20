@@ -439,8 +439,18 @@ receivers and maximum UTF-8 bounds. It checks selected replacements, fresh VMs,
 invalid declarations/host calls, errors, budgets and cancellation. Run it through
 tools/check.py. Pair with financial-mission-contract when changing their shared
 ASCII matching mechanism, and gameplay-pack-contract for feature registration.
-It does not exercise Player admission, saved empty receivers, mail publication,
+It does not exercise Player admission, persistence, mail publication,
 completion counters, caught effects, rewards or UI.
+
+Known-empty trace receivers select session-record-contract and
+session-storage-contract. The focused CLI cases
+SessionRecord.test_known_empty_trace_receivers_and_body_59_boundary and
+SessionStorage.test_known_empty_trace_receivers_remain_distinct_after_resaving
+cover independent wire acceptance, legacy nonempty-only boundaries, explicit
+two-slot saves and read-only fresh-process inspection under a failing selected
+query. Pair with the existing captured-receiver cases and future-version rejection
+when changing this codec. Missing history stays missing; these storage checks do
+not execute a live trace claim or enable Player admission.
 
 financial-mission-contract owns the selected Balance/Loan/TraceTransfer query and
 its connection to deferred mail. Independent signed substring vectors cover zero, extremes,

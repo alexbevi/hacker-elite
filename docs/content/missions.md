@@ -43,8 +43,8 @@ contact-target in those setters after offer_contact has supplied that answer.
 Duplicate/missing arguments, unauthorized recipes and invalid dates/identities
 reject the candidate. Older v15/v16/v17 providers retain
 their existing bindings. Incident, cadence and module-time calls cannot use the
-new hosts. Runtime v266 records the binding changes; base remains 0.1.0 and saves
-remain body 58.
+new hosts. The runtime contract identifies these bindings; base remains 0.1.0.
+The [save contract](sessions.md#saves-and-compatibility) owns the current body version.
 
 Lua owns the native rank weights, independent bank/account draws, owner-name
 rejection, Normal arithmetic, payment/amount rounding, acceptance, backdate draws,

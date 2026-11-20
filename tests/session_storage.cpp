@@ -111,7 +111,7 @@ void run(const ContentSet &content, const fs::path &root) {
     state.actorWorld->mailboxes[0].ratings={INT32_MAX,{},0,INT32_MIN,INT32_MAX};
     state.progress = SessionProgress{INT32_MIN, 17, INT32_MAX};
     state.gateway.definitionValue = INT32_MIN;
-    state.npcWorld->people[0].missions[1].traceReceiver = "Captured Élodie";
+    state.npcWorld->people[0].missions[1].traceReceiver = "";
     state.companyWorld->computers[0].logs = Test::accessLogBank(state.date);
     state.companyWorld->computers[1].logs.emplace();
     state.companyWorld->computers[0].passwordChallenge = SessionPasswordChallenge{"first-gate-private-marker",70};
@@ -149,6 +149,9 @@ void run(const ContentSet &content, const fs::path &root) {
 #endif
     auto first = storage.save(state, content);
     require(state.generation == 1 && first.slot == 0 && !first.cleanup, "Initial generation was not published");
+    const auto firstLoaded = storage.load(profile, content);
+    require(firstLoaded && firstLoaded->state.sameWorld(state),
+            "First saved NPC mission lost its known empty receiver");
     const auto firstBytes = bytes(root / "Agent.state0");
     auto stale = state;
     state.account.balance = 4567; state.bootComplete = true; state.draft.body = "Pending Unicode draft 👩🏽‍💻";

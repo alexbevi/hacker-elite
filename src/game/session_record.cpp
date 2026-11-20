@@ -379,8 +379,10 @@ SessionMission missionValue(const Json &item, unsigned version) {
         result.financialQuery->validate();
     }
     if (kind == 6) result.traceHacker = string(item.at("trace_hacker"));
-    if (version >= 31 && kind == 6 && item.contains("trace_receiver"))
+    if (version >= 31 && kind == 6 && item.contains("trace_receiver")) {
         result.traceReceiver = string(item.at("trace_receiver"));
+        require(version >= 59 || !result.traceReceiver->empty());
+    }
     if (kind == 7) {
         const auto &change = item.at("account_change");
         fields(change, {"source", "destination", "amount", "source_balance", "destination_balance"});
@@ -1236,7 +1238,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 58}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 59}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1257,7 +1259,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 58))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 59))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

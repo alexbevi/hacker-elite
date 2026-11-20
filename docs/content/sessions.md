@@ -501,7 +501,7 @@ C++ defines the shared limit in [world_limits.h](../../src/game/world_limits.h).
 World birth, authentication, reset, log lookup and actor-connection captures use
 that bound. Session publication reserves stable host/computer storage before a
 view borrows it. Preparation and publication both reject growth beyond available
-stable capacity. Known old data decodes without Lua or RNG and resaves as body 58;
+stable capacity. Known old data decodes without Lua or RNG and resaves as body 59;
 there is no population or layout migration during inspection.
 
 [Wire checks](../../tests/session_record.py) accept 512 entries in body 53, reject
@@ -831,8 +831,11 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..57 and normal saves emit body 58. Bodies 9/10 require
+conversion accepts bodies 1..58 and normal saves emit body 59. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 59 preserves [known empty trace receivers](record-missions.md#investigation-receiver-storage)
+independently of omitted unknown history. Bodies 31..58 retain their nonempty-only
+receiver validation; earlier bodies still reject that field.
 Body 58 permits signed current account numbers/loans and retains the starting
 bank independently of [current-account selection](financial-world.md#current-account-selection-candidates).
 Earlier bodies retain their nonnegative current fields and starting-bank match.
@@ -840,8 +843,8 @@ Body 57 gives [all Player-owned histories](financial-world.md#player-account-sto
 the same mixed catalog/raw shape and 4,096-slot bound. Bodies 39..56 retain their
 raw-only additional-account shape; older current-account histories retain their
 256-slot wire limit. Conversion preserves slots, recipes and originals without
-executing rules. Current-account selection and additional-account live opening
-remain separate work.
+executing rules. The financial-world contract owns current-account selection and
+the permissions for opening additional accounts.
 Body 56 adds [stored shutdown missions](#saved-shutdown-missions).
 Body 55 adds [optional ALL-deletion categories](#saved-all-deletion-categories).
 Body 54 adds optional canonical mailbox remote-host observations. Missing/null

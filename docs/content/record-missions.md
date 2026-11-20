@@ -215,9 +215,11 @@ profile bytes and modification times unchanged; later saves retain exact facts.
 Record body 31 adds optional `SessionMission.traceReceiver`, encoded as
 `trace_receiver` only when present. It is a captured name for type 6, independent
 of `trace_hacker`, current population names and financial-account ownership.
-A present value must be nonempty UTF-8 without NUL, at most 63 bytes. Other
-mission types reject it. Null, empty, overlong and wrongly typed values reject;
-encoding never truncates a name. Omission remains absent.
+Body 59 permits a known empty value as well as a nonempty captured name. Both
+must be UTF-8 without NUL, at most 63 bytes. Bodies 31..58 retain their nonempty-only
+wire contract. Other mission types reject this field. Null, overlong and wrongly
+typed values reject; encoding never truncates a name. Omission remains unknown
+in every supported body and is never converted to a known empty value.
 
 Player assignments, board offers and ordered NPC queues use the same value and
 codec. Complete-world comparison includes the receiver. Bodies 27..30 retain
@@ -238,8 +240,7 @@ tracing retains the shared source-bank Computer-log path.
 
 `org.hackerelite.base:missions.trace-user` requires `trace-user-mission-v1` and
 `behaviors-v1`. Runtime v267 identifies this host/export contract; the base
-pack remains 0.1.0 and the save format is unchanged. It has no state schema and
-exactly one export:
+pack remains 0.1.0. It has no state schema and exactly one export:
 
 ```text
 evaluate(hacker: string, receiver_known: boolean, receiver: string,
@@ -251,8 +252,8 @@ captured culprit and optional receiver to a fresh selected instance per query.
 The culprit must be nonempty; both names are at most 63 bytes. The body is at
 most 32,768 bytes. All strings must be valid UTF-8 without NUL. An absent receiver
 passes false and an empty placeholder. A known empty receiver passes true and
-an empty string. The current storage contract above still rejects a present
-empty receiver; this query alone does not make that value persistable.
+an empty string. The storage contract above preserves both known empty and
+unknown receivers; the query does not initialize either fact.
 
 The invocation-only host is `ascii_contains(value: string, needle: string) ->
 boolean`. It validates a value of at most 32,768 bytes and a needle of at most
@@ -273,8 +274,8 @@ host calls, VM failures or cancellation reject without falling back to the
 default. Provider failures retain script categories and identify the provider
 without exposing the names or message body. The query performs no actor/account
 lookup, world mutation, RNG draw, counter change, payment or save. Player type-6
-admission and deferred completion remain gated until storage and the native
-counter, caught consequences and common rewards can publish together.
+admission and deferred completion remain gated until captured receiver facts,
+the native counter, caught consequences and common rewards can publish together.
 
 ### Record-change objective storage
 

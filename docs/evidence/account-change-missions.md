@@ -253,6 +253,10 @@ is less than `0x40`. It copies A/B/C into 64-byte buffers at mission+`0x184`,
 `0x08105ae0` initializes all three buffers to empty. The money-transfer factory
 at `0x081363e0` supplies culprit name, source-bank IP and destination account
 owner as A/B/C. The captured receiver is a name, not an account/person reference.
+The computer-investigation factory, MissionGenerator::Generate_TraceHacker at
+`0x081343b0`, instead passes null as C to SetCompletion. The setter leaves that
+constructor-initialized buffer empty. This is a known native value for a newly
+created computer investigation, not evidence for filling an omitted old field.
 
 MissionGenerator::IsMissionComplete_TraceUser at `0x081312c0` lowercases A, C and
 the submitted message body. A culprit substring completes first. Otherwise a
@@ -274,7 +278,12 @@ fact and is not equivalent to native empty C.
 
 The successful predicate increments the dword at Player+`0x350` when the submitted
 Message sender at +`0x90` is exactly `PLAYER`, before common MissionCompleted.
-The counter's remaining readers and persistent mapping still need recovery.
+The [existing progress mapping](gateway-seizure.md#current-progress-inputs)
+identifies it as lives ruined, already owned by `SessionProgress::livesRuined`
+since body 37. Read-only checks of Player::Save/Load at `0x08165ad0`/`0x08165ba0`
+confirm the four-byte field at +`0x350`; GameObituary::Evaluate at `0x0805c430`
+copies it into the retained report. Completion must update that existing value
+rather than introduce a second counter.
 The common moral table's type-6 entry at `0x0818fbd8` contains `e2ffffff`, signed
 minus 30. These effects and the status-zero caught consequence are prerequisites
 for live Player completion; returning a query result applies none of them.
@@ -288,9 +297,12 @@ The selected factory supplies this field. The
 maps the native culprit-first and receiver-only decisions to
 `org.hackerelite.base:missions.trace-user`. Lua owns the decision and C++ supplies
 bounded ASCII substring matching through `host.ascii_contains`. The mechanism
-shares the existing financial query's folding operation. Known empty receivers
-are supported by the query but remain unsupported by current storage. A failed
-culprit match with an absent receiver returns `unsupported`, a deliberate
+shares the existing financial query's folding operation. Body 59 now preserves
+known empty receivers across assignments, offers and NPC queues, while bodies
+31..58 retain their nonempty-only wire checks. Decoding omitted history does not
+infer native empty C, execute the selected query or look up a current owner. New
+computer-investigation generation still needs to capture the known empty fact.
+A failed culprit match with an absent receiver returns `unsupported`, a deliberate
 standalone policy. There is no live caller or new catalog text yet.
 
 [Independent fixed vectors](../../tests/fixtures/trace-user-mission.json) and
@@ -298,8 +310,10 @@ standalone policy. There is no live caller or new catalog text yet.
 literal substring priority, empty versus absent receivers, UTF-8 byte bounds,
 custom decisions, fresh instances, rejected declarations/host calls and safe
 failure categories. Counter publication, receiver-specific mail, caught effects,
-rewards and Player admission remain unimplemented. These checks do not establish
-live or native-execution parity.
+rewards and Player admission remain unimplemented. Record/storage contracts and
+focused CLI checks cover empty versus unknown history, legacy rejection,
+complete-world comparison and explicit saves under a failing replacement query.
+These checks do not establish live or native-execution parity.
 
 The separate [BankRobberyEvent gate](financial-missions.md#deferred-player-theft-gate)
 applies to actual Player transfers from an external account into a registered

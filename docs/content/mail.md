@@ -71,7 +71,8 @@ Legacy v8..v12 host sets remain unchanged; copies of the current default source
 report matched type-7 claims and abandonment as unsupported without v13 hosts.
 Custom v13 parents can change rewards and whether to request a consequence;
 the predicate and factory remain independently replaceable, with no fallback.
-Runtime v265 records the added VM surface; base 0.1.0 and body 58 are unchanged.
+The runtime contract identifies these bindings; base remains 0.1.0. The
+[save contract](sessions.md#saves-and-compatibility) owns the current body version.
 [Native mapping](../evidence/account-change-missions.md#deferred-player-claims),
 [publication and restart checks](../../tests/account_change_mail.py).
 Typed offers now use [automatic/Contact admission](missions.md#automatic-admission).

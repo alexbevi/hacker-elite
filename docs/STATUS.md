@@ -60,9 +60,10 @@ and [test-selection policy](TESTING.md).
   gameplay and the remaining callers/views remain outside that acceptance.
   The [selected trace-user completion query](content/record-missions.md#trace-user-completion-query)
   now checks captured culprit/receiver names with default/custom and bounded
-  failure checks. Known-empty receiver persistence, the Player completion counter,
-  caught effects, common rewards, deferred replies and Player admission/UI remain
-  open.
+  failure checks. Body 59 preserves known empty receivers separately from omitted
+  history across assignments, offers and NPC queues, with codec and read-only
+  saved/reselected checks. New investigation capture, lives-ruined publication,
+  caught effects, common rewards, deferred replies and Player admission/UI remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)
