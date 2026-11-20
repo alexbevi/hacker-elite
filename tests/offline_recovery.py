@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Native destruction text/RNG, selected clean recovery and saved publication."""
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
+from mission_generation import Random
+from session_security_reset import fixtures as reset_fixtures
+
+
+def fixtures(root, base):
+    reset_fixtures(root, base)
+    model = json.loads((base / 'manifest.json').read_text())
+
+    def pack(name, target, features, source):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['id'] = 'org.example.recovery'
+        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['requires'] += features
+        declaration = copy.deepcopy(model['behaviors'][target])
+        declaration['script'] = 'scripts/flow.lua'
+        manifest['behaviors'] = {'rule': declaration}
+        manifest['replacements'] = {'org.hackerelite.base:' + target: 'rule'}
+        write_json(folder / 'manifest.json', manifest)
+        write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
+            'headline': 'Selected recovery headline', 'details': 'Selected recovery details'}})
+        (folder / 'scripts/flow.lua').write_text(source)
+
+    news = 'host.random(0,2);host.news(42,"org.example.recovery:headline","org.example.recovery:details")'
+    bodies = {
+        'recovery-news-custom': news,
+        'recovery-news-late': news + ';error("reset-publication-private-marker")',
+        'recovery-news-budget': 'while true do end',
+        'recovery-news-heap': 'local text=string.rep("x",9000000);error(text)',
+        'recovery-news-hosts': 'for i=1,2000 do host.random(0,2) end',
+        'recovery-news-empty': '',
+        'recovery-news-duplicate': news + ';' + news,
+        'recovery-news-range': 'host.random(2,1)',
+        'recovery-news-invalid': 'host.news(6,"org.example.recovery:missing","org.example.recovery:details")',
+        'recovery-news-authority': 'host.news(6,"org.example.unselected:headline","org.example.unselected:details")',
+        'recovery-news-module': news,
+        'recovery-news-feature': news,
+    }
+    for name, source in bodies.items():
+        wrapped = 'return {create=function() do ' + source + ' end;return nil end}'
+        if name == 'recovery-news-module':
+            wrapped = source + ';' + wrapped
+        pack(name, 'world.computer-destruction-news',
+             [] if name == 'recovery-news-feature' else ['computer-destruction-news-v1'], wrapped)
+    reset = (base / 'scripts/security_reset.lua').read_text()
+    marker = 'host.recover_clean(i, true)'
+    assert reset.count(marker) == 1
+    for name, replacement in [
+        ('recovery-silent', 'host.recover_clean(i, false)'),
+        ('recovery-parent-late', marker + ';error("reset-publication-private-marker")'),
+    ]:
+        pack(name, 'world.security-reset', ['security-reset-v3', 'security-offline-recovery-v1'], reset.replace(marker, replacement))
+    cases = [dict(seed=seed, deleted=deleted) for seed in [*range(1, 51), 12345, 0xffffffff] for deleted in [False, True]]
+    cases += [dict(seed=seed, deleted=True, company="Zoë's {company}%s", computer="Machine {name}'s é") for seed in range(1, 10)]
+    cases += [dict(provider=name) for name in bodies]
+    cases += [dict(cancelled=True), dict(seed=0), dict(company='x' * 64), dict(computer=''), dict(address='')]
+    write_json(root / 'recovery-queries.json', cases)
+    return cases
+
+
+def expected(case):
+    # Independent native stream sections, not the production catalog.
+    native = json.loads((Path(__file__).parent / 'fixtures/computer-destruction-news.json').read_text())
+    random = Random(case.get('seed', 12345))
+    choices = [random.draw(0, 2) for _ in range(5)]
+    args = dict(company=case.get('company', 'Fixture Company'), computer=case.get('computer', 'Fixture Computer'))
+    sections = [native[key][choice].format(**args) for key, choice in zip(
+        ['intro', 'method', 'impact', 'response'], choices[1:], strict=True)]
+    sections[1] += native['files']['destroyed' if case.get('deleted') else 'salvaged']
+    return native['headline'][choices[0]], '\n\n'.join(sections), random.state
+
+
+if __name__ == '__main__':
+    binary, data, base = [Path(p).resolve() for p in sys.argv[1:4]]
+    with tempfile.TemporaryDirectory(prefix='he offline recovery é ') as directory:
+        root = Path(directory)
+        cases = fixtures(root, base)
+
+        def run(folder, mode):
+            result = subprocess.run([str(binary), str(data), str(base), str(folder), mode],
+                                    text=True, capture_output=True, timeout=150)
+            assert result.returncode == 0, result.stderr
+            assert 'reset-publication-private-marker' not in result.stderr
+            return result
+
+        query = run(root, 'recovery-query')
+        assert not query.stderr, query.stderr
+        for case, actual in zip(cases, json.loads(query.stdout), strict=True):
+            provider = case.get('provider')
+            if provider and provider != 'recovery-news-custom' or case.get('cancelled') or case.get('seed') == 0 or len(case.get('company', '')) > 63 or case.get('computer') == '' or case.get('address') == '':
+                assert actual.get('error'), (case, actual)
+                if provider == 'recovery-news-budget': assert actual['reason'] == 1
+                if provider == 'recovery-news-heap': assert actual['reason'] == 2
+                if provider == 'recovery-news-hosts': assert actual['reason'] == 3
+                if case.get('cancelled'): assert actual['reason'] == 4
+                continue
+            assert not actual.get('error'), (case, actual)
+            assert (actual['date'], actual['target'], actual['data2']) == (100, '10.20.30.41', '')
+            if provider:
+                random = Random(12345); random.draw(0, 2)
+                want = (42, 'Selected recovery headline', 'Selected recovery details', random.state)
+            else:
+                headline, details, seed = expected(case)
+                want = (6 if case.get('deleted') else 5, headline, details, seed)
+            assert (actual['type'], actual['headline'], actual['details'], actual['seed']) == want, (case, actual, want)
+        records = []
+        for logging in [False, True]:
+            folder = root / ('logged' if logging else 'quiet'); folder.mkdir(); fixtures(folder, base)
+            live = run(folder, 'recovery-logged' if logging else 'recovery-live')
+            if logging:
+                assert live.stderr.count('Offline recovery committed') == 4, live.stderr
+                assert 'Destruction news rejected' in live.stderr and 'reason=instructions' in live.stderr
+            else:
+                assert not live.stderr, live.stderr
+            snapshot = lambda: {str(p.relative_to(folder)): (p.read_bytes(), p.stat().st_mtime_ns)
+                for home in folder.glob('*-saved') for p in home.rglob('*') if p.is_file()}
+            saved = snapshot()
+            assert not run(folder, 'recovery-restart').stderr
+            assert snapshot() == saved, 'Read-only recovery continuation wrote storage'
+            records.append({p.name: p.read_bytes() for p in folder.glob('recovery-*.bin')})
+        assert records[0] == records[1], 'Tracing changed recovery world, RNG or schedule'
+    print(len(cases), 'destruction news vectors, selected offline publication and two saved phases passed')

@@ -28,7 +28,7 @@ publication and saved restoration. A rejected call or later script failure
 publishes nothing. Known world/role phases and reused File Servers keep their
 saved observations without invoking birth rules.
 
-Runtime v272 identifies the new host; base remains 0.1.0. This API captures birth
+Runtime v273 includes this host; base remains 0.1.0. This API captures birth
 state. It does not infect a computer, supply an infection date, disinfect it,
 create destruction news or perform plot effects. Those remain separate gameplay
 operations. [Native contract](../evidence/ordinary-missions.md#remove-computer-generation-and-completion).

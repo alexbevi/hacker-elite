@@ -92,6 +92,7 @@ label_test_domain(missions
     mission-board-contract
     all-file-theft-contract
     all-deletion-news-contract
+    offline-recovery-contract
     all-deletion-generation-contract
     all-theft-generation-contract
     all-theft-dispatch-contract

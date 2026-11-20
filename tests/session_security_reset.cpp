@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "company_world_fixture.h"
 #include "game/all_deletion_news.h"
+#include "game/computer_destruction_news.h"
 #include "game/game_session.h"
 #include "game/access_codes.h"
 #include "debug/log.h"
@@ -50,6 +51,8 @@ struct FixtureOptions {
     bool social=false, resources=true, disabled=false, peer=false;
     std::int32_t action=1;
     bool hackedNews=false;
+    bool offline=false;
+    std::optional<float> revelationVersion{};
 };
 struct Fixture {
     const ContentSet &content;fs::path home;OnboardingProfile profile;GameSession session;
@@ -63,6 +66,7 @@ struct Fixture {
             auto state=createSession(content,profile,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
             Test::addCompanyWorld(state);
             computer(state).security={options.social?0:2,15,options.action,{{1,1,!options.disabled},{4,1},{8,2,!options.disabled}}};
+            computer(state).running=!options.offline;computer(state).revelationVersion=options.revelationVersion;
             if(options.hackedNews)computer(state).name="International Academic Database";
             computer(state).records.append({{"Name","Data Person"},{"Extra","Preserve é\r\n"}});
             state.companyWorld->computers[0].records.append({{"Name","reader"},{"Password","public-code"},{"Security","2"}});
@@ -159,6 +163,125 @@ void queryDeletionNews(const fs::path &dataPath,const fs::path &base,const fs::p
         results.push_back(std::move(result));
     }
     std::cout<<results.dump()<<'\n';
+}
+void queryRecoveryNews(const fs::path &dataPath,const fs::path &base,const fs::path &root) {
+    const IcuData data(dataPath);const auto defaults=ContentSet::load({base},&data);
+    Json cases;std::ifstream(root/"recovery-queries.json")>>cases;Json output=Json::array();
+    for(const auto &test:cases) {
+        std::optional<ContentSet> replacement;const ContentSet *content=&defaults;
+        if(test.contains("provider")) {replacement.emplace(ContentSet::load({base,root/test.at("provider").get<std::string>()},&data));content=&*replacement;}
+        Json actual;
+        try {
+            const auto result=prepareComputerDestructionNews(*content,
+                {100,test.value("seed",12345u),test.value("address",std::string(Test::companyInternal)),
+                 test.value("company",std::string("Fixture Company")),test.value("computer",std::string("Fixture Computer")),test.value("deleted",false)},
+                 std::make_shared<std::atomic_bool>(test.value("cancelled",false)));
+            actual={{"type",result.news.type},{"date",result.news.date},{"target",result.news.data1},{"data2",result.news.data2},
+                {"headline",newsText(*content,result.news.headline)},{"details",newsText(*content,*result.news.details)},{"seed",result.randomSeed}};
+        } catch(const ComputerDestructionNewsError &error) {
+            require(error.provider==content->behavior(computerDestructionNewsTarget).provider&&!error.phase.empty(),"Recovery news lost safe error context");
+            require(std::string_view(error.what()).find("reset-publication-private-marker")==std::string_view::npos,"Recovery query leaked private text");
+            actual={{"error",true},{"reason",int(error.reason)}};
+        } catch(const std::exception &) {actual={{"error",true},{"reason",-1}};}
+        output.push_back(std::move(actual));
+    }
+    std::cout<<output.dump()<<'\n';
+}
+void runRecovery(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart,bool logging) {
+    const IcuData data(dataPath);
+    if(logging)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
+    const auto readBytes=[](const fs::path &path) {
+        std::ifstream input(path,std::ios::binary);return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(input),{});
+    };
+    const auto writeBytes=[](const fs::path &path,const std::vector<std::uint8_t> &value) {
+        std::ofstream out(path,std::ios::binary);out.write(reinterpret_cast<const char*>(value.data()),value.size());
+    };
+    for(const auto name:{"partial","full","recovery-news-custom","recovery-silent"}) {
+        const bool full=std::string_view(name)!="partial",silent=std::string_view(name)=="recovery-silent";
+        const bool custom=std::string_view(name)=="recovery-news-custom";
+        const auto content=custom||silent?ContentSet::load({base,root/name},&data):ContentSet::load({base},&data);
+        const auto stem=std::string("recovery-")+name;
+        const auto home=root/(stem+"-saved"),pending=root/(stem+"-pending-saved");
+        if(restart) {
+            for(const bool offline:{true,false}) {
+                const auto source=offline?pending:home;OnboardingProfile p;
+                require(OnboardingProfiles(source).load("Agent",p).succeeded(),"Recovery saved profile missing");
+                SessionStorage storage(source);const auto saved=storage.load(p,content);require(bool(saved),"Recovery saved state missing");
+                auto opening=prepareSession(storage,content,p,{}, {},nullptr,reader(root));GameSession session;session.publish(opening,content);
+                require(encodeSessionRecord(*session.state(),content)==encodeSessionRecord(saved->state,content),"Recovery restore executed gameplay");
+                if(offline) {
+                    auto change=session.prepareSecurityReset();session.commitSecurity(change);
+                    require(encodeSessionRecord(*session.state(),content)==readBytes(root/(stem+"-recovered.bin")),"Saved offline recovery changed news, running state, flags or RNG");
+                } else {
+                    const auto due=resetEvent(*session.state()).date;session.state()->date=due+1;session.state()->worldNextUpdate=due-1;
+                    auto change=session.prepareWorldUpdate();session.commitSecurity(change);
+                    require(encodeSessionRecord(*session.state(),content)==readBytes(root/(stem+"-continued.bin")),"Saved online continuation changed logs, credentials, news or RNG");
+                }
+            }
+            continue;
+        }
+        Fixture f(content,home,root,{.disabled=true,.offline=true,.revelationVersion=-0.0f});auto &state=*f.session.state();
+        computer(state).logs->append({state.date,"LOCAL","PLAYER",2,1,{}});
+        auto &files=*std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files;
+        if(full)files.format();require(files.insert({"retained",1,2}).has_value(),"Cannot refill recovery bank");
+        state.news->push_back({state.date,9,"old",{},std::string("Retained history"),{}});
+        resetCalendar(state,state.date+10);f.save();fs::copy(home,pending,fs::copy_options::recursive);
+        const auto before=state;const auto original=f.record();
+        {auto dropped=f.session.prepareSecurityReset();}
+        require(f.record()==original,"Dropped recovery published effects");
+        auto stale=f.session.prepareSecurityReset();++state.account.balance;const auto changed=f.record();
+        rejects([&]{f.session.commitSecurity(stale);});require(f.record()==changed,"Stale recovery published effects");--state.account.balance;
+        auto token=std::make_shared<std::atomic_bool>(false);auto cancelled=f.session.prepareSecurityReset(token);token->store(true);
+        rejects([&]{f.session.commitSecurity(cancelled);});require(f.record()==original,"Cancelled recovery published effects");
+        auto change=f.session.prepareSecurityReset();const auto &after=change.state();
+        require(computer(after).running&&computer(after).revelationVersion==0.0f&&!after.findHost(Test::companyInternal)->files->formatted(),"Recovery omitted running/version/flag publication");
+        require(after.news->size()==before.news->size()+!silent&&after.news->back()==before.news->back(),"Recovery lost news prepend order or silent selection");
+        if(!silent)require(after.news->front().type==(custom?42:full?6:5)&&after.news->front().data1==Test::companyInternal&&
+            after.news->front().date==before.date&&after.news->front().data2.empty(),"Recovery news lost selected kind or captured metadata");
+        auto retained=after;retained.randomSeed=before.randomSeed;retained.news=before.news;
+        computer(retained).running=false;computer(retained).revelationVersion=computer(before).revelationVersion;
+        std::ranges::find(retained.hosts,Test::companyInternal,&SessionHost::address)->files=before.findHost(Test::companyInternal)->files;
+        require(retained.sameWorld(before),"Offline recovery changed logs, credentials, disabled systems, clock or unrelated state");
+        if(silent)require(after.randomSeed==before.randomSeed,"Silent recovery drew news RNG");
+        else {SessionRandom random(before.randomSeed);for(unsigned i=0;i<(custom?1u:5u);++i)random.draw(0,2);
+            require(after.randomSeed==random.state(),"Recovery news did not use the selected ordered RNG");}
+        const auto prepared=encodeSessionRecord(after,content);f.session.commitSecurity(change);require(f.record()==prepared,"Recovery commit differs from candidate");
+        auto connection=f.session.prepareConnection({"127.0.0.1",Test::companyInternal},true,content);
+        require(connection.outcome()==ConnectionOutcome::Allowed,"Authentication retained offline state after recovery");
+        writeBytes(root/(stem+"-recovered.bin"),f.record());f.save();
+        const auto due=resetEvent(state).date;state.date=due+1;state.worldNextUpdate=due-1;
+        auto next=f.session.prepareWorldUpdate();f.session.commitSecurity(next);
+        require(state.news->size()==before.news->size()+!silent&&computer(state).logs->entries().front().visible->suspicious==2,
+            "Running continuation repeated destruction news or skipped normal log processing");
+        writeBytes(root/(stem+"-continued.bin"),f.record());
+    }
+    if(!restart) {
+        const auto defaults=ContentSet::load({base},&data);
+        for(const auto name:{"unknown-version","infected","unknown-files","unknown-news","full-news"}) {
+            Fixture f(defaults,root/name,root,{.offline=true,.revelationVersion=0.0f});auto &state=*f.session.state();
+            auto host=std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address);
+            if(std::string_view(name)=="unknown-version")computer(state).revelationVersion.reset();
+            if(std::string_view(name)=="infected")computer(state).revelationVersion=1.25f;
+            if(std::string_view(name)=="unknown-files")host->files.reset();
+            if(std::string_view(name)=="unknown-news")state.news.reset();
+            if(std::string_view(name)=="full-news")state.news=std::vector<SessionNews>(4096,{state.date,0,{},{},std::string("retained"),{}});
+            const auto before=f.record();rejects([&]{f.session.prepareSecurityReset();});require(f.record()==before,"Unsupported recovery invented history or published effects");
+        }
+        for(const bool scheduled:{false,true})for(const auto name:{"recovery-news-late","recovery-news-budget","recovery-news-invalid","recovery-news-module","recovery-parent-late","later-error"}) {
+            const auto content=ContentSet::load({base,root/name},&data);Fixture f(content,root/(std::string(name)+(scheduled?"-scheduled":"-failed")),root,{.offline=true,.revelationVersion=0.0f});
+            auto &state=*f.session.state();
+            if(scheduled){resetCalendar(state,state.date-1);state.worldNextUpdate=0;}
+            if(std::string_view(name)=="later-error") {
+                if(!scheduled)continue;
+                std::erase_if(state.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::OfferExpiry;});
+                state.worldSchedule->insert(WorldEventKind::OfferExpiry,state.date-1);
+            }
+            const auto before=f.record();const auto prepare=[&]{return scheduled?f.session.prepareWorldUpdate():f.session.prepareSecurityReset();};
+            rejects([&]{(void)prepare();});require(f.record()==before,"Failed recovery published partial running state, news, flags, RNG or schedule");
+            rejects([&]{(void)prepare();});require(f.record()==before,"Failed recovery provider fell back on retry");
+        }
+    }
+    std::cout<<"Selected offline recovery, destruction news, rollback and two saved phases passed\n";
 }
 void runDeletionNews(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart,bool logging) {
     const IcuData data(dataPath);
@@ -624,7 +747,9 @@ int main(int argc,char **argv) {
     try {
         if(argc!=4&&argc!=5)return 2;
         const auto mode=argc==5?fs::path(argv[4]).string():std::string{};
-        if(mode=="deletion-query")queryDeletionNews(argv[1],argv[2],argv[3]);
+        if(mode=="recovery-query")queryRecoveryNews(argv[1],argv[2],argv[3]);
+        else if(mode=="recovery-live"||mode=="recovery-logged"||mode=="recovery-restart")runRecovery(argv[1],argv[2],argv[3],mode=="recovery-restart",mode=="recovery-logged");
+        else if(mode=="deletion-query")queryDeletionNews(argv[1],argv[2],argv[3]);
         else if(mode=="deletion-live"||mode=="deletion-logged"||mode=="deletion-restart")runDeletionNews(argv[1],argv[2],argv[3],mode=="deletion-restart",mode=="deletion-logged");
         else if(mode=="breach"||mode=="breach-logged"||mode=="breach-restart")runBreach(argv[1],argv[2],argv[3],mode=="breach-restart",mode=="breach-logged");
         else if(mode=="schedule"||mode=="schedule-restart")runSchedule(argv[1],argv[2],argv[3],mode=="schedule-restart");

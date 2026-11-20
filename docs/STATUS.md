@@ -81,11 +81,15 @@ and [test-selection policy](TESTING.md).
   now use selected ordered news, full/partial rewards and full-only destruction
   tracking through the deferred publisher. Backend default/custom checks cover
   signed payment status, +30 moral changes, rollback and saved continuation.
-  Generated offers, admission, Player shutdown commands and offline recovery
-  remain outside that proof. Selected computer birth rules now capture native
-  clean Revelation observations through a host restricted to new computers,
-  preserving custom values, omission and older saved history. This supplies recovery input;
-  destruction news and positive-version plot effects remain open.
+  Generated offers, admission and Player shutdown commands remain outside that
+  proof. Selected computer births capture clean Revelation observations while
+  preserving custom values, omission and older saved history. The selected
+  [offline reset](content/security.md#selected-offline-recovery) now publishes
+  destruction news, running state and deletion-flag consumption together, skipping
+  the running log/credential path. Default/custom NPC shutdown-to-recovery checks
+  retain news/RNG and two recurring saved boundaries before reopening the live
+  UserID view. Unknown Revelation/deletion history and positive-version plot
+  disinfection remain unsupported.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

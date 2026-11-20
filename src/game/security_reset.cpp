@@ -10,6 +10,7 @@
 #include <map>
 #include <nlohmann/json.hpp>
 #include <set>
+#include <cmath>
 
 namespace HackerElite {
 namespace {
@@ -39,6 +40,7 @@ void validate(std::span<const SecurityResetComputer> computers, bool allowUnknow
         for (const auto &s : c.systems) require(s.type >= 0 && s.level >= 0);
         if (c.logs) c.logs->validate();
         if (c.deletion) require(c.deletion->date && text(c.deletion->company,63));
+        if (c.revelationVersion) require(std::isfinite(*c.revelationVersion) && *c.revelationVersion >= 0 && *c.revelationVersion <= 1000);
         std::set<RecordId> ids; std::set<std::string_view> accounts;
         for (const auto &a : c.accounts)
             require(a.id && ids.emplace(a.id).second && !a.name.empty() && text(a.name,127) &&
@@ -49,6 +51,7 @@ void validate(std::span<const SecurityResetComputer> computers, bool allowUnknow
 SecurityResetRule::SecurityResetRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(target); _provider = selected.provider;
+    _offlineRecovery = selected.requirements.contains("security-offline-recovery-v1");
     const auto &exports = selected.declaration.exports;
     const auto matches = [&](std::string_view name, std::vector<ScriptKind> args, ScriptKind result) {
         const auto found = exports.find(std::string(name));
@@ -204,7 +207,7 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
         std::set<std::size_t> changedLogs, unavailableLogs;
         std::set<std::pair<std::size_t,std::size_t>> incidents;
         std::vector<ScriptHostFunction> computerHosts;
-        std::set<std::size_t> checked, deleted;
+        std::set<std::size_t> checked, deleted, recovered;
         if (operation == Operation::Sweep) {
             const auto logSlot = [&](std::span<const ScriptValue> a, bool visible) {
                 const auto c = at(a[0]); require(computers[c].logs.has_value());
@@ -272,7 +275,7 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
             hosts.push_back({"deleted",{ScriptKind::Integer,ScriptKind::String},ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a)->ScriptValue {
                     const auto c=at(a[0]);const auto &facts=computers[c].deletion;
-                    require(computers[c].writable && facts && facts->pending && deleted.emplace(c).second);
+                    require(computers[c].writable && facts && facts->pending && !recovered.contains(c) && deleted.emplace(c).second);
                     try {
                         auto news=deletion ? deletion({c,std::get<std::string>(a[1]),candidate}) :
                             prepareAllDeletionNews(*_content,{facts->date,computers[c].address,facts->company,
@@ -281,6 +284,30 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
                             _content->behavior(allDeletionNewsTarget).provider});return {};
                     } catch (...) { nestedError=std::current_exception();throw; }
                 }});
+            if (_offlineRecovery) {
+                computer("revelation_known",ScriptKind::Boolean,[](const auto &c)->ScriptValue{return c.revelationVersion.has_value();});
+                computer("revelation_version",ScriptKind::Number,[](const auto &c)->ScriptValue{
+                    require(c.revelationVersion.has_value()); return double(*c.revelationVersion);
+                });
+                computer("files_known",ScriptKind::Boolean,[](const auto &c)->ScriptValue{return c.deletion.has_value();});
+                hosts.push_back({"recover_clean",{ScriptKind::Integer,ScriptKind::Boolean},ScriptKind::Nil,
+                    [&](std::span<const ScriptValue> a)->ScriptValue {
+                        const auto c = at(a[0]); const auto &facts = computers[c];
+                        require(checking && facts.writable && !facts.running && facts.revelationVersion == 0.0f &&
+                            facts.deletion && !deleted.contains(c) && recovered.emplace(c).second);
+                        SecurityComputerRecovery result{c,{},{}};
+                        if (std::get<bool>(a[1])) {
+                            try {
+                                auto child = prepareComputerDestructionNews(*_content,
+                                    {facts.deletion->date,random.state(),facts.address,facts.deletion->company,facts.name,facts.deletion->pending},_cancellation);
+                                active(); random = SessionRandom(child.randomSeed);
+                                result.news = std::move(child.news);
+                                result.provider = _content->behavior(computerDestructionNewsTarget).provider;
+                            } catch (...) { nestedError = std::current_exception(); throw; }
+                        }
+                        candidate.observations.emplace_back(std::move(result)); return {};
+                    }});
+            }
             computerHosts = hosts;
             hosts.push_back({"check_computer", {ScriptKind::Integer}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a)->ScriptValue {
@@ -317,6 +344,8 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
             if (bank != *computers[c].logs) candidate.logs.push_back({c,std::move(bank)});
         }
         return candidate;
+    } catch (const ComputerDestructionNewsError &) {
+        _failed=true;throw;
     } catch (const AllDeletionNewsError &) {
         _failed=true;throw;
     } catch (const ScriptError &error) {

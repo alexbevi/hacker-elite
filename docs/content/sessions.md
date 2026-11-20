@@ -610,16 +610,16 @@ The optional C++ member starts unknown. Selected
 [computer birth rules](world.md#computer-revelation-birth-observations) now capture
 native zero explicitly; restored existing computers keep their observations.
 Storage does not infect a computer, evaluate recovery or perform storyline
-operations. In particular, the default reset still rejects offline recovery,
-and positive Revelation versions require the native plot consequence before
-they can be disinfected. Unknown must not silently select the clean-computer
-news path.
+operations. The selected [offline reset](security.md#selected-offline-recovery)
+now uses known zero with captured deletion history. Unknown observations and
+positive versions reject; positive disinfection still requires the native plot
+consequence. Decoding/resaving never invokes that rule.
 
 Encoding, decoding, read-only inspection and two-slot resaving preserve known
 zero, positive values and unknown separately without Lua, RNG, clock advancement
 or storage writes during inspection. No task/timer, infection date or plot state
 is added by storage. Body 60 is independent of the Lua execution contract;
-the birth host uses runtime v272 and base remains 0.1.0.
+the current hosts use runtime v273 and base remains 0.1.0.
 [Native recovery](../evidence/ordinary-missions.md#remove-computer-generation-and-completion),
 [record checks](../../tests/session_record.cpp) and
 [slot/restart checks](../../tests/session_storage.py).

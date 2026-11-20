@@ -100,7 +100,9 @@
     "bank-record-access-v1",
     "trace-user-mission-v1",
     "remove-computer-mission-v1",
-    "log-undeleter-v1"
+    "log-undeleter-v1",
+    "computer-destruction-news-v1",
+    "security-offline-recovery-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -2482,6 +2484,26 @@
         "host_calls": 256
       },
       "state_schema": null
+    },
+    "world.computer-destruction-news": {
+      "script": "scripts/computer_destruction_news.lua",
+      "exports": {
+        "create": {
+          "function": "create",
+          "arguments": [
+            "boolean",
+            "string",
+            "string"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 1024
+      }
     }
   }
 }

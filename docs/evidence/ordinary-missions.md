@@ -1408,10 +1408,19 @@ contracts; native code has no corresponding content-pack API.
 The existing [stored kind-8/NPC attempt](npc-trace-publication.md#npc-shutdown-attempts)
 is a prerequisite. Captured Player assignments now support deferred claims;
 generation, admission and Player shutdown operations remain unavailable. Current
-[security reset](../content/security.md) explicitly rejects offline recovery;
-that branch must be implemented before a default recurring shutdown-to-news
-journey can pass. Console construction, the writers of +0x44, the virtual
-15 exception, directory/deletion semantics and queue dispatch timing remain to
+[security reset](../content/security.md#selected-offline-recovery) now admits the
+known-clean offline branch through the selected computer-destruction-news child.
+The default retains the five draws, captured flag, type 5/6, target/date and
+paragraph contract. C++ publishes the report, running flag, clean zero and
+delete-flag acknowledgement atomically without touching logs, credentials or
+disabled systems. Replacements can change report text/kind/RNG or request silent
+clean recovery. The independent fixture comes from the native stream branches;
+query and live checks retain exact text, custom outcomes, failure rollback and
+fresh offline/online phases. NPC default/custom recurring checks now earn the
+offline target, preserve two saved reset boundaries and reopen UserID. Unknown
+Revelation/deletion history rejects. Positive versions retain their unresolved
+plot dependency and are not cleared as successful recovery. Console construction,
+the writers of +0x44, the virtual 15 exception, directory/deletion semantics and queue dispatch timing remain to
 be recovered before exposing Player commands. Target generation/authority for
 mask 4 also remains unsupported. The optional [saved version observation](../content/sessions.md#saved-revelation-observations)
 now preserves known clean/infected versus unknown facts without running these

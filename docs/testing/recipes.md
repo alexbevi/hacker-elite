@@ -863,3 +863,24 @@ copied-script replacements in public-service-entry-contract and ALL birth checks
 must declare the new feature. Gameplay-pack-contract owns feature admission.
 These checks establish birth observations and retained RNG, not infection,
 offline recovery, destruction news or plot completion.
+
+
+## Offline recovery and destruction news
+
+Start with offline-recovery-contract. Its native stream fixture is independent
+of catalogs; the query checks five ordered session RNG draws, full/partial types,
+exact text/paragraphs, owned authority and malformed/budget/cancellation errors.
+Live checks cover private candidates, dropped/stale/cancelled publication, known
+clean versus unknown/infected history, pending flags independent of current rows,
+parent/child/later-event rollback, tracing equality and fresh offline/online
+continuation without storage writes. The new recurring branch also selects
+npc-shutdown-attempt-contract for earned default/custom shutdown, two saved
+reset boundaries and the live recovered UserID view. Append `--recovery-connected`
+to its mapped driver command to check the Player connection and grant through
+shutdown and recovery. Carry the unchanged running
+paths with security-reset-contract, session-security-reset-contract,
+security-reset-schedule-contract, trace-breach-contract and all-deletion-news-contract.
+Gameplay-pack-contract checks feature admission; base-catalog-contract checks the
+new English recipes. These checks do not establish Player console operations,
+generated remove-computer offers, positive Revelation plot effects, physical
+input or retail execution parity.

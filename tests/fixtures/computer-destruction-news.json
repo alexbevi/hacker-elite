@@ -1,0 +1,31 @@
+{
+  "headline": [
+    "Hackers take down major computer system",
+    "Large corporation stung by malicious hacker attack",
+    "Aggressive computer attacker leaves system crippled"
+  ],
+  "intro": [
+    "{company} have taken a major blow to their operations today as a malicious computer hacker penetrated one of their key computer systems and caused terminal damage.",
+    "A lone hacker has penetrated one of the primary computer systems of {company} and deliberately shut down the system.",
+    "Federal agents are now searching for the identity of a computer criminal who broke into the {computer} and deliberately destroyed the machine."
+  ],
+  "method": [
+    "It has been difficult to piece together exactly what happened, but it appears that a system wide failure of the computer system was caused by the hackers actions.  Experts say the entire operating system will have to be replaced.",
+    "Industry experts have re-created the final moments of the system crash from access logs on another machine.  A few moments before the computer shut down, a lone hacker forced his way into the system after bypassing the security, entered into administrative mode and deleted several key system files, causing the machine to malfunction.",
+    "A single hacker is responsible for this high-tech crime.  Moments before the failure he hacked into the system and deliberatly brought about its destruction.  The exact method has not yet been determined."
+  ],
+  "impact": [
+    "The city witnessed a sharp drop in the share price today as news of this disaster reached investors.  It seems that nobody is safe after such a high profile system is destroyed.  {company} said that millions of credits of damage had been done already.",
+    "This system failure will cost the company dearly.  It seems the data on the system is lost for good, and the costs of repairing this damage could spiral into millions of dollars.  Industry analysts say the company is looking at some rough times ahead.",
+    "Today the company chairman tried to play down the significance of this event, no doubt trying to avoid a public relations disaster as well as a system failure.  There can be little doubt that this set back will cost the company dearly."
+  ],
+  "response": [
+    "Company executives today released a press statement, indicating they were investigating the incident and would be seeking outside assistance from industry professionals.",
+    "Federal agents have been brought in on the case and will no doubt be searching for the identity of this dangerous computer hacker.",
+    "{company} have tightened security on their remaining computer systems, and federal agents from the government cyber-crimes division were seen entering the corporate headquarters today."
+  ],
+  "files": {
+    "destroyed": "\nThe company stated in their press release that all files had been totally destroyed.",
+    "salvaged": "\nExtensive damage was done but the company has been able to salvage most of the data."
+  }
+}

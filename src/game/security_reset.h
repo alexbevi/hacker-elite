@@ -3,6 +3,7 @@
 #include "content/content_set.h"
 #include "game/record_bank.h"
 #include "game/all_deletion_news.h"
+#include "game/computer_destruction_news.h"
 #include "game/world_security.h"
 #include "game/access_log.h"
 #include "game/trace_admission.h"
@@ -32,6 +33,7 @@ struct SecurityResetComputer {
     std::vector<SecurityResetAccount> accounts;
     std::optional<AccessLogBank> logs{};
     std::optional<SecurityDeletionFacts> deletion{};
+    std::optional<float> revelationVersion{};
 };
 struct SecurityResetMission {
     std::uint32_t type;
@@ -79,7 +81,14 @@ struct SecurityDeletionNews {
     std::string provider;
     bool operator==(const SecurityDeletionNews &) const = default;
 };
-using SecurityBreachObservation = std::variant<SecurityLogFlag, SecurityLogUnavailable, SecurityHackAdmission, SecurityDeletionNews>;
+struct SecurityComputerRecovery {
+    std::size_t computer;
+    std::optional<SessionNews> news;
+    std::string provider;
+    bool operator==(const SecurityComputerRecovery &) const = default;
+};
+using SecurityBreachObservation = std::variant<SecurityLogFlag, SecurityLogUnavailable, SecurityHackAdmission,
+    SecurityDeletionNews, SecurityComputerRecovery>;
 struct SecurityResetCandidate {
     std::vector<SecurityPasswordChange> passwords;
     std::vector<SecurityEnableChange> enabled;
@@ -136,5 +145,6 @@ class SecurityResetRule {
     std::string _provider;
     ScriptCancellation _cancellation;
     bool _failed = false;
+    bool _offlineRecovery = false;
 };
 } // namespace HackerElite

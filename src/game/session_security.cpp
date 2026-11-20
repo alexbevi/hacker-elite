@@ -326,6 +326,7 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
                     role = initializedComputerRoleName(*value);
                 SecurityResetComputer value{c.address,c.name,std::move(role),c.security.type,c.running,true,c.security.systems,{}};
                 value.logs = c.logs;
+                value.revelationVersion = c.revelationVersion;
                 if (const auto *host=after.findHost(c.address); host && host->files)
                     value.deletion=SecurityDeletionFacts{host->files->formatted(),c.company,host->recentHacks.recent,after.date};
                 for (const auto &record : c.records.entries())
@@ -366,6 +367,21 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
                 after.companyWorld->computers[s.computer].security.systems[s.system].enabled = true;
             }
             for (; observations < changes.observations.size(); ++observations) {
+                if (const auto *recovery = std::get_if<SecurityComputerRecovery>(&changes.observations[observations])) {
+                    if (recovery->computer >= canonicalCount) throw std::runtime_error("Recovery target is unavailable");
+                    auto &computer = after.companyWorld->computers[recovery->computer];
+                    auto host = std::ranges::find(after.hosts,computer.address,&SessionHost::address);
+                    if (computer.running || computer.revelationVersion != 0.0f || host == after.hosts.end() || !host->files)
+                        throw std::runtime_error("Recovery observations are unavailable");
+                    if (recovery->news) {
+                        if (!after.news || after.news->size() >= 4096) throw std::runtime_error("Recovery news history is unavailable");
+                        after.news->insert(after.news->begin(),*recovery->news);
+                    }
+                    computer.running = true;
+                    computer.revelationVersion = 0.0f;
+                    host->files->acknowledgeDeletion();
+                    continue;
+                }
                 const auto *deletion=std::get_if<SecurityDeletionNews>(&changes.observations[observations]);
                 if (!deletion) continue;
                 if (deletion->computer >= canonicalCount || !after.news || after.news->size() >= 4096)
@@ -411,6 +427,14 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
         after.randomSeed = result.randomSeed;
         after.validate(*_content);
         return lost;
+    } catch (const ComputerDestructionNewsError &error) {
+        _reset.cancel();
+        if (attemptedHack) _generation.cancel();
+        constexpr std::array causes{"runtime","instructions","heap","host-calls","cancelled"};
+        const auto reason=static_cast<std::size_t>(error.reason);
+        HE_DEBUG(1,Debug::Component::Tracing,"Destruction news rejected phase=%s provider=%s reason=%s",
+            error.phase.c_str(),error.provider.c_str(),reason<causes.size()?causes[reason]:"unknown");
+        throw;
     } catch (const AllDeletionNewsError &error) {
         _reset.cancel();
         if (attemptedHack) _generation.cancel();
@@ -538,6 +562,8 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                 } else {
                     throw std::runtime_error("Unknown scheduled world event");
                 }
+            } catch (const ComputerDestructionNewsError &) {
+                throw;
             } catch (const AllDeletionNewsError &) {
                 throw;
             } catch (const ScriptError &error) {
@@ -735,7 +761,8 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
             const auto &after = d.after->companyWorld->computers[i];
             const bool records = before.records != after.records;
             const bool highSecurity = before.highSecurity != after.highSecurity;
-            if (!records && !highSecurity && before.security == after.security && before.running == after.running) continue;
+            if (!records && !highSecurity && before.security == after.security && before.running == after.running &&
+                before.revelationVersion == after.revelationVersion) continue;
             auto description = _security->prepareDescription(before,after);
             publication.changes.push_back({i,records,std::move(description),highSecurity});
             const auto &oldRecords = before.records.entries(), &newRecords = after.records.entries();
@@ -1394,6 +1421,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             if (value.records) std::swap(computer.records,after.records);
             if (value.highSecurity) computer.highSecurity.swap(after.highSecurity);
             computer.running = after.running;
+            computer.revelationVersion = after.revelationVersion;
             for (std::size_t i = 0; i < computer.security.systems.size(); ++i)
                 computer.security.systems[i].enabled = after.security.systems[i].enabled;
             _security->_computers.find(computer.address)->second.swap(value.description);
@@ -1539,6 +1567,11 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             } else if constexpr (std::is_same_v<Event,SecurityDeletionNews>) {
                 HE_DEBUG(2, Debug::Component::Tracing, "Deletion news committed target=%s date=%u provider=%s",
                     computer.address.c_str(),event.news.date,event.provider.c_str());
+            } else if constexpr (std::is_same_v<Event,SecurityComputerRecovery>) {
+                HE_DEBUG(2, Debug::Component::Tracing,
+                    "Offline recovery committed target=%s report=%s date=%u provider=%s news-provider=%s",
+                    computer.address.c_str(),event.news ? "published" : "skipped",_state->date,
+                    _security->_reset.provider().c_str(),event.news ? event.provider.c_str() : "none");
             } else {
                 constexpr std::array outcomes{"created","trace-action","chance","duplicate","declined"};
                 const auto outcome = static_cast<std::size_t>(event.result.outcome);

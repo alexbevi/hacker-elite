@@ -839,7 +839,8 @@ read-only facts. The default applies native paired 1→2 and 2→3 transitions a
 clears only visible suspicion for the held-player-type-6 exemption. A newly detected
 1 cannot be admitted during the same scan. Only newly detected evidence or disabled
 systems requests credential reset. The native 480-minute saved event remains the
-only breach clock. Offline recovery remains unsupported. Hacked-computer news
+only breach clock. [Known-clean offline recovery](#selected-offline-recovery)
+has its own branch. Hacked-computer news
 belongs to selected investigation admission and its checked publisher below.
 
 Sweep, disconnect and change_codes use these zero-based captured indices:
@@ -945,8 +946,9 @@ disconnect cursor/half-route order without an active-trace gate. It enables all
 systems on each reset. Types 2/4 rotate admin; type 0 at the three native database
 addresses rotates admin, readwrite, readonly in that order. The academic and
 social-security roles also select those accounts at custom addresses, an explicit
-standalone extension. Missing required accounts reject. Offline repair/news/
-Revelation recovery is unsupported and rejects rather than silently repairing.
+standalone extension. Missing required accounts reject. The offline branch below
+skips this credential/system-reset path. Unknown or positive Revelation history
+still rejects instead of inventing recovery or omitting plot effects.
 
 Default complex passwords use data/wordlist.txt with ASCII whitespace parsing
 and retain its final token. They consume the checked discarded word, copied word,
@@ -1009,13 +1011,82 @@ scheduled-event boundaries; tracing v1 reports the safe failure category without
 Lua payloads. Failed candidates retain counters, news, logs, flags and credentials.
 Runtime v255 introduced these additive reset hosts and the selected child; existing
 custom reset policies may deliberately omit deletion processing. Body 55 and base
-version 0.1.0 remain unchanged. Offline-computer destruction/Revelation recovery
-remains unsupported.
+version 0.1.0 remain unchanged. Offline destruction news uses the separate
+[recovery contract](#selected-offline-recovery).
 
 [Native evidence](../evidence/file-deleter.md#all-generation-and-destruction-news),
 [news/live/saved checks](../../tests/all_deletion_news.py) and
 [ordered reset checks](../../tests/security_reset.cpp) cover this path. Default
 mission-parent admission and a paid ALL-deletion UI journey remain separate work.
+
+### Selected offline recovery
+
+`security-offline-recovery-v1` adds these hosts to the existing security-reset-v3
+sweep/check adapters. Disconnect, change_codes and next_deadline do not expose them.
+
+```text
+revelation_known(computer: integer) -> boolean
+revelation_version(computer: integer) -> number
+files_known(computer: integer) -> boolean
+recover_clean(computer: integer, report: boolean) -> nil
+```
+
+Queries read the captured computer. Reading an unknown version rejects. The
+operation requires the current per-computer check, a writable offline computer,
+known Revelation zero and a known file bank. It can be requested once and cannot
+be combined with `deleted` for the same computer. C++ stages a recovery observation;
+it never edits the live computer from a Lua callback.
+
+The default offline check rejects unknown Revelation/deletion history and positive
+Revelation versions. Positive disinfection requires native plot-list and ending
+work which remains unsupported. A known-clean check requests `recover_clean(i,true)`
+and returns without scanning logs, rotating credentials or enabling systems.
+The checked publisher prepends the selected report, restores running state, writes
+positive binary32 zero and acknowledges the deletion flag. File rows, deleted
+originals, log evidence, passwords and disabled systems stay as captured. A later
+running check processes them normally. The current Player connection is preserved;
+new connections use the updated running state.
+
+For a report, the host invokes `org.hackerelite.base:world.computer-destruction-news`
+in a fresh VM. It requires computer-destruction-news-v1, a null state_schema and:
+
+```text
+create(files_deleted: boolean, company: string, computer: string) -> nil
+random(minimum, maximum: integer) -> integer
+news(type: integer, headline_id, details_id: string) -> nil
+argument(field, name, value: string) -> nil
+```
+
+Only create is an export; the other entries are phase-scoped hosts. The child
+uses a private session RNG and declares exactly one owned news item. C++ supplies
+the world date, target address as data1 and empty data2. Recipe authority belongs
+to the selected target; field is headline or details, arguments cannot repeat,
+and formatted UTF-8 bounds are 127 bytes for headline and 16,383 for details.
+Input names use the existing 63-byte computer/company bounds. Inclusive signed-32
+random bounds and the returned RNG state follow the session mechanism.
+
+Default Lua consumes five draws over 0..2 in headline, introduction, method,
+impact, response order. It selects type 6 for the captured all-files-deleted flag,
+type 5 otherwise, independently of current file count. Catalogs own all wording,
+including native spelling and paragraph separators. A replacement can change the
+news kind, text and draw count. A selected reset can request report=false, which
+restores the clean computer and consumes the flag without activating the news
+provider or drawing news RNG. It cannot clear positive or unknown Revelation
+history through this operation.
+
+News construction, later callbacks, capacity/authority validation, cancellation
+or stale publication failures retain the entire prior world. Typed child errors
+preserve safe phase/provider context through scheduled events; tracing records
+committed recovery at v2 and child rejection at v1 without logging news bodies.
+The existing saved reset event owns recurrence. Body 60 and base 0.1.0 are
+unchanged; runtime v273 identifies these hosts and the selected news child.
+
+[Native evidence](../evidence/ordinary-missions.md#remove-computer-generation-and-completion),
+[independent native text fixture](../../tests/fixtures/computer-destruction-news.json),
+[query/live/saved checks](../../tests/offline_recovery.py) and
+[NPC shutdown/recovery UI checks](../../tests/npc_shutdown_attempt.py).
+Player console commands, generated remove-computer offers and positive Revelation
+plot consequences remain separate work.
 
 ### Checked reset publication
 
@@ -1023,12 +1094,14 @@ GameSession::prepareSecurityReset(cancellation) prepares a sweep through the
 selected reset rule and returns SessionSecurityChange. It can run while connected
 or at the gateway. The publisher requires booted, current authentication/security
 authority and a live reset rule. It captures the complete world and stages
-password RecordBank changes, canonical enabled flags, derived descriptions, copied
-authentication authority, RNG and current trace binding together. Preparation
+password RecordBank changes, canonical enabled/running flags, clean Revelation
+observations, news, deletion flags, derived descriptions, copied authentication
+authority, RNG and current trace binding together. Preparation
 changes no live record or connection and adds no implicit save.
 
 Canonical computers retain their saved creation order. Facts project only
-Password-bearing record IDs/names, canonical type/running/systems and the selected
+Password-bearing record IDs/names, canonical type/running/systems, optional
+Revelation observations, known file-bank deletion history and the selected
 academic/social roles. Sweep does not invent the omitted native world or insert
 initialized adapter nodes into its name tree. For disconnect, known read-only
 initialized adapters are appended as route observations; an unmodeled raw name
@@ -1089,7 +1162,9 @@ stale through authentication checks. C++ owns any resulting UI flow and text.
 There is no Lua binding/signature, numeric, catalog, pack/runtime identity or
 body-18 schema change in this integration. Existing records already store the
 accepted bank/security/RNG fields. The saved breach queue and migration/order
-are described below. Offline repair/news/Revelation and general legal/log effects remain unsupported.
+are described below. Known-clean offline repair/news now use the selected
+recovery contract above; positive Revelation and general legal/log effects remain
+unsupported.
 [Native mapping and checks](../evidence/proxy-disable.md#ms8d3a3b2-checked-reset-integration)
 record the supported transaction separately from recurrence. The
 [disconnected list](../evidence/connection-tracing.md#disconnected-lost-login-list)
@@ -1122,7 +1197,7 @@ Bank/flag/description/authentication, trace/RNG, recipient results and the compl
 queue publish together for connected and disconnected updates. Trace processing
 precedes events, so a reset cannot retroactively prevent a caught hack. Current
 trace/monitor progress remains for later observation. Target credential changes
-retire old access/password scopes; unrelated grants survive. Default enabled
+retire old access/password scopes; unrelated grants survive. Default running, enabled
 computers consume no reset RNG; replacements can choose other valid effects.
 
 Sweep, cadence or later callback failures publish none of the staged effects.
@@ -1134,8 +1209,9 @@ Explicit saves retain phases/effects under body 20. Restore fills only missing
 preparation and adds no implicit save. The active rule owns later outcomes after
 the preserved pending date. Base 0.157.0/runtime v151, 33 behaviors/68 exports,
 null schemas, bindings, numeric semantics and English catalogs remain unchanged.
-Offline repair and general legal/log effects remain outside this bounded reset
-contract. Lost-login presentation now uses the shared disconnected view.
+The [offline branch](#selected-offline-recovery) shares this recurrence and
+publication. Positive Revelation and general legal/log effects remain outside
+the implemented contract. Lost-login presentation uses the shared disconnected view.
 [Evidence and checks](../evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence)
 separate kernel/codec behavior from the live UI acceptance.
 

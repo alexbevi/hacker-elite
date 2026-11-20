@@ -585,9 +585,11 @@ owner. Exact binary32 zero is distinct from uncaptured history; decoding/resavin
 never supplies a clean default or invokes plot/recovery behavior. Native
 constructor zero is captured explicitly by selected Lua birth rules through a
 host restricted to the current birth candidate. Replacements may capture another
-valid value or omit it. Recovery and plot effects remain open. Body 60 stores the
-observation;
-runtime v272 identifies the birth host.
+valid value or omit it. Selected offline recovery now composes owned destruction
+news, running state and deletion-flag consumption in the existing atomic reset
+publisher, preserving log/credential work for later running checks. Positive
+Revelation plot effects and unknown history remain unsupported. Body 60 stores
+the observation; runtime v273 identifies the birth/recovery hosts.
 [Save contract](docs/content/sessions.md#saved-revelation-observations).
 
 world-mail-v15 composes the selected remove-computer news predicate and full-only

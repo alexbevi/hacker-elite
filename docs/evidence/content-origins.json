@@ -20,7 +20,9 @@
         "Computer::Save": "0x0810a340",
         "Computer::Load": "0x0810a570",
         "Computer::DisinfectRevelation": "0x08109d90",
-        "PlotGenerator::Disinfected": "0x0814e8a0"
+        "PlotGenerator::Disinfected": "0x0814e8a0",
+        "Computer::CheckForSecurityBreaches": "0x0810aec0",
+        "NewsGenerator::ComputerDestroyed": "0x081412b0"
       },
       "catalogs": {
         "mail.destruction.partial.subject": {
@@ -31,9 +33,15 @@
         },
         "mail.incomplete.destruction": {
           "source": "MissionGenerator::IsMissionComplete_RemoveComputer 0x08130790 / MissionNotCompleted 0x0812f380"
+        },
+        "news.computer-destruction.headline": {
+          "source": "NewsGenerator::ComputerDestroyed 0x081412b0; five ordered choices and stream assembly at 0x08141492..0x08141531"
+        },
+        "news.computer-destruction.details": {
+          "source": "NewsGenerator::ComputerDestroyed 0x081412b0; five ordered choices and stream assembly at 0x08141492..0x08141531"
         }
       },
-      "mapping": "Selected missions.remove-computer owns ordered news completion; world.mail v15 owns partial settlement, full-only tracking and common reward decisions. C++ retains canonical observations and atomic publication. Selected world birth scripts capture native constructor Revelation zero through the created-computer-only computer-revelation-v1 host."
+      "mapping": "Selected missions.remove-computer owns ordered news completion; world.mail v15 owns partial settlement, full-only tracking and common reward decisions. C++ retains canonical observations and atomic publication. Selected world birth scripts capture native constructor Revelation zero through the created-computer-only computer-revelation-v1 host. Selected world.computer-destruction-news owns clean offline reports and private RNG; security-reset requests clean recovery, and SessionSecurity publishes news/running/version/flag changes atomically. Positive plot disinfection remains unsupported."
     },
     "bank-loan-terms": {
       "evidence": "docs/evidence/bank-loan-terms.md",

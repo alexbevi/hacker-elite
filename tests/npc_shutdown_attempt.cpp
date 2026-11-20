@@ -53,9 +53,14 @@ struct Fixture {
 void due(GameSession &game) {
     auto &state=*game.state();state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.findPerson(actor)->name);state.worldNextUpdate=0;
 }
-struct Options {bool already=false,retained=false,omitted=false,noRoute=false,connected=false;};
+struct Options {bool already=false,retained=false,omitted=false,noRoute=false,connected=false,recovery=false;};
 void live(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,Options options={}) {
     auto initial=model(content);if(options.already)target(initial).running=false;
+    if(options.recovery) {
+        target(initial).revelationVersion=0.0f;
+        auto &host=*std::ranges::find(initial.hosts,Test::npcTraceTarget,&SessionHost::address);
+        host.files=FileBank(20);host.files->format();
+    }
     Fixture f(content,reader,home,std::move(initial));auto &state=*f.game.state();
     if(options.connected) {
         auto connection=f.game.prepareConnection({"127.0.0.1",Test::npcTraceTarget},true,content);f.game.commitConnection(connection);
@@ -90,6 +95,12 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     if(options.connected)require(f.game.permitsRemote(RemoteOperation::ReadLogs),"Running-only publication revoked the existing Player grant");
     auto connection=f.game.prepareConnection({"127.0.0.1",Test::npcTraceTarget},true,content);
     require(connection.outcome()==(options.omitted?ConnectionOutcome::Allowed:ConnectionOutcome::Offline),"Authentication retained the pre-shutdown running flag");
+    if(options.recovery) {
+        const auto route=state.route;
+        auto recovery=f.game.prepareSecurityReset();f.game.commitSecurity(recovery);
+        require(target(state).running&&state.news->front().type==6&&state.connected&&state.route==route&&
+            f.game.permitsRemote(RemoteOperation::ReadLogs),"Offline recovery lost the connected Player or its valid grant");
+    }
     f.game.save(SessionStorage(home),content);const auto saved=bytes(state,content);std::cout<<ContentDetail::sha256(std::string(saved.begin(),saved.end()))<<'\n';
 }
 void failures(const IcuData &icu,const fs::path &base,const fs::path &root,const Resources::Reader &reader) {
@@ -136,15 +147,60 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
         }
     }
 }
-void ui(const fs::path &data,const fs::path &base,const fs::path &root,const fs::path &font,bool custom) {
+void recovery(const IcuData &icu,const fs::path &base,const fs::path &root,const Resources::Reader &reader,bool restart) {
+    for(const auto name:{"default","custom"}) {
+        const bool custom=std::string_view(name)=="custom";
+        const auto content=custom?ContentSet::load({base,root/"recovery-news"},&icu):ContentSet::load({base},&icu);
+        const auto stem=std::string("recovery-")+name;
+        const auto recover=[&](GameSession &game,const fs::path &home) {
+            auto &state=*game.state();const auto event=std::ranges::find(state.worldSchedule->events,WorldEventKind::SecurityReset,&WorldEvent::kind);
+            require(event!=state.worldSchedule->events.end(),"Recovery cadence missing");state.date=event->date+1;state.worldNextUpdate=state.date-2;
+            auto change=game.prepareWorldUpdate();game.commitSecurity(change);game.save(SessionStorage(home),content);
+        };
+        const auto write=[&](std::string_view suffix,const SessionState &state) {
+            const auto data=bytes(state,content);std::ofstream out(root/(stem+std::string(suffix)),std::ios::binary);
+            out.write(reinterpret_cast<const char*>(data.data()),data.size());
+        };
+        if(!restart)for(const auto mode:{"continuous","restarted"}) {
+            auto state=model(content);target(state).revelationVersion=0.0f;
+            auto &host=*std::ranges::find(state.hosts,Test::npcTraceTarget,&SessionHost::address);
+            host.files=FileBank(20);host.files->format();require(host.files->insert({"retained",1,2}).has_value(),"Cannot prepare recovery data");
+            Fixture f(content,reader,root/(stem+"-"+mode),std::move(state));due(f.game);
+            auto attempt=f.game.prepareWorldUpdate();f.game.commitSecurity(attempt);
+            require(!target(*f.game.state()).running&&f.game.state()->news->empty(),"NPC attempt did not earn a pending offline recovery");
+            auto &events=f.game.state()->worldSchedule->events;
+            std::erase_if(events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;});
+            f.game.state()->worldSchedule->insert(WorldEventKind::SecurityReset,f.game.state()->date+5);
+            f.game.save(SessionStorage(f.home),content);
+            if(std::string_view(mode)=="continuous") {
+                recover(f.game,f.home);require(target(*f.game.state()).running&&f.game.state()->news->front().type==(custom?5:6),
+                    "Selected recurring recovery did not restore the NPC target or change news outcome");
+                require(!f.game.state()->findHost(Test::npcTraceTarget)->files->formatted(),"Recurring recovery kept the deletion flag");
+                write("-online.bin",*f.game.state());recover(f.game,f.home);write("-continued.bin",*f.game.state());
+            }
+        }else {
+            const auto home=root/(stem+"-restarted");OnboardingProfile p;
+            require(OnboardingProfiles(home).load("Agent",p).succeeded(),"Offline recovery profile missing");
+            auto opening=prepareSession(SessionStorage(home),content,p,{}, {},nullptr,reader);GameSession game;game.publish(opening,content);
+            require(!target(*game.state()).running&&game.state()->news->empty(),"Saved opening replayed offline recovery");
+            recover(game,home);require(bytes(*game.state(),content)==Detail::readFile(root/(stem+"-online.bin"),16*1024*1024),
+                "First saved recovery differs from uninterrupted news, running state, RNG or queue");
+            recover(game,home);require(bytes(*game.state(),content)==Detail::readFile(root/(stem+"-continued.bin"),16*1024*1024),
+                "Second saved reset differs from uninterrupted world or RNG");
+        }
+    }
+}
+struct UiOptions {bool custom=false,recovered=false;};
+void ui(const fs::path &data,const fs::path &base,const fs::path &root,const fs::path &font,UiOptions options) {
+    const auto custom=options.custom,recovered=options.recovered;
     require(SDL_Init(SDL_INIT_VIDEO),"Cannot initialize shutdown UI");struct Quit{~Quit(){SDL_Quit();}}quit;
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Shutdown",1024,768,SDL_WINDOW_HIDDEN),SDL_DestroyWindow);
     require(bool(window),"Cannot create shutdown window");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
     require(bool(renderer),"Cannot create shutdown renderer");
-    const auto home=root/(custom?"omitted-restarted":"default-restarted");
+    const auto home=root/(recovered?(custom?"recovery-custom-restarted":"recovery-default-restarted"):(custom?"omitted-restarted":"default-restarted"));
     std::vector<std::string> args{"test","--login","macos",(root/"ui").string(),data.string(),base.string(),"--profiles",home.string(),"--fallback",font.string()};
     std::vector<char*> argv;for(auto &arg:args)argv.push_back(arg.data());auto shared=loadCatalogLogin(argv.size(),argv.data(),1);
-    if(custom)shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"omitted"},&shared->data));
+    if(custom)shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/(recovered?"recovery-news":"omitted")},&shared->data));
     OnboardingProfile p;require(shared->onboarding->load("Agent",p).succeeded(),"Saved UI shutdown profile missing");
     auto opening=prepareSession(*shared->sessions,*shared->content,p,{}, {},nullptr,shared->resources->reader());GameSession game;game.publish(opening,*shared->content);
     game.state()->speed=0;
@@ -157,8 +213,9 @@ void ui(const fs::path &data,const fs::path &base,const fs::path &root,const fs:
     game.state()->speed=1;click("okbutton 0 0 127.0.0.1",1);desktop.update(1000);click("linksscreen_link 0",1001);
     for(unsigned i=0;i<50;++i)desktop.update(1200+i*110);
     desktop.update(12000);require(!desktop.takeError(),"Shutdown connection view failed");
-    require(game.state()->connected==custom,"Saved default/custom shutdown did not change live connection outcome");
-    if(!custom) {
+    require(game.state()->connected==(custom||recovered),"Saved shutdown/recovery did not change live connection outcome");
+    if(recovered) require(desktop.buttons().get("useridscreen_name")&&desktop.buttons().get("useridscreen_code"),"Recovered computer did not open the live UserID view");
+    if(!custom&&!recovered) {
         const auto message=desktop.buttons().get("messagescreen_message");require(bool(message),"Offline page missing");
         const auto expected=shared->content->catalogs().lookup("en","org.hackerelite.base:desktop.gateway.connection.offline.body").message.text;
         require(message->caption==expected,"Existing offline page did not display the saved shutdown outcome");
@@ -169,8 +226,11 @@ void ui(const fs::path &data,const fs::path &base,const fs::path &root,const fs:
 int main(int argc,char **argv) {
     try {
         if(argc!=6&&argc!=7)return 2;const fs::path data=argv[1],base=argv[2],root=argv[3],font=argv[5];const std::string mode=argv[4];
-        if(mode=="ui"||mode=="custom-ui") {ui(data,base,root,font,mode=="custom-ui");return 0;}
+        if(mode=="recovery-ui"||mode=="custom-recovery-ui") {ui(data,base,root,font,{.custom=mode=="custom-recovery-ui",.recovered=true});return 0;}
+        if(mode=="ui"||mode=="custom-ui") {ui(data,base,root,font,{.custom=mode=="custom-ui"});return 0;}
         const IcuData icu{data};Resources resources;resources.load(root/"dataset",ResourceVariant::MacOS);const auto reader=resources.reader();
+        if(mode=="recovery-connected") {const auto content=ContentSet::load({base},&icu);live(content,reader,root/"recovery-connected",{.connected=true,.recovery=true});return 0;}
+        if(mode=="recovery"||mode=="recovery-restart") {recovery(icu,base,root,reader,mode=="recovery-restart");return 0;}
         if(mode=="recurring"||mode=="restart") {recurring(icu,base,root,reader,mode=="restart");return 0;}
         if(mode=="inspect") {
             const auto content=ContentSet::load({base,root/"late"},&icu);
