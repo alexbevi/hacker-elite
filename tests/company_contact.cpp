@@ -31,7 +31,7 @@ struct Fixture {
         const auto home = root / (name + "-profiles"); fs::create_directory(home);
         std::vector<std::string> args{"test", "--login", "macos", path(root), path(data), path(base),
             "--profiles", path(home), "--fallback", path(font)};
-        if (name == "custom" || name == "bad" || name == "public-custom" || name == "public-bad-welcome" || name == "public-bad-contact")
+        if (name == "custom" || name == "bad" || name == "public-custom" || name == "public-bad-welcome" || name == "public-bad-contact" || name=="directory-custom" || name=="directory-bad")
             args.insert(args.end(), {"--pack", path(root / name)});
         std::vector<char *> argv; for (auto &a : args) argv.push_back(a.data());
         shared = loadCatalogLogin(argv.size(), argv.data(), 1);
@@ -62,6 +62,24 @@ struct Fixture {
             if (name == "shared") s.population->people[1].phone = directorPhone;
             s.links.push_back(Test::companyInternal);
             if (name.starts_with("public-")) s.links.push_back(Test::companyPublic);
+            if (name.starts_with("directory-")) {
+                s.initializedWorld->roles.emplace(InitializedComputerRole::InterNic,"458.615.48.651");
+                s.companyWorld->companies.push_back({"Government",{},{},0,0,0,0,false,"Unlisted","Unlisted"});
+                s.companyWorld->computers.push_back({"458.615.48.651","InterNIC","Government",{0,15,3,{}},0,true,true,{}});
+                std::ranges::find(s.hosts,"458.615.48.651",&SessionHost::address)->targetable=false;
+                std::ranges::find(s.hosts,Test::companyPublic,&SessionHost::address)->display=0;
+                std::ranges::find(s.hosts,adminPhone,&SessionHost::address)->listed=false;
+                if (name!="directory-small") for(unsigned n=0;n<40;++n) {
+                    auto host=*s.findHost(Test::companyPublic);host.address="1.2.3."+std::to_string(100+n);
+                    host.name.arguments["company"]="Relay "+std::to_string(n);host.listed=true;host.display=0;
+                    if(n<2) {
+                        auto computer=*s.findComputer(Test::companyPublic);computer.address=host.address;
+                        computer.name="Directory case "+std::to_string(n);computer.running=n!=1;computer.externallyOpen=n!=0;
+                        s.companyWorld->computers.push_back(std::move(computer));
+                    }
+                    s.hosts.push_back(std::move(host));
+                }
+            }
             return s;
         }, {}, nullptr, shared->resources->reader());
         game.publish(opening, *shared->content); game.state()->bootComplete = true; game.state()->speed = 1;
@@ -82,22 +100,22 @@ void mechanism(Fixture &f) {
     auto expected = original; expected.links.insert(expected.links.begin(), adminPhone);
     std::ranges::find(expected.hosts, adminPhone, &SessionHost::address)->display = 1;
     require(pending.state().sameWorld(expected) && state.sameWorld(original), "Phone preparation changed live state or unrelated facts");
-    auto moved = std::move(pending); rejects([&] { f.game.commitCompanyPhoneLink(pending, content); });
-    f.game.commitCompanyPhoneLink(moved, content);
+    auto moved = std::move(pending); rejects([&] { f.game.commitLinkDiscovery(pending, content); });
+    f.game.commitLinkDiscovery(moved, content);
     require(state.sameWorld(expected), "Phone publication lost prepend/reveal semantics");
-    rejects([&] { f.game.commitCompanyPhoneLink(moved, content); });
+    rejects([&] { f.game.commitLinkDiscovery(moved, content); });
     auto duplicate = f.game.prepareCompanyPhoneLink(contacts, CompanyContactRole::Administrator, content);
-    f.game.commitCompanyPhoneLink(duplicate, content);
+    f.game.commitLinkDiscovery(duplicate, content);
     require(state.sameWorld(expected), "Duplicate phone link changed the world");
     std::ranges::find(state.hosts, adminPhone, &SessionHost::address)->display = 0;
     auto reveal = f.game.prepareCompanyPhoneLink(contacts, CompanyContactRole::Administrator, content);
-    f.game.commitCompanyPhoneLink(reveal, content);
+    f.game.commitLinkDiscovery(reveal, content);
     require(state.sameWorld(expected), "Existing hidden link was not revealed");
     for (const unsigned level : {0U, 1U, 2U, 3U}) {
         state = original;
         Debug::configure({level, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Connections)});
         auto logged = f.game.prepareCompanyPhoneLink(contacts, CompanyContactRole::Administrator, content);
-        f.game.commitCompanyPhoneLink(logged, content);
+        f.game.commitLinkDiscovery(logged, content);
         require(state.sameWorld(expected), "Connection logging changed phone-link state or RNG");
     }
     Debug::configure({});
@@ -109,32 +127,32 @@ void mechanism(Fixture &f) {
         if (kind == 2) state.companyWorld->companies[0].administrator = "Different owner";
         if (kind == 3) state.links.erase(state.links.begin());
         const auto changed = f.record();
-        rejects([&] { f.game.commitCompanyPhoneLink(stale, content); });
+        rejects([&] { f.game.commitLinkDiscovery(stale, content); });
         require(f.record() == changed, "Rejected stale publication changed the world"); state = original;
     }
     state.companyWorld->companies[0].administrator = "Different owner";
     rejects([&] { f.game.prepareCompanyPhoneLink(contacts, CompanyContactRole::Administrator, content); }); state = original;
     auto stale = f.game.prepareCompanyPhoneLink(contacts, CompanyContactRole::Administrator, content);
     auto back = f.game.prepareConnection({"127.0.0.1"}, false, content); f.game.commitConnection(back); f.connect();
-    const auto reconnected = f.record(); rejects([&] { f.game.commitCompanyPhoneLink(stale, content); });
+    const auto reconnected = f.record(); rejects([&] { f.game.commitLinkDiscovery(stale, content); });
     require(f.record() == reconnected, "Same-route reconnect revived a phone candidate");
     state.companyWorld->companies[0].administrator = "Unresolved";
     auto missing = companyContacts(state, Test::companyInternal);
     require(!missing.people[1].phone, "Unresolved identity invented a phone");
     auto noop = f.game.prepareCompanyPhoneLink(missing, CompanyContactRole::Administrator, content);
-    const auto before = f.record(); f.game.commitCompanyPhoneLink(noop, content);
+    const auto before = f.record(); f.game.commitLinkDiscovery(noop, content);
     require(f.record() == before, "Missing-person action invented a grant");
     state = original;
     auto sentinelHost = *state.findHost(adminPhone); sentinelHost.address = " "; state.hosts.push_back(std::move(sentinelHost));
     state.population->people[1].phone = " ";
     const auto sentinel = companyContacts(state, Test::companyInternal); const auto sentinelBefore = f.record();
     auto ignored = f.game.prepareCompanyPhoneLink(sentinel, CompanyContactRole::Administrator, content);
-    f.game.commitCompanyPhoneLink(ignored, content);
+    f.game.commitLinkDiscovery(ignored, content);
     require(f.record() == sentinelBefore, "Single-space phone sentinel granted a link");
     state = original;
     auto foreign = f.game.prepareCompanyPhoneLink(contacts, CompanyContactRole::Administrator, content);
-    GameSession other; rejects([&] { other.commitCompanyPhoneLink(foreign, content); });
-    rejects([&] { f.game.commitCompanyPhoneLink(foreign, content); });
+    GameSession other; rejects([&] { other.commitLinkDiscovery(foreign, content); });
+    rejects([&] { f.game.commitLinkDiscovery(foreign, content); });
     rejects([&] { f.game.prepareCompanyPhoneLink(contacts, static_cast<CompanyContactRole>(9), content); });
     auto disconnect = f.game.prepareConnection({"127.0.0.1"}, false, content); f.game.commitConnection(disconnect);
     std::cout << "Contact capture, prepend/reveal, moves, duplicates, complete-world staleness and reconnect guards passed\n";
@@ -255,11 +273,99 @@ void publicCompanies(SDL_Renderer &renderer,const fs::path &root,const fs::path 
     }
     std::cout<<"Ordinary-company welcome/contact routing, native no-return page, selected catalogs, rollback and saved phone calling passed\n";
 }
+void directory(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,bool restore) {
+    constexpr auto address="458.615.48.651";
+    if(restore) {
+        for(const auto name:{"directory-persist","directory-custom"}) {
+            Fixture f(root,data,base,font,name,true);Tour t(renderer,f);
+            require(f.game.state()->links.front()==Test::companyPublic && f.game.state()->findHost(Test::companyPublic)->display==1,
+                "Restored directory discovery lost saved link/reveal");
+            t.dial(Test::companyPublic);require(t.button("messagescreen_maintitle")->caption=="Fixture Company","Saved directory discovery did not reach the public server");
+        }
+        return;
+    }
+    {
+        Fixture f(root,data,base,font,"directory-mechanism");auto &s=*f.game.state();const auto &content=*f.shared->content;
+        auto connection=f.game.prepareConnection({"127.0.0.1",address},true,content);f.game.commitConnection(connection);
+        std::ranges::find(s.hosts,Test::companyPublic,&SessionHost::address)->display=2;
+        const auto before=s;auto pending=f.game.prepareDirectoryLink(Test::companyPublic,content);require(s.sameWorld(before),"Directory preparation published early");
+        ++s.age;const auto changed=f.record();rejects([&]{f.game.commitLinkDiscovery(pending,content);});require(f.record()==changed,"Stale directory discovery leaked fields");s=before;
+        auto accepted=f.game.prepareDirectoryLink(Test::companyPublic,content);f.game.commitLinkDiscovery(accepted,content);
+        auto expected=before;expected.links.insert(expected.links.begin(),Test::companyPublic);std::ranges::find(expected.hosts,Test::companyPublic,&SessionHost::address)->display=1;
+        require(s.sameWorld(expected),"Directory discovery changed unrelated world/RNG facts");
+        rejects([&]{f.game.commitLinkDiscovery(accepted,content);});
+        std::ranges::find(s.hosts,Test::companyPublic,&SessionHost::address)->display=0;const auto hidden=f.record();
+        auto duplicate=f.game.prepareDirectoryLink(Test::companyPublic,content);f.game.commitLinkDiscovery(duplicate,content);
+        require(f.record()==hidden,"Duplicate directory Add revealed an existing hidden link");
+        rejects([&]{f.game.prepareDirectoryLink(adminPhone,content);});
+        auto stale=f.game.prepareDirectoryLink(Test::companyPublic,content);auto home=f.game.prepareConnection({"127.0.0.1"},false,content);f.game.commitConnection(home);
+        const auto disconnected=f.record();rejects([&]{f.game.commitLinkDiscovery(stale,content);});require(f.record()==disconnected,"Disconnected directory discovery published");
+        rejects([&]{f.game.prepareDirectoryLink(Test::companyPublic,content);});
+    }
+    for(const auto name:{"directory-small","directory-persist","directory-custom","directory-direct","directory-bad"}) {
+        Fixture f(root,data,base,font,name);Tour t(renderer,f);t.dial(address);t.key(SDLK_RETURN);t.advance(1100);
+        const auto before=f.record();const auto old=t.button("menuscreentext 0 2 "+std::string(address));t.click(old->id());
+        if(std::string_view(name)=="directory-bad") {
+            require(t.desktop->messages().visible() && t.desktop->buttons().get(old->id())==old && f.record()==before && !t.desktop->buttons().get("linksscreen_close"),
+                "Failed directory preflight retired public menu or changed world");continue;
+        }
+        require(t.button("linksscreen_maintitle")->caption=="InterNIC" &&
+            t.button("linksscreen_subtitle")->caption==(std::string_view(name)=="directory-custom"?"Selected directory é":"Search list") &&
+            t.desktop->buttons().get("linksscreen_iptitle") && !t.desktop->buttons().get("linksscreen_deletelink 0") &&
+            !t.desktop->buttons().get("linksscreen_showlink 0") && !f.game.remotePrincipal() && f.record()==before,
+            "Directory source lost headings, native controls or unauthenticated read-only entry");
+        const bool small=std::string_view(name)=="directory-small";
+        require(bool(t.desktop->buttons().get("linksscreen_filtertext"))!=small,"Directory filter threshold differs from native full list size");
+        if(!small) {
+            const auto visible=[&](std::string_view address) {
+                for(int i=0;i<33;++i)if(t.button("linksscreen_link "+std::to_string(i))->caption==address)return true;
+                return false;
+            };
+            require(visible("1.2.3.100") && visible("1.2.3.101") && visible("1.2.3.102") && visible(directorPhone) && !visible(adminPhone),
+                "Directory applied computer/running/private/display filters or included an unlisted phone");
+            for(unsigned i=0;i<24 && !visible("1.2.3.139");++i){t.click("scrolldown linksscreen_scroll");t.advance(1);}
+            require(visible("1.2.3.139"),"Directory scrollbar did not reach its captured final location");
+            require(t.button("linksscreen_filtertext")->bounds.w==460,"Directory filter did not leave room for Close");
+            t.click("linksscreen_filtertext");t.key(SDLK_ESCAPE);
+            SDL_Event text{};text.type=SDL_EVENT_TEXT_INPUT;text.text.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));text.text.text="fIXtuRE";
+            t.desktop->event(text,++t.now);t.click("linksscreen_filter");t.advance(1);
+        }
+        int row=-1;for(int i=0;i<33;++i)if(t.button("linksscreen_link "+std::to_string(i))->caption==Test::companyPublic)row=i;
+        require(row>=0,"Directory excluded a listed hidden public server or ignored case-insensitive name filtering");
+        const auto capture=[&](std::string_view suffix) {
+            std::array<Uint8,3> color{};
+            if(std::string_view(name)!="directory-persist")return color;
+            t.desktop->draw();
+            std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);check(bool(pixels));
+            Uint8 alpha;check(SDL_ReadSurfacePixel(pixels.get(),17,147+row*15,&color[0],&color[1],&color[2],&alpha));
+            check(SDL_SaveBMP(pixels.get(),path(root/("directory-"+std::string(suffix)+".bmp")).c_str()));return color;
+        };
+        const auto icon=capture("before-add");
+        if(std::string_view(name)=="directory-direct") {
+            t.click("linksscreen_link "+std::to_string(row));
+            for(unsigned n=0;n<18 && t.desktop->buttons().get("dialler.number");++n)t.advance(110);
+            require(f.game.state()->connected && f.game.state()->route==std::vector<std::string>{"127.0.0.1",Test::companyPublic} &&
+                std::ranges::find(f.game.state()->links,Test::companyPublic)==f.game.state()->links.end() && !f.game.remotePrincipal() &&
+                t.button("messagescreen_maintitle")->caption=="Fixture Company","Directory row dial lost direct routing or silently stored the link");continue;
+        }
+        t.click("linksscreen_addlink "+std::to_string(row));t.advance(1);
+        const auto stored=capture("after-add");
+        if(std::string_view(name)=="directory-persist")require(icon!=stored,"Saved directory link retained its rendered Add icon");
+        require(f.game.state()->links.front()==Test::companyPublic && f.game.state()->findHost(Test::companyPublic)->display==1 &&
+            f.game.state()->randomSeed==decodeSessionRecord(before,f.game.state()->profile,*f.shared->content).randomSeed,
+            "Directory Add lost saved discovery or consumed gameplay RNG");
+        t.click("linksscreen_close");require(bool(t.desktop->buttons().get("menuscreentext 0 2 "+std::string(address))),"Directory Close did not return to InterNIC menu");
+        t.click("worldmap_connect");t.click("disconnectedscreen_click 0 127.0.0.1");t.advance(1100);
+        if(!small)f.game.save(*f.shared->sessions,*f.shared->content);
+    }
+    std::cout<<"InterNIC directory sources, filtering, native controls, discovery, direct dial, rollback and saved continuation passed\n";
+}
 void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,bool restore) {
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit{~Quit(){SDL_Quit();}}quit;
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Company contacts",1024,768,0),SDL_DestroyWindow);check(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    directory(*renderer,root,data,base,font,restore);
     publicCompanies(*renderer,root,data,base,font,restore);
     if(restore) {
         Fixture f(root,data,base,font,"persist",true);const auto before=f.record();

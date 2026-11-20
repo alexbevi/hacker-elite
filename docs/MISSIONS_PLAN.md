@@ -16,11 +16,11 @@ and [financial missions](evidence/financial-missions.md).
    password/voice gate, private bounce access and native menu permissions.
    Ordinary-company public welcomes now open contact details and save discovered
    administrator phones, supplying the acquisition route for a mainframe voice
-   sample. First implement [InterNIC Browse/Search](evidence/links.md#internic-public-directory)
-   so the player can discover that public server from its location name. The map
-   requires a saved link; the generated offer grants only the private mainframe.
-   Then compose directory discovery, contacts and actual analyser work with the
-   paid journey. Its current first attempt stops at the missing public link.
+   sample. [InterNIC Browse/Search](evidence/links.md#internic-public-directory)
+   now discovers listed public servers independently of saved Links and supports
+   Add or direct dialing. Compose directory discovery, contacts and actual
+   analyser work with the paid journey. Its uncommitted scenario is in progress;
+   the complete default/custom saved continuation has not passed yet.
 2. **Remaining mission families.** Add remaining file, record, finance,
    destruction and story families after recovering their objective, permissions
    and consequences. NPC activity must produce actual world effects. The

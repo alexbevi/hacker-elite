@@ -127,6 +127,7 @@ private:
         Records,
         Public,
         PublicService,
+        Directory,
         CompanyContacts,
         CompanyPhoneAdd,
         PasswordScreen,
@@ -185,6 +186,7 @@ private:
     void installPublic(std::string_view page, std::uint32_t now, Connection *connection = nullptr);
     void installPublicService(std::uint32_t now, Connection *connection = nullptr,
                               PublicServicePage::Entry entry = PublicServicePage::Entry::Menu);
+    void installDirectory();
     void installVoicePhone(Connection &connection);
     void installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role = {});
     void installPasswordScreen(std::uint32_t now);

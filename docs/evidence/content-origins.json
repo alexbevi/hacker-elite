@@ -4363,6 +4363,21 @@
         "missions.theft.details.heavy-encryption": "Native heavily encrypted line for levels above 4."
       }
     },
+    "internic-directory-ui": {
+      "evidence": "docs/evidence/links.md#internic-public-directory",
+      "native": {
+        "factory": "WorldGenerator::GenerateInterNIC 0x0815cb20",
+        "directory": "LinksScreenInterface::Create 0x0809f8e0 and ApplyFilter 0x0809f080",
+        "discovery": "LinksScreenInterface::AddLinkClick 0x080a08a0 and Agent::GiveLink 0x08100cf0",
+        "dial": "LinksScreenInterface::LinkClick 0x080a1300 and AfterPhoneDialler 0x080a1200"
+      },
+      "mapping": "C++ Links Source::Directory captures listed canonical hosts, shares name filtering and presentation with gateway Links, and emits direct-dial intents. SessionLinkDiscovery checks complete world and connection ownership before publishing Add; native duplicate Add remains a no-op.",
+      "catalogs": {
+        "links.directory.subtitle": "Native InterNIC page-2 Search list subtitle.",
+        "links.store.tooltip": "Native directory Add tooltip: Store this link.",
+        "links.close.label/tooltip": "Native Close and Close this screen captions. Existing header/filter/InterNIC title IDs remain shared."
+      }
+    },
     "company-public-ui": {
       "evidence": "docs/evidence/voice-identification.md#ordinary-company-public-entry",
       "native": {

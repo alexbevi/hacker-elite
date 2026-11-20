@@ -502,6 +502,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         if (!_service || !_session->state()->connected || !publicServiceKind(*_session->state(),_session->state()->route.back()))
             throw std::logic_error("Public service requires its current connection");
         if (action=="menu" && (_service->isWelcome() || _service->isAdministration())) _effect=Effect::PublicService;
+        else if (action=="browse" && _service->kind()==PublicServiceKind::InterNic && !_service->isWelcome() && !_service->isAdministration())
+            _effect=Effect::Directory;
         else if (action=="password" && !_service->isWelcome() && !_service->isAdministration() &&
                  _service->kind()==PublicServiceKind::InterNic) _effect=Effect::PasswordScreen;
         else if (action=="administration" && _service->kind()==PublicServiceKind::Bank && !_service->isAdministration()) {
@@ -529,6 +531,10 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             stageMessage(_service->kind() == PublicServiceKind::Bank ? "desktop.bank.unavailable"
                                                                      : "desktop.destination.unavailable");
         else throw std::logic_error("Unsupported public service navigation");
+    } else if (source == "directory") {
+        if (!_links || _links->source()!=Links::Source::Directory || action!="close")
+            throw std::runtime_error("Directory close requires its current source");
+        _effect=Effect::PublicService;
     } else if (source == "company-contact") {
         if (!_companyContacts || !_companyContacts->current())
             throw std::runtime_error("Company contact source retired");
@@ -1209,9 +1215,7 @@ std::string Desktop::linkAddress() const {
     if (!_dispatching || _candidate || !live())
         throw std::runtime_error("Link address requires a live released-row/completion call");
     if (_linkRequest) {
-        const auto &links = _session->state()->links;
-        if (_expandedActive || _linkRequest->index >= links.size() ||
-            links[_linkRequest->index] != _linkRequest->address)
+        if (_expandedActive || !_links || !_links->accepts(*_linkRequest))
             throw std::runtime_error("Released link changed before publication");
         return _linkRequest->address;
     }
@@ -1340,7 +1344,7 @@ void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyCon
         !((_service->kind()==PublicServiceKind::Bank && !_service->isWelcome()) ||
           (_service->kind()==PublicServiceKind::Company && _service->isWelcome()))))
         throw std::logic_error("Company contact publication requires its current source");
-    std::optional<SessionCompanyPhoneLink> change;
+    std::optional<SessionLinkDiscovery> change;
     std::optional<CompanyContactPage::AddButtons> retained;
     if (role) {
         change.emplace(_session->prepareCompanyPhoneLink(_companyContacts->contacts(), *role, *_shared->content));
@@ -1350,7 +1354,7 @@ void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyCon
     auto next = std::make_unique<CompanyContactPage>(*_renderer, *_shared, _buttons, _messages, *_session,
         change ? change->state() : *_session->state(), now, retained);
     next->draw();
-    if (change) _session->commitCompanyPhoneLink(*change, *_shared->content);
+    if (change) _session->commitLinkDiscovery(*change, *_shared->content);
     clearRemote(); _companyContacts = std::move(next); _companyContacts->start(); replacement.commit();
 }
 void Desktop::installVoicePhone(Connection &connection) {
@@ -1405,6 +1409,7 @@ void Desktop::installPasswordScreen(std::uint32_t now) {
 void Desktop::installPublicService(std::uint32_t now, Connection *connection, PublicServicePage::Entry entry) {
     if (!live() ||
         (!connection && !_companyContacts && !_passwordScreen && !_highSecurity && !_logs && !_bankRecords &&
+         !(_links && _links->source()==Links::Source::Directory) &&
          (!_service || (!_service->isWelcome() && !_service->isAdministration())) && !(_bankCustomer && bankAvailable())))
         throw std::logic_error("Public service publication requires its current source page");
     auto removed=remoteRegistrations();
@@ -1431,6 +1436,23 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection, Pu
     } else if(_nextHighSecurity) _session->commitHighSecurity(*_nextHighSecurity);
     if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
     _expandedActive=false;clearRemote();_service=std::move(next);_service->start();replacement.commit();
+}
+void Desktop::installDirectory() {
+    if (!live() || !_service || _service->kind()!=PublicServiceKind::InterNic || _service->isWelcome() || _service->isAdministration())
+        throw std::logic_error("Directory publication requires the InterNIC public menu");
+    auto removed=remoteRegistrations();
+    const auto animation=_expandedActive?_expanded->animation():_map->animation();
+    if (_expandedActive) {
+        const auto map=_expanded->registrations();removed.insert(removed.end(),map.begin(),map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons,removed);
+    if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
+    auto next=std::make_unique<Links>(*_renderer,_shared->assets->theme,_shared->data,*_shared->content,_shared->locale,
+        _shared->assets->fonts,_buttons,_messages,*_session,*_session->state(),*_shared->resources,768,_shared->localized,
+        ScriptCancellation{},Links::Source::Directory);
+    auto view=std::make_unique<LinksView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);view->draw(*next);
+    if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
+    _expandedActive=false;clearRemote();_links=std::move(next);_linksView=std::move(view);_links->start();replacement.commit();
 }
 RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry) {
     const auto *principal = _session->remotePrincipal();
@@ -2208,6 +2230,7 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect == Effect::Remote) { installComputer(now); return; }
     if (_effect == Effect::PublicService) {installPublicService(now);return;}
+    if (_effect == Effect::Directory) {installDirectory();return;}
     if (_effect == Effect::CompanyContacts) {installCompanyContacts(now);return;}
     if (_effect == Effect::CompanyPhoneAdd) {installCompanyContacts(now,_nextCompanyPhone);return;}
     if (_effect == Effect::PasswordScreen) {installPasswordScreen(now);return;}
@@ -2481,6 +2504,7 @@ void Desktop::consume(std::uint32_t now) {
             this->request("public-service",
                           *request == PublicServiceRequest::About    ? "about"
                           : *request == PublicServiceRequest::Menu     ? "menu"
+                          : *request == PublicServiceRequest::Browse   ? "browse"
                           : *request == PublicServiceRequest::Manage ? "manage"
                           : *request == PublicServiceRequest::Password ? "password"
                           : *request == PublicServiceRequest::Logs ? "logs"
@@ -2701,9 +2725,11 @@ void Desktop::consume(std::uint32_t now) {
         if (auto action = _hardware->takeRequest())
             request("hardware", *action == HardwareAction::Close ? "close" : "layout", now);
     }
-    if (_links)
+    if (_links) {
         if (auto request = _links->takeRequest())
             requestLink(std::move(*request), now);
+        if (_links && _links->takeCloseRequest()) request("directory","close",now);
+    }
     if (_public) {
         if (auto error = _public->takeError())
             record("public-server", *error);
@@ -3392,7 +3418,7 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now) {
     const auto publish = [this](const SessionState &preview, const std::function<void()> &commit) {
         if (!live())
             throw std::logic_error("IP Lookup requires a live Desktop");
-        if (!_links || _session->state()->links == preview.links) {
+        if (!_links || _links->source()==Links::Source::Directory || _session->state()->links == preview.links) {
             commit();
             return;
         }

@@ -13,12 +13,13 @@ struct LinkRequest {
 };
 class Links {
 public:
-    // Gateway saved Links, with transient filtering and viewport state.
+    enum class Source { Saved, Directory };
+    // Saved gateway Links or InterNIC's captured listed-host directory.
     // Shared services and GameSession outlive this component and its view.
     Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, const ContentSet &content,
           std::string locale, const FontSet &fonts, ButtonManager &buttons, MessageBox &messages, GameSession &session,
           const SessionState &initial, const Resources &resources, int screenHeight, bool forceLocalized = false,
-          ScriptCancellation cancellation = {});
+          ScriptCancellation cancellation = {}, Source source = Source::Saved);
     ~Links();
     Links(const Links &) = delete;
     Links &operator=(const Links &) = delete;
@@ -31,6 +32,9 @@ public:
     bool animating() const;
     // Quick-connect remains an intent; the consumer prepares the real dialler.
     std::optional<LinkRequest> takeRequest();
+    bool accepts(const LinkRequest &request) const;
+    bool takeCloseRequest();
+    Source source() const;
     std::optional<std::string> takeError();
     void cancel();
 

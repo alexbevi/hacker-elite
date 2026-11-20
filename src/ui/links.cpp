@@ -21,8 +21,9 @@ struct Row {
     std::string address, name;
     std::optional<TextBox> shaped, addressShaped;
     unsigned display;
+    bool saved;
 };
-enum class LinkAction { Connect, Remove, Display };
+enum class LinkAction { Connect, Remove, Display, Store };
 constexpr std::array actions{LinkAction::Connect, LinkAction::Remove, LinkAction::Display};
 unsigned char foldAscii(unsigned char byte) { return byte >= 'A' && byte <= 'Z' ? byte + 32 : byte; }
 bool matches(std::string_view name, std::string_view pattern) {
@@ -37,7 +38,9 @@ void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
 }
-std::string id(unsigned kind, std::size_t row) { return prefixes[kind] + std::to_string(row); }
+std::string id(unsigned kind, std::size_t row, bool directory = false) {
+    return std::string(directory && kind == 1 ? "linksscreen_addlink " : prefixes[kind]) + std::to_string(row);
+}
 } // namespace
 struct Links::State : std::enable_shared_from_this<Links::State> {
     SDL_Renderer *renderer;
@@ -51,6 +54,9 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
     GameSession *session;
     std::string locale, agent;
     GatewaySelection gateway;
+    Source source;
+    std::vector<std::string> route;
+    std::uint64_t epoch = 0;
     std::uint64_t revision = 0;
     int capacity, width;
     bool reference, started = false, failed = false, cancelled = false;
@@ -75,13 +81,16 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
     std::weak_ptr<Button> ownedDialog;
     std::optional<Invocation> invoking, pending;
     std::optional<std::string> error;
+    bool closing = false;
+    std::shared_ptr<Button> close;
+    RemoteText closeText;
     State(SDL_Renderer &render, const Theme &colors, const Resources &assets, const IcuData &runtime,
           const ContentSet &packs, std::string language, const FontSet &faces, ButtonManager &manager,
           MessageBox &dialogs, GameSession &owner, const SessionState &initial, int height, bool force,
-          ScriptCancellation token)
+          ScriptCancellation token, Source sourceKind)
         : renderer(&render), theme(&colors), resources(&assets), data(runtime), content(&packs), fonts(&faces),
           buttons(&manager), messages(&dialogs), session(&owner), locale(std::move(language)),
-          agent(initial.profile.registration.name), gateway(initial.profile.gateway), capacity((height - 265) / 15),
+          agent(initial.profile.registration.name), gateway(initial.profile.gateway), source(sourceKind), route(initial.route), capacity((height - 265) / 15),
           width(static_cast<int>(375.L * (height / 480.f))), reference(!force && locale == "en"),
           cancellation(std::move(token)) {}
     ~State() {
@@ -92,6 +101,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         for (const auto &row : controls)
             for (const auto &button : row)
                 buttons->remove(button);
+        buttons->remove(close);
     }
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     SessionState *live() const {
@@ -99,15 +109,18 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             return nullptr;
         auto *model = session->state();
         return model && session->revision() == revision && model->profile.registration.name == agent &&
-                       model->profile.gateway == gateway
+                       model->profile.gateway == gateway && (source == Source::Saved ||
+                           (model->connected && !model->obituary && model->route == route && session->remoteAccessEpoch() == epoch))
                    ? model
                    : nullptr;
     }
     bool current(const Invocation &entry) const {
         const auto *model = live();
         const auto *host = model ? model->findHost(entry.address) : nullptr;
-        return model && host && host->display <= 2 && entry.index < model->links.size() &&
-               model->links[entry.index] == entry.address;
+        if (!model || !host || host->display > 2) return false;
+        const auto &addresses = source == Source::Directory ? full : model->links;
+        return entry.index < addresses.size() && addresses[entry.index] == entry.address &&
+            (source == Source::Saved || host->listed);
     }
     void closeOwned() {
         if (auto title = ownedDialog.lock(); title && buttons->contains(title))
@@ -149,8 +162,9 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
                 name.resize(std::min<std::size_t>(63, name.size()));
             const auto found = std::ranges::find(saved, address);
             if (found == saved.end())
-                throw std::runtime_error("Filtered link is not saved");
-            Row row{std::size_t(found - saved.begin()), address, std::move(name), {}, {}, host->display};
+                throw std::runtime_error("Filtered link is outside its captured source");
+            Row row{std::size_t(found - saved.begin()), address, std::move(name), {}, {}, host->display,
+                std::ranges::find(model.links,address)!=model.links.end()};
             if (std::all_of(address.begin(), address.end(), [](unsigned char c) { return c < 128; }))
                 fonts->get(FontRole::Small).layoutLegacy(address);
             else if (i < rows.size() && rows[i].address == address && rows[i].addressShaped)
@@ -206,6 +220,21 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             buttons->remove(b);
     }
     void ensureScroll(std::size_t count) {
+        if (source == Source::Directory && count < std::size_t(capacity)) {
+            if (extraControls[1]) return;
+            const std::array bounds{SDL_Rect{15,125,135,15},SDL_Rect{155,125,width-107,15}};
+            const std::array keys{"links.header.address","links.header.name"};
+            ButtonManager::Replacement transaction(*buttons,{});
+            for (unsigned i=0;i<2;++i) {
+                const auto prefix=std::string("org.hackerelite.base:")+keys[i];
+                extraText[i]=prepareRemoteText(data,*fonts,content->catalogs().lookup(locale,prefix+".label"),RemoteTextStyle::Button,bounds[i],reference);
+                auto b=buttons->add(extraIds[i+1],bounds[i]);b->caption=extraText[i].text;
+                b->tooltip=content->catalogs().lookup(locale,prefix+".tooltip").message.text;buttons->validateTooltip(b->tooltip);
+                extraControls[i+1]=std::move(b);
+            }
+            transaction.commit(ButtonManager::Replacement::Interaction::Retain);
+            return;
+        }
         if (scroll || count < std::size_t(capacity))
             return;
         for (const auto name : extraIds)
@@ -214,7 +243,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         const int bottom = capacity * 15 + 150;
         const std::array bounds{SDL_Rect{width + 50, 125, 15, 15}, SDL_Rect{15, 125, 135, 15},
                                 SDL_Rect{155, 125, width - 107, 15}, SDL_Rect{15, bottom, 135, 15},
-                                SDL_Rect{155, bottom, width - 90, 15}};
+                                SDL_Rect{155, bottom, width - (source == Source::Directory ? 140 : 90), 15}};
         const std::array keys{"links.header.address", "links.header.name", "links.filter"};
         std::array<RemoteText, 3> text;
         std::array<std::string, 4> tips;
@@ -306,7 +335,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             return;
         try {
             auto value = extraControls[4]->caption;
-            auto saved = live()->links;
+            auto saved = source == Source::Directory ? full : live()->links;
             auto selected = select(*live(), saved, value);
             const int index = clampedIndex(selected.size(), thumbIndex);
             const int rowOffset = index != thumbIndex ? index : 0;
@@ -329,7 +358,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             return;
         }
         try {
-            auto prepared = prepareRows(*live(), filtered, value, live()->links);
+            auto prepared = prepareRows(*live(), filtered, value, source == Source::Directory ? full : live()->links);
             installRows(std::move(prepared));
             offset = thumbIndex = value;
         } catch (const std::exception &why) {
@@ -379,6 +408,14 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             auto &model = *live();
             if (action == LinkAction::Connect)
                 pending = clicked;
+            else if (action == LinkAction::Store) {
+                auto change = session->prepareDirectoryLink(clicked.address,*content);
+                auto prepared = prepareRows(change.state(),filtered,offset,full);
+                auto captions = prepareCaptions(prepared);
+                if (!current(clicked)) throw std::runtime_error("Directory source changed during link preparation");
+                session->commitLinkDiscovery(change,*content);
+                installRows(std::move(prepared),std::move(captions));
+            }
             else if (action == LinkAction::Remove) {
                 auto removal = session->prepareLinkRemoval(clicked.index, clicked.address);
                 if (!removal || !current(clicked))
@@ -425,28 +462,33 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             controls[index][kind]->tooltip = tip;
             buttons->hover(controls[index][kind], now);
         } else
-            activate(index, actions[kind]);
+            activate(index, source == Source::Directory && kind == 1 ? LinkAction::Store : actions[kind]);
     }
 };
 Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, const ContentSet &content,
              std::string locale, const FontSet &fonts, ButtonManager &buttons, MessageBox &messages,
              GameSession &session, const SessionState &initial, const Resources &resources, int height, bool force,
-             ScriptCancellation cancellation) {
+             ScriptCancellation cancellation, Source source) {
     if (!SDL_GetRenderWindow(&renderer))
         throw std::invalid_argument("Links requires a window renderer");
     if (height < 310 || height > 16384)
         throw std::invalid_argument("Unsupported Links screen height");
     _state = std::make_shared<State>(renderer, theme, resources, data, content, std::move(locale), fonts, buttons,
-                                     messages, session, initial, height, force, std::move(cancellation));
+                                     messages, session, initial, height, force, std::move(cancellation), source);
     auto &state = *_state;
+    const bool directory = source == Source::Directory;
+    if (directory && (!initial.connected || initial.route.size()<2 ||
+        (initial.initializedWorld ? initial.initializedWorld->role(initial.route.back())!=InitializedComputerRole::InterNic :
+            initial.route.back()!="458.615.48.651")))
+        throw std::runtime_error("Directory Links requires InterNIC");
     for (auto name : headingIds)
         if (buttons.get(name))
             throw std::runtime_error("Links heading is already registered");
     for (int i = 0; i < state.capacity; ++i)
         for (unsigned kind = 0; kind < 3; ++kind)
-            if (buttons.get(id(kind, i)))
+            if (buttons.get(id(kind, i, directory)))
                 throw std::runtime_error("Links row is already registered");
-    const std::array headingKeys{"links.title", "links.subtitle"};
+    const std::array headingKeys{directory?"public-service.internic.title":"links.title", directory?"links.directory.subtitle":"links.subtitle"};
     for (unsigned i = 0; i < 2; ++i)
         state.headings[i] = prepareRemoteText(
             data, fonts, content.catalogs().lookup(state.locale, std::string("org.hackerelite.base:") + headingKeys[i]),
@@ -457,7 +499,7 @@ Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, co
             .message.text;
     };
     state.connectTip = text("links.connect.tooltip");
-    state.removeTip = text("links.remove.tooltip");
+    state.removeTip = text(directory?"links.store.tooltip":"links.remove.tooltip");
     const std::array tipKeys{"links.display.hidden.tooltip", "links.display.normal.tooltip",
                              "links.display.coloured.tooltip"};
     buttons.validateTooltip(state.connectTip);
@@ -474,7 +516,9 @@ Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, co
             state.images[kind][mode] = decodeTiff(resources.read(path), path);
         }
     const std::weak_ptr<State> weak = _state;
-    state.full = initial.links;
+    if (directory) {
+        for (const auto &host : initial.hosts) if (host.listed) state.full.push_back(host.address);
+    } else state.full = initial.links;
     state.filtered = state.select(initial, state.full, "");
     state.rows = state.prepareRows(initial, state.filtered, 0, state.full);
     if (state.stopped())
@@ -492,7 +536,8 @@ Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, co
         const std::array bounds{SDL_Rect{30, y, state.width, 14}, SDL_Rect{15, y, 13, 13},
                                 SDL_Rect{state.width + 34, y, 13, 13}};
         for (unsigned kind = 0; kind < 3; ++kind) {
-            auto b = buttons.add(id(kind, i), bounds[kind]);
+            if (directory && kind == 2) continue;
+            auto b = buttons.add(id(kind, i, directory), bounds[kind]);
             state.controls[i][kind] = b;
             for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
                 b->on(action, [weak, i, kind, action](Button &) {
@@ -502,6 +547,15 @@ Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, co
         }
     }
     state.ensureScroll(state.full.size());
+    if (directory) {
+        state.closeText = prepareRemoteText(data,fonts,content.catalogs().lookup(state.locale,"org.hackerelite.base:links.close.label"),
+            RemoteTextStyle::Button,{state.width+20,state.capacity*15+150,45,15},state.reference);
+        state.close = buttons.add("linksscreen_close",state.closeText.bounds);
+        state.close->caption=state.closeText.text;state.close->tooltip=text("links.close.tooltip");buttons.validateTooltip(state.close->tooltip);
+        state.close->on(PointerAction::Up,[weak](Button &){if(auto s=weak.lock();s && s->available())s->closing=true;});
+        state.close->on(PointerAction::Down,[weak](Button &b){if(auto s=weak.lock();s && s->available())s->buttons->press(s->buttons->get(b.id()));});
+        state.close->on(PointerAction::Move,[weak](Button &b){if(auto s=weak.lock();s && s->available())s->buttons->hover(s->buttons->get(b.id()),s->now);});
+    }
     state.installRows(std::move(state.rows));
     if (state.scroll)
         state.scroll->setNumItems(static_cast<int>(state.filtered.size()));
@@ -520,7 +574,7 @@ std::vector<std::shared_ptr<Button>> Links::registrations() const {
         const bool extra = std::ranges::find(_state->extraControls, control) != _state->extraControls.end();
         const bool scroll = _state->scroll && std::ranges::find(_state->scroll->registrations(), control) !=
                                                   _state->scroll->registrations().end();
-        if (heading || row || extra || scroll)
+        if (heading || row || extra || scroll || control == _state->close)
             result.push_back(control);
     }
     return result;
@@ -528,6 +582,7 @@ std::vector<std::shared_ptr<Button>> Links::registrations() const {
 void Links::start() noexcept {
     if (!_state->stopped() && !_state->started) {
         _state->revision = _state->session->revision();
+        _state->epoch = _state->session->remoteAccessEpoch();
         _state->started = true;
     }
 }
@@ -541,6 +596,7 @@ void Links::cancel() {
     for (const auto &row : _state->controls)
         for (const auto &b : row)
             _state->buttons->remove(b);
+    _state->buttons->remove(_state->close);
 }
 void Links::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 void Links::event(const SDL_Event &event, std::uint32_t now) {
@@ -567,7 +623,7 @@ void Links::update(std::uint32_t now) {
         return;
     s.now = now;
     try {
-        if (s.full != s.live()->links) {
+        if (s.source == Source::Saved && s.full != s.live()->links) {
             auto saved = s.live()->links;
             auto selected = s.select(*s.live(), saved, s.pattern);
             const int index = s.clampedIndex(selected.size(), s.thumbIndex);
@@ -588,6 +644,9 @@ std::optional<LinkRequest> Links::takeRequest() {
                : std::nullopt;
 }
 std::optional<std::string> Links::takeError() { return std::exchange(_state->error, {}); }
+bool Links::accepts(const LinkRequest &request) const { return _state->current({request.index,request.address}); }
+bool Links::takeCloseRequest() { return std::exchange(_state->closing,false) && _state->available(); }
+Links::Source Links::source() const { return _state->source; }
 LinksView::LinksView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const Links &links)
     : _renderer(&renderer), _fonts(&fonts), _headings(renderer, fonts, theme), _backgrounds(renderer, theme),
       _legacy(renderer, fonts.get(FontRole::Small)), _shaped(renderer, fonts.cascade(FontRole::Small)),
@@ -631,7 +690,7 @@ void LinksView::draw(const Links &links) {
     for (std::size_t i = 0; i < s.controls.size(); ++i) {
         for (unsigned kind = 0; kind < 3; ++kind) {
             const auto &b = s.controls[i][kind];
-            if (!s.buttons->contains(b))
+            if (!b || !s.buttons->contains(b))
                 continue;
             check(SDL_SetRenderClipRect(_renderer, nullptr));
             check(SDL_SetRenderDrawColor(_renderer, _background.r, _background.g, _background.b, 255));
@@ -670,9 +729,9 @@ void LinksView::draw(const Links &links) {
                                            SDL_FRect{float(r.x + r.w - 1), float(r.y), 1, float(r.h)}};
                     check(SDL_RenderFillRects(_renderer, edges.data(), edges.size()));
                 }
-            } else if (kind == 1 || row.display) {
+            } else if ((kind == 1 || row.display) && !(s.source == Links::Source::Directory && row.saved)) {
                 check(SDL_SetRenderClipRect(_renderer, &b->bounds));
-                const unsigned image = kind == 1 ? 0 : row.display == 1 ? 1 : 2;
+                const unsigned image = s.source == Links::Source::Directory ? 2 : kind == 1 ? 0 : row.display == 1 ? 1 : 2;
                 _icons[image][state == ButtonState::Pressed       ? 2
                               : state == ButtonState::Highlighted ? 1
                                                                   : 0]
@@ -680,10 +739,10 @@ void LinksView::draw(const Links &links) {
             }
         }
     }
-    if (s.scroll) {
+    if (s.extraControls[1]) {
         for (unsigned i = 0; i < s.extraControls.size(); ++i) {
             const auto &b = s.extraControls[i];
-            if (!s.buttons->contains(b))
+            if (!b || !s.buttons->contains(b))
                 continue;
             check(SDL_SetRenderClipRect(_renderer, nullptr));
             if (i < 4)
@@ -692,14 +751,18 @@ void LinksView::draw(const Links &links) {
                 _headings.draw(s.extraText[i - 1]);
         }
         check(SDL_SetRenderClipRect(_renderer, nullptr));
-        s.input->draw(std::time(nullptr));
-        if (s.buttons->contains(s.extraControls[4])) {
+        if (s.input) s.input->draw(std::time(nullptr));
+        if (s.extraControls[4] && s.buttons->contains(s.extraControls[4])) {
             check(SDL_SetRenderDrawColor(_renderer, 255, 255, 255, 255));
             const auto r = s.extraControls[4]->bounds;
             const SDL_FRect border{float(r.x), float(r.y), float(r.w), float(r.h)};
             check(SDL_RenderRect(_renderer, &border));
         }
-        s.scrollView->draw(*s.scroll);
+        if (s.scroll) s.scrollView->draw(*s.scroll);
+    }
+    if (s.close) {
+        check(SDL_SetRenderClipRect(_renderer,&s.close->bounds));
+        _backgrounds.button(s.close->bounds,s.buttons->state(s.close));_headings.draw(s.closeText);
     }
 }
 } // namespace HackerElite

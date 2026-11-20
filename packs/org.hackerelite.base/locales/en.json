@@ -2183,6 +2183,10 @@
     "public-service.internic.menu.browse.tooltip": "Click here to use a list of all known IP's",
     "public-service.internic.menu.admin.label": "Admin",
     "public-service.internic.menu.admin.tooltip": "Click here to modify the database",
+    "links.directory.subtitle": "Search list",
+    "links.store.tooltip": "Store this link",
+    "links.close.label": "Close",
+    "links.close.tooltip": "Close this screen",
     "public-service.company.title": {
       "format": "icu-mf1",
       "text": "{company}",

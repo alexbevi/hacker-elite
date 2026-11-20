@@ -18,41 +18,55 @@ CompanyContacts companyContacts(const SessionState &state, std::string_view addr
     }
     return result;
 }
-SessionCompanyPhoneLink GameSession::prepareCompanyPhoneLink(const CompanyContacts &source,
+SessionLinkDiscovery GameSession::prepareCompanyPhoneLink(const CompanyContacts &source,
     CompanyContactRole role, const ContentSet &content) {
     if (!_state || !_state->bootComplete || _state->obituary || !_state->connected || _state->route.size() < 2 ||
         _state->route.back() != source.address || !usesGameplay(content) || companyContacts(*_state, source.address) != source)
         throw std::runtime_error("Company phone-link source is unavailable or stale");
     const auto index = static_cast<unsigned>(role);
     if (index >= source.people.size()) throw std::invalid_argument("Unknown company contact role");
-    auto before = std::make_unique<SessionState>(*_state), after = std::make_unique<SessionState>(*_state);
     auto phone = source.people[index].phone;
     if (phone && *phone == " ") phone.reset();
-    if (phone) {
-        const auto host = std::ranges::find(after->hosts, *phone, &SessionHost::address);
-        if (host == after->hosts.end()) throw std::runtime_error("Company contact phone is unavailable");
-        if (std::ranges::find(after->links, *phone) == after->links.end()) after->links.insert(after->links.begin(), *phone);
-        if (!host->display) host->display = 1;
+    return prepareLinkDiscovery(std::move(phone), content, LinkReveal::PreserveColour);
+}
+SessionLinkDiscovery GameSession::prepareDirectoryLink(std::string_view address, const ContentSet &content) {
+    if (!_state || !_state->bootComplete || _state->obituary || !_state->connected || _state->route.size()<2 || !usesGameplay(content))
+        throw std::runtime_error("Directory link source is unavailable");
+    const auto &source=_state->route.back();
+    if (_state->initializedWorld ? _state->initializedWorld->role(source)!=InitializedComputerRole::InterNic : source!="458.615.48.651")
+        throw std::runtime_error("Directory link requires InterNIC");
+    const auto *host=_state->findHost(address);
+    if (!host || !host->listed) throw std::runtime_error("Directory target is not listed");
+    const bool missing=std::ranges::find(_state->links,address)==_state->links.end();
+    return prepareLinkDiscovery(missing?std::optional(std::string(address)):std::nullopt,content,LinkReveal::Normal);
+}
+SessionLinkDiscovery GameSession::prepareLinkDiscovery(std::optional<std::string> address, const ContentSet &content, LinkReveal reveal) {
+    auto before = std::make_unique<SessionState>(*_state), after = std::make_unique<SessionState>(*_state);
+    if (address) {
+        const auto host = std::ranges::find(after->hosts, *address, &SessionHost::address);
+        if (host == after->hosts.end()) throw std::runtime_error("Discovered link target is unavailable");
+        if (std::ranges::find(after->links, *address) == after->links.end()) after->links.insert(after->links.begin(), *address);
+        if (reveal == LinkReveal::Normal || !host->display) host->display = 1;
     }
     after->validate(content);
-    return SessionCompanyPhoneLink(this, _revision, _accessEpoch, std::move(before), std::move(after), std::move(phone));
+    return SessionLinkDiscovery(this, _revision, _accessEpoch, std::move(before), std::move(after), std::move(address));
 }
-void GameSession::commitCompanyPhoneLink(SessionCompanyPhoneLink &change, const ContentSet &content) {
+void GameSession::commitLinkDiscovery(SessionLinkDiscovery &change, const ContentSet &content) {
     const auto owner = std::exchange(change._owner, nullptr);
     if (owner != this || !_state || change._revision != _revision || change._epoch != _accessEpoch ||
         !usesGameplay(content) || !_state->sameWorld(*change._before)) {
-        HE_DEBUG(1, Debug::Component::Connections, "Company phone-link publication rejected reason=stale-consumed-or-inactive");
-        throw std::runtime_error("Company phone-link publication is stale or consumed");
+        HE_DEBUG(1, Debug::Component::Connections, "Link discovery rejected reason=stale-consumed-or-inactive");
+        throw std::runtime_error("Link discovery publication is stale or consumed");
     }
     const bool added = _state->links != change._after->links;
     bool revealed = false;
     _state->links.swap(change._after->links);
-    if (change._phone) {
-        const auto i = std::ranges::find(_state->hosts, *change._phone, &SessionHost::address) - _state->hosts.begin();
+    if (change._address) {
+        const auto i = std::ranges::find(_state->hosts, *change._address, &SessionHost::address) - _state->hosts.begin();
         revealed = _state->hosts[i].display != change._after->hosts[i].display;
         _state->hosts[i].display = change._after->hosts[i].display;
     }
-    HE_DEBUG(2, Debug::Component::Connections, "Company contact action published phone-available=%d added=%d revealed=%d links=%zu",
-             change._phone.has_value(), added, revealed, _state->links.size());
+    HE_DEBUG(2, Debug::Component::Connections, "Link discovery published target-available=%d added=%d revealed=%d links=%zu",
+             change._address.has_value(), added, revealed, _state->links.size());
 }
 } // namespace HackerElite

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/company_contacts.h"
+#include "game/link_discovery.h"
 #include "game/session_storage.h"
 #include "game/academic_access.h"
 #include "game/bank_transfer_access.h"
@@ -576,9 +577,10 @@ public:
     // Recheck owner/revision/full saved list before one no-throw swap. Stale,
     // consumed or cancelled preparations cannot change live links.
     void commitLinkRemoval(SessionLinkRemoval &removal);
-    SessionCompanyPhoneLink prepareCompanyPhoneLink(const CompanyContacts &source, CompanyContactRole role,
-                                                   const ContentSet &content);
-    void commitCompanyPhoneLink(SessionCompanyPhoneLink &change, const ContentSet &content);
+    SessionLinkDiscovery prepareCompanyPhoneLink(const CompanyContacts &source, CompanyContactRole role,
+                                                 const ContentSet &content);
+    SessionLinkDiscovery prepareDirectoryLink(std::string_view address, const ContentSet &content);
+    void commitLinkDiscovery(SessionLinkDiscovery &change, const ContentSet &content);
     // Recheck restored state or save the prepared new state before replacing
     // live ownership. Failure retains both old live state and the preparation.
     // Cancellation is checked before commit; successful storage is not cancelled.
@@ -593,6 +595,8 @@ public:
                               ScriptCancellation cancellation = {});
 private:
     std::optional<RemoteBankAccount> readRemoteBankAccount(RemoteOperation operation);
+    enum class LinkReveal { Normal, PreserveColour };
+    SessionLinkDiscovery prepareLinkDiscovery(std::optional<std::string> address, const ContentSet &content, LinkReveal reveal);
     BankRecordView captureBankRecord(const SessionState &state, std::size_t ordinal) const;
     SessionBankRecords prepareBankRecordsChange(const BankRecordView *view, const ContentSet &content,
                                                 ScriptCancellation cancellation);

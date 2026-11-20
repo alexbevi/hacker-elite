@@ -100,12 +100,13 @@ and [test-selection policy](TESTING.md).
   Ordinary-company public welcomes now open native contacts, preserve the absent
   Back destination and save discovered administrator phones for calling after
   reload. Default/replaced catalogs and failure preflight are checked; acquisition
-  still needs to compose with the paid mainframe journey. That journey exposed
-  missing InterNIC Browse/Search: the offer grants the private mainframe, while
-  the map needs a saved public-server link before company contact acquisition.
-  [Native directory recovery](evidence/links.md#internic-public-directory) now
-  maps listed-host enumeration, filtering, Add and direct-dial behavior; implementation
-  and paid continuation remain open. Selected
+  still needs to compose with the paid mainframe journey.
+  [InterNIC Browse/Search](evidence/links.md#internic-public-directory) now lists
+  declared public locations independently of saved Links, map visibility, private
+  access or running state. Name filtering, Add/direct dialing, Close, failure
+  preflight and saved discovery are covered. The pending paid mission scenario
+  now uses directory discovery before contacts, but its complete default/custom
+  saved continuation remains unverified. Selected
   computer births capture clean Revelation observations while
   preserving custom values, omission and older saved history. The selected
   [offline reset](content/security.md#selected-offline-recovery) now publishes

@@ -26,6 +26,12 @@ if __name__ == '__main__':
                 replaces=['remote.company-contact.subtitle'])
             manifest['dependencies']['org.hackerelite.base'] = model['version']
             write_json(root / name / 'manifest.json', manifest)
+        for name, text in [('directory-custom', 'Selected directory é'), ('directory-bad', 'invalid\nsubtitle')]:
+            key='links.directory.subtitle'
+            manifest, _ = translation_fixture(root / name, identity='org.example.directory-text',
+                namespace='org.hackerelite.base', locale='en', messages={key:message(text)}, replaces=[key])
+            manifest['dependencies']['org.hackerelite.base']=model['version']
+            write_json(root / name / 'manifest.json', manifest)
         for name, messages in [
             ('public-custom', {
                 'public-service.company.title': {'text': 'Selected {company}', 'format': 'icu-mf1', 'arguments': {'company': 'string'}},

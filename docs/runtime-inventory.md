@@ -116,6 +116,7 @@ Target IDs use the prefix `org.hackerelite.base:`. Use the
 
 | Controller | Owner | Focused checks | Contract |
 | --- | --- | --- | --- |
+| InterNIC directory | [Links](../src/ui/links.cpp), [link discovery](../src/game/link_discovery.h), [Desktop](../src/app/desktop.cpp) | [directory/contact](../tests/company_contact.py), [public entry](../tests/public_service_entry.py), [gateway Links](../tests/links.py) | [Directory contract](content/authentication.md#internic-directory) |
 | Public companies and contacts | [welcome](../src/app/public_service_page.cpp), [contacts](../src/app/company_contact_page.cpp), [phone-link publication](../src/game/session_company_contacts.cpp) | [company_contact](../tests/company_contact.py), [public_service_entry](../tests/public_service_entry.py) | [Entry](content/authentication.md#public-company-bank-and-internic-entry), [contacts](content/authentication.md#company-contact-discovery) |
 | IP Lookup | [task](../src/game/ip_lookup.cpp), [window](../src/ui/ip_lookup_window.cpp) | [task/publication](../tests/ip_lookup.py), [generated trace journey](../tests/trace_user_journey.py) | [Lookup and saved Links](content/tutorial.md#ip-lookup-and-discovered-links) |
 | Mainframe access | [Desktop](../src/app/desktop.cpp), [parent](../src/app/high_security_page.cpp), [SessionSecurity](../src/game/session_security.cpp) | [mainframe_access](../tests/mainframe_access.py) | [Contract](content/authentication.md#captured-mainframe-access) |

@@ -181,6 +181,7 @@ struct PublicServicePage::State {
             auto row=label("menuscreentext "+suffix,prepare(key+".label",permitted?RemoteTextStyle::MenuOption:RemoteTextStyle::DimmedMenuOption,{-300,115+30*int(i),300,32}));
             const auto tooltip=lookup(key+".tooltip").message.text;buttons.validateTooltip(tooltip);icon->tooltip=row->tooltip=tooltip;
             const auto intent = administration ? (logs?PublicServiceRequest::Logs:records?PublicServiceRequest::Records:PublicServiceRequest::Menu)
+                                  : kind == PublicServiceKind::InterNic && i == 0 ? PublicServiceRequest::Browse
                                   : kind == PublicServiceKind::Bank && i == 0 ? PublicServiceRequest::About
                                   : passwordAvailable && i==1 ? PublicServiceRequest::Password
                                   : kind == PublicServiceKind::Bank && i == 2 && customer

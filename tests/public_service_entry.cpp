@@ -348,8 +348,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(old.expired() && !t.desktop.buttons().get("worldmap_close") && t.desktop.buttons().get("menuscreentext 0 2 "+f.internic),
                 "InterNIC Return did not retire welcome/collapse map/publish menu");
         t.wait(12);const auto before=f.record();t.click("menuscreentext 0 2 "+f.internic);
-        require(t.desktop.messages().visible() && f.record()==before && !f.session.remotePrincipal(),"Unsupported InterNIC destination changed state/access");
-        t.desktop.messages().close();if(std::string_view(name)!="unknown")t.proxy(true);t.home();
+        require(t.desktop.buttons().get("linksscreen_close") && f.record()==before && !f.session.remotePrincipal(),"InterNIC directory entry changed state/access");
+        t.click("linksscreen_close");t.wait(12);if(std::string_view(name)!="unknown")t.proxy(true);t.home();
         t.connect(f.session.state()->account.bank,true);t.wait(12);
         const auto bank=f.session.state()->account.bank;
         require(t.button("menuscreen_maintitle")->caption==(std::string_view(name)=="named-bank"?"Lua Uplink":"Uplink") &&

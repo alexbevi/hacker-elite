@@ -724,8 +724,9 @@ the selected source prepares missing canonical facts without inventing historica
 Created values. No VM/export/schema/catalog or save-body changes accompany these
 acceptance extensions. [Earlier supported-target checks](../evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence)
 and [bank/InterNIC continuation](../evidence/initialized-computers.md#ms8d3b2c3c-bank-and-internic-continuation)
-close the supported initialized-target gate. Unimplemented bank destinations,
-InterNIC search remains unavailable. Bank administration uses the separate
+close the supported initialized-target gate. Other bank destinations remain
+unavailable. InterNIC search uses the [public directory](#internic-directory).
+Bank administration uses the separate
 three-child flow above rather than the password-only InterNIC route.
 
 ### Bank customer UserID difficulty
@@ -783,10 +784,50 @@ Connection and page publication preflight text/images/rendering before retiring
 the old view. Manage opens customer UserID for a declared financial bank. Without
 that declaration, Manage remains unavailable. Bank About opens CompanyContactPage
 for a canonical company. Missing canonical company ownership rejects before navigation.
-Bank Create/Admin and InterNIC Browse give explicit unavailable feedback and
-retain the public page. InterNIC Admin opens PasswordScreenPage for a known canonical challenge. Finance
+Bank Create gives explicit unavailable feedback and retains the public page.
+InterNIC Browse opens the directory below; Admin opens PasswordScreenPage for a known canonical challenge. Finance
 retains its separate current-account route. Full bank/InterNIC task/reset/reopen acceptance
 now passes through the preceding initialized-service checks.
+
+### InterNIC directory
+
+[Links](../../src/ui/links.h) uses Source::Directory for InterNIC Browse/Search
+and Source::Saved for gateway Links. The directory captures listed SessionHosts
+in canonical cohort order. Listed is independent of displayed, running, private,
+saved-link and canonical-computer facts. The native VLocation index order remains
+an explicit standalone adaptation. Selected world content owns those facts;
+C++ owns enumeration for the view, name filtering, scrolling, Add and dialing.
+The directory adds no Lua behavior, VM binding, saved field or RNG draw.
+
+The directory shares gateway row geometry, alternating backgrounds, hover borders
+and case-insensitive ASCII name substring filtering. Headers always appear;
+Filter/input and the scrollbar appear when the captured full list reaches the
+visible-row count. The filter field leaves room for Close, which returns to
+InterNIC's public menu. links.directory.subtitle, links.store.tooltip and
+links.close.label/tooltip supply the new English captions; existing links.header.*,
+links.filter.* and public-service.internic.title remain shared. Names use the
+owning host's selected display recipe and retain UTF-8 rendering.
+
+GameSession::prepareDirectoryLink requires the current InterNIC connection and a
+listed target. Its SessionLinkDiscovery candidate captures the complete world,
+session revision and connection epoch. Missing links prepend and set normal map
+visibility, including previously colored locations; duplicate directory Add is
+a no-op even when the existing link is hidden. Company-phone discovery retains
+its independent reveal-on-duplicate
+semantics through the same checked publisher. Publication preserves borrowed
+file banks, credentials, connection, authority and RNG. Stale, consumed or foreign
+candidates reject before swapping prepared links and visibility.
+
+Clicking a directory row requests a direct dial, independent of saved Links.
+The old connection is retired through the existing checked dial flow. It does
+not store the selected link; selected connection admission still owns access to
+the destination. Expanded-map actions remain suppressed. Directory callbacks
+capture the connection epoch and cannot act after reconnection. IP Lookup can
+publish a discovered link while this view is open without replacing it with
+gateway Links. Failed directory preflight retains the InterNIC menu and world.
+[Native mapping and limits](../evidence/links.md#internic-public-directory).
+
+### Public password administration
 
 PasswordScreenPage presents one masked password field and automatically queries
 selected password authentication after each enabled update. A mismatch is quiet;

@@ -79,24 +79,32 @@ does not create a selectable map control.
 | LinksScreenInterface::CloseClick | 0x080a0150 | Follow the captured nonnegative next page on the same computer; InterNIC returns to public menu page 1. |
 | LinksScreenInterface::LinkDraw | 0x080a0e20 | Draw address and location name at row x+10/x+120 and y+10, alternating DarkPanel gradients. Hover adds PanelHighlightBorder. |
 
-The implementation should extend the C++ Links controller's source and actions
-for the native type-1 directory, retaining its shared filtering, row geometry,
-scrolling and rendering. Lua already supplies listed/name facts through world
-content. Directory navigation, filtering and connection presentation remain in
-C++; checked link publication owns integrity and saved link/reveal changes.
-No Lua UI behavior is needed. Protect gateway type-2 removal/display behavior
-and keep the native duplicate-Add distinction from company-phone discovery.
+The C++ Links controller now uses Source::Directory for type 1 and Source::Saved
+for gateway type 2, sharing filtering, row geometry, scrolling and rendering.
+Lua supplies listed/name facts through world content. C++ owns directory
+navigation, filtering and connection presentation. GameSession's checked
+SessionLinkDiscovery publisher now serves directory Add and company phones,
+retaining each caller's duplicate semantics. New directory links use native
+normal visibility; phone discovery retains the existing standalone adaptation
+that preserves colored visible markers. Captured world/revision/connection
+checks reject stale publication. No Lua UI behavior or VM/save change is added.
+The [directory contract](../content/authentication.md#internic-directory) owns
+the C++ API and four English links.directory/store/close catalog IDs.
 
 The standalone does not preserve the complete native VLocation tree or startup
 insertion sequence. Its canonical cohort order must remain an explicit index
 adaptation until that construction is recovered. Do not replace the native
 preorder observation with an assumed alphabetical sort.
 
-Required checks are listed/hidden/private/offline source inclusion, unlisted
-exclusion, name filtering and scrolling, Add versus direct connection, saved
-discovery, failed/stale publication and Close/menu return. The paid journey must
-use this discovery path before company contacts; seeding the public link would
-leave that gameplay dependency untested. The directory is not implemented yet.
+The [directory/contact check](../../tests/company_contact.py) covers listed hidden,
+private, offline and location-only sources, unlisted exclusion, name filtering
+and scrolling, Add versus direct connection, saved discovery, failed/stale
+publication and Close/menu return. [Gateway checks](../../tests/links.py) protect
+saved removal/display/filter behavior; [public entry](../../tests/public_service_entry.py)
+protects InterNIC, relocated roles and bank routing. These are synthetic macOS
+checks, not native pixel, audio or physical-input comparisons. The paid journey
+must still compose directory discovery with contacts, voice recording and the
+mission; the complete paid continuation remains open.
 
 ## Standalone ownership and content
 
