@@ -536,6 +536,7 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == "Proxy_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Proxy, (*found)->data.version);
     if (title == "File_Deleter") return addFileDeleterTask(content, (*found)->data.version);
     if (title == "Log_Deleter") return addLogDeleterTask(content, (*found)->data.version);
+    if (title == "Log_UnDeleter") return addLogUndeleterTask(content, (*found)->data.version);
     if (title == "Trace_Tracker") {
         if (version != 1 && version != 2 && version != 3 && version != 4) return {};
         return addTraceTrackerTask(version);

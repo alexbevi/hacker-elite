@@ -5,6 +5,7 @@
 #include <variant>
 
 namespace HackerElite {
+struct LogRecoveryResult;
 struct ComputerLogReference {
     std::string address;
     bool operator==(const ComputerLogReference &) const = default;
@@ -15,7 +16,7 @@ struct LogSelection {
     std::int32_t slot;
     std::optional<LogTargetPosition> position = {};
 };
-enum class LogTargetOutcome { NoTarget, ProxyDenied, UnsupportedBank, Ignored, Deleter };
+enum class LogTargetOutcome { NoTarget, ProxyDenied, UnsupportedBank, Ignored, Deleter, Undeleter };
 // Value-owner lookup only. It grants no read/edit authority. The returned bank
 // is borrowed until its owning session/world or account entries change.
 const AccessLogBank *findLogBank(const SessionState &state, const LogBankReference &reference);
@@ -27,6 +28,7 @@ SessionAccountLogBank *findAccountLogBank(SessionState &state, const LogBankRefe
 std::optional<AccessLogBank> captureLogBank(const SessionState &state, const LogBankReference &reference);
 void applyLogDeletion(SessionState &state, const LogBankReference &reference,
     const LogDeletionResult &result, const ContentSet &content);
+void applyLogRecovery(SessionState &state, const LogBankReference &reference, const LogRecoveryResult &result);
 std::string_view logTargetAddress(const LogBankReference &reference);
 class GameSession;
 // The session and prepared UI services outlive this single-use command.

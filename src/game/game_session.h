@@ -24,7 +24,7 @@
 #include "game/voice_analyser.h"
 #include "game/file_copier_task.h"
 #include "game/file_deleter_task.h"
-#include "game/log_deleter_task.h"
+#include "game/log_tool_task.h"
 #include "game/decrypter_task.h"
 #include "game/decypher_task.h"
 #include "game/security_disable_task.h"
@@ -429,6 +429,8 @@ public:
     void goSecurityDisable(TaskHandle handle);
     const FileDeleterState *fileDeleter(TaskHandle handle) const;
     void attachFileDeleter(TaskHandle handle, std::shared_ptr<FileDeleterPresentation> view);
+    const LogRecoveryWork *logUndeleter(TaskHandle handle) const;
+    void attachLogUndeleter(TaskHandle handle, std::shared_ptr<LogUndeleterPresentation> view);
     const LogDeletionWork *logDeleter(TaskHandle handle) const;
     void attachLogDeleter(TaskHandle handle, std::shared_ptr<LogDeleterPresentation> view);
     SessionLogTarget prepareRemoteLogTarget(const LogBankReference &reference, LogSelection selection);
@@ -587,9 +589,10 @@ private:
     std::unique_ptr<FileTaskTargetCommit> prepareDecrypterTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     class FileDeleterTask;
-    class LogDeleterTask;
+    template<class Tool> class LogToolTask;
+    TaskHandle addLogUndeleterTask(const ContentSet &content, float version);
     TaskHandle addLogDeleterTask(const ContentSet &content, float version);
-    std::unique_ptr<LogDeleterTargetCommit> prepareLogDeleterTarget(TaskHandle handle,
+    std::unique_ptr<LogToolTargetCommit> prepareLogToolTarget(TaskHandle handle,
         const LogBankReference &reference, LogSelection selection);
     TaskHandle addFileDeleterTask(const ContentSet &content, float version);
     std::unique_ptr<FileTaskTargetCommit> prepareFileDeleterTarget(TaskHandle handle,

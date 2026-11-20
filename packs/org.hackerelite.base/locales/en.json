@@ -3242,6 +3242,18 @@
         "destination_account": "integer",
         "contact": "string"
       }
-    }
+    },
+    "log-undeleter.ui.title": {
+      "format": "icu-mf1",
+      "text": "Log Deleter v{version,number,::.0 rounding-mode-half-even group-off}",
+      "arguments": {
+        "version": "number"
+      }
+    },
+    "log-undeleter.ui.progress.tooltip": "Shows the progress of the log undelete",
+    "log-undeleter.ui.close.tooltip": "Close the LogUnDeleter",
+    "log-undeleter.ui.status.target": "Select target log",
+    "log-undeleter.ui.status.recovering": "Recovering log...",
+    "log-undeleter.ui.status.finished": "Finished"
   }
 }

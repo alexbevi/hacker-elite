@@ -54,6 +54,16 @@ Custom providers cover changed cost, suppression, fresh VMs, declaration/host
 rejection, late failure and cancellation. This check covers private candidates;
 it does not prove a live task, rendered recovery or saved trace workflow.
 
+log-undeleter-task-contract covers installed recovery across computer, NPC-account
+and mixed current-account banks, selected work, Proxy/Monitor ordering, hidden
+pause, captured source, late failure, stale publication, disconnection and later
+selection. Default/custom saved pairs reopen in fresh processes without a task
+or grant; tracing on/off must produce identical records. log-undeleter-ui-contract
+uses the Desktop fixture for default/custom and burst recovery, English fallback,
+Proxy denial, failed completion caption rollback, geometry, row refresh and Close.
+Shared lifecycle/window changes also select the corresponding Log Deleter checks.
+These synthetic checks do not establish retail pixels or physical input.
+
 log-deleter-task-contract owns typed computer/NPC-account targeting, Proxy and
 Monitor admission, hidden pause, completion/pickup, checked bank/RNG publication,
 stale and failed preflight, selection preservation and current-account rejection.

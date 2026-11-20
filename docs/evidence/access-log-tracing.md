@@ -2,7 +2,7 @@
 
 ## Reference and scope
 
-Read-only Ghidra inspection on 2026-11-16/17 used /Users/alex/Uplink.gpr,
+Read-only Ghidra inspection on 2026-11-16/17/19 used /Users/alex/Uplink.gpr,
 exact program /Linux/uplink.bin.x86, x86:LE:32:default/gcc, base 0x08048000,
 6,710 functions, analyzed true, unsaved false, revision
 1792877132011:770c9b27:4. Imported SHA-256 is
@@ -495,7 +495,7 @@ Tick first checks interface visibility and processes each positive CPU unit:
 | Phase | Native action |
 | --- | --- |
 | 0 | With no source, request target pickup; otherwise select phase 1 and publish Recovering log..., consuming one unit without incrementing completed work. |
-| 1 | Check both indices. Disconnection removes the task before increment/copy. Otherwise increment completed, set progress width to ROUND(completed / required * 120), and at required work copy the original into the visible log, select phase 2, publish Finished and request pickup. |
+| 1 | Check both indices. Disconnection removes the task before increment/copy. Otherwise increment completed, set progress width to the truncated x87 completed / required * 120, and at required work copy the original into the visible log, select phase 2, publish Finished and request pickup. |
 | 2 | Clear source, slot, required/completed; select phase 0, publish Finished and request pickup. |
 
 Additional CPU units can complete recovery and reset within one Tick. Hidden
@@ -509,12 +509,41 @@ not a claim to emulate the unsafe dereference.
 
 This is a mixed contract. The selected tasks.log-undeleter rule owns eligibility,
 work and recovery decisions; C++ owns immutable capture, bounded state, exact
-original copying, and later live authority/publication. Original text is never
+original copying, and live authority/publication. Original text is never
 exposed to the provider. The [host contract](../content/logs.md#selected-log-undeleter)
-currently returns private candidates only. Independent per-unit fixtures cover
-work boundaries, versions, sparse/bounded banks, exact copies and disconnection;
+returns private candidates which the C++ task publishes under current authority.
+Independent per-unit fixtures cover work boundaries, versions, sparse/bounded
+banks, exact copies and disconnection;
 selected replacements cover changed cost, suppression, fresh VMs and atomic
-failure. Live task, UI, longer-route and saved workflow acceptance remain open.
+failure. The live task also covers computer/NPC-account and mixed current-account
+restoration, Proxy/Monitor ordering, hidden pause, stale/failed publication,
+disconnection, later selection, original-source retention and fresh-process
+persistence. Synthetic Desktop checks cover default/custom work, fallback
+captions, burst allocations, denied access, failed caption rollback and Close.
+The broader generated trace route and retail/physical walkthrough remain open.
+
+The recovery view uses the same C++ FileToolWindow mechanism as deletion:
+
+| Qualified function | Address | Recovered view contract |
+| --- | --- | --- |
+| LogUnDeleter::IsInterfaceVisible | 0x080d3930 | Visibility means the logundeleter_border registration exists. |
+| LogUnDeleter::CreateInterface / RemoveInterface | 0x080d3e00 / 0x080d3be0 | Create/remove the four controls; removing the view retains the task. |
+| LogUnDeleter::MoveTo | 0x080d4ed0 | Move title to x/y, border to x+20/y, progress to x+20/y+1 and close to x+140/y+1; bring all four forward. Movement does not gate work. |
+| LogUnDeleter::BorderClick / CloseClick | 0x080d47e0 / 0x080d4840 | Select the task for pointer targeting / remove the task. |
+| LogUnDeleter::ProgressDraw / BorderDraw | 0x080d4880 / 0x080d4a40 | Shared deletion palette, hover/pressed colors, alpha and text baseline. |
+
+Initial title/border/progress/close rectangles are 265/285/285/405 at y=450,
+widths 20/120/120/13 and heights 15/15/13/13. The icon is software/log.tif.
+CreateInterface uses Log Deleter v%1.1f as the title tooltip even for this tool;
+the standalone preserves that native wording. Other text is Select target log,
+Shows the progress of the log undelete, Close the LogUnDeleter, Recovering log...
+and Finished, owned by log-undeleter.ui.* catalog IDs.
+
+Tick assembly at 0x080d4618..0x080d4645 loads signed counters through FILD,
+divides in x87 precision, multiplies by the float 120 constant, changes the
+control word to truncation, writes progress width through FISTP, then restores
+the original control word. The shared C++ progress helper preserves that
+calculation. The decompiler's ROUND spelling does not establish nearest rounding.
 
 ## Investigation admission
 

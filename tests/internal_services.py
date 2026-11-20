@@ -21,7 +21,18 @@ def variants(root, base, test_machine=False):
         messages={"log-deleter.ui.status.finished":message("private-deletion-caption-marker\ninvalid")}, replaces=["log-deleter.ui.status.finished"])
     bad["dependencies"]={"org.hackerelite.base":json.loads((base/"manifest.json").read_text())["version"]}
     write_json(root / "logs-deleter-bad-caption/manifest.json",bad)
+    bad_recovery,_=translation_fixture(root / "logs-undeleter-bad-caption", namespace="org.hackerelite.base", locale="en",
+        messages={"log-undeleter.ui.status.finished":message("private-recovery-caption-marker\ninvalid")}, replaces=["log-undeleter.ui.status.finished"])
+    bad_recovery["dependencies"]={"org.hackerelite.base":json.loads((base/"manifest.json").read_text())["version"]}
+    write_json(root / "logs-undeleter-bad-caption/manifest.json",bad_recovery)
     model=json.loads((base / "manifest.json").read_text())
+    recovery=gameplay_pack(root/"logs-undeleter-custom")
+    recovery["requires"].append("log-undeleter-v1")
+    recovery["dependencies"]={"org.hackerelite.base":model["version"]}
+    rule=copy.deepcopy(model["behaviors"]["tasks.log-undeleter"]);rule["script"]="scripts/recovery.lua"
+    recovery["behaviors"]={"recovery":rule};recovery["replacements"]={"org.hackerelite.base:tasks.log-undeleter":"recovery"}
+    write_json(root/"logs-undeleter-custom/manifest.json",recovery)
+    (root/"logs-undeleter-custom/scripts/recovery.lua").write_text((base/"scripts/log_undeleter.lua").read_text().replace("slot,60,0","slot,2,0"))
     manifest["dependencies"]={"org.hackerelite.base":model["version"]}
     write_json(root / "logs-entry-failure/manifest.json",manifest)
     manifest=gameplay_pack(root / "logs-denied")
@@ -171,11 +182,11 @@ if __name__ == "__main__":
                                  *(["--test-machine"] if test_machine else [])],
                                 cwd=directory, capture_output=True, encoding="utf-8", timeout=150, check=False)
         assert "userid-private-key" not in result.stdout + result.stderr
-        assert all(marker not in result.stderr for marker in ["log-owner-private-marker","log-data3-private-marker","private-heading-marker","private-deletion-caption-marker","private-admin-marker","Event 18"] )
+        assert all(marker not in result.stderr for marker in ["log-owner-private-marker","log-data3-private-marker","private-heading-marker","private-deletion-caption-marker","private-recovery-caption-marker","private-admin-marker","Event 18"] )
         print(result.stdout, end="")
         if "--capture" in sys.argv:
             import shutil
-            for name in ("uplink-cypher.bmp", "uplink-administration.bmp", "uplink-logs.bmp", "access-logs.bmp", "log-deleter.bmp", "password-breaker.bmp", "trace-tracker.bmp", "connection-offline.bmp", "connection-private.bmp"):
+            for name in ("uplink-cypher.bmp", "uplink-administration.bmp", "uplink-logs.bmp", "access-logs.bmp", "log-deleter.bmp", "log-undeleter.bmp", "password-breaker.bmp", "trace-tracker.bmp", "connection-offline.bmp", "connection-private.bmp"):
                 if (root / name).exists():
                     shutil.copy2(root / name, sys.argv[sys.argv.index("--capture")+1])
         if result.returncode:
@@ -193,18 +204,19 @@ if __name__ == "__main__":
                 assert len(caught) == 1 and "progress=4/4" in caught[0], records
                 hops = [line for line in records if "Active trace advanced" in line]
                 assert len(hops) == 4 and "reached=127.0.0.1" in hops[-1], records
-            elif scenario.startswith("logs-deleter"):
+            elif scenario.startswith(("logs-deleter","logs-undeleter")):
+                event="Log recovery" if scenario.startswith("logs-undeleter") else "Log deletion"
                 assert not any("Active trace caught" in line for line in records),records
-                if scenario=="logs-deleter-proxy":
+                if scenario.endswith("-proxy"):
                     assert any("Log targeting rejected" in line and "reason=proxy" in line for line in records),records
-                    assert not any("Log deletion target" in line or "Log deletion edit committed" in line for line in records),records
-                elif scenario=="logs-deleter-bad-caption":
-                    assert any("Log deletion failed" in line for line in records),records
-                    assert not any("Log deletion edit committed" in line for line in records),records
+                    assert not any((event+" target") in line or (event+" edit committed") in line for line in records),records
+                elif scenario.endswith("-bad-caption"):
+                    assert any((event+" failed") in line for line in records),records
+                    assert not any((event+" edit committed") in line for line in records),records
                 else:
-                    assert any("Log deletion target" in line and "slot=18" in line and "outcome=admitted" in line for line in records),records
-                    assert any("Log deletion edit committed" in line for line in records),records
-                    assert sum("Log deletion finished" in line for line in records)==1,records
+                    assert any((event+" target") in line and "slot=18" in line and "outcome=admitted" in line for line in records),records
+                    assert any((event+" edit committed") in line for line in records),records
+                    assert sum((event+" finished") in line for line in records)==1,records
             elif scenario.startswith("logs"):
                 targets=[line for line in records if "Log targeting ignored" in line]
                 assert len(targets)==(1 if scenario in ("logs","logs-fallback") else 0), records

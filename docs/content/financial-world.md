@@ -111,7 +111,7 @@ cannot become a receipt. SessionMail uses this projection for selected fine
 payment. Rendered statements use visible values, formatting catalog descriptions
 at read time and raw logs through the existing action formatter. Original-only
 slots do not enlarge the visible span; interior holes remain blank rows. Current
-statements admit the [shared Log Deleter](logs.md#live-log-deleter) under their
+statements admit the [shared Log Deleter](logs.md#live-log-tools) under their
 captured customer authority and selected Proxy permission. Its ordered edits
 retain untouched recipes and independent originals; copied catalog descriptions
 become raw text only in edited visible entries.
@@ -670,7 +670,7 @@ This is a read-only query, separate from bank.transfer. It schedules no event,
 changes no rating or money, and publishes no ending. Selected private admission
 and outcome candidates are implemented below. Saved events now execute through
 the [live dispatcher](#live-bank-robbery-dispatch).
-Primary-account transfer writes use the [Player attempt](#player-bank-transfer-attempts); current-account log editing uses the [shared selected tool](logs.md#live-log-deleter).
+Primary-account transfer writes use the [Player attempt](#player-bank-transfer-attempts); current-account log editing uses the [shared selected tool](logs.md#live-log-tools).
 Raw history storage is implemented [above](#current-account-log-storage). General Player-account transfers
 retain their existing gates. No save schema or persistent Lua VM is introduced.
 Exact keys use the existing string export and hosts; this C++ request change

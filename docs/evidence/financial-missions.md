@@ -285,7 +285,7 @@ not native executable, physical-input or full gameplay parity. Shared log-tool
 targeting now uses selected Proxy admission and typed financial references/physical
 slots. The task contract checks owned-bank deletion, retained originals, foreign
 targets and current-account refusal without money/credential/RNG changes. Current
-recipes remain immutable. [Shared tool contract](../content/logs.md#live-log-deleter).
+recipes remain immutable. [Shared tool contract](../content/logs.md#live-log-tools).
 
 ## Ordinary financial generation
 
@@ -1220,7 +1220,7 @@ independent visible and original copies before publication. Its value representa
 retains holes, original-only slots, different visible/original values and each data pointer's
 null versus allocated-empty distinction. A visible log requires an original.
 This value owner does not choose editing or settlement policy; those live in
-[Log Deleter](../content/logs.md#live-log-deleter) and
+[Log Deleter](../content/logs.md#live-log-tools) and
 [NPC bank transfer](../content/financial-world.md#npc-bank-transfer-candidates).
 
 The standalone limits are 256 accounts per bank, 4096 log slots per account,

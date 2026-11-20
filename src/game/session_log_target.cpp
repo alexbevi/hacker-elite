@@ -69,6 +69,11 @@ void applyLogDeletion(SessionState &state, const LogBankReference &reference,
         *account=account->applyDeletion(result,[&](const auto &text) { return formatSessionText(content,"en",text); });
     else throw std::logic_error("Log deletion source is unavailable");
 }
+void applyLogRecovery(SessionState &state, const LogBankReference &reference, const LogRecoveryResult &result) {
+    if (auto *raw=findLogBank(state,reference)) *raw=result.bank;
+    else if (auto *account=findAccountLogBank(state,reference)) *account=account->applyRecovery(result);
+    else throw std::logic_error("Log recovery source is unavailable");
+}
 struct SessionLogTarget::Data {
     GameSession *session;
     std::shared_ptr<TaskRegistry> tasks;
@@ -80,7 +85,7 @@ struct SessionLogTarget::Data {
     RemotePrincipal principal;
     TaskHandle selected;
     LogTargetOutcome outcome=LogTargetOutcome::NoTarget;
-    std::unique_ptr<LogDeleterTargetCommit> task;
+    std::unique_ptr<LogToolTargetCommit> task;
     std::optional<SessionSecurityChange> trace;
     std::string provider;
 };
@@ -116,16 +121,16 @@ SessionLogTarget GameSession::prepareRemoteLogTarget(const LogBankReference &ref
     if (!computer) throw std::logic_error("Selected security rule does not describe the log target");
     if (!_security->_rule.logTargetAllowed(*computer)) d->outcome=LogTargetOutcome::ProxyDenied;
     else if (d->selected) {
-        if (logDeleter(d->selected)) {
+        if (logDeleter(d->selected) || logUndeleter(d->selected)) {
             if (!captureLogBank(*_state,reference)) {
                 d->outcome=LogTargetOutcome::UnsupportedBank;
                 return SessionLogTarget(std::move(d));
             }
             const char *stage="tool-preparation";
             try {
-                d->task=prepareLogDeleterTarget(d->selected,reference,selection);
-                d->outcome=LogTargetOutcome::Deleter;
-                if (d->task->outcome()==LogDeletionOutcome::Admitted) {
+                d->task=prepareLogToolTarget(d->selected,reference,selection);
+                d->outcome=logUndeleter(d->selected) ? LogTargetOutcome::Undeleter : LogTargetOutcome::Deleter;
+                if (d->task->admitted()) {
                     stage="security-preparation"; d->trace.emplace(prepareSecurity(SecurityEvent::LogTarget));
                 }
             } catch (...) {

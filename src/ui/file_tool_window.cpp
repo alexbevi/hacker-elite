@@ -48,6 +48,7 @@ constexpr ToolProfile profile(FileToolKind kind) {
     case FileToolKind::Deleter: return {"filedeleter_", "file-deleter", "del", 450, false};
     case FileToolKind::Decrypter: return {"decrypter_", "decrypter", "dec", 450, false};
     case FileToolKind::LogDeleter: return {"logdeleter_", "log-deleter", "log", 450, false};
+    case FileToolKind::LogUndeleter: return {"logundeleter_", "log-undeleter", "log", 450, false};
     }
     throw std::logic_error("Unknown file tool");
 }
@@ -64,7 +65,7 @@ std::int32_t fileTaskProgressWidth(std::int32_t required, std::int32_t completed
         return INT32_MIN;
     }
 }
-struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresentation, DecrypterPresentation, LogDeleterPresentation,
+struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresentation, DecrypterPresentation, LogDeleterPresentation, LogUndeleterPresentation,
                                    std::enable_shared_from_this<State> {
     SDL_Renderer &renderer;
     const IcuData &data;
@@ -97,6 +98,7 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
         case FileToolKind::Deleter: return bool(session.fileDeleter(handle));
         case FileToolKind::Decrypter: return bool(session.decrypter(handle));
         case FileToolKind::LogDeleter: return bool(session.logDeleter(handle));
+        case FileToolKind::LogUndeleter: return bool(session.logUndeleter(handle));
         }
         return false;
     }
@@ -255,6 +257,29 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
         if (change.target) position=FileTargetPosition{change.target->x,change.target->y};
         return prepareWindow(std::move(next),width,position,change.pickup,change.retired);
     }
+    std::unique_ptr<LogUndeleterPresentationCommit> prepare(const LogUndeleterChange &change) override {
+        if (!active()) throw std::runtime_error("Log Undeleter view is inactive");
+        auto next=std::make_shared<std::unique_ptr<Caption>>();
+        int width=controls[2]->bounds.w;
+        if (!change.retired) {
+            const LogRecoverySample final{change.after,change.outcome};
+            const auto samples=change.samples.empty() ? std::span<const LogRecoverySample>(&final,1) : change.samples;
+            auto previous=change.before;
+            for (const auto &sample:samples) {
+                const auto &work=sample.work;
+                if (work.slot>=0 && work.completed!=previous.completed)
+                    width=fileTaskProgressWidth(work.required,work.completed);
+                if (sample.outcome==LogRecoveryOutcome::Restored || sample.outcome==LogRecoveryOutcome::Finished)
+                    *next=prepareCaption("status.finished");
+                else if (work.phase==LogRecoveryPhase::Recovering && previous.phase!=work.phase)
+                    *next=prepareCaption("status.recovering",true);
+                previous=work;
+            }
+        }
+        std::optional<FileTargetPosition> position;
+        if (change.target) position=FileTargetPosition{change.target->x,change.target->y};
+        return prepareWindow(std::move(next),width,position,change.pickup,change.retired);
+    }
     void publishWorld(const SessionState &preview, const std::function<void()> &publish) override {
         if (!active() || isCopier() || !options.publishWorld) throw std::runtime_error("File mutation view is inactive");
         options.publishWorld(preview, publish);
@@ -332,7 +357,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
         std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.5f, .5f, .6f}, {.2f, .2f, .5f})),
         std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.7f, .7f, .6f}, {.5f, .5f, .6f}))};
     for (auto [i, key] : {std::pair{0, "title"}, std::pair{2, "progress.tooltip"}, std::pair{3, "close.tooltip"}}) {
-        s.controls[i]->tooltip = i==0 && s.options.kind==FileToolKind::LogDeleter ?
+        s.controls[i]->tooltip = i==0 && (s.options.kind==FileToolKind::LogDeleter || s.options.kind==FileToolKind::LogUndeleter) ?
             s.selected(key,{{"version",double(session.tasks()->record(task)->version)}}).message.text : s.selected(key).message.text;
         TextBuffer validated(data, s.controls[i]->tooltip);
     }
@@ -341,6 +366,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     if (s.isCopier()) session.attachFileCopier(task, _state);
     else if (s.options.kind == FileToolKind::Deleter) session.attachFileDeleter(task, _state);
     else if (s.options.kind == FileToolKind::LogDeleter) session.attachLogDeleter(task, _state);
+    else if (s.options.kind == FileToolKind::LogUndeleter) session.attachLogUndeleter(task, _state);
     else session.attachDecrypter(task, _state);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }

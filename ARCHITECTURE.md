@@ -464,7 +464,7 @@ edit descriptors carry physical indices without raw evidence. Preparing this
 candidate grants no live authority. SessionLogTarget binds the exact computer or
 financial account under its current read grant, asks selected security for Proxy
 permission and prepares the Monitor event only after selected tool admission.
-LogDeleterTask checks the complete world and task/view scope before swapping the
+The deletion LogToolTask checks the complete world and task/view scope before swapping the
 captured bank and RNG. FileToolWindow owns movement, controls and captions;
 ordered semantic work samples preserve presentation across a batched CPU tick.
 The [rule and task contract](docs/content/logs.md#log-deleter-rule) defines
@@ -478,9 +478,13 @@ Lua decides eligibility, work and whether to request restoration; C++ copies the
 captured original into its existing visible slot without exposing original text
 to the provider. The result carries a restored-slot descriptor and semantic
 samples, preserving a completed copy across a batched reset. This boundary has
-no live task authority or RNG and adds no saved state. The
-[recovery contract](docs/content/logs.md#selected-log-undeleter) owns its host API;
-live task and UI integration remain open.
+no RNG or saved task state. The recovery LogToolTask shares deletion's guarded
+lifecycle and uses SessionLogTarget for selected Proxy permission and the accepted
+Monitor event. Its adapter restores the original typed Player-account value,
+preserving catalog recipes, while raw banks retain every original field.
+FileToolWindow owns the recovery profile, controls and captions. The
+[recovery contract](docs/content/logs.md#selected-log-undeleter) owns the host API;
+the [live contract](docs/content/logs.md#live-log-tools) defines publication.
 
 Saved NPC type-6 events now resolve the current population queue head and feed
 LogTraceRule's canonical actor capture. The owned attempt composes selected

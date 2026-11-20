@@ -280,7 +280,7 @@ fingerprints remain diagnostic under the save contract.
 C++ supplies one immutable bank and captured work. Admission returns work and an
 outcome. Advance returns an owned bank, work, outcome, optional restored physical
 slot and ordered semantic samples. Inputs remain unchanged. A result grants no
-live authority: this boundary does not yet install a task or publish a live bank.
+live authority; the [live task](#live-log-tools) supplies checked publication.
 It has no RNG, clock, payment, credential, navigation or save operation.
 
 | Host operation | Contract |
@@ -295,7 +295,7 @@ All hosts reject module-time and post-publication calls. C++ validates signed
 work bounds and the private bank; it does not infer success from counters.
 Outcomes are unchanged, admitted, busy, empty, unsupported, recovering, restored,
 finished, disconnected and lost-slot. The restored-slot descriptor survives a
-batched transition that also resets work to idle, so a later live adapter can
+batched transition that also resets work to idle, so the live adapter can
 preserve catalog-backed original recipes without decoding them into Lua.
 
 The default admits an idle paired slot independently of version, sets required
@@ -310,10 +310,13 @@ to request restoration within the captured-slot integrity constraint. Work and
 samples are transient; the candidate introduces no saved schema.
 [Native contract](../evidence/access-log-tracing.md#log-undeleter-work).
 
-### Live Log Deleter
+### Live log tools
 
-GameSession creates LogDeleterTask through the installed Log_Deleter program and
-selected tasks.log-deleter provider. SessionLogTarget accepts a typed computer or
+GameSession creates a typed LogToolTask through installed Log_Deleter or
+Log_UnDeleter software and the corresponding selected tasks.log-deleter or
+tasks.log-undeleter provider. The shared C++ lifecycle owns cancellation,
+source capture, work guards and publication; each Lua rule retains its own
+work states and decisions. SessionLogTarget accepts a typed computer or
 financial-account reference only under the current Logs/statement read authority.
 It captures the physical slot, task selection, world, principal and session/access/
 security epochs. Selected log_target_allowed runs before task dispatch; admitted
@@ -326,16 +329,18 @@ The task retains its accepted source bank, not the subsequently displayed route.
 Visible work uses the live connected flag and the original captured source;
 hiding the view pauses work. The rule's private world candidate preflights both
 the tool caption and affected Logs view, then rechecks task/view/world authority.
-Commit swaps only the bank and RNG. A provider or presentation failure publishes
+Commit swaps only the bank and the selected deletion RNG candidate; recovery
+preserves the existing RNG. A provider or presentation failure publishes
 no candidate edit and retires the task. Close cancels remaining work without
 rolling back earlier accepted compaction steps. A finished reset requests pickup
 only if this task is still the last target tool; later selection is preserved.
 Transient task state drops on restore. Accepted raw-bank edits persist in body 25;
-current-account mixed catalog/raw pairs use body 50.
+current-account mixed catalog/raw pairs use body 50. Recovery uses those paired
+values and adds no save fields or provider-state schema.
 
-Current-account statements target the same selected rule. SessionAccountLogBank
-supplies visible/original metadata for catalog entries and exact raw values for
-receipts. The rule cannot read description data. C++ replays its ordered edit
+Current-account statements target the selected tool rule. For deletion,
+SessionAccountLogBank supplies visible/original metadata for catalog entries and
+exact raw values for receipts. The rule cannot read description data. C++ replays its ordered edit
 descriptors against the mixed bank, retaining untouched catalog recipes and
 moving both typed copies on shifts. A copied catalog visible entry becomes raw
 evidence with its English description captured at edit time; explicit set_data
@@ -345,14 +350,25 @@ bank/RNG candidate before presentation. This adapter adds no Lua hosts, exports,
 state schema or save fields. Body 57 gives current and additional Player histories
 the shared 4,096-slot bound; older current-account wire bodies retain 256 slots.
 
+Recovery instead copies the original SessionAccountLogValue into the visible
+slot, preserving its raw or catalog-backed representation and null/empty fields.
+The adapter compares its projected bank with the selected result before
+publication. It never formats, parses or replaces the original catalog recipe.
+Computer and NPC-account banks use exact AccessLog copies through the same
+captured-source and complete-world guards.
+
 FileToolWindow owns four controls, movement, pointer pickup/drop, close and
-caption reveal. The native Log Deleter profile starts at y=450; targeting moves
+caption reveal. Both native log-tool profiles start at y=450; targeting moves
 to the clicked row over 1000 ms without delaying work. Ordered samples preserve
-removing/shifting/finished presentation across a large allocation; they do not
-instruct UI navigation or duplicate the Lua work loop. log-deleter.ui.* owns
-versioned title, tooltips and status captions. remote.logs.denied.* owns Proxy
-errors; remote.logs.unsupported.body explains an unavailable log bank.
-Computer, NPC-account and current-account logs use the same typed task.
+removing/shifting/recovering/finished presentation across a large allocation;
+they do not instruct UI navigation or duplicate the Lua work loop. log-deleter.ui.* and
+log-undeleter.ui.* own their titles, tooltips and status captions. Native Log
+Undeleter displays the title tooltip Log Deleter v%1.1f; the recovery catalog
+preserves that wording. Its work caption is Recovering log... and both completion
+and reset publish Finished. The progress width uses the shared native x87
+truncation helper, including integer-indefinite for a zero custom divisor.
+remote.logs.denied.* owns Proxy errors; remote.logs.unsupported.body explains an unavailable log bank.
+Computer, NPC-account and current-account logs share each tool's typed task.
 
 Tracing diagnostics identify selected providers and physical indices. Rejected
 Proxy/unavailable-bank/stale commands, interruption, failure and completion use

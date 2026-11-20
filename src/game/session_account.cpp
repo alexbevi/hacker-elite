@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_account.h"
 #include "game/log_deleter.h"
+#include "game/log_undeleter.h"
 #include "i18n/utf8.h"
 #include <stdexcept>
 
@@ -61,6 +62,19 @@ AccessLogBank SessionAccountLogBank::editingEvidence() const {
     std::vector<AccessLogPair> result; result.reserve(_logs.size());
     for (const auto &pair : _logs) result.push_back({evidence(pair.visible), evidence(pair.original)});
     return AccessLogBank::restore(std::move(result));
+}
+SessionAccountLogBank SessionAccountLogBank::applyRecovery(const LogRecoveryResult &result) const {
+    auto candidate=*this;
+    if (result.restoredSlot) {
+        const auto slot=*result.restoredSlot;
+        require(slot>=0 && std::size_t(slot)<candidate._logs.size());
+        auto &pair=candidate._logs[slot];
+        require(pair.visible.has_value() && pair.original.has_value());
+        pair.visible=pair.original;
+    }
+    require(candidate.editingEvidence()==result.bank);
+    candidate.validate();
+    return candidate;
 }
 SessionAccountLogBank SessionAccountLogBank::applyDeletion(const LogDeletionResult &result,
     const std::function<std::string(const SessionText &)> &format) const {

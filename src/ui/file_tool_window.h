@@ -8,7 +8,7 @@
 namespace HackerElite {
 // Native signed width, including masked x87 integer-indefinite for a zero divisor.
 std::int32_t fileTaskProgressWidth(std::int32_t required, std::int32_t completed);
-enum class FileToolKind { Copier, Deleter, Decrypter, LogDeleter };
+enum class FileToolKind { Copier, Deleter, Decrypter, LogDeleter, LogUndeleter };
 struct FileToolWindowOptions {
     FileToolKind kind = FileToolKind::Copier;
     std::function<void(const SessionState &, const std::function<void()> &)> publishWorld;

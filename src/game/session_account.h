@@ -7,6 +7,7 @@
 
 namespace HackerElite {
 struct LogDeletionResult;
+struct LogRecoveryResult;
 // Catalog-backed data1 for existing ChangeBalance entries. Raw receipts use
 // AccessLog so null/empty data and signed metadata remain independent of text.
 struct SessionAccountLog {
@@ -40,6 +41,7 @@ class SessionAccountLogBank {
     AccessLogBank editingEvidence() const;
     SessionAccountLogBank applyDeletion(const LogDeletionResult &result,
         const std::function<std::string(const SessionText &)> &format) const;
+    SessionAccountLogBank applyRecovery(const LogRecoveryResult &result) const;
     bool operator==(const SessionAccountLogBank &) const = default;
 
   private:

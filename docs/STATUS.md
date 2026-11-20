@@ -72,9 +72,10 @@ and [test-selection policy](TESTING.md).
   [Generated trace-user UI](evidence/account-change-missions.md#generated-trace-user-ui-continuation)
   now covers an NPC deletion incident, granted/cracked log access, a short relay
   trail, retry and payment through three saved boundaries and two recurring resets
-  under default/custom rules. Log Undeleter now has a selected private recovery
-  rule with captured-slot copying; its live task/UI, longer reconstruction and
-  earlier career progression remain outside this bounded proof.
+  under default/custom rules. Log Undeleter now has selected work and live
+  task/UI recovery, including captured-source guards and mixed catalog/raw
+  originals. Longer generated-route reconstruction and earlier career progression
+  remain outside the mission journey proof.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)
