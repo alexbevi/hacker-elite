@@ -103,9 +103,14 @@ void matrix(const fs::path &data,const fs::path &base,const fs::path &root){
     }
     std::ofstream(root/"observed.json")<<outputs.dump();
 }
-void live(const fs::path &data,const fs::path &base,const fs::path &root,bool restore){
+void live(const fs::path &data,const fs::path &base,const fs::path &root,std::string_view mode){
+    const bool restore = mode == "--restore", collision = mode == "--offline-collision";
+    const bool offline = collision || mode == "--offline-distinct";
+    phase = mode;
     IcuData icu(data);const auto content=ContentSet::load({base,root/(restore?"poison":"live-parent")},&icu);
-    Resources resources;resources.load(root/"resources",ResourceVariant::MacOS);const auto home=root/"profiles";fs::create_directory(home);
+    Resources resources;resources.load(root/"resources",ResourceVariant::MacOS);
+    const auto home = root / (offline ? std::string(mode.substr(2)) + "-profiles" : "profiles");
+    fs::create_directory(home);
     OnboardingProfiles profiles(home);SessionStorage storage(home);GameSession game;
     OnboardingProfile profile{{"Agent","remove-generation-private"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(content)};
     if(restore){
@@ -115,7 +120,11 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,bool re
     }
     require(profiles.create(profile).succeeded()&&profiles.complete(profile).succeeded(),"Cannot create live profile");profile.stage=OnboardingProfile::Stage::GatewayConnected;
     auto opening=prepareSession(storage,content,profile,[&](ScriptCancellation){
-        auto state=configure(world(content,profile),{{"seed",1},{"birth",true}});
+        auto state=configure(world(content,profile),{{"seed",1},{"birth",!offline},{"offline",offline}});
+        if (collision) {
+            auto &computer = state.companyWorld->computers[1];
+            computer.name = computer.company + " Central Mainframe";
+        }
         state.generation=0;state.gateway.definitionValue=0;state.playerConvictions=std::string{};return state;
     }, {},nullptr,resources.reader());
     game.publish(opening,content);auto &state=*game.state();state.bootComplete=true;state.speed=1;state.uplinkRating=10;
@@ -124,6 +133,24 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,bool re
     for(const auto kind:{WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})state.worldSchedule->insert(kind,date+1000000);
     state.loanInterestNext=date+1000000;state.date=date+1;state.worldNextUpdate=date;
     Json config;std::ifstream(root/"live.json")>>config;state.randomSeed=config.at("seed").get<std::uint32_t>();
+    if (offline) {
+        const auto before = state;
+        if (!collision) {
+            const auto distinct = game.prepareWorldUpdate();
+            require(distinct.state().hosts.size() == state.hosts.size() + 1 && distinct.state().missionBoard->offers.size() == 1,
+                    "An offline mainframe with a distinct name prevented generation");
+            return;
+        }
+        bool rejected = false;
+        try {
+            (void)game.prepareWorldUpdate();
+        } catch (const std::runtime_error &error) {
+            rejected = std::string_view(error.what()) == "Scheduled world event evaluation failed";
+        }
+        require(rejected, "Duplicate computer name was accepted");
+        require(state.sameWorld(before), "Offline name collision changed the world, RNG or schedule");
+        return;
+    }
     const auto before=state;const auto *borrowed=&*state.findHost(Test::companyInternal)->files;
     auto pending=game.prepareWorldUpdate();require(state.sameWorld(before),"Live preparation changed world");
     require(pending.state().hosts.size()==before.hosts.size()+1&&pending.state().missionBoard->offers.size()==1,"Live kind-8 birth/offer missing");
@@ -160,6 +187,6 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,bool re
 }
 } // namespace
 int main(int argc,char **argv){
-    try{if(argc<4||argc>5)return 2;if(argc==4)matrix(argv[1],argv[2],argv[3]);else live(argv[1],argv[2],argv[3],std::string_view(argv[4])=="--restore");return 0;}
+    try{if(argc<4||argc>5)return 2;if(argc==4)matrix(argv[1],argv[2],argv[3]);else live(argv[1],argv[2],argv[3],argv[4]);return 0;}
     catch(const std::exception &error){std::cerr<<phase<<": "<<error.what()<<'\n';return 1;}
 }

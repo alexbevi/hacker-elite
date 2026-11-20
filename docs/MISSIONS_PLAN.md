@@ -9,9 +9,12 @@ and [financial missions](evidence/financial-missions.md).
 
 1. **Offline target fallback.** Recover native name-index behavior when the
    mask-4 pool is empty but the selected company already has an offline mainframe.
-   The current factory rejects a duplicate canonical name. The paid journey's
-   captured recovery phase precedes the next custom generation event and does not
-   exercise this fallback.
+   The [scheduled generation check](../tests/remove_computer_generation.py)
+   prepares a birth and an offer when the offline computer has a distinct name.
+   Giving the offline computer the factory's canonical name rejects the event,
+   preserving the world, RNG and event queue while disabling the session's
+   generation owner. The paid journey recovers the computer before the next
+   custom generation event.
 2. **Anonymous background-log investigations.** Recover actor resolution for
    generated suspicious logs whose owner is a single space. The current selected
    investigation rejects an unresolved actor. The paid shutdown journey cleans

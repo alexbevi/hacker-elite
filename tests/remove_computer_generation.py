@@ -124,9 +124,9 @@ if __name__=='__main__':
             if case['seed']==PAYMENT_STORE_VECTOR['seed']:
                 assert value['summary']['offers'][0]['payment']==PAYMENT_STORE_VECTOR['payment']
         write_json(root/'live.json',dict(seed=birth_seed))
-        for mode in ['--live','--restore']:
+        for mode in ['--live','--restore','--offline-distinct','--offline-collision']:
             result=subprocess.run([str(binary),str(data),str(base),str(root),mode],capture_output=True,text=True,timeout=90)
             assert result.returncode==0,result.stderr
         value=json.loads((root/'live-observed.json').read_text())
         compare(dict(seed=birth_seed,rank=10),value)
-        print('Kind-8 default vectors, selected providers, constructor RNG, rollback, checked live birth and saved restart passed')
+        print('Kind-8 vectors, selected providers, live birth, saved restart and offline name collision rollback passed')
