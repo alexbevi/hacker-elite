@@ -1353,6 +1353,8 @@ they do not establish native execution or a playable Player mission.
 | --- | --- | --- |
 | MissionGenerator::GenerateMission(int,Company*) | `0x0813ee60` | Kind 8 obtains a target with GetRandomComputer(4), then calls Generate_RemoveComputer. It does not substitute an ordinary type-2 target. |
 | MissionGenerator::Generate_RemoveComputer | `0x08132e70` | Draw difficulty from normal(6,2), with a lower bound of 6; retain the uncapped difficulty for payment while minimum/automatic ranks cap at 10. Draw payment and RandomNumber(3), store kind 8 with the target address as its sole completion field, add that link, configure Contact, consume backdate draws and publish the offer. |
+| WorldGenerator::GetRandomComputer / GenerateComputer | `0x0815a0d0` / `0x0815a050` | Filter the global computer index by the requested TYPE bits, targetable, running and company other than Government. Draw once from a nonempty filtered pool. An empty pool selects a company and creates the requested family; mask 4 dispatches to GenerateCentralMainframe. |
+| LanGenerator::GenerateLAN(char*,int) | `0x0812d5c0` | Construct LanComputer and set TYPE 0x40. This family does not enter the kind-8 mask-4 target pool. Its virtual class ID 15 separately owns the console shutdown exception. |
 | MissionGenerator::IsMissionComplete_RemoveComputer | `0x08130790` | Require the target location/computer, then scan Uplink news in list order. The first type-6/exact-data1 match completes fully; the first type-5/exact-data1 match sends a partial notice and halves remaining payment before common completion. No match sends the not-yet-reported retry. |
 | CompanyUplink::CreateNews | `0x08103730` | Supply the world date only for an unset date, then prepend the item. Completion therefore observes the newest matching entry first in an ordinarily published list. |
 | MissionGenerator::MissionCompleted / NEUROMANCERCHANGE[8] | `0x0812f480` / `0x0818fbe0` | Common payment-status settlement precedes difficulty/Uplink and moral/Neuromancer changes. The table at 0x0818fbc0 stores signed-32 +30 for kind 8. |
@@ -1382,6 +1384,53 @@ they do not establish native execution or a playable Player mission.
 | Connection::GetGhost | `0x0811fa80` | Return the preceding route address when at least two route entries exist. |
 | EclGetAccurateTime | `0x08177bb0` | Return gettimeofday-derived milliseconds, independent of the game clock. |
 | Computer / BankComputer / LanComputer::GetOBJECTID | `0x08109ab0` / `0x08108ea0` / `0x08117c10` | The respective virtual IDs are 20, 27 and 15. The shutdown exception is LanComputer, not the security TYPE mask. |
+
+### Remove-computer offer arithmetic and target birth
+
+Read-only follow-up reused the pinned clean revision `1792877132011:770c9b27:4`.
+Generate_RemoveComputer's disassembly resolves the decompiler's ROUND notation:
+
+1. Normal(6,2) returns in x87. At `0x08132e90..0x08132eb2`, save the control word,
+   set rounding toward zero and FISTP directly to signed-32 difficulty. There is
+   no intervening binary32 store. Clamp difficulty below 6 to 6.
+2. For the clamped-low branch, mean and deviation are binary32 constants 9600
+   and 2880. Otherwise `0x08133486..0x081334ba` forms signed integer
+   `difficulty * 1600`, converts it separately for the two arguments, multiplies
+   the deviation by binary64 0.3 and stores each argument as binary32. The 0.3
+   constant at `0x081b8988` has bytes `333333333333d33f`.
+3. The payment normal result is stored as binary32 at `0x08132f09`, before
+   RandomNumber(3). The automatic rank is difficulty plus that draw, capped at
+   10; the minimum rank separately caps difficulty at 10.
+4. Reload the binary32 payment and truncate it to signed-32 at
+   `0x08132fcf..0x08133001`. Signed division by 100 truncates toward zero, then
+   multiplication by 100 supplies the displayed and stored payment.
+5. At `0x081332db..0x0813331a`, convert that rounded payment to x87, multiply by
+   binary64 1.1 and truncate directly for the second SetPayment argument. There
+   is no binary32 product store. The constant at `0x081b29c8` has bytes
+   `9a9999999999f13f`. The first SetPayment argument remains the rounded payment.
+
+After the payment/rank draws, the generator always consumes RandomNumber(96)
+hours then RandomNumber(60) minutes for backdating. SetCreateDate uses that date
+only when Game::IsRunning is false; recurring generation still consumes the draws.
+
+GetRandomComputer(4) scans the native global computer-name index, retaining
+matching TYPE bits, targetable/running flags and non-Government ownership. It
+does not filter out the employer's own company. A nonempty pool consumes one
+selection draw. An empty pool calls GetRandomCompany `0x08154c80`, preserving
+its rejection draws, then GenerateComputer(company,4), which creates a central
+mainframe before the mission's difficulty/payment draws. The company selector
+rejects Player, Government, Uplink, Sample Company, plot companies and type zero.
+The full world index must be nonempty even when its filtered pool is empty.
+This recovery does not establish standalone index ordering or implement the
+checked birth/offer publisher; those remain the next generation contract.
+
+LAN construction is separate. WorldGenerator::GenerateLAN `0x08155110` calls
+LanGenerator::GenerateLAN `0x0812d5c0`, which sets TYPE 0x40 after constructing
+LanComputer. Therefore ordinary generated LANs are excluded from mask 4. Their
+class-specific shutdown work remains open, but does not gate generated kind-8
+mainframe offers. No LAN navigation or generation is implemented by this finding.
+
+### Console state, deletion and presentation
 
 The console's +0x44 flag belongs to the interface, not the saved Computer. SYS
 finalization sets it to one; constructing another console starts it at zero.
@@ -1476,7 +1525,7 @@ contracts; native code has no corresponding content-pack API.
 
 The existing [stored kind-8/NPC attempt](npc-trace-publication.md#npc-shutdown-attempts)
 is a prerequisite. Captured Player assignments now support deferred claims;
-generation, admission and mask-4 Player target navigation remain unavailable. Current
+generation and admission remain unavailable; captured mask-4 Player target navigation is implemented below. Current
 [security reset](../content/security.md#selected-offline-recovery) now admits the
 known-clean offline branch through the selected computer-destruction-news child.
 The default retains the five draws, captured flag, type 5/6, target/date and

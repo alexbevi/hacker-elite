@@ -7,16 +7,16 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Mainframe target publication and LAN exception.** Integrate the selected
+1. **Mainframe target publication.** Integrate the selected
    [central-mainframe factory](content/world.md#selected-central-mainframe-creation)
    into live mission target creation. Captured mainframes now use their checked
-   password/voice gate, private bounce access and native menu permissions. Apply the
-   native LAN shutdown exception once its canonical class and navigation exist.
+   password/voice gate, private bounce access and native menu permissions.
    The [console contract](content/security.md#selected-console-operations) owns
    the ordinary company and Uplink Test command path.
    Positive Revelation disinfection remains a dependency on native plot-list and
    ending state; retain it until the storyline implementation supplies those effects.
-2. **Generated paid remove-computer journey.** Recover exact numeric conversions,
+2. **Generated paid remove-computer journey.** Preserve the recovered
+   [numeric stores and target-birth order](evidence/ordinary-missions.md#remove-computer-offer-arithmetic-and-target-birth),
    create native kind-8 offers, enable Player automatic/Contact admission, and
    exercise actual deletion/shutdown, news, partial/full claims and payment.
    Compare default/custom saved restarts and recurring boundaries through the UI.
@@ -24,7 +24,9 @@ and [financial missions](evidence/financial-missions.md).
    destruction and story families after recovering their objective, permissions
    and consequences. NPC activity must produce actual world effects. The
    supported NPC trace, ALL-file, bank-transfer and shutdown attempts retain
-   their existing contracts.
+   their existing contracts. LAN navigation, generation and its class-specific
+   shutdown exception belong here; native TYPE 0x40 LANs are outside the kind-8
+   mask-4 pool.
 
 ## Native fidelity gates
 
