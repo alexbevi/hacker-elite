@@ -7,19 +7,16 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Broader mission families.** Earned UI completion of non-self type-6 jobs
-   remains open. The selected read-only completion query handles captured
-   culprit/receiver names. Storage preserves known empty receivers without inventing
-   older missing facts, and new computer-investigation jobs capture that value.
-   Deferred mail now composes the existing lives-ruined counter, caught effects,
-   moral delta, rewards and replies atomically. Non-self automatic/Contact admission
-   now preserves selected advances and grants through saved claims. Next prove saved
-   default/custom earned UI acceptance.
-   Remove-computer generation and its Player admission/completion
-   remain unsupported. Add remaining file, record, finance, destruction and story
-   families only after recovering their objective, permissions and consequences.
-   NPC activity must produce actual world effects. The supported NPC trace,
-   ALL-file, bank-transfer and shutdown attempts retain their existing contracts.
+1. **Broader trace recovery.** The generated default/custom UI journey covers a
+   short network with a deleted relay and corroboration at a known origin. Player
+   Log Undeleter is unimplemented, and longer-chain reconstruction remains
+   unverified. Recover the missing tool before claiming the general workflow.
+2. **Broader mission families.** Remove-computer generation and its Player
+   admission/completion remain unsupported. Add remaining file, record, finance,
+   destruction and story families only after recovering their objective,
+   permissions and consequences. NPC activity must produce actual world effects.
+   The supported NPC trace, ALL-file, bank-transfer and shutdown attempts retain
+   their existing contracts.
 
 ## Native fidelity gates
 

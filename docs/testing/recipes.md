@@ -461,7 +461,19 @@ gameplay-pack-contract own catalog and binding declarations. This is backend
 coverage. Authored offer cases also cover automatic/Contact admission, ordinary
 and selected advances, self-target denial, stale receivers, saved agreement and
 subsequent paid claims. Pair with mission-board-contract and mission-contact-contract
-when changing admission policy. Earned paid UI acceptance remains separate.
+when changing admission policy.
+
+trace-user-journey-contract uses mission-journey-contract and the existing Desktop
+controls. A scheduled NPC ALL-deletion creates the actual investigation, followed
+by automatic/Contact acceptance, granted and cracked log access, a deleted relay,
+origin corroboration, retry, payment and Finance/Status/mail captions. A custom
+pack changes payment and recurring reset phase. Fresh processes continue accepted,
+queued and paid checkpoints through two further reset boundaries under a changed
+catalog, comparing complete state/RNG/queues without modifying input storage.
+Start with the mapped driver command plus `--scenario trace-user-default
+--play-only`, then run the registered check for both providers and all saved
+boundaries. The synthetic network does not prove Player Log Undeleter, general
+longer-chain recovery, physical input or retail visual parity.
 
 Known-empty trace receivers select session-record-contract and
 session-storage-contract. The focused CLI cases

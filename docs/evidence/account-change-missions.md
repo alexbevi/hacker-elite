@@ -403,6 +403,50 @@ claim. Board and Contact rule checks retain the independent rank/history gates.
 These backend checks do not prove earned paid UI, native execution, audible output
 or another OS.
 
+
+### Generated trace-user UI continuation
+
+[trace-user-journey-contract](../../tests/trace_user_journey.py) drives the
+existing Desktop controls over a small synthetic network. A saved NPC ALL-deletion
+attempt executes through the world dispatcher, formats its actual source and
+creates a non-self investigation through the selected completion factory. The
+fixture fixes the incident seed after canonical opening preparation. Its private
+parent suppresses unrelated startup generation while retaining the default NPC
+connection, cleanup, chance, investigation generation and claim decisions.
+Independent generator contracts above retain the native numeric/RNG expectations.
+
+The default journey automatically accepts the generated offer. The custom journey
+uses Contact, its generated information and a half advance. Both retain the
+captured culprit, known empty receiver, temporary level-3 account and first link.
+The UI first verifies the granted account's limited permission, then uses actual
+Password Breaker work for admin log access. It reads the target and relay rows,
+observes native deletion at the earlier relay and corroborates that relay through
+the known origin computer's outgoing log. The origin login title supplies the
+submitted owner name. This is a bounded network investigation, not a Player
+Log Undeleter or general long-chain reconstruction check.
+
+Mission Reply/Send exercises the empty-receiver retry before a correct deferred
+claim. Finance, Status and employer mail present the committed payment, difficulty
+score and -30 moral result. The canonical world retains one lives-ruined increment
+and the NPC caught effects. The selected custom generator pays 777 credits and
+Contact splits the odd amount into two 388-credit payments. Its selected reset
+rule recurs after 1800 seconds instead of the default 28800. C++ UI flow is
+unchanged. The reward and recurring phase both survive reload.
+
+Uninterrupted execution is compared with fresh processes from accepted, queued
+and paid checkpoints, each continuing through two further security-reset
+boundaries. Complete state records retain RNG, queue payloads, event sequence,
+progress, money, accounts, messages and actors. A catalog-only replacement changes
+the restored description without changing the outcome. Input checkpoint bytes
+and modification times remain unchanged. The notification date, rather than the
+late dispatch clock, owns each successor's phase.
+
+These local macOS checks use synthetic assets and controller captions. They do
+not establish retail visual parity, physical input, audible output, earlier
+career progression or larger-network recovery. Remaining recovery tools and
+mission families stay in [the mission plan](../MISSIONS_PLAN.md).
+
+
 ## Selected completion candidates
 
 [evaluateAccountChangeMission](../../src/game/account_change_mission.cpp) and

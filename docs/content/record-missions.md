@@ -279,8 +279,10 @@ without exposing the names or message body. The query performs no actor/account
 lookup, world mutation, RNG draw, counter change, payment or save.
 [Deferred type-6 mail](mail.md#trace-user-completion-mail) composes this query with
 the native counter, caught consequences and common rewards in one checked world
-candidate. Non-self offers now use ordinary automatic/Contact admission. Earned
-UI acceptance remains open.
+candidate. Non-self offers now use ordinary automatic/Contact admission.
+[Generated UI continuation](../evidence/account-change-missions.md#generated-trace-user-ui-continuation)
+covers a bounded incident through saved default/custom claims and recurring resets;
+larger-network recovery remains open.
 
 ### Record-change objective storage
 

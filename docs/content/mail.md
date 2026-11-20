@@ -83,7 +83,10 @@ source report type-6 completion/abandonment unsupported without v14 hosts.
 Abandonment uses ordinary selected failure with no identification or caught
 request. Player self-culprit consequences are explicitly unsupported; their
 teardown is not composed by this callback. Non-self jobs now use ordinary
-automatic/Contact admission, advances and grants. Earned UI acceptance remains open.
+automatic/Contact admission, advances and grants.
+[Generated UI continuation](../evidence/account-change-missions.md#generated-trace-user-ui-continuation)
+covers a bounded NPC incident, log inspection, retry and paid reply across three
+saved boundaries under default/custom rules. Larger-network recovery remains open.
 
 [Native mapping](../evidence/account-change-missions.md#deferred-trace-user-claims),
 [publication and restart checks](../../tests/trace_user_mail.py).

@@ -165,7 +165,10 @@ Non-self trace-user offers retain captured culprit/receiver names through
 negotiated terms, advances and grants. Contact does not identify or catch the
 culprit; [deferred mail](mail.md#trace-user-completion-mail) owns that boundary.
 Authored saved jobs cover ordinary/custom advances, stale captured receivers and
-saved agreement followed by a paid claim. Earned trace UI acceptance remains open.
+saved agreement followed by a paid claim.
+[Generated trace UI](../evidence/account-change-missions.md#generated-trace-user-ui-continuation)
+now uses the factory's own Contact answers and odd half advance through saved
+claims. Larger-network recovery remains separate.
 
 Known typed account-change offers use this same eligibility/negotiation path.
 Agreement retains their endpoint references, amount and captured balances while

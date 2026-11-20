@@ -68,8 +68,12 @@ and [test-selection policy](TESTING.md).
   lives-ruined tracking, common rewards, -30 moral changes, distinct retries and
   selected caught effects atomically. Backend default/custom and saved continuation
   checks cover this boundary. Non-self jobs now use automatic/Contact admission,
-  selected advances and grants, with saved agreement-to-claim checks. Earned trace
-  UI acceptance remains open.
+  selected advances and grants, with saved agreement-to-claim checks.
+  [Generated trace-user UI](evidence/account-change-missions.md#generated-trace-user-ui-continuation)
+  now covers an NPC deletion incident, granted/cracked log access, a short relay
+  trail, retry and payment through three saved boundaries and two recurring resets
+  under default/custom rules. Player Log Undeleter, longer reconstruction and
+  earlier career progression remain outside this bounded proof.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)
