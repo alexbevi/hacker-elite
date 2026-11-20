@@ -520,7 +520,9 @@ restoration, Proxy/Monitor ordering, hidden pause, stale/failed publication,
 disconnection, later selection, original-source retention and fresh-process
 persistence. Synthetic Desktop checks cover default/custom work, fallback
 captions, burst allocations, denied access, failed caption rollback and Close.
-The broader generated trace route and retail/physical walkthrough remain open.
+The [generated trace journey](account-change-missions.md#generated-trace-user-ui-continuation)
+now composes four rendered relay hops and selected recovery through saved rewards
+and recurrence. Unknown-address discovery and retail/physical walkthroughs remain open.
 
 The recovery view uses the same C++ FileToolWindow mechanism as deletion:
 

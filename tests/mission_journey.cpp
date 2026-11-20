@@ -1904,18 +1904,20 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
 void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path &base,
                       const fs::path &font, const std::string &scenario, std::string_view mode) {
     const bool play = mode == "journey", custom = scenario.ends_with("custom");
+    constexpr std::uint32_t incidentSeed=4;
     require(play || mode == "assigned" || mode == "queued" || mode == "paid", "Unknown trace-user mode");
     check(SDL_Init(SDL_INIT_VIDEO)); struct Quit { ~Quit() { SDL_Quit(); } } quit;
     const auto home = root / (scenario + (play ? "" : "-" + std::string(mode)) + "-profiles");
     fs::create_directories(home);
     std::vector<std::string> args{"test", "--login", "macos", utf8(root), utf8(data), utf8(base),
         "--profiles", utf8(home), "--fallback", utf8(font), "--pack", utf8(root / (custom ? "trace-custom" : "trace-parent"))};
-    if (custom) args.insert(args.end(), {"--pack", utf8(root / "trace-reset")});
+    if (custom) args.insert(args.end(), {"--pack", utf8(root / "trace-reset"), "--pack", utf8(root / "trace-recovery")});
     if (!play) args.insert(args.end(), {"--pack", utf8(root / "trace-catalog")});
     std::vector<char *> argv; for (auto &arg : args) argv.push_back(arg.data());
     auto shared = loadCatalogLogin(int(argv.size()), argv.data(), 1);
     const auto &content = *shared->content;
-    constexpr auto target = Test::npcTraceTarget, relay = "11.0.0.1", origin = "11.0.0.2", lastRelay = "11.0.0.3";
+    constexpr auto target = Test::npcTraceTarget, origin = "11.0.0.2";
+    constexpr std::array relays{"11.0.0.1", "11.0.0.3", "11.0.0.4", "11.0.0.5"};
     OnboardingProfile profile;
     if (play) {
         profile = {{"Agent", "trace-user-journey-private-key"}, {3, true}, OnboardingProfile::Stage::GatewaySelected,
@@ -1927,7 +1929,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
         Test::addNpcTraceWorld(state, 1);
         for (auto &person : state.npcWorld->people) { person.missions.clear(); person.status = person.person == 9 ? 0 : 17; }
         auto &person = *state.findPerson(9);
-        person.ratings.uplink = 3; person.localHost = person.remoteHost = origin;
+        person.ratings.uplink = 9; person.localHost = person.remoteHost = origin;
         person.connection = SessionActorConnection{0, 0, {origin}};
         const auto culprit = person.name;
         state.companyWorld->companies.push_back({culprit, "", "", 0, 0, 0, 0, false});
@@ -1936,9 +1938,9 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
         model.security = {2, 3600, 1, {}}; model.records = {};
         model.records.append({{"Name", "admin"}, {"Password", "qq"}, {"Security", "1"}});
         *std::ranges::find(state.companyWorld->computers, target, &SessionComputer::address) = model;
-        for (const auto address : {relay, lastRelay, origin}) {
+        for (const auto address : {relays[0], relays[1], relays[2], relays[3], origin}) {
             auto computer = model; computer.address = address;
-            computer.name = address == origin ? culprit + " Personal Computer" : address == relay ? "Trace relay 1" : "Trace relay 2";
+            computer.name = address == origin ? culprit + " Personal Computer" : "Trace relay " + std::string(address);
             if (address == origin) computer.company = culprit;
             auto host = *state.findHost(target); host.address = address;
             host.name = {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", computer.name}}};
@@ -1952,7 +1954,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
         state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkInternal, "128.185.0.8");
         auto criminal = std::ranges::find(state.companyWorld->computers, "criminal", &SessionComputer::address);
         criminal->records.append({{"Name", profile.registration.name}, {"Convictions", "None"}});
-        for (auto &host : state.hosts) { host.targetable = host.address == target || host.address == relay || host.address == lastRelay; host.display = 2; }
+        for (auto &host : state.hosts) { host.targetable = host.address == target || std::ranges::find(relays, host.address) != relays.end(); host.display = 2; }
         auto &files = std::ranges::find(state.hosts, target, &SessionHost::address)->files;
         files.emplace(20); require(files->insert({"NPC data",1,4,2}).has_value(), "Cannot prepare NPC incident data");
         auto incident = state.missions.front(); incident.id = state.missionBoard->nextMissionId++;
@@ -1963,6 +1965,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
         state.missions.clear(); state.missionBoard->offers.clear(); state.news.emplace();
         state.gateway.definitionValue = 0;
         require(state.gateway.files.insert({"Password_Breaker",2,2,0,0,1,4}).has_value(), "Cannot install trace investigation tool");
+        require(state.gateway.files.insert({"Log_UnDeleter",2,1,0,0,1,3}).has_value(), "Cannot install log recovery tool");
         state.uplinkRating = state.creditRating = 10; state.mail->uplinkScore = 220;
         state.mail->neuromancerScore = 0; state.neuromancerRating = 5; state.progress = SessionProgress{};
         state.worldSchedule = WorldSchedule{}; state.worldSchedule->missionDueEnabled = false;
@@ -1972,8 +1975,8 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
         for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
                                WorldEventKind::OfferExpiry, WorldEventKind::NpcMissionDispatch})
             state.worldSchedule->insert(kind, *state.loanInterestNext);
-        // Fixed vector admits the default NPC file-completion investigation.
-        state.randomSeed = 6; state.generation = 0;
+        // Fixed vector selects four relays and admits the default investigation.
+        state.randomSeed = incidentSeed; state.generation = 0;
         shared->sessions->save(state, content);
     } else require(shared->onboarding->load("Agent", profile).succeeded(), "Missing trace-user checkpoint profile");
     auto opening = prepareSession(*shared->sessions, content, profile, {}, {}, nullptr, shared->resources->reader());
@@ -2010,13 +2013,13 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
     };
     SessionMission mission;
     if (play) {
-        state.randomSeed = 6;
+        state.randomSeed = incidentSeed;
         due(WorldEventKind::NpcMissionAttempt);
         require(state.findHost(target)->files->entries().empty() && state.npcWorld->people[1].missions.empty(),
                 "NPC incident did not delete its actual source and consume its job");
         if (state.missionBoard->offers.size() != 1) {
             Json observed{{"seed", state.randomSeed}, {"computers", Json::array()}};
-            for (const auto address : {target, relay, lastRelay, origin}) {
+            for (const auto address : {target, relays[0], relays[1], relays[2], relays[3], origin}) {
                 Json rows = Json::array();
                 for (const auto &entry : state.findComputer(address)->logs->entries())
                     if (entry.visible) rows.push_back({{"source", entry.visible->source}, {"type", entry.visible->type}});
@@ -2064,22 +2067,69 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
             t.click("menuscreentext 0 3 " + std::string(address)); t.wait(12);
             return title;
         };
-        readLogs(target);
-        bool hop = false;
-        for (unsigned row = 0; row < 15; ++row) hop |= t.button("logscreen_log " + std::to_string(row))->caption.find(lastRelay) != std::string::npos;
-        require(hop, "Target log UI did not expose the NPC relay"); t.capture("target-logs"); t.disconnect();
-        readLogs(lastRelay); hop = false;
-        for (unsigned row = 0; row < 15; ++row) hop |= t.button("logscreen_log " + std::to_string(row))->caption.find(relay) != std::string::npos;
-        require(hop, "Relay log UI did not expose the preceding hop"); t.capture("relay-logs"); t.disconnect();
-        readLogs(relay); hop = false;
-        for (unsigned row = 0; row < 15; ++row) hop |= t.button("logscreen_log " + std::to_string(row))->caption.find("[Log Deleted]") != std::string::npos;
-        require(hop, "NPC cleanup did not retain its deleted relay row"); t.capture("deleted-relay"); t.disconnect();
-        const auto title = readLogs(origin); hop = false;
-        for (unsigned row = 0; row < 15; ++row) hop |= t.button("logscreen_log " + std::to_string(row))->caption.find(relay) != std::string::npos;
-        require(hop, "Origin log UI did not corroborate the deleted relay's outgoing connection");
-        const auto culprit = title;
-        require(culprit == *mission.traceHacker, "Rendered origin owner differs from the captured culprit");
-        t.capture("origin"); t.disconnect();
+        std::string address=target, downstream, culprit;
+        std::vector<std::string> trail;
+        unsigned recovered=0;
+        while (trail.size()<8) {
+            require(std::ranges::find(trail,address)==trail.end(),"Rendered trace trail repeated a host");
+            trail.push_back(address);
+            const auto title=readLogs(address);
+            const auto predecessor=[&] {
+                for (unsigned row=0;row<15;++row) {
+                    const auto &caption=t.button("logscreen_log "+std::to_string(row))->caption;
+                    constexpr std::string_view established="Connection established from ", routed="Connection from ", to=" routed to ";
+                    if (const auto at=caption.find(established);at!=caption.npos) {
+                        const auto source=caption.substr(at+established.size());
+                        if (source!="127.0.0.1") return source;
+                    }
+                    if (const auto at=caption.find(routed);at!=caption.npos) {
+                        const auto split=caption.find(to,at+routed.size());
+                        if (split!=caption.npos && caption.substr(split+to.size())==downstream)
+                            return caption.substr(at+routed.size(),split-at-routed.size());
+                    }
+                }
+                return std::string{};
+            };
+            const auto outgoing=[&] {
+                for (unsigned row=0;row<15;++row)
+                    if (t.button("logscreen_log "+std::to_string(row))->caption.ends_with("Connection opened to "+downstream)) return true;
+                return false;
+            };
+            auto previous=predecessor();
+            if (previous.empty() && !outgoing()) {
+                t.capture("altered-relay");
+                const auto task=t.launch("Log_UnDeleter",3);
+                for (unsigned row=0;row<15 && previous.empty() && !outgoing();++row) {
+                    const auto control="logscreen_log "+std::to_string(row);
+                    if (t.button(control)->caption.empty()) continue;
+                    const auto before=state;
+                    t.click(control);
+                    const auto *work=session.logUndeleter(task);
+                    require(work && work->slot>=0 && work->required==(custom?2:60),"Rendered log selection did not admit selected recovery work");
+                    const auto slot=work->slot;
+                    t.until([&] {return session.logUndeleter(task) && session.logUndeleter(task)->slot==-1;},"Investigation log recovery did not finish");
+                    auto expectedState=before;
+                    auto pairs=expectedState.findComputer(address)->logs->entries();
+                    require(pairs[slot].visible && pairs[slot].original,"Selected recovery lacks a paired visible row");
+                    pairs[slot].visible=pairs[slot].original;
+                    *findLogBank(expectedState,ComputerLogReference{address})=AccessLogBank::restore(std::move(pairs));
+                    require(state.sameWorld(expectedState),"Investigation recovery changed more than its selected visible log");
+                    if (state.findComputer(address)->logs!=before.findComputer(address)->logs) ++recovered;
+                    previous=predecessor();
+                }
+                t.capture("recovered-relay");
+                t.click("logundeleter_close "+std::to_string(task.instance));
+            }
+            if (previous.empty()) {
+                require(outgoing(),"Rendered trail ended without an origin outgoing log");
+                culprit=title;t.capture("origin");t.disconnect();break;
+            }
+            require(previous!="127.0.0.1","Investigation followed its own login");
+            t.capture("trace-hop-"+std::to_string(trail.size()));t.disconnect();
+            downstream=address;address=std::move(previous);
+        }
+        require(trail.size()>=6 && recovered>0 && address==origin && culprit==*mission.traceHacker,
+            "Rendered investigation did not recover a forged relay and follow four relays to its culprit");
         t.submit(mission.id, {}, Tour::Submission::Queued, "wrong person");
         state.worldNextUpdate = state.date - 1; t.frame(1001);
         t.until([&] { return state.mail->pending.empty(); }, "Trace retry was not delivered at its due world boundary");

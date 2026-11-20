@@ -407,11 +407,13 @@ or another OS.
 ### Generated trace-user UI continuation
 
 [trace-user-journey-contract](../../tests/trace_user_journey.py) drives the
-existing Desktop controls over a small synthetic network. A saved NPC ALL-deletion
-attempt executes through the world dispatcher, formats its actual source and
+existing Desktop controls over a synthetic network with four NPC relays. A saved
+NPC ALL-deletion attempt executes through the world dispatcher, formats its actual source and
 creates a non-self investigation through the selected completion factory. The
-fixture fixes the incident seed after canonical opening preparation. Its private
-parent suppresses unrelated startup generation while retaining the default NPC
+fixture fixes incident seed 4 after canonical opening preparation. The rank-9
+agent follows the native relay-count and forged-log branches recovered in
+[NPC connection](npc-trace-publication.md#file-attempts-and-establishconnection).
+Its private parent suppresses unrelated startup generation while retaining the default NPC
 connection, cleanup, chance, investigation generation and claim decisions.
 Independent generator contracts above retain the native numeric/RNG expectations.
 
@@ -419,19 +421,25 @@ The default journey automatically accepts the generated offer. The custom journe
 uses Contact, its generated information and a half advance. Both retain the
 captured culprit, known empty receiver, temporary level-3 account and first link.
 The UI first verifies the granted account's limited permission, then uses actual
-Password Breaker work for admin log access. It reads the target and relay rows,
-observes native deletion at the earlier relay and corroborates that relay through
-the known origin computer's outgoing log. The origin login title supplies the
-submitted owner name. This is a bounded network investigation, not a Player
-Log Undeleter or general long-chain reconstruction check.
+Password Breaker work for admin log access. It parses predecessor addresses from
+rendered connection/routing rows, follows all four relays and stops at the
+origin's outgoing log. When forged evidence removes the predecessor clue, it
+launches the installed Log Undeleter and targets visible rows until restoration
+reveals that clue. Each accepted recovery must copy exactly its selected original
+without changing any other world value. The origin login title supplies the
+submitted owner name; navigation never uses the captured culprit or a hardcoded
+origin jump. All fixture hosts already have saved Links. Unknown-address lookup
+and discovery remain outside this check.
 
 Mission Reply/Send exercises the empty-receiver retry before a correct deferred
 claim. Finance, Status and employer mail present the committed payment, difficulty
 score and -30 moral result. The canonical world retains one lives-ruined increment
 and the NPC caught effects. The selected custom generator pays 777 credits and
 Contact splits the odd amount into two 388-credit payments. Its selected reset
-rule recurs after 1800 seconds instead of the default 28800. C++ UI flow is
-unchanged. The reward and recurring phase both survive reload.
+rule recurs after 1800 seconds instead of the default 28800. Its selected
+Log Undeleter requires two units instead of 60; the same rendered workflow and
+whole-world recovery checks cover both providers. C++ UI flow is unchanged.
+The reward and recurring phase both survive reload.
 
 Uninterrupted execution is compared with fresh processes from accepted, queued
 and paid checkpoints, each continuing through two further security-reset
@@ -443,8 +451,8 @@ late dispatch clock, owns each successor's phase.
 
 These local macOS checks use synthetic assets and controller captions. They do
 not establish retail visual parity, physical input, audible output, earlier
-career progression or larger-network recovery. Remaining recovery tools and
-mission families stay in [the mission plan](../MISSIONS_PLAN.md).
+career progression, unknown-address discovery or arbitrary-network recovery.
+Remaining discovery and mission families stay in [the mission plan](../MISSIONS_PLAN.md).
 
 
 ## Selected completion candidates

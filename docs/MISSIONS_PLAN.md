@@ -7,11 +7,11 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Broader trace recovery.** The generated default/custom UI journey covers a
-   short network with a deleted relay and corroboration at a known origin. Player
-   Log Undeleter now has selected work and live task/UI publication. Use the tool
-   in the generated journey and verify longer-chain reconstruction before claiming
-   the general workflow.
+1. **Trace addresses outside saved Links.** Recovery and four-relay reconstruction
+   now work for known fixture hosts. Generated investigations can point to hosts
+   absent from saved Links; the current Links UI has no address entry and IP tools
+   are not runnable. Recover the native lookup/add path and compose it with the
+   generated journey before claiming arbitrary-network investigation.
 2. **Broader mission families.** Remove-computer generation and its Player
    admission/completion remain unsupported. Add remaining file, record, finance,
    destruction and story families only after recovering their objective,

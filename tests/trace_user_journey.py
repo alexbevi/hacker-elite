@@ -14,10 +14,12 @@ from account_change_journey import difference, snapshot
 from catalog_fixture import write_json
 from catalog_selection_fixture import translation_fixture
 from gameplay_pack_fixture import gameplay_pack
+from tiff_probe import tiff
 
 
 def fixtures(root, base):
     prepare(root, base)
+    (root/'graphics/software/log.tif').write_bytes(tiff(20,15,3,bytes([30,60,90])*20*15))
     model = json.loads((base / 'manifest.json').read_text())
     generation = (base / 'scripts/mission_generation.lua').read_text()
     marker = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
@@ -34,6 +36,7 @@ def fixtures(root, base):
         ('trace-parent', 'missions.generate', 'mission-generation-v18', generation),
         ('trace-custom', 'missions.generate', 'mission-generation-v18', changed),
         ('trace-reset', 'world.security-reset', 'security-reset-v3', reset.replace('date + 480 * 60', 'date + 1800')),
+        ('trace-recovery', 'tasks.log-undeleter', 'log-undeleter-v1', (base/'scripts/log_undeleter.lua').read_text().replace('slot,60,0','slot,2,0')),
     ]:
         folder = root / name
         pack = gameplay_pack(folder)

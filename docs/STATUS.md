@@ -70,12 +70,11 @@ and [test-selection policy](TESTING.md).
   checks cover this boundary. Non-self jobs now use automatic/Contact admission,
   selected advances and grants, with saved agreement-to-claim checks.
   [Generated trace-user UI](evidence/account-change-missions.md#generated-trace-user-ui-continuation)
-  now covers an NPC deletion incident, granted/cracked log access, a short relay
-  trail, retry and payment through three saved boundaries and two recurring resets
-  under default/custom rules. Log Undeleter now has selected work and live
-  task/UI recovery, including captured-source guards and mixed catalog/raw
-  originals. Longer generated-route reconstruction and earlier career progression
-  remain outside the mission journey proof.
+  now covers a rank-9 NPC deletion incident, granted/cracked log access, four
+  rendered relay hops and Log Undeleter recovery of forged evidence before retry
+  and payment. Three saved boundaries and two recurring resets retain default/custom
+  payment, recovery work and complete world/RNG state. Unknown-address discovery
+  and earlier career progression remain outside the mission journey proof.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)
