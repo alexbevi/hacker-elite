@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/console_page.h"
+#include "app/desktop.h"
+#include "company_world_fixture.h"
+#include "game/session_creation.h"
+#include "game/access_codes.h"
+#include "i18n/utf8.h"
+#include "profiles/onboarding_identity.h"
+#include <SDL3/SDL_main.h>
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <nlohmann/json.hpp>
+
+namespace {
+using namespace HackerElite;
+namespace fs=std::filesystem;
+using Json=nlohmann::json;
+std::string phase;
+void require(bool value,std::string_view reason) { if(!value)throw std::runtime_error(phase+": "+std::string(reason)); }
+struct FixtureOptions { bool custom=false, proxy=false, sparse=false, bad=false, test=false; };
+struct Fixture {
+    std::unique_ptr<CatalogLoginData> shared;
+    GameSession game;
+    fs::path home;
+    std::uint32_t now=0;
+    Fixture(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
+            std::string name,FixtureOptions options={}) :home(root/name) {
+        fs::create_directory(home);
+        std::vector<std::string> args{"test","--login","macos",(root/"ui").string(),data.string(),base.string(),"--profiles",home.string(),"--fallback",font.string()};
+        if(options.custom||options.bad)args.insert(args.end(),{"--pack",(root/(options.bad?"bad-console":"selected")).string()});
+        std::vector<char*> argv;for(auto &a:args)argv.push_back(a.data());
+        shared=loadCatalogLogin(argv.size(),argv.data(),1);
+        OnboardingProfile profile{{"Agent","console-owner"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(*shared->content)};
+        require(shared->onboarding->create(profile).succeeded()&&shared->onboarding->complete(profile).succeeded(),"Cannot create console profile");
+        profile.stage=OnboardingProfile::Stage::GatewayConnected;
+        auto make=[&](ScriptCancellation) {
+            auto state=createSession(*shared->content,profile,{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
+            Test::addCompanyWorld(state);
+            auto &target=state.companyWorld->computers[1];target.security={2,15,0,{{1,1,options.proxy,false},{2,1,false,false}}};target.revelationVersion=0.0f;
+            if(options.test) {
+                constexpr auto address="128.185.0.4";
+                auto test=target;test.address=address;test.name="Uplink Test Machine";test.security={0,30,1,{{4,1,true,false}}};
+                test.records=Test::accountRecords({{"admin","rosebud",1}});
+                state.companyWorld->computers.push_back(std::move(test));
+                auto host=std::ranges::find(state.hosts,address,&SessionHost::address);
+                if(host==state.hosts.end()) {auto value=*state.findHost(Test::companyInternal);value.address=address;state.hosts.push_back(std::move(value));}
+                else host->files=FileBank(20);
+                if(!state.initializedWorld)state.initializedWorld.emplace();
+                state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkTest,address);
+                if(std::ranges::find(state.links,address)==state.links.end())state.links.push_back(address);
+            }
+            state.news.emplace();state.links.push_back(Test::companyInternal);
+            state.codes.push_back({Test::companyInternal,userIdAccessCode("admin","ordinary-private-key")});
+            state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
+            for(const auto kind:{WorldEventKind::SecurityReset,WorldEventKind::MissionGeneration,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
+                state.worldSchedule->insert(kind,state.date+(kind==WorldEventKind::SecurityReset?100000:10000000));
+            state.loanInterestNext=state.date+10000000;
+            if(options.sparse) {
+                target.logs=AccessLogBank::restore({{{},AccessLog{state.date,"retained","PLAYER",2,0,{}}}});
+                auto &bank=*std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files;
+                const auto first=bank.entries()[0]->id;require(bank.insert({"Zoë's {file}%s",1,2}).has_value()&&bank.erase(first),"Cannot prepare sparse files");
+            }
+            return state;
+        };
+        auto captured=make({});shared->sessions->save(captured,*shared->content);
+        auto opening=prepareSession(*shared->sessions,*shared->content,profile,{}, {},nullptr,shared->resources->reader());
+        game.publish(opening,*shared->content);game.state()->bootComplete=true;game.state()->speed=0;
+    }
+    const FileBank &files()const {return *game.state()->findHost(Test::companyInternal)->files;}
+    void connect() {
+        auto change=game.prepareConnection({"127.0.0.1",Test::companyInternal},true,*shared->content);game.commitConnection(change);
+        auto login=game.prepareAuthentication("admin","ordinary-private-key");require(bool(login),"Console fixture login failed");game.commitAuthentication(*login);
+    }
+};
+struct Page {
+    Fixture &f;
+    SDL_Renderer &renderer;
+    ButtonManager buttons;
+    MessageBox messages;
+    std::unique_ptr<ConsolePage> view;
+    Page(Fixture &fixture,SDL_Renderer &r):f(fixture),renderer(r),messages(f.shared->data,buttons,f.shared->assets->fonts,f.shared->content->catalogs(),"en",1024,768) {
+        f.connect();view=std::make_unique<ConsolePage>(r,*f.shared,buttons,messages,f.game,f.now);view->start();drain();
+    }
+    void update(unsigned delta=201) {
+        view->update(f.now+=delta);
+        if(auto error=view->takeError())throw std::runtime_error(*error);
+    }
+    void drain() { for(unsigned i=0;view->animating();++i){require(i<10000,"Console queue did not drain");update();} }
+    std::vector<std::string> rows()const {
+        std::vector<std::string> result;
+        for(unsigned i=0;i<21;++i) {const auto value=buttons.get("console_text "+std::to_string(i))->caption;if(!value.empty()&&value!=" ")result.push_back(value);}
+        return result;
+    }
+    void post(std::string text,bool raw=false) {
+        auto field=buttons.get("console_typehere");field->caption=raw?text:field->caption+text;
+        SDL_Event event{};event.type=SDL_EVENT_KEY_DOWN;event.key.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));event.key.key=SDLK_RETURN;
+        require(view->event(event,++f.now),"Console Return was not consumed");
+    }
+    void command(std::string text) {post(std::move(text));drain();}
+    void suffix(const std::vector<std::string> &expected)const {
+        const auto actual=rows();require(actual.size()>=expected.size()&&std::equal(expected.rbegin(),expected.rend(),actual.rbegin()),"Console rows differ from native fixture");
+    }
+};
+void pageChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,const Json &native) {
+    {
+    phase="parser/listing";Fixture f(root,data,base,font,"parser",{.sparse=true});Page page(f,renderer);
+    page.suffix({"Console session started","User 'admin' logged on"});
+    page.command("irrelevantHELPdir");page.suffix(native.at("help").get<std::vector<std::string>>());
+    page.command("worddir");page.suffix(native.at("root").get<std::vector<std::string>>());
+    page.command("x cd usr");require(page.buttons.get("console_typehere")->caption=="/:>","CD incorrectly trimmed the substring offset");
+    page.suffix({"Unrecognised directory"});
+    page.command("CD SYS");page.command("dir");page.suffix(native.at("sys").get<std::vector<std::string>>());
+    page.command("cd ..");page.post("cd usr");page.post("dir");page.drain();page.suffix({"usr:>dir","Directory listing for USR:","Zoë's {file}%s    2Gq"});
+    page.command("literal without marker");page.post("literal without marker",true);page.drain();page.suffix({"literal without marker","Unrecognised text"});
+    phase="UTF-8/reveal";page.post("dir");bool sawUnicode=false;
+    while(page.view->animating()) {
+        page.update(1);
+        for(const auto &row:page.rows())require(validUtf8(row),"Caption exposed partial UTF-8");
+        sawUnicode=sawUnicode||page.rows().back().starts_with("Zoë");
+    }
+    require(sawUnicode,"UTF-8 file caption did not reveal");
+    require(SDL_SetRenderClipRect(&renderer,nullptr)&&SDL_SetRenderDrawColor(&renderer,0,0,0,255)&&SDL_RenderClear(&renderer),"Cannot clear console pixel frame");
+    page.view->draw();
+    std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);
+    require(bool(pixels),"Console pixel read failed");
+    unsigned textPixels=0;const auto color=f.shared->assets->theme.color("DefaultText").rgb();
+    for(int y=50;y<365;++y)for(int x=22;x<412;++x) {
+        Uint8 r,g,b,a;require(SDL_ReadSurfacePixel(pixels.get(),x,y,&r,&g,&b,&a),"Pixel read failed");
+        if(r==color.r&&g==color.g&&b==color.b)++textPixels;
+    }
+    require(textPixels>0,"Console output did not draw DefaultText pixels");
+    phase="sparse deletion";page.command("delete");require(f.files().formatted()&&std::ranges::none_of(f.files().entries(),[](const auto &v){return v.has_value();}),"USR callback did not format sparse bank");
+    const auto shown=page.rows();require(std::ranges::find(shown,"Deleting Zoë's {file}%s...")==shown.end(),"USR display loop used extent instead of native populated bound");
+    phase="LOG callback";const auto oldLogs=*f.game.state()->findComputer(Test::companyInternal)->logs;
+    page.command("cd log");page.command("dir");page.command("delete");
+    const auto &newLogs=f.game.state()->findComputer(Test::companyInternal)->logs->entries();
+    require(newLogs.size()==oldLogs.entries().size(),"Console LOG changed sparse extent");
+    for(std::size_t i=0;i<newLogs.size();++i) {
+        require(newLogs[i].original==oldLogs.entries()[i].original,"Console LOG destroyed original evidence");
+        if(oldLogs.entries()[i].visible)require(newLogs[i].visible==AccessLog{f.game.state()->date,"Unknown"," ",-1,0,{}},"Console LOG did not publish native sentinel");
+        else require(!newLogs[i].visible,"Console LOG filled a visible hole");
+    }
+    page.command("run revelation");page.suffix({"Remote program execution is not available."});
+    page.buttons.highlight(page.buttons.get("console_typehere"));
+    SDL_Event composition{};composition.type=SDL_EVENT_TEXT_EDITING;composition.edit.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));composition.edit.text="ime";
+    require(page.view->event(composition,++f.now),"Console did not retain composition input");
+    const auto prompt=page.buttons.get("console_typehere")->caption;
+    SDL_Event enter{};enter.type=SDL_EVENT_KEY_DOWN;enter.key.windowID=composition.edit.windowID;enter.key.key=SDLK_RETURN;
+    require(page.view->event(enter,++f.now)&&!page.view->animating()&&page.buttons.get("console_typehere")->caption==prompt,
+        "Console Return bypassed active IME composition");
+    composition.edit.text="";page.view->event(composition,++f.now);
+    page.command("exit");require(page.view->takeRequest()==ConsoleNavigation::Menu,"Exit did not request the menu");
+
+    }
+    {
+    phase="strict SYS delay";Fixture timed(root,data,base,font,"timed");Page clock(timed,renderer);clock.command("cd sys");clock.post("delete");
+    while(clock.rows().back()!="Deleting boot.sys...")clock.update(1);
+    clock.update(1);const auto deadline=timed.now+5000;
+    clock.view->update(deadline);require(clock.rows().back()=="Deleting boot.sys...","Delay fired at equal deadline");
+    clock.view->update(deadline+1);timed.now=deadline+1;clock.update(200);require(clock.rows().back()=="Deleting kernel.sys...","Kernel delay/reveal order changed");
+    clock.drain();require(!timed.files().formatted(),"SYS deletion formatted a populated bank");
+    clock.post("shutdown");while(timed.game.state()->findComputer(Test::companyInternal)->running)clock.update(1);
+    require(clock.rows().back()!="Shutting down system...","Shutdown state waited for display messages");
+    clock.drain();require(clock.view->takeRequest()==ConsoleNavigation::Disconnect,"Failed boot did not request disconnect");
+
+    }
+    {
+    phase="cancellation";Fixture cancel(root,data,base,font,"cancel");Page abandoned(cancel,renderer);abandoned.command("cd usr");abandoned.post("delete");
+    while(abandoned.rows().back()!="Deleting all files in USR...")abandoned.update(1);
+    const auto files=cancel.files();abandoned.view.reset();require(!abandoned.buttons.get("console_typehere")&&cancel.files()==files,"Closing console published pending deletion");
+    }
+    {
+    phase="stale authority";Fixture stale(root,data,base,font,"stale");Page retired(stale,renderer);retired.command("cd usr");retired.post("delete");
+    while(retired.rows().back()!="Deleting all files in USR...")retired.update(1);
+    const auto before=stale.files();auto login=stale.game.prepareAuthentication("admin","ordinary-private-key");
+    require(bool(login),"Cannot replace console grant");stale.game.commitAuthentication(*login);
+    retired.view->update(stale.now+100000);require(stale.files()==before&&!retired.view->animating(),"Stale console authority published queued format");
+    }
+    {
+    phase="Proxy refusal";Fixture proxy(root,data,base,font,"proxy",{.proxy=true});Page denied(proxy,renderer);denied.command("cd sys");denied.command("delete");denied.suffix({"Denied access by Proxy Server"});
+    denied.post("shutdown");for(unsigned i=0;i<20&&!denied.messages.visible();++i)denied.update();
+    denied.messages.update(proxy.now+5000);
+    require(denied.messages.visible()&&denied.messages.text()=="Denied access by Proxy Server"&&proxy.game.state()->findComputer(Test::companyInternal)->running,"Shutdown Proxy refusal lost modal or changed running state");
+    }
+}
+void desktopChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,FixtureOptions options={}) {
+    const auto custom=options.custom;
+    phase=options.test?"Uplink Test Desktop":options.bad?"rollback Desktop":custom?"selected Desktop":"default Desktop";
+    Fixture f(root,data,base,font,options.test?"desktop-test":options.bad?"desktop-bad":custom?"desktop-custom":"desktop",options);
+    const auto address=options.test?f.game.state()->initializedWorld->roles.at(InitializedComputerRole::UplinkTest):std::string(Test::companyInternal);
+    const auto *account=f.game.state()->findComputer(address)->records.first("Name","admin");
+    require(account&&account->field("Password"),"Console account unavailable");const auto password=*account->field("Password");
+    Desktop desktop(renderer,*f.shared,f.game,*f.game.state(),0,Desktop::Entry::Restored);desktop.start(0);
+    const auto frame=[&](unsigned delta=201) {desktop.update(f.now+=delta);if(auto error=desktop.takeError())throw std::runtime_error(*error);};
+    const auto click=[&](std::string id) {
+        const auto button=desktop.buttons().get(id);require(bool(button),"Desktop control missing: "+id);
+        SDL_Event event{};event.type=SDL_EVENT_MOUSE_BUTTON_UP;event.button.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));event.button.button=SDL_BUTTON_LEFT;
+        require(SDL_RenderCoordinatesToWindow(&renderer,button->bounds.x+1.f,button->bounds.y+1.f,&event.button.x,&event.button.y),"Pointer mapping failed");desktop.event(event,++f.now);
+    };
+    const auto frames=[&](unsigned count){while(count--)frame();};
+    click("okbutton 0 0 127.0.0.1");frames(10);f.game.state()->speed=1;
+    const auto &links=f.game.state()->links;click("linksscreen_link "+std::to_string(std::ranges::find(links,address)-links.begin()));frames(70);
+    if(options.test) {click("messagescreen_click 1 "+address);frames(10);}
+    require(f.game.state()->connected&&desktop.buttons().get("useridscreen_name"),"Desktop did not reach target UserID");f.game.state()->speed=0;
+    desktop.buttons().get("useridscreen_name")->caption="admin";desktop.buttons().get("useridscreen_code")->caption=password;click("useridscreen_proceed");frames(10);
+    if(!options.test) {click("menuscreentext 3 7 "+address);frames(10);}
+    const auto consoleId="menuscreentext 2 "+std::string(options.test?"5 ":"8 ")+address;
+    const auto beforeOpen=encodeSessionRecord(*f.game.state(),*f.shared->content);
+    const auto oldMenu=desktop.buttons().get(consoleId);
+    click(consoleId);
+    if(options.bad) {
+        require(desktop.takeError().has_value()&&desktop.buttons().contains(oldMenu)&&!desktop.buttons().get("console_title")&&
+            encodeSessionRecord(*f.game.state(),*f.shared->content)==beforeOpen,"Failed Console open published entry evidence or replaced the menu");
+        return;
+    }
+    frames(10);
+    require(bool(desktop.buttons().get("console_typehere")),"Administration did not open Console");
+    const auto &log=f.game.state()->findComputer(address)->logs->entries().back();
+    require(log.visible==log.original&&log.visible->data[0]=="Accessed console","Console navigation did not publish entry log");
+    const auto command=[&](const char *text,unsigned count=200) {
+        auto field=desktop.buttons().get("console_typehere");require(bool(field),"Console field missing");field->caption+=text;click("console_post");frames(count);
+    };
+    if(options.test) {
+        command("dir",40);command("exit",10);
+        require(bool(desktop.buttons().get(consoleId)),"Uplink Test console did not return to its menu");
+        click(consoleId);frames(10);command("disconnect",20);
+        require(!f.game.state()->connected&&!desktop.buttons().get("console_typehere"),"Uplink Test console did not disconnect");return;
+    }
+    command("cd usr",10);command("delete",30);
+    require(f.files().formatted()!=custom,"Desktop ignored selected USR decision");
+    command("cd sys",10);command("delete",100);command("exit",10);
+    require(bool(desktop.buttons().get(consoleId)),"Console exit did not return to Administration");
+    click(consoleId);frames(10);command("shutdown",130);
+    require(f.game.state()->connected&&f.game.state()->findComputer(address)->running,"Reopened Console retained SYS deletion flag");
+    command("cd sys",10);command("delete",100);command("shutdown",160);
+    require(!f.game.state()->connected&&!desktop.buttons().get("console_typehere"),"Failed boot did not disconnect through Desktop");
+    require(!f.game.state()->findComputer(address)->running&&f.game.state()->news->empty(),
+        "Paused game clock did not retain pending offline recovery");
+    f.game.save(*f.shared->sessions,*f.shared->content);
+    OnboardingProfile pendingProfile;require(f.shared->onboarding->load("Agent",pendingProfile).succeeded(),"Pending profile missing");
+    const auto pending=f.shared->sessions->load(pendingProfile,*f.shared->content);
+    require(pending&&!pending->state.findComputer(address)->running&&pending->state.news->empty()&&
+        pending->state.findHost(address)->files->formatted()!=custom,"Saved pending shutdown changed deletion or report facts");
+    const auto sweep=std::ranges::find(f.game.state()->worldSchedule->events,WorldEventKind::SecurityReset,&WorldEvent::kind);
+    require(sweep!=f.game.state()->worldSchedule->events.end(),"Security sweep missing");
+    f.game.state()->date=sweep->date+1;f.game.state()->worldNextUpdate=0;f.game.state()->speed=1;frame();
+    require(f.game.state()->news && !f.game.state()->news->empty()&&f.game.state()->news->front().type==(custom?5:6),"Player shutdown did not produce full/partial destruction news");
+    f.game.save(*f.shared->sessions,*f.shared->content);
+    OnboardingProfile profile;require(f.shared->onboarding->load("Agent",profile).succeeded(),"Saved profile missing");
+    const auto saved=f.shared->sessions->load(profile,*f.shared->content);require(saved&&saved->state.sameWorld(*f.game.state()),"Console journey save/reload changed world facts");
+}
+} // namespace
+#ifdef _WIN32
+int wmain(int argc,wchar_t **argv) {
+#else
+int main(int argc,char **argv) {
+#endif
+    try {
+        if(argc!=5)return 2;
+        require(SDL_Init(SDL_INIT_VIDEO),"SDL initialization failed");struct Quit{~Quit(){SDL_Quit();}}quit;
+        std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Console",1024,768,SDL_WINDOW_HIDDEN),SDL_DestroyWindow);
+        require(bool(window),"Window creation failed");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
+        require(bool(renderer),"Renderer creation failed");Json native;std::ifstream(fs::path(argv[3])/"console-native.json")>>native;
+        pageChecks(*renderer,argv[3],argv[1],argv[2],argv[4],native);
+        desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
+        desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.custom=true});
+        desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.bad=true});
+        desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.test=true});
+        std::cout<<"Native console rows, timing, cancellation, selected effects, Desktop navigation, news and saves passed\n";return 0;
+    }catch(const std::exception &why){std::cerr<<phase<<": "<<why.what()<<'\n';return 1;}
+}

@@ -81,11 +81,14 @@ and [test-selection policy](TESTING.md).
   now use selected ordered news, full/partial rewards and full-only destruction
   tracking through the deferred publisher. Backend default/custom checks cover
   signed payment status, +30 moral changes, rollback and saved continuation.
-  Selected console game effects now stage entry logs, USR/LOG deletion and running
-  state through checked session publication, with default/custom backend and saved
-  fact checks. The command screen remains unfinished. Generated offers, admission
-  and Player shutdown commands remain outside that
-  proof. Selected computer births capture clean Revelation observations while
+  The [console](content/security.md#selected-console-operations) now supplies native
+  command parsing, directory listings, delayed SYS/USR/LOG work and shutdown.
+  C++ owns the queue, input and navigation; selected Lua owns permissions and game
+  effects. Default/custom ordinary-company Desktop checks cover menu return,
+  per-view SYS reset, saved pending offline state and full/partial reports after
+  the scheduled sweep. Mask-4 targets, generated offers/admission and a paid
+  remove-computer journey remain outside that proof. Selected computer births
+  capture clean Revelation observations while
   preserving custom values, omission and older saved history. The selected
   [offline reset](content/security.md#selected-offline-recovery) now publishes
   destruction news, running state and deletion-flag consumption together, skipping

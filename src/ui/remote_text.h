@@ -25,7 +25,8 @@ enum class RemoteTextStyle {
     MemoryLabel,
     SoftwareLabel,
     ClippedBody,
-    ClippedTitle
+    ClippedTitle,
+    ConsoleText
 };
 struct RemoteText {
     std::string text;

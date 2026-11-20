@@ -173,6 +173,7 @@ Desktop::~Desktop() {
     _criminalRecords.reset();
     _files.reset();
     _logs.reset();
+    _console.reset();
     _transfer.reset();
     _gateways.reset();
     _help.reset();
@@ -634,6 +635,9 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _effect = Effect::AdministrationCypher;
             } else if (permitted && *_remoteOperation == RemoteOperation::ReadLogs && _session->remoteComputerLogs())
                 _effect = Effect::Logs;
+            else if (permitted && *_remoteOperation == RemoteOperation::OpenConsole &&
+                     (destination()=="test-machine" || destination()=="company-internal"))
+                _effect = Effect::Console;
             else if (permitted && *_remoteOperation == RemoteOperation::ReadRecords && (destination() == "academic" || destination() == "social-security" || destination() == "criminal"))
                 _effect = Effect::Records;
             else stageMessage(std::string(prefix) + (permitted?"unavailable":"denied"));
@@ -687,11 +691,11 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             throw std::runtime_error("Bank records return requires its current connection");
         _nextServiceAccess=serviceAdministrationAccess();
         _effect=Effect::PublicAdministration;
-    } else if ((source == "software-market" || source == "file-server" || source == "logs" || source == "mission-board" ||
+    } else if ((source == "software-market" || source == "file-server" || source == "logs" || source == "console" || source == "mission-board" ||
                 source == "help" || source == "gateway-catalogue" || source == "academic" || source == "social-security" || source == "criminal") &&
                action == "menu") {
         if (!_session->state()->connected ||
-            (source == "logs" ? !_logs
+            (source == "console" ? !_console : source == "logs" ? !_logs
              : source == "criminal" ? (!_criminalRecords || destination() != source)
              : source == "academic" || source == "social-security" ? (!_records || destination() != source)
              : source == "gateway-catalogue" ? (!_gateways || destination() != "internal-services")
@@ -705,7 +709,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             _effect=Effect::PublicAdministration;
             return;
         }
-        if (source == "logs" && (destination() == "company-internal" || destination() == "internal-services")) {
+        if ((source == "logs" || source == "console") && (destination() == "company-internal" || destination() == "internal-services")) {
             _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
             _effect = Effect::Administration;
             return;
@@ -1281,6 +1285,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_criminalRecords) return _criminalRecords->registrations();
     if (_files) return _files->registrations();
     if (_logs) return _logs->registrations();
+    if (_console) return _console->registrations();
     if (_transfer) return _transfer->registrations();
     if (_board) return _board->registrations();
     if (_contact) return _contact->registrations();
@@ -1305,6 +1310,7 @@ void Desktop::clearRemote() {
     _criminalRecords.reset();
     _files.reset();
     _logs.reset();
+    _console.reset();
     _transfer.reset();
     _help.reset();
     _board.reset();
@@ -1435,7 +1441,7 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     const bool fromBank =
         _service && _service->kind() == PublicServiceKind::Bank && entry == RemoteComputerPage::Entry::UserId;
     const bool fromMenu = _computer && !_computer->isUserId() && !_computer->isWelcome() && _nextRemoteAccess;
-    if (!live() || (!connection && !_highSecurity && !fromWelcome && !fromBank && !fromMenu && !_market && !_files && !_logs &&
+    if (!live() || (!connection && !_highSecurity && !fromWelcome && !fromBank && !fromMenu && !_market && !_files && !_logs && !_console &&
                     !_records && !_criminalRecords && !_board && !_contact && !_help && !_gateways &&
                     (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
@@ -1558,6 +1564,21 @@ void Desktop::installLogs(std::uint32_t now) {
     _logs = std::move(next);
     _logs->start();
     replacement.commit();
+}
+void Desktop::installConsole(std::uint32_t now) {
+    auto change=_session->prepareConsole({ConsoleAction::Enter});
+    auto removed=remoteRegistrations();
+    const auto animation=_expandedActive ? _expanded->animation() : _map->animation();
+    if (_expandedActive) {
+        const auto map=_expanded->registrations(); removed.insert(removed.end(),map.begin(),map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons,removed);
+    if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
+    auto next=std::make_unique<ConsolePage>(*_renderer,*_shared,_buttons,_messages,*_session,now);
+    next->draw();
+    _session->commitConsole(change);
+    if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
+    _expandedActive=false; clearRemote(); _console=std::move(next); _console->start(); replacement.commit();
 }
 void Desktop::installRecords(std::uint32_t now) {
     auto removed=remoteRegistrations();
@@ -2190,6 +2211,7 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::Records) { installRecords(now); return; }
     if (_effect == Effect::Board) { installBoard(now); return; }
     if (_effect == Effect::Logs) { installLogs(now); return; }
+    if (_effect == Effect::Console) { installConsole(now); return; }
     if (_effect == Effect::Files) {
         installFiles(now);
         return;
@@ -2501,6 +2523,11 @@ void Desktop::consume(std::uint32_t now) {
         if (auto error = _transfer->takeError()) { record("desktop.bank-transfer", *error); _fileFailure = true; }
         if (_transfer->takeMenuRequest()) request("bank", "menu", now);
     }
+    if (_console) {
+        if (auto error=_console->takeError()) { record("desktop.console",*error); _consoleFailure=true; }
+        if (auto action=_console->takeRequest())
+            request(*action==ConsoleNavigation::Menu ? "console" : "map",*action==ConsoleNavigation::Menu ? "menu" : "disconnect",now);
+    }
     if (_logs) {
         if (auto error = _logs->takeError()) { record("desktop.logs", *error); _logsFailure = true; }
         if (_logs->takeMenuRequest()) request(_logs->isStatement() ? "bank" : "logs", "menu", now);
@@ -2727,6 +2754,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (_records && _records->event(event,now)) { consume(now); serviceErrors(now); return; }
     if (_companyContacts && _companyContacts->event(event, now)) { consume(now); serviceErrors(now); return; }
     if (_transfer && _transfer->event(event, now)) { consume(now); serviceErrors(now); return; }
+    if (_console && _console->event(event,now)) { consume(now); serviceErrors(now); return; }
     if (_logs && _logs->event(event, now)) { consume(now); serviceErrors(now); return; }
     if (_files && _files->event(event, now)) {
         consume(now);
@@ -2842,6 +2870,7 @@ void Desktop::update(std::uint32_t now) {
     if (_criminalRecords) _criminalRecords->update(now);
     if (_files) _files->update(now);
     if (_logs) _logs->update(now);
+    if (_console) _console->update(now);
     if (_transfer) _transfer->update(now);
     if (_board) _board->update(now);
     if (_contact) _contact->update(now);
@@ -2991,7 +3020,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
         return;
     const char *key = _saveFailure    ? "desktop.logoff.failed"
                       : _clockFailure ? "desktop.clock.failed"
-                      : (_taskFailure || _marketFailure || _fileFailure || _logsFailure || _boardFailure || _helpFailure ||
+                      : (_taskFailure || _marketFailure || _fileFailure || _logsFailure || _consoleFailure || _boardFailure || _helpFailure ||
                          _mailFailure || _gatewayCatalogueFailure)
                           ? "ui.action.failed.body"
                           : nullptr;
@@ -3007,6 +3036,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
     else if (_marketFailure) _marketFailure = false;
     else if (_fileFailure) _fileFailure = false;
     else if (_logsFailure) _logsFailure = false;
+    else if (_consoleFailure) _consoleFailure = false;
     else if (_boardFailure) _boardFailure = false;
     else if (_helpFailure) _helpFailure = false;
     else if (_gatewayCatalogueFailure)
@@ -3067,7 +3097,7 @@ bool Desktop::animating() const {
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
             (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || (_market && _market->animating()) ||
             (_phone && _phone->animating()) || (_voiceAnalysis && _voiceAnalysis->animating()) || (_passwordScreen && _passwordScreen->animating()) || (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
-            (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_transfer && _transfer->animating()) || (_gateways && _gateways->animating()) ||
+            (_console && _console->animating()) || (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_transfer && _transfer->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && ((_gateway->reveal && _gateway->reveal->active()) ||
                           (_gateway->lost && _gateway->lost->reveal->active()))) || (_links && _links->animating()) ||
             _messages.animating() || _buttons.tooltipAnimating());
@@ -3137,6 +3167,7 @@ void Desktop::draw() {
     else if (_bankRecords) _bankRecords->draw();
     else if (_files) _files->draw();
     else if (_logs) _logs->draw();
+    else if (_console) _console->draw();
     else if (_transfer) _transfer->draw();
     else if (_bank)
         _bankView->draw(*_bank);

@@ -1,0 +1,27 @@
+{
+  "help": [
+    "Running UNIX Kernel",
+    "Available commands : ",
+    "help cmd        -    help on a specific command",
+    "dir             -    list all files in current directory",
+    "cd dir          -    change directory into 'dir'",
+    "run program\t -\t  run a program on the system",
+    "delete          -    delete all files in the current directory",
+    "shutdown        -    shut down and restart the system",
+    "disconnect      -    disconnect from this system",
+    "exit            -    return to the menu"
+  ],
+  "root": [
+    "sys               directory",
+    "rec               directory",
+    "log               directory",
+    "usr               directory",
+    "pub               directory"
+  ],
+  "sys": [
+    "Direcory listing of SYS:",
+    "   kernel.sys",
+    "   os.sys",
+    "   boot.sys"
+  ]
+}

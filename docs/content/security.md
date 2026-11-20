@@ -1524,7 +1524,9 @@ cannot decline after staging a write. `shutdown` returns `proxy`, `reboot` or
 `kernel-missing`; the last requires exactly one `stop` request and the others
 forbid it. SYS deletion is interface-local, resets on a new console and has no
 save field. C++ owns the command parser, directory navigation, messages, delays
-and callback lifetime. The console view is still being implemented.
+and callback lifetime. The embedded [ConsolePage](../../src/app/console_page.cpp)
+opens from ordinary company Administration and Uplink Test menus. It uses the
+shared field input owner and the remote OpenConsole permission.
 
 | Invocation host | Scope |
 | --- | --- |
@@ -1551,8 +1553,36 @@ authority and cancellation again, preserves live FileBank addresses, and publish
 logs, file contents, running state and authentication authority together.
 Consumed, moved-from, stale and cancelled commands cannot publish. Provider errors
 retire the console rule and expose only a host diagnostic. Pending UI callbacks
-must prepare against the then-current world instead of retaining a candidate
+prepare against the then-current world instead of retaining a candidate
 across presentation delays. No new save fields or provider-state schema are added.
 
 Native control flow and remaining scope are recorded in
 [remove-computer evidence](../evidence/ordinary-missions.md#remove-computer-generation-and-completion).
+
+
+The C++ queue executes at most one command per update. Positive delays reinsert
+the same command at the front with zero delay and resume strictly after the UI
+millisecond deadline. A text command shifts 21 rows and pauses processing for a
+200 ms UTF-8-safe caption reveal. These presentation waits continue independently
+of game speed. Closing/replacing the page or losing its captured route, principal,
+access epoch, registration or session revision cancels the owned queue. SYS
+finalization changes only the view flag. USR/LOG finalizers and shutdown invoke
+the selected game rule. A custom declined erase prints an authored decline line.
+
+The parser preserves native ASCII lowercase and substring precedence, CD/RUN
+argument offsets, first-greater-than splitting and execution-time echo prompts.
+Directories remain protocol values. Root, SYS, sparse USR and visible LOG listing
+order and inaccessible PUB/REC text follow the recovered controller. Enter and
+Post share submission. EXIT returns to the captured host's menu; DISCONNECT uses
+the normal checked Player disconnect and lost-login presentation. Story program
+execution through RUN remains explicitly unavailable, including Revelation,
+Faith and RevelationTracer, until their plot state and consequences exist.
+
+Console captions use `org.hackerelite.base:remote.console.*`; output uses native text wrapping inside
+one clipped row, the ten-pixel inset and the theme DefaultText color. Native
+ASCII console rows retain byte-glyph rendering, including HELP tabs, even when
+shaped presentation is otherwise requested; UTF-8 rows use the fallback pipeline. English retains native spacing and
+spelling. C++ owns glyph preparation before publication, modal Proxy refusal for
+shutdown, queued deletion refusals and output reveal. The VM contract remains
+v274 and save body remains 60. Tests use synthetic SDL input and software-rendered
+pixels; they do not establish physical input or retail interactive parity.

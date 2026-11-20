@@ -1373,10 +1373,12 @@ they do not establish native execution or a playable Player mission.
 | ConsoleScreenInterface::RunCommand(char*) | `0x08091470` | Lowercase the whole input and search substrings in precedence help, dir, cd-space, delete, run-space, exit, shutdown, disconnect. CD and RUN take the whole line starting at byte 3 or 4, even if their matching substring appeared later. |
 | ConsoleScreenInterface::RunCommand_TEXT / TEXT_DIR / WaitingCallback | `0x080911a0` / `0x080913d0` / `0x08090890` | Shift the 21 rows and reveal the last caption over 200 milliseconds while paused. TEXT_DIR resolves the current prompt when executed. WaitingCallback unpauses the current console. |
 | ConsoleScreenInterface::RunCommand_DIR / HELP | `0x08092a50` / `0x080900c0` | Front insertion reverses listing traversal. Root displays sys/rec/log/usr/pub; SYS displays kernel/os/boot until the interface deletion flag is set. USR traverses sparse extent; LOG traverses visible slots. Help lists the eight supported native commands including RUN. |
+| ConsoleScreenInterface::RunCommand_RUN | `0x08090990` | Initial execution requires USR, exact lowercased file name and executable type 2. It queues start text, Started and a second-phase command delayed 1000 ms. That callback calls the Revelation, Faith or RevelationTracer plot functions for their exact names. Standalone RUN remains unsupported pending those effects. |
 | ConsoleScreenInterface::AddUser / EXIT / DISCONNECT | `0x080908b0` / `0x08090330` / `0x08090290` | Queue session-start and raw user-name text. EXIT runs the configured next screen; DISCONNECT disconnects/resets the Player connection and opens the new-location screen. |
 | ConsoleCommand constructor / destructor | `0x0808fdc0` / `0x0808fd80` | Copy a nonnull command payload and delete it with the command. The interface destructor destroys the pending list. |
-| ConsoleScreenInterface::MessageDraw | `0x08093440` | Clear each row and draw its caption with RGB 0.6/1.0/0.6. |
+| ConsoleScreenInterface::MessageDraw | `0x08093440` | Clear each row and set RGB 0.6/1.0/0.6, then call text_draw; that callee overwrites the color with DefaultText. |
 | DataBank::NumDataFiles / GetDataSize / GetDataFile | `0x081119d0` / `0x081119e0` / `0x081128f0` | Return populated count, sparse array extent and a nullable indexed file respectively. USR deletion loops only below populated count; DIR traverses extent. |
+| text_draw(Button*,bool,bool) / wordwraptext / SetColour | `0x08054f10` / `0x08054760` / `0x0804fe00` | text_draw selects DefaultText, wraps and draws at x+10/y+10 with 15-pixel line spacing under the button clip. wordwraptext uses the alphabet-average width and splits on spaces/newlines, leaving literal tabs intact. SetColour calls glColor3f with the selected theme color. |
 | Connection::GetGhost | `0x0811fa80` | Return the preceding route address when at least two route entries exist. |
 | EclGetAccurateTime | `0x08177bb0` | Return gettimeofday-derived milliseconds, independent of the game clock. |
 | Computer / BankComputer / LanComputer::GetOBJECTID | `0x08109ab0` / `0x08108ea0` / `0x08117c10` | The respective virtual IDs are 20, 27 and 15. The shutdown exception is LanComputer, not the security TYPE mask. |
@@ -1428,8 +1430,9 @@ four, then queues Failed after 5000 milliseconds, the disconnect warning after
 Proxy refusal for shutdown is a modal Error, while deletion prints a queued line.
 The default game-policy provider maps these permissions and mutations through
 [console operations](../content/security.md#selected-console-operations). The
-command screen remains under implementation; these findings alone do not prove
-interactive parity.
+[ConsolePage](../../src/app/console_page.cpp) applies those findings to ordinary
+company and initialized TestMachine views. Synthetic command/pixel checks are
+separate from retail interactive parity.
 
 The ComputerDestroyed assembly at 0x08141492..0x08141531 resolves the decompiler's
 argumentless str() calls: fetch response, impact, method and introduction streams,
@@ -1473,7 +1476,7 @@ contracts; native code has no corresponding content-pack API.
 
 The existing [stored kind-8/NPC attempt](npc-trace-publication.md#npc-shutdown-attempts)
 is a prerequisite. Captured Player assignments now support deferred claims;
-generation, admission and Player shutdown operations remain unavailable. Current
+generation, admission and mask-4 Player target navigation remain unavailable. Current
 [security reset](../content/security.md#selected-offline-recovery) now admits the
 known-clean offline branch through the selected computer-destruction-news child.
 The default retains the five draws, captured flag, type 5/6, target/date and

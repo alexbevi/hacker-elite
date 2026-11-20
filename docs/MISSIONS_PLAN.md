@@ -7,12 +7,11 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Player shutdown operations and target authority.** Implement the recovered console input,
-   listing, screen setup and cancellation/lifetime contract. Wire the selected
-   checked console effects into the actual command page. Apply the recovered
-   SYS/USR/LOG callbacks, LAN exception and queue timing with command UI in C++
-   and gameplay decisions in Lua. Recover the mask-4 target factory/authority
-   instead of replacing it with ordinary type 2.
+1. **Player shutdown target authority.** Recover the mask-4 target factory and
+   authority instead of replacing it with ordinary type 2. Apply the native LAN
+   shutdown exception once its canonical class and navigation exist. The
+   [console contract](content/security.md#selected-console-operations) owns the
+   ordinary company and Uplink Test command path.
    Positive Revelation disinfection remains a dependency on native plot-list and
    ending state; retain it until the storyline implementation supplies those effects.
 2. **Generated paid remove-computer journey.** Recover exact numeric conversions,

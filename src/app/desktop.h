@@ -47,6 +47,7 @@
 #include "app/software_market_page.h"
 #include "app/file_server_page.h"
 #include "app/log_screen_page.h"
+#include "app/console_page.h"
 #include "app/mission_board_page.h"
 #include "app/mission_contact_page.h"
 #include "app/gateway_catalogue_page.h"
@@ -122,6 +123,7 @@ private:
         Administration,
         Files,
         Logs,
+        Console,
         Records,
         Public,
         PublicService,
@@ -194,6 +196,7 @@ private:
     void installMarket(std::uint32_t now);
     void installFiles(std::uint32_t now);
     void installLogs(std::uint32_t now);
+    void installConsole(std::uint32_t now);
     void installRecords(std::uint32_t now);
     void installBoard(std::uint32_t now);
     void installContact(std::uint32_t id, std::uint32_t now);
@@ -261,6 +264,7 @@ private:
     std::unique_ptr<SoftwareMarketPage> _market;
     std::unique_ptr<FileServerPage> _files;
     std::unique_ptr<LogScreenPage> _logs;
+    std::unique_ptr<ConsolePage> _console;
     std::unique_ptr<BankTransferPage> _transfer;
     std::unique_ptr<PersonRecordPage> _records;
     std::unique_ptr<BankRecordPage> _bankRecords;
@@ -305,7 +309,7 @@ private:
     SoundCommandQueue _sounds;
     bool _started = false, _logoff = false, _dispatching = false, _navigationFailed = false;
     bool _saveFailure = false, _clockFailure = false, _clockReported = false, _taskFailure = false,
-         _marketFailure = false, _fileFailure = false, _logsFailure = false, _boardFailure = false, _helpFailure = false, _mailFailure = false,
+         _marketFailure = false, _fileFailure = false, _logsFailure = false, _consoleFailure = false, _boardFailure = false, _helpFailure = false, _mailFailure = false,
          _gatewayCatalogueFailure = false;
     bool _securityFailureReported = false;
     ButtonManager _buttons;

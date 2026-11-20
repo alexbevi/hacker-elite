@@ -22,17 +22,19 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
             ? FontRole::Large
         : style == Style::Subtitle ? FontRole::Medium
                                    : FontRole::Small;
-    const bool legacy = reference && selected.provider == "org.hackerelite.base" && selected.message.locale == "en" &&
+    const bool legacy = (reference || style == Style::ConsoleText) && selected.provider == "org.hackerelite.base" && selected.message.locale == "en" &&
                         std::all_of(selected.message.text.begin(), selected.message.text.end(),
                                     [](unsigned char c) { return c < 128; });
-    const bool local = style == Style::LocalText || style == Style::MiniTitle || style == Style::ClippedText || style == Style::ClippedBody;
+    const bool local = style == Style::ConsoleText || style == Style::LocalText || style == Style::MiniTitle || style == Style::ClippedText || style == Style::ClippedBody;
     RemoteText value{selected.message.text, style, role, bounds, legacy, {}, {}};
     if (legacy) {
-        value.lines = style == Style::Body || style == Style::LocalText || style == Style::ClippedBody
+        value.lines = style == Style::ConsoleText || style == Style::Body || style == Style::LocalText || style == Style::ClippedBody
                           ? wrapLegacyText(value.text, bounds.w, fonts.get(role))
                           : std::vector<std::string>{value.text};
-        for (const auto &line : value.lines)
-            fonts.get(role).shapeRun(line, {TextDirection::LeftToRight, "Latn", "en"});
+        for (const auto &line : value.lines) {
+            if (style == Style::ConsoleText) fonts.get(role).layoutLegacy(line);
+            else fonts.get(role).shapeRun(line, {TextDirection::LeftToRight, "Latn", "en"});
+        }
     } else {
         const auto region = style == Style::Body ? SDL_Rect{bounds.x + 10, bounds.y + 2, bounds.w - 20, bounds.h - 4}
                             : local              ? SDL_Rect{bounds.x + 10, bounds.y, bounds.w - 10, bounds.h}
@@ -41,7 +43,7 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
             ? prepareTextLine(data,value.text,selected.message.locale,"remote.text",fonts,region,role)
             : prepareTextBox(data, value.text, selected.message.locale, "publicserver.text", fonts, region,
                                       role, style == Style::Button ? TextAlignment::Center : TextAlignment::Start);
-        if (style == Style::ClippedText || style == Style::ClippedTitle || style == Style::ClippedBody
+        if (style == Style::ConsoleText || style == Style::ClippedText || style == Style::ClippedTitle || style == Style::ClippedBody
                 ? value.shaped->above+value.shaped->below>region.h : !textFits(*value.shaped)) {
             HE_DEBUG(1, Debug::Component::Graphics, "Remote text exceeds region style=%u locale=%s bounds=%d,%d,%d,%d lines=%zu",
                      static_cast<unsigned>(style), selected.message.locale.c_str(), region.x, region.y, region.w, region.h,
@@ -84,7 +86,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity) {
                                                    part.style == Style::MemoryIndex || part.style == Style::MemoryLabel || part.style == Style::SoftwareLabel
                                                ? nullptr
                                                : &part.bounds));
-    const bool inset = part.style == Style::Body || part.style == Style::LocalText || part.style == Style::ClippedText || part.style == Style::ClippedBody || part.style == Style::MiniTitle;
+    const bool inset = part.style == Style::ConsoleText || part.style == Style::Body || part.style == Style::LocalText || part.style == Style::ClippedText || part.style == Style::ClippedBody || part.style == Style::MiniTitle;
     if (part.legacy) {
         int baseline = part.style == Style::MemoryIndex   ? part.bounds.y + 9
                        : part.style == Style::SoftwareLabel ? part.bounds.y + 3 + part.bounds.h / 2
