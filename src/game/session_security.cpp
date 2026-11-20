@@ -206,6 +206,7 @@ struct SessionSecurityChange::Data {
     std::size_t fineRequests = 0;
     std::string fineExpiryProvider, fineFailureProvider;
     std::vector<MailDispatch::Investigation> fileInvestigations;
+    std::uint32_t traceConsequences = 0;
     void prepareLogs(AccessLogEvent event, const AccessLogContext &context = {});
     void prepareLogs(SessionState &candidate, AccessLogEvent event, const AccessLogContext &context);
     void logTrace(std::optional<SessionSecuritySnapshot> previous,
@@ -1194,9 +1195,25 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                     {objective.source, objective.destination, objective.amount});
             }
             return owner->_generation.fileCompleted(after, mission, {}, generationSource);
+        }, [&](const SessionState &after, const SessionMission &mission) {
+            if (mission.type != 6 || !mission.traceHacker || mission.links.empty() ||
+                !after.findComputer(mission.links.front()))
+                throw std::runtime_error("Trace-user completion objective is unavailable");
+            const auto actor = after.findActor(*mission.traceHacker);
+            if (!actor || std::holds_alternative<PlayerActor>(*actor))
+                throw std::runtime_error("Trace-user completion requires a non-Player culprit");
+            const auto facts = after.actorFacts(*actor);
+            if (!facts || !facts->status) throw std::runtime_error("Trace-user culprit status is unknown");
+            if (!traceCaughtAllowed(*owner->_content,*facts->status,owner->_cancellation)) return after;
+            const auto &target = mission.links.front();
+            auto caught = prepareCaughtImmediate(*owner->_content,after,*actor,target,owner->_cancellation);
+            caught = prepareCaughtConnection(*owner->_content,caught,*actor,target,{},owner->_cancellation);
+            caught = prepareCaughtResponse(*owner->_content,caught,*actor,target,generationSource,owner->_cancellation);
+            return prepareCaughtLegal(*owner->_content,caught,*actor,target,owner->_cancellation);
         });
         data->completed = delivered.completed;
         data->fileInvestigations = std::move(delivered.investigations);
+        data->traceConsequences = delivered.traceConsequences;
         *data->after = std::move(delivered.state);
         scheduled = owner->prepareEvents(*data->after,data->breaches,disconnectPlayer);
         data->legal = scheduled.legal;
@@ -1215,7 +1232,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         SessionSecurityChange change(std::move(data));
         const bool npcCompletion=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.completed;});
         const bool npcShutdown=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.runningBefore.has_value();});
-        if (scheduled.reset || scheduled.legal || scheduled.generated || scheduled.npcCaught || npcCompletion || npcShutdown || change._data->caught || lost || !change._data->fileInvestigations.empty()) {
+        if (scheduled.reset || scheduled.legal || scheduled.generated || scheduled.npcCaught || npcCompletion || npcShutdown || change._data->caught || lost || !change._data->fileInvestigations.empty() || change._data->traceConsequences) {
             prepareComputerPublication(change,{},scheduled.reset || lost.has_value());
             if (lost) change._data->computers->lostLogins = std::move(*lost);
         }

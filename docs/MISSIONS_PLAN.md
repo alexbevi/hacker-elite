@@ -7,13 +7,13 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Broader mission families.** Player acceptance/completion of non-self type-6
-   jobs remains open. The selected read-only completion query handles captured
+1. **Broader mission families.** Player admission and earned UI completion of
+   non-self type-6 jobs remain open. The selected read-only completion query handles captured
    culprit/receiver names. Storage preserves known empty receivers without inventing
    older missing facts, and new computer-investigation jobs capture that value.
-   Next compose the existing lives-ruined counter, caught effects, moral delta,
-   rewards and replies atomically before
-   enabling automatic/Contact admission and saved default/custom UI acceptance.
+   Deferred mail now composes the existing lives-ruined counter, caught effects,
+   moral delta, rewards and replies atomically. Next enable non-self automatic/Contact
+   admission and saved default/custom UI acceptance.
    Remove-computer generation and its Player admission/completion
    remain unsupported. Add remaining file, record, finance, destruction and story
    families only after recovering their objective, permissions and consequences.

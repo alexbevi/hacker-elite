@@ -7,8 +7,9 @@ required money-transfer investigation. Typed deferred Player claims now compose
 rewards and investigations. Typed offers now use automatic/Contact admission;
 default type-7 generation now publishes these typed offers. Generated default/custom
 paid UI continuation is covered below.
-Captured-name trace-user completion queries are read-only; their Player mail
-publication remains gated. Scoped customer transfers are implemented separately
+Captured-name trace-user queries remain read-only; deferred Player mail now
+composes their results with tracking, rewards and caught consequences. Player
+trace admission remains gated. Scoped customer transfers are implemented separately
 below. Type-3 Balance/Loan/TraceTransfer remains
 covered by [financial missions](financial-missions.md).
 
@@ -286,7 +287,7 @@ copies it into the retained report. Completion must update that existing value
 rather than introduce a second counter.
 The common moral table's type-6 entry at `0x0818fbd8` contains `e2ffffff`, signed
 minus 30. These effects and the status-zero caught consequence are prerequisites
-for live Player completion; returning a query result applies none of them.
+for live Player completion; returning a query result alone applies none of them.
 
 C++ [body-31 storage](../content/record-missions.md#investigation-receiver-storage)
 preserves optional `traceReceiver` across assignments, offers and NPC queues.
@@ -310,15 +311,15 @@ signatures remain unchanged, including for legacy selected providers. The runtim
 contract changes to identify the new host-result facts; base remains 0.1.0.
 Existing saved offers and assignments retain their captured or unknown values.
 A failed culprit match with an absent receiver returns `unsupported`, a deliberate
-standalone policy. There is no live caller or new catalog text yet.
+standalone policy. Deferred Player mail now consumes the query as described below.
 
 [Independent fixed vectors](../../tests/fixtures/trace-user-mission.json) and
 [the query check](../../tests/trace_user_mission.py) cover ASCII-only folding,
 literal substring priority, empty versus absent receivers, UTF-8 byte bounds,
 custom decisions, fresh instances, rejected declarations/host calls and safe
-failure categories. Counter publication, receiver-specific mail, caught effects,
-rewards and Player admission remain unimplemented. Record/storage contracts and
-focused CLI checks cover empty versus unknown history, legacy rejection,
+failure categories. Deferred mail now composes counter publication, receiver-specific
+mail, caught effects and rewards. Player admission remains gated. Record/storage
+contracts and focused CLI checks cover empty versus unknown history, legacy rejection,
 complete-world comparison and explicit saves under a failing replacement query.
 These checks do not establish live or native-execution parity.
 
@@ -327,7 +328,8 @@ new computer/file investigation. Live default and replacement-rule breach checks
 retain that fact across saved continuation. NPC uptake starts from generated
 offers under default/custom assignment, retains the empty receiver through queue
 insertion and save/reload, and inspects it under a changed failing dispatch provider.
-These checks leave Player trace claims and admission gated.
+These checks leave Player admission gated; the deferred claim mechanism is
+covered below.
 
 The separate [BankRobberyEvent gate](financial-missions.md#deferred-player-theft-gate)
 applies to actual Player transfers from an external account into a registered
@@ -335,6 +337,51 @@ Player account. A supported NPC-to-NPC transfer as Player does not satisfy that
 endpoint condition. Type-7 default generation rejects player-named owners, so
 its scoped transfer path and immediate investigation can be implemented before
 general player-account transfers and the delayed robbery/terminal path.
+
+### Deferred trace-user claims
+
+Read-only reinspection retained the pinned Linux program and revision
+`1792877132011:770c9b27:4`. IsMissionComplete_TraceUser at `0x081312c0`
+increments Player+`0x350` only for sender PLAYER after a culprit match, then calls
+MissionCompleted at `0x0812f480`. The common path sends its response, settles
+full/half/already-paid terms, applies difficulty and the type-6 moral delta -30,
+and invokes the consequence before hiding links. MissionNotCompleted at
+`0x0812f380` supplies the automated-response suffix. The two type-6 reason bodies
+are the captured-receiver retry and exactly "This person was not responsible."
+The latter differs from the type-3 financial failure reason.
+
+ConsequenceGenerator::MissionCompleted_TraceUser at `0x08123be0` resolves the first
+mission link to a computer and completion A to a person. Missing identities assert
+in retail. It calls CaughtHacking only at person status zero. The standalone live
+mechanism rejects unavailable identities and currently rejects a Player culprit;
+self teardown remains outside this non-self claim slice. The existing selected
+caught admission and four caught stages own gameplay decisions, code changes,
+notices and legal timing. C++ owns identity lookup and private composition.
+
+[The mail API](../content/mail.md#trace-user-completion-mail) defines v14 from this
+observable boundary. Lua owns query choice, retries, reward terms, moral delta
+and consequence order. C++ records successful-query proof, enforces one
+identification per completed assignment and updates the existing optional
+SessionProgress::livesRuined before rewards. Known totals retain native 32-bit
+wrapping. Unknown historical progress remains unknown rather than inventing a
+prior count. Caught effects compose after private ratings and before link hiding
+and removal. A checked world publication includes the complete result; nested
+failure cannot be swallowed with pcall to consume mail. Runtime v269 identifies
+the new VM surface. Base remains 0.1.0 and save body 59 is unchanged.
+
+[The independent mail fixture](../../tests/fixtures/trace-user-mail.json) owns
+native retry text and expected counter/payment/moral/timing values.
+[The deferred check](../../tests/trace_user_mail.py) starts with authored saved
+non-self assignments, preserving default query/reward/caught rules while
+postponing unrelated recurring events. It covers full, odd-half and paid terms,
+status-zero admission, known-empty and missing receivers, wrapped/unknown counters,
+retry/unmatched mail, duplicate/stale publication, cancellation before preparation
+and commit, selected replacements, late query/caught errors and whole-record/storage
+rollback. A fresh process continues
+saved pending mail; a failing query provider can inspect the same save without
+executing a claim or writing it. These backend checks do not prove automatic or
+Contact admission, earned paid UI, native execution, audible output or another OS.
+
 
 ## Selected completion candidates
 

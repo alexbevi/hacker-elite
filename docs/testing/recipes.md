@@ -447,6 +447,19 @@ ASCII matching mechanism, and gameplay-pack-contract for feature registration.
 It does not exercise Player admission, persistence, mail publication,
 completion counters, caught effects, rewards or UI.
 
+trace-user-mail-contract owns deferred type-6 claims with authored saved non-self
+assignments. Independent vectors check retry text, culprit identification before
+rewards, full/half/paid terms, -30 moral change, wrapped/unknown progress, selected
+caught status/timing and duplicate/stale publication. Replacements cover query,
+payment and optional consequence policy; nested errors, missing/unconsumed tracking
+and saved fresh-process continuation check complete-world/storage isolation.
+Build its target and run the same-named check. For a first focused scenario, use
+the mapped driver command with `--case full`. Pair with world-mail-contract,
+session-mail-contract, account-change-mail-contract and mission-reward-balance-contract
+when changing the shared parent or callbacks; base-catalog-contract and
+gameplay-pack-contract own catalog and binding declarations. This is backend
+coverage, not automatic/Contact admission or earned paid UI acceptance.
+
 Known-empty trace receivers select session-record-contract and
 session-storage-contract. The focused CLI cases
 SessionRecord.test_known_empty_trace_receivers_and_body_59_boundary and

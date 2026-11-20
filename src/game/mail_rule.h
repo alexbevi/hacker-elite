@@ -8,6 +8,7 @@
 #include "game/financial_mission.h"
 #include "game/fine_payment.h"
 #include "game/record_change_mission.h"
+#include "game/trace_user_mission.h"
 #include <set>
 
 namespace HackerElite {
@@ -58,6 +59,9 @@ struct MailInput {
     // during process. Payment is required and returns after its child effects.
     std::function<std::int32_t(std::int32_t, std::int32_t, const SessionText &)> changeBalance{};
     std::function<std::int32_t(const MailEvaluation &, const SessionMission &)> completion{};
+    // Identification precedes rewards; the caught consequence follows ratings.
+    std::function<void(const MailEvaluation &, const SessionMission &)> identifyHacker{};
+    std::function<std::int32_t(const MailEvaluation &, const SessionMission &)> traceConsequence{};
 };
 enum class MailEvent { Recipient, Bounce, Abandon, GatewayEscape };
 struct MailEvaluation {
@@ -106,11 +110,13 @@ class MailRule {
     std::vector<std::size_t> _remaining;
     std::map<std::uint32_t, AllFileTheftResult> _theftResults;
     std::set<std::uint32_t> _transferConsequences;
+    std::set<std::uint32_t> _traceAccepted, _traceIdentified, _traceConsequences;
     std::vector<std::string> _mailboxes;
     Phase _phase = Phase::Idle;
     MailEvent _event = MailEvent::Recipient;
     bool _failed = false, _initialized = false, _gatewayEscape = false;
     bool _fineAbandonment = false, _fineFailureRequested = false;
+    bool _traceUsers = false;
     std::optional<ScriptFailure> _nestedFailure;
 };
 } // namespace HackerElite

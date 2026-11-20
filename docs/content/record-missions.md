@@ -276,9 +276,10 @@ Only those four result strings are accepted. Invalid declarations, return values
 host calls, VM failures or cancellation reject without falling back to the
 default. Provider failures retain script categories and identify the provider
 without exposing the names or message body. The query performs no actor/account
-lookup, world mutation, RNG draw, counter change, payment or save. Player type-6
-admission and deferred completion remain gated until captured receiver facts,
-the native counter, caught consequences and common rewards can publish together.
+lookup, world mutation, RNG draw, counter change, payment or save.
+[Deferred type-6 mail](mail.md#trace-user-completion-mail) composes this query with
+the native counter, caught consequences and common rewards in one checked world
+candidate. Player admission and earned UI acceptance remain gated.
 
 ### Record-change objective storage
 

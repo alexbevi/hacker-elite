@@ -5,13 +5,13 @@
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current provider requires world-mail-v13, behaviors-v1 and
+The current provider requires world-mail-v14, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
 independently selected missions.file-copy, missions.file-delete, missions.record-change,
-missions.financial-query, missions.fine-payment, missions.all-file-theft and
-missions.account-change queries
+missions.financial-query, missions.fine-payment, missions.all-file-theft,
+missions.account-change and missions.trace-user queries
 through ContentSet::activate.
 Replacing file acceptance therefore changes the result seen by world.mail.
 There is no default fallback after a provider fails.
@@ -38,6 +38,53 @@ SessionCompanyWorld company mailboxes. No parsing, case folding, suffix matching
 or trimming occurs. Removing a job does not remove its employer mailbox. Other
 native people and plot hooks remain outside this supported population; selected
 replacements can define additional known IDs.
+
+### Trace-user completion mail
+
+world-mail-v14 retains the four exports and all v13 hosts. It adds three
+recipient-process operations for captured type-6 assignments:
+
+| Host | Contract |
+| --- | --- |
+| `trace_user_result(index: integer) -> string` | Run the selected missions.trace-user query over captured culprit/receiver names and the submitted body. Return completed, receiver-only, not-responsible or unsupported. An absent culprit returns unsupported. Remember completed results for this invocation. |
+| `identify_hacker(index: integer) -> nil` | Require sender PLAYER, a completed query for this assignment and a bound identification mechanism. At most once per assignment. C++ increments the known lives-ruined counter with signed-32 wrapping before rewards. Unknown progress stays unknown. |
+| `trace_consequence(index: integer) -> nil` | Require prior identification and a bound caught mechanism. At most once per assignment. Apply the parent's current private effects before composing the selected caught stages against the captured culprit and first link. Child failure rejects the parent even through pcall. |
+
+The default requires exact contact/mailbox equality, a captured claim and its
+description substring before querying. A culprit match completes even when the
+receiver is absent. The selected predicate owns matching and retry decisions;
+known empty receivers retain their native substring behavior. Unsupported facts
+reject dispatch without consuming the queued submission.
+
+Receiver-only and not-responsible send mail.incomplete.trace-user.receiver-only
+and mail.incomplete.trace-user.not-responsible, including the native automated
+suffix. They consume the queue head and retain the assignment without rewards,
+identification, caught effects or RNG draws. The wrong-person text is distinct
+from the type-3 financial reply.
+
+Success identifies the culprit before common full/half/already-paid settlement,
+adds difficulty to Uplink score and -30 to Neuromancer score, then requests the
+caught consequence before hiding links and removing the assignment. The live
+owner resolves the captured non-Player culprit and first-link computer. Selected
+world.caught-immediate admission owns the status gate, zero in the default rule.
+An admitted consequence composes the existing immediate, connection, response
+and legal stages. C++ publishes replies, money/logs, ratings, the existing
+SessionProgress counter, caught world/queue changes, hidden links and removal in
+one checked world transaction. Failed, cancelled or stale candidates publish
+none of these effects. No second counter or save field is introduced.
+
+A processed v14 result cannot identify an assignment without completing it or
+complete type 6 without identifying it. Custom parents may change rewards or omit
+the caught request; query and caught rules remain independently selectable.
+Legacy v8..v13 host sets retain their contracts. Copies of the current default
+source report type-6 completion/abandonment unsupported without v14 hosts.
+Abandonment uses ordinary selected failure with no identification or caught
+request. Player self-culprit consequences are explicitly unsupported; their
+teardown is not composed by this callback. Automatic/Contact admission and earned
+UI acceptance remain gated pending their own slice.
+
+[Native mapping](../evidence/account-change-missions.md#deferred-trace-user-claims),
+[publication and restart checks](../../tests/trace_user_mail.py).
 
 ### Account-change completion mail
 

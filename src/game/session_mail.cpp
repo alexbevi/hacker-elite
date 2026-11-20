@@ -7,6 +7,7 @@
 #include "game/incoming_mail.h"
 #include "game/session_creation.h"
 #include <algorithm>
+#include <bit>
 #include <set>
 #include <type_traits>
 
@@ -204,7 +205,8 @@ SessionState prepareMailState(const ContentSet &content, const SessionState &sta
 }
 SessionMail::SessionMail(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)), _rule(content, _cancellation) {}
-MailDispatch SessionMail::prepare(const SessionState &state, const MissionCompletionCallback &completion) {
+MailDispatch SessionMail::prepare(const SessionState &state, const MissionCompletionCallback &completion,
+                                  const TraceUserCompletionCallback &traceCompletion) {
     state.validate(*_content);
     if (!state.mail || !_rule.checkActive())
         throw std::runtime_error("Mail dispatch requires initialized active rules");
@@ -245,6 +247,21 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
             const auto queueId = queued->id;
             auto input = mailInput(*_content, after, {queued->sender, queued->mailbox, queued->draft}, MailEvent::Recipient, _cancellation);
             AppliedMail applied;
+            input.identifyHacker = [&](const MailEvaluation &effects, const SessionMission &mission) {
+                applyMailEffects(after, effects, applied);
+                if (mission.type != 6) throw std::runtime_error("Identification requires a trace-user assignment");
+                // Older saves can have unknown progress; do not invent its prior total.
+                if (after.progress)
+                    after.progress->livesRuined = std::bit_cast<std::int32_t>(
+                        std::bit_cast<std::uint32_t>(after.progress->livesRuined) + std::uint32_t{1});
+            };
+            input.traceConsequence = [&](const MailEvaluation &effects, const SessionMission &mission) {
+                applyMailEffects(after, effects, applied);
+                if (!traceCompletion) throw std::runtime_error("Trace-user completion mechanism is unavailable");
+                after = traceCompletion(after, mission);
+                ++prepared.traceConsequences;
+                return after.account.balance;
+            };
             input.completion = [&](const MailEvaluation &effects, const SessionMission &mission) {
                 applyMailEffects(after, effects, applied);
                 if (mission.type == 7 || ((mission.type == 1 || mission.type == 2) && mission.data == "ALL")) {

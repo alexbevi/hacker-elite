@@ -2329,6 +2329,8 @@
     "decypher.ui.close.tooltip": "Close the Decypher (and stop)",
     "public-service.bank.userid.subtitle": "Log in",
     "mail.incomplete.inaccurate": "Could you please verify your results.  We have reason to believe they are not accurate.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+    "mail.incomplete.trace-user.not-responsible": "This person was not responsible.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+    "mail.incomplete.trace-user.receiver-only": "We've determined that the money was transfered into an account owned by that person, but we do not believe he was personally responsible.\n\nWe want the name of the Hacker who performed the transfer.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
     "mail.incomplete.not-responsible": "Could you please verify your results.  We have reason to believe that person is not responsible.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
     "missions.financial.description.balance": "Find financial details of one of our associates",
     "missions.financial.description.loan": "Client interested in financial data on an enemy",

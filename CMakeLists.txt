@@ -507,6 +507,13 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:trace-user-mission-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(trace-user-mission-contract PROPERTIES TIMEOUT 180)
 
+    add_executable(trace-user-mail-contract tests/trace_user_mail.cpp)
+    target_link_libraries(trace-user-mail-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets trace-user-mail-contract)
+    add_test(NAME trace-user-mail-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/trace_user_mail.py"
+        "$<TARGET_FILE:trace-user-mail-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(trace-user-mail-contract PROPERTIES TIMEOUT 600)
+
     add_executable(record-change-mission-contract tests/record_change_mission.cpp)
     target_link_libraries(record-change-mission-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets record-change-mission-contract)

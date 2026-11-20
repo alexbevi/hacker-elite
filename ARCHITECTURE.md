@@ -567,6 +567,12 @@ world through SessionSecurity; Lua owns the completion decision, rewards and
 investigation request. No transfer is performed by a claim. Legacy mail host
 sets remain unchanged. [Contract](docs/content/mail.md#account-change-completion-mail).
 
+Trace-user claims use the same deferred publisher. Lua selects the captured-name
+predicate, replies, rewards and caught request. C++ enforces once-only
+identification, updates known lives-ruined progress before rewards and composes
+selected caught stages after ratings. This preserves one counter and one checked
+world result. [Contract](docs/content/mail.md#trace-user-completion-mail).
+
 A separate selected world.file-server factory now prepares the delivery-host
 prerequisite. It shares the Lua company location policy and the C++ world-birth
 mechanism. C++ permits immutable captured-name lookup and one new computer/bank;

@@ -1,0 +1,218 @@
+{
+  "texts": {
+    "not-responsible": "This person was not responsible.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+    "receiver-only": "We've determined that the money was transfered into an account owned by that person, but we do not believe he was personally responsible.\n\nWe want the name of the Hacker who performed the transfer.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY."
+  },
+  "cases": [
+    {
+      "name": "full",
+      "answer": "hacker",
+      "complete": true,
+      "payment": 101,
+      "lives": 1,
+      "caught": true
+    },
+    {
+      "name": "half",
+      "answer": "hacker",
+      "status": 1,
+      "complete": true,
+      "payment": 50,
+      "lives": 1,
+      "caught": true
+    },
+    {
+      "name": "paid",
+      "answer": "hacker",
+      "status": 2,
+      "complete": true,
+      "payment": 0,
+      "lives": 1,
+      "caught": true
+    },
+    {
+      "name": "inactive",
+      "answer": "hacker",
+      "culprit_status": 17,
+      "complete": true,
+      "payment": 101,
+      "lives": 1,
+      "caught": false
+    },
+    {
+      "name": "wrap",
+      "answer": "hacker",
+      "initial_lives": 2147483647,
+      "complete": true,
+      "payment": 101,
+      "lives": -2147483648,
+      "caught": true
+    },
+    {
+      "name": "unknown-progress",
+      "answer": "hacker",
+      "initial_lives": null,
+      "complete": true,
+      "payment": 101,
+      "lives": null,
+      "caught": true
+    },
+    {
+      "name": "unknown-receiver-correct",
+      "answer": "hacker",
+      "receiver": null,
+      "complete": true,
+      "payment": 101,
+      "lives": 1,
+      "caught": true
+    },
+    {
+      "name": "empty-receiver",
+      "answer": "wrong",
+      "reply": "receiver-only"
+    },
+    {
+      "name": "named-receiver",
+      "answer": "receiver",
+      "receiver": "Receiver",
+      "reply": "receiver-only"
+    },
+    {
+      "name": "wrong",
+      "answer": "wrong",
+      "receiver": "Receiver",
+      "reply": "not-responsible"
+    },
+    {
+      "name": "unknown-receiver-wrong",
+      "answer": "wrong",
+      "receiver": null,
+      "error": true
+    },
+    {
+      "name": "unmatched",
+      "answer": "unmatched"
+    },
+    {
+      "name": "custom-query",
+      "answer": "wrong",
+      "complete": true,
+      "payment": 101,
+      "lives": 1,
+      "caught": true
+    },
+    {
+      "name": "custom-pay",
+      "answer": "hacker",
+      "complete": true,
+      "payment": 118,
+      "lives": 1,
+      "caught": true
+    },
+    {
+      "name": "no-consequence",
+      "answer": "hacker",
+      "complete": true,
+      "payment": 101,
+      "lives": 1,
+      "caught": false
+    },
+    {
+      "name": "duplicate-identify",
+      "answer": "hacker",
+      "error": true,
+      "script_error": true
+    },
+    {
+      "name": "stale",
+      "answer": "hacker",
+      "complete": true,
+      "payment": 101,
+      "lives": 1,
+      "caught": true
+    },
+    {
+      "name": "query-error",
+      "answer": "hacker",
+      "error": true,
+      "script_error": true
+    },
+    {
+      "name": "late-query-error",
+      "answer": "hacker",
+      "error": true,
+      "script_error": true,
+      "second": true
+    },
+    {
+      "name": "caught-error",
+      "answer": "hacker",
+      "error": true,
+      "script_error": true
+    },
+    {
+      "name": "swallowed-error",
+      "answer": "hacker",
+      "error": true,
+      "script_error": true
+    },
+    {
+      "name": "unconsumed-identification",
+      "answer": "hacker",
+      "error": true
+    },
+    {
+      "name": "missing-identification",
+      "answer": "hacker",
+      "error": true,
+      "script_error": true
+    },
+    {
+      "name": "legacy-parent",
+      "answer": "hacker",
+      "error": true
+    },
+    {
+      "name": "self",
+      "answer": "hacker",
+      "self": true,
+      "error": true
+    },
+    {
+      "name": "abandon",
+      "answer": "hacker",
+      "abandon": true
+    },
+    {
+      "name": "caught-declined",
+      "answer": "hacker",
+      "complete": true,
+      "payment": 101,
+      "lives": 1,
+      "caught": false
+    },
+    {
+      "name": "caught-admitted",
+      "answer": "hacker",
+      "culprit_status": 17,
+      "complete": true,
+      "payment": 101,
+      "lives": 1,
+      "caught": true
+    },
+    {
+      "name": "cancel-before",
+      "answer": "hacker",
+      "cancel_before": true
+    },
+    {
+      "name": "cancel-prepared",
+      "answer": "hacker",
+      "complete": true,
+      "payment": 101,
+      "lives": 1,
+      "caught": true,
+      "cancel_prepared": true
+    }
+  ]
+}

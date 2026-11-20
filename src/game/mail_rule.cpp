@@ -49,7 +49,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    const bool accountChange = selected.requirements.contains("world-mail-v13");
+    _traceUsers = selected.requirements.contains("world-mail-v14");
+    const bool accountChange = _traceUsers || selected.requirements.contains("world-mail-v13");
     const bool allTheft = accountChange || selected.requirements.contains("world-mail-v12");
     _fineAbandonment = allTheft || selected.requirements.contains("world-mail-v11");
     const bool fineConfirmation = _fineAbandonment || selected.requirements.contains("world-mail-v10");
@@ -88,6 +89,44 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
     read("analysis", ScriptKind::Boolean, [this] { return _input->connectionAnalysis; });
     read("mission_count", ScriptKind::Integer, [this] { return std::int64_t(_remaining.size()); });
     read("balance", ScriptKind::Integer, [this] { return std::int64_t(_pending->balance); });
+    if (_traceUsers) {
+        hosts.push_back({"trace_user_result", {ScriptKind::Integer}, ScriptKind::String,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &value = mission(a[0]).mission;
+                require(_event == MailEvent::Recipient && value.type == 6);
+                if (!value.traceHacker) return std::string("unsupported");
+                try {
+                    const auto outcome = evaluateTraceUserMission(*_content, *value.traceHacker,
+                        value.traceReceiver, _input->submission.draft.body, _cancellation);
+                    if (outcome == TraceUserMissionOutcome::Completed) _traceAccepted.insert(value.id);
+                    constexpr std::array outcomes{"completed", "receiver-only", "not-responsible", "unsupported"};
+                    return std::string(outcomes[static_cast<unsigned>(outcome)]);
+                } catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
+                catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
+            }});
+        hosts.push_back({"identify_hacker", {ScriptKind::Integer}, ScriptKind::Nil,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &value = mission(a[0]).mission;
+                require(_event == MailEvent::Recipient && value.type == 6 &&
+                    _input->submission.sender == "PLAYER" && _traceAccepted.contains(value.id) &&
+                    _input->identifyHacker && _traceIdentified.insert(value.id).second);
+                try { _input->identifyHacker(*_pending, value); }
+                catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
+                catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
+                return {};
+            }});
+        hosts.push_back({"trace_consequence", {ScriptKind::Integer}, ScriptKind::Nil,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &value = mission(a[0]).mission;
+                require(_event == MailEvent::Recipient && value.type == 6 &&
+                    _traceIdentified.contains(value.id) && _input->traceConsequence &&
+                    _traceConsequences.insert(value.id).second);
+                try { _pending->balance = _input->traceConsequence(*_pending, value); }
+                catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
+                catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
+                return {};
+            }});
+    }
     if (accountChange) {
         hosts.push_back({"account_change_result", {ScriptKind::Integer}, ScriptKind::String,
             [this](std::span<const ScriptValue> a) -> ScriptValue {
@@ -339,8 +378,10 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"complete", {ScriptKind::Integer}, ScriptKind::Nil, [this](std::span<const ScriptValue> a) -> ScriptValue {
              require(_event == MailEvent::Recipient);
              const auto id = mission(a[0]).mission.id;
+             require(!_traceUsers || mission(a[0]).mission.type != 6 || _traceIdentified.contains(id));
              _pending->completed.push_back(id);
-             if (_input->completion && mission(a[0]).mission.type != 7) {
+             if (_input->completion && mission(a[0]).mission.type != 7 &&
+                 (!_traceUsers || mission(a[0]).mission.type != 6)) {
                  try { _pending->balance = _input->completion(*_pending, mission(a[0]).mission); }
                  catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
                  catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
@@ -395,6 +436,9 @@ void MailRule::idle() noexcept {
     _nestedFailure.reset();
     _fineFailureRequested = false;
     _transferConsequences.clear();
+    _traceAccepted.clear();
+    _traceIdentified.clear();
+    _traceConsequences.clear();
 }
 void MailRule::fail() noexcept {
     _failed = true;
@@ -535,6 +579,8 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
             idle();
             return {};
         }
+        for (const auto id : _traceIdentified)
+            require(std::ranges::find(_pending->completed, id) != _pending->completed.end());
         require(event != MailEvent::GatewayEscape || (_pending->balance == input.balance &&
                 _pending->logs.empty() && _pending->hidden.empty() && _pending->completed.empty() && _pending->failed.empty()));
         for (const auto &response : _pending->responses)

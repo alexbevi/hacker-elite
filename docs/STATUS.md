@@ -64,8 +64,10 @@ and [test-selection policy](TESTING.md).
   history across assignments, offers and NPC queues, with codec and read-only
   saved/reselected checks. New computer/file investigations now capture that fact;
   generated offers retain it through default/custom NPC uptake and saved inspection.
-  Lives-ruined publication, caught effects, common rewards, deferred replies and
-  Player admission/UI remain open.
+  [Deferred trace-user mail](content/mail.md#trace-user-completion-mail) now composes
+  lives-ruined tracking, common rewards, -30 moral changes, distinct retries and
+  selected caught effects atomically. Backend default/custom and saved continuation
+  checks cover this boundary. Player admission and earned UI remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)
