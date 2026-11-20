@@ -386,6 +386,39 @@ void runDeletionNews(const fs::path &dataPath,const fs::path &base,const fs::pat
     }
     std::cout<<"Selected deletion news, live atomic publication, pending flags and saved continuation passed\n";
 }
+void checkAnonymousBreach(const IcuData &data, const fs::path &base, const fs::path &root) {
+    for (const bool declines : {false, true}) {
+        const auto content = declines ? ContentSet::load({base, root / "breach-declined"}, &data)
+                                      : ContentSet::load({base}, &data);
+        Fixture fixture(content, root / (declines ? "anonymous-declined" : "anonymous-default"), root, {.action = 9});
+        auto &session = fixture.session;
+        auto &state = *session.state();
+        auto &target = computer(state);
+        target.logs.emplace();
+        target.logs->append({state.date, Test::companyPublic, " ", 0, 2, {}});
+        const auto due = state.date + 100;
+        resetCalendar(state, due);
+        state.date = due + 1;
+        state.worldNextUpdate = due - 1;
+        const auto before = fixture.record();
+        if (!declines) {
+            bool rejected = false;
+            try {
+                (void)session.prepareWorldUpdate();
+            } catch (const ScriptError &error) {
+                rejected = error.reason == ScriptFailure::Runtime;
+            }
+            require(rejected && fixture.record() == before, "Anonymous breach rejection changed saved facts");
+            continue;
+        }
+        auto prepared = session.prepareWorldUpdate();
+        session.commitSecurity(prepared);
+        const auto &log = target.logs->entries().front();
+        require(log.visible == log.original && log.visible->owner == " " && log.visible->suspicious == 3 &&
+                    state.missionBoard->offers.empty() && resetEvent(state).date > due,
+                "Declining an anonymous breach lost evidence, invented an offer or stalled the sweep");
+    }
+}
 void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart,bool logging) {
     const IcuData data(dataPath);
     if(logging) Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
@@ -472,6 +505,7 @@ void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &roo
         }
         require(typed&&f.record()==original,"Failed breach lost its safe VM category or published counters, credentials, offers, flags or RNG");
     }
+    if (!restart && !logging) checkAnonymousBreach(data, base, root);
     std::cout<<"Breach detection/admission, default/custom publication, stale/failure rollback and saved continuation passed\n";
 }
 void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart) {
