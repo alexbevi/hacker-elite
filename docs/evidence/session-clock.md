@@ -1,9 +1,9 @@
 # Selected session clock
 
-M9d supplied clock advancement before the minimum Desktop entry slice. Boot was
-incomplete at that checkpoint. [MS5a](ordinary-missions.md#ms5a-scheduled-generation)
-now extends the clock with the native mutable event head and shared scheduler;
-the no-event API and checks below describe the earlier implementation.
+The selected clock advances game time before Desktop services the world.
+[Scheduled generation](ordinary-missions.md#ms5a-scheduled-generation) records
+the mutable event head and shared scheduler. The current
+[pack contract](../content/sessions.md#implemented-m9d-session-clock) owns the API.
 
 ## Native identity and observations
 
@@ -32,20 +32,46 @@ tick contract rather than claiming native signed-overflow or sub-millisecond par
 The source samples now once per frame; native samples again after advancement.
 
 Accelerated native time also consults EventScheduler::GetDateOfNextEvent. A due
-boundary can clamp/advance the date and force World::ForceNextUpdate. This slice
-implements only the no-next-event branch; no native scheduler/world simulation is
-implied. Serial UINT32_MAX saturation is standalone storage policy.
+boundary can clamp/advance the date and force World::ForceNextUpdate. The
+[scheduled-generation recovery](ordinary-missions.md#ms5a-scheduled-generation)
+records the implemented head mutation and dispatch order. Serial UINT32_MAX
+saturation is standalone storage policy.
 
 The session clock uses strict thresholds, one admitted step, a transient
 last-tick value, a boot gate and saturation. The selected rule chooses game time;
 C++ owns deterministic dispatch and accepted publication.
 
+## Very Fast dispatch
+
+Read-only recovery on 2026-11-19 rechecked the identity above and saved revision
+`1792877132011:770c9b27:4`. HUDInterface::SpeedButtonClick at 0x0806bc40 selects
+the control index directly. The visible Very Fast control is speed 3, with a
+3903-second proposed step after strictly more than 150 ms. Speed 4 is the separate
+hidden 86583-second mode. Date::Update, World::Update and
+EventScheduler::Update at 0x08169ce0 retain the thresholds, strict event boundary,
+world gate and bounded dispatch described above. Increasing the step or adding
+catch-up iterations would change those rules.
+
+The live C++ world-update path avoids complete-world copies, repeated validation
+and Desktop replacement views when recipient queues are known empty and no event
+is strictly due. It still evaluates selected security progress and publishes its
+world cursor. Unknown mail/schedule history, inactive rules, pending recipient
+mail, due events and caught effects retain the full checked path. This is a
+C++ dispatch optimization, with no Lua/API/save contract change.
+
+The accelerated empty-sweep regression compares complete world/RNG state with
+the full captured-dispatch path under default/custom security rules. Clock and
+Desktop checks cover thresholds, event-head limits, actual dispatch and view
+publication. Synthetic timings do not establish the interactive rate of an
+arbitrary saved world or native runtime parity.
+
 ## Pack and ownership mapping
 
 [Default Lua](../../packs/org.hackerelite.base/scripts/session_clock.lua) implements
-`org.hackerelite.base:session.clock` through session-clock-v1 and exactly
-advance(speed, elapsed) -> integer. It owns the pace/pause rule and has no hosts or
-display strings. Custom providers replace it through normal ContentSet selection.
+`org.hackerelite.base:session.clock` through session-clock-v2. It owns the
+pace/pause and event-head decisions. Its scoped step host declares a candidate;
+C++ validates and publishes it. It owns no display strings. Custom providers
+replace it through normal ContentSet selection.
 [The pack guide](../content/sessions.md#implemented-m9d-session-clock) specifies inputs,
 zero/positive effects, failure semantics and transient state.
 
@@ -60,14 +86,8 @@ and clock only after freshness checks or successful save; old ownership survives
 failure. Reset destroys both. Restore keeps saved date/speed but starts a new clock
 boundary/VM. The clock never consumes RNG, delivers content, changes generation or
 writes records. Frontend calls it before screens, gates through bootComplete and
-records a static failure diagnostic without user/script text. M11 must supply the
-actual desktop and player-facing failure/speed/pause controls.
-
-Base 0.23.0/runtime v23 declare the new execution contract. Earlier v22 gameplay
-records fail compatibility unchanged; there is no conversion or identity rewrite.
-API 1, wire versions, Lua/numeric patches and dependency/toolchain pins stay fixed.
-Catalog-only changes remain gameplay-compatible. No persistent Lua-state transport
-or event API is introduced.
+reports failures through the Desktop owner.
+[HUD controls](hud-header.md) own player speed/pause selection.
 
 ## Checks and limits
 
@@ -84,10 +104,5 @@ no repeated initialization, failed clock preparation retaining the live owner,
 read-only clock updates and reset. Synthetic profile bytes/timestamps verify storage
 preservation. No retail data, native World streams or personal saves are used.
 
-Exact build, test and installed-content results are recorded in
-[historical slice log](../STATUS.md#historical-checks). Configured Linux/GCC, Windows/MSVC and
-macOS/AppleClang CI include this contract against installed base/ICU; remote jobs
-were not run. Local checks do not establish other OS/minimum-compiler execution,
-native runtime timing, full scheduler/gameplay, audible or raster parity. Desktop,
-boot completion, speed/pause UI, autosave/logoff and provider-state transport remain
-separate work. The original checkout and captured source bytes remain unchanged.
+Clock checks do not establish native runtime timing, complete world simulation,
+audible or raster parity. Executed checks belong in Git and task handoffs.

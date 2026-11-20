@@ -78,8 +78,11 @@ Complete caught admission must compose the earlier effects before publication.
 See [the storage contract](docs/content/sessions.md#saved-person-legal-events-and-news)
 and [candidate API](docs/content/security.md#person-legal-candidates).
 Desktop commits ordinary security progress through a scoped frame update without
-copying the world. A selected dispatch or caught effect creates owned world
-snapshots and retains the presentation-preflight/checked-publication boundary.
+copying the world. An admitted sweep with known empty recipient queues and no
+strictly due event publishes its selected cursor directly. It needs no world
+snapshot, complete validation or replacement views. A selected dispatch or caught
+effect creates owned world snapshots and retains the presentation-preflight and
+checked-publication boundary.
 Authentication reuses validated account authority when record banks match by
 value; changed banks still validate and compare their account projections.
 

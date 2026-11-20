@@ -1170,6 +1170,15 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     const auto recipients = [&] {
         const auto nextUpdate = data->after ? data->after->worldNextUpdate : data->progress->nextUpdate;
         if (!world || nextUpdate == source.worldNextUpdate) return;
+        // No recipient/event callback can run, so selected progress is the complete result.
+        if (preparation == SecurityPreparation::WorldUpdate && !data->after && source.mail &&
+            source.worldSchedule && !hasRecipientMail(source) &&
+            (source.worldSchedule->events.empty() || source.date <= source.worldSchedule->events.front().date) &&
+            owner->_mail.active() && owner->_generation.checkActive() && owner->_interest.checkActive() &&
+            owner->_expiry.checkActive()) {
+            data->dispatchAllowed = false;
+            return;
+        }
         snapshot();
         // The selected rule admits world dispatch before recipient/event preparation.
         data->world = true;

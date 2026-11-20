@@ -7,6 +7,7 @@
 #include "debug/log.h"
 #include "profiles/onboarding_identity.h"
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
@@ -182,6 +183,34 @@ void savedWorldGate(const ContentSet &content, const fs::path &root) {
     ++s.state()->date;
     f.event(SecurityEvent::Update);
     require(s.state()->worldNextUpdate == now + 5, "Reload lost the next eligible world sweep");
+}
+void acceleratedIdleWorld(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root);
+    auto &s = f.session;
+    auto &state = *s.state();
+    state.speed = 3;
+    const auto start = state.date;
+    auto &logs = *state.companyWorld->computers.front().logs;
+    for (unsigned i = 0; i < 2048; ++i)
+        logs.append({start, "127.0.0.1", "PLAYER", 2, 0, {}});
+    state.worldSchedule->events.front().date = start + 2 * 86400;
+    state.loanInterestNext = state.worldSchedule->events.front().date;
+    state.validate(content);
+    const auto files = disk(f.home);
+    std::chrono::steady_clock::duration elapsed{};
+    for (unsigned i = 1; i <= 12; ++i) {
+        s.updateClock(i * 151);
+        require(state.date == start + i * 3903, "Very Fast lost its native clock step");
+        auto reference = s.prepareWorldUpdate();
+        const auto expected = reference.state();
+        const auto began = std::chrono::steady_clock::now();
+        require(!s.updateWorld(), "Empty sweep requested world/view replacement");
+        elapsed += std::chrono::steady_clock::now() - began;
+        require(state.sameWorld(expected), "Empty accelerated sweep differs from captured world dispatch");
+    }
+    require(disk(f.home) == files, "Accelerated world ticks wrote storage");
+    std::cout << "Twelve empty Very Fast sweeps: "
+              << std::chrono::duration<double, std::milli>(elapsed).count() << " ms\n";
 }
 void invalidScheduledContext(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "npc-events");
@@ -454,10 +483,12 @@ int main(int argc, char *argv[]) {
         }
         defaults(base, root);
         savedWorldGate(base, root);
+        acceleratedIdleWorld(base, root / "accelerated-idle-default");
         invalidScheduledContext(base, root);
         lifecycle(base, root);
         const auto selected = ContentSet::load({pack, example, root / "accounts"}, &data);
         custom(selected, root);
+        acceleratedIdleWorld(selected, root / "accelerated-idle-custom");
         failures(base, pack, data, root);
         std::cout << "Session security authority, publication, lifetime, failure and durable default/custom counters "
                      "passed\n";

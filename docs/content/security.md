@@ -1347,7 +1347,12 @@ both after view/field and task-removal checks.
 
 Desktop services security after the calendar advances and before pane/task
 updates. Positive game speed admits one update; Lua owns its sweep/hop/scan
-gates. Pause stops dispatch. A caught outcome is supported only from a world
+gates. Empty live sweeps retain selected progress without a world snapshot or
+replacement views when mail/schedule history is known, recipient queues are empty
+and no event is strictly due. Required inactive rules, unknown history and caught
+effects retain the checked candidate path. The explicit prepared-world API still
+captures a complete world. [Clock mapping](../evidence/session-clock.md#very-fast-dispatch).
+Pause stops dispatch. A caught outcome is supported only from a world
 update; other trigger callbacks must not request caught consequences. An
 unavailable target description or unsupported consequence rejects explicitly.
 C++ prepares the disconnected page, header and map against the
