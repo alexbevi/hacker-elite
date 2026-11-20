@@ -1338,3 +1338,60 @@ remain to be recovered and implemented. The read-only predicate does not enable
 tracing/news publication. Lua owns their choices/outcomes; C++ must validate typed
 identities, storage and atomic cross-owner publication. The broader MS8/MS9 rows
 remain open.
+
+
+## Remove-computer generation and completion
+
+Read-only inspection on 2026-11-20 reused `/Users/alex/Uplink.gpr`, exact
+`/Linux/uplink.bin.x86`, x86:LE:32:default/gcc, base `0x08048000` and imported
+SHA-256 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Revision `1792877132011:770c9b27:4` remained saved, with no database mutations.
+These control-flow findings identify the remaining implementation dependencies;
+they do not establish native execution or a playable Player mission.
+
+| Qualified function | Address | Native contract |
+| --- | --- | --- |
+| MissionGenerator::GenerateMission(int,Company*) | `0x0813ee60` | Kind 8 obtains a target with GetRandomComputer(4), then calls Generate_RemoveComputer. It does not substitute an ordinary type-2 target. |
+| MissionGenerator::Generate_RemoveComputer | `0x08132e70` | Draw difficulty from normal(6,2), with a lower bound of 6; retain the uncapped difficulty for payment while minimum/automatic ranks cap at 10. Draw payment and RandomNumber(3), store kind 8 with the target address as its sole completion field, add that link, configure Contact, consume backdate draws and publish the offer. |
+| MissionGenerator::IsMissionComplete_RemoveComputer | `0x08130790` | Require the target location/computer, then scan Uplink news in list order. The first type-6/exact-data1 match completes fully; the first type-5/exact-data1 match sends a partial notice and halves remaining payment before common completion. No match sends the not-yet-reported retry. |
+| CompanyUplink::CreateNews | `0x08103730` | Supply the world date only for an unset date, then prepend the item. Completion therefore observes the newest matching entry first in an ordinarily published list. |
+| Computer::CheckForSecurityBreaches | `0x0810aec0` | Offline with Revelation version exactly zero: generate ComputerDestroyed news using the all-files-deleted flag. The offline branch then restores running state, disinfects Revelation and clears that flag. It skips the running branch's suspicious-log/credential-reset path. |
+| NewsGenerator::ComputerDestroyed | `0x081412b0` | Consume five RandomNumber(3) choices for headline/body sections, create type 6 when all files were deleted or type 5 otherwise, use the computer address as data1, then prepend through CreateNews. |
+| Computer::SetIsRunning | `0x08109a50` | Change only the running byte. The existing NPC shutdown attempt does not itself generate news or delete files. |
+| ConsoleScreenInterface::RunCommand_SHUTDOWN | `0x08090390` | Reject a running Proxy. Console state +0x44 selects successful reboot versus failed-kernel messages. The failure path marks the computer offline unless its virtual discriminator returns 15, and queues a later disconnect command. |
+
+The completion predicate does not test the current running flag, file count,
+news date, message body or a claim-specific news timestamp. It does not skip an
+earlier matching partial entry to search for a later full one. Type 6 increments
+Player's systems-destroyed counter at +0x354 only when the incoming message's To
+is PLAYER, before common completion. Type 5 does not increment that counter;
+it sends Problems with mission completion, divides the remaining payment by two
+with native signed integer semantics, and then uses common completion. Target
+lookup failure is a native assertion, not a successful destruction result.
+
+Generation advertises destruction of data and shutdown, names the target and
+address, sets an employer contact of internal@<company>.net, gives the target
+link and offers no generated login code. Payment uses a normal draw with a mean
+of difficulty * 1600 and a spread derived from nominal * 0.3. Its converted integer
+result is divided by 100 and multiplied by 100 using signed integer operations;
+the maximum derives from payment * 1.1. Exact floating-point stores and x87
+integer conversion/control-word behavior still need an assembly check before
+implementing those numeric operations. Backdate draws occur before the running-game decision
+on whether to retain the generated date, as in other ordinary factories.
+
+These are mixed responsibilities under the standalone ownership contract. Lua
+chooses generation, news, completion, partial payment and gameplay effects. C++
+validates canonical identities and atomic publication when an operation touches
+several owners, including running state, file/log banks, news, ratings or assignment
+removal. C++ owns console editing/navigation and its queued display messages.
+No new behavior/API is implemented by this recovery record.
+
+The existing [stored kind-8/NPC attempt](npc-trace-publication.md#npc-shutdown-attempts)
+is a prerequisite, with Player admission/completion still unavailable. Current
+[security reset](../content/security.md) explicitly rejects offline recovery;
+that branch must be implemented before a default recurring shutdown-to-news
+journey can pass. Console construction, the writers of +0x44, the virtual
+15 exception, directory/deletion semantics and queue dispatch timing remain to
+be recovered before exposing Player commands. Target generation/authority for
+mask 4 also remains unsupported. The [mission plan](../MISSIONS_PLAN.md) retains
+these dependencies and the final default/custom saved journey.
