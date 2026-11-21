@@ -60,6 +60,27 @@ struct SessionPasswordChallenge {
     bool operator==(const SessionPasswordChallenge &) const = default;
 };
 enum class ComputerLayout { FileServer, LanRouter };
+enum class LanNodeKind { Router, Hub };
+struct LanNode {
+    std::uint32_t id;
+    LanNodeKind kind;
+    std::int32_t x, y;
+    std::uint32_t visibility;
+    bool operator==(const LanNode &) const = default;
+};
+struct LanLink {
+    std::uint32_t from, to, visibility;
+    bool operator==(const LanLink &) const = default;
+};
+struct LanTopology {
+    static constexpr std::size_t maxNodes = 128, maxLinks = 512;
+    std::vector<LanNode> nodes;
+    std::vector<LanLink> links;
+    const LanNode *find(std::uint32_t id) const;
+    const LanNode &entry() const;
+    void validate() const;
+    bool operator==(const LanTopology &) const = default;
+};
 struct SessionComputer {
     std::string address, name, company;
     SecurityComputer security{0, 0, 0, {}};
@@ -78,6 +99,8 @@ struct SessionComputer {
     std::optional<ComputerLayout> layout{};
     // Missing is uncaptured history; an observed zero is a clean computer.
     std::optional<float> revelationVersion{};
+    // Captured router and hub layout, including which nodes and links were discovered.
+    std::optional<LanTopology> lanTopology{};
     void validateHighSecurity() const;
     // A typed observation of Password-bearing records, never a second owner.
     std::vector<SessionComputerAccount> accounts() const;

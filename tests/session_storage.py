@@ -625,6 +625,35 @@ class SessionStorage(unittest.TestCase):
                 self.assertEqual(wire["state"],expected)
                 if slot==1:self.assertEqual((self.profiles/"Agent.state0").read_bytes(),original)
 
+    def test_hardware_orders_and_lan_layout_keep_the_required_save_body(self):
+        body = records.world_capacity_body(self.body, 4)
+        state = body["state"]
+        router = state["company_world"]["computers"][-1]
+        router["security"]["type"] = 0x40
+        router["layout"] = "lan-router"
+        state["loan_interest_next"] = None
+        order = {"category": "memory", "amount": 8, "price": 3000}
+        state["world_schedule"] = {"next_sequence": 4, "events": [
+            {"kind": "hardware-warning", "date": state["date"] + 10, "sequence": 1, "hardware": order},
+            {"kind": "hardware-install", "date": state["date"] + 20, "sequence": 2, "hardware": order},
+            {"kind": "loan-interest", "date": state["date"] + 100, "sequence": 3},
+        ]}
+        for version, generation in [(64, 5), (65, 15)]:
+            with self.subTest(version=version):
+                body["version"] = version
+                if version == 65:
+                    router["lan_topology"] = {"nodes": [{"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 0}],
+                                              "links": []}
+                self.write(0, generation, body)
+                saved = self.invoke("--save-current", generation)
+                self.assertEqual((saved["generation"], saved["storage"]["slot"]), (generation + 1, 1))
+                wire = json.loads((self.profiles / "Agent.state1").read_bytes()[8:-4])
+                self.assertEqual(wire["version"], version)
+                self.assertEqual(wire["state"]["world_schedule"], state["world_schedule"])
+                self.assertEqual(wire["state"]["company_world"]["computers"][-1].get("lan_topology"),
+                                 router.get("lan_topology"))
+                self.assertEqual(self.invoke(readonly=True), saved)
+
     def test_password_challenges_survive_fresh_process_inspection_and_saves(self):
         root = self.root / "changed-initializer"
         model = json.loads((BASE / "manifest.json").read_text())
@@ -1229,7 +1258,7 @@ class SessionStorage(unittest.TestCase):
         loaded = inspect(packs)
         self.assertEqual(loaded["missions"][0]["account_change"], state["missions"][0]["account_change"])
         for error, edit in [("invalid-fields", lambda value: value["state"]["missions"][0]["account_change"].update(amount=1.0)),
-                            ("version", lambda value: value.update(version=65))]:
+                            ("version", lambda value: value.update(version=66))]:
             invalid = copy.deepcopy(body)
             edit(invalid)
             bad_slot = self.write(1, 6, invalid)
@@ -1375,7 +1404,7 @@ class SessionStorage(unittest.TestCase):
         self.write(0, 1)
         changes = []
         body = copy.deepcopy(self.body)
-        body["version"] = 65
+        body["version"] = 66
         changes.append((records.record(body), "version"))
         body = copy.deepcopy(self.body)
         body["profile"]["registration"]["password"] = "another code"
@@ -1472,7 +1501,7 @@ class SessionStorage(unittest.TestCase):
         legacy['state']['world_schedule']['events'] = events
         self.write(0, 17, legacy)
         self.invoke(packs=packs, error='invalid-fields', readonly=True)
-        future = copy.deepcopy(body); future['version'] = 65
+        future = copy.deepcopy(body); future['version'] = 66
         self.write(0, 17, future)
         self.invoke(packs=packs, error='version', readonly=True)
         full = copy.deepcopy(body)

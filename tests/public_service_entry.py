@@ -108,15 +108,29 @@ def lan_router_entry(command, root):
 
     run('lan')
     saved = {}
-    for name, version, layout in [('lan-router', 63, 'lan-router'), ('lan-untyped', 62, None)]:
+    for name, version, layout in [('lan-router', 63, 'lan-router'), ('lan-untyped', 62, None),
+                                  ('lan-hubs', 65, 'lan-router'), ('lan-no-upgrade', 65, 'lan-router')]:
         profiles = root / (name + '-profiles')
         records = [json.loads(p.read_bytes()[8:-4]) for p in profiles.iterdir() if p.suffix in ('.state0', '.state1')]
         wire = max(records, key=lambda record: record['state']['generation'])
         router = next(c for c in wire['state']['company_world']['computers'] if c['address'] == '10.20.30.48')
         assert wire['version'] == version and router.get('layout') == layout
+        if version == 65:
+            assert [node['id'] for node in router['lan_topology']['nodes']] == [3, 7, 17, 20, 31, 49]
+            assert router['lan_topology']['nodes'][0]['visibility'] == 0
         saved.update({p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir() if p.is_file()})
     run('lan-restore')
     assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Router restore wrote storage'
+
+
+def copy_captures(root):
+    if '--capture' not in sys.argv:
+        return
+    target = Path(sys.argv[sys.argv.index('--capture') + 1]).resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    for pattern in ('*-entry*.bmp', 'internic-*.bmp'):
+        for source in root.glob(pattern):
+            shutil.copy2(source, target / source.name)
 
 
 if __name__ == '__main__':
@@ -127,6 +141,7 @@ if __name__ == '__main__':
         prepare(root, base)
         if '--lan' in sys.argv:
             lan_router_entry([str(binary), str(root), str(data), str(base), str(font)], root)
+            copy_captures(root)
             sys.exit(0)
         retail = [str(Path(sys.argv[sys.argv.index('--retail') + 1]).resolve(strict=True))] if '--retail' in sys.argv else []
         result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), *retail],
@@ -146,10 +161,4 @@ if __name__ == '__main__':
         assert 'password-private-error' not in restored.stdout + restored.stderr
         assert restored.returncode == 0, restored.stderr
         assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Service restore wrote storage'
-        if '--capture' in sys.argv:
-            target = Path(sys.argv[sys.argv.index('--capture') + 1]).resolve()
-            target.mkdir(parents=True, exist_ok=True)
-            for source in root.glob('*-entry*.bmp'):
-                shutil.copy2(source, target / source.name)
-            for source in root.glob('internic-*.bmp'):
-                shutil.copy2(source, target / source.name)
+        copy_captures(root)

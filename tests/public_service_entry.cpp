@@ -82,6 +82,17 @@ struct Fixture {
                 computer.running = name != "lan-offline";
                 computer.logs.emplace();
                 if (name != "lan-untyped") computer.layout = ComputerLayout::LanRouter;
+                if (name == "lan-hubs" || name == "lan-no-upgrade") {
+                    computer.lanTopology = LanTopology{{
+                        {3, LanNodeKind::Router, 0, 0, 0},
+                        {7, LanNodeKind::Hub, 150, 0, 2},
+                        {17, LanNodeKind::Hub, 0, 125, 2},
+                        {20, LanNodeKind::Hub, 300, 0, 2},
+                        {31, LanNodeKind::Hub, 150, 125, 1},
+                        {49, LanNodeKind::Hub, 300, 125, 0}
+                    }, {{3, 7, 3}, {3, 17, 1}, {7, 20, 3}, {7, 31, 3}, {20, 49, 0}}};
+                    if (name == "lan-hubs") state.gateway.upgrades.push_back("HUD_LANView");
+                }
                 state.companyWorld->computers.push_back(std::move(computer));
                 auto host = *state.findHost(Test::companyPublic);
                 host.address = lanAddress;
@@ -205,7 +216,7 @@ void capture(SDL_Renderer &renderer,PublicServicePage &page,const fs::path &file
     }
     check(SDL_SaveBMP(pixels.get(),path(file).c_str()));check(SDL_RenderPresent(&renderer));
 }
-void passwordCapture(SDL_Renderer &renderer,Tour &tour,const fs::path &file) {
+void desktopCapture(SDL_Renderer &renderer,Tour &tour,const fs::path &file) {
     tour.desktop.draw();
     std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);
     check(bool(pixels));check(SDL_SaveBMP(pixels.get(),path(file).c_str()));check(SDL_RenderPresent(&renderer));
@@ -249,7 +260,7 @@ void passwordJourneys(SDL_Renderer &renderer,const fs::path &root,const fs::path
             require(field->caption=="wrong\n" && !f.session.remotePrincipal() && f.record()==before,
                     "Wrong password or Return submitted, changed the world or dropped LF");
             t.key(SDLK_ESCAPE);
-            if(scenario=="password-default" || scenario=="password-retail" || scenario=="password-panel")passwordCapture(renderer,t,root/("internic-password-"+scenario+".bmp"));
+            if(scenario=="password-default" || scenario=="password-retail" || scenario=="password-panel")desktopCapture(renderer,t,root/("internic-password-"+scenario+".bmp"));
             if(scenario=="password-tool") {
                 t.click("hud_software");t.wait(6);t.click("hud_swmenu 4");t.wait(6);
                 std::string launch;
@@ -286,7 +297,7 @@ void passwordJourneys(SDL_Renderer &renderer,const fs::path &root,const fs::path
         require(std::ranges::count_if(sounds,[](const auto &command){const auto *s=std::get_if<PlaySound>(&command);return s && s->resource=="sounds/login.wav" && s->gain==.25f;})==1,
                 "Password acceptance did not publish one login cue");
         t.wait(12);
-        if(scenario=="password-default" || scenario=="password-retail")passwordCapture(renderer,t,root/("internic-admin-"+scenario+".bmp"));
+        if(scenario=="password-default" || scenario=="password-retail")desktopCapture(renderer,t,root/("internic-admin-"+scenario+".bmp"));
         const auto authenticated=f.record();const auto logs=t.button("menuscreentext 0 5 "+f.internic);
         t.click(logs->id());
         if(scenario=="password-denied") {
@@ -299,7 +310,7 @@ void passwordJourneys(SDL_Renderer &renderer,const fs::path &root,const fs::path
         } else {
             require(t.desktop.buttons().get("logscreen_close") && !t.desktop.buttons().get(logs->id()),"InterNIC administration did not open computer Logs");
             require(t.button("logscreen_subtitle")->caption=="Log Screen","InterNIC Logs lost its native subtitle");
-            if(scenario=="password-default" || scenario=="password-retail")passwordCapture(renderer,t,root/("internic-logs-"+scenario+".bmp"));
+            if(scenario=="password-default" || scenario=="password-retail")desktopCapture(renderer,t,root/("internic-logs-"+scenario+".bmp"));
             t.key(SDLK_ESCAPE);t.wait(12);require(t.desktop.buttons().get(logs->id()) && f.record()==authenticated,
                     "Logs Escape did not return to administration without another login");
             t.click(logs->id());t.click("logscreen_close");t.wait(12);
@@ -312,9 +323,49 @@ void passwordJourneys(SDL_Renderer &renderer,const fs::path &root,const fs::path
     }
     std::cout<<"InterNIC literal/empty/custom password, raw tool, native input, Logs returns and atomic rollback passed\n";
 }
+void navigateLanHubs(Tour &t, const fs::path &capture) {
+    const auto record = t.f.record();
+    const auto status = [&] { return t.button("messagescreen_subtitle")->caption; };
+    const auto open = [&] { return t.button("lan_title")->bounds.w > 0; };
+    t.click("hud_lanview");
+    require(open() && t.button("lansystem 3")->caption == "Router" &&
+            t.button("lansystem 31")->caption == "Unknown" && !t.desktop.buttons().get("lansystem 49"),
+            "LAN view exposed a hidden system or skipped the entry router");
+    for (const auto id : {"lansystem 20", "lansystem 17", "lansystem 31"}) {
+        t.click(id);
+        t.click("lan_connect");
+        require(status() == "External router" && open(), "LAN view admitted an unavailable path");
+    }
+    t.click("lansystem 7");
+    t.click("lansystem 20");
+    t.click("lan_back");
+    if (!capture.empty()) desktopCapture(t.renderer, t, capture);
+    t.click("lan_connect");
+    require(status() == "Internal hub" && !open() && t.f.record() == record && !t.f.session.remotePrincipal(),
+            "Hub connect failed to close LAN view with unchanged world and Guest authority");
+    t.click("hud_lanview");
+    t.click("lansystem 20");
+    t.click("lan_connect");
+    require(status() == "Internal hub" && !open(), "LAN view failed to extend the current path after reopening");
+    t.click("hud_lanview");
+    t.click("lansystem 3");
+    t.click("lan_connect");
+    require(status() == "External router" && !open(), "Returning to an earlier node did not reopen its router page");
+    t.click("hud_lanview");
+    t.click("lansystem 20");
+    t.click("lan_connect");
+    require(status() == "External router" && open(), "Returning to the router retained the truncated path");
+    t.click("lansystem 7");
+    t.click("lan_connect");
+    t.click("hud_lanview");
+    t.click("lan_cancel");
+    require(status() == "External router" && open() && t.f.record() == record,
+            "Reset did not return to the router with a fresh path on the same connection");
+}
+
 void lanRouterJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                       const fs::path &base, const fs::path &font, bool restore) {
-    for (const auto name : {"lan-router", "lan-untyped", "lan-private", "lan-offline"}) {
+    for (const auto name : {"lan-router", "lan-untyped", "lan-private", "lan-offline", "lan-hubs", "lan-no-upgrade"}) {
         const std::string_view scenario(name);
         const bool rejected = scenario == "lan-private" || scenario == "lan-offline";
         if (restore && rejected) continue;
@@ -347,8 +398,11 @@ void lanRouterJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pa
                         logs.size() == before + 1 && logs.back().visible && logs.back().original == logs.back().visible &&
                         logs.back().visible->type == 2 && logs.back().visible->owner == "PLAYER",
                     "External router did not render read-only entry with paired connection evidence");
+            if (scenario == "lan-hubs") navigateLanHubs(t, restore ? fs::path{} : root / "lan-entry-topology.bmp");
+            else require(!t.desktop.buttons().get("hud_lanview"), "LAN view opened without captured topology and the HUD upgrade");
             t.home();
-            require(!state.connected && !t.desktop.buttons().get("messagescreen_subtitle"),
+            require(!state.connected && !t.desktop.buttons().get("messagescreen_subtitle") &&
+                    !t.desktop.buttons().get("hud_lanview") && !t.desktop.buttons().get("lansystem 7"),
                     "Disconnect retained the router presentation");
         }
         if (!restore && !rejected) f.session.save(*f.shared->sessions, *f.shared->content);

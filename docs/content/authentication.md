@@ -799,7 +799,20 @@ the usual connection transaction. Selected admission still applies. Successful
 entry publishes the paired connection log and gives the Player no principal,
 file access or Console access. Disconnect retires the router page. The
 [native entry mapping](../evidence/ordinary-missions.md#external-lan-router-entry)
-covers the external entry point. Internal nodes and topology generation remain open.
+covers the external entry point.
+
+With a captured unprotected router/hub topology and the `HUD_LANView` upgrade,
+the connected router page offers LAN View. It opens at the active node. The
+first router is known on entry. Unknown nodes are visible at level 1 and can
+be selected for navigation at level 2. A known node extends the staged path
+only over a fully discovered link from its tail. Connect opens the selected
+in-path node and truncates the staged path after it. Back only retracts the
+last path step. Reset opens the router again. Hub entry stays at Guest authority
+and does not redial or write connection logs. Disconnect discards the current
+path. The catalog text uses the router prefix under `.hub` and `.view`. The
+[native traversal mapping](../evidence/ordinary-missions.md#staged-lan-paths)
+covers this subset. Node discovery, guarded access, main servers and generation
+remain open.
 
 ### InterNIC directory
 

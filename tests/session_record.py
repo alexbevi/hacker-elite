@@ -856,6 +856,35 @@ class SessionRecord(unittest.TestCase):
         del target["layout"]
         self.restore(body=body)
 
+    def test_lan_topology_requires_body_65_and_valid_captured_references(self):
+        body = world_capacity_body(self.body, 4)
+        body["version"] = 65
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        topology = {"nodes": [
+            {"id": 2, "kind": "router", "x": -20, "y": 10, "visibility": 0},
+            {"id": 9, "kind": "hub", "x": 80, "y": 10, "visibility": 2},
+        ], "links": [{"from": 2, "to": 9, "visibility": 3}]}
+        target["lan_topology"] = topology
+        self.restore(body=body)
+        for nodes, links in [
+            (topology["nodes"][1:], []),
+            (list(reversed(topology["nodes"])), topology["links"]),
+            (topology["nodes"] + [topology["nodes"][-1]], topology["links"]),
+            (topology["nodes"], [{"from": 2, "to": 8, "visibility": 3}]),
+            (topology["nodes"], [{"from": 2, "to": 9, "visibility": 4}]),
+            (topology["nodes"], topology["links"] + [{"from": 9, "to": 2, "visibility": 2}]),
+        ]:
+            target["lan_topology"] = {"nodes": nodes, "links": links}
+            self.restore(body=body, error="invalid-fields")
+        target["lan_topology"] = topology
+        body["version"] = 64
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 65
+        del target["layout"]
+        self.restore(body=body, error="invalid-fields")
+
     def test_revelation_versions_and_body60_boundary(self):
         body = password_challenge_body(self.body)
         body["version"] = 60
@@ -1206,7 +1235,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 65, "version"),
+            ("version", 66, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),

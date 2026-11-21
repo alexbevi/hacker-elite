@@ -33,6 +33,27 @@ bool text(std::string_view value, std::size_t limit) {
     return validUtf8(value);
 }
 }
+const LanNode *LanTopology::find(std::uint32_t id) const {
+    const auto node = std::ranges::lower_bound(nodes, id, {}, &LanNode::id);
+    return node != nodes.end() && node->id == id ? &*node : nullptr;
+}
+const LanNode &LanTopology::entry() const {
+    const auto router = std::ranges::find(nodes, LanNodeKind::Router, &LanNode::kind);
+    if (router == nodes.end()) throw std::logic_error("LAN topology requires a router");
+    return *router;
+}
+void LanTopology::validate() const {
+    require(nodes.size() <= maxNodes && links.size() <= maxLinks &&
+            std::ranges::is_sorted(nodes, {}, &LanNode::id) &&
+            std::ranges::adjacent_find(nodes, {}, &LanNode::id) == nodes.end() &&
+            std::ranges::any_of(nodes, [](const LanNode &node) { return node.kind == LanNodeKind::Router; }));
+    for (const auto &node : nodes)
+        require(node.visibility <= 2 && (node.kind == LanNodeKind::Router || node.kind == LanNodeKind::Hub));
+    std::set<std::pair<std::uint32_t, std::uint32_t>> edges;
+    for (const auto &link : links)
+        require(link.visibility <= 3 && link.from != link.to && find(link.from) && find(link.to) &&
+                edges.emplace(std::minmax(link.from, link.to)).second);
+}
 std::string_view financialQueryModeName(FinancialQueryMode mode) {
     switch (mode) {
     case FinancialQueryMode::Balance: return "Balance";
@@ -314,6 +335,10 @@ void SessionState::validate(const ContentSet &content) const {
             require(!computer.passwordChallenge || text(computer.passwordChallenge->password, 63));
             require(!computer.layout || *computer.layout == ComputerLayout::FileServer ||
                     (*computer.layout == ComputerLayout::LanRouter && computer.security.type == 0x40));
+            if (computer.lanTopology) {
+                require(computer.layout == ComputerLayout::LanRouter);
+                computer.lanTopology->validate();
+            }
             require(!computer.revelationVersion || (std::isfinite(*computer.revelationVersion) &&
                     *computer.revelationVersion >= 0 && *computer.revelationVersion <= 1000));
             computer.validateHighSecurity();

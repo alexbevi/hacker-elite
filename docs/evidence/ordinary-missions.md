@@ -1719,7 +1719,31 @@ and paired-log path. The synthetic `lan-router-entry-contract` covers a Links
 dial, disconnected and rejected routes, and denial of file and Console access.
 It reopens tagged and untagged saves in a second process. Record checks cover
 the save body and TYPE gates. Generated topology, alternate-location entry and
-internal node access remain open.
+guarded internal access remain open.
+
+#### Staged LAN paths
+
+The same Linux x86 reference and saved revision establish the connected view:
+
+| Native function | Address | Behavior |
+| --- | --- | --- |
+| `HUDInterface::AddUpgrade` / `LANClick` | `0x0806a5d0` / `0x0806c0d0` | An installed HUD upgrade owns the toolbar registration. The LAN callback toggles local screen 17. |
+| `LanInterface::Create` / `SelectSystem` | `0x08078930` / `0x08077fe0` | The view starts at the active node. Visibility 0 has no selection effect, 1 previews an unidentified node and 2 allows selection. A selected node already in the staged path does not extend it again. |
+| `LanMonitor::IsAccessable` / `ExtendConnection` | `0x08119ad0` / `0x08119ec0` | Require visibility at least 2 and test node locks and valid subnets. Path extension requires a visibility-3 link from the current path tail in either direction. Link visibility 1 and 2 identify opposite ends. `LanProbe::Tick` `0x080c9910` can reveal the far end and promote its node to visibility 1. |
+| `LanInterface::ConnectClick` / `LanMonitor::SetCurrentSystem` | `0x08076590` / `0x0811a030` | Require selection to differ from the active node and exist in the path. Reset remote authority to Guest level 10, truncate after the chosen node and open its mapped screen, closing the local view when a screen exists. |
+| `LanInterface::BackClick` / `LanMonitor::RetractConnection` / `LanInterface::CancelClick` | `0x08075ff0` / `0x081193b0` / `0x08076400` | Back keeps at least the entry and moves selection to the new tail. Reset starts a new attack at the router and reopens the LAN view. |
+| `LanGenerator::GenerateHUB` / `LanMonitor::Update` | `0x08126de0` / `0x081194f0` | Kind-2 hubs have their own company-titled status screen. The sleeping administrator wakes on active kinds 5, 7 and 16. Router and hub movement does not trigger that wake-up. |
+| `LanComputerSystem::Save` / `LanComputerLink::Save` | `0x08118410` / `0x08117dc0` | Native saves include each node’s visibility and coordinates and each link’s visibility and endpoint indices. |
+
+The standalone adapter stores the captured unprotected router/hub graph in body 65
+and stages navigation in the connection-bound `PublicServicePage`. The first
+router is displayed as known during the dial. Captured visibility stays fixed;
+live discovery and its durable mutations are still open. LAN View is presented
+inside the connected router page and uses original catalog text. Internal hops
+keep the same external connection and publish no duplicate dial evidence. The
+synthetic LAN journey exercises visibility, partial links, Back, Connect, Reset,
+disconnect and fresh-process reopening. Probes, guarded nodes and administrator
+pursuit require further gameplay rules.
 
 ### Same-name mainframe fallback
 
