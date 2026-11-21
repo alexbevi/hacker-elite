@@ -68,22 +68,27 @@ int main(int argc, char *argv[]) {
         };
         const bool imageMode = argc > 1 && argument(1) == "--image";
         const bool gatewaysMode = argc > 1 && argument(1) == "--gateways";
-        int first = imageMode || gatewaysMode ? 2 : 1;
+        const bool listMode = argc > 1 && argument(1) == "--list";
+        int first = imageMode || gatewaysMode || listMode ? 2 : 1;
         const auto options = imageMode ? HackerElite::ImageOptions::parse(argc, first, argument) : HackerElite::ImageOptions{};
         const int count = argc - first;
         std::vector<std::uint8_t> bytes;
         HackerElite::GatewayDefinitions gateways;
-        if (count == 2) {
+        if (!listMode && count == 2) {
             bytes = HackerElite::ResourceArchive(std::filesystem::path(argv[first])).read(argument(first + 1));
             if (gatewaysMode)
                 gateways.load(bytes);
-        } else if (count == (gatewaysMode ? 3 : 4) && argument(first) == "--dataset"
+        } else if (count == (listMode ? 5 : gatewaysMode ? 3 : 4) && argument(first) == "--dataset"
                    && (argument(first + 1) == "windows-linux" || argument(first + 1) == "macos")) {
             HackerElite::Resources resources;
             const auto variant = argument(first + 1) == "macos" ? HackerElite::ResourceVariant::MacOS
                                                                : HackerElite::ResourceVariant::WindowsLinux;
             resources.load(std::filesystem::path(argv[first + 2]), variant);
-            if (gatewaysMode) {
+            if (listMode) {
+                const auto entries = resources.reader().list(argument(first + 3), argument(first + 4));
+                std::cout << nlohmann::json(entries).dump() << '\n';
+                return 0;
+            } else if (gatewaysMode) {
                 gateways.load(resources);
             } else {
                 bytes = resources.read(argument(first + 3));
@@ -91,7 +96,8 @@ int main(int argc, char *argv[]) {
         } else {
             std::cerr << "Usage: hacker-elite-probe [--image [--scale WIDTH HEIGHT] [--alpha OPACITY]]\n"
                          "       {ARCHIVE MEMBER | --dataset windows-linux|macos DIRECTORY MEMBER}\n"
-                         "       hacker-elite-probe --gateways {ARCHIVE MEMBER | --dataset VARIANT DIRECTORY}\n";
+                         "       hacker-elite-probe --gateways {ARCHIVE MEMBER | --dataset VARIANT DIRECTORY}\n"
+                         "       hacker-elite-probe --list --dataset VARIANT DIRECTORY RESOURCE-DIRECTORY NAME-FRAGMENT\n";
             return 2;
         }
         if (gatewaysMode) {

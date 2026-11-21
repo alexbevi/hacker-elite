@@ -889,6 +889,8 @@ their own field-size and NUL constraints without allocating serialized text.
 Retail resource precedence is independent of pack selection and host OS.
 Windows/Linux and macOS datasets have separate identities; equal member names
 do not imply equal bytes. Assets stay outside tracked files.
+Mounted directory discovery retains archive traversal order and loose overrides
+through the same reader. [Resource mounts](docs/evidence/resource-mounts.md#directory-discovery)
 
 Legacy external formats retain their bytes. New text uses UTF-8, ICU boundaries
 and formatting, and HarfBuzz/FreeType shaping and fallback. Reveal never exposes

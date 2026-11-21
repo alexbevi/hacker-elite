@@ -79,7 +79,9 @@ setup. The [fixed-site births](content/world.md#fixed-services-during-session-op
 add the stock market, Protovision, OCP, Steve Jackson Games and Introversion
 between InterNIC and Uplink, with credits before the Player bank. The ordered
 opening places InterNIC and Uplink's sites at their constructors before the
-associated password, account or bank draws.
+associated password, account or bank draws. Dynamic LAN startup can use
+[mounted definition discovery](evidence/resource-mounts.md#directory-discovery).
+Decoding the declarations and creating their world objects are open.
 The opening attempts 20 missions before
 assigning ordinary company officials. Its [warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
 processes the supported scheduler and recipient updates, then the daily time

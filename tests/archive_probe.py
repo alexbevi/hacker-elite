@@ -24,6 +24,18 @@ def directory_offset(data):
     return struct.unpack_from("<I", data, end + 16)[0], end
 
 
+def reverse_directory(data):
+    start, end = directory_offset(data)
+    records = []
+    position = start
+    while position < end:
+        assert data[position : position + 4] == b"PK\x01\x02"
+        length = 46 + sum(struct.unpack_from("<HHH", data, position + 28))
+        records.append(data[position : position + length])
+        position += length
+    return data[:start] + b"".join(reversed(records)) + data[end:]
+
+
 class ArchiveProbe(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="hacker-elite-archive-")
@@ -64,16 +76,7 @@ class ArchiveProbe(unittest.TestCase):
     def test_first_physical_duplicate_with_reversed_directory(self):
         data = archive([("DATA\\Same", b"first"), ("data/same", b"second")])
         self.expect_payload(data, "data/same", b"first")
-        start, end = directory_offset(data)
-        records = []
-        position = start
-        while position < end:
-            self.assertEqual(data[position : position + 4], b"PK\x01\x02")
-            length = 46 + sum(struct.unpack_from("<HHH", data, position + 28))
-            records.append(data[position : position + length])
-            position += length
-        reversed_directory = data[:start] + b"".join(reversed(records)) + data[end:]
-        self.expect_payload(reversed_directory, "DaTa\\SaMe", b"first")
+        self.expect_payload(reverse_directory(data), "DaTa\\SaMe", b"first")
 
     def test_long_and_utf8_member_names(self):
         first = "long/" + "a" * 530 + "first"

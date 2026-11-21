@@ -19,6 +19,8 @@ public:
 
     bool contains(std::string_view name) const;
     std::vector<std::uint8_t> read(std::string_view name) const;
+    // Borrowed normalized names in physical member order.
+    std::vector<std::string_view> membersWithPrefix(std::string_view normalizedPrefix) const;
 
 private:
     struct Impl;

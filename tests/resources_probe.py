@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import json
 from pathlib import Path
 import os
 import struct
@@ -9,7 +10,7 @@ import tempfile
 import unittest
 import zlib
 
-from archive_probe import archive
+from archive_probe import archive, reverse_directory
 
 
 NAMES = [
@@ -64,6 +65,36 @@ class DatasetProbe(unittest.TestCase):
                 self.expect_payload(f"only/{name}", name.encode())
         self.expect_payload("shared", b"data.dat")
         self.expect_error("world-only", "Resource not found")
+
+    def test_directory_discovery_keeps_archive_tree_order_and_loose_overrides(self):
+        self.dataset()
+        primary = archive([
+            ("data/other.txt", b"outside"), ("Data/LANs/t.bin", b"tree root"),
+            ("data/lans/z.txt", b"archive z"), ("data/lans/d.txt", b"archive d"),
+            ("DATA\\LANS\\b.TXT", b"archive b"), ("data/lans/nested/example.txt", b"nested"),
+            ("data/lans/s.txt.bak", b"fragment match"), ("data/lans/b.txt", b"later physical b"),
+        ])
+        (self.root / "data.dat").write_bytes(reverse_directory(primary))
+        (self.root / "patch.dat").write_bytes(archive([
+            ("DATA/LANS/D.TXT", b"later archive d"), ("data/lans/m.txt", b"archive m"),
+            ("data/lans/y.txt", b"archive y"), ("data/lans_extra/ignored.txt", b"other directory"),
+        ]))
+        for key, value in [("DaTa/LANs/Z.TXT", b"loose z"), ("DaTa/LANs/local.txt", b"loose only"),
+                           ("DaTa/LANs/loose/sub.txt", b"nested loose")]:
+            path = self.root / key
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(value)
+        result = subprocess.run(
+            [PROBE, "--list", "--dataset", "windows-linux", str(self.root), "DATA\\LANs", ".txt"],
+            cwd=self.parent, capture_output=True, text=True, timeout=5,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), [f"data/lans/{key}" for key in (
+            "d.txt", "b.txt", "nested/example.txt", "m.txt", "s.txt.bak", "z.txt", "y.txt", "local.txt",
+        )])
+        self.expect_payload("data/lans/z.txt", b"loose z")
+        self.expect_payload("data/lans/d.txt", b"archive d")
+        self.expect_payload("data/lans/b.txt", b"archive b")
 
     def test_macos_manifest_and_case_insensitive_archive_names(self):
         self.dataset(NAMES[:6])

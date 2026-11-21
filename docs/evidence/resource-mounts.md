@@ -80,6 +80,39 @@ complete-read errors with the archive reader's file-I/O mechanism.
   `RsFileExists` can instead treat an unreadable loose path as absent. The
   parent-of-`lib` fallback and temporary extraction paths are intentionally absent.
 
+## Directory discovery
+
+In the pinned Linux x86 program, revision `1792877132011:57ded7a6:3`,
+`WorldGenerator::LoadDynamics` `0x081556e0` requests `data/lans/` and the
+fragment `.txt` from `ListDirectory` `0x080500d0`. `RsListArchive` `0x0817cea0`
+and `BglListFiles` `0x0817e580` filter the shared archive index by prefix and
+substring. `RecursiveConvertIndexToDArray` `0x0817ee50` visits the index in
+parent, left, right order. The archive index is filled in mount order and
+physical ZIP member order. `ListDirectory` then appends matching loose names
+from the requested directory and drops later duplicate names. Each subsequent
+open checks loose bytes first, even when its name came from an archive.
+
+`Resources::Reader::list(directory, fragment)` uses the mounted file indexes:
+
+- Archive keys below the directory prefix keep the tree traversal order from
+  their first insertion. Their full resource key is tested for the fragment.
+- Loose-only direct children follow in the mount's directory scan order. Their
+  basename is tested for the fragment. They follow the mount's existing case
+  folding, regular-file and depth rules.
+- List results are owned, normalized resource keys. Open them through that same
+  reader to use its normal precedence and selected-member errors. Listing uses
+  the mounted key set and reads no member payloads.
+
+`hacker-elite-probe --list --dataset VARIANT ROOT DIRECTORY FRAGMENT` reports
+the keys as a JSON array. The [synthetic probe](../../tests/resources_probe.py)
+checks reversed ZIP directories, tree versus insertion order, nonmatching tree
+pivots, duplicate names, loose overrides and a fragment match inside a name.
+The [lifecycle check](../../tests/resources_lifecycle.cpp) verifies discovery
+across replacement mounts and archive removal. The mounted GOG Linux dataset
+resolves one key, `data/lans/sample.txt`, and the normal read returns its 2,872
+bytes. The [LAN startup work](../MISSIONS_PLAN.md#native-fidelity-gates) covers
+decoding and world publication.
+
 ## Content ownership and checks
 
 This is C++ resource selection and I/O. No default-pack behavior ID, Lua entry,

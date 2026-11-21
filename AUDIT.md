@@ -14,7 +14,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 
 | # | Capability | Status | Delivered scope / remaining work |
 | --- | --- | --- | --- |
-| 1 | Retail resources | Done | Archives, loose-file precedence and asset decoding. |
+| 1 | Retail resources | Done | Archives, mounted directory discovery, loose-file precedence and asset decoding. |
 | 2 | Display, audio and input mechanisms | Done | Fonts, catalogs, controls, text input, sound/music decoding and playback. |
 | 3 | Profiles and onboarding | Done | Registration, login, random loading artwork during restore, retirement and boot. |
 | 4 | Standalone saves | Done | Profiles, save/load, background autosave and checked logoff. Body 64 retains hardware warning/install events and the paid price. Body 62 preserves type-5 framing objectives. Body 61 preserves type-10 person objectives in assignments, offers and NPC queues. Body 60 preserves optional computer Revelation observations, distinguishing known clean/infected values from unknown history without executing recovery or plot behavior. Body 59 distinguishes known empty trace receivers from omitted history across assignments/offers/NPC queues, retaining legacy validation and quiescent save/reload under changed rules. Body 58 retains private current-account selection and signed current values; body 57 preserves mixed catalog/raw Player account histories and original receipts with the shared 4,096-slot bound. Body 56 adds stored shutdown missions across assignments/offers/NPC queues without execution during decoding; body 53 retains up to 512 hosts/computers; older bodies keep their 256-entry wire limit. |

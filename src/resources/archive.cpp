@@ -6,6 +6,7 @@
 
 #include <miniz.h>
 
+#include <algorithm>
 #include <cstring>
 #include <map>
 #include <stdexcept>
@@ -28,7 +29,7 @@ struct ResourceArchive::Impl {
     std::string label;
     std::vector<std::uint8_t> bytes;
     mz_zip_archive zip{};
-    std::map<std::string, Entry> entries;
+    std::map<std::string, Entry, std::less<>> entries;
 
     ~Impl() {
         if (zip.m_pState)
@@ -97,6 +98,20 @@ ResourceArchive::~ResourceArchive() = default;
 
 bool ResourceArchive::contains(std::string_view name) const {
     return _impl->entries.contains(Detail::normalizeResourceName(name, _impl->label));
+}
+
+std::vector<std::string_view> ResourceArchive::membersWithPrefix(std::string_view prefix) const {
+    const auto &entries = _impl->entries;
+    using Match = std::pair<mz_uint64, std::string_view>;
+    std::vector<Match> matches;
+    for (auto it = entries.lower_bound(prefix); it != entries.end() && it->first.starts_with(prefix); ++it)
+        matches.emplace_back(it->second.offset, it->first);
+    std::ranges::sort(matches);
+
+    std::vector<std::string_view> names;
+    names.reserve(matches.size());
+    for (const auto &match : matches) names.push_back(match.second);
+    return names;
 }
 
 std::vector<std::uint8_t> ResourceArchive::read(std::string_view name) const {

@@ -238,7 +238,7 @@ a behavioral comparison with another release.
 
 | Area | Recovery and implementation mappings |
 | --- | --- |
-| Archives and assets | [Archives](docs/evidence/archive-reader.md), [mount precedence](docs/evidence/resource-mounts.md), [TIFF](docs/evidence/tiff-images.md), [scaling](docs/evidence/image-transforms.md). |
+| Archives and assets | [Archives](docs/evidence/archive-reader.md), [mount precedence](docs/evidence/resource-mounts.md), [directory discovery](docs/evidence/resource-mounts.md#directory-discovery), [TIFF](docs/evidence/tiff-images.md), [scaling](docs/evidence/image-transforms.md). |
 | Fonts and text | [Font metrics](docs/evidence/fonts.md), [native drawing](docs/evidence/text-rendering.md), [wrapping](docs/evidence/text-wrapping.md), [Unicode boundaries](docs/evidence/unicode-text.md). |
 | Controls and dialogs | [Pointer dispatch](docs/evidence/login-pointer.md), [input](docs/evidence/login-input.md), [composition](docs/evidence/login-composition.md), [dialogs](docs/evidence/message-boxes.md), [tooltips](docs/evidence/tooltips.md), [scrolling](docs/evidence/scroll-bar.md), [mission reader](docs/evidence/mission-details.md). |
 | Login and profiles | [Login wording](docs/evidence/login-strings.md), [roster](docs/evidence/login-roster.md), [retirement](docs/evidence/profile-retirement.md), [loading frame](docs/evidence/login-loading.md#loading-frame), [restore](docs/evidence/login-restore.md). |

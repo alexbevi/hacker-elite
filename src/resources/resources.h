@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -21,6 +22,9 @@ public:
         Reader() = default;
         bool mounted() const { return bool(_dataset); }
         std::vector<std::uint8_t> read(std::string_view name) const;
+        // Archived keys below the directory, then loose-only direct children. Names
+        // are normalized and unique. Read each resulting key through this reader.
+        std::vector<std::string> list(std::string_view directory, std::string_view fragment) const;
     private:
         friend class Resources;
         explicit Reader(std::shared_ptr<const Dataset> dataset) : _dataset(std::move(dataset)) {}

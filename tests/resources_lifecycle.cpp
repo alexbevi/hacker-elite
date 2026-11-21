@@ -92,6 +92,7 @@ int main(int argc, char *argv[]) {
         std::vector<std::uint8_t> retained;
         Resources::Reader mounted, copy;
         expectError([&] { mounted.read("state"); }, "No resource dataset loaded");
+        expectError([&] { mounted.list("data", ".txt"); }, "No resource dataset loaded");
         {
             Resources resources;
             expectError([&] { resources.read("state"); }, "No resource dataset loaded");
@@ -106,10 +107,15 @@ int main(int argc, char *argv[]) {
             expectBytes(resources.read("state"), "second");
             expectBytes(mounted.read("state"), "second");
             write(nine / "added", "new file");
+            fs::create_directory(nine / "data");
+            write(nine / "data/added.txt", "new member");
             expectError([&] { resources.read("added"); }, "Resource not found");
             resources.load(nine, ResourceVariant::WindowsLinux);
             expectBytes(resources.read("added"), "new file");
             expectError([&] { mounted.read("added"); }, "Resource not found");
+            if (resources.reader().list("data/", ".txt") != std::vector<std::string>{"data/pool.txt", "data/added.txt"} ||
+                mounted.list("data/", ".txt") != std::vector<std::string>{"data/pool.txt"})
+                throw std::runtime_error("Discovery did not follow the retained or current dataset mount");
 
             fs::remove(nine / "fonts.dat");
             expectError([&] { resources.load(nine, ResourceVariant::WindowsLinux); }, "fonts.dat");
@@ -139,6 +145,8 @@ int main(int argc, char *argv[]) {
         fs::remove(nine / "patch.dat");
         mounted = Resources::Reader{};
         expectBytes(copy.read("data/pool.txt"), "native-pool");
+        if (copy.list("data", ".txt") != std::vector<std::string>{"data/pool.txt"})
+            throw std::runtime_error("Copied reader lost discovery after mount and archive removal");
         expectBytes(copy.read("state"), "second");
         fs::remove(nine / "state");
         expectError([&] { copy.read("state"); }, "Loose resource is no longer a regular file");
