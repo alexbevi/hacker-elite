@@ -76,6 +76,8 @@ Protected-source paid mission acceptance remains open.
 
 [Native world warm-up](docs/evidence/session-start-date.md#native-world-warm-up)
 maps world and queue construction, the startup mission draws and calendar exit.
+The [opening calendar](docs/content/sessions.md#session-starting-date-and-world-warm-up)
+runs supported updates and starter gates before the first save.
 [Fixed-service order](docs/evidence/initialized-computers.md#ordering-resets-and-the-local-tool-path)
 maps the Player gateway and [Government's company birth](docs/evidence/initialized-computers.md#government-company-opening)
 to their opening phases.

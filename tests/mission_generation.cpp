@@ -419,6 +419,30 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     }
     clockSchedule(content, initial);
     scheduled(data, base, root);
+    {
+        auto input = initial;
+        input.companyWorld->computers[3].running = false;
+        input.randomSeed = 16;
+        const auto before = encodeSessionRecord(input, content);
+        auto afterRedraw = input;
+        SessionRandom rng(input.randomSeed);
+        require(rng.draw(1, 2) == 1 && rng.draw(1, 1) == 1, "Starter fixture did not draw a same-owner pair");
+        afterRedraw.randomSeed = rng.state();
+        MissionGeneration rule(content);
+        for (const bool deletion : {false, true}) {
+            const auto result = rule.starter(input, deletion, source);
+            require(result.sameWorld(rule.starter(afterRedraw, deletion, source)) &&
+                        result.missionBoard->offers.size() == 1 && encodeSessionRecord(input, content) == before,
+                    "Starter skipped either redraw, retried the constructor, or changed the source world");
+            const auto &offer = result.missionBoard->offers.front();
+            require(offer.date == input.date && offer.minimumRating == 2 &&
+                        offer.acceptRating >= static_cast<std::int32_t>(offer.mission.difficulty) &&
+                        offer.mission.type == (deletion ? 2u : 1u) && offer.mission.target == Test::companyInternal &&
+                        offer.mission.contact == "jobs@Another",
+                    "Starter did not keep the single-file terms and override the viewing rank");
+            (void)summary(result, content);
+        }
+    }
     for (const auto seed : {1u, 12345u, UINT32_MAX, 0xabcdef01u, 314159u, 1450u, 2022u}) {
         auto input = initial; input.randomSeed = seed;
         const auto before = encodeSessionRecord(input, content);

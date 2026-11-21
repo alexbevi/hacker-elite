@@ -122,17 +122,21 @@ BankLoanInterest::BankLoanInterest(const ContentSet &content, BankLoanTerms &ter
          }});
     _instance = content.activate(loanInterestTarget, std::move(hosts), _cancellation);
 }
-SessionState BankLoanInterest::prepareEvent(const SessionState &state) {
+SessionState BankLoanInterest::prepareEvent(const SessionState &state, LoanInterestAccounts accounts) {
     state.validate(*_content);
     require(!state.worldSchedule && state.loanInterestNext && state.mail && checkActive());
     auto after = state;
     try {
         LoanInterestInput input{*after.loanInterestNext, {}};
         std::vector<FinancialAccountReference> references;
-        if (after.financial && after.financial->playerAccounts)
-            references = *after.financial->playerAccounts;
-        else
-            references.push_back({after.account.bank, after.account.number});
+        // Standalone storage prepares the account early, but the native
+        // opening interest event runs before the Player's bank registration.
+        if (accounts == LoanInterestAccounts::Registered) {
+            if (after.financial && after.financial->playerAccounts)
+                references = *after.financial->playerAccounts;
+            else
+                references.push_back({after.account.bank, after.account.number});
+        }
         for (const auto &reference : references) {
             const bool current = reference.bank == after.account.bank && reference.number == after.account.number;
             const auto summary = current ? std::optional<FinancialAccountSummary>{} : after.financialAccount(reference);

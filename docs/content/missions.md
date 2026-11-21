@@ -1290,8 +1290,8 @@ The default Lua module uses the native 17-rank/11-type weights and makes 20
 initial attempts. Each attempt draws the kind before the employer, including
 kinds whose result is null. New-session preparation runs this phase before assigning
 company officials. New offers use newest-first ordering and keep
-their arrival order at equal dates. The [native startup warm-up](../evidence/session-start-date.md#native-world-warm-up)
-and its separate starter A and B attempts remain open.
+their arrival order at equal dates. The [opening starter attempts](#opening-starter-missions)
+run after the separate initial board phase.
 
 Kinds 1 and 2 draw the single-file/ALL choice. Single-file jobs select a
 low-security type-2 target. A same-owner or missing-file-bank target yields no
@@ -1447,6 +1447,24 @@ deferred company mail. A separate replacement changes generated Data/terms and
 the award through the same UI; both saved outcomes reopen in a fresh process.
 This covers initial jobs. The following contract adds recurring attempts.
 
+## Opening starter missions
+
+`org.hackerelite.base:missions.starter` declares `starter-missions-v1`,
+stateless `starter(date: integer, deletion: boolean) -> nil`, and uses the
+same checked generation hosts and single-file builders as ordinary offers.
+The default draws an employer, then a running, targetable low-security
+type-2 target. If both have the same owner it redraws them in the same order.
+It reuses the selected Internal Services factory for an empty type-2 pool.
+If the resulting pools cannot supply a distinct pair, the gate yields no
+offer. A single-file constructor that yields no offer ends that attempt.
+
+Each successful gate inserts one theft or deletion offer at the current date
+and sets viewing rank to 2. The difficulty, acceptance threshold and other
+terms come from the single-file builder. The candidate retains its new file,
+Contact terms, board position and consumed RNG. The C++ host checks the
+kind and permits at most one offer per gate. The [opening calendar](sessions.md#session-starting-date-and-world-warm-up)
+sets the gates and controls their order relative to the scheduler.
+
 ## Scheduled world events
 
 Body 11 introduced optional `world_schedule`, containing `next_sequence` and ordered
@@ -1488,8 +1506,7 @@ creating a queue, running Lua, advancing time or writing storage.
 Opening preparation preserves the selected interest deadline. Missing generation
 uses next_deadline(current_date, new_world). Default new worlds start at the
 current date, matching the native type-2 opening event. Restored worlds missing a
-generation schedule start 12 hours later, an explicit standalone migration policy
-because native warm-up is omitted. Adding company facts to a known queue adds
+generation schedule start 12 hours later as a standalone migration policy. Adding company facts to a known queue adds
 its missing generation event. Existing dates never reseed when providers change. Missing expiry uses its selected
 next_deadline(current_date, new_world); the default starts now for new worlds
 and one week later for restored worlds. This restored-world phase is an explicit

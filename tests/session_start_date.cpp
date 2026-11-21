@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "game/session_start_date.h"
+#include "game/session_state.h"
 
 #include <array>
 #include <iostream>
@@ -29,7 +30,7 @@ int wmain(int argc, wchar_t *argv[]) {
 int main(int argc, char *argv[]) {
 #endif
     try {
-        if (argc != 4) return 2;
+        if (argc != 5) return 2;
         SessionRandom random(1);
         constexpr std::array<std::uint32_t, 5> states{2098177, 2685666561, 338920321, 1469698169, 3244508122};
         constexpr std::array values{-3, 1, -3, 1, 4};
@@ -61,6 +62,60 @@ int main(int argc, char *argv[]) {
         require(input.state() == 12345, "Failed provider changed input RNG");
         require(chooseSessionStartDate(content, input).random.state() == first.random.state(),
                 "Failed candidate changed subsequent default choice");
+        require(usesWorldWarmup(content) && !usesWorldWarmup(failing),
+                "Date-only replacement must retain its opening contract");
+        const auto opening = openingWorldFacts(content, {});
+        require(opening.date.seconds() == GameDate::fromFields({2010, 2, 24, 0, 0, 0})->seconds() &&
+                    opening.playerRank == 0,
+                "Opening world did not start on 24 February with an unregistered Player");
+        SessionState candidate;
+        candidate.date = opening.date.seconds();
+        candidate.randomSeed = 60;
+        unsigned updates = 0, thefts = 0, deletions = 0;
+        std::vector<std::pair<std::uint32_t, bool>> lastStarters;
+        const auto consume = [&] {
+            SessionRandom rng(candidate.randomSeed);
+            rng.draw(0, 0);
+            candidate.randomSeed = rng.state();
+        };
+        runWorldWarmup(content, candidate, [&] {
+            ++updates;
+            lastStarters.clear();
+            consume();
+        }, [&](bool deletion) {
+            lastStarters.emplace_back(candidate.date, deletion);
+            consume();
+            if (deletion) {
+                ++deletions;
+                consume();
+            } else ++thefts;
+        }, {});
+        require(updates == 31 && thefts == 10 && deletions == 7 &&
+                    candidate.date == opening.date.seconds() + 2688960 && candidate.randomSeed == 1876629097,
+                "World and starter draws did not interleave with the calendar");
+        require(lastStarters == std::vector{std::pair{candidate.date, false}, std::pair{candidate.date, true}},
+                "The final iteration skipped or reordered starter gates");
+
+        const auto replacement = ContentSet::load({std::filesystem::path(argv[2]), std::filesystem::path(argv[4])}, &data);
+        require(usesWorldWarmup(replacement), "Warm-up replacement did not activate");
+        const auto replacementOpening = openingWorldFacts(replacement, {});
+        candidate.date = replacementOpening.date.seconds();
+        const auto replacedStart = GameDate::fromFields({2010, 2, 27, 0, 0, 0})->seconds();
+        require(candidate.date == replacedStart && replacementOpening.playerRank == 3,
+                "Replacement opening facts did not take effect");
+        bool sawUpdate = false, sawDeletion = false;
+        runWorldWarmup(replacement, candidate, [&] {
+            sawUpdate = candidate.date == replacedStart + 3600;
+        }, [&](bool deletion) {
+            sawDeletion = deletion && candidate.date == replacedStart + 3660;
+        }, {});
+        require(sawUpdate && sawDeletion && candidate.date == replacedStart + 3660,
+                "Replacement did not control world and starter dates");
+        candidate.date = replacedStart;
+        rejects([&] {
+            runWorldWarmup(replacement, candidate, [] { throw std::runtime_error("late event failure"); },
+                          [](bool) { throw std::runtime_error("Called starter after world failure"); }, {});
+        }, "late event failure");
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';

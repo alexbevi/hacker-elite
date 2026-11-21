@@ -36,13 +36,16 @@ class SessionSecurity {
                     Resources::Reader resources = {});
     ~SessionSecurity();
     void cancel() noexcept;
+    // Internal opening dispatch. The caller owns an unpublished, disconnected candidate.
+    void warmUp(SessionState &state, const CompanyWorldSource &source);
 
   private:
     friend class GameSession;
     friend class SessionSecurityChange;
     void logTraceRetirement(std::string_view reason, std::uint32_t date) const noexcept;
     void connectionChanged() noexcept;
-    void prepareInterest(SessionState &after);
+    MailDispatch prepareRecipients(const SessionState &state);
+    enum class DispatchPhase { Live, Opening };
     struct EventEffects {
         bool reset = false, legal = false;
         bool generated = false, npcCaught = false, npcBorn = false, companyGrowth = false;
@@ -53,7 +56,7 @@ class SessionSecurity {
         std::size_t fineRequests = 0;
     };
     EventEffects prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
-                               const CaughtPlayerDisconnect &disconnectPlayer);
+                               const CaughtPlayerDisconnect &disconnectPlayer, DispatchPhase phase = DispatchPhase::Live);
     std::optional<SecurityComputer> prepareDescription(const SessionComputer &before, const SessionComputer &after);
     std::vector<std::string> prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
                                         std::span<const std::int32_t> accounts = {},

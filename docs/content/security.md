@@ -205,8 +205,8 @@ unknown history unchanged. Normal opening runs this after administrator
 preparation/repair and before mission Contact preparation. Known empty or nonempty
 news skips the provider, including metadata validation and module loading.
 No RNG, source resources or status operations are exposed during prepare.
-This captures the supported new world's empty constructor state; native initial
-dynamic/plot news and world warm-up remain unsupported. A custom old-history
+This captures the new world's empty constructor state before the opening
+warm-up. Native initial dynamic and plot news remain open. A custom old-history
 capture is explicit policy, not evidence that an old native list was empty.
 
 [preparePersonLegal](../../src/game/person_legal.h) takes a captured person-legal

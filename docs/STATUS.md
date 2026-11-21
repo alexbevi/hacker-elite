@@ -99,7 +99,9 @@ and [test-selection policy](TESTING.md).
   [initialize their stock histories](content/world.md#company-stock-initialization).
   [Monthly growth](content/world.md#monthly-company-growth) updates captured
   company sizes, prices and growth rates through the saved scheduler.
-  Plot-company computers and the full opening warm-up are open.
+  The [opening warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
+  runs supported scheduled updates and both starter gates before the first
+  save. Plot-company births and the remaining object/plot updates are open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

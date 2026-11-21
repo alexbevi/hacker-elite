@@ -74,16 +74,13 @@ state and belongs with the storyline effects.
 
 ## Native fidelity gates
 
-Implement the [native startup sequence](evidence/session-start-date.md#native-world-warm-up)
-on the private new-session candidate. Finish the remaining fixed services
-and their internal order. The opening already attempts 20 missions before
-assigning ordinary company officials. Preserve that order when adding dynamic
-assets and plot-company setup. The
-warm-up then updates the world and runs the daily time draws and the separate
-starter A and B gates. The starter paths reuse the single-file constructors
-and override the viewing rank to 2. Keep the date, RNG, board and pending
-schedule together through first save. Restored sessions keep their recorded
-world and queue.
+Finish the remaining fixed services and their internal order, followed by
+dynamic assets and plot-company setup. The opening attempts 20 missions before
+assigning ordinary company officials. Its [warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
+processes the supported scheduler and recipient updates, then the daily time
+draws and the separate starter gates on one private candidate. The first save
+retains their date, RNG, files, board and pending schedule. Restore keeps the
+recorded world and queue.
 
 The [type-5 recent-hack update](content/security.md#scheduled-recent-hack-updates)
 and [type-7 membership fee](content/financial-world.md#monthly-membership-fee)
@@ -92,17 +89,19 @@ run through the shared scheduler alongside [type-1 company growth](content/world
 logs, saved news and available offers in the same scheduled update.
 Government, ordinary and bank company births
 [initialize their stock histories](content/world.md#company-stock-initialization).
-The remaining fixed-service and plot constructors and full opening simulation
-are open. The [Internal Services news reader](content/services.md#internal-services-news-reader)
+Remaining opening work includes computer/person update branches, plot
+dispatch and post-warm-up account creation and welcome delivery. The
+[Internal Services news reader](content/services.md#internal-services-news-reader)
 displays the saved deletion reports under default and replacement recent-hack
 rules.
 
-Verify equal-date queue order, native no-offer draws, same-owner starter
-redraws, and the final loop iteration including its starter gates. Recover
-unimplemented notification and plot outcomes before treating the warm-up as
-complete. Unsupported branches must not silently reroll or reweight. Board
-visibility, Accept, Contact, assigned failure, expiry and NPC uptake each
-have their own contract. Keep deadlines tied to the mission family.
+Check the complete equal-date queue order and native no-offer draws once the
+remaining constructors and callbacks are in place. Recover unimplemented
+notification and plot outcomes. Preserve the tested same-owner starter redraw
+and both gates on the final iteration. Unsupported branches must not silently
+reroll or reweight. Board visibility, Accept, Contact, assigned failure, expiry
+and NPC uptake each have their own contract. Keep deadlines tied to the
+mission family.
 
 Use focused [local checks](TESTING.md). For new recurring families, use the
 [default/custom gameplay acceptance](script-boundary.md#required-gameplay-acceptance)

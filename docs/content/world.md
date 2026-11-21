@@ -277,8 +277,8 @@ company name retain separate addresses and logs. The default chooses `data/compa
 `data/companyb.txt` and `data/wordlist.txt`, consumes the first composed name and
 keeps the second, retains the recovered token-pool/normal-number/security rules,
 and emits one admin record per internal host. Internal banks begin empty for
-later mission placement. Plot-company computers and the native warm-up remain
-open. Those omitted draws affect later company and mission generation.
+later mission placement. Plot-company births remain open. Their omitted draws
+affect the subsequent [opening warm-up](sessions.md#session-starting-date-and-world-warm-up).
 The [evidence](../evidence/ordinary-missions.md#selected-company-population)
 records these differences and the independent arithmetic/name-order vectors.
 
@@ -310,8 +310,9 @@ advance together with the private world candidate.
 Body 83 optionally saves the month index and twelve signed prices in the
 company's `stock` object. Records without that object keep stock history
 unknown. Opening retains saved quotes and their RNG position. The current
-opening uses its date-only warm-up result for the birth month. The remaining
-fixed-service and plot constructors still need their own birth sequence.
+default opening uses 24 February for the birth month before dispatching the
+opening calendar. Tools and date-only replacements use their chosen start date.
+The remaining fixed-service and plot constructors still need their birth sequence.
 [Native mapping](../evidence/ordinary-missions.md#company-stock-initialization).
 
 ### Monthly company growth
@@ -389,7 +390,6 @@ and its level-zero LAN, then initializes its stock history. The database births
 follow, then InterNIC, Uplink services and the Player bank. The company record
 holds the mailbox identity and public address for later actor preparation.
 [Additional fixed services](../evidence/initialized-computers.md#ordering-resets-and-the-local-tool-path)
-and the [world warm-up](../evidence/session-start-date.md#native-world-warm-up)
 remain open. The [opening check](../../tests/financial_opening.py) compares
 company and service order, selected stock quotes and the older path across
 save and restore.

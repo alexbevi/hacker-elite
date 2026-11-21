@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_security.h"
+#include "game/session_start_date.h"
 #include "game/player_financial.h"
 #include "scripts/program.h"
 #include "debug/log.h"
@@ -549,11 +550,37 @@ void SessionSecurity::cancel() noexcept {
     _loanTerms.cancel();
     _connection.reset();
 }
-void SessionSecurity::prepareInterest(SessionState &after) {
-    after = _interest.prepareEvent(after);
+MailDispatch SessionSecurity::prepareRecipients(const SessionState &state) {
+    if (!_generation.checkActive() || !_interest.checkActive() || !_expiry.checkActive())
+        throw std::runtime_error("World event rules are inactive");
+    const MissionGenerationSource generationSource = [read = _resources](std::string_view key) { return read.read(key); };
+    return _mail.prepare(state, [&](const SessionState &after, const SessionMission &mission) {
+        if (mission.type == 7) {
+            if (!mission.accountChange) throw std::runtime_error("Account-change completion requires a typed objective");
+            const auto &objective = *mission.accountChange;
+            return _generation.playerMoneyTransferred(after,
+                {objective.source, objective.destination, objective.amount});
+        }
+        return _generation.fileCompleted(after, mission, {}, generationSource);
+    }, [&](const SessionState &after, const SessionMission &mission) {
+        if (mission.type != 6 || !mission.traceHacker || mission.links.empty() ||
+            !after.findComputer(mission.links.front()))
+            throw std::runtime_error("Trace-user completion objective is unavailable");
+        const auto actor = after.findActor(*mission.traceHacker);
+        if (!actor || std::holds_alternative<PlayerActor>(*actor))
+            throw std::runtime_error("Trace-user completion requires a non-Player culprit");
+        const auto facts = after.actorFacts(*actor);
+        if (!facts || !facts->status) throw std::runtime_error("Trace-user culprit status is unknown");
+        if (!traceCaughtAllowed(*_content,*facts->status,_cancellation)) return after;
+        const auto &target = mission.links.front();
+        auto caught = prepareCaughtImmediate(*_content,after,*actor,target,_cancellation);
+        caught = prepareCaughtConnection(*_content,caught,*actor,target,{},_cancellation);
+        caught = prepareCaughtResponse(*_content,caught,*actor,target,generationSource,_cancellation);
+        return prepareCaughtLegal(*_content,caught,*actor,target,_cancellation);
+    });
 }
 SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
-        const CaughtPlayerDisconnect &disconnectPlayer) {
+        const CaughtPlayerDisconnect &disconnectPlayer, DispatchPhase phase) {
     if (!after.worldSchedule) throw std::runtime_error("World dispatch requires a prepared schedule");
     // Pending callbacks see a valid candidate without a half-detached queue.
     // The complete queue is validated and published with all of their effects.
@@ -628,7 +655,8 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     }
                 } else if (event.kind == WorldEventKind::LoanInterest) {
                     after.loanInterestNext = event.date;
-                    prepareInterest(after);
+                    after = _interest.prepareEvent(after, phase == DispatchPhase::Opening
+                        ? LoanInterestAccounts::BeforeRegistration : LoanInterestAccounts::Registered);
                     schedule.insert(event.kind, *after.loanInterestNext);
                 } else if (event.kind == WorldEventKind::MissionGeneration) {
                     const auto people = after.population ? after.population->people.size() : 0;
@@ -687,6 +715,21 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
     if (after.obituary) after.speed = 0;
     after.validate(*_content);
     return effects;
+}
+void SessionSecurity::warmUp(SessionState &state, const CompanyWorldSource &source) {
+    if (state.generation != 0 || state.bootComplete || state.connected || !state.worldSchedule || !state.companyWorld)
+        throw std::logic_error("World warm-up requires a private new-world candidate");
+    runWorldWarmup(*_content, state, [&] {
+        const auto next = _rule.idle(state.date, state.worldNextUpdate);
+        if (next == state.worldNextUpdate) return;
+        state.worldNextUpdate = next;
+        if (hasRecipientMail(state)) state = prepareRecipients(state).state;
+        std::vector<SecurityBreachObservation> breaches;
+        (void)prepareEvents(state, breaches, {}, DispatchPhase::Opening);
+    }, [&](bool deletion) {
+        state = _generation.starter(state, deletion, source);
+    }, _cancellation);
+    if (state.obituary) throw std::runtime_error("Opening world reached a terminal state");
 }
 SessionSecurityChange::SessionSecurityChange(std::unique_ptr<Data> data) : _data(std::move(data)) {}
 void SessionSecurity::connectionChanged() noexcept {
@@ -1491,33 +1534,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         // The selected rule admits world dispatch before recipient/event preparation.
         data->world = true;
         data->before->validate(*owner->_content);
-        if (!owner->_generation.checkActive() || !owner->_interest.checkActive() || !owner->_expiry.checkActive())
-            throw std::runtime_error("World event rules are inactive");
-        const MissionGenerationSource generationSource = [read = owner->_resources](std::string_view key) { return read.read(key); };
-        auto delivered = owner->_mail.prepare(*data->after, [&](const SessionState &after, const SessionMission &mission) {
-            if (mission.type == 7) {
-                if (!mission.accountChange) throw std::runtime_error("Account-change completion requires a typed objective");
-                const auto &objective = *mission.accountChange;
-                return owner->_generation.playerMoneyTransferred(after,
-                    {objective.source, objective.destination, objective.amount});
-            }
-            return owner->_generation.fileCompleted(after, mission, {}, generationSource);
-        }, [&](const SessionState &after, const SessionMission &mission) {
-            if (mission.type != 6 || !mission.traceHacker || mission.links.empty() ||
-                !after.findComputer(mission.links.front()))
-                throw std::runtime_error("Trace-user completion objective is unavailable");
-            const auto actor = after.findActor(*mission.traceHacker);
-            if (!actor || std::holds_alternative<PlayerActor>(*actor))
-                throw std::runtime_error("Trace-user completion requires a non-Player culprit");
-            const auto facts = after.actorFacts(*actor);
-            if (!facts || !facts->status) throw std::runtime_error("Trace-user culprit status is unknown");
-            if (!traceCaughtAllowed(*owner->_content,*facts->status,owner->_cancellation)) return after;
-            const auto &target = mission.links.front();
-            auto caught = prepareCaughtImmediate(*owner->_content,after,*actor,target,owner->_cancellation);
-            caught = prepareCaughtConnection(*owner->_content,caught,*actor,target,{},owner->_cancellation);
-            caught = prepareCaughtResponse(*owner->_content,caught,*actor,target,generationSource,owner->_cancellation);
-            return prepareCaughtLegal(*owner->_content,caught,*actor,target,owner->_cancellation);
-        });
+        auto delivered = owner->prepareRecipients(*data->after);
         data->completed = delivered.completed;
         data->fileInvestigations = std::move(delivered.investigations);
         data->traceConsequences = delivered.traceConsequences;

@@ -26,6 +26,7 @@ class MissionGeneration {
     MissionGeneration &operator=(const MissionGeneration &) = delete;
     // Source callbacks are borrowed only during nested delivery/file preparation.
     SessionState generate(const SessionState &state, bool initial = false, const CompanyWorldSource *source = nullptr);
+    SessionState starter(const SessionState &state, bool deletion, const CompanyWorldSource &source);
     TraceAdmissionCandidate computerHacked(const SessionState &state, std::string_view address,
         const AccessLog &incident, const MissionGenerationSource &source = {});
     TraceAdmissionCandidate playerMoneyTransferred(const SessionState &state,

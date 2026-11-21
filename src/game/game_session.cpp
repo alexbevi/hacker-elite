@@ -122,11 +122,17 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     const auto started = std::chrono::steady_clock::now();
     auto state = std::make_unique<SessionState>();
     auto origin = SessionOrigin::Restored;
+    std::optional<std::int32_t> registeredRank;
     if (stored) {
         *state = std::move(stored->state);
     } else {
         if (!makeNew) throw std::logic_error("New session preparation requires a factory");
-        *state = makeNew(cancellation);
+        auto candidate = makeNew(cancellation);
+        *state = std::move(candidate.state);
+        if (candidate.openingRank) {
+            registeredRank = state->uplinkRating;
+            state->uplinkRating = *candidate.openingRank;
+        }
         const auto &created = state->profile;
         if (state->generation != 0 || state->bootComplete || created.registration != profile.registration
             || created.gateway != profile.gateway || created.stage != profile.stage)
@@ -197,6 +203,12 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     *state = prepareLoanInterestSchedule(content, *state, cancellation);
     *state = prepareWorldSchedule(content, *state, origin == SessionOrigin::Created, cancellation);
     disconnect(*state);
+    if (registeredRank) {
+        if (!worldSource) throw std::logic_error("Opening warm-up requires world resources");
+        SessionSecurity openingSecurity(content, *state, cancellation, runtimeResources);
+        openingSecurity.warmUp(*state, *worldSource);
+        state->uplinkRating = *registeredRank;
+    }
     state->validate(content);
     reserveWorldOwners(*state);
     const auto runtimeStarted = std::chrono::steady_clock::now();

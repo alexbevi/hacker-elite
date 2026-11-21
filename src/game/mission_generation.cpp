@@ -48,7 +48,7 @@ FileBank bankWith(const FileBank &bank, std::vector<std::optional<FileInstance>>
 }
 
 } // namespace
-enum class GenerationOperation { Initialize, Generate, ComputerHacked, MoneyTransferred, FileCompleted, LanCaught };
+enum class GenerationOperation { Initialize, Generate, StarterTheft, StarterDeletion, ComputerHacked, MoneyTransferred, FileCompleted, LanCaught };
 struct GenerationRequest {
     GenerationOperation operation;
     std::size_t computer = 0;
@@ -67,15 +67,18 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     };
     stopped();
     const bool initial = request.operation == GenerationOperation::Initialize;
+    const bool starter = request.operation == GenerationOperation::StarterTheft ||
+        request.operation == GenerationOperation::StarterDeletion;
     const bool hacked = request.operation == GenerationOperation::ComputerHacked;
     const bool transferred = request.operation == GenerationOperation::MoneyTransferred;
     const bool completed = request.operation == GenerationOperation::FileCompleted;
     const bool lanCaught = request.operation == GenerationOperation::LanCaught;
     const bool incident = hacked || transferred || completed || lanCaught;
-    require(!initial || !candidate.connected, "Initial mission generation requires a disconnected world");
+    require(!(initial || starter) || !candidate.connected, "Initial mission generation requires a disconnected world");
     require(candidate.missionBoard.has_value(), "Mission generation requires a prepared board");
     constexpr std::string_view lanInvestigation = "org.hackerelite.base:missions.lan-investigation";
-    const auto targetBehavior = lanCaught ? lanInvestigation : missionGenerationTarget;
+    constexpr std::string_view starterGeneration = "org.hackerelite.base:missions.starter";
+    const auto targetBehavior = lanCaught ? lanInvestigation : starter ? starterGeneration : missionGenerationTarget;
     const auto selected = content.behavior(targetBehavior);
     const auto operation = selected.declaration.exports.find("initialize");
     const bool frameUser = selected.requirements.contains("mission-generation-v21");
@@ -87,6 +90,12 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     if (lanCaught) {
         require(selected.requirements.contains("lan-pursuit-v1") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 1, "Invalid LAN investigation contract");
+    } else if (starter) {
+        const auto command = selected.declaration.exports.find("starter");
+        require(selected.requirements.contains("starter-missions-v1") && !selected.declaration.stateSchema &&
+                selected.declaration.exports.size() == 1 && command != selected.declaration.exports.end() &&
+                command->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Boolean} &&
+                command->second.result == ScriptKind::Nil, "Invalid starter-missions-v1 contract");
     } else require((targetCreation || selected.requirements.contains("mission-generation-v15")) && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 6 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
@@ -1078,6 +1087,16 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                     "Created investigation has no matching pending mission");
                 admission.mission = offer->mission.id;
             } else require(board.nextMissionId == firstGeneratedId, "Rejected investigation created a mission");
+        } else if (starter) {
+            const bool deletion = request.operation == GenerationOperation::StarterDeletion;
+            const std::array<ScriptValue, 2> args{arguments[0], deletion};
+            instance->invoke("starter", args, cancellation);
+            if (board.nextMissionId != firstGeneratedId) {
+                const auto offer = std::ranges::find(board.offers, firstGeneratedId,
+                    [](const auto &entry) { return std::uint64_t(entry.mission.id); });
+                require(board.nextMissionId == firstGeneratedId + 1 && offer != board.offers.end() &&
+                    offer->mission.type == (deletion ? 2u : 1u), "Invalid starter mission offer");
+            }
         } else if (initial) instance->invoke("initialize", arguments, cancellation);
         else {
             const std::array<ScriptValue, 3> live{arguments[0], arguments[1],
@@ -1142,6 +1161,14 @@ SessionState MissionGeneration::generate(const SessionState &state, bool initial
         cancel();
         throw std::runtime_error("Mission generation failed: " + _content->behavior(missionGenerationTarget).provider);
     }
+}
+SessionState MissionGeneration::starter(const SessionState &state, bool deletion, const CompanyWorldSource &source) {
+    require(checkActive(), "Mission generation is inactive");
+    state.validate(*_content);
+    auto candidate = state;
+    (void)runOffers(*_content, candidate, {.operation = deletion ? GenerationOperation::StarterDeletion :
+        GenerationOperation::StarterTheft, .worldSource = &source}, _cancellation);
+    return prepareMissionContactFacts(*_content, candidate, _cancellation);
 }
 TraceAdmissionCandidate MissionGeneration::computerHacked(const SessionState &state, std::string_view address,
     const AccessLog &incident, const MissionGenerationSource &source) {

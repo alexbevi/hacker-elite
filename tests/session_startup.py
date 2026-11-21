@@ -40,6 +40,22 @@ def fixtures(root, base):
     manifest["replacements"] = {"org.hackerelite.base:world.initialized-computers": "startup"}
     write_json(budget_pack / "manifest.json", manifest)
     (budget_pack / "scripts/flow.lua").write_text('return {password_challenges=function(n)return nil end,administration_cypher=function() return 300 end,initialize=function(n) while true do end end}')
+    date_pack = root / "boot-fixtures/date-only"
+    manifest = gameplay_pack(date_pack)
+    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["requires"].append("session-start-date-v1")
+    manifest["behaviors"] = {
+        "date": {
+            "script": "scripts/flow.lua",
+            "exports": {"choose": model["behaviors"]["session.start-date"]["exports"]["choose"]},
+            "state_schema": None,
+        },
+    }
+    manifest["replacements"] = {"org.hackerelite.base:session.start-date": "date"}
+    write_json(date_pack / "manifest.json", manifest)
+    (date_pack / "scripts/flow.lua").write_text(
+        "return {choose=function() return host.date(2010,3,24,0,0,0) end}"
+    )
     pixels = bytes([255, 255, 255]) * (594 * 315)
     for name in ["worldmaplarge_mask_new", "worldmaplarge_mask_defcon"]:
         (root / f"graphics/{name}.tif").write_bytes(tiff(594, 315, 3, pixels))

@@ -48,7 +48,7 @@ local function mission_type(rank)
     return 0
 end
 
-local function single_file(kind, date, employer, target, initial, connected)
+local function single_file(kind, date, employer, target, initial, connected, viewing_rank)
     local owner = host.computer_text(target, "company")
     if host.company_name(employer) == owner or not host.computer_flag(target, "bank") then return end
     local difficulty = math.max(2, truncate(normal(2.0, 2.0)))
@@ -91,7 +91,7 @@ local function single_file(kind, date, employer, target, initial, connected)
         details = details .. (encrypted > 4 and ".heavy-encryption" or ".encrypted")
     end
     local id = host.file_offer(kind, employer, target, title, size, encrypted, insertion, difficulty, payment,
-        math.min(10, difficulty), acceptance, created,
+        viewing_rank or math.min(10, difficulty), acceptance, created,
         "org.hackerelite.base:world.company.name", prefix .. "description." .. description,
         prefix .. "public", details)
     if shuffle then host.bank_pack(target) end
@@ -474,6 +474,56 @@ local function computer_pool(mask, index)
         end
     end
     return candidates
+end
+
+local function starter(date, deletion)
+    local companies = {}
+    local employer_count, last_employer = 0, nil
+    for i = 1, host.company_count() do
+        local name = host.company_name(i)
+        companies[i] = not excluded[name] and host.company_type(i) ~= 0
+        if companies[i] then
+            employer_count = employer_count + 1
+            last_employer = name
+        end
+    end
+    if employer_count == 0 then return nil end
+    local targets = computer_pool(2, host.computer_index)
+    local function low_security(target)
+        return not host.system_enabled(target, 1) and not host.system_enabled(target, 2)
+            and host.computer_integer(target, "trace-action") <= 7
+    end
+    local function employer_draw()
+        local employer
+        repeat employer = host.random(1, #companies) until companies[employer]
+        return employer
+    end
+    local function can_pair()
+        for _, target in ipairs(targets) do
+            if low_security(target) and (employer_count > 1 or host.computer_text(target, "company") ~= last_employer) then
+                return true
+            end
+        end
+        return false
+    end
+    local kind = deletion and 2 or 1
+    if #targets == 0 then
+        local employer = employer_draw()
+        local target = host.internal_services(employer_draw())
+        if host.company_name(employer) ~= host.computer_text(target, "company") and low_security(target) then
+            single_file(kind, date, employer, target, false, "", 2)
+            return nil
+        end
+        targets = computer_pool(2, host.computer_index)
+    end
+    if not can_pair() then return nil end
+    local employer, target
+    repeat
+        employer = employer_draw()
+        repeat target = targets[host.random(1, #targets)] until low_security(target)
+    until host.company_name(employer) ~= host.computer_text(target, "company")
+    single_file(kind, date, employer, target, false, "", 2)
+    return nil
 end
 
 local function frame_user(date, employer, person, choose_site)
@@ -874,6 +924,7 @@ end
 return {
     initialize=function(date, rank) return attempts(date, rank, 20, true, "") end,
     generate=function(date, rank, connected) return attempts(date, rank, 1, false, connected) end,
+    starter=starter,
     next_deadline=function(date, initial) return initial and date or date + 720 * 60 end,
     computer_hacked=computer_hacked,
     lan_caught=function(date, target, hacker)

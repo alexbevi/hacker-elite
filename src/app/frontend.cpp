@@ -561,8 +561,8 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
                 failure = "org.hackerelite.base:session.open.resources";
                 const auto map = worldSource.mask();
                 failure = "org.hackerelite.base:session.open.content";
-                return createSession(*_shared->content, profile, map, acquireSessionRandom(),
-                                     std::move(cancellation), SessionCreationFacts::PendingWorld);
+                return createOpeningSession(*_shared->content, profile, map, acquireSessionRandom(),
+                                            std::move(cancellation));
             };
             _opening.emplace(prepareLoadedSession(*_shared->sessions, *_shared->content, profile, std::move(stored), makeNew, {}, &worldSource,
                                             frontendResources(*_shared).reader()));

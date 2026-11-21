@@ -5,6 +5,8 @@
     "messageformat-v1",
     "behaviors-v1",
     "session-start-date-v1",
+    "session-world-warm-up-v1",
+    "starter-missions-v1",
     "gateway-locations-v1",
     "session-initialize-v6",
     "session-clock-v2",
@@ -204,9 +206,22 @@
           "function": "choose",
           "arguments": [],
           "result": "integer"
+        },
+        "opening": {
+          "function": "opening",
+          "optional": true,
+          "arguments": [],
+          "result": "integer"
+        },
+        "warm_up": {
+          "function": "warm_up",
+          "optional": true,
+          "arguments": ["integer"],
+          "result": "integer"
         }
       },
-      "state_schema": null
+      "state_schema": null,
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 512}
     },
     "world.gateway-locations": {
       "script": "scripts/gateway_locations.lua",
@@ -943,6 +958,18 @@
         }
       },
       "limits": {"heap_bytes": 8388608, "instructions": 1000000, "host_calls": 65536}
+    },
+    "missions.starter": {
+      "script": "scripts/mission_generation.lua",
+      "state_schema": null,
+      "limits": {"heap_bytes": 8388608, "instructions": 1000000, "host_calls": 65536},
+      "exports": {
+        "starter": {
+          "function": "starter",
+          "arguments": ["integer", "boolean"],
+          "result": "nil"
+        }
+      }
     },
     "missions.generate": {
       "script": "scripts/mission_generation.lua",

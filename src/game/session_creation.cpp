@@ -125,9 +125,9 @@ Image loadSessionMask(const Resources::Reader &resources, bool defcon) {
     return decodeTiff(resources.read(path), path).scaled(594, 315);
 }
 
-SessionState createSession(const ContentSet &content, const OnboardingProfile &profile,
+static SessionState createSessionCandidate(const ContentSet &content, const OnboardingProfile &profile,
                           const Image &mask, SessionRandom random, ScriptCancellation cancellation,
-                          SessionCreationFacts facts) {
+                          SessionCreationFacts facts, std::optional<GameDate> openingDate) {
     const auto stopped = [&] { if (cancellation && cancellation->load()) throw std::runtime_error("Session creation cancelled"); };
     stopped();
     if (!validStandaloneOnboarding(profile) || profile.stage != OnboardingProfile::Stage::GatewayConnected)
@@ -289,12 +289,32 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
     if(!hardware || !statistics || !account)throw std::runtime_error("Session initialization omitted required player, hardware or account values");
     const auto home=state.findHost("127.0.0.1");
     if(!home || home->location!=gateway)throw std::runtime_error("Initial localhost must match the selected gateway location");
-    const auto date=chooseSessionStartDate(content,random,cancellation);
-    state.date=date.date.seconds();random=date.random;
+    if (openingDate) {
+        state.date = openingDate->seconds();
+    } else {
+        const auto date = chooseSessionStartDate(content, random, cancellation);
+        state.date = date.date.seconds();
+        random = date.random;
+    }
     invoke("deliver",Phase::Deliver);
     stopped();state.randomSeed=random.state();state.route={"127.0.0.1"};state.validate(content);stopped();
     auto candidate = prepareMissionBoard(content, prepareMailState(content, prepareRemoteFiles(content, state, cancellation), cancellation), cancellation);
     candidate = prepareLoanInterestSchedule(content, candidate, cancellation);
-    return facts == SessionCreationFacts::PendingWorld ? candidate : prepareMissionContactFacts(content, candidate, cancellation);
+    return facts == SessionCreationFacts::Starter ? prepareMissionContactFacts(content, candidate, cancellation) : candidate;
+}
+
+SessionState createSession(const ContentSet &content, const OnboardingProfile &profile,
+                          const Image &mask, SessionRandom random, ScriptCancellation cancellation,
+                          SessionCreationFacts facts) {
+    return createSessionCandidate(content, profile, mask, random, std::move(cancellation), facts, {});
+}
+
+NewSessionCandidate createOpeningSession(const ContentSet &content, const OnboardingProfile &profile,
+                                         const Image &mask, SessionRandom random, ScriptCancellation cancellation) {
+    if (!usesWorldWarmup(content))
+        return createSession(content, profile, mask, random, std::move(cancellation), SessionCreationFacts::PendingWorld);
+    const auto opening = openingWorldFacts(content, cancellation);
+    return {createSessionCandidate(content, profile, mask, random, std::move(cancellation),
+                                  SessionCreationFacts::PendingWorld, opening.date), opening.playerRank};
 }
 }

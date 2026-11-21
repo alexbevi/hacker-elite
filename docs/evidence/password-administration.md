@@ -49,8 +49,8 @@ The selected services phase captures those challenges in that order before
 ordinary companies. The initializer uses the existing missing-challenge
 rule's simple and complex password helpers. Independent vectors check the
 three draw positions, the selected replacement and known challenge
-preservation across encoding and reopening. The remaining fixed services,
-complete location draw order and warm-up are open.
+preservation across encoding and reopening. The remaining fixed services and
+complete location draw order are open.
 [Opening contract](../content/world.md#fixed-services-during-session-opening).
 
 ## Password screen mechanism

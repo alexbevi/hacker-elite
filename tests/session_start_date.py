@@ -238,8 +238,33 @@ if __name__ == "__main__":
                 root,
                 "return {choose=function() host.random(0,59); error('after draw') end}",
             )
+            opening = root / "opening"
+            manifest = custom(
+                opening,
+                """
+local function date() return host.date(2010, 2, 27, 0, 0, 0) end
+return {
+  choose = date,
+  opening = function()
+    host.opening_rank(3)
+    return date()
+  end,
+  warm_up = function(date)
+    host.world_update(date + 3600)
+    host.starter(date + 3660, true)
+    return date + 3660
+  end
+}
+""",
+            )
+            manifest["requires"].append("session-world-warm-up-v1")
+            manifest["behaviors"]["custom.date"]["exports"].update({
+                "opening": {"function": "opening", "arguments": [], "result": "integer"},
+                "warm_up": {"function": "warm_up", "arguments": ["integer"], "result": "integer"},
+            })
+            write_json(opening / "manifest.json", manifest)
             subprocess.run(
-                [str(binary), str(DATA), str(BASE), str(root)], check=True, timeout=30
+                [str(binary), str(DATA), str(BASE), str(root), str(opening)], check=True, timeout=30
             )
     else:
         unittest.main()

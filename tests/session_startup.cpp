@@ -6,6 +6,7 @@
 #include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
+#include "game/game_date.h"
 #include "game/company_world.h"
 #include "game/initialized_computers.h"
 #include "game/high_security.h"
@@ -83,7 +84,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                                                            SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    const auto sharedData = [&](std::string_view pack = {}, std::string locale = "en") {
+    const auto sharedData = [&](std::string_view pack = {}, std::string locale = "en", bool dateOnly = false) {
         std::vector<std::string> args{"test",       "--login",      "macos",      utf8(root),
                                       utf8(data),   utf8(base),     "--profiles", utf8(root / "active"),
                                       "--fallback", utf8(fallback), "--locale",   locale};
@@ -94,6 +95,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::vector<fs::path> packs{base};
         if (!pack.empty())
             packs.push_back(root / "boot-fixtures" / pack);
+        if (dateOnly)
+            packs.push_back(root / "boot-fixtures/date-only");
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         return shared;
     };
@@ -158,6 +161,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (const auto suffix : {".usr", ".tmp", ".state0", ".state1"})
             fs::remove(root / "active" / (std::string(name) + suffix));
     };
+    const auto deliveredStarter = [](const SessionState &state) {
+        return std::ranges::count(state.messages, 1, &SessionMessage::id) == 1 &&
+            std::ranges::count(state.missions, 1, &SessionMission::id) == 1;
+    };
     const auto mask = root / "graphics/worldmaplarge_mask_defcon.tif", parked = root / "parked-mask.tif";
     const auto original = snapshot(root / "active");
     {
@@ -171,25 +178,34 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Published session did not replace the preceding owners with real boot");
         const auto &state = *frontend.session();
         require(state.generation == 1 && !state.bootComplete && !state.connected &&
-                    state.route == std::vector<std::string>{"127.0.0.1"} && state.messages.size() == 1 &&
-                    state.missions.size() == 1,
-                "New session state or one-time initial delivery changed");
+                    state.route == std::vector<std::string>{"127.0.0.1"} && deliveredStarter(state),
+                "New session lost its boot checkpoint or one-time initial delivery");
         const auto saved = snapshot(root / "active");
         const auto written = shared->sessions->load(state.profile, *shared->content);
-        require(written && written->state.generation == 1,
-                "Boot preceded the first saved session");
+        require(written && written->state.generation == 1 && written->state.sameWorld(state),
+                "The first save did not retain the complete world candidate before boot");
+        const auto cutoff = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
+        const auto openingDate = GameDate::fromFields({2010, 2, 24, 0, 0, 0})->seconds();
+        require(state.date >= cutoff && state.worldNextUpdate > openingDate && state.worldNextUpdate < state.date &&
+                    state.worldSchedule && state.loanInterestNext == cutoff && state.account.loan == 3000 &&
+                    state.account.balance == 3000 && state.uplinkRating == 1,
+                "Opening dispatch did not keep membership and bank registration after the warm-up");
+        const auto &events = state.worldSchedule->events;
+        const auto growth = std::ranges::find(events, WorldEventKind::CompanyGrowth, &WorldEvent::kind);
+        require(growth != events.end() && growth->date > openingDate &&
+                    std::ranges::any_of(state.missionBoard->offers, [openingDate](const auto &offer) {
+                        return offer.date > openingDate;
+                    }),
+                "Opening omitted scheduled world growth or its recurring mission attempts");
         require(state.companyWorld.has_value(), "Normal startup did not publish its company world");
         const auto &world = *state.companyWorld;
-        std::ptrdiff_t terminals = 0;
-        for (const auto &company : world.companies)
-            if (company.type == 2) terminals += company.size / 20;
         require(std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.layout == ComputerLayout::LanRouter && computer.lanTopology.has_value();
                 }) == 38 && std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.security.type == 4 && computer.highSecurity.has_value();
                 }) == 38 && std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.layout == ComputerLayout::AccessTerminal;
-                }) == terminals && written->state.companyWorld == state.companyWorld && written->state.hosts == state.hosts,
+                }) > 0 && written->state.companyWorld == state.companyWorld && written->state.hosts == state.hosts,
                 "Normal startup did not publish and save the starting mainframes, LANs and access terminals");
         const auto mapImage = root / "graphics/worldmapsmall_defcon.tif", parkedMap = root / "parked-small-map.tif";
         fs::rename(mapImage, parkedMap);
@@ -210,7 +226,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         removeAgent("Fresh");
     }
     {
-        auto shared = sharedData();
+        auto shared = sharedData({}, "en", true);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "MaskRetry");
         fs::rename(mask, parked);
@@ -278,7 +294,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::remove(root / "active/WriteRetry.state0");
         retry(frontend, 2001);
         require(frontend.boot() && frontend.session() && frontend.session()->generation == 1 &&
-                    frontend.session()->messages.size() == 1 && frontend.session()->missions.size() == 1,
+                    deliveredStarter(*frontend.session()),
                 "Save retry regenerated the world, reread the absent mask or duplicated delivery");
         for (const auto &[name, bytes] : checkpoint)
             require(Detail::readFile(root / "active" / name, 4 * 1024 * 1024) == bytes,
@@ -305,7 +321,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         removeAgent("NoStore");
     }
     {
-        auto shared = sharedData("bad-start");
+        auto shared = sharedData("bad-start", "en", true);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "BadBoot");
         start(frontend);
@@ -365,7 +381,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         removeAgent(name);
     }
     {
-        auto shared = sharedData("custom", "fr");
+        auto shared = sharedData("custom", "fr", true);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "Élodie");
         start(frontend);

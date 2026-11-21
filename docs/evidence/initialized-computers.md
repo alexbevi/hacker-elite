@@ -148,7 +148,8 @@ and stock rules before creating the three record databases. The LAN uses the
 standalone level-zero layouts. The [opening fixture](../../tests/financial_opening.py)
 checks the four computer positions, ownership, saved contents and a replaced
 stock quote. The complete native tree and location order, remaining fixed
-services and warm-up are open.
+services and unsupported world updates during the
+[warm-up](session-start-date.md#native-world-warm-up) are open.
 
 Computer::ChangeSecurityCodes 0x0810ac40 rechecks the existing contract: TYPE 2/4
 rotate admin; TYPE 0 rotates the three accounts only at the three recovered

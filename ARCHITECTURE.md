@@ -40,6 +40,9 @@ operations capture the world/access authority, run the selected rule and validat
 the complete candidate. Desktop prepares affected views and cues before one
 checked publication. Failure, cancellation or stale authority leaves the accepted
 world and views intact. Commit does not rerun Lua or consume more RNG.
+New-world preparation gives the selected opening calendar access to the shared
+recipient, event and starter-mission commands on one disconnected candidate.
+First-save retry retains that completed candidate.
 Recurring interest captures the saved Player account list for one Lua event call.
 Lua owns iteration, charges and the successor; BankLoanInterest composes the actual
 current/additional loans and ordered notices in a private world. SessionSecurity

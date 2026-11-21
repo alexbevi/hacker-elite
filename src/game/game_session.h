@@ -3,6 +3,7 @@
 #include "game/company_contacts.h"
 #include "game/link_discovery.h"
 #include "game/session_storage.h"
+#include "game/session_creation.h"
 #include "game/academic_access.h"
 #include "game/bank_transfer_access.h"
 #include "game/bank_records.h"
@@ -70,7 +71,7 @@ struct SessionOpenResult {
     bool recovered;
     std::error_code cleanup;
 };
-using NewSessionFactory = std::function<SessionState(ScriptCancellation)>;
+using NewSessionFactory = std::function<NewSessionCandidate(ScriptCancellation)>;
 class SessionOpening {
 public:
     SessionOpening(const SessionOpening &) = delete;

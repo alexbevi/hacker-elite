@@ -70,16 +70,34 @@ theft or deletion constructor directly, then set viewing rank to 2 if it
 returns an offer. They retain the constructor's acceptance rank and other
 terms. When the child returns null the helper returns without another attempt.
 
-In the standalone, [createSession](../../src/game/session_creation.cpp)
-calls the date-only provider before initial mail and mission delivery.
-[prepareSession](../../src/game/game_session.cpp) prepares the rest of the
-selected world and initial rank-weighted offers, assigns company officials,
-then prepares the schedule. The date-only provider omits both starter gates,
-the world ticks and their draws.
-Starting the simulation from its returned date would skip the native opening
-weeks. The full path needs to start at the native world date and carry one
-candidate's world, schedule and RNG through the last iteration before the
-opening is published. Saved worlds keep their recorded date and queue.
+Native `WorldGenerator::GeneratePlayer` at `0x08155e70` sets Uplink rating
+zero. The initial 20 attempts and scheduled type 2 both call
+`MissionGenerator::GenerateMission()` at `0x0813ef70`, which reads the
+Player rank. The type-7 membership fee tests positive rank before its debit and
+notice. Registration `Script33` at `0x08060ea0` sets rank one and creates the
+starting bank account after the opening loop.
+
+The standalone [opening calendar](../content/sessions.md#session-starting-date-and-world-warm-up)
+starts default world construction at midnight on 24 February. It runs the
+supported recipient and scheduler updates before each daily calendar step,
+then interleaves the type-1 theft and type-2 deletion starter constructors with
+the next gate draw. The standalone uses deterministic game dates and the
+portable RNG. It does not sample native real-time `Date::Update` during setup.
+The strict scheduler gate leaves any event at the exact first tick date due
+only on a later tick. The initial and recurring offers and fee events see the
+opening rank. Opening interest evaluates the existing loan rule against an
+empty Player account list. Before saving the prepared session the standalone
+installs the rank supplied by the initializer for the registered agent.
+The standalone still prepares the account and welcome mail with its initializer.
+Native account-number draws and welcome delivery belong to the remaining
+registration sequence.
+
+The initial 20 offers still precede ordinary officials. Fixed-service and plot
+births, the remaining object updates and plot callbacks are open. Their
+missing effects alter the cohort and RNG seen by the warm-up. A starter with
+no possible distinct low-security pair yields no offer in the standalone;
+the native loop can fail to terminate with that pool. The saved date, queue,
+files, offers and RNG describe the supported opening and restore without replay.
 
 ### Monthly company growth
 

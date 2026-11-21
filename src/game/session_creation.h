@@ -5,6 +5,8 @@
 #include "resources/image.h"
 #include "resources/resources.h"
 #include "scripts/program.h"
+#include <optional>
+#include <utility>
 namespace HackerElite {
 void validateSessionInitializer(const ContentSet &content);
 // Query raw computer data by its initializer-owned, static name reference.
@@ -29,4 +31,13 @@ enum class SessionCreationFacts { Starter, PendingWorld };
 SessionState createSession(const ContentSet &content, const OnboardingProfile &profile,
                           const Image &mask, SessionRandom random, ScriptCancellation cancellation = {},
                           SessionCreationFacts facts = SessionCreationFacts::Starter);
+
+struct NewSessionCandidate {
+    NewSessionCandidate(SessionState initial, std::optional<std::int32_t> openingRank = {})
+        : state(std::move(initial)), openingRank(openingRank) {}
+    SessionState state;
+    std::optional<std::int32_t> openingRank;
+};
+NewSessionCandidate createOpeningSession(const ContentSet &content, const OnboardingProfile &profile,
+                                         const Image &mask, SessionRandom random, ScriptCancellation cancellation);
 }

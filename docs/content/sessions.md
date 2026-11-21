@@ -2,58 +2,47 @@
 
 [All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
 
-## Implemented M9a2 session starting date
+## Session starting date and world warm-up
 
-Base 0.19.0 declares `org.hackerelite.base:session.start-date`, requiring
-`session-start-date-v1` and behaviors-v1. It exports exactly `choose() -> integer`
-with null base state_schema. A custom pack declares the same public export and
-explicitly replaces the base target. Current examples/fixtures pin base 0.21.0.
-This is synchronous candidate construction, not a timer or live clock API.
+`org.hackerelite.base:session.start-date` is a stateless rule requiring
+`session-start-date-v1`. `choose() -> integer` supplies the date-only path for
+tools and older replacements. The default adds one day, then draws hours
+in -6..5 and minutes in 0..59 until it reaches 24 March 2010.
+
+The default also declares `session-world-warm-up-v1` and two optional exports.
+`opening() -> integer` gives the date and stages the Player's initial rank for
+constructing the world and queue. `warm_up(date: integer) -> integer` runs on the private world
+after the initial board attempts and company officials. Full-world creation
+uses these exports when the selected date and ordinary generation providers
+declare `session-world-warm-up-v1` and `starter-missions-v1` respectively.
+Earlier replacements keep the date-only path. The opening does not fall back
+to another provider if an opted-in rule fails.
 
 | Host operation | Contract |
 | --- | --- |
-| `random(minimum: integer, maximum: integer) -> integer` | Inclusive int32 bounds. Reversed/out-of-range inputs fail without a draw. A singleton interval consumes one draw. Uses the owned portable session generator, never Lua math.random or host time. |
-| `date(year, month, day, hour, minute, second: integer) -> integer` | Full year, one-based month/day and the checked M9a1 360-day calendar. Arguments must fit int32; invalid/unrepresentable dates fail. No timezone or Gregorian conversion. |
+| `random(minimum: integer, maximum: integer) -> integer` | Inclusive int32 bounds. A valid singleton consumes one draw. Unavailable during `opening`. |
+| `date(year, month, day, hour, minute, second: integer) -> integer` | Signed int32 fields in the checked 360-day calendar. Month and day are one-based. |
+| `opening_rank(rank: integer) -> nil` | One required call during `opening`. Supplies the Player's rank in 0..16 for initial and recurring generation and the other warm-up events. |
+| `world_update(date: integer) -> integer` | Warm-up only. Advance to a nondecreasing game date, evaluate the selected world cursor, process supported recipient and due events, and return the candidate's date. |
+| `starter(date: integer, deletion: boolean) -> nil` | Warm-up only. Advance to a nondecreasing game date and request one [starter attempt](missions.md#opening-starter-missions). |
 
-Hosts are available only during choose, not module loading. C++ works from a copy
-of the supplied generator. It accepts only a nonzero uint32 serial result and
-returns the checked date and final RNG state together. Provider failures, bad
-results, limits or cancellation return no candidate and do not advance caller state.
-No default-provider fallback or automatic retry occurs. Future creation passes the
-generator after earlier world draws and commits these results with the complete
-session; this slice does not create, save or activate one.
+The default opens on 24 February at midnight with Player rank zero. Each warm-up iteration requests a
+world update, advances a day with the hour/minute draws, then draws a separate
+one-in-five gate for theft and deletion. Both gates run on the last iteration.
+The scheduler, player notices and starter constructors share one candidate
+and portable RNG stream. The saved seed is the xorshift state before the
+wrapped multiply/modulo mapping. The loan-interest scheduler sees no registered
+Player accounts during these ticks. After warm-up, the Player takes the rank
+supplied by session initialization for the registered agent.
+The [evidence](../evidence/session-start-date.md#native-world-warm-up) records
+what remains of the native world, notification and plot updates.
 
-The default starts at 24 February 2010 and repeatedly adds a day plus -6..5 hours
-then 0..59 minutes until at least 24 March. Dates, order and termination live only
-in Lua. This preserves the supported source subset, which omits native world
-updates, mission generation and extra random draws. It does not claim the native
-RNG stream or exact timestamp. A custom policy can choose a different date:
-
-```lua
-return {
-  choose = function()
-    return host.date(2010, 2, 30, 0, 0, 0) + host.random(0, 59) * 60
-  end
-}
-```
-
-Declare the feature, matching export, dependency on base `0.21.0` and explicit
-replacement of `org.hackerelite.base:session.start-date`. This needs no display
-catalog entry. Numeric results and RNG are independent of language; date rendering
-continues through the existing selected calendar catalogs.
-
-The portable generator uses the source Common xorshift state transition and wrapped
-multiply/modulo mapping. State is the scrambled value before multiplication. A zero
-input constructor seed becomes one; future saved-state validation must reject zero
-rather than silently reseeding. Signed width is computed in 64 bits, including the
-full int32 range. The mapping retains source modulo bias. The host exposes no raw
-state/reseed operation; persist the engine-owned result through future session saves.
-
-Runtime `org.hackerelite.lua-5.5.1.v19` records these game-visible semantics. API 1,
-Lua/numeric patches and HEONBD01 stay fixed. New behavior/runtime changes gameplay
-identity, so v18 checkpoints need explicit compatibility/migration handling in M9b.
-Catalog-only contributions remain compatible. See
-[evidence](../evidence/session-start-date.md).
+All dates are nonzero uint32 serials. Hosts run only during their owning export.
+A child error, invalid result, script limit or cancellation discards the private
+opening. The first save takes the resulting date, world cursor, queue, board,
+files and RNG together. Save retry uses that candidate, and restore never
+replays its warm-up. These hosts change the runtime contract to v318 with
+pack version 0.1.0 and the current save schema.
 
 ## Implemented M9a3 session creation
 
@@ -83,9 +72,9 @@ location/presentation hosts are unchanged. The default map script queries this
 operation rather than duplicating coordinate tables.
 
 `org.hackerelite.base:session.initialize` exports exactly initialize/deliver() -> nil.
-The sequence is initialize, selected session.start-date, then deliver. Initialize
-and deliver share one VM; the date rule uses its own instance. All three phases
-share one copied session RNG. Returned values
+The sequence is initialize, the selected opening or date-only policy, then
+deliver. Initialize and deliver share one VM and generator. The date rule uses
+its own instance. Returned values
 are fully checked before publication to the caller; no live state or files change.
 The engine resets initial connection to localhost and retains boot-incomplete,
 generation-zero and empty-draft lifecycle values. Rules supply all player/hardware/
