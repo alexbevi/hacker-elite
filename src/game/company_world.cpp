@@ -323,11 +323,16 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 value.files.emplace(integer(a[1], 0, FileBank::maxCapacity)); return {};
             }}
     };
-    const auto previousCompanies = state.companyWorld ? state.companyWorld->companies.size() : 0;
+    const auto previousCompanies = world.companies.size();
+    const auto requireCompanyBirthPhase = [&] {
+        writing();
+        require(!openingPeople || !openingRecordsDeclared,
+                "Opening company factories must run before the record databases");
+    };
     const auto bindCompanyFactory = [&](const char *name, auto create) {
         declarations.push_back({name, {ScriptKind::String}, ScriptKind::String,
             [&, create, requested = std::set<std::string>{}](std::span<const ScriptValue> a) mutable -> ScriptValue {
-                writing();
+                requireCompanyBirthPhase();
                 const auto &company = string(a[0]);
                 const auto declaredCompanies = std::span(world.companies).subspan(previousCompanies);
                 require(std::ranges::find(declaredCompanies, company, &SessionCompany::name) != declaredCompanies.end() &&
@@ -345,7 +350,9 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 } catch (const ScriptError &error) { childFailure = error.reason; throw; }
             }});
     };
-    if (companies || domain == PopulationDomain::Financial) {
+    if (openingPeople && selected.requirements.contains("internal-services-v1"))
+        bindCompanyFactory("create_internal_services", prepareInternalServices);
+    if (companies || domain == PopulationDomain::Financial || openingPeople) {
         if (selected.requirements.contains("company-mainframe-creation-v1"))
             bindCompanyFactory("create_mainframe", prepareCentralMainframe);
         if (selected.requirements.contains("company-lan-creation-v1"))
@@ -353,7 +360,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         if (selected.requirements.contains("company-stock-v1")) {
             declarations.push_back({"initialize_stock", {ScriptKind::String}, ScriptKind::Nil,
                 [&, initialized = std::set<std::string>{}](std::span<const ScriptValue> a) mutable -> ScriptValue {
-                    writing();
+                    requireCompanyBirthPhase();
                     const auto newborn = std::span(world.companies).subspan(previousCompanies);
                     const auto company = std::ranges::find(newborn, string(a[0]), &SessionCompany::name);
                     require(company != newborn.end() && initialized.insert(company->name).second,
@@ -364,7 +371,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     return {};
                 }});
         }
-        if (selected.requirements.contains("company-access-terminal-v1")) {
+        if (!openingPeople && selected.requirements.contains("company-access-terminal-v1")) {
             declarations.push_back({"access_terminal", {ScriptKind::String}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a) -> ScriptValue {
                     auto &machine = computer(a[0]);

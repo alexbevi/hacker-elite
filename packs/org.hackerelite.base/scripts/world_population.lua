@@ -119,20 +119,26 @@ local function initialize(registered_name)
     local name, alias, devices, computer, capture = creation_context(false)
     local passwords = resource_tokens("data/wordlist.txt", false)
     local function password() return passwords[host.random(1, #passwords)] end
-    -- The supported Government service pair follows the ordinary service rules.
     local government = "Government"
     local public, px, py = location()
     computer(public, government .. " Public Access Server", government, px, py, true, true,
         1, truncate(normal(-1.0, -0x1.99999ap-4)), 0, 0)
-    local internal, ix, iy = location()
-    local speed = truncate(normal(15.0, 1.5))
-    local difficulty = truncate(normal(45.0, 6.75))
-    computer(internal, government .. " Internal Services Machine", government, ix, iy, true, true,
-        2, speed, 5, difficulty)
-    host.system(internal, 4, 1, true)
-    host.bank(internal, truncate(normal(100.0, 40.0)))
-    host.account(internal, "admin", password(), 1)
     host.company(government, "internal@Government.net", public, 1, 5, 10, -20, false)
+    if host.create_internal_services then
+        host.create_internal_services(government)
+    else
+        local internal, ix, iy = location()
+        local speed = truncate(normal(15.0, 1.5))
+        local difficulty = truncate(normal(45.0, 6.75))
+        computer(internal, government .. " Internal Services Machine", government, ix, iy, true, true,
+            2, speed, 5, difficulty)
+        host.system(internal, 4, 1, true)
+        host.bank(internal, truncate(normal(100.0, 40.0)))
+        host.account(internal, "admin", password(), 1)
+    end
+    if host.create_mainframe then host.create_mainframe(government) end
+    if host.create_lan then host.create_lan(government) end
+    if host.initialize_stock then host.initialize_stock(government) end
 
     local opening_records = host.open_record_worlds and host.open_record_worlds()
     local academic = "443.65.765.2"

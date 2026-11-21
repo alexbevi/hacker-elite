@@ -52,8 +52,9 @@ share four original layouts with dial-up, bridge and multi-receiver routes.
 each start with a generated mainframe and LAN. Larger companies also generate
 [access terminals](evidence/ordinary-missions.md#ordinary-company-access-terminals).
 [Default opening](content/world.md#fixed-services-during-session-opening)
-creates the local gateway before Government and prepares the supported fixed
-services before ordinary companies.
+creates the local gateway, Government's servers and LAN, and its first stock
+quotes before the record databases. Supported fixed services precede ordinary
+companies.
 [Bank companies](evidence/financial-missions.md#selected-financial-preparation)
 also generate a mainframe and LAN before their public bank. The [default opening](content/financial-world.md#financial-session-opening)
 stages these companies before people and agents. Its [record sequence](content/records.md#new-session-record-opening)
@@ -86,7 +87,8 @@ world and queue.
 The [type-5 recent-hack update](content/security.md#scheduled-recent-hack-updates)
 and [type-7 membership fee](content/financial-world.md#monthly-membership-fee)
 run through the shared scheduler alongside [type-1 company growth](content/world.md#monthly-company-growth).
-Ordinary and bank company births [initialize their stock histories](content/world.md#company-stock-initialization).
+Government, ordinary and bank company births
+[initialize their stock histories](content/world.md#company-stock-initialization).
 The remaining fixed-service and plot constructors and full opening simulation
 are open. The news reader is still needed to verify
 the recent-hack rule's effect on deletion reports in the UI.

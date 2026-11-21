@@ -83,7 +83,7 @@ void verify(const SessionState &state, bool custom, bool initial) {
         require(initial ? historyCount(state) > 0 : historyCount(state) == 0,
                 "Fresh history or non-backdated legacy policy differs");
 }
-void verifyOpeningRecords(const SessionState &state, bool fixedServicesFirst, bool checkDraws) {
+void verifyOpeningRecords(const SessionState &state, bool fixedServicesFirst, bool customEarly) {
     const auto &people = state.population->people;
     const auto &computers = state.companyWorld->computers;
     require(state.criminal && state.criminal->host && state.socialSecurity && state.socialSecurity->host &&
@@ -99,6 +99,28 @@ void verifyOpeningRecords(const SessionState &state, bool fixedServicesFirst, bo
     const auto government = std::ranges::find(companies, "Government", &SessionCompany::name);
     require(ordinary != companies.end() && government != companies.end() &&
                 (government < ordinary) == fixedServicesFirst, "Opening put Government on the wrong side of ordinary companies");
+    const auto governmentPublic = std::ranges::find(computers, government->publicHost, &SessionComputer::address);
+    require(governmentPublic < criminal && criminal - governmentPublic == (fixedServicesFirst ? 4 : 2) &&
+                governmentPublic->company == government->name && governmentPublic->security.type == 1 &&
+                governmentPublic[1].company == government->name && governmentPublic[1].security.type == 2 &&
+                government->mailbox == "internal@Government.net" && !government->mailboxTargetable && government->stock,
+            "Government service order or mailbox differs");
+    if (fixedServicesFirst) {
+        const auto &internal = governmentPublic[1], &mainframe = governmentPublic[2], &lan = governmentPublic[3];
+        const auto &files = state.findHost(internal.address)->files;
+        require(files && !files->entries().empty() && internal.logs && !*state.findHost(internal.address)->targetable &&
+                    mainframe.company == government->name && mainframe.security.type == 4 && mainframe.highSecurity &&
+                    !*state.findHost(mainframe.address)->targetable && lan.company == government->name &&
+                    lan.security.type == 0x40 && lan.lanTopology && lan.logs && state.findHost(lan.address)->files,
+                "Opening omitted selected Government facilities or their contents");
+        const auto &stock = *government->stock;
+        require(stock.month == GameDate(state.date).fields().month - 1 && stock.prices[stock.month] > 0 &&
+                    (!customEarly || stock.prices[stock.month] == 501),
+                "Opening omitted selected Government stock initialization");
+    } else {
+        require(std::ranges::all_of(government->stock->prices, [](auto price) { return price == 0; }),
+                "Opening invoked a stock factory in the older company-first path");
+    }
     const auto ordinaryHost = std::ranges::find(computers, ordinary->publicHost, &SessionComputer::address);
     require(ordinaryHost != computers.end() && (academic < ordinaryHost) == fixedServicesFirst && state.initializedWorld,
             "Opening put the academic database on the wrong side of ordinary companies or omitted fixed roles");
@@ -120,7 +142,7 @@ void verifyOpeningRecords(const SessionState &state, bool fixedServicesFirst, bo
         const auto *criminalRow = criminal->records.first("Name", person.name);
         const auto *academicRow = academic->records.first("Name", person.name);
         require(socialRow && criminalRow && academicRow, "Opening omitted a person record");
-        if (checkDraws) {
+        if (customEarly) {
             // Undo the output multiplier modulo 2^32 to recover the state after the social draw.
             const auto output = std::uint32_t(std::int64_t(recordDraw(*socialRow)) - INT32_MIN);
             SessionRandom random(output * 0x099c23abu);

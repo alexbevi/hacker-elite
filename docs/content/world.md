@@ -285,11 +285,12 @@ records these differences and the independent arithmetic/name-order vectors.
 ### Company stock initialization
 
 `org.hackerelite.base:world.company-stock` requires `company-stock-v1`
-and has no provider state. The ordinary and financial world constructors
-can call `initialize_stock(company)` once for a company born in their current
-invocation. The ordinary constructor calls it after the LAN and any access
-terminals. The bank company calls it after its LAN and before the public bank
-location and account cursor draws.
+and has no provider state. The ordinary and financial world constructors and
+the fixed-service opening can call `initialize_stock(company)` once for a
+company born in their current invocation. The ordinary constructor calls it
+after the LAN and any access terminals. The bank company calls it after its
+LAN and before the public bank location and account cursor draws. The opening
+population initializes Government's stock after its LAN.
 
 The C++ host invokes `grow(month, days, size, growth) -> integer` with zero
 days at birth. The month is zero-based and taken from the candidate's date.
@@ -350,6 +351,15 @@ In a new session with unknown world domains, the selected `world.population`,
 population initializer prepare the supported Government services and record
 databases before asking for ordinary companies.
 
+Before `open_record_worlds()`, this population invocation can use
+`create_internal_services(company: string) -> string` with
+`internal-services-v1`. The existing `create_mainframe`, `create_lan` and
+`initialize_stock` hosts are also available here under their respective
+features. They take only companies declared in that invocation and accept one
+call per company. The selected rules see the same candidate and carry forward
+their RNG before the next construction or database step. Runtime v315
+exposes these hosts to the opening population.
+
 An initialized-computer provider with `fixed-gateway-opening-v1` runs its
 existing `initialize(true)` export in two fresh activations. The scoped
 `opening_phase() -> string` host returns `gateway` before population
@@ -370,13 +380,16 @@ world. With `fixed-world-opening-v1` alone the initialized provider runs once
 after the record databases without the phase host. Older world providers use
 the company-first path. Saved worlds keep their captured order and roles.
 
-The default creates the Player company and local gateway first, then Government
-services and the record databases, followed by InterNIC, Uplink services and the
-Player bank. [Additional fixed services](../evidence/initialized-computers.md#ordering-resets-and-the-local-tool-path)
+The default creates the Player company and local gateway first. It declares
+Government's public server and mailbox, builds Internal Services, its mainframe
+and its level-zero LAN, then initializes its stock history. The database births
+follow, then InterNIC, Uplink services and the Player bank. The company record
+holds the mailbox identity and public address for later actor preparation.
+[Additional fixed services](../evidence/initialized-computers.md#ordering-resets-and-the-local-tool-path)
 and the [world warm-up](../evidence/session-start-date.md#native-world-warm-up)
-remain open. The [opening check](../../tests/financial_opening.py) compares role
-and company order for default, replacement and older providers across save
-and restore.
+remain open. The [opening check](../../tests/financial_opening.py) compares
+company and service order, selected stock quotes and the older path across
+save and restore.
 
 ### Selected empty file servers
 

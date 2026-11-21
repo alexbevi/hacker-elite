@@ -127,8 +127,28 @@ its bank. Confirmed in the pinned Linux x86 program at revision
 `1792877132011:57ded7a6:3`.
 
 The [default standalone opening](../content/world.md#fixed-services-during-session-opening)
-inserts Player and the gateway before Government. The omitted fixed
-services, complete native tree order and warm-up remain open.
+inserts Player and the gateway before Government.
+
+#### Government company opening
+
+`WorldGenerator::GenerateCompanyGovernment` at `0x0815adf0` calls the ordinary
+company constructor at `0x0815a770` with size 5, type 1, growth 10 and
+alignment -20. It registers the company, calls public access at `0x08159e60`,
+Internal Services at `0x08159230`, central mainframe at `0x081587f0` and the
+LAN wrapper at `0x08155110` in that order. Size 5 selects level zero and
+skips the size/20 access-terminal loop. Both the Internal Services and
+mainframe constructors mark Government's computers untargetable. The parent
+creates an untargetable mailbox person at the public server and calls
+[`Company::Grow(0)`](ordinary-missions.md#company-stock-initialization)
+before returning to the fixed-service sequence.
+
+The default opening keeps the mailbox identity on the company record until
+actor preparation. It uses the selected Internal Services, mainframe, LAN
+and stock rules before creating the three record databases. The LAN uses the
+standalone level-zero layouts. The [opening fixture](../../tests/financial_opening.py)
+checks the four computer positions, ownership, saved contents and a replaced
+stock quote. The complete native tree and location order, remaining fixed
+services and warm-up are open.
 
 Computer::ChangeSecurityCodes 0x0810ac40 rechecks the existing contract: TYPE 2/4
 rotate admin; TYPE 0 rotates the three accounts only at the three recovered

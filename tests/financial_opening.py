@@ -101,7 +101,15 @@ return nil end}'''
         if name == 'custom-early':
             manifest['requires'] += ['record-opening-v1', 'criminal-world-v1', 'computer-revelation-v1',
                                      'social-security-record-v1', 'criminal-record-v1', 'academic-record-v1',
-                                     'initialized-computers-v3', 'fixed-world-opening-v1', 'fixed-gateway-opening-v1']
+                                     'initialized-computers-v3', 'fixed-world-opening-v1', 'fixed-gateway-opening-v1',
+                                     'company-stock-v1']
+            stock = (base / model['behaviors']['world.company-stock']['script']).read_text()
+            stock = stock.replace('local function grow(month, days, size, growth)', '''local function grow(month, days, size, growth)
+    if days == 0 and size == 5 and growth == 10 then
+        host.quote(month, 501)
+        return size
+    end''')
+            providers.append(('world.company-stock', 'stock', stock))
             initialized = (base / model['behaviors']['world.initialized-computers']['script']).read_text()
             initialized = initialized.replace('local phase = host.opening_phase and host.opening_phase()', '''local phase = host.opening_phase()
     if phase == "gateway" then

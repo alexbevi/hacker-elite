@@ -81,7 +81,9 @@ and [test-selection policy](TESTING.md).
   saves one generated mainframe and LAN per ordinary company. Companies add
   [access terminals](evidence/ordinary-missions.md#ordinary-company-access-terminals)
   by size. [New games create the local gateway first](content/world.md#fixed-services-during-session-opening),
-  then prepare supported fixed services before ordinary companies.
+  then generate Government's Internal Services, mainframe and LAN with their
+  own contents before the record databases. Supported fixed services precede
+  ordinary companies.
   [Bank companies](evidence/financial-missions.md#selected-financial-preparation)
   generate their mainframes and LANs before their public banks. [Default opening](content/financial-world.md#financial-session-opening)
   creates the bank companies before people and agents. The [record sequence](content/records.md#new-session-record-opening)
@@ -90,7 +92,8 @@ and [test-selection policy](TESTING.md).
   now updates saved per-computer counters and retains its deadline on reload.
   The [monthly membership fee](content/financial-world.md#monthly-membership-fee)
   debits selected accounts and delivers notices through the saved scheduler.
-  Ordinary and bank company births [initialize their stock histories](content/world.md#company-stock-initialization).
+  Government, ordinary and bank company births
+  [initialize their stock histories](content/world.md#company-stock-initialization).
   [Monthly growth](content/world.md#monthly-company-growth) updates captured
   company sizes, prices and growth rates through the saved scheduler.
   Plot-company computers and the full opening warm-up are open.
