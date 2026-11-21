@@ -80,7 +80,8 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     Kind kind;
     std::uint32_t now;
     bool started = false, reference;
-    enum class Family { Criminal, Bank, Mainframe, LanMainServer };
+    enum class Family { Criminal, Bank, Mainframe, LanMainServer, LanAuthentication };
+    std::optional<std::uint32_t> lanNode;
     Family family = Family::Criminal;
     std::string company;
     std::string computer;
@@ -103,26 +104,30 @@ struct HighSecurityPage::State : CypherTargetPresentation {
         const auto *facts = route.empty() ? nullptr : snapshot.computerAt(route.back());
         const bool administration = kind == Kind::AdministrationCypher;
         if (hasBankAdministration(snapshot, route.empty()?"":route.back())) family = Family::Bank;
-        else if (g.atLanMainServer()) family = Family::LanMainServer;
+        else if (g.state() && g.state()->route == route && (g.atLanMainServer() || g.atLanAuthentication())) {
+            family = g.atLanMainServer() ? Family::LanMainServer : Family::LanAuthentication;
+            lanNode = g.currentLanNode()->id;
+        }
         else if (facts && facts->security.type == 4 && facts->highSecurity) family = Family::Mainframe;
         if (!snapshot.connected || route.size() < 2 || !facts)
             throw std::logic_error("Cypher page requires its configured connection");
+        const auto *requirements = g.highSecurityRequirements(snapshot);
         if (administration) {
             if (!snapshot.initializedWorld || snapshot.initializedWorld->role(route.back()) != InitializedComputerRole::UplinkInternal ||
                 !facts->cypherDifficulty || facts->highSecurity || !g.remotePrincipal())
                 throw std::logic_error("Administration cypher requires its authenticated Uplink computer");
             accessEpoch = g.remoteAccessEpoch();
-        } else if (!facts->highSecurity || (family == Family::Criminal && (!snapshot.criminal || snapshot.criminal->host != route.back())))
+        } else if (!requirements || (family == Family::Criminal && (!snapshot.criminal || snapshot.criminal->host != route.back())))
             throw std::logic_error("High-security page requires its configured connection");
         computer = facts->name;
         company = facts->company;
-        if (facts->highSecurity) status.requirements = *facts->highSecurity;
+        if (requirements) status.requirements = *requirements;
         if (family == Family::Criminal && kind == Kind::Parent && std::ranges::any_of(status.requirements, [](const auto &value) {
                 return value.kind == SecurityChallengeKind::Voice;
             }))
             throw std::logic_error("Voice challenge navigation is unavailable");
         if (kind != Kind::Parent) {
-            if (!facts->cypherDifficulty || (!administration && std::ranges::none_of(status.requirements, [](const auto &v) {
+            if (!g.cypherDifficulty() || (!administration && std::ranges::none_of(status.requirements, [](const auto &v) {
                     return v.kind == SecurityChallengeKind::Cypher;
                 })))
                 throw std::logic_error("Cypher page requires a configured cypher child");
@@ -137,9 +142,10 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     }
     bool current() const {
         const auto *s = session.state();
+        const auto *node = lanNode ? session.currentLanNode() : nullptr;
         return s && s->bootComplete && s->connected && s->route == route && session.revision() == revision &&
             (!accessEpoch || session.remoteAccessEpoch() == *accessEpoch) &&
-            (family != Family::LanMainServer || session.atLanMainServer());
+            (!lanNode || (node && node->id == *lanNode));
     }
     bool active() const noexcept override { return started && registered() && current(); }
     unsigned unlocked() const noexcept override { return grid ? grid->unlocked() : CypherGrid::cellCount; }
@@ -147,6 +153,8 @@ struct HighSecurityPage::State : CypherTargetPresentation {
         const auto prefix = kind == Kind::AdministrationCypher ? "org.hackerelite.base:remote.internal." :
             family == Family::Mainframe ? "org.hackerelite.base:remote.mainframe." :
             family == Family::Bank ? "org.hackerelite.base:remote.bank.":"org.hackerelite.base:remote.criminal.";
+        if (family == Family::LanAuthentication && (key == "high-security.title" || key == "title"))
+            return shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-authentication.title");
         if (family == Family::LanMainServer) {
             if (key == "high-security.title" || key == "high-security.voice")
                 return shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-main-server." + std::string(key));
@@ -184,12 +192,12 @@ struct HighSecurityPage::State : CypherTargetPresentation {
             renderer, decodeTiff(shared.resources->read(std::string("graphics/") + name), name));
     }
     HighSecurityStatus prepareStatus(const SessionState &snapshot) const {
-        const auto *c = snapshot.computerAt(route.back());
-        if (kind != Kind::Parent || snapshot.route != route || !c || !c->highSecurity ||
-            c->highSecurity->size() != status.requirements.size())
+        const auto *requirements = session.highSecurityRequirements(snapshot);
+        if (kind != Kind::Parent || snapshot.route != route || !requirements ||
+            requirements->size() != status.requirements.size())
             throw std::logic_error("Status preparation requires the current parent requirements");
         HighSecurityStatus result;
-        result.requirements = *c->highSecurity;
+        result.requirements = *requirements;
         for (unsigned i = 0; i < result.requirements.size(); ++i) {
             const auto &r = result.requirements[i];
             if (r.kind != status.requirements[i].kind)
@@ -205,7 +213,8 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     }
     void build(const SessionState &snapshot) {
         const std::string stem = kind == Kind::Parent ? "highsecurity" : "cypherscreen";
-        const auto title = family == Family::LanMainServer ? lookup("high-security.title") :
+        const auto title = (family == Family::LanMainServer || family == Family::LanAuthentication)
+            ? lookup("high-security.title") :
             family == Family::Mainframe ? shared.content->catalogs().format(shared.locale,"org.hackerelite.base:remote.company.title",{{"company",company}}) :
             family == Family::Bank?shared.content->catalogs().format(shared.locale,"org.hackerelite.base:public-service.bank.title",{{"company",company}}):
             kind == Kind::AdministrationCypher ? lookup("title") :

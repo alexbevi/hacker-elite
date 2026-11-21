@@ -30,7 +30,7 @@ void CypherTarget::close() noexcept {
 bool GameSession::highSecurityRequired() const {
     if (!_state || _state->route.empty()) return false;
     const auto *computer = _state->computerAt(_state->route.back());
-    if (computer && computer->layout == ComputerLayout::LanRouter) return atLanMainServer();
+    if (computer && computer->layout == ComputerLayout::LanRouter) return atLanMainServer() || atLanAuthentication();
     return computer && (computer->highSecurity || computer->security.type == 4 ||
         (_state->criminal && _state->criminal->host == computer->address));
 }
@@ -42,15 +42,18 @@ bool GameSession::currentCypherTarget(const std::shared_ptr<CypherTargetState> &
         !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal))
         return false;
     const auto *computer = _state->computerAt(_state->route.back());
-    if (!computer || !computer->cypherDifficulty) return false;
+    if (!computer || !cypherDifficulty()) return false;
     if (target->standalone) {
         if (computer->highSecurity || !_state->initializedWorld ||
             _state->initializedWorld->role(computer->address) != InitializedComputerRole::UplinkInternal ||
             !_remoteAccess || _remoteAccess->_access != SessionAuthentication::Access::Full ||
             !currentAuthentication(*_remoteAccess)) return false;
-    } else if (!computer->highSecurity ||
-        std::ranges::none_of(*computer->highSecurity, [](const auto &value) { return value.kind == SecurityChallengeKind::Cypher; }))
-        return false;
+    } else {
+        const auto *requirements = highSecurityRequirements(*_state);
+        if (!requirements || std::ranges::none_of(*requirements, [](const auto &value) {
+                return value.kind == SecurityChallengeKind::Cypher;
+            })) return false;
+    }
     const auto view = target->view.lock();
     return view && view->active() && view->unlocked() <= 420;
 }
@@ -77,7 +80,7 @@ std::optional<SessionAuthentication> GameSession::prepareCypherAuthentication(co
     const auto unlocked = view->unlocked();
     std::optional<RemotePrincipal> principal;
     try {
-        principal = _authentication->cypher(_state->route.back(), unlocked);
+        principal = _authentication->cypher(_state->computerAddressAt(_state->route.back()), unlocked, cypherDifficulty());
     } catch (...) {
         if (!_authentication->checkActive()) revokeAuthentication();
         throw;

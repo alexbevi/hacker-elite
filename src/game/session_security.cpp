@@ -157,6 +157,7 @@ struct SessionSecurityChange::Data {
         bool records;
         std::optional<SecurityComputer> description;
         bool highSecurity = false;
+        bool topology = false;
     };
     struct Computers {
         std::vector<Computer> changes;
@@ -187,6 +188,7 @@ struct SessionSecurityChange::Data {
         std::size_t fines = 0, notices = 0, requests = 0;
     };
     std::optional<CaughtRules> caughtRules;
+    std::optional<std::vector<std::uint32_t>> lanLockPath;
     SecurityCaughtOutcome outcome = SecurityCaughtOutcome::None;
     std::optional<std::size_t> target;
     std::optional<Computers> computers;
@@ -647,6 +649,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
         d.epoch != _security->_epoch || d.access != _accessEpoch || !d.inputs.matches(*_state))
         return false;
     if (d.lan && !std::ranges::equal(d.lan->path, lanPath())) return false;
+    if (d.lanLockPath && !std::ranges::equal(*d.lanLockPath, lanPath())) return false;
     if ((d.world || d.computers || d.bankBinding || !d.logs.empty()) && !_state->sameWorld(*d.before))
         return false;
     if (!d.bankBinding && !d.dispatchAllowed && d.event == SecurityEvent::Update &&
@@ -779,10 +782,11 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
             const auto &after = d.after->companyWorld->computers[i];
             const bool records = before.records != after.records;
             const bool highSecurity = before.highSecurity != after.highSecurity;
-            if (!records && !highSecurity && before.security == after.security && before.running == after.running &&
+            const bool topology = before.lanTopology != after.lanTopology;
+            if (!records && !highSecurity && !topology && before.security == after.security && before.running == after.running &&
                 before.revelationVersion == after.revelationVersion) continue;
             auto description = _security->prepareDescription(before,after);
-            publication.changes.push_back({i,records,std::move(description),highSecurity});
+            publication.changes.push_back({i, records, std::move(description), highSecurity, topology});
             const auto &oldRecords = before.records.entries(), &newRecords = after.records.entries();
             const bool appendOnly = newRecords.size() >= oldRecords.size() &&
                 std::equal(oldRecords.begin(),oldRecords.end(),newRecords.begin());
@@ -798,7 +802,9 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
         !_security->_logs.checkActive() || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
         throw std::logic_error("Password authentication requires a live remote connection");
     const auto *computer = _state->computerAt(_state->route.back());
-    const bool protectedChild = computer && (hasBankAdministration(*_state, computer->address) || atLanMainServer());
+    const bool protectedChild = computer && (hasBankAdministration(*_state, computer->address) ||
+                                              atLanMainServer() || atLanAuthentication());
+    const auto *requirements = highSecurityRequirements(*_state);
     const bool lanPassword = lanPasswordNode() != nullptr;
     const auto *challenge = passwordScreenChallenge();
     if (!computer || !challenge)
@@ -806,8 +812,8 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
     if (protectedChild || lanPassword) {
         if (!child || !child->active() || !child->belongsTo(*this) ||
             child->challenge() != SecurityChallengeKind::Password ||
-            (!lanPassword && (!computer->highSecurity ||
-             std::ranges::none_of(*computer->highSecurity,[](const auto &v){return v.kind==SecurityChallengeKind::Password;}))))
+            (!lanPassword && (!requirements ||
+             std::ranges::none_of(*requirements,[](const auto &v){return v.kind==SecurityChallengeKind::Password;}))))
             throw std::logic_error("Password authentication requires its current protected child");
     } else if (child || !_state->initializedWorld ||
         _state->initializedWorld->role(computer->address) != InitializedComputerRole::InterNic || highSecurityRequired())
@@ -873,8 +879,7 @@ SessionHighSecurityChange GameSession::prepareHighSecurityChange(std::shared_ptr
         !_authentication->checkActive() || !_security->_rule.checkActive() || !highSecurityRequired() ||
         _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
         throw std::logic_error("High-security preparation requires a current configured page");
-    const auto *computer = _state->computerAt(_state->route.back());
-    if (!computer || !computer->highSecurity)
+    if (!highSecurityRequirements(*_state))
         throw std::logic_error("High-security requirements are unknown");
     if (seed) {
         if (!currentSecurity(*seed) || !seed->_data->before || !_state->sameWorld(*seed->_data->before))
@@ -919,15 +924,14 @@ SessionHighSecurityChange GameSession::prepareHighSecurityReturn(std::shared_ptr
 void GameSession::prepareHighSecurityCapture(SessionHighSecurityChange &result,
         std::optional<SecurityChallengeKind> returnedChild, std::int32_t security, ScriptCancellation cancellation) {
     auto &d = *result._change->_data;
-    const auto address = d.before->computerAddressAt(d.before->route.back());
     const auto *description = securityComputer();
     if (!description) throw std::logic_error("High-security target has no security authority");
     const bool monitor = std::ranges::any_of(description->systems, [](const auto &s) {
         return s.type == 4 && s.enabled && !s.bypassed;
     });
-    const auto review = reviewHighSecurity(*_security->_content, *d.after->findComputer(address)->highSecurity,
-                                          returnedChild, security, monitor, cancellation);
-    std::ranges::find(d.after->companyWorld->computers, address, &SessionComputer::address)->highSecurity = review.challenges;
+    auto review = reviewHighSecurity(*_security->_content, *highSecurityRequirements(*d.after),
+                                     returnedChild, security, monitor, cancellation);
+    setHighSecurityRequirements(*d.after, std::move(review.challenges));
     if (review.traceRequests) {
         d.accounts = securityAccounts(*d.before);
         const SecurityContext context{*description, d.accounts, d.before->date, {}};
@@ -951,19 +955,78 @@ SessionHighSecurityChange GameSession::prepareHighSecurityFinish(std::shared_ptr
     auto result = prepareHighSecurityChange(std::move(view), cancellation);
     auto &d = *result._change->_data;
     const auto address = d.before->computerAddressAt(d.before->route.back());
-    const auto finish = finishHighSecurity(*_security->_content, *d.before->findComputer(address)->highSecurity, cancellation);
-    std::ranges::find(d.after->companyWorld->computers, address, &SessionComputer::address)->highSecurity = finish.challenges;
+    auto finish = finishHighSecurity(*_security->_content, *highSecurityRequirements(*d.before), cancellation);
+    setHighSecurityRequirements(*d.after, std::move(finish.challenges));
     if (finish.principal) {
         if (d.after->highSecurityHacks)
             d.after->highSecurityHacks = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(*d.after->highSecurityHacks) + 1u);
         result._authentication.emplace(SessionAuthentication(this, _revision, _accessEpoch,
             d.before->profile.registration, d.before->route, *finish.principal));
-        if(hasBankAdministration(*d.before,address))result._authentication->_access=SessionAuthentication::Access::BankAdministration;
+        if (atLanAuthentication()) result._authentication->_access = SessionAuthentication::Access::LanNode;
+        else if (hasBankAdministration(*d.before, address))
+            result._authentication->_access = SessionAuthentication::Access::BankAdministration;
     }
     d.after->validate(*_security->_content);
     prepareComputerPublication(*result._change, std::move(cancellation), false);
     d.computers->score = true;
     if (!currentSecurity(*result._change)) throw std::runtime_error("High-security finish became stale or cancelled");
+    return result;
+}
+bool GameSession::canOperateLanLocks() {
+    return atLanAuthentication() && remoteIdentity() && _remoteAccess->_access == SessionAuthentication::Access::LanNode;
+}
+SessionHighSecurityChange GameSession::prepareLanLocks(std::shared_ptr<HighSecurityPresentation> view, bool enable) {
+    if (!canOperateLanLocks()) throw std::logic_error("LAN lock control requires an authenticated server");
+    auto result = prepareHighSecurityChange(std::move(view), _security->_cancellation);
+    auto &change = *result._change->_data;
+    const auto path = lanPath();
+    change.lanLockPath.emplace(path.begin(), path.end());
+    const auto address = change.after->computerAddressAt(change.after->route.back());
+    auto &topology = *std::ranges::find(change.after->companyWorld->computers, address, &SessionComputer::address)->lanTopology;
+    const auto slots = currentLanNode()->authentication->locks;
+
+    constexpr auto target = "org.hackerelite.base:world.lan-locks";
+    const auto &content = *_security->_content;
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto operation = exports.find("apply");
+    if (!selected.requirements.contains("lan-locks-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || operation == exports.end() ||
+        operation->second.arguments != std::vector{ScriptKind::Boolean} || operation->second.result != ScriptKind::Boolean)
+        throw std::logic_error("LAN locks require stateless apply(boolean) -> boolean");
+    bool invoking = false;
+    const auto slot = [&](const ScriptValue &argument) -> const std::optional<std::uint32_t> & {
+        const auto index = std::get<std::int64_t>(argument);
+        if (!invoking || index < 0 || index >= static_cast<std::int64_t>(slots.size()))
+            throw std::logic_error("LAN lock slot is unavailable");
+        return slots[index];
+    };
+    auto rule = content.activate(target, {
+        {"present", {ScriptKind::Integer}, ScriptKind::Boolean, [&](std::span<const ScriptValue> a) -> ScriptValue {
+            return slot(a[0]).has_value();
+        }},
+        {"on_path", {ScriptKind::Integer}, ScriptKind::Boolean, [&](std::span<const ScriptValue> a) -> ScriptValue {
+            const auto id = slot(a[0]);
+            return id && std::ranges::find(*change.lanLockPath, *id) != change.lanLockPath->end();
+        }},
+        {"set", {ScriptKind::Integer, ScriptKind::String, ScriptKind::Boolean}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto id = slot(a[0]);
+                const auto &field = std::get<std::string>(a[1]);
+                if (!id || (field != "enabled" && field != "auxiliary"))
+                    throw std::logic_error("LAN lock write is outside the server's controls");
+                auto &lock = *topology.find(*id)->lock;
+                (field == "enabled" ? lock.enabled : lock.auxiliary) = std::get<bool>(a[2]);
+                return {};
+            }},
+    }, _security->_cancellation);
+    const std::array<ScriptValue, 1> arguments{enable};
+    invoking = true;
+    result._lanPathAffected = std::get<bool>(rule->invoke("apply", arguments, _security->_cancellation));
+    invoking = false;
+    change.after->validate(content);
+    prepareComputerPublication(*result._change, _security->_cancellation, false);
+    if (!currentSecurity(*result._change)) throw std::runtime_error("LAN lock controls became stale");
     return result;
 }
 void GameSession::commitHighSecurity(SessionHighSecurityChange &change) {
@@ -1594,6 +1657,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             auto &after = d.after->companyWorld->computers[value.computer];
             if (value.records) std::swap(computer.records,after.records);
             if (value.highSecurity) computer.highSecurity.swap(after.highSecurity);
+            if (value.topology) computer.lanTopology.swap(after.lanTopology);
             computer.running = after.running;
             computer.revelationVersion = after.revelationVersion;
             for (std::size_t i = 0; i < computer.security.systems.size(); ++i)

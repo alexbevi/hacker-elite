@@ -75,12 +75,15 @@ struct PublicServicePage::State {
         std::vector<std::pair<RemoteText, std::shared_ptr<Button>>> commands;
         std::vector<RemoteText> hub, mainServer;
         std::shared_ptr<Button> overlay, acknowledge, modemGate, terminalGate;
-        struct TerminalPage {
+        struct NodeStatusPage {
             CatalogSelection entry, accepted;
             RemoteText acceptedSubtitle, acknowledge, visibleBody;
             std::optional<CaptionReveal> reveal;
         };
-        std::optional<TerminalPage> terminal;
+        std::optional<NodeStatusPage> terminal, authentication;
+        std::shared_ptr<Button> authenticationGate;
+        std::array<std::pair<RemoteText, std::shared_ptr<Button>>, 2> lockCommands;
+        std::optional<RemoteText> lockStatus;
         std::map<std::uint32_t, RemoteText> modems;
         std::optional<RemoteText> guarded, openPassword;
         unsigned visibility(const LanNode &node) const { return node.id == root ? 2 : node.visibility; }
@@ -292,6 +295,12 @@ struct PublicServicePage::State {
     bool atMainServer() const {
         return lan && lan->topology.find(lan->current)->kind == LanNodeKind::MainServer;
     }
+    bool atAuthentication() const {
+        return lan && lan->topology.find(lan->current)->kind == LanNodeKind::Authentication;
+    }
+    bool lockControlsAvailable() const {
+        return started && atAuthentication() && session.canOperateLanLocks();
+    }
     void setLanControls() {
         constexpr SDL_Rect hidden{-100, -100, 0, 0};
         constexpr std::array names{"messagescreen_maintitle", "messagescreen_subtitle", "messagescreen_message"};
@@ -303,6 +312,13 @@ struct PublicServicePage::State {
         if (lan->terminalGate)
             lan->terminalGate->bounds = !lan->open && !lan->parked && terminalPasswordPending()
                 ? lan->terminal->acknowledge.bounds : hidden;
+        if (lan->authenticationGate) {
+            const bool visible = !lan->open && !lan->parked && atAuthentication();
+            const bool granted = visible && lockControlsAvailable();
+            lan->authenticationGate->bounds = visible && !granted ? lan->authentication->acknowledge.bounds : hidden;
+            for (const auto &[text, button] : lan->lockCommands)
+                button->bounds = granted ? text.bounds : hidden;
+        }
         if (lan->acknowledge)
             lan->acknowledge->bounds = !lan->open && !lan->parked && atMainServer() ? lan->mainServer.back().bounds : hidden;
         lan->overlay->bounds = lan->open ? SDL_Rect{48, 75, 415, 354} : hidden;
@@ -351,12 +367,17 @@ struct PublicServicePage::State {
         const auto kind = lan->topology.find(lan->current)->kind;
         if (kind == LanNodeKind::Terminal)
             return terminalPasswordPending() ? lan->mainServer[0] : lan->terminal->acceptedSubtitle;
-        if (kind == LanNodeKind::MainServer || kind == LanNodeKind::Modem) return lan->mainServer[0];
+        if (kind == LanNodeKind::Authentication)
+            return lockControlsAvailable() ? lan->authentication->acceptedSubtitle : lan->mainServer[0];
+        if (kind == LanNodeKind::MainServer || kind == LanNodeKind::Modem || kind == LanNodeKind::Lock)
+            return lan->mainServer[0];
         return kind == LanNodeKind::Hub ? lan->hub[0] : text[1];
     }
     const RemoteText &lanBody() const {
         switch (lan->topology.find(lan->current)->kind) {
         case LanNodeKind::Terminal: return lan->terminal->visibleBody;
+        case LanNodeKind::Authentication: return lan->authentication->visibleBody;
+        case LanNodeKind::Lock: return *lan->lockStatus;
         case LanNodeKind::Modem:
             return modemPasswordPending() ? *lan->guarded : lan->modems.at(lan->current);
         case LanNodeKind::MainServer: return lan->mainServer[1];
@@ -365,28 +386,37 @@ struct PublicServicePage::State {
         }
         throw std::logic_error("Unknown LAN node");
     }
-    RemoteText terminalText(const CatalogSelection &selection) const {
+    RemoteText statusText(const CatalogSelection &selection) const {
         return prepareRemoteText(shared.data, shared.assets->fonts, selection, RemoteTextStyle::Body,
                                  {54, 163, 395, 200}, reference);
     }
-    void updateTerminalBody() {
-        auto &page = *lan->terminal;
-        auto value = terminalPasswordPending() ? page.entry : page.accepted;
-        value.message.text = page.reveal->text();
-        page.visibleBody = terminalText(value);
+    const LanView::NodeStatusPage *nodeStatusPage() const {
+        if (!lan) return nullptr;
+        if (atAuthentication()) return &*lan->authentication;
+        return lan->topology.find(lan->current)->kind == LanNodeKind::Terminal ? &*lan->terminal : nullptr;
+    }
+    LanView::NodeStatusPage *nodeStatusPage() {
+        return const_cast<LanView::NodeStatusPage *>(std::as_const(*this).nodeStatusPage());
+    }
+    bool nodeStatusAccepted() const {
+        return atAuthentication() ? lockControlsAvailable() : !terminalPasswordPending();
+    }
+    void updateStatusBody(LanView::NodeStatusPage &page) {
+        auto value = nodeStatusAccepted() ? page.accepted : page.entry;
+        if (page.reveal) value.message.text = page.reveal->text();
+        page.visibleBody = statusText(value);
         buttons.get("messagescreen_message")->caption = page.visibleBody.text;
     }
     void syncLanPage() {
         buttons.get("messagescreen_subtitle")->caption = lanSubtitle().text;
-        if (lan->terminal) {
-            auto &page = *lan->terminal;
-            page.reveal.reset();
-            if (!lan->parked && lan->topology.find(lan->current)->kind == LanNodeKind::Terminal) {
-                page.reveal.emplace(shared.data);
-                page.reveal->start(terminalPasswordPending() ? page.entry.message.text : page.accepted.message.text,
-                                   now, 2000);
-                updateTerminalBody();
+        if (auto *page = nodeStatusPage(); page && !lan->parked) {
+            page->reveal.reset();
+            const bool accepted = nodeStatusAccepted();
+            if (!atAuthentication() || !accepted) {
+                page->reveal.emplace(shared.data);
+                page->reveal->start(accepted ? page->accepted.message.text : page->entry.message.text, now, 2000);
             }
+            updateStatusBody(*page);
         }
         buttons.get("messagescreen_message")->caption = lanBody().text;
         setLanControls();
@@ -433,20 +463,45 @@ struct PublicServicePage::State {
             lan->modemGate->caption = lan->openPassword->text;
             lanAction(lan->modemGate, [](State &s) { s.request = PublicServiceRequest::LanNodePassword; });
         }
-        if (std::ranges::find(lan->topology.nodes, LanNodeKind::Terminal, &LanNode::kind) != lan->topology.nodes.end()) {
-            auto entry = lookup("terminal.body");
-            auto accepted = lookup("terminal.accepted.body");
-            (void)terminalText(entry);
-            (void)terminalText(accepted);
-            lan->terminal.emplace(LanView::TerminalPage{
-                std::move(entry), std::move(accepted),
-                prepare("terminal.accepted.subtitle", RemoteTextStyle::Subtitle, text[1].bounds),
-                prepare("terminal.ok", RemoteTextStyle::Button, {300, 370, 45, 24}), {}, {} });
+        const auto hasNode = [&](LanNodeKind kind) {
+            return std::ranges::find(lan->topology.nodes, kind, &LanNode::kind) != lan->topology.nodes.end();
+        };
+        const auto status = [&](const std::string &key) {
+            auto entry = lookup(key + ".body");
+            auto accepted = lookup(key + ".accepted.body");
+            (void)statusText(entry);
+            (void)statusText(accepted);
+            return LanView::NodeStatusPage{std::move(entry), std::move(accepted),
+                prepare(key + ".accepted.subtitle", RemoteTextStyle::Subtitle, text[1].bounds),
+                prepare(key + ".ok", RemoteTextStyle::Button, {300, 370, 45, 24}), {}, {}};
+        };
+        if (hasNode(LanNodeKind::Terminal)) {
+            lan->terminal.emplace(status("terminal"));
             const auto &ack = lan->terminal->acknowledge;
             lan->terminalGate = controls.add("lan_terminal_ok", ack.bounds);
             lan->terminalGate->caption = ack.text;
             lanAction(lan->terminalGate, [](State &s) { s.request = PublicServiceRequest::LanNodePassword; });
         }
+        if (hasNode(LanNodeKind::Authentication)) {
+            lan->authentication.emplace(status("authentication"));
+            const auto &ack = lan->authentication->acknowledge;
+            lan->authenticationGate = controls.add("lan_authentication_ok", ack.bounds);
+            lan->authenticationGate->caption = ack.text;
+            lanAction(lan->authenticationGate, [](State &s) { s.request = PublicServiceRequest::LanAuthenticate; });
+            for (unsigned i = 0; i < lan->lockCommands.size(); ++i) {
+                const auto enable = i == 0;
+                auto text = prepare(enable ? "authentication.enable" : "authentication.disable",
+                                    RemoteTextStyle::Button, {65, 265 + int(i) * 35, 160, 25});
+                auto button = controls.add(enable ? "lan_enable_locks" : "lan_disable_locks", text.bounds);
+                button->caption = text.text;
+                lanAction(button, [enable](State &s) {
+                    s.request = enable ? PublicServiceRequest::LanEnableLocks : PublicServiceRequest::LanDisableLocks;
+                });
+                lan->lockCommands[i] = {std::move(text), std::move(button)};
+            }
+        }
+        if (hasNode(LanNodeKind::Lock))
+            lan->lockStatus = prepare("lock.body", RemoteTextStyle::Body, text[2].bounds);
         lan->overlay = controls.add("lan_overlay", {48, 75, 415, 354});
         for (const auto action : {PointerAction::Down, PointerAction::Move, PointerAction::Up})
             lan->overlay->on(action, {});
@@ -490,7 +545,9 @@ struct PublicServicePage::State {
         for (auto &node : eligible) {
             const SDL_Rect bounds{position(node.x, minX.x, maxX.x, 61, 303),
                                   position(node.y, minY.y, maxY.y, 125, 211), 85, 27};
-            const auto key = node.kind == LanNodeKind::Terminal ? "view.terminal" :
+            const auto key = node.kind == LanNodeKind::Lock ? "view.lock" :
+                             node.kind == LanNodeKind::Authentication ? "view.authentication" :
+                             node.kind == LanNodeKind::Terminal ? "view.terminal" :
                              node.kind == LanNodeKind::Modem ? "view.modem" :
                              node.kind == LanNodeKind::MainServer ? "view.main-server" :
                              node.kind == LanNodeKind::Hub ? "view.hub" : "view.router";
@@ -617,16 +674,22 @@ void PublicServicePage::resumeLan() {
     _state->lan->parked = false;
     _state->syncLanPage();
 }
+void PublicServicePage::openLanView() {
+    auto &s = *_state;
+    s.lan->open = true;
+    s.lan->selected = s.lan->current;
+    s.setLanControls();
+}
 bool PublicServicePage::isWelcome() const { return _state->welcome; }
 bool PublicServicePage::isAdministration() const { return _state->administration; }
 std::shared_ptr<HighSecurityPresentation> PublicServicePage::presentation() const {return _state->source;}
 bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     auto &s=*_state;s.now=now;
-    if (s.live() && s.lan && (s.atMainServer() || s.terminalPasswordPending()) &&
+    if (s.live() && s.lan && (s.atMainServer() || s.terminalPasswordPending() || (s.atAuthentication() && !s.lockControlsAvailable())) &&
         !s.lan->parked && !s.lan->open && !s.controls.messages().visible() &&
         event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) &&
         (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
-        s.request = s.atMainServer() ? PublicServiceRequest::LanAuthenticate : PublicServiceRequest::LanNodePassword;
+        s.request = s.terminalPasswordPending() ? PublicServiceRequest::LanNodePassword : PublicServiceRequest::LanAuthenticate;
         return true;
     }
     if (s.live() && s.welcome && s.kind != PublicServiceKind::LanRouter && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
@@ -639,10 +702,9 @@ void PublicServicePage::update(std::uint32_t now) {
     auto &s=*_state;s.now=now;if(!s.live())return;
     try {
         s.refreshLan();
-        if (s.lan && s.lan->terminal && s.lan->terminal->reveal && s.lan->terminal->reveal->active()) {
-            auto &reveal = *s.lan->terminal->reveal;
-            reveal.update(now);
-            s.updateTerminalBody();
+        if (auto *page = s.nodeStatusPage(); page && !s.lan->parked && page->reveal && page->reveal->active()) {
+            page->reveal->update(now);
+            s.updateStatusBody(*page);
         }
         if (s.reveal && s.reveal->active()) {
             s.reveal->update(now);auto value=s.body;value.message.text=s.reveal->text();
@@ -662,9 +724,9 @@ void PublicServicePage::update(std::uint32_t now) {
 }
 bool PublicServicePage::animating() const {
     const auto &s=*_state;
-    const auto *terminal = s.lan && s.lan->terminal ? &*s.lan->terminal : nullptr;
+    const auto *page = s.nodeStatusPage();
     return s.live() && ((s.reveal && s.reveal->active()) ||
-        (terminal && terminal->reveal && terminal->reveal->active()) || (!s.rows.empty() && s.now-s.startedAt<1000));
+        (page && !s.lan->parked && page->reveal && page->reveal->active()) || (!s.rows.empty() && s.now-s.startedAt<1000));
 }
 std::optional<PublicServiceRequest> PublicServicePage::takeRequest() {
     const auto request=std::exchange(_state->request,{});return _state->live()?request:std::nullopt;
@@ -696,7 +758,11 @@ void PublicServicePage::draw() {
             s.painter.draw(caption);
         };
         if (s.atMainServer()) drawAction(s.lan->mainServer.back(), s.lan->acknowledge);
-        else if (s.lan && s.lan->terminalGate && s.lan->terminalGate->bounds.w)
+        else if (s.atAuthentication()) {
+            if (s.lockControlsAvailable()) {
+                for (const auto &[caption, button] : s.lan->lockCommands) drawAction(caption, button);
+            } else drawAction(s.lan->authentication->acknowledge, s.lan->authenticationGate);
+        } else if (s.lan && s.lan->terminalGate && s.lan->terminalGate->bounds.w)
             drawAction(s.lan->terminal->acknowledge, s.lan->terminalGate);
         else if (s.lan && s.lan->modemGate && s.lan->modemGate->bounds.w)
             drawAction(*s.lan->openPassword, s.lan->modemGate);

@@ -240,12 +240,12 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
     }});
     hosts.push_back({"cypher_known", {}, ScriptKind::Boolean, [this](auto) -> ScriptValue {
         if (_phase != Phase::Cypher) throw std::runtime_error("Cypher facts require a cypher query");
-        return _computer && _computer->cypherDifficulty.has_value();
+        return _cypherDifficulty.has_value();
     }});
     hosts.push_back({"cypher_difficulty", {}, ScriptKind::Integer, [this](auto) -> ScriptValue {
-        if (_phase != Phase::Cypher || !_computer || !_computer->cypherDifficulty)
+        if (_phase != Phase::Cypher || !_cypherDifficulty)
             throw std::runtime_error("Cypher difficulty requires known metadata");
-        return std::int64_t(*_computer->cypherDifficulty);
+        return std::int64_t(*_cypherDifficulty);
     }});
     hosts.push_back({"password_known", {}, ScriptKind::Boolean, [this](auto) -> ScriptValue {
         if (_phase != Phase::Password) throw std::runtime_error("Password facts require a password query");
@@ -440,7 +440,8 @@ bool WorldAuthentication::permits(std::string_view address, const RemotePrincipa
         throw std::runtime_error("Remote permission policy evaluation failed: " + _instance->provider());
     }
 }
-std::optional<RemotePrincipal> WorldAuthentication::cypher(std::string_view address, unsigned unlocked) {
+std::optional<RemotePrincipal> WorldAuthentication::cypher(std::string_view address, unsigned unlocked,
+                                                             std::optional<std::int32_t> difficulty) {
     if (address.empty() || !text(address, 23) || unlocked > 420)
         throw std::invalid_argument("Invalid cypher authorization input");
     if (!checkActive()) throw std::runtime_error("Cypher authorization is inactive");
@@ -448,6 +449,7 @@ std::optional<RemotePrincipal> WorldAuthentication::cypher(std::string_view addr
         selectComputer(address);
         _pending.reset();
         _emitted = false;
+        _cypherDifficulty = difficulty ? difficulty : _computer ? _computer->cypherDifficulty : std::nullopt;
         _phase = Phase::Cypher;
         const std::array<ScriptValue, 1> arguments{std::int64_t(unlocked)};
         (void)_instance->invoke("cypher", arguments, _cancellation);

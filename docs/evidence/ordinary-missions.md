@@ -1936,6 +1936,43 @@ reveal, click and Return, node-local passwords, Admin/1 scope, the physical
 log and fresh-process restore. Native generation and valid-subnet restrictions
 remain open.
 
+#### LAN authentication and lock controls
+
+Read-only decompilation of the pinned Linux x86 reference used saved revision
+`1792877132011:57ded7a6:3`. `LanGenerator::GenerateAuthentication`
+`0x081284f0` adds kind 8 with a welcome, a password/cypher parent and a lock
+dialog. The child difficulties are 150 and 180. The requirements are added
+in password then cypher order. The password source follows the generator's
+security argument. `LanGenerator::GenerateLock` `0x08126c30` adds kind 9 and
+initializes the primary lock field at offset 0x24 to 1.
+
+`LanMonitor::IsAccessable` `0x08119ad0` rejects a target kind-9 node when
+its primary field is 1. Both `ExtendConnection` `0x08119ec0` and the link stage
+of `LanProbe::Tick` `0x080c9910` use the eligibility check. The probe's system
+identification stage can still identify the lock. `LanInterface::SelectSystem`
+`0x08077fe0` only attempts extension for a node outside the path. The confirm
+handler checks that the selected node is already in the staged path.
+
+`DialogScreenInterface::ScriptButtonClick` `0x08098820` invokes Script80 or
+Script81 before returning to the same dialog. Both resolve the current kind-8
+node and up to three lock indices from its offsets 0x24, 0x28 and 0x2c.
+Script80 `0x0805da30` writes 1 at target offset 0x24 for the first and second
+slots and at 0x2c for the third. It reopens the LAN View if any of the three
+indices is in the staged connection. Script81 `0x0805d7b0` writes 0 at
+target offset 0x24 for each present slot. These actions display confirmation.
+The node remains current and the staged path is retained.
+
+The [standalone lock contract](../content/authentication.md#captured-lan-authentication-servers-and-locks)
+uses the shared high-security parent and selected password/cypher providers.
+`world.lan-locks` owns the slot changes and reports an affected path.
+C++ validates the grant, target slots, topology and publication, and opens
+LAN View for that outcome. The new English labels use the existing status
+controls. `lan-locks-contract`
+exercises the scoped password and Decypher work, the blocked path and probe,
+selected default/replacement lock effects, failed publication and fresh-process
+reopen. Generating and wiring these nodes into the native cluster choices
+remains open.
+
 #### Generated LAN layout dispatch
 
 `WorldGenerator::GenerateLAN` `0x08155110` resolves the company and caps its

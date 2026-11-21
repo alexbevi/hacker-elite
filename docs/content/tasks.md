@@ -248,6 +248,8 @@ The selected `org.hackerelite.base:tasks.lan-probe` requires `lan-probe-v1`,
 Stages are `system` and `links`. The final two arguments are zero-based node
 ordinals. A missing current node uses `-1`. The work arguments use the same
 bounds as LAN Scan. `node_value(index, "visibility")` reads node visibility.
+`node_value(index, "locked")` reports 1 for an enabled LAN lock and 0 otherwise.
+Link discovery requires the lock to be open. The system work can still identify it.
 During `links`, `link_count()` and `link_value(index, field)` expose links in
 captured order. Fields are `from` and `to` as node ordinals, `visibility`,
 `threshold`, and `difficulty`. An unresolved incident link needs captured

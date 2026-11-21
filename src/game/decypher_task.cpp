@@ -72,14 +72,14 @@ class GameSession::DecypherTask final : public Task {
             require(_session.security(), "Decypher requires current connection security");
             scope.emplace(_session.openCypherTarget(grid));
             if (targeting && _state.phase == DecypherPhase::Idle) {
-                const auto *computer = before->findComputer(before->route.back());
+                const auto difficulty = _session.cypherDifficulty();
                 const auto *description = _session.securityComputer();
-                require(computer && computer->cypherDifficulty && description,
+                require(difficulty && description,
                         "Decypher target metadata is unavailable");
                 const bool monitor = std::ranges::any_of(description->systems, [](const auto &s) {
                     return s.type == 4 && s.enabled && !s.bypassed;
                 });
-                const auto result = _rule.target(*computer->cypherDifficulty, monitor, SessionRandom(random));
+                const auto result = _rule.target(*difficulty, monitor, SessionRandom(random));
                 next = {DecypherPhase::Work, result.required, 0};
                 random = result.random.state();
                 position = grid->anchor();

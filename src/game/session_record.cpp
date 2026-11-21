@@ -540,7 +540,9 @@ LanDiscoveryParameters lanDiscoveryParametersValue(const Json &value) {
 Json lanTopologyJson(const LanTopology &topology) {
     auto nodes = Json::array(), links = Json::array();
     for (const auto &node : topology.nodes) {
-        const char *kind = node.kind == LanNodeKind::Terminal ? "terminal" :
+        const char *kind = node.kind == LanNodeKind::Authentication ? "authentication" :
+                           node.kind == LanNodeKind::Lock ? "lock" :
+                           node.kind == LanNodeKind::Terminal ? "terminal" :
                            node.kind == LanNodeKind::Modem ? "modem" :
                            node.kind == LanNodeKind::MainServer ? "main-server" :
                            node.kind == LanNodeKind::Hub ? "hub" : "router";
@@ -551,6 +553,15 @@ Json lanTopologyJson(const LanTopology &topology) {
             const auto key = node.kind == LanNodeKind::Terminal ? "terminal_password" : "modem_password";
             value[key] = {{"password", node.passwordChallenge->password}, {"difficulty", node.passwordChallenge->difficulty}};
         }
+        if (node.authentication) {
+            const auto &auth = *node.authentication;
+            auto locks = Json::array();
+            for (const auto id : auth.locks) locks.push_back(id ? Json(*id) : Json(nullptr));
+            value["authentication"] = {{"password", auth.password.password}, {"difficulty", auth.password.difficulty},
+                {"cypher_difficulty", auth.cypherDifficulty}, {"password_level", auth.requirements.at(0).security},
+                {"cypher_level", auth.requirements.at(1).security}, {"locks", std::move(locks)}};
+        }
+        if (node.lock) value["lock_state"] = {{"enabled", node.lock->enabled}, {"auxiliary", node.lock->auxiliary}};
         nodes.push_back(std::move(value));
     }
     for (const auto &link : topology.links) {
@@ -567,12 +578,15 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
             const bool hasScan = version >= 66 && node.contains("scan");
             const auto kind = string(node.at("kind"));
             require(kind == "router" || kind == "hub" || (version >= 68 && kind == "main-server") ||
-                    (version >= 69 && kind == "modem") || (version >= 70 && kind == "terminal"));
+                    (version >= 69 && kind == "modem") || (version >= 70 && kind == "terminal") ||
+                    (version >= 71 && (kind == "lock" || kind == "authentication")));
             const char *passwordKey = kind == "terminal" ? "terminal_password" : kind == "modem" ? "modem_password" : nullptr;
             const bool hasPassword = passwordKey && node.contains(passwordKey);
             fields(node, {"id", "kind", "x", "y", "visibility"}, hasScan ? "scan" : nullptr,
-                   hasPassword ? passwordKey : nullptr);
-            const auto type = kind == "terminal" ? LanNodeKind::Terminal : kind == "modem" ? LanNodeKind::Modem :
+                   hasPassword ? passwordKey : nullptr, kind == "authentication" ? "authentication" : nullptr,
+                   kind == "lock" ? "lock_state" : nullptr);
+            const auto type = kind == "authentication" ? LanNodeKind::Authentication : kind == "lock" ? LanNodeKind::Lock :
+                              kind == "terminal" ? LanNodeKind::Terminal : kind == "modem" ? LanNodeKind::Modem :
                               kind == "main-server" ? LanNodeKind::MainServer :
                               kind == "hub" ? LanNodeKind::Hub : LanNodeKind::Router;
             LanNode result{unsigned32(node.at("id")), type,
@@ -583,6 +597,24 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
                 fields(password, {"password", "difficulty"});
                 result.passwordChallenge = SessionPasswordChallenge{string(password.at("password")),
                                                                 signed32(password.at("difficulty"))};
+            }
+            if (type == LanNodeKind::Authentication) {
+                const auto &auth = node.at("authentication");
+                fields(auth, {"password", "difficulty", "cypher_difficulty", "password_level", "cypher_level", "locks"});
+                const auto &locks = auth.at("locks");
+                require(locks.is_array() && locks.size() == 3);
+                LanAuthentication observed{{string(auth.at("password")), signed32(auth.at("difficulty"))},
+                    signed32(auth.at("cypher_difficulty")), {
+                        {SecurityChallengeKind::Password, signed32(auth.at("password_level"))},
+                        {SecurityChallengeKind::Cypher, signed32(auth.at("cypher_level"))}}};
+                for (unsigned i = 0; i < observed.locks.size(); ++i)
+                    if (!locks[i].is_null()) observed.locks[i] = unsigned32(locks[i]);
+                result.authentication = std::move(observed);
+            }
+            if (type == LanNodeKind::Lock) {
+                const auto &lock = node.at("lock_state");
+                fields(lock, {"enabled", "auxiliary"});
+                result.lock = LanLock{boolean(lock.at("enabled")), boolean(lock.at("auxiliary"))};
             }
             return result;
         }, LanTopology::maxNodes),
@@ -1345,14 +1377,18 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.companyWorld) {
             for (const auto &computer : value.companyWorld->computers) {
                 if (computer.lanTopology) {
+                    if (std::ranges::any_of(computer.lanTopology->nodes, [](const auto &node) {
+                        return node.kind == LanNodeKind::Lock || node.kind == LanNodeKind::Authentication;
+                    })) {
+                        version = 71;
+                        break;
+                    }
                     if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::Terminal, &LanNode::kind) !=
                         computer.lanTopology->nodes.end()) {
                         version = 70;
-                        break;
-                    }
-                    if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::MainServer, &LanNode::kind) !=
+                    } else if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::MainServer, &LanNode::kind) !=
                         computer.lanTopology->nodes.end()) {
-                        version = 68;
+                        version = std::max(version, 68U);
                     } else if (std::ranges::any_of(computer.lanTopology->links, [](const auto &link) { return link.probe.has_value(); }))
                         version = std::max(version, 67U);
                     else if (std::ranges::any_of(computer.lanTopology->nodes, [](const auto &node) { return node.scan.has_value(); }))
@@ -1385,7 +1421,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 70))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 71))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

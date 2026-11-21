@@ -1243,7 +1243,9 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:mainframe-access-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --lan-terminal)
     add_test(NAME lan-generated-entry-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mainframe_access.py"
         "$<TARGET_FILE:mainframe-access-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --lan-generated)
-    set_tests_properties(mainframe-access-contract lan-main-server-contract lan-pursuit-contract lan-modem-contract lan-terminal-contract lan-generated-entry-contract PROPERTIES TIMEOUT 420 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_test(NAME lan-locks-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mainframe_access.py"
+        "$<TARGET_FILE:mainframe-access-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --lan-locks)
+    set_tests_properties(mainframe-access-contract lan-main-server-contract lan-pursuit-contract lan-modem-contract lan-terminal-contract lan-generated-entry-contract lan-locks-contract PROPERTIES TIMEOUT 420 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(bank-administration-contract tests/bank_administration.cpp)
     target_link_libraries(bank-administration-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets bank-administration-contract)

@@ -89,6 +89,8 @@ maps the elapsed-time countdown, path following and scheduled investigation.
 maps the alternate location, guarded internal screen and physical log bank.
 [LAN terminal entry](docs/evidence/ordinary-missions.md#lan-terminal-entry)
 maps the node-local password and two status screens to LAN View.
+[LAN authentication and locks](docs/evidence/ordinary-missions.md#lan-authentication-and-lock-controls)
+maps the node-local password/cypher parent and the three assigned lock slots.
 [LAN layout dispatch](docs/evidence/ordinary-missions.md#generated-lan-layout-dispatch)
 identifies the company caller, level dispatch, and level-zero prerequisites.
 [Four-terminal LAN creation](docs/evidence/ordinary-missions.md#four-terminal-lan-creation)

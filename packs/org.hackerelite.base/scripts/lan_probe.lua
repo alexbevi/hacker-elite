@@ -9,6 +9,7 @@ local function advance(stage, required_work, completed, units, version, target, 
         if host.node_value(target, "visibility") < 2 and next_work == required_work then host.reveal(target, 2) end
         return next_work
     end
+    if host.node_value(target, "locked") ~= 0 then return next_work end
     local accessible = target == current
     for i = 0, host.link_count() - 1 do
         local from, to = host.link_value(i, "from"), host.link_value(i, "to")

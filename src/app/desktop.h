@@ -134,6 +134,8 @@ private:
         CompanyPhoneAdd,
         PasswordScreen,
         LanNodeStatus,
+        LanAuthenticationStatus,
+        LanLocks,
         PublicAdministration,
         Local,
         Bank,

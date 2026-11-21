@@ -6,6 +6,7 @@
 #include "content/content_set.h"
 #include "i18n/utf8.h"
 #include <algorithm>
+#include <utility>
 #include <charconv>
 #include <cmath>
 #include <map>
@@ -37,6 +38,9 @@ const LanNode *LanTopology::find(std::uint32_t id) const {
     const auto node = std::ranges::lower_bound(nodes, id, {}, &LanNode::id);
     return node != nodes.end() && node->id == id ? &*node : nullptr;
 }
+LanNode *LanTopology::find(std::uint32_t id) {
+    return const_cast<LanNode *>(std::as_const(*this).find(id));
+}
 const LanNode &LanTopology::entry() const {
     const auto router = std::ranges::find(nodes, LanNodeKind::Router, &LanNode::kind);
     if (router == nodes.end()) throw std::logic_error("LAN topology requires a router");
@@ -53,10 +57,26 @@ void LanTopology::validate() const {
         const bool terminal = node.kind == LanNodeKind::Terminal;
         require(node.visibility <= 2 && (!node.scan || node.scan->threshold < 1024) &&
                 (node.kind == LanNodeKind::Router || node.kind == LanNodeKind::Hub || node.kind == LanNodeKind::MainServer ||
-                 modem || terminal) && (modem || terminal) == node.passwordChallenge.has_value());
+                 modem || terminal || node.kind == LanNodeKind::Authentication || node.kind == LanNodeKind::Lock) &&
+                (modem || terminal) == node.passwordChallenge.has_value() &&
+                (node.kind == LanNodeKind::Authentication) == node.authentication.has_value() &&
+                (node.kind == LanNodeKind::Lock) == node.lock.has_value());
         if (node.passwordChallenge)
             require(text(node.passwordChallenge->password, 63) &&
                     node.passwordChallenge->difficulty == (modem ? 200 : 75));
+        if (node.authentication) {
+            const auto &auth = *node.authentication;
+            require(text(auth.password.password, 63) && auth.password.difficulty == 150 &&
+                    auth.cypherDifficulty == 180 && auth.requirements.size() == 2 &&
+                    auth.requirements[0].kind == SecurityChallengeKind::Password &&
+                    auth.requirements[1].kind == SecurityChallengeKind::Cypher &&
+                    auth.requirements[0].security >= 0 && auth.requirements[1].security >= 0);
+            for (const auto id : auth.locks) {
+                if (!id) continue;
+                const auto *target = find(*id);
+                require(target && target->kind == LanNodeKind::Lock && target->lock);
+            }
+        }
     }
     std::set<std::pair<std::uint32_t, std::uint32_t>> edges;
     for (const auto &link : links)

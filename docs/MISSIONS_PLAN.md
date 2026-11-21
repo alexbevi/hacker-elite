@@ -23,7 +23,9 @@ follows the staged path and can send a saved trace-user investigation to an NPC.
 [Captured dial-up numbers](content/authentication.md#lan-dial-up-entry) enter
 at the modem. Modems reached from LAN View use a separate password challenge.
 [Captured terminals](content/authentication.md#captured-lan-terminals) support
-their status page and node-local password. The [native layout dispatch](evidence/ordinary-missions.md#generated-lan-layout-dispatch)
+their status page and node-local password. [Captured lock controls](content/authentication.md#captured-lan-authentication-servers-and-locks)
+use the authentication server's password and cypher, and independently retain
+the three assigned lock slots. The [native layout dispatch](evidence/ordinary-missions.md#generated-lan-layout-dispatch)
 identifies the seven level-zero choices and the guard and subnet prerequisites.
 The [selected factory](content/world.md#selected-lan-creation) stages the
 four-terminal layout with its computer contents. The other layouts and

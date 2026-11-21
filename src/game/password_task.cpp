@@ -247,11 +247,12 @@ bool GameSession::currentPasswordTarget(const std::shared_ptr<PasswordTargetStat
         const auto *computer = _state->computerAt(target->route.back());
         if (!computer || !passwordScreenChallenge()) return false;
         const bool lanPassword = lanPasswordNode() != nullptr;
-        if (lanPassword || hasBankAdministration(*_state, computer->address) || atLanMainServer()) {
+        if (lanPassword || hasBankAdministration(*_state, computer->address) || atLanMainServer() || atLanAuthentication()) {
+            const auto *requirements = highSecurityRequirements(*_state);
             const auto source = target->child ? target->child->lock() : nullptr;
             if (!source || !source->active() || !source->belongsTo(*this) || source->challenge()!=SecurityChallengeKind::Password ||
-                (!lanPassword && (!computer->highSecurity ||
-                 std::ranges::none_of(*computer->highSecurity,[](const auto &v){return v.kind==SecurityChallengeKind::Password;})))) return false;
+                (!lanPassword && (!requirements ||
+                 std::ranges::none_of(*requirements,[](const auto &v){return v.kind==SecurityChallengeKind::Password;})))) return false;
         } else if (target->child || !_state->initializedWorld || highSecurityRequired() ||
             _state->initializedWorld->role(computer->address) != InitializedComputerRole::InterNic) return false;
     }

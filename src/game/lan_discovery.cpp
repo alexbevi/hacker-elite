@@ -128,6 +128,7 @@ private:
                 const auto &node = nodes[index(args[0], nodes.size())];
                 const auto &field = std::get<std::string>(args[1]);
                 if (field == "visibility") return std::int64_t(node.id == entry ? 2 : node.visibility);
+                if (_probe && field == "locked") return std::int64_t(node.lock && node.lock->enabled);
                 require(node.scan.has_value());
                 if (field == "threshold") return std::int64_t(node.scan->threshold);
                 require(field == "difficulty");
@@ -181,7 +182,9 @@ private:
                 const auto &link = candidate.links[i];
                 const auto value = std::get<std::int64_t>(fields[1]);
                 const auto end = link.from == _node ? 1 : 2;
-                require(incident(link, _node) && link.probe && link.visibility < 3 && !linkResult[i] &&
+                const auto *node = candidate.find(_node);
+                require(node && !(node->lock && node->lock->enabled) && incident(link, _node) &&
+                        link.probe && link.visibility < 3 && !linkResult[i] &&
                         (value == 3 || value == std::max<std::int64_t>(end, link.visibility)));
                 linkResult[i] = static_cast<std::uint32_t>(value);
                 ++cues;

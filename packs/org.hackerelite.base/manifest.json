@@ -51,6 +51,7 @@
     "lan-scan-v1",
     "lan-probe-v1",
     "lan-pursuit-v1",
+    "lan-locks-v1",
     "security-reset-v3",
     "initialized-computers-v3",
     "criminal-record-v1",
@@ -864,6 +865,17 @@
         "instructions": 3000000,
         "host_calls": 65536
       }
+    },
+    "world.lan-locks": {
+      "script": "scripts/lan_locks.lua",
+      "exports": {
+        "apply": {
+          "function": "apply",
+          "arguments": ["boolean"],
+          "result": "boolean"
+        }
+      },
+      "state_schema": null
     },
     "world.lan-pursuit": {
       "script": "scripts/npc_mission_dispatch.lua",

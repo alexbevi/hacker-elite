@@ -917,6 +917,45 @@ the screens, password, and log. The currently supported graph includes
 terminals with unrestricted subnet access. Subnet selection and spoofing remain
 open.
 
+### Captured LAN authentication servers and locks
+
+A known authentication server opens a status page. OK or Return opens its
+high-security parent. The parent owns an ordered difficulty-150 password and
+difficulty-180 cypher. The shared password and Decypher controls bind to the
+current node. Password acceptance appends a paired log on the physical LAN
+computer. Finishing both requirements grants access to the server's own lock
+controls. Re-entering a node revokes the previous node's access.
+
+An enabled lock blocks an extension that would newly add it to the staged
+path. An already retained path prefix remains usable. LAN Probe can identify
+the lock but its link stage cannot discover links through an enabled lock.
+An open lock has its own status page.
+
+The selected `org.hackerelite.base:world.lan-locks` provider uses
+lan-locks-v1, behaviors-v1, API 1, and null state_schema.
+
+```text
+apply(enable: boolean) -> boolean
+present(slot: integer) -> boolean
+on_path(slot: integer) -> boolean
+set(slot: integer, field: string, value: boolean) -> nil
+```
+
+Slots 0 through 2 are ordered, nullable references to lock nodes on the same
+computer. The selected provider emits changes to present slots only. The field
+is `enabled` or `auxiliary`. The default enable action sets the primary
+state for the first two slots and the auxiliary state for the third. Disable
+clears the primary state in all assigned slots. Only the primary state gates
+traversal. The default result reports whether the enable command addresses
+an assigned lock in the staged path. Desktop presents the result and opens
+LAN View when the path is affected. The checked command publishes the lock
+facts together and rejects a stale path or grant.
+
+Body 71 stores the [node and lock facts](sessions.md#saves-and-compatibility).
+The [native evidence](../evidence/ordinary-missions.md#lan-authentication-and-lock-controls)
+covers the ordered requirements, open and closed paths, and the three slot
+writes. Auth-server and lock creation within generated layouts remains open.
+
 ### InterNIC directory
 
 [Links](../../src/ui/links.h) uses Source::Directory for InterNIC Browse/Search

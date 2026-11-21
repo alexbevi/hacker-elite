@@ -64,6 +64,20 @@ if __name__ == '__main__':
         for suffix in ['', '_h', '_c']:
             (root / f'graphics/software/play{suffix}.tif').write_bytes(tiff(15, 15, 3, bytes([50, 120, 130]) * 225))
         font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
+        if '--lan-locks' in sys.argv:
+            (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([20, 120, 200]) * 300))
+            for name, script in {
+                'lan-locks-custom': 'return {apply=function() host.set(0, "enabled", false); return false end}',
+                'lan-locks-error': 'return {apply=function() host.set(0, "enabled", false); error("fixture-private-lock-error") end}',
+            }.items():
+                replacement(root, base, name, [('world.lan-locks', 'lan-locks-v1', script)])
+            for mode in ('lan-locks', 'lan-locks-restore'):
+                result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
+                                        text=True, capture_output=True, timeout=120)
+                assert result.returncode == 0, result.stderr
+                assert 'fixture-lan-auth-password' not in result.stdout + result.stderr
+                assert 'fixture-private-lock-error' not in result.stdout + result.stderr
+            sys.exit(0)
         if '--lan-generated' in sys.argv:
             result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), 'lan-generated'],
                                     text=True, capture_output=True, timeout=120)

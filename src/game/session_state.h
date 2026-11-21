@@ -13,6 +13,7 @@
 #include "game/session_text.h"
 #include "game/session_account.h"
 #include "profiles/onboarding_profile.h"
+#include <array>
 #include <map>
 #include <variant>
 #include <vector>
@@ -66,11 +67,22 @@ struct SessionPasswordChallenge {
     bool operator==(const SessionPasswordChallenge &) const = default;
 };
 enum class ComputerLayout { FileServer, LanRouter };
-enum class LanNodeKind { Router, Hub, MainServer, Modem, Terminal };
+enum class LanNodeKind { Router, Hub, MainServer, Modem, Terminal, Authentication, Lock };
 struct LanDiscoveryParameters {
     std::uint32_t threshold;
     std::int32_t difficulty;
     bool operator==(const LanDiscoveryParameters &) const = default;
+};
+struct LanAuthentication {
+    SessionPasswordChallenge password;
+    std::int32_t cypherDifficulty;
+    std::vector<SessionSecurityChallenge> requirements;
+    std::array<std::optional<std::uint32_t>, 3> locks{};
+    bool operator==(const LanAuthentication &) const = default;
+};
+struct LanLock {
+    bool enabled, auxiliary;
+    bool operator==(const LanLock &) const = default;
 };
 struct LanNode {
     std::uint32_t id;
@@ -79,6 +91,8 @@ struct LanNode {
     std::uint32_t visibility;
     std::optional<LanDiscoveryParameters> scan{};
     std::optional<SessionPasswordChallenge> passwordChallenge{};
+    std::optional<LanAuthentication> authentication{};
+    std::optional<LanLock> lock{};
     bool operator==(const LanNode &) const = default;
 };
 struct LanLink {
@@ -91,6 +105,7 @@ struct LanTopology {
     std::vector<LanNode> nodes;
     std::vector<LanLink> links;
     const LanNode *find(std::uint32_t id) const;
+    LanNode *find(std::uint32_t id);
     const LanNode &entry() const;
     void validate() const;
     bool operator==(const LanTopology &) const = default;

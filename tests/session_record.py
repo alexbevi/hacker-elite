@@ -1010,6 +1010,31 @@ class SessionRecord(unittest.TestCase):
         terminal.pop("modem_password")
         self.restore(body=body, error="invalid-fields")
 
+    def test_lan_lock_metadata_and_slot_targets_require_body_71(self):
+        body = world_capacity_body(self.body, 4)
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        auth = {"password": "captured-auth", "difficulty": 150, "cypher_difficulty": 180,
+                "password_level": 10, "cypher_level": 10, "locks": [None, 5, None]}
+        target["lan_topology"] = {"nodes": [
+            {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2},
+            {"id": 5, "kind": "lock", "x": 80, "y": 0, "visibility": 2,
+             "lock_state": {"enabled": False, "auxiliary": True}},
+            {"id": 9, "kind": "authentication", "x": 0, "y": 80, "visibility": 1, "authentication": auth},
+        ], "links": [{"from": 2, "to": 5, "visibility": 3}]}
+        body["version"] = 71
+        self.restore(body=body)
+        body["version"] = 70
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 71
+        for slots in ([None, 2, None], [99, None, None], [5], [None, 5, None, None]):
+            auth["locks"] = slots
+            self.restore(body=body, error="invalid-fields")
+        auth["locks"] = [None, 5, None]
+        auth["cypher_difficulty"] = 179
+        self.restore(body=body, error="invalid-fields")
+
     def test_revelation_versions_and_body60_boundary(self):
         body = password_challenge_body(self.body)
         body["version"] = 60
@@ -1360,7 +1385,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 71, "version"),
+            ("version", 72, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),

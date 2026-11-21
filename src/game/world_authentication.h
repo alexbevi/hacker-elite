@@ -63,7 +63,8 @@ class WorldAuthentication {
     std::optional<RemoteCredential> credential(std::string_view address, std::string_view name,
                                                std::string_view registeredName, std::string_view registeredCode);
     // A selected child identity. The session binds the count to a live C++ grid.
-    std::optional<RemotePrincipal> cypher(std::string_view address, unsigned unlocked);
+    std::optional<RemotePrincipal> cypher(std::string_view address, unsigned unlocked,
+                                           std::optional<std::int32_t> difficulty = {});
     std::optional<RemotePrincipal> password(std::string_view address, std::string_view code,
                                             const SessionPasswordChallenge *challenge = nullptr);
     bool permits(std::string_view address, const RemotePrincipal &principal, RemoteOperation operation,
@@ -97,6 +98,7 @@ class WorldAuthentication {
     std::string_view _role;
     const SessionComputer *_computer = nullptr;
     const SessionPasswordChallenge *_password = nullptr;
+    std::optional<std::int32_t> _cypherDifficulty;
     std::vector<SessionComputerAccount> _accounts;
     void selectComputer(std::string_view address);
     enum class Phase { Idle, Authenticate, Credential, Permits, Connection, Cypher, Password };

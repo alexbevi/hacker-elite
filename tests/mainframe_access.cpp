@@ -78,6 +78,22 @@ struct Fixture {
                 }, {{3, 7, 3}, {7, 15, 3}}};
                 if (name != "lan-modem-no-hud") state.gateway.upgrades.push_back("HUD_LANView");
             }
+            if (mode.starts_with("lan-locks-")) {
+                auto &lan = *target.lanTopology;
+                lan.nodes.push_back({24, LanNodeKind::Lock, 200, 100, 2, {}, {}, {}, LanLock{true, false}});
+                lan.nodes.push_back({25, LanNodeKind::Authentication, 100, 100, 2, {}, {},
+                    LanAuthentication{{"fixture-lan-auth-password", 150}, 180,
+                        {{SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Cypher, 10}},
+                        {24, std::nullopt, 26}}});
+                lan.nodes.push_back({26, LanNodeKind::Lock, 300, 100, 2, {}, {}, {}, LanLock{true, false}});
+                lan.nodes.push_back({27, LanNodeKind::Lock, 300, 0, 2, {}, {}, {}, LanLock{true, false}});
+                lan.links = {{3, 7, 3}, {7, 24, 3}, {7, 25, 3}, {24, 15, 0, LanDiscoveryParameters{0, 1}},
+                             {7, 26, 3}, {7, 27, 3}};
+                state.gateway.cpus = {100};
+                require(state.gateway.files.insert({"Decypher", 2, 2, 0, 0, 3, 4}).has_value() &&
+                        state.gateway.files.insert({"LAN_Probe", 2, 3, 0, 0, 3, 6}).has_value(),
+                        "Cannot install LAN lock fixture tools");
+            }
             if (mode == "lan-terminal") {
                 auto &lan = *target.lanTopology;
                 lan.nodes.push_back({24, LanNodeKind::Terminal, 80, 100, 2, {},
@@ -734,6 +750,111 @@ void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
             t.button("messagescreen_subtitle")->caption == "Access granted", "Generated challenge did not grant terminal access");
 }
 
+void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
+    auto &game = f.session;
+    const auto computer = [&] { return game.state()->findComputer(f.address); };
+    const auto node = [&](unsigned id) { return computer()->lanTopology->find(id); };
+    const auto lock = [&](unsigned id) { return *node(id)->lock; };
+    const auto levels = [&] { return node(25)->authentication->requirements; };
+    if (restore) {
+        require(!game.atLanAuthentication() && !game.canOperateLanLocks() &&
+                lock(24) == LanLock{false, false} && lock(26) == LanLock{false, true} && lock(27) == LanLock{true, false} &&
+                levels()[0].security == 10 && levels()[1].security == 10,
+                "Saved locks, auxiliary slot or transient authority differed at reopen");
+        return;
+    }
+    Tour t(f, renderer);
+    t.dial("messagescreen_message");
+    game.state()->speed = 1;
+    const auto probe = t.launch("LAN_Probe", 6);
+    t.click("hud_lanview");
+    t.click("lansystem 7");
+    t.click("lanprobe_border " + std::to_string(probe.instance));
+    t.click("lansystem 24");
+    for (unsigned i = 0; i < 80 && game.lanDiscovery(probe) &&
+           game.lanDiscovery(probe)->phase != LanDiscoveryPhase::Finished; ++i) t.frame();
+    require(game.lanDiscovery(probe) && game.lanDiscovery(probe)->phase == LanDiscoveryPhase::Finished &&
+            game.lanPath().back() == 7 && computer()->lanTopology->links[3].visibility == 0 &&
+            lock(24).enabled, "A locked node allowed path extension or probe link discovery");
+    t.click("lanprobe_close " + std::to_string(probe.instance));
+    t.frame();
+    t.click("lansystem 25");
+    t.click("lan_connect");
+    require(game.atLanAuthentication() && !game.canOperateLanLocks() &&
+            t.button("lan_disable_locks")->bounds.w == 0, "Guest access exposed the lock commands");
+    t.click("lan_authentication_ok");
+    require(t.button("highsecurity_maintitle")->caption == "Authentication Server", "Wrong high-security family");
+    t.click("highsecurity_proceed");
+    t.frames(2);
+    require(!game.canOperateLanLocks(), "Proceed skipped both credential checks");
+    t.click("highsecurity_systemtitle 0");
+    require(game.passwordScreenChallenge()->difficulty == 150, "Authentication server reused the main-server difficulty");
+    t.button("passwordscreen_password")->caption = "lan-fixture-password";
+    t.frames(3);
+    require(t.desktop.buttons().get("passwordscreen_password") && !game.canOperateLanLocks(),
+            "Main-server password opened the authentication server");
+    t.button("passwordscreen_password")->caption = "fixture-lan-auth-password";
+    t.frames(3);
+    require(t.desktop.buttons().get("highsecurity_proceed") && levels()[0].security == 1 &&
+            levels()[1].security == 10 && f.level(SecurityChallengeKind::Password) == 10 &&
+            !game.canOperateLanLocks(), "Password return left the authentication server's node scope");
+    t.click("highsecurity_systemtitle 1");
+    require(t.button("cypherscreen_maintitle")->caption == "Authentication Server" && game.cypherDifficulty() == 180,
+            "Cypher child used the wrong LAN scope or difficulty");
+    t.launch("Decypher", 4);
+    t.click("cypherscreen_cypher");
+    for (unsigned i = 0; i < 1000 && t.desktop.currentCypher() && t.desktop.currentCypher()->unlocked(); ++i)
+        t.frame();
+    require(t.desktop.currentCypher() && !t.desktop.currentCypher()->unlocked(), "Decypher did not unlock the node's grid");
+    t.click("cypherscreen_proceed");
+    require(levels()[0].security == 1 && levels()[1].security == 1 && !game.canOperateLanLocks(),
+            "Cypher return skipped the parent");
+    t.click("highsecurity_proceed");
+    require(game.canOperateLanLocks() && !game.remotePrincipal() && !game.permitsRemote(RemoteOperation::ListFiles) &&
+            t.button("lan_disable_locks")->bounds.w > 0 && levels()[0].security == 10 && levels()[1].security == 10,
+            "Finished authentication did not publish scoped lock controls");
+    if (const auto *capture = std::getenv("HE_LAN_LOCKS_CAPTURE"); capture && f.name == "lan-locks-default") {
+        t.desktop.draw();
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr),
+            SDL_DestroySurface);
+        require(pixels && SDL_SaveBMP(pixels.get(), capture), "LAN lock controls capture failed");
+    }
+    const auto before = f.record();
+    t.click("lan_disable_locks");
+    if (f.name == "lan-locks-error") {
+        require(t.desktop.takeError() && f.record() == before && game.canOperateLanLocks(),
+                "Failed selected lock rule partially changed the world or grant");
+        return;
+    }
+    require(!lock(24).enabled && lock(27).enabled && t.desktop.messages().visible(),
+            "Lock command did not update its assigned lock or affected an unassigned lock");
+    t.click("msgbox_close");
+    if (f.name == "lan-locks-custom") {
+        require(lock(26).enabled, "Replacement result fell back to default lock behavior");
+        return;
+    }
+    require(!lock(26).enabled, "Disable missed its third assigned slot");
+    t.click("hud_lanview");
+    t.click("lan_back");
+    t.click("lansystem 24");
+    require(game.lanPath().back() == 24, "Open lock did not admit staging");
+    t.click("hud_lanview");
+    t.click("lan_enable_locks");
+    require(lock(24).enabled && !lock(26).enabled && lock(26).auxiliary &&
+            t.desktop.messages().visible() && t.button("lan_title")->bounds.w > 0,
+            "Enable missed the staged path or changed the third slot's primary flag");
+    t.click("msgbox_close");
+    t.click("hud_lanview");
+    t.click("lan_disable_locks");
+    t.click("msgbox_close");
+    t.click("hud_lanview");
+    t.click("lansystem 24");
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == 24 && !game.canOperateLanLocks() && !game.remoteIdentity(),
+            "Entered lock retained authentication-server authority");
+    game.save(*f.shared->sessions, *f.shared->content);
+}
+
 void terminalJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const auto *computer = game.state()->findComputer(f.address);
@@ -861,6 +982,15 @@ int main(int argc,char **argv) {
         require(bool(window),"Window missing");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
         require(bool(renderer),"Renderer missing");const bool restore=std::string_view(argv[5])=="restore";
         const std::string_view mode = argv[5];
+        if (mode.starts_with("lan-locks")) {
+            const bool resuming = mode == "lan-locks-restore";
+            for (const auto name : {"lan-locks-default", "lan-locks-custom", "lan-locks-error"}) {
+                if (resuming && std::string_view(name) != "lan-locks-default") continue;
+                Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
+                lanLocksJourney(f, *renderer, resuming);
+            }
+            return 0;
+        }
         if (mode == "lan-generated") {
             Fixture f(argv[3], argv[1], argv[2], argv[4], "lan-generated");
             generatedLanJourney(f, *renderer);

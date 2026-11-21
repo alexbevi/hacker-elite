@@ -306,6 +306,7 @@ public:
         return _change->state();
     }
     const SessionAuthentication *authentication() const { return _change && _authentication ? &*_authentication : nullptr; }
+    bool lanPathAffected() const { return _lanPathAffected; }
 private:
     friend class GameSession;
     SessionHighSecurityChange(std::unique_ptr<SessionSecurityChange> change, std::weak_ptr<HighSecurityPresentation> view)
@@ -314,6 +315,7 @@ private:
     std::weak_ptr<HighSecurityPresentation> _view;
     std::optional<SessionAuthentication> _authentication;
     bool _retired = false;
+    bool _lanPathAffected = false;
 };
 // One prepared removal. The borrowed session outlives it; moves consume the old
 // handle. No live state changes until commit, and commit never reevaluates Lua.
@@ -543,6 +545,8 @@ public:
     SessionHighSecurityChange prepareHighSecurityFinish(std::shared_ptr<HighSecurityPresentation> view,
         ScriptCancellation cancellation = {});
     void commitHighSecurity(SessionHighSecurityChange &change);
+    bool canOperateLanLocks();
+    SessionHighSecurityChange prepareLanLocks(std::shared_ptr<HighSecurityPresentation> view, bool enable);
     // Borrowed until the next access/connection/session operation. Includes a
     // partial child identity; this observation cannot authorize an operation.
     const RemotePrincipal *remoteIdentity();
@@ -575,6 +579,9 @@ public:
     const SessionPasswordChallenge *passwordScreenChallenge() const;
     std::string_view passwordScreenKey() const;
     bool atLanMainServer() const noexcept;
+    bool atLanAuthentication() const noexcept;
+    const std::vector<SessionSecurityChallenge> *highSecurityRequirements(const SessionState &snapshot) const;
+    std::optional<std::int32_t> cypherDifficulty() const;
     const LanPursuit &lanPursuit() const noexcept { return _lanPursuit; }
     std::span<const std::uint32_t> lanPath() const;
     bool stageLanPath(std::span<const std::uint32_t> path);
@@ -701,6 +708,7 @@ private:
         std::int32_t security, ScriptCancellation cancellation);
     bool highSecurityRequired() const;
     const LanTopology *connectedLan() const noexcept;
+    void setHighSecurityRequirements(SessionState &snapshot, std::vector<SessionSecurityChallenge> requirements) const;
     void resetLanTraversal() noexcept;
     bool validLanPath(const LanTopology &lan, std::span<const std::uint32_t> path) const;
     bool currentCypherTarget(const std::shared_ptr<CypherTargetState> &target) const;
