@@ -67,7 +67,7 @@ void verifyAuthoredLan(const SessionState &state, int speed) {
     require(!accounts.empty() && accounts.front().name == "admin", "Authored LAN omitted its administrator login");
     const auto &topology = *server->lanTopology;
     const auto *dial = state.findHost("01234-567890");
-    require(topology.nodes.size() == 8 && topology.links.size() == 7 && topology.entry().id == 0 &&
+    require(topology.nodes.size() == 9 && topology.links.size() == 8 && topology.entry().id == 0 &&
                 topology.entry().visibility == 2 &&
                 topology.nodes[1].authoredNote == "Dial the dispatch modem from the annex." &&
                 topology.nodes[3].authentication && topology.nodes[3].authentication->locks[0] == 2 &&
@@ -76,6 +76,12 @@ void verifyAuthoredLan(const SessionState &state, int speed) {
                 topology.nodes[6].kind == LanNodeKind::RadioTransmitter && topology.nodes[7].receiverFrequency == 1537 &&
                 topology.links.front().anchors == LanLinkAnchors{{1, 0.25f}, {0, 0.75f}} &&
                 dial && dial->lanDialUp == LanDialUp{authoredAddress, 4}, "Authored LAN graph declarations differ");
+    require(topology.nodes[0].authoredNote == "The dispatch network serves the east yard." &&
+                topology.nodes[2].authoredNote == "The annex shutter is checked at closing time." &&
+                !topology.nodes[3].authoredNote && topology.nodes[4].authoredNote == "The night shift uses this modem." &&
+                topology.nodes[7].authoredNote == "Shift reports arrive on this relay." &&
+                topology.nodes[8].authoredNote == "Watch for parcels on the east port.",
+            "Authored notes were omitted or attached to a node without a secondary message");
     const auto mailbox = state.actorFacts(MailboxActor{"Copper Lab"});
     require(mailbox && mailbox->localHost == company->publicHost && mailbox->status == 0,
             "Authored company mailbox is missing from the actor world");
@@ -106,7 +112,7 @@ private:
     SignalHandler _signal;
 };
 #endif
-void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &fallback) {
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &fallback, bool authoredLanOnly) {
     const SdlLifetime sdl;
     check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
@@ -322,6 +328,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         leave(frontend, 100003);
         removeAgent("MaskRetry");
     }
+    if (authoredLanOnly) {
+        require(snapshot(root / "active") == original, "Authored LAN startup changed unrelated profiles");
+        std::cout << "Default and replacement authored LAN startup and restoration checks passed\n";
+        return;
+    }
     {
         auto shared = sharedData("startup-budget");
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
@@ -480,13 +491,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 } // namespace
 int main(int argc, char **argv) {
     try {
-        if (argc != 5)
-            throw std::invalid_argument("Expected ROOT DATA BASE FONT");
+        const bool authoredLanOnly = argc == 6 && std::string_view(argv[5]) == "--authored-lan";
+        if (argc != 5 && !authoredLanOnly)
+            throw std::invalid_argument("Expected ROOT DATA BASE FONT [--authored-lan]");
         const auto path = [](const char *value) {
             const std::string_view s(value);
             return fs::path(std::u8string(s.begin(), s.end()));
         };
-        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]));
+        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), authoredLanOnly);
         return 0;
     } catch (const std::exception &failure) {
         std::cerr << failure.what() << '\n';

@@ -114,6 +114,7 @@ struct LanNode {
     std::optional<std::array<std::optional<std::uint32_t>, 3>> mainServerGuards{};
     std::optional<SessionText> faxNote{};
     std::optional<std::string> authoredNote{};
+    bool supportsAuthoredNote() const;
     bool operator==(const LanNode &) const = default;
 };
 struct LanLinkAnchors {

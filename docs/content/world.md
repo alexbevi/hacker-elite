@@ -666,8 +666,11 @@ the company and its ordinary facilities. The provider supplies the discovery
 threshold to `authored_link(address, slot, threshold)` for every slot from
 zero through `authored_link_count() - 1`. That operation retains the declared
 endpoints, security and anchors. `authored_annotations(address)` applies the
-declared subnets and terminal/fax notes. Notes preserve valid UTF-8 or convert
-legacy bytes to the corresponding Unicode code points. They use save body 86.
+declared subnets and notes for routers, hubs, locks, modems, receivers,
+terminals and fax printers. The note belongs to the node's status message.
+Wired modem and terminal notes require their node password. Notes preserve
+valid UTF-8 or convert legacy bytes to the corresponding Unicode code points.
+The [save contract](sessions.md#saves-and-compatibility) defines their body versions.
 The router starts discovered. The receiver's `first` and `second` assignments
 hold whole GHz and tenths. The default preserves the declared frequency and
 consumes no frequency draw.
@@ -677,8 +680,8 @@ company names or computer names. It skips invalid or duplicate link rows within
 an otherwise usable member. The supported graph has one router and at most one
 main server. It includes the retail sample's node kinds, plus isolation bridges,
 log servers, fax printers, session key servers and radios with tunable receivers.
-Untunable authored receivers and notes on other node kinds remain open. If the
-selected provider fails, startup discards its candidate.
+Untunable authored receivers remain open. If the selected provider fails,
+startup discards its candidate.
 [Native format and order](../evidence/ordinary-missions.md#mounted-lan-definitions)
 
 ### Selected LAN creation

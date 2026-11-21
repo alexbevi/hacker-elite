@@ -833,6 +833,11 @@ fully discovered link joins the two anchors. A one-sided discovery shows only
 the marker at the known anchor. Links without authored anchors use the existing
 center-based view. [Native geometry](../evidence/ordinary-missions.md#authored-lan-link-anchors)
 
+[Mounted LAN notes](world.md#mounted-lan-definitions) appear on the router, hub,
+lock, receiver and fax status pages, and on the terminal after authentication.
+A modem shows its note on direct dial-up or after the wired password challenge.
+Router and direct modem notes also appear when the gateway lacks LAN View.
+
 ### Captured LAN main server
 
 A saved `main-server` node requires known PasswordScreen difficulty 500 and an

@@ -744,8 +744,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     }
                     for (const auto &note : definition->notes) {
                         auto *entry = network.find(note.slot);
-                        if (!entry || note.text.empty() ||
-                            (entry->kind != LanNodeKind::Terminal && entry->kind != LanNodeKind::FaxPrinter)) continue;
+                        if (!entry || note.text.empty() || !entry->supportsAuthoredNote()) continue;
                         if (!entry->authoredNote) entry->authoredNote = lanText(note.text);
                         else *entry->authoredNote += "\n\n" + lanText(note.text);
                     }

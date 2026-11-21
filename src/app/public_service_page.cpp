@@ -107,6 +107,7 @@ struct PublicServicePage::State {
         std::optional<BridgePage> bridge;
         std::optional<RemoteText> lockStatus;
         std::map<std::uint32_t, RemoteText> modems;
+        std::map<std::uint32_t, RemoteText> authoredStatus;
         std::optional<RemoteText> guarded, openPassword;
         unsigned visibility(const LanNode &node) const { return node.id == root ? 2 : node.visibility; }
         bool inPath(std::uint32_t id) const { return std::ranges::find(path, id) != path.end(); }
@@ -246,15 +247,29 @@ struct PublicServicePage::State {
         return shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.lan-router.modem.body",
             {{"number", std::string(number)}});
     }
+    RemoteText lanStatus(CatalogSelection value, const LanNode *node, SDL_Rect bounds) const {
+        auto style = RemoteTextStyle::Body;
+        if (node && node->authoredNote) {
+            value.message.text += "\n\n" + *node->authoredNote;
+            style = RemoteTextStyle::ClippedBody;
+            bounds.h = std::max(bounds.h, 200);
+        }
+        return prepareRemoteText(shared.data, shared.assets->fonts, value, style, bounds, reference);
+    }
     void present(const SessionState &snapshot) {
         if (kind == PublicServiceKind::LanRouter) {
             label("messagescreen_maintitle", prepare("title", RemoteTextStyle::Title, {54, 82, 410, 30}));
             label("messagescreen_subtitle", prepare(dialUpEntry && !lan ? "main-server.subtitle" : "subtitle",
                 RemoteTextStyle::Subtitle, {54, 120, 410, 25}));
             const SDL_Rect bodyBounds{54, 163, 395, 100};
-            label("messagescreen_message", dialUpEntry && !lan
-                ? prepareRemoteText(shared.data, shared.assets->fonts, modemMessage(route.back()), RemoteTextStyle::Body, bodyBounds, reference)
-                : prepare("body", RemoteTextStyle::Body, bodyBounds));
+            const auto &topology = snapshot.computerAt(route.back())->lanTopology;
+            const LanNode *entry = nullptr;
+            if (!lan && topology) {
+                const auto &location = *snapshot.findHost(route.back());
+                entry = dialUpEntry ? topology->find(location.lanDialUp->node) : &topology->entry();
+            }
+            label("messagescreen_message", lanStatus(dialUpEntry && !lan ? modemMessage(route.back()) : lookup("body"),
+                entry, bodyBounds));
             if (lan) presentLan(snapshot);
             return;
         }
@@ -427,6 +442,8 @@ struct PublicServicePage::State {
         return kind == LanNodeKind::Hub ? lan->hub[0] : text[1];
     }
     const RemoteText &lanBody() const {
+        if (const auto note = lan->authoredStatus.find(lan->current); note != lan->authoredStatus.end())
+            return note->second;
         switch (lan->topology.find(lan->current)->kind) {
         case LanNodeKind::Terminal: return lan->terminal->visibleBody;
         case LanNodeKind::Authentication: return lan->authentication->visibleBody;
@@ -596,8 +613,8 @@ struct PublicServicePage::State {
         }
         for (const auto &location : snapshot.hosts) {
             if (!location.lanDialUp || location.lanDialUp->computer != snapshot.computerAddressAt(route.back())) continue;
-            lan->modems.emplace(location.lanDialUp->node, prepareRemoteText(shared.data, shared.assets->fonts,
-                modemMessage(location.address), RemoteTextStyle::Body, text[2].bounds, reference));
+            const auto id = location.lanDialUp->node;
+            lan->modems.emplace(id, lanStatus(modemMessage(location.address), lan->topology.find(id), text[2].bounds));
         }
         if (!lan->modems.empty()) {
             lan->guarded = prepare("modem.guarded", RemoteTextStyle::Body, text[2].bounds);
@@ -609,6 +626,18 @@ struct PublicServicePage::State {
         const auto hasNode = [&](LanNodeKind kind) {
             return std::ranges::find(lan->topology.nodes, kind, &LanNode::kind) != lan->topology.nodes.end();
         };
+        for (const auto &node : lan->topology.nodes) {
+            if (!node.authoredNote) continue;
+            std::string_view key;
+            switch (node.kind) {
+            case LanNodeKind::Router: key = "body"; break;
+            case LanNodeKind::Hub: key = "hub.body"; break;
+            case LanNodeKind::Lock: key = "lock.body"; break;
+            case LanNodeKind::RadioReceiver: key = "radio.receiver.body"; break;
+            default: continue;
+            }
+            lan->authoredStatus.emplace(node.id, lanStatus(lookup(key), &node, text[2].bounds));
+        }
         for (const auto &node : lan->topology.nodes) {
             const std::string_view prefix = node.kind == LanNodeKind::FaxPrinter ? "fax-printer" :
                 node.kind == LanNodeKind::SessionKeyServer ? "session-key-server" : "";

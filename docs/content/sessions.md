@@ -941,8 +941,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 86. A LAN with authored terminal or fax
-notes uses body 86. Authored link anchors use at least body 85. A queue with
+conversion accepts bodies 1 through 87. Authored notes on routers, hubs, locks,
+modems or receivers require body 87. Terminal and fax notes use at least body
+86. Authored link anchors use at least body 85. A queue with
 [monthly company growth](world.md#monthly-company-growth) or a negative
 company size uses body 84. A company with
 [captured stock history](world.md#company-stock-initialization) uses at least body 83.
@@ -974,6 +975,9 @@ older TYPE `0x40` computers. Bodies 9 and 10 require a nonzero uint32
 Body 86 adds optional `authored_note` text to terminals and fax printers. It
 holds nonempty UTF-8 up to 4,096 bytes. Terminal notes appear after the node's
 password gate. Fax notes appear on the node's status page.
+Body 87 accepts the same field on routers, hubs, locks, modems and radio
+receivers. A direct dial shows the modem note as part of the welcome. A wired
+entry shows it after the modem's password gate.
 Body 85 allows `anchors` on a LAN link. Its `from` and `to` arrays each hold an
 X/Y pair of binary32 fractions in the inclusive range 0 to 1. Saving keeps both
 endpoints with their ordered node references. A link without `anchors` uses the

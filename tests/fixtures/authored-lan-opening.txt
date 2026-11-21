@@ -11,6 +11,7 @@ YPOS 19
 6 MAINSERVER 220 64 2 2 -1 -1
 7 RADIOTRANSMITTER 50 15 1 -1 -1 -1
 8 RADIORECEIVER 180 24 1 153 7 -1
+9 HUB 95 15 1 -1 -1 -1
 .
 LINK 0 1 0.25 1 0 0.75 1
 LINK 1 1 0.5 2 0 0.5 1
@@ -19,8 +20,15 @@ LINK 2 0.5 1 4 0.5 0 1
 LINK 2 1 0.5 5 0 0.5 2
 LINK 0 1 0 6 0 0 1
 LINK 7 0.5 1 5 0.5 0 1
+LINK 1 0.5 0 8 0.5 1 1
 .
 VALIDSUBNET 5 1
 .
 DATA 1 Dial the dispatch modem from the annex.
+DATA 0 The dispatch network serves the east yard.
+DATA 2 The annex shutter is checked at closing time.
+DATA 3 This authentication server has no secondary message.
+DATA 4 The night shift uses this modem.
+DATA 7 Shift reports arrive on this relay.
+DATA 8 Watch for parcels on the east port.
 .

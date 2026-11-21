@@ -2068,7 +2068,10 @@ tenths in `GenerateLAN_Level4Cluster` `0x0812b320`. `Merge` remaps these
 offsets only for authentication, isolation bridges and main servers. The
 authored path consumes no frequency draw. The transmitter's `Connect`
 `0x080aa870` reads both fields directly and selects the first exact match in
-node order.
+node order. The tuning controls permit whole GHz 140–180 and tenths 0–9.
+`LoadLAN` and `Merge` retain receiver nodes with other pairs, so those receivers
+can still have wired links and a status note. The transmitter cannot tune to
+those pairs.
 
 The [C++ decoder](../../src/resources/lan_definition.cpp) preserves declared
 row order, printed labels, raw assignments, both link anchors, subnets, and
@@ -2085,11 +2088,14 @@ The [standalone startup](../content/world.md#mounted-lan-definitions) reserves
 the location after ordinary official assignment and calls the selected authored
 LAN provider. The default reuses the selected company, security, file and log
 rules and applies declared slot relationships to the saved graph. The first
-save retains the modem alias, declared radio frequency and raw terminal/fax
-notes. The startup fixture uses original content to exercise the initial save,
-router and modem entry without the source file, and explicit provider selection.
-Untunable authored receivers, notes on other node kinds and full startup draw
-parity remain open.
+save retains the modem alias, declared radio frequency and notes on the seven
+node kinds with a secondary message. The startup fixture uses original content
+to exercise the initial save, router and modem entry without the source file,
+and explicit provider selection. The desktop journeys cover router, hub, lock
+and receiver status, plus direct and password-gated modem entry. Untunable
+authored receivers and full startup draw parity remain open.
+The standalone displays the router, hub, lock, receiver and modem status
+bodies immediately, including any note.
 
 #### Authored LAN link anchors
 

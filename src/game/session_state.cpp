@@ -47,6 +47,11 @@ const LanNode &LanTopology::entry() const {
     if (router == nodes.end()) throw std::logic_error("LAN topology requires a router");
     return *router;
 }
+bool LanNode::supportsAuthoredNote() const {
+    return kind == LanNodeKind::Router || kind == LanNodeKind::Hub || kind == LanNodeKind::Lock ||
+           kind == LanNodeKind::Modem || kind == LanNodeKind::RadioReceiver ||
+           kind == LanNodeKind::Terminal || kind == LanNodeKind::FaxPrinter;
+}
 bool LanTopology::isLocked(const LanNode &node) const {
     return (node.lock && node.lock->enabled) || (node.mainServerGuards &&
         std::ranges::any_of(*node.mainServerGuards, [&](auto id) { return id && find(*id)->lock->enabled; }));
@@ -74,7 +79,7 @@ void LanTopology::validate() const {
                 (node.kind == LanNodeKind::Lock) == node.lock.has_value() && bridge == node.isolationBridge.has_value() &&
                 (!node.faxNote || (faxPrinter && node.faxNote->behavior == "org.hackerelite.base:world.lan" &&
                     node.faxNote->arguments.empty() && node.faxNote->references.empty())) &&
-                (!node.authoredNote || ((terminal || faxPrinter) && !node.authoredNote->empty() &&
+                (!node.authoredNote || (node.supportsAuthoredNote() && !node.authoredNote->empty() &&
                     text(*node.authoredNote, 4096))));
         if (node.passwordChallenge)
             require(text(node.passwordChallenge->password, 63) &&

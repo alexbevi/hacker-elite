@@ -64,6 +64,9 @@ def fixtures(root, base):
 
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
+    scope = sys.argv[4:]
+    if scope not in ([], ["--authored-lan"]):
+        raise SystemExit("Expected CONTRACT DATA BASE [--authored-lan]")
     with tempfile.TemporaryDirectory(prefix="hacker élite session startup ") as temp:
         root = Path(temp)
         fixtures(root, Path(base))
@@ -92,6 +95,7 @@ if __name__ == "__main__":
                 data,
                 base,
                 str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"),
+                *scope,
             ],
             cwd=root,
             capture_output=True,

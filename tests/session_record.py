@@ -1009,6 +1009,23 @@ class SessionRecord(unittest.TestCase):
         router["authored_note"] = "Wrong node"
         self.restore(body=body, error="invalid-fields")
 
+    def test_body_87_allows_authored_notes_on_additional_status_pages(self):
+        body = world_capacity_body(self.body, 4)
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        router = {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2,
+                  "authored_note": "East yard dispatch"}
+        target["lan_topology"] = {"nodes": [router], "links": []}
+        body["version"] = 87
+        self.restore(body=body)
+        body["version"] = 86
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 87
+        note = router.pop("authored_note")
+        target["lan_topology"]["nodes"].append(dict(router, id=3, kind="session-key-server", authored_note=note))
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]

@@ -23,6 +23,12 @@ template<class F> void rejects(F operation) {
     try { operation(); } catch (const std::exception &) { return; }
     throw std::runtime_error(stage + ": expected rejection");
 }
+constexpr auto routerNote = "Copper dispatch reports through this router.";
+constexpr auto hubNote = "The annex uses the east port.";
+constexpr auto lockNote = "Release the annex shutter before delivery.";
+constexpr auto modemNote = "The evening shift uses this line.";
+constexpr auto receiverNote = "The eastern relay is staffed until dawn.";
+
 struct Fixture {
     std::unique_ptr<CatalogLoginData> shared;
     GameSession session;
@@ -116,11 +122,16 @@ struct Fixture {
                     {7, LanNodeKind::Hub, 100, 0, 2},
                     {15, LanNodeKind::MainServer, 200, 0, 2}
                 }, {{3, 7, 3}, {7, 15, 3}}};
+                if (mode == "lan-default" || mode == "lan-custom") {
+                    target.lanTopology->find(3)->authoredNote = routerNote;
+                    target.lanTopology->find(7)->authoredNote = hubNote;
+                }
                 if (name != "lan-modem-no-hud") state.gateway.upgrades.push_back("HUD_LANView");
             }
             if (mode.starts_with("lan-locks-")) {
                 auto &lan = *target.lanTopology;
                 lan.nodes.push_back({24, LanNodeKind::Lock, 200, 100, 2, {}, {}, {}, LanLock{true, false}});
+                lan.nodes.back().authoredNote = lockNote;
                 lan.nodes.push_back({25, LanNodeKind::Authentication, 100, 100, 2, {}, {},
                     LanAuthentication{{"fixture-lan-auth-password", 150}, 180,
                         {{SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Cypher, 10}},
@@ -158,6 +169,7 @@ struct Fixture {
                 target.running = name != "lan-modem-offline";
                 target.lanTopology->nodes.push_back({24, LanNodeKind::Modem, 300, 0, 2, {},
                     SessionPasswordChallenge{"fixture-modem-password", 200}});
+                target.lanTopology->nodes.back().authoredNote = modemNote;
                 target.lanTopology->links.push_back({7, 24, 3});
                 auto alias = *state.findHost(Test::companyPublic);
                 alias.address = modemNumber;
@@ -171,6 +183,7 @@ struct Fixture {
                 relay->logs.emplace();
             }
             if (generated) {
+                if (mode.starts_with("lan-radio-")) target.lanTopology->find(5)->authoredNote = receiverNote;
                 state.gateway.upgrades.push_back("HUD_LANView");
                 state.gateway.cpus = {100};
                 require(state.gateway.files.insert({"LAN_Scan", 2, 2, 0, 0, 3, 6}).has_value() &&
@@ -381,6 +394,7 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         game.state()->speed = 1;
         require(game.currentLanNode() && game.currentLanNode()->id == 3 && !game.remoteIdentity() &&
                 !t.desktop.buttons().get("highsecurity_proceed"), "Public dial bypassed the router");
+        require(t.button("messagescreen_message")->caption.ends_with(routerNote), "Router note did not reach the entry page");
     };
     const auto enter = [&] {
         t.click("hud_lanview");
@@ -389,6 +403,9 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         require(!game.atLanMainServer() && !t.button("lan_main_server_ok")->bounds.w,
                 "A discovered node skipped the staged links");
         t.click("lansystem 7");
+        t.click("lan_connect");
+        require(t.button("messagescreen_message")->caption.ends_with(hubNote), "Hub note did not follow the entered node");
+        t.click("hud_lanview");
         t.click("lansystem 15");
         t.click("lan_connect");
         require(game.atLanMainServer() && t.button("lan_main_server_ok")->bounds.w > 0 &&
@@ -848,6 +865,7 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
         require(game.state()->route.back() == modemNumber && game.currentLanNode() && game.currentLanNode()->id == 24 &&
                 !game.lanPasswordNode() && !game.remoteIdentity() &&
                 t.button("messagescreen_message")->caption.find(modemNumber) != std::string::npos &&
+                t.button("messagescreen_message")->caption.ends_with(modemNote) &&
                 !t.desktop.buttons().get("passwordscreen_password") && bool(t.desktop.buttons().get("hud_lanview")) == hud,
                 "Dial-up entry did not select the modem status as Guest");
         const auto &log = physical()->logs->entries().back();
@@ -866,8 +884,10 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
     }
 
     const auto launchModem = [&] {
+        const auto status = t.desktop.buttons().get("messagescreen_message");
         require(game.lanPasswordNode() && t.button("passwordscreen_maintitle")->caption == "Modem" &&
-                !game.remotePrincipal(), "Internal modem did not open the guarded password field");
+                !game.remotePrincipal() && (!status || status->caption.find(modemNote) == std::string::npos),
+                "Internal modem exposed its note or skipped the guarded password field");
         auto field = t.button("passwordscreen_password");
         const auto task = t.launch("Password_Breaker", 4);
         t.click("passwordbreaker " + std::to_string(task.instance));
@@ -883,7 +903,8 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
         const auto *identity = game.remoteIdentity();
         require(identity && identity->name == "Admin" && identity->security == 1 &&
                 !game.lanPasswordNode() && !game.permitsRemote(RemoteOperation::ListFiles) &&
-                !t.desktop.buttons().contains(field) && t.button("messagescreen_message")->caption.find(modemNumber) != std::string::npos,
+                !t.desktop.buttons().contains(field) && t.button("messagescreen_message")->caption.find(modemNumber) != std::string::npos &&
+                t.button("messagescreen_message")->caption.ends_with(modemNote),
                 "Accepted modem password did not open the status with scoped authority");
         const auto &entry = physical()->logs->entries().back();
         require(entry.visible && entry.original == entry.visible && entry.visible->data[0] == "Password authentication accepted",
@@ -1062,7 +1083,8 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
             network().find(receiver)->visibility == 2 && t.button("lansystem 5")->bounds.w,
             "Radio did not reveal, enter and select the receiver in LAN View");
     t.click("lan_title");
-    require(t.button("messagescreen_subtitle")->caption == "Radio receiver",
+    require(t.button("messagescreen_subtitle")->caption == "Radio receiver" &&
+            t.button("messagescreen_message")->caption.ends_with(receiverNote),
             "Receiver status page is missing after the wireless hop");
     t.click("hud_lanview");
     node(main);
@@ -1687,8 +1709,9 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.click("hud_lanview");
     t.click("lansystem 24");
     t.click("lan_connect");
-    require(game.currentLanNode()->id == 24 && !game.canOperateLanLocks() && !game.remoteIdentity(),
-            "Entered lock retained authentication-server authority");
+    require(game.currentLanNode()->id == 24 && !game.canOperateLanLocks() && !game.remoteIdentity() &&
+            t.button("messagescreen_message")->caption.ends_with(lockNote),
+            "Entered lock retained authentication-server authority or omitted its note");
     game.save(*f.shared->sessions, *f.shared->content);
 }
 
