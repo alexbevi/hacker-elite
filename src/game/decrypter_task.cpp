@@ -31,16 +31,18 @@ FileBank *bank(SessionState &state, std::optional<std::string_view> address) {
 class GameSession::DecrypterTask final : public Task {
   public:
     DecrypterTask(GameSession &session, const ContentSet &content, float version)
-        : _session(session), _content(content), _registry(session._tasks), _revision(session._revision),
-          _token(std::make_shared<std::atomic_bool>(false)), _rule(std::make_unique<DecrypterRule>(content, _token)),
+        : _session(session), _content(content), _registry(session._tasks),
+          _token(std::make_shared<std::atomic_bool>(false)),
+          _lifetime(session.publicationScope(PublicationAccess::Session, _token)),
+          _rule(std::make_unique<DecrypterRule>(content, _token)),
           _version(version) {}
     void bind(TaskHandle handle) noexcept { _handle = handle; }
     void cancel() noexcept override { _token->store(true); }
     const DecrypterState &state() const { return _state; }
     bool current() const {
         const auto registry = _registry.lock();
-        return !_token->load() && registry && registry == _session._tasks && registry->active() &&
-            _session._state && _session._state->bootComplete && _session._revision == _revision && registry->record(_handle);
+        return _lifetime.matches(_session) && registry && registry == _session._tasks && registry->active() &&
+            registry->record(_handle);
     }
     void attach(std::shared_ptr<DecrypterPresentation> view) {
         require(current() && _serial != UINT64_MAX, "Decrypter attachment is stale");
@@ -60,15 +62,15 @@ class GameSession::DecrypterTask final : public Task {
         const auto view = _view.lock();
         if (!view || !view->active()) return;
         _busy = true; struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
-        const auto serial = _serial, access = _session._accessEpoch;
+        const auto serial = _serial;
+        const auto scope = _session.publicationScope(PublicationAccess::Connection, _token);
         auto registry = _registry.lock();
         const auto selected = registry->selected(); const bool eligible = registry->isLastTarget(_handle);
         const bool connected = _session._state->connected;
         const auto *file = sourceFile(); const auto before = file ? std::optional(*file) : std::nullopt;
         auto next = _state;
         bool retire = false, clear = false, missing = false;
-        std::optional<SessionState> after;
-        std::vector<std::uint8_t> original;
+        std::optional<FileBank> original, after;
         if (_state.phase == DecrypterPhase::Target) {
             if (_source) next.phase = DecrypterPhase::Decrypting;
         } else if (_state.phase == DecrypterPhase::Finished) {
@@ -84,11 +86,10 @@ class GameSession::DecrypterTask final : public Task {
             next.outcome = progress.outcome;
             if (progress.outcome != DecryptionOutcome::Progress) next.phase = DecrypterPhase::Finished;
             if (progress.outcome == DecryptionOutcome::Decrypted) {
-                original = encodeSessionRecord(*_session._state, _content);
-                after = *_session._state;
-                auto *destination = bank(*after, _source->host ? std::optional<std::string_view>(*_source->host) : std::nullopt);
-                require(destination && destination->setEncryption(_source->file, 0), "Decrypter source disappeared");
-                after->validate(_content);
+                original = *sourceBank();
+                after = original;
+                require(after->setEncryption(_source->file, 0), "Decrypter source disappeared");
+                after->validate();
             }
         }
         const bool pickup = !retire && eligible &&
@@ -101,21 +102,19 @@ class GameSession::DecrypterTask final : public Task {
         bool committed = false;
         const auto publish = [&] {
             const auto *now = sourceFile();
-            require(!committed && current() && serial == _serial && _session._accessEpoch == access &&
+            auto *destination = sourceBank();
+            require(!committed && current() && scope.matches(_session) && serial == _serial &&
                 _session._state->connected == connected && _view.lock() == view && view->active() &&
                 registry->selected() == selected && registry->isLastTarget(_handle) == eligible &&
                 (before ? now && *now == *before : !now), "Decrypter work preparation is stale");
-            if (after) {
-                auto observed = *_session._state;
-                observed.generation = after->generation;
-                require(encodeSessionRecord(observed, _content) == original, "Decrypter world preparation is stale");
-            }
+            require(!original || (destination && *destination == *original),
+                    "Decrypter bank changed during publication");
             if (retire) require(registry->remove(_handle, TaskRetirement::Disconnected), "Decrypter disappeared during retirement");
             else if (pickup) registry->select(_handle);
             if (after) {
                 static_assert(std::is_nothrow_swappable_v<FileBank>);
                 using std::swap;
-                swap(*sourceBank(), *bank(*after, _source->host ? std::optional<std::string_view>(*_source->host) : std::nullopt));
+                swap(*destination, *after);
             }
             _state = next; if (clear) _source.reset(); ++_serial;
             presentation->publish(); committed = true;
@@ -131,7 +130,11 @@ class GameSession::DecrypterTask final : public Task {
                          next.completed, next.required, _rule->provider().c_str());
             }
         };
-        if (after) view->publishWorld(*after, publish);
+        if (after) {
+            // A callback may retire the task. Keep the published address alive for the call.
+            const auto host = _source->host;
+            view->publishFileBank(host ? std::optional<std::string_view>(*host) : std::nullopt, *after, publish);
+        }
         else publish();
         require(committed, "Decrypter publication was not performed");
     }
@@ -203,8 +206,9 @@ class GameSession::DecrypterTask final : public Task {
     GameSession &_session;
     const ContentSet &_content;
     std::weak_ptr<TaskRegistry> _registry;
-    std::uint64_t _revision, _serial = 0;
+    std::uint64_t _serial = 0;
     std::shared_ptr<std::atomic_bool> _token;
+    PublicationScope _lifetime;
     std::unique_ptr<DecrypterRule> _rule;
     std::weak_ptr<DecrypterPresentation> _view;
     std::optional<Source> _source;

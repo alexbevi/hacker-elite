@@ -4,9 +4,11 @@
 #include "app/frontend.h"
 #include "app/default_launch.h"
 #include "debug/log.h"
+#include "debug/session_encoding.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <chrono>
 #include <ctime>
 
 #include <cstdio>
@@ -21,6 +23,42 @@ namespace {
 
 struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
+};
+
+// Measure active work only. Idle SDL waits are outside these scopes.
+class FramePhase {
+    using Clock = std::chrono::steady_clock;
+
+public:
+    explicit FramePhase(const char *name) : _name(name) {}
+    template <typename Work>
+    decltype(auto) run(Work &&work) {
+        if (!HackerElite::Debug::enabled(HackerElite::Debug::Component::General, 2))
+            return work();
+        struct Sample {
+            FramePhase &phase;
+            Clock::time_point start = Clock::now();
+            std::uint64_t encodes = HackerElite::Debug::sessionRecordEncodes();
+            ~Sample() { phase.finish(start, encodes); }
+        } sample{*this};
+        return work();
+    }
+
+private:
+    void finish(Clock::time_point start, std::uint64_t encodes) noexcept {
+        using namespace std::chrono_literals;
+        const auto end = Clock::now();
+        const auto elapsed = end - start;
+        if (elapsed < 25ms || (_lastReport && end - *_lastReport < 1s)) return;
+        _lastReport = end;
+        HE_DEBUG(2, HackerElite::Debug::Component::General,
+                 "Slow frame phase=%s elapsed-us=%lld session-encodes=%llu", _name,
+                 static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(elapsed).count()),
+                 static_cast<unsigned long long>(HackerElite::Debug::sessionRecordEncodes() - encodes));
+    }
+
+    const char *_name;
+    std::optional<Clock::time_point> _lastReport;
 };
 
 int fail(const char *operation) {
@@ -92,12 +130,13 @@ int runApp(int argc, char *argv[]) {
     bool smokeExitSent = false;
     bool smokeRosterSent = false;
     bool running = true;
+    FramePhase draw("draw"), present("present"), input("input"), update("update");
     while (running) {
         const auto loginScreen = frontend ? frontend->login() : nullptr;
-        if (frontend) frontend->draw(static_cast<std::int64_t>(std::time(nullptr)));
+        if (frontend) draw.run([&] { frontend->draw(static_cast<std::int64_t>(std::time(nullptr))); });
         else if (!SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255) || !SDL_RenderClear(renderer.get()))
             return fail("Clear frame");
-        if (!SDL_RenderPresent(renderer.get()))
+        if (!present.run([&] { return SDL_RenderPresent(renderer.get()); }))
             return fail("Present frame");
 
         if (smokeTest && !closeRequested && (!loginScreen || (!loginScreen->help.active()
@@ -138,19 +177,21 @@ int runApp(int argc, char *argv[]) {
             received = SDL_WaitEvent(&event);
             if (!received) return fail("Wait for event");
         }
-        while (received && running) {
-            if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && event.window.windowID == SDL_GetWindowID(window.get()))
-                HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Window pixel size=%dx%d", event.window.data1, event.window.data2);
-            if (frontend)
-                frontend->event(event, static_cast<std::uint32_t>(SDL_GetTicks()));
-            else if (event.type == SDL_EVENT_QUIT
-                || (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED
-                    && event.window.windowID == SDL_GetWindowID(window.get())))
-                running = false;
-            if (frontend && frontend->closeRequested()) running = false;
-            if (running) received = SDL_PollEvent(&event);
-        }
-        if (running && frontend) frontend->update(static_cast<std::uint32_t>(SDL_GetTicks()));
+        if (received) input.run([&] {
+            while (received && running) {
+                if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && event.window.windowID == SDL_GetWindowID(window.get()))
+                    HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Window pixel size=%dx%d", event.window.data1, event.window.data2);
+                if (frontend)
+                    frontend->event(event, static_cast<std::uint32_t>(SDL_GetTicks()));
+                else if (event.type == SDL_EVENT_QUIT
+                    || (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED
+                        && event.window.windowID == SDL_GetWindowID(window.get())))
+                    running = false;
+                if (frontend && frontend->closeRequested()) running = false;
+                if (running) received = SDL_PollEvent(&event);
+            }
+        });
+        if (running && frontend) update.run([&] { frontend->update(static_cast<std::uint32_t>(SDL_GetTicks())); });
     }
 
     return smokeTest && frontend && frontend->failed() ? 1 : 0;

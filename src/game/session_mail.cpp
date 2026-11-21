@@ -20,6 +20,12 @@ std::vector<std::string> companyMailboxes(const SessionState &state) {
             if (!company.mailbox.empty()) result.push_back(company.mailbox);
     return result;
 }
+std::optional<std::uint32_t> incomingCursor(const SessionState &state, std::string_view recipient) {
+    if (const auto actor = state.findActor(recipient))
+        if (const auto *owner = state.findIncomingMail(*actor); owner && *owner)
+            return (*owner)->messages.empty() ? 0 : (*owner)->messages.back().id;
+    return {};
+}
 MailMission failureFacts(const SessionState &state, const SessionMission &mission) {
     MailMission result{mission, {}, {}, {}};
     if (state.companyWorld)
@@ -386,11 +392,8 @@ MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft 
             if (std::ranges::find(draft.claims, mission.id, &MissionClaim::mission) == draft.claims.end())
                 draft.claims.push_back({mission.id, formatSessionText(*_content, locale, mission.description)});
         draft.validate();
-        std::optional<std::uint32_t> afterIncoming;
-        if (const auto actor = after.findActor(recipient))
-            if (const auto *owner = after.findIncomingMail(*actor); owner && *owner)
-                afterIncoming = (*owner)->messages.empty() ? 0 : (*owner)->messages.back().id;
-        mail.pending.push_back({mail.nextQueueId++, after.date, "PLAYER", recipient, std::move(draft), afterIncoming});
+        mail.pending.push_back({mail.nextQueueId++, after.date, "PLAYER", recipient, std::move(draft),
+                                incomingCursor(state, recipient)});
     }
     after.draft = {};
     after.validate(*_content);
@@ -428,16 +431,37 @@ MailSendResult SessionMail::prepareDocument(const SessionState &state, const Ses
     if (!_rule.checkActive()) throw std::runtime_error("Document mail preparation is inactive");
     return result;
 }
+namespace {
+struct MailAdmissionFacts {
+    std::string player;
+    std::uint32_t date;
+    std::optional<SessionDraft> draft;
+    std::vector<SessionMessage> messages;
+    std::vector<SessionMission> missions;
+    SessionMailState mail;
+    std::vector<std::string> mailboxes;
+
+    MailAdmissionFacts(const SessionState &state, std::optional<SessionDraft> capturedDraft)
+        : player(state.profile.registration.name), date(state.date), draft(std::move(capturedDraft)),
+          messages(state.messages), missions(state.missions), mail(*state.mail), mailboxes(companyMailboxes(state)) {}
+
+    bool matches(const SessionState &state) const {
+        return player == state.profile.registration.name && date == state.date && (!draft || *draft == state.draft) &&
+               messages == state.messages && missions == state.missions && state.mail == mail &&
+               mailboxes == companyMailboxes(state);
+    }
+};
+} // namespace
+
 struct SessionMailSend::Data {
     struct RemoteScope {
-        std::uint64_t epoch;
         RemotePrincipal principal;
+        SessionText sourceName;
     };
-    GameSession *session;
+    GameSession::PublicationScope scope;
     std::shared_ptr<SessionSecurity> owner;
-    std::uint64_t revision;
-    std::uint32_t generation;
-    std::vector<std::uint8_t> original;
+    // Custom bounce and abandonment rules may apply money, ratings and legal effects.
+    std::variant<MailAdmissionFacts, SessionState> before;
     MailSendResult result;
     std::optional<RemoteScope> remote;
 };
@@ -456,20 +480,21 @@ MailAdmission SessionMailSend::outcome() const {
 SessionMailSend GameSession::prepareMissionAbandonment(std::uint32_t id) {
     if (!_state || !_state->bootComplete || !_security || !usesGameplay(*_security->_content))
         throw std::logic_error("Mission abandonment requires a live session");
-    auto original = encodeSessionRecord(*_state, *_security->_content);
-    auto result = _security->_mail.prepareAbandonment(*_state, id);
-    (void)encodeSessionRecord(result.state, *_security->_content);
+    const auto scope = publicationScope(PublicationAccess::Session, _security->_cancellation);
+    auto before = *_state;
+    auto result = _security->_mail.prepareAbandonment(before, id);
     return SessionMailSend(std::make_unique<SessionMailSend::Data>(SessionMailSend::Data{
-        this, _security, _revision, _state->generation, std::move(original), std::move(result), {}}));
+        scope, _security, std::move(before), std::move(result), {}}));
 }
 SessionMailSend GameSession::prepareMailSend(SessionDraft draft, std::string_view locale) {
     if (!_state || !_state->bootComplete || !_security || !usesGameplay(*_security->_content))
         throw std::logic_error("Mail admission requires a live session");
-    auto original = encodeSessionRecord(*_state, *_security->_content);
+    const auto scope = publicationScope(PublicationAccess::Session, _security->_cancellation);
     auto result = _security->_mail.prepareSend(*_state, std::move(draft), locale);
-    (void)encodeSessionRecord(result.state, *_security->_content);
+    decltype(SessionMailSend::Data::before) before = MailAdmissionFacts(*_state, _state->draft);
+    if (result.outcome == MailAdmission::Bounced) before = *_state;
     return SessionMailSend(std::make_unique<SessionMailSend::Data>(SessionMailSend::Data{
-        this, _security, _revision, _state->generation, std::move(original), std::move(result), {}}));
+        scope, _security, std::move(before), std::move(result), {}}));
 }
 SessionMailSend GameSession::prepareDocumentMail(std::string_view subjectKey, std::string_view bodyKey) {
     if (!_state || !_state->bootComplete || !_security || !usesGameplay(*_security->_content) || !_state->connected ||
@@ -478,52 +503,75 @@ SessionMailSend GameSession::prepareDocumentMail(std::string_view subjectKey, st
     const auto *principal = remotePrincipal();
     const auto *source = _state->findHost(_state->route.back());
     if (!principal || !source) throw std::logic_error("Document mail connection is stale");
-    auto original = encodeSessionRecord(*_state, *_security->_content);
-    const SessionMailSend::Data::RemoteScope remote{_accessEpoch, *principal};
+    const auto scope = publicationScope(PublicationAccess::Connection, _security->_cancellation);
+    const SessionMailSend::Data::RemoteScope remote{*principal, source->name};
     auto result = _security->_mail.prepareDocument(*_state, *source, subjectKey, bodyKey);
-    (void)encodeSessionRecord(result.state, *_security->_content);
     return SessionMailSend(std::make_unique<SessionMailSend::Data>(SessionMailSend::Data{
-        this, _security, _revision, _state->generation, std::move(original), std::move(result), remote}));
+        scope, _security, MailAdmissionFacts(*_state, {}), std::move(result), remote}));
 }
 void GameSession::commitMailSend(SessionMailSend &change) {
-    if (!change._data || !_state || !_state->bootComplete || change._data->session != this ||
-        change._data->owner != _security || change._data->revision != _revision || !_security->_mail.active())
+    if (!change._data || !change._data->scope.matches(*this) ||
+        change._data->owner != _security || !_security->_mail.active())
         throw std::logic_error("Mail preparation is stale, consumed or inactive");
     auto &data = *change._data;
-    const auto *principal = data.remote ? remotePrincipal() : nullptr;
-    if (data.remote && (data.remote->epoch != _accessEpoch || !principal || data.remote->principal != *principal))
-        throw std::logic_error("Document mail access is stale");
-    auto current = *_state;
-    current.generation = data.generation;
-    if (encodeSessionRecord(current, *_security->_content) != data.original)
-        throw std::logic_error("World changed after mail preparation");
+    if (data.remote) {
+        const auto *principal = remotePrincipal();
+        const auto *source = _state->connected && !_state->route.empty() ? _state->findHost(_state->route.back()) : nullptr;
+        if (!principal || data.remote->principal != *principal || !source || source->name != data.remote->sourceName)
+            throw std::logic_error("Document mail access is stale");
+    }
     auto &after = data.result.state;
-    using std::swap;
-    static_assert(std::is_nothrow_swappable_v<SessionDraft> && std::is_nothrow_swappable_v<SessionAccount>);
-    swap(_state->draft, after.draft);
-    swap(_state->account, after.account);
-    _state->messages.swap(after.messages);
-    _state->missions.swap(after.missions);
-    _state->worldSchedule.swap(after.worldSchedule);
-    _state->mail.swap(after.mail);
-    _state->uplinkRating = after.uplinkRating;
-    _state->neuromancerRating = after.neuromancerRating;
-    _state->creditRating = after.creditRating;
-    for (std::size_t i = 0; i < _state->hosts.size(); ++i)
-        _state->hosts[i].display = after.hosts[i].display;
-    if (data.result.outcome == MailAdmission::MissionAbandoned) {
-        const auto fine = std::ranges::find_if(after.missions, [&](const auto &mission) {
-            return mission.type == 20 && mission.fine &&
-                std::ranges::find(_state->missions, mission.id, &SessionMission::id) == _state->missions.end();
-        });
-        if (fine != after.missions.end())
-            HE_DEBUG(1, Debug::Component::Tracing,
-                "Fine abandonment published id=%u messages-added=%zu legal-requests=%zu game-date=%u mail-provider=%s failure-selection=%s",
-                fine->id, _state->messages.size() - after.messages.size(),
-                (_state->worldSchedule ? _state->worldSchedule->events.size() : 0) -
-                    (after.worldSchedule ? after.worldSchedule->events.size() : 0), _state->date,
-                _security->_content->behavior("org.hackerelite.base:world.mail").provider.c_str(),
-                _security->_content->behavior("org.hackerelite.base:missions.fine-failure").provider.c_str());
+    if (const auto *facts = std::get_if<MailAdmissionFacts>(&data.before)) {
+        if (!facts->matches(*_state))
+            throw std::logic_error("Mail admission dependencies changed after preparation");
+        if (data.result.outcome == MailAdmission::Queued) {
+            const auto &queued = after.mail->pending.back();
+            if (incomingCursor(*_state, queued.mailbox) != queued.afterIncoming)
+                throw std::logic_error("Recipient inbox changed after mail admission");
+        }
+        // Check record capacity against the current world, including any
+        // unrelated changes since preparation, before publishing mail.
+        auto candidate = *_state;
+        if (facts->draft) candidate.draft = after.draft;
+        candidate.messages = after.messages;
+        candidate.mail = after.mail;
+        (void)encodeSessionRecord(candidate, *_security->_content);
+        static_assert(std::is_nothrow_swappable_v<SessionDraft>);
+        if (facts->draft) std::swap(_state->draft, after.draft);
+        _state->messages.swap(after.messages);
+        _state->mail.swap(after.mail);
+    } else {
+        if (!std::get<SessionState>(data.before).sameWorld(*_state))
+            throw std::logic_error("World changed after mail preparation");
+        after.generation = _state->generation;
+        (void)encodeSessionRecord(after, *_security->_content);
+        using std::swap;
+        static_assert(std::is_nothrow_swappable_v<SessionDraft> && std::is_nothrow_swappable_v<SessionAccount>);
+        swap(_state->draft, after.draft);
+        swap(_state->account, after.account);
+        _state->messages.swap(after.messages);
+        _state->missions.swap(after.missions);
+        _state->worldSchedule.swap(after.worldSchedule);
+        _state->mail.swap(after.mail);
+        _state->uplinkRating = after.uplinkRating;
+        _state->neuromancerRating = after.neuromancerRating;
+        _state->creditRating = after.creditRating;
+        for (std::size_t i = 0; i < _state->hosts.size(); ++i)
+            _state->hosts[i].display = after.hosts[i].display;
+        if (data.result.outcome == MailAdmission::MissionAbandoned) {
+            const auto fine = std::ranges::find_if(after.missions, [&](const auto &mission) {
+                return mission.type == 20 && mission.fine &&
+                    std::ranges::find(_state->missions, mission.id, &SessionMission::id) == _state->missions.end();
+            });
+            if (fine != after.missions.end())
+                HE_DEBUG(1, Debug::Component::Tracing,
+                    "Fine abandonment published id=%u messages-added=%zu legal-requests=%zu game-date=%u mail-provider=%s failure-selection=%s",
+                    fine->id, _state->messages.size() - after.messages.size(),
+                    (_state->worldSchedule ? _state->worldSchedule->events.size() : 0) -
+                        (after.worldSchedule ? after.worldSchedule->events.size() : 0), _state->date,
+                    _security->_content->behavior("org.hackerelite.base:world.mail").provider.c_str(),
+                    _security->_content->behavior("org.hackerelite.base:missions.fine-failure").provider.c_str());
+        }
     }
     HE_DEBUG(1, Debug::Component::World, "Mail submission published outcome=%u inbox=%zu pending=%zu",
              static_cast<unsigned>(data.result.outcome), _state->messages.size(), _state->mail->pending.size());

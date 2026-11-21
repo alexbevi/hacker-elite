@@ -21,6 +21,7 @@ class FileServerPage {
     void update(std::uint32_t now);
     void draw();
     void publishWorld(const SessionState &preview, const std::function<void()> &publish);
+    void publishFileBank(std::string_view address, const FileBank &preview, const std::function<void()> &publish);
     bool takeMenuRequest();
     std::optional<std::string> takeError();
     std::vector<std::shared_ptr<Button>> registrations() const;

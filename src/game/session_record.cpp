@@ -5,6 +5,7 @@
 #include "game/session_record.h"
 #include "content/content_set.h"
 #include "content/json_detail.h"
+#include "debug/session_encoding.h"
 #include "profiles/onboarding_detail.h"
 #include "profiles/onboarding_identity.h"
 #include <miniz.h>
@@ -18,6 +19,7 @@
 namespace HackerElite {
 namespace {
 using Json = nlohmann::json;
+thread_local std::uint64_t recordEncodes = 0;
 constexpr std::array<std::uint8_t, 8> magic{'H','E','S','E','S','S','0','1'};
 [[noreturn]] void fail(SessionRecordCode code = SessionRecordCode::InvalidFields) { throw SessionRecordError(code); }
 void require(bool condition) { if (!condition) fail(); }
@@ -1477,7 +1479,10 @@ const char *sessionRecordCode(SessionRecordCode code) {
     return "invalid-fields";
 }
 SessionRecordError::SessionRecordError(SessionRecordCode code) : std::runtime_error(sessionRecordCode(code)), _code(code) {}
+std::uint64_t Debug::sessionRecordEncodes() noexcept { return recordEncodes; }
+
 std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const ContentSet &content) {
+    ++recordEncodes;
     try {
         supported(value.profile); value.validate(content); require(value.generation != 0 && value.loanInterestNext);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);

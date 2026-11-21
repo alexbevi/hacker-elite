@@ -46,6 +46,14 @@ is equivalent to --debug NAME,NAME. Repeated component selections form a union;
 a bare --debug selects all. An explicit verbosity overrides the level-1 default
 of --debug. Debug options are parsed before existing launch-mode options.
 
+### Slow frame phases
+
+Use `hacker-elite --play -vv --debug=general` to investigate pauses. The frame loop
+measures input dispatch, update, draw and present independently. A phase taking
+at least 25 ms records elapsed microseconds and the calling thread's session
+encode count. Each phase reports at most once per second. The timer excludes
+SDL event waits. The count excludes encodes on worker threads.
+
 ## Components
 
 One central registry supplies the C++ enum, CLI names and descriptions, and Lua
@@ -53,7 +61,7 @@ lookup. C++ logging accepts the enum rather than arbitrary component strings.
 
 | Name | Scope |
 | --- | --- |
-| general | Startup choices, initialization and shutdown. |
+| general | Startup, shutdown and slow frame phases. |
 | resources | Mounts, precedence, resource origins and decode failures. |
 | content | Dependencies, replacements, selected providers, catalogs and identity. |
 | graphics | Renderer/viewport, texture/font preparation and layout bounds. |

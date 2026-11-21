@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "debug/session_encoding.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "ui/file_tool_window.h"
@@ -266,10 +267,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto gateway = s.state()->gateway.files;
         const auto start = f->bank().findPlacement(file.data);
         require(start.has_value(), "Cannot place remote copy");
+        const auto encodes = Debug::sessionRecordEncodes();
         auto remote = s.prepareRemoteFileTarget(FileSelection{{}, *start});
         require(remote.bankAfter() && remote.bankAfter()->atMemory(*start)->data == file.data,
                 "Remote destination did not prepare copied metadata");
         s.commitFileTarget(remote);
+        require(Debug::sessionRecordEncodes() == encodes, "Bounded file copy encoded the session");
         require(f->bank().atMemory(*start)->data == file.data && s.state()->gateway.files == gateway &&
                     s.fileCopier(h)->phase == FileCopierPhase::Stored,
                 "Remote store changed its source or lost copied metadata");

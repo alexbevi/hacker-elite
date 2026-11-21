@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "debug/session_encoding.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -158,7 +159,10 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             if (std::string_view(name)=="encryption-preflight") require(f.remote().atMemory(0)->data.encrypted==0,"Stale deletion overwrote a source metadata change");
             if (std::string_view(name)!="changed-world" && std::string_view(name)!="encryption-preflight") require(f.record()==before,"Failed publication changed the world");continue;
         }
+        const auto encodes = Debug::sessionRecordEncodes();
         for(unsigned i=0;i<100 && s.fileDeleter(h) && s.fileDeleter(h)->phase!=FileDeleterPhase::Finished;++i)f.step();
+        if (std::string_view(name) != "saved-preflight")
+            require(Debug::sessionRecordEncodes() == encodes, "Bounded file deletion encoded the session");
         require(s.fileDeleter(h) && s.fileDeleter(h)->phase==FileDeleterPhase::Finished && !f.remote().atMemory(0) && f.remote().atMemory(8) &&
             f.remote().memory().size()==12 && s.tasks()->selected()==expectedSelection,"Deletion lost source identity, bank bounds or last-target selection");
         f.step();require(*s.fileDeleter(h)==FileDeleterState{},"Finished task did not reset on its next tick");

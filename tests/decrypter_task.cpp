@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
 #include "debug/log.h"
+#include "debug/session_encoding.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -40,7 +41,7 @@ struct View final : DecrypterPresentation {
         if (preflight) preflight();
         return std::make_unique<Commit>([this,change] {last=change;});
     }
-    void publishWorld(const SessionState &, const std::function<void()> &publish) override {
+    void publishFileBank(std::optional<std::string_view>, const FileBank &, const std::function<void()> &publish) override {
         if (world) world(); publish();
     }
 };
@@ -105,7 +106,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
     }
     for (const auto name : {"default","custom","weak","plain","missing","replacement","disconnect","other-route",
                            "other-selected","dropped-target","stale-target","reset-target","world-error",
-                           "changed-world","changed-source","saved-preflight","late-error","caption-error","live-level","cancel-preflight"}) {
+                           "changed-world","changed-source","changed-bank","saved-preflight","late-error","caption-error","live-level","cancel-preflight"}) {
         Fixture f(root,icu,base,font,resources,layout,name);f.connect();f.source();
         auto &s=f.session;const auto h=f.launch();auto view=std::make_shared<View>();s.attachDecrypter(h,view);
         if (std::string_view(name)=="plain") f.remote().setEncryption(f.remote().atMemory(0)->id,0);
@@ -151,7 +152,11 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         }
         if (std::string_view(name)=="caption-error") view->preflight=[]{throw std::runtime_error("Synthetic caption failure");};
         if (std::string_view(name)=="world-error") view->world=[]{throw std::runtime_error("Synthetic bank-view failure");};
-        if (std::string_view(name)=="changed-world") view->world=[&]{s.state()->age+=1;};
+        const auto age = s.state()->age;
+        auto *const bankAddress = &f.remote();
+        if (std::string_view(name)=="changed-world") view->world=[&]{++s.state()->age;};
+        if (std::string_view(name)=="changed-bank")
+            view->world=[&]{require(f.remote().setEncryption(f.remote().atMemory(8)->id, 4), "Could not change another file");};
         if (std::string_view(name)=="changed-source") view->world=[&]{f.remote().setEncryption(source.id,7);};
         if (std::string_view(name)=="saved-preflight") view->world=[&]{s.save(*f.shared->sessions,*f.shared->content);};
         if (std::string_view(name)=="cancel-preflight") view->world=[&]{s.tasks()->remove(h);};
@@ -159,23 +164,31 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             // A second task may transform the same identity between dispatches.
             f.remote().setEncryption(source.id,7);
         }
-        if (std::string_view(name)=="world-error" || std::string_view(name)=="changed-world" ||
+        if (std::string_view(name)=="world-error" || std::string_view(name)=="changed-bank" ||
             std::string_view(name)=="changed-source" || std::string_view(name)=="caption-error" ||
             std::string_view(name)=="late-error" || std::string_view(name)=="cancel-preflight") {
             rejects([&]{for(unsigned i=0;i<200 && s.decrypter(h);++i)f.step();});
             require(!s.decrypter(h) && f.remote().atMemory(0)->data.encrypted==
                 (std::string_view(name)=="changed-source" ? 7 : 3),"Failed publication changed encryption or retained task");
-            if (std::string_view(name)!="changed-source" && std::string_view(name)!="changed-world")
+            if (std::string_view(name) == "changed-bank")
+                require(f.remote().atMemory(8)->data.encrypted == 4, "Stale Decrypter lost a change to the same bank");
+            if (std::string_view(name)!="changed-source" && std::string_view(name)!="changed-bank")
                 require(f.record()==before,"Failed publication changed world");
             continue;
         }
+        const auto encodes = Debug::sessionRecordEncodes();
         for(unsigned i=0;i<200 && s.decrypter(h)->phase!=DecrypterPhase::Finished;++i)f.step();
+        if (std::string_view(name) != "saved-preflight")
+            require(Debug::sessionRecordEncodes() == encodes, "Decrypter work encoded a session record");
         const bool weak=std::string_view(name)=="weak" || std::string_view(name)=="live-level";
         require(s.decrypter(h)->phase==DecrypterPhase::Finished && s.decrypter(h)->outcome==
             (weak ? DecryptionOutcome::Failed : DecryptionOutcome::Decrypted) && s.tasks()->selected()==expectedSelection,
             "Decryption outcome or last-target selection differs");
         auto expected=bank;expected.setEncryption(source.id,std::string_view(name)=="live-level" ? 7 : weak ? 3 : 0);
-        require(f.remote()==expected,"Decryption changed identity, placement or unrelated metadata");
+        require(&f.remote() == bankAddress && f.remote() == expected,
+                "Decryption changed bank address, identity, placement or unrelated metadata");
+        if (std::string_view(name) == "changed-world")
+            require(s.state()->age == age + 1, "Decryption discarded an unrelated world change");
         if (weak) require(s.decrypter(h)->completed==540 && (std::string_view(name)=="live-level" || f.record()==before),"Weak tool failed early or changed the world");
         view->visible=false;f.step();require(s.decrypter(h)->phase==DecrypterPhase::Finished,"Hidden terminal task reset");
         view->visible=true;f.step();require(*s.decrypter(h)==DecrypterState{},"Terminal task did not clear fields on next visible tick");

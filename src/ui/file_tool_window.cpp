@@ -396,6 +396,11 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
         if (!active() || isCopier() || !options.publishWorld) throw std::runtime_error("File mutation view is inactive");
         options.publishWorld(preview, publish);
     }
+    void publishFileBank(std::optional<std::string_view> address, const FileBank &preview,
+                         const std::function<void()> &publish) override {
+        if (!active() || !options.publishFileBank) throw std::runtime_error("Decrypter view is inactive");
+        options.publishFileBank(address, preview, publish);
+    }
     std::unique_ptr<Commit> prepareWindow(std::shared_ptr<std::unique_ptr<Caption>> next, int width,
         std::optional<FileTargetPosition> position, bool pickup, bool retired) {
         auto motion = movement;
@@ -428,7 +433,9 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
                                      localized)) {
     auto &s = *_state;
     s.options = std::move(options);
-    if (!s.hasTask() || (!s.isCopier() && !s.options.publishWorld)) throw std::runtime_error("File tool task is not current");
+    const bool publisherReady = s.options.kind == FileToolKind::Decrypter ? bool(s.options.publishFileBank) :
+        (s.isCopier() || bool(s.options.publishWorld));
+    if (!s.hasTask() || !publisherReady) throw std::runtime_error("File tool task is not current");
     ButtonManager::Replacement replacement(buttons, {});
     const auto tool = profile(s.options.kind);
     const std::string prefix(tool.controls);

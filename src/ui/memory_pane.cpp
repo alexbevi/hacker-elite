@@ -352,10 +352,19 @@ MemoryPane::MemoryPane(SDL_Renderer &renderer, const IcuData &data, const Conten
 MemoryPane::~MemoryPane() = default;
 void MemoryPane::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 void MemoryPane::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
+    publishInventory(preview.gateway, publish);
+}
+void MemoryPane::publishFileBank(const FileBank &preview, const std::function<void()> &publish) {
+    if (!_state->live()) throw std::logic_error("File update has a stale Memory pane");
+    auto inventory = _state->session->state()->gateway;
+    inventory.files = preview;
+    publishInventory(inventory, publish);
+}
+void MemoryPane::publishInventory(const SessionGateway &preview, const std::function<void()> &publish) {
     auto &s = *_state;
     if (!s.live() || !s.registered() || s.failed) throw std::logic_error("World update has a stale Memory pane");
-    if (sameInventory(s.snapshot, preview.gateway)) { publish(); return; }
-    auto inventory = preview.gateway;
+    if (sameInventory(s.snapshot, preview)) { publish(); return; }
+    auto inventory = preview;
     auto page = s.prepare(s.view.offset, inventory);
     auto caption = page.capacity->text;
     s.preflight(page);

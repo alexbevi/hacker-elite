@@ -831,15 +831,20 @@ collections/exhausted IDs reject; freeing capacity allows a new preparation.
 Immediate player delivery and bounce both require a free inbox slot and ID before
 invoking an outcome provider. This is the standalone capacity contract, not a
 native eviction policy. Custom bounce output must also fit the remaining space.
-Candidate encoding checks the existing record-size contract before publication.
+Before applying a mail change, commit encodes one candidate to enforce the record
+capacity contract. For ordinary admission, it checks capacity against the current
+world plus the prepared mail changes, including any unrelated growth since preparation.
 
-Commit checks the original session/revision, selected rule owner, cancellation
-and complete encoded world. A changed transport generation alone is permitted,
-so an explicit save between preparation and commit neither repeats nor consumes
-the candidate. Stale, moved, consumed, reset or cancelled candidates reject.
-Successful commit retains the SessionState allocation and atomically publishes
-draft clearing with inbox/queue and any selected bounce effects. It never invokes
-Lua a second time. Explicit saves retain their existing separate ownership.
+Commit checks the publication scope, selected rule owner, and captured values.
+Direct and queued mail compare the draft, mail state, inbox, missions, routing
+facts and, for queued mail, the recipient's incoming-notice cursor. Document
+delivery also checks current connection authority and the captured source name.
+Bounce and abandonment may affect money, ratings and legal work through selected
+rules, so they compare a complete typed snapshot. Save generation alone does not
+invalidate a candidate. Stale, moved, consumed, reset or cancelled candidates reject.
+Successful commit retains the SessionState allocation and publishes mail, draft
+clearing when applicable, and any selected effects together. Commit never reruns
+the selected rule. Explicit saves retain their existing separate ownership.
 
 The existing world dispatcher consumes queued recipient heads under its strict
 computer-before-person gate; no timer is added. Default/custom admitted Data and

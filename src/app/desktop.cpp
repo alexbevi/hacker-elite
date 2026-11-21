@@ -3639,12 +3639,22 @@ void Desktop::presentFileTool(TaskHandle task, std::uint32_t now) {
             _session->decrypter(task) ? FileToolKind::Decrypter : FileToolKind::Deleter;
         options.messages = &_messages;
         options.theme = &_shared->assets->theme;
-        options.publishWorld = [this](const SessionState &preview, const std::function<void()> &publish) {
-            if (!live()) throw std::logic_error("File mutation requires a live Desktop");
-            const auto remote = [&] { if (_files) _files->publishWorld(preview, publish);
-                else if (_logs) _logs->publishWorld(preview,publish); else publish(); };
-            if (_memory) _memory->publishWorld(preview, remote); else remote();
-        };
+        if (options.kind == FileToolKind::Decrypter) {
+            options.publishFileBank = [this](std::optional<std::string_view> address, const FileBank &preview,
+                                             const std::function<void()> &publish) {
+                if (!live()) throw std::logic_error("File mutation requires a live Desktop");
+                if (!address && _memory) _memory->publishFileBank(preview, publish);
+                else if (address && _files) _files->publishFileBank(*address, preview, publish);
+                else publish();
+            };
+        } else {
+            options.publishWorld = [this](const SessionState &preview, const std::function<void()> &publish) {
+                if (!live()) throw std::logic_error("File mutation requires a live Desktop");
+                const auto remote = [&] { if (_files) _files->publishWorld(preview, publish);
+                    else if (_logs) _logs->publishWorld(preview,publish); else publish(); };
+                if (_memory) _memory->publishWorld(preview, remote); else remote();
+            };
+        }
     }
     _fileTools.push_back(std::make_unique<FileToolWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,

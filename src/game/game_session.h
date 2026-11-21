@@ -660,6 +660,16 @@ public:
     SessionPublication logoff(const SessionStorage &storage, const ContentSet &content,
                               ScriptCancellation cancellation = {});
 private:
+    friend class SessionMailSend;
+    enum class PublicationAccess { Session, Connection };
+    struct PublicationScope {
+        const GameSession *owner;
+        std::uint64_t revision;
+        std::optional<std::uint64_t> access;
+        ScriptCancellation cancellation;
+        bool matches(const GameSession &session) const noexcept;
+    };
+    PublicationScope publicationScope(PublicationAccess access, ScriptCancellation cancellation = {}) const;
     std::optional<RemoteBankAccount> readRemoteBankAccount(RemoteOperation operation);
     enum class LinkReveal { Normal, PreserveColour };
     SessionLinkDiscovery prepareLinkDiscovery(std::optional<std::string> address, const ContentSet &content, LinkReveal reveal);

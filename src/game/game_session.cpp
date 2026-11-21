@@ -80,6 +80,16 @@ private:
     const TutorialObservation &_observation;
 };
 }
+bool GameSession::PublicationScope::matches(const GameSession &session) const noexcept {
+    return owner == &session && session._state && session._state->bootComplete && revision == session._revision &&
+           (!access || *access == session._accessEpoch) && (!cancellation || !cancellation->load());
+}
+GameSession::PublicationScope GameSession::publicationScope(PublicationAccess access,
+                                                             ScriptCancellation cancellation) const {
+    return {this, _revision, access == PublicationAccess::Connection ? std::optional(_accessEpoch) : std::nullopt,
+            std::move(cancellation)};
+}
+
 GameSession::~GameSession() { reset(); }
 void GameSession::reset() {
     interruptMissionContact();

@@ -52,9 +52,10 @@ A replaced or vanished source enters failed; remote disconnection removes the
 task. Hidden views pause the task. The first visible bound tick selects decrypting
 without spending work; a later visible terminal tick clears fields. Successful
 candidates set only the captured file's encryption to zero on a copied bank.
-Before publication, C++ rechecks the session/access revision, source observation,
-selection, view and world. Saving during preflight may advance generation; other
-world changes reject. Bank views and captions prepare before mutation. Provider,
+Before publication, C++ rechecks session and access authority, the target file
+and its bank, selection and view. Changes outside the target bank and storage-only
+generation advances may occur during preflight. Affected bank views and task
+captions prepare before mutation. Publication keeps the live bank's address. Provider,
 caption, bank-view or stale-publication errors retire the task without fallback.
 Closing cancels it. No task or VM heap is saved; canonical encryption metadata
 already persists under body 14. No record or runtime-contract change is needed.

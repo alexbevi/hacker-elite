@@ -14,6 +14,7 @@ class Theme;
 struct FileToolWindowOptions {
     FileToolKind kind = FileToolKind::Copier;
     std::function<void(const SessionState &, const std::function<void()> &)> publishWorld;
+    std::function<void(std::optional<std::string_view>, const FileBank &, const std::function<void()> &)> publishFileBank;
     MessageBox *messages = nullptr;
     const Theme *theme = nullptr;
 };

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "debug/session_encoding.h"
 #include "software_market_world_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -281,8 +282,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         click("hud_finance");
         advance(6001);
         click("SWsale 25");
+        const auto nextEncodes = Debug::sessionRecordEncodes();
         click("swsales_nextver");
         advance(2000);
+        require(Debug::sessionRecordEncodes() == nextEncodes, "Next Version encoded the session");
         require(button("SWsale 25")->caption.find("v2.0") != std::string::npos,
                 "Version controls did not select Trace Tracker v2");
         click("swsales_accept");
@@ -302,7 +305,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     button("SWsale 25")->caption.find("Voice") != std::string::npos,
                 "Scrolling changed the selected version or omitted the final product");
         click("scrollup swsales_scroll");
+        const auto prevEncodes = Debug::sessionRecordEncodes();
         click("swsales_prevver");
+        require(Debug::sessionRecordEncodes() == prevEncodes, "Prev Version encoded the session");
         require(button("SWsale 25")->caption.find("v1.0") != std::string::npos, "Previous version did not restore v1");
         click("SWsale 0");
         click("swsales_nextver");

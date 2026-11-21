@@ -32,6 +32,8 @@ public:
 private:
     friend class Desktop;
     void publishWorld(const SessionState &preview, const std::function<void()> &publish);
+    void publishFileBank(const FileBank &preview, const std::function<void()> &publish);
+    void publishInventory(const SessionGateway &preview, const std::function<void()> &publish);
     MemoryViewState viewState() const;
     std::vector<std::shared_ptr<Button>> registrations() const;
     struct State;

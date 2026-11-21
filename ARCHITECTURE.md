@@ -36,8 +36,8 @@ Do not add a service locator, an engine-wide context or a compatibility framewor
 ## State and publication
 
 [SessionState](src/game/session_state.h) owns durable world facts. Prepared
-operations capture the world/access authority, run the selected rule and validate
-the complete candidate. Desktop prepares affected views and cues before one
+operations capture their input values and authority, run the selected rule and
+validate the candidate. Desktop prepares affected views and cues before one
 checked publication. Failure, cancellation or stale authority leaves the accepted
 world and views intact. Commit does not rerun Lua or consume more RNG.
 New-world preparation gives the selected opening calendar access to the shared
@@ -53,9 +53,13 @@ Current-account selection stages owner promotion/demotion with selected security
 bank descriptions. Checked publication preserves connection/trace and customer
 lifetimes, advances the security command epoch and retains the session revision.
 Finance, pending dials and bank pages use captured account references.
-World/security candidates compare their captured canonical values directly in
-memory, ignoring only storage generation. Save encoding and wire-format validation
-belong to persistence, not live stale-state checks.
+GameSession's publication scope checks session ownership, lifetime, cancellation
+and, for connection-bound work, the access epoch. The caller still checks its
+provider, target and captured dependencies. Compare those values directly in
+memory. Prefer the affected fields or bank for local changes. Keep a complete
+typed comparison for effects spanning the world, ignoring storage generation.
+Encoding belongs to the save boundary or an explicit capacity check before a
+size-growing publication. It is not a freshness check.
 A physical LAN connection owns the current node and checked staged path.
 The selected pursuit rule uses the same path and can start an active trace or
 prepare a catch. A catch publishes the investigation assignment, scheduler and

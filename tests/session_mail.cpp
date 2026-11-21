@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "debug/session_encoding.h"
 #include "game/access_codes.h"
 #include "mail_rule_fixture.h"
 #include "game/game_session.h"
@@ -1128,7 +1129,9 @@ void admission(const ContentSet &content, const fs::path &root, bool replacement
     const auto original = encodeSessionRecord(*model, content);
     const auto files = disk(f.home);
     auto abandoned = s.prepareMailSend(draft, "en");
+    const auto prepareEncodes = Debug::sessionRecordEncodes();
     auto accepted = s.prepareMailSend(draft, "en");
+    require(Debug::sessionRecordEncodes() == prepareEncodes, "Mail admission encoded its source world");
     require(accepted.outcome() == MailAdmission::Queued && accepted.state().mail->pending.size() == 1 &&
                 accepted.state().messages.size() == 1 && accepted.state().missions.size() == 1 &&
                 accepted.state().account.logs.empty() && accepted.state().draft == SessionDraft{} &&
@@ -1145,12 +1148,17 @@ void admission(const ContentSet &content, const fs::path &root, bool replacement
             "Failed save consumed a mail candidate or changed its draft");
     s.save(SessionStorage(f.home), content);
     const auto generation = model->generation;
+    const auto age = ++model->age;
     auto moved = std::move(accepted);
     rejects([&] { s.commitMailSend(accepted); });
+    const auto commitEncodes = Debug::sessionRecordEncodes();
     s.commitMailSend(moved);
     rejects([&] { s.commitMailSend(moved); });
     rejects([&] { s.commitMailSend(abandoned); });
-    require(s.state() == model && model->generation == generation && model->draft == SessionDraft{} &&
+    require(Debug::sessionRecordEncodes() == commitEncodes + 1,
+            "Mail encoded more than its single capacity check or encoded a stale candidate");
+    require(s.state() == model && model->generation == generation && model->age == age &&
+                model->draft == SessionDraft{} &&
                 model->mail->pending.size() == 1 && model->mail->nextQueueId == 2,
             "Accepted admission replaced session storage, repeated a send or lost a save generation");
     s.save(SessionStorage(f.home), content);
@@ -1302,6 +1310,27 @@ void admissionGuards(const ContentSet &content, const fs::path &base, const IcuD
         require(encodeSessionRecord(*broken.session.state(), selected) == before && disk(broken.home) == files,
                 "Failed selected routing/bounce published partial mail or wrote storage");
     }
+    // The preflight must measure the world being published, including unrelated
+    // growth after the draft was prepared.
+    s.state()->messages.pop_back();
+    const auto hostCount = s.state()->hosts.size();
+    auto oversized = s.prepareMailSend(SessionDraft{"PLAYER", {}, "Check record capacity", {}, {}}, "en");
+    for (unsigned i = 1; i <= 22; ++i) {
+        auto host = s.state()->hosts.front();
+        host.address = "222.111.97." + std::to_string(i);
+        host.files.emplace(FileBank::maxCapacity);
+        s.state()->hosts.push_back(std::move(host));
+    }
+    const auto expanded = *s.state();
+    try {
+        s.commitMailSend(oversized);
+        throw std::runtime_error("Mail accepted a world larger than the save record limit");
+    } catch (const SessionRecordError &error) {
+        require(error.code() == SessionRecordCode::SizeLimit, "Mail capacity returned the wrong rejection");
+    }
+    require(s.state()->sameWorld(expanded), "Rejected mail capacity check published part of the draft");
+    s.state()->hosts.resize(hostCount);
+    s.commitMailSend(oversized);
     auto invalidated = s.prepareMailSend(draft, "en");
     s.reset();
     rejects([&] { s.commitMailSend(invalidated); });
@@ -1377,9 +1406,14 @@ void documentMail(const ContentSet &content, const fs::path &base, const IcuData
     require(bool(authentication), "Document fixture could not renew access");
     s.commitAuthentication(*authentication);
     rejects([&] { s.commitMailSend(staleAccess); });
-    auto staleWorld = s.prepareDocumentMail(subject, body);
+    auto staleInbox = s.prepareDocumentMail(subject, body);
+    ++s.state()->mail->nextMessageId;
+    rejects([&] { s.commitMailSend(staleInbox); });
+    auto unrelatedDraft = s.prepareDocumentMail(subject, body);
     s.state()->draft.body += " edited";
-    rejects([&] { s.commitMailSend(staleWorld); });
+    const auto editedDraft = s.state()->draft;
+    s.commitMailSend(unrelatedDraft);
+    require(s.state()->draft == editedDraft, "Document delivery overwrote an unrelated draft edit");
     s.state()->draft = before.draft;
     const auto retained = encodeSessionRecord(*s.state(), content);
     rejects([&] { s.prepareDocumentMail("org.undeclared:subject", body); });

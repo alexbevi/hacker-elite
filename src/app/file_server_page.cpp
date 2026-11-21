@@ -426,6 +426,15 @@ void FileServerPage::publishWorld(const SessionState &preview, const std::functi
     if (*host->files != s.page->bank) s.rebuild(s.page->offset, &*host->files, publish);
     else publish();
 }
+void FileServerPage::publishFileBank(std::string_view address, const FileBank &preview,
+                                     const std::function<void()> &publish) {
+    auto &s = *_state;
+    if (!s.current() || s.failed) throw std::logic_error("File update has a stale file-server page");
+    const auto &state = *s.session->state();
+    if (address == state.computerAddressAt(state.route.back()) && preview != s.page->bank)
+        s.rebuild(s.page->offset, &preview, publish);
+    else publish();
+}
 void FileServerPage::update(std::uint32_t now) {
     auto &s = *_state;
     s.now = now;

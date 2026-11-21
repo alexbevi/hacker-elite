@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "debug/session_encoding.h"
 #include "game/session_creation.h"
 #include "i18n/text_buffer.h"
 #include "profiles/onboarding_identity.h"
@@ -55,7 +56,18 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             auto offer=SessionMissionOffer{state.missions.front(),state.date,state.missions.front().description,1,-1};
             offer.mission.id=2;offer.mission.payment=101;offer.mission.contactTerms=SessionMissionContact{111,{},{},{}};
             offer.mission.description={"org.hackerelite.base:missions.generate","org.hackerelite.base:missions.theft.description.rival",{}};
-            if (scenario=="transcript") offer.mission.difficulty=6;
+            if (scenario=="transcript") {
+                offer.mission.difficulty=6;
+                for (unsigned n = 0; n < 160; ++n) {
+                    auto host = state.hosts.front();
+                    host.address = "222.111.98." + std::to_string(n + 1);
+                    host.files.emplace(64);
+                    for (unsigned i = 0; i < 8; ++i)
+                        require(host.files->insert({"Synthetic file " + std::to_string(i), 1, 2}).has_value(),
+                                "Could not populate unrelated Contact fixture files");
+                    state.hosts.push_back(std::move(host));
+                }
+            }
             auto other=offer;other.mission.id=3;
             state.missionBoard->offers={offer,other};state.missionBoard->nextMissionId=4;
             shared->sessions->save(state,*shared->content);
@@ -98,7 +110,9 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             click("menuscreentext 1 4 128.185.0.8");click("BBmessage 0");advance(2000);
             session.state()->speed=0;
             const auto before=record();const auto row=button("BBmessage 0");
+            const auto openEncodes = Debug::sessionRecordEncodes();
             click("bbs_contact");
+            require(Debug::sessionRecordEncodes() == openEncodes, "Opening Contact encoded the session");
             if (scenario=="insufficient-rating" || scenario=="denied" || scenario=="unsupported") {
                 require(desktop.buttons().contains(row) && !session.missionContactId() && record()==before,
                         "Rejected start published a conversation or replaced the board");
@@ -173,7 +187,9 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             const auto negotiated=scenario=="custom" ? 108 : 111;
             require(session.state()->missionBoard->offers[0].mission.payment==negotiated,"A choice during greeting failed to publish selected terms");
             if (scenario=="transcript") {
+                const auto encodes = Debug::sessionRecordEncodes();
                 click("contact_question 0");click("contact_question 1");click("contact_question 2");flush();
+                require(Debug::sessionRecordEncodes() == encodes, "Reading Contact replies encoded the session");
                 const auto text=transcript();
                 require(text.find("Secure online communication")==std::string::npos && text.find("User 'Agent'")==std::string::npos &&
                             text.find("Who is the target?")<text.find("How secure is the target?") &&

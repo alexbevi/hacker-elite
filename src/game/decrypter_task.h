@@ -32,6 +32,7 @@ class DecrypterPresentation {
     virtual std::unique_ptr<DecrypterPresentationCommit> prepare(const DecrypterChange &change) = 0;
     // Prepare affected bank views before calling publish once. Nothing after
     // that call may throw. The preview and callable last only for this call.
-    virtual void publishWorld(const SessionState &preview, const std::function<void()> &publish) = 0;
+    virtual void publishFileBank(std::optional<std::string_view> address, const FileBank &preview,
+                                 const std::function<void()> &publish) = 0;
 };
 } // namespace HackerElite
