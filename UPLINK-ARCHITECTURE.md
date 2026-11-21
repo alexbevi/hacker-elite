@@ -110,6 +110,8 @@ maps CPU work and captured thresholds to node visibility.
 maps node targeting and incident-link work to saved endpoint visibility.
 [LAN Spoof and subnet access](docs/evidence/ordinary-missions.md#lan-spoof-and-subnet-access)
 maps choice 5, transient impersonation and subnet checks for traversal and probing.
+[LAN Force](docs/evidence/ordinary-missions.md#lan-force)
+maps lock targeting, CPU work and the administrator wake-up on completion.
 [Level-one guarded LAN layouts](docs/evidence/ordinary-missions.md#level-one-guarded-lan-layouts)
 maps the first three level-one choices and their guard associations.
 [Level-one terminal dial-up note](docs/evidence/ordinary-missions.md#level-one-terminal-dial-up-note)

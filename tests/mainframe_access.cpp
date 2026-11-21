@@ -134,6 +134,15 @@ struct Fixture {
                         state.gateway.files.insert({"LAN_Probe", 2, 3, 0, 0, 3, 6}).has_value(),
                         "Cannot install LAN lock fixture tools");
             }
+            if (mode.starts_with("lan-force")) {
+                auto &lan = *target.lanTopology;
+                lan.nodes.push_back({24, LanNodeKind::Lock, 100, 100, 2, {}, {}, {}, LanLock{true, true}});
+                lan.nodes.push_back({26, LanNodeKind::Lock, 200, 100, 2, {}, {}, {}, LanLock{true, false}});
+                lan.links.insert(lan.links.end(), {{7, 24, 3}, {7, 26, 3}});
+                state.gateway.cpus = {100};
+                require(state.gateway.files.insert({"LAN_Force", 2, 3, 0, 0, 1, 6}).has_value(),
+                        "Cannot install LAN Force v1");
+            }
             if (mode == "lan-terminal") {
                 auto &lan = *target.lanTopology;
                 lan.nodes.push_back({24, LanNodeKind::Terminal, 80, 100, 2, {},
@@ -507,6 +516,96 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     enter(4, "Fax Printer", "Network fax and print service.");
     if (!restore) game.save(*f.shared->sessions, *f.shared->content);
     std::cout << "Authored LAN status nodes, fax note and reveal passed\n";
+}
+
+void lanForceJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
+    auto &game = f.session;
+    const auto lock = [&](unsigned id) { return *game.state()->findComputer(f.address)->lanTopology->find(id)->lock; };
+    if (restore) {
+        require(lock(24) == LanLock{false, true} && lock(26) == LanLock{true, false} &&
+                game.lanPursuit().phase == LanPursuitPhase::Dormant && !game.tasks()->first("LAN_Force"),
+                "Reopening lost the forced lock or restored transient tool/pursuit state");
+        return;
+    }
+    Tour t(f, renderer);
+    t.dial("hud_lanview");
+    game.state()->speed = 1;
+    const auto access = game.lanConnectionEpoch();
+    const auto tool = t.launch("LAN_Force", 6);
+    const auto suffix = " " + std::to_string(tool.instance);
+    const auto work = [&] { return game.lanDiscovery(tool); };
+    const auto sirens = [&] {
+        return std::ranges::count_if(t.desktop.takeSoundCommands(), [](const auto &command) {
+            const auto *sound = std::get_if<PlaySound>(&command);
+            return sound && sound->resource == "sounds/siren.wav";
+        });
+    };
+    t.click("hud_lanview");
+    t.click("lansystem 7");
+    require(work() && work()->phase == LanDiscoveryPhase::Idle && game.lanPath().back() == 7,
+            "Force targeted a hub");
+    t.click("lansystem 24");
+    const bool denied = f.name == "lan-force-denied";
+    const bool error = f.name == "lan-force-error";
+    const auto required = denied ? 25 : 100;
+    require(work()->phase == LanDiscoveryPhase::Targeted && work()->required == required &&
+            game.lanPath().back() == 7 && lock(24) == LanLock{true, true}, "Force selection traversed or changed the lock");
+    (void)sirens();
+    game.state()->randomSeed = 42;
+    t.frame();
+    require(work()->phase == LanDiscoveryPhase::Scanning && work()->completed == 0,
+            "Targeting tick consumed work or failed to start");
+    for (auto completed = 10; completed < required; completed += 10) {
+        t.frame();
+        require(work()->completed == completed && lock(24) == LanLock{true, true} &&
+                game.lanPursuit().phase == LanPursuitPhase::Dormant && game.state()->randomSeed == 42,
+                "Force published effects before reaching its work requirement");
+    }
+    t.frame(!error);
+    require(game.lanConnectionEpoch() == access && game.currentLanNode()->id == 3 && !game.remoteIdentity() &&
+            !game.canOperateLanLocks() && lock(26) == LanLock{true, false}, "Force changed scope, authority or a different lock");
+    if (denied || error) {
+        require(lock(24) == LanLock{true, true} && game.lanPursuit().phase == LanPursuitPhase::Dormant &&
+                game.state()->randomSeed == 42 && sirens() == 0, "Denied or failed Force published world effects");
+        if (error) require(!work() && t.desktop.takeError().has_value(), "Failed wake did not retire the task");
+        else require(work() && work()->phase == LanDiscoveryPhase::Failed && work()->completed == required &&
+                     t.button("lanforce_progress" + suffix)->caption == "Lock unchanged", "Selected Force denial was not displayed");
+        return;
+    }
+    require(work()->phase == LanDiscoveryPhase::Finished && lock(24) == LanLock{false, true} &&
+            t.button("lanforce_progress" + suffix)->caption == "Lock opened" && t.button("lanforce_progress" + suffix)->bounds.w == 120,
+            "Force did not open the primary lock or display completion");
+    const auto alarm = game.lanPursuit();
+    require(alarm == LanPursuit{LanPursuitPhase::Alert, {}, f.now, 8000} && game.state()->randomSeed == 0x45a3c485 &&
+            sirens() == 1, "Force did not arm the native delay and publish one alert");
+    t.frame();
+    require(work()->phase == LanDiscoveryPhase::Idle && work()->completed == 0, "Finished Force did not return to idle");
+    t.click("lanforce_border" + suffix, 2);
+    t.frame();
+    t.click("lansystem 24");
+    require(work()->phase == LanDiscoveryPhase::Targeted && game.lanPath().back() == 24,
+            "An open lock could not be traversed and targeted again");
+    t.frames(11);
+    require(work()->phase == LanDiscoveryPhase::Finished && game.lanPursuit() == alarm &&
+            game.state()->randomSeed == 0x45a3c485 && sirens() == 0, "Force restarted an already active alert");
+    t.click("lanforce_border" + suffix, 2);
+    t.frame();
+    t.click("lansystem 26");
+    require(work()->phase == LanDiscoveryPhase::Targeted, "Could not select a new lock");
+    t.click("lanforce_close" + suffix);
+    t.frame();
+    require(!work() && lock(26) == LanLock{true, false}, "Closing Force changed an unfinished lock");
+
+    const auto pending = t.launch("LAN_Force", 6);
+    t.click("lansystem 26");
+    t.frame();
+    const auto *started = game.lanDiscovery(pending);
+    require(started && started->phase == LanDiscoveryPhase::Scanning, "Could not start the stale-target case");
+    t.click("worldmap_connect");
+    t.frames(3);
+    require(!game.lanConnectionEpoch() && !game.lanDiscovery(pending) && lock(26) == LanLock{true, false},
+            "Disconnect retained work or changed an unfinished lock");
+    game.save(*f.shared->sessions, *f.shared->content);
 }
 
 void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
@@ -1982,6 +2081,12 @@ int main(int argc,char **argv) {
         require(bool(window),"Window missing");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
         require(bool(renderer),"Renderer missing");const bool restore=std::string_view(argv[5])=="restore";
         const std::string_view mode = argv[5];
+        if (mode.starts_with("lan-force")) {
+            const bool resuming = mode == "lan-force-restore";
+            Fixture f(argv[3], argv[1], argv[2], argv[4], resuming ? "lan-force" : std::string(mode), resuming);
+            lanForceJourney(f, *renderer, resuming);
+            return 0;
+        }
         if (mode.starts_with("lan-status-nodes")) {
             const bool resuming = mode == "lan-status-nodes-restore";
             Fixture f(argv[3], argv[1], argv[2], argv[4], "lan-status-nodes", resuming);

@@ -23,6 +23,7 @@ constexpr std::array programDescriptions{
     ProgramDescription{"LAN_Scan", "program.lan_scan"},
     ProgramDescription{"LAN_Probe", "program.lan_probe"},
     ProgramDescription{"LAN_Spoof", "program.lan_spoof"},
+    ProgramDescription{"LAN_Force", "program.lan_force"},
     ProgramDescription{"Tutorial", "program.tutorial"}};
 constexpr std::array<int, 7> categoryKeys{1, 2, 3, 4, 5, 6, 10};
 constexpr std::array<std::string_view, 7> categoryNames{"files", "drivers", "security", "crackers", "bypassers", "lan", "other"};

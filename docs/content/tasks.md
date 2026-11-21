@@ -294,6 +294,31 @@ apply. The identity and task are transient.
 
 See the [native spoof and subnet mapping](../evidence/ordinary-missions.md#lan-spoof-and-subnet-access).
 
+## LAN Force
+
+Install `LAN_Force` and `HUD_LANView`. Select the tool's progress strip, then
+choose a visible lock in LAN View. The strip moves to the node in 300 ms.
+The first eligible tick starts work. Closing the tool or losing its bound LAN
+connection cancels unfinished work. A finished tool can target another lock.
+
+The selected `org.hackerelite.base:tasks.lan-force` requires `lan-force-v1`,
+`behaviors-v1`, API 1 and a null state schema. It exports:
+
+```text
+required() -> integer
+advance(required: integer, completed: integer, units: integer, version: number) -> integer
+succeeds(version: number) -> boolean
+```
+
+Work must advance by at most the supplied CPU units and cannot exceed the
+positive requirement. The default clamps progress at 100 units and opens
+the lock at completion for every version. Success clears only the target's
+primary lock state and asks the selected LAN pursuit rule to wake a dormant
+administrator. An administrator already awake keeps its state and timer.
+The lock change, pursuit state, RNG and alert cue publish together after
+presentation preflight. The existing lock save fields retain the result.
+The task and pursuit are transient. [Native mapping and focused checks](../evidence/ordinary-missions.md#lan-force).
+
 ## Task CPU policy
 
 Target `org.hackerelite.base:tasks.cpu-policy` requires behaviors-v1 and

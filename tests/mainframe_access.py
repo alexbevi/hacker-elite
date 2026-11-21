@@ -40,6 +40,21 @@ if __name__ == '__main__':
         root = Path(directory)
         prepare(root, base)
         font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
+        if '--lan-force' in sys.argv:
+            replacement(root, base, 'lan-force-denied', [('tasks.lan-force', 'lan-force-v1', """
+                return {required=function() return 25 end,
+                    advance=function(required, completed, units) return math.min(required, completed + units) end,
+                    succeeds=function() return false end}
+            """)])
+            replacement(root, base, 'lan-force-error', [('world.lan-pursuit', 'lan-pursuit-v1', """
+                return {advance=function() error("fixture wake failure") end,
+                    investigation_date=function(date) return date + 1 end}
+            """)])
+            for mode in ('lan-force', 'lan-force-restore', 'lan-force-denied', 'lan-force-error'):
+                result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
+                                        text=True, capture_output=True, timeout=120)
+                assert result.returncode == 0, result.stderr
+            sys.exit(0)
         if '--lan-status-nodes' in sys.argv:
             name = 'lan-status-nodes'
             replacement(root, base, name, [('world.lan', 'lan-factory-v1', """

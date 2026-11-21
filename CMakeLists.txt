@@ -1237,6 +1237,9 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:mainframe-access-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --lan)
     add_test(NAME lan-pursuit-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mainframe_access.py"
         "$<TARGET_FILE:mainframe-access-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --lan-pursuit)
+    add_test(NAME lan-force-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mainframe_access.py"
+        "$<TARGET_FILE:mainframe-access-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --lan-force)
+    set_tests_properties(lan-force-contract PROPERTIES TIMEOUT 240 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_test(NAME lan-log-server-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mainframe_access.py"
         "$<TARGET_FILE:mainframe-access-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --lan-log-server)
     set_tests_properties(lan-log-server-contract PROPERTIES TIMEOUT 240 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")

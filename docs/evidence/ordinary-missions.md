@@ -2230,6 +2230,33 @@ identity and enforces the captured references. Body 73 stores the lists.
 seven choices. `lan-subnet-contract` checks an unmatched spoof, matched
 traversal and probing, reset and a replacement that refuses the spoof.
 
+#### LAN Force
+
+In the pinned Linux x86 program at saved revision
+`1792877132011:57ded7a6:3`, `LanForce::CreateInterface` `0x080c7e40`
+registers the task window and `LanForce::BorderClick` `0x080c8970` selects the
+tool. `LanForce::SetTarget` `0x080c8820` accepts a valid kind-9 lock on a
+class-15 LAN while idle or finished. It accepts an already open lock, moves
+the tool to the node in 300 ms, zeros work and sets the requirement to 100.
+The requirement is independent of version and discovery parameters.
+
+`LanForce::Tick` `0x080c8250` works while the interface is visible. The first
+tick changes the caption and enters the working phase. Subsequent ticks clamp
+CPU work to the requirement and scale the strip to 120 pixels. A disconnected
+player or invalid target during work retires the task. Completion clears
+the primary node field at `+0x24`, preserves the auxiliary field at `+0x28`,
+and calls `LanMonitor::SysAdminAwaken` `0x08119480`. The wake applies to a
+dormant administrator and uses the same normal draw and time conversion as
+[sensitive-node entry](#lan-administrator-pursuit). The next visible tick
+clears the work and returns the tool to idle.
+
+The [standalone task](../content/tasks.md#lan-force) uses the selected rule
+and binds work to the live LAN connection. The existing Desktop alert cue
+accompanies a transition to alert. `lan-force-contract` checks the work
+boundary, lock fields, traversal, alert time and RNG, repeat forcing,
+close and disconnect cancellation, replacement denial, wake failure and fresh-process restore
+on a synthetic LAN.
+
 #### Level-one guarded LAN layouts
 
 Read-only inspection of the pinned Linux x86 program at saved revision

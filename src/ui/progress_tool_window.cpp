@@ -66,7 +66,7 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     std::uint64_t revision;
     std::uint32_t now;
     bool reference, alive = true, go = false, closeRequested = false;
-    bool lanScan, lanProbe, lanSpoof;
+    bool lanScan, lanProbe, lanSpoof, lanForce;
     std::vector<SoundCommand> *sounds = nullptr;
     std::function<std::optional<std::uint32_t>()> lanNode;
     struct Movement { SDL_Point from, to; std::uint32_t start; };
@@ -84,17 +84,21 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
           legacy(r, f.get(FontRole::Small)), shaped(r, f.cascade(FontRole::Small)) {
         const auto record = session.tasks() ? session.tasks()->record(h) : std::nullopt;
         if (!record || (record->title != "Proxy_Disable" && record->title != "Firewall_Disable" &&
-                        record->title != "LAN_Scan" && record->title != "LAN_Probe" && record->title != "LAN_Spoof"))
+                        record->title != "LAN_Scan" && record->title != "LAN_Probe" && record->title != "LAN_Spoof" &&
+                        record->title != "LAN_Force"))
             throw std::invalid_argument("Invalid progress tool");
         const bool firewall = record->title == "Firewall_Disable";
         lanScan = record->title == "LAN_Scan";
         lanProbe = record->title == "LAN_Probe";
         lanSpoof = record->title == "LAN_Spoof";
-        catalogPrefix = lanSpoof ? "lan-spoof" : lanProbe ? "lan-probe" : lanScan ? "lan-scan" : firewall ? "firewall-disable" : "proxy-disable";
-        controlPrefix = lanSpoof ? "lanspoof_" : lanProbe ? "lanprobe_" : lanScan ? "lanscan_" : firewall ? "firewalldisable_" : "proxydisable_";
+        lanForce = record->title == "LAN_Force";
+        catalogPrefix = lanForce ? "lan-force" : lanSpoof ? "lan-spoof" : lanProbe ? "lan-probe" :
+                        lanScan ? "lan-scan" : firewall ? "firewall-disable" : "proxy-disable";
+        controlPrefix = lanForce ? "lanforce_" : lanSpoof ? "lanspoof_" : lanProbe ? "lanprobe_" :
+                        lanScan ? "lanscan_" : firewall ? "firewalldisable_" : "proxydisable_";
     }
     ~State() { retire(); }
-    bool targetsLanNode() const { return lanProbe || lanSpoof; }
+    bool targetsLanNode() const { return lanProbe || lanSpoof || lanForce; }
     bool isLanTool() const { return lanScan || targetsLanNode(); }
     bool active() const noexcept override {
         return alive && session.revision() == revision && session.tasks() && session.tasks()->active() &&
@@ -153,7 +157,7 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
         });
     }
     std::optional<std::uint32_t> currentLanNode() const override { return lanNode ? lanNode() : std::nullopt; }
-    std::unique_ptr<LanDiscoveryCommit> prepare(const LanDiscoveryState &after, unsigned cues,
+    std::unique_ptr<LanDiscoveryCommit> prepare(const LanDiscoveryState &after, LanDiscoveryCue sound,
                                                std::optional<LanProbePlacement> placement) override {
         if (!active()) throw std::runtime_error("LAN discovery view is inactive");
         const bool links = after.phase == LanDiscoveryPhase::ScanningLinks;
@@ -168,8 +172,9 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
             *next = prepareCaption(key, false);
         }
         std::optional<SoundCommand> cue;
-        if (cues && sounds) {
-            cue.emplace(PlaySound{"sounds/done.wav", 1});
+        if (sound != LanDiscoveryCue::None && sounds) {
+            if (sound == LanDiscoveryCue::AdministratorAlert) cue.emplace(PlaySound{"sounds/siren.wav", .25f});
+            else cue.emplace(PlaySound{"sounds/done.wav", 1});
             sounds->reserve(sounds->size() + 1);
         }
         return std::make_unique<Commit<LanDiscoveryCommit>>([self = shared_from_this(), next, width, placement, cue = std::move(cue)]() mutable {

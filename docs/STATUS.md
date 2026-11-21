@@ -49,6 +49,8 @@ and [test-selection policy](TESTING.md).
   [Administrator pursuit](content/authentication.md#lan-administrator-pursuit)
   follows the captured route, starts an active trace and can disconnect the
   Player and schedule a saved NPC investigation.
+  [LAN Force](content/tasks.md#lan-force) opens a selected lock and wakes a
+  dormant administrator. The primary lock state survives reload.
   [Dedicated LAN log servers](content/authentication.md#captured-lan-log-servers)
   wake pursuit on entry and give scoped access to the physical log bank after
   their node-local password is accepted.

@@ -54,6 +54,7 @@
     "lan-scan-v1",
     "lan-probe-v1",
     "lan-spoof-v1",
+    "lan-force-v1",
     "lan-pursuit-v1",
     "lan-locks-v1",
     "lan-isolation-v1",
@@ -2444,6 +2445,15 @@
       "exports": {
         "required": {"function": "required", "arguments": [], "result": "integer"},
         "succeeds": {"function": "succeeds", "arguments": ["number", "integer"], "result": "boolean"}
+      },
+      "state_schema": null
+    },
+    "tasks.lan-force": {
+      "script": "scripts/lan_force.lua",
+      "exports": {
+        "required": {"function": "required", "arguments": [], "result": "integer"},
+        "advance": {"function": "advance", "arguments": ["integer", "integer", "integer", "number"], "result": "integer"},
+        "succeeds": {"function": "succeeds", "arguments": ["number"], "result": "boolean"}
       },
       "state_schema": null
     },
