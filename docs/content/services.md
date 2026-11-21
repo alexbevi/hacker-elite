@@ -118,11 +118,12 @@ state field or compatibility conversion is needed. See
 
 The Internal Services menu opens [HardwareMarketPage](../../src/app/hardware_market_page.h)
 under the current PurchaseHardware grant. The selector puts Processors and
-Modems on the left, Memory and Security on the right, and Back to services
-below the right column. Clicking either the symbol or the caption opens its
-category. Each supported category opens a market with Name and Cost headers
-under the HUD and up to twelve visible offers. The details panel sits below
-the list with Place order and All categories to its right. The right-hand
+Modems on the left, Memory and Security on the right, and Exit below the right
+column. The labels beside the icons are passive. Hovering an icon shows its
+tooltip in the shared bottom bar. Clicking an icon opens its category or returns
+to Internal Services. Each supported category opens a market with Name and
+Cost headers under the HUD and up to twelve visible offers. The details panel
+sits below the list with Place order and All categories to its right. The right-hand
 arrow rail stays visible. Its arrows move one row at a time and retain the
 selected offer. Each market opens with no initial selection. The current
 Player balance dims unaffordable offers. Selecting any offer reveals its

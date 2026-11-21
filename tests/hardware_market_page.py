@@ -18,7 +18,7 @@ def fixture(root, base):
     fixtures(root, base)
     with ZipFile(root / "graphics.dat") as archive:
         theme = archive.read("graphics/theme.txt").decode()
-    (root / "graphics/theme.txt").write_text(theme + "\nPanelBorder 0 1 1\nPanelHighlightBorder 1 1 0\n")
+    (root / "graphics/theme.txt").write_text(theme + "\nPanelBorder 0 1 1\nPanelHighlightBorder 1 1 0\nMenuText 1 0.5 0.5\n")
     (root / "data/gatewaydefs.txt").write_text(
         "Authored hardware limits\n"
         "numgateways 1\n"

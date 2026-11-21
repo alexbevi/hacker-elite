@@ -4,6 +4,7 @@
 #include "profiles/onboarding_identity.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <iostream>
 #include <ranges>
@@ -84,23 +85,27 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             desktop.draw();
             sdl(SDL_RenderPresent(&renderer));
         };
-        const auto click = [&](std::string_view id, float dx = 2.f, float dy = 2.f) {
-            auto button = desktop.buttons().get(id);
-            if (!button) throw std::runtime_error("Missing " + std::string(id) + ": " + desktop.takeError().value_or("no controller error"));
-            float x, y;
-            sdl(SDL_RenderCoordinatesToWindow(&renderer, button->bounds.x + dx, button->bounds.y + dy, &x, &y));
+        const auto moveTo = [&](float x, float y) {
+            SDL_FPoint point;
+            sdl(SDL_RenderCoordinatesToWindow(&renderer, x, y, &point.x, &point.y));
             SDL_Event event{};
             event.type = SDL_EVENT_MOUSE_MOTION;
             event.motion.windowID = SDL_GetWindowID(&window);
-            event.motion.x = x;
-            event.motion.y = y;
+            event.motion.x = point.x;
+            event.motion.y = point.y;
             desktop.event(event, ++now);
-            event = {};
+            return point;
+        };
+        const auto click = [&](std::string_view id) {
+            auto button = desktop.buttons().get(id);
+            if (!button) throw std::runtime_error("Missing " + std::string(id) + ": " + desktop.takeError().value_or("no controller error"));
+            const auto point = moveTo(button->bounds.x + 2.f, button->bounds.y + 2.f);
+            SDL_Event event{};
             event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
             event.button.windowID = SDL_GetWindowID(&window);
             event.button.button = SDL_BUTTON_LEFT;
-            event.button.x = x;
-            event.button.y = y;
+            event.button.x = point.x;
+            event.button.y = point.y;
             desktop.event(event, ++now);
             event.type = SDL_EVENT_MOUSE_BUTTON_UP;
             desktop.event(event, ++now);
@@ -122,7 +127,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         advance(1);
         const auto boundsOf = [&](std::string_view id) {
             auto button = desktop.buttons().get(id);
-            require(bool(button), "A hardware selector control is missing");
+            require(bool(button), "A hardware screen control is missing");
             return button->bounds;
         };
         const auto selector = [&] {
@@ -131,9 +136,9 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             const auto modem = boundsOf("hardware_market_category_modem");
             const auto security = boundsOf("hardware_market_category_security");
             const auto back = boundsOf("hardware_market_menu");
-            require(cpu.y == memory.y && modem.y == security.y && cpu.y + cpu.h < modem.y &&
-                        cpu.x == modem.x && memory.x == security.x && cpu.x + cpu.w < memory.x &&
-                        back.x == security.x && back.y > security.y + security.h,
+            require(cpu.x == 80 && cpu.y == 180 && memory.x == 280 && memory.y == 180 &&
+                        modem.x == cpu.x && modem.y == 230 && security.x == memory.x && security.y == 230 &&
+                        back.x == memory.x && back.y == 320,
                     "Hardware selector does not have two category columns with the return below the right column");
             require(!desktop.buttons().get("hardware_market_order") && !desktop.buttons().get("hardware_market_cpu_60"),
                     "The selector exposed purchase controls");
@@ -164,15 +169,40 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         };
         const auto frame = readFrame();
         const auto symbolColor = shared->assets->theme.color("PanelBorder").rgb();
-        for (const auto category : {"cpu", "memory", "modem", "security"}) {
-            const auto tile = boundsOf(std::string("hardware_market_category_") + category);
-            require(textPixels(*frame, {tile.x + 36, tile.y, tile.w - 36, tile.h}) > 8,
-                    "A hardware category caption did not render beside its symbol");
-            require(matchingPixels(*frame, {tile.x + 8, tile.y + 8, 29, tile.h - 16}, symbolColor) > 8,
-                    "A hardware category symbol did not render");
+        const auto menuInk = shared->assets->theme.color("MenuText").rgb();
+        constexpr std::array options{
+            std::pair{"hardware_market_category_cpu", "Browse processor upgrades"},
+            std::pair{"hardware_market_category_memory", "Browse memory upgrades"},
+            std::pair{"hardware_market_category_modem", "Browse modem upgrades"},
+            std::pair{"hardware_market_category_security", "Browse security upgrades"},
+            std::pair{"hardware_market_menu", "Return to Internal Services"},
+        };
+        for (const auto &[id, tip] : options) {
+            const auto icon = boundsOf(id);
+            const auto captionId = std::string(id) + "_caption";
+            const auto label = boundsOf(captionId);
+            require(icon.w == 32 && icon.h == 32 && label.x > icon.x + icon.w && label.y == icon.y,
+                    "A hardware icon and caption did not occupy separate adjacent bounds");
+            require(matchingPixels(*frame, label, menuInk) > 8, "A hardware selector caption did not render");
+            require(matchingPixels(*frame, {icon.x + 3, icon.y + 3, 26, 26}, symbolColor) > 8,
+                    "A hardware selector symbol did not render");
+            moveTo(530.f, 420.f);
+            click(captionId);
+            require(desktop.buttons().tooltip().empty(), "A passive hardware caption requested a tooltip");
+            selector();
+            moveTo(icon.x + 16.f, icon.y + 16.f);
+            require(desktop.buttons().tooltip() == tip, "A hardware icon did not request its tooltip");
         }
+        advance(1500);
+        const auto tooltip = desktop.buttons().get("tooltip");
+        require(tooltip && tooltip->caption == "Return to Internal Services" && tooltip->bounds.y == 753,
+                "The hardware icon tooltip did not reveal in the bottom bar");
+        require(textPixels(*readFrame(), tooltip->bounds) > 8, "The hardware icon tooltip did not render");
+        moveTo(530.f, 420.f);
+        require(desktop.buttons().tooltip().empty() && tooltip->caption == " ",
+                "Leaving the hardware icon for blank space did not clear the tooltip");
         const auto start = encodeSessionRecord(state, content);
-        click("hardware_market_category_security", 24.f, 26.f);
+        click("hardware_market_category_security");
         require(desktop.buttons().get("hardware_market_back") && !desktop.buttons().get("hardware_market_order") &&
                     !desktop.buttons().get("hardware_market_category_security"),
                 "Security did not open a separate, unavailable category");
@@ -199,7 +229,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         require(!desktop.buttons().contains(retiredOffer) && encodeSessionRecord(state, content) == start,
                 "Leaving a category retained a sale control or changed the world");
 
-        click("hardware_market_category_cpu", 80.f, 26.f);
+        click("hardware_market_category_cpu");
         const auto details = desktop.buttons().get("hardware_market_details");
         require(details && details->caption.empty(), "CPU market opened with a selected item");
         const auto inexpensive = desktop.buttons().get("hardware_market_cpu_20");

@@ -12,7 +12,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr SDL_Rect titleBounds{26, 88, 480, 32};
 constexpr int rowCount = 12;
 constexpr int firstRowY = 50;
 constexpr int rowPitch = 20;
@@ -35,20 +34,22 @@ constexpr SDL_FPoint memoryIcon[]{{1, 20}, {1, 14}, {7, 14}, {7, 8}, {13, 8}, {1
 constexpr SDL_FPoint modemIcon[]{{1, 12}, {5, 12}, {8, 5}, {12, 18}, {16, 9}, {18, 12}, {21, 12}};
 constexpr SDL_FPoint securityIcon[]{{11, 1}, {21, 5}, {20, 13}, {17, 17}, {11, 21},
                                    {5, 17}, {2, 13}, {1, 5}, {11, 1}};
+constexpr SDL_FPoint exitIcon[]{{20, 3}, {9, 3}, {9, 8}, {20, 8}, {20, 19},
+                               {9, 19}, {9, 15}, {1, 11}, {9, 7}};
 
 struct Category {
     std::string_view id;
     std::optional<HardwareKind> kind;
-    SDL_Rect tile;
+    SDL_Rect icon;
     std::span<const SDL_FPoint> symbol;
 };
 constexpr std::array categories{
-    Category{"cpu", HardwareKind::Cpu, {26, 156, 222, 52}, processorIcon},
-    Category{"memory", HardwareKind::Memory, {274, 156, 222, 52}, memoryIcon},
-    Category{"modem", HardwareKind::Modem, {26, 228, 222, 52}, modemIcon},
-    Category{"security", std::nullopt, {274, 228, 222, 52}, securityIcon},
+    Category{"cpu", HardwareKind::Cpu, {80, 180, 32, 32}, processorIcon},
+    Category{"memory", HardwareKind::Memory, {280, 180, 32, 32}, memoryIcon},
+    Category{"modem", HardwareKind::Modem, {80, 230, 32, 32}, modemIcon},
+    Category{"security", std::nullopt, {280, 230, 32, 32}, securityIcon},
 };
-constexpr SDL_Rect selectorBackBounds{categories[1].tile.x, 322, 150, 26};
+constexpr SDL_Rect selectorBackBounds{280, 320, 32, 32};
 
 std::string_view outcomeKey(HardwarePurchaseOutcome outcome) {
     switch (outcome) {
@@ -63,6 +64,10 @@ std::string_view outcomeKey(HardwarePurchaseOutcome outcome) {
 struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     struct Control {
         std::shared_ptr<Button> button;
+        RemoteText label;
+    };
+    struct SelectorOption {
+        std::shared_ptr<Button> icon;
         RemoteText label;
         std::span<const SDL_FPoint> symbol;
     };
@@ -98,7 +103,7 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     struct View {
         PublicServerControls controls;
         const Category *category;
-        std::optional<RemoteText> title;
+        std::vector<SelectorOption> options;
         std::vector<Control> buttons;
         std::unique_ptr<Sales> sales;
 
@@ -157,13 +162,12 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     }
 
     void control(View &next, std::string id, const CatalogSelection &label, SDL_Rect bounds,
-                 std::function<void(State &)> click, std::span<const SDL_FPoint> symbol = {}) {
-        const auto captionBounds = symbol.empty() ? bounds : SDL_Rect{bounds.x + 48, bounds.y, bounds.w - 60, bounds.h};
-        auto prepared = text(label, symbol.empty() ? RemoteTextStyle::Button : RemoteTextStyle::Text, captionBounds);
+                 std::function<void(State &)> click) {
+        auto prepared = text(label, RemoteTextStyle::Button, bounds);
         auto button = next.controls.add(std::move(id), bounds);
         button->caption = label.message.text;
         onClick(*button, std::move(click));
-        next.buttons.push_back({std::move(button), std::move(prepared), symbol});
+        next.buttons.push_back({std::move(button), std::move(prepared)});
     }
 
     std::vector<std::shared_ptr<Button>> registrations() const {
@@ -191,15 +195,36 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
     }
 
+    void addSelectorOption(View &next, const std::string &id, const std::string &key, SDL_Rect bounds,
+                           std::span<const SDL_FPoint> symbol, std::function<void(State &)> click) {
+        const SDL_Rect labelBounds{bounds.x + bounds.w + 10, bounds.y, 146, 24};
+        auto label = text(caption(key), RemoteTextStyle::ClippedTitle, labelBounds);
+        auto captionControl = next.controls.add(id + "_caption", labelBounds);
+        captionControl->caption = label.text;
+        captionControl->on(PointerAction::Down, {});
+        captionControl->on(PointerAction::Move, {});
+
+        auto icon = next.controls.add(id, bounds);
+        icon->tooltip = caption(key + ".tooltip").message.text;
+        buttons.validateTooltip(icon->tooltip);
+        onClick(*icon, std::move(click));
+        icon->on(PointerAction::Move, [weak = weak_from_this()](Button &button) {
+            if (auto state = weak.lock(); state && state->current()) {
+                auto active = state->buttons.get(button.id());
+                if (active.get() == &button) state->buttons.hover(active, state->now);
+            }
+        });
+        next.options.push_back({std::move(icon), std::move(label), symbol});
+    }
+
     void prepareSelector(View &next) {
-        next.title = text(caption("ui.title"), RemoteTextStyle::Title, titleBounds);
         for (const auto &category : categories) {
             const std::string id(category.id);
-            control(next, "hardware_market_category_" + id, caption("ui." + id), category.tile,
-                    [category = &category](State &state) { state.open(category); }, category.symbol);
+            addSelectorOption(next, "hardware_market_category_" + id, "ui." + id, category.icon, category.symbol,
+                              [category = &category](State &state) { state.open(category); });
         }
-        control(next, "hardware_market_menu", caption("ui.menu"), selectorBackBounds,
-                [](State &state) { state.back(); });
+        addSelectorOption(next, "hardware_market_menu", "ui.menu", selectorBackBounds, exitIcon,
+                          [](State &state) { state.back(); });
     }
 
     void refreshBalance(Sales &sales) {
@@ -358,22 +383,24 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
             throw std::runtime_error(SDL_GetError());
     }
 
-    void drawTile(const Control &tile, ButtonState state) {
-        const auto bounds = tile.button->bounds;
+    void drawOption(const SelectorOption &option) {
+        const auto bounds = option.icon->bounds;
+        const auto state = buttons.state(option.icon);
         if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
         if (state == ButtonState::Normal)
             backgrounds.panel(bounds);
         else
             backgrounds.button(bounds, state);
         border(bounds, state == ButtonState::Normal ? "PanelBorder" : "PanelHighlightBorder");
-        const float x = bounds.x + 13.f;
+        const float x = bounds.x + (bounds.w - 22) / 2.f;
         const float y = bounds.y + (bounds.h - 22) / 2.f;
-        for (std::size_t i = 1; i < tile.symbol.size(); ++i) {
-            const auto [fromX, fromY] = tile.symbol[i - 1];
-            const auto [toX, toY] = tile.symbol[i];
+        for (std::size_t i = 1; i < option.symbol.size(); ++i) {
+            const auto [fromX, fromY] = option.symbol[i - 1];
+            const auto [toX, toY] = option.symbol[i];
             if (!SDL_RenderLine(&renderer, x + fromX, y + fromY, x + toX, y + toY))
                 throw std::runtime_error(SDL_GetError());
         }
+        painter.draw(option.label);
     }
 
     void drawArrow(const std::shared_ptr<Button> &arrow, bool up) {
@@ -432,16 +459,13 @@ void HardwareMarketPage::update(std::uint32_t now) {
 void HardwareMarketPage::draw() {
     auto &s = *_state;
     const auto &view = *s.view;
-    if (view.title) s.painter.draw(*view.title);
+    for (const auto &option : view.options) s.drawOption(option);
     if (view.sales) s.drawMarket(*view.sales);
     for (const auto &control : view.buttons) {
-        const auto state = s.buttons.state(control.button);
-        if (control.symbol.empty())
-            s.background(control.button->bounds, state);
-        else
-            s.drawTile(control, state);
+        s.background(control.button->bounds, s.buttons.state(control.button));
         s.painter.draw(control.label);
     }
+    if (!SDL_SetRenderClipRect(&s.renderer, nullptr)) throw std::runtime_error(SDL_GetError());
 }
 bool HardwareMarketPage::animating() const { return _state->view->sales && _state->view->sales->reveal.active(); }
 bool HardwareMarketPage::takeMenuRequest() { return std::exchange(_state->returning, false); }

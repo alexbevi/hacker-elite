@@ -23,6 +23,24 @@ Ghidra revision `1792877132011:57ded7a6:3`.
 | `Gateway::GiveCPU` | `0x08114000` | Appends if a slot is free. Otherwise replaces the first CPU with the lowest speed, including when the newly ordered CPU is slower. |
 | `Gateway::IncrementProximity`, `Gateway::DecrementProximity` | `0x081135e0`, `0x081135f0` | 32-bit addition and subtraction. Subtraction floors a negative result at zero. |
 
+## Selector input and captions
+
+`CreateMenu` assigns three bitmaps to each icon and sets its tooltip using
+`EclRegisterButton` (`0x081797e0`). `button_assignbitmaps` (`0x08053400`) sets
+the draw callback. `EclRegisterButtonCallback` (`0x08179510`) sets mouse-up.
+Both retain default mouse-move, installed as `button_highlight` by
+`opengl_initialise` (`0x08051970`). `button_highlight` (`0x080538b0`) forwards
+the icon's descriptive text to the shared bottom [tooltip](tooltips.md).
+The exit icon follows the same path with return text. The labels start 35
+pixels to the right of the icon origins, with the same top coordinate.
+They use `RemoteInterfaceScreen::DrawMainTitle` (`0x080af550`) and have no
+pointer callbacks. The selector has no separate title above the grid.
+
+Hacker Elite keeps separate icon hitboxes and passive labels, with authored icon
+drawing, captions and hover text. The shared tooltip service owns the reveal
+and the icon's mouse-up opens its market or returns to Internal Services.
+The selector clears its text clip before the tooltip draws.
+
 ## Market layout
 
 `CreateSalesMenu` registers Name at `(20, 30, 328, 15)`, Cost at
@@ -41,9 +59,7 @@ height and uses a scroll box. The hardware view has a fixed twelve-row list.
 
 The default pack preserves the supported numeric sale order, balance check,
 capacity checks and scheduled mutations. The C++ market follows the two-level
-navigation with a two-column selector and a category market. The selector keeps
-the native grouping and return placement. Each Hacker Elite tile combines an
-original symbol and its localized label into one clickable area. The category
+navigation with a two-column selector and a category market. The category
 market uses the header, row and panel anchors above with Hacker Elite's arrow
 glyphs, control widths and captions. The scroll rail stays visible for short
 lists. The details panel reveals authored descriptions over two seconds and
@@ -56,8 +72,9 @@ Earlier unknown proximity stays unknown. Gateway exchange and the two security
 devices have separate effects, including driver placement, and remain open.
 
 The [hardware-market page check](../../tests/hardware_market_page.cpp) exercises
-the authenticated selector's grid, rendered symbols and captions, tile clicks,
-market header and row alignment, the scroll rail, details and side actions,
+the authenticated selector's grid, rendered symbols and passive captions,
+icon clicks, tooltip requests and the rendered bottom tooltip, market header
+and row alignment, the scroll rail, details and side actions,
 offer dimming, timed details, bounded scrolling, both return levels, cleared
 selection, retired controls, declined orders, the charge and paired deadlines,
 warning and delivery after reopening, memory contention/refund, preserved file
