@@ -73,8 +73,9 @@ terms. When the child returns null the helper returns without another attempt.
 In the standalone, [createSession](../../src/game/session_creation.cpp)
 calls the date-only provider before initial mail and mission delivery.
 [prepareSession](../../src/game/game_session.cpp) prepares the rest of the
-selected world, initial rank-weighted offers and schedule afterward. The
-date-only provider omits both starter gates, the world ticks and their draws.
+selected world and initial rank-weighted offers, assigns company officials,
+then prepares the schedule. The date-only provider omits both starter gates,
+the world ticks and their draws.
 Starting the simulation from its returned date would skip the native opening
 weeks. The full path needs to start at the native world date and carry one
 candidate's world, schedule and RNG through the last iteration before the

@@ -115,15 +115,20 @@ The guest UI identity does not imply a Guest record or remembered account.
 
 ## Ordering, resets and the local tool path
 
-GenerateAll 0x08162650 calls GenerateSpecifics, GeneratePlayer, GenerateRandomWorld
-and LoadDynamics. GenerateSpecifics 0x081625e0 creates Player company/local Gateway,
-then Government, criminal/social/academic databases, InterNIC, several other fixed
-services and CompanyUplink. GenerateCompanyUplink 0x081622c0 generates its public,
-internal, test and credits computers, then its bank. This is evidence of native
-creation order. The [default standalone opening](../content/world.md#fixed-services-during-session-opening)
-prepares its supported fixed services before ordinary companies. Its canonical
-gateway is prepared after Government's record services. The omitted fixed
-services, native tree order and warm-up remain open.
+`WorldGenerator::GenerateAll` at `0x08162650` calls GenerateSpecifics,
+GeneratePlayer, GenerateRandomWorld and LoadDynamics. GenerateSpecifics at
+`0x081625e0` first calls `World::CreateCompany` at `0x08170d70` for Player,
+then `WorldGenerator::GenerateLocalMachine` at `0x081557a0`. The latter creates
+the local location and its Player-owned computer and clears their listed and
+targetable flags respectively. Government, criminal/social/academic databases,
+InterNIC, other fixed services and CompanyUplink follow. GenerateCompanyUplink
+at `0x081622c0` creates its public, internal, test and credits computers, then
+its bank. Confirmed in the pinned Linux x86 program at revision
+`1792877132011:57ded7a6:3`.
+
+The [default standalone opening](../content/world.md#fixed-services-during-session-opening)
+inserts Player and the gateway before Government. The omitted fixed
+services, complete native tree order and warm-up remain open.
 
 Computer::ChangeSecurityCodes 0x0810ac40 rechecks the existing contract: TYPE 2/4
 rotate admin; TYPE 0 rotates the three accounts only at the three recovered

@@ -76,6 +76,8 @@ Protected-source paid mission acceptance remains open.
 
 [Native world warm-up](docs/evidence/session-start-date.md#native-world-warm-up)
 maps world and queue construction, the startup mission draws and calendar exit.
+[Fixed-service order](docs/evidence/initialized-computers.md#ordering-resets-and-the-local-tool-path)
+maps the Player gateway and Government services to their opening phases.
 [The recent-hack notification](docs/evidence/session-start-date.md#recent-hack-notification)
 maps type 5 to the saved schedule and per-computer rollover and decay.
 [Monthly membership fees](docs/evidence/session-start-date.md#monthly-membership-fee)

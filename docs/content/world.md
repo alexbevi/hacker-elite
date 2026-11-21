@@ -350,6 +350,15 @@ In a new session with unknown world domains, the selected `world.population`,
 population initializer prepare the supported Government services and record
 databases before asking for ordinary companies.
 
+An initialized-computer provider with `fixed-gateway-opening-v1` runs its
+existing `initialize(true)` export in two fresh activations. The scoped
+`opening_phase() -> string` host returns `gateway` before population
+initialization and `services` after record database creation. The first
+activation declares exactly the local computer, its owning company and its
+Gateway role. The second receives those captured facts and adds the remaining
+roles without declaring the gateway again. The staged RNG continues between
+phases. Runtime v314 adds this host. The save format is unchanged.
+
 The scoped `open_companies() -> nil` host is available during that population
 invocation. Call it once after the record database phase and before banks and
 people. It runs the selected initialized-computer provider, then appends the
@@ -357,16 +366,17 @@ ordinary companies using the selected `world.companies` initializer. The
 initializer's placement checks see the fixed locations. Its write hosts can
 modify only new companies and computers. The RNG resumes in the population
 rule at the end of company generation. The first save publishes the complete
-world. Older selected providers use the company-first path. Saved worlds keep
-their captured facts. Runtime v309 adds the host without changing save format.
+world. With `fixed-world-opening-v1` alone the initialized provider runs once
+after the record databases without the phase host. Older world providers use
+the company-first path. Saved worlds keep their captured order and roles.
 
-The default places the supported Government and record roles, the canonical
-gateway, InterNIC and Uplink services, and the Player bank before ordinary
-companies. In the [native sequence](../evidence/initialized-computers.md#ordering-resets-and-the-local-tool-path),
-the local gateway precedes Government, and additional fixed services precede
-CompanyUplink. Those differences and the [world warm-up](../evidence/session-start-date.md#native-world-warm-up)
-remain part of startup recovery. The [opening check](../../tests/financial_opening.py)
-compares role and company positions, the older provider path and saved restore.
+The default creates the Player company and local gateway first, then Government
+services and the record databases, followed by InterNIC, Uplink services and the
+Player bank. [Additional fixed services](../evidence/initialized-computers.md#ordering-resets-and-the-local-tool-path)
+and the [world warm-up](../evidence/session-start-date.md#native-world-warm-up)
+remain open. The [opening check](../../tests/financial_opening.py) compares role
+and company order for default, replacement and older providers across save
+and restore.
 
 ### Selected empty file servers
 

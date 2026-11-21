@@ -109,6 +109,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         content.behavior(financialWorldTarget).requirements.contains("financial-opening-v1");
     const bool earlyRecords = openingRecordHosts && initial && !state.criminal && !state.socialSecurity &&
         content.behavior(criminalWorldTarget).requirements.contains("record-opening-v1");
+    const bool earlyGateway = openingPeople &&
+        content.behavior(initializedComputersTarget).requirements.contains(std::string(fixedGatewayOpeningFeature));
     const bool populationFeature = selected.requirements.contains("world-population-v2") ||
                                    selected.requirements.contains("world-population-v3");
     const bool naming = factory || (people && selected.requirements.contains("world-population-v3"));
@@ -148,12 +150,14 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     if (!(social || criminal || financial || computerFactory)) (void)map();
     auto candidate = state;
     if (domain == PopulationDomain::Companies || openingPeople) candidate.companyWorld.emplace();
+    if (earlyGateway)
+        candidate = prepareFixedComputerOpening(content, candidate, source.read, FixedComputerOpeningPhase::Gateway, cancellation);
     if (social) candidate.socialSecurity.emplace();
     else if (criminal) candidate.criminal.emplace();
     else if (financial) { if (!financialRecord) candidate.financial.emplace(); }
     else if (people && !factory) candidate.population.emplace();
     auto &world = *candidate.companyWorld;
-    SessionRandom random(state.randomSeed);
+    SessionRandom random(candidate.randomSeed);
     ScriptExtendedMath math;
     bool invoking = false, declared = computerFactory, namesCaptured = false, openingFinancialDeclared = false;
     bool openingRecordsDeclared = false;
@@ -741,7 +745,11 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                             "Opening companies require the fixed-service phase and must precede people");
                     candidate.randomSeed = random.state();
                     try {
-                        candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
+                        if (earlyGateway)
+                            candidate = prepareFixedComputerOpening(content, candidate, openingSource.read,
+                                                                    FixedComputerOpeningPhase::Services, cancellation);
+                        else
+                            candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
                         candidate = prepareGeneratedWorld(PopulationDomain::OpeningCompanies, content, candidate,
                                                           openingSource, cancellation).state;
                     } catch (const ScriptError &error) { childFailure = error.reason; throw; }

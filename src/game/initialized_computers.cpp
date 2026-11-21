@@ -50,18 +50,34 @@ auto selectedInitializer(const ContentSet &content) {
             "Initialized computers require the stateless initialized-computers-v3 exports");
     return selected;
 }
+
+bool hasOnlyGatewayRole(const SessionState &state) {
+    return state.initializedWorld && state.initializedWorld->roles.size() == 1 &&
+        state.initializedWorld->roles.contains(InitializedComputerRole::Gateway);
 }
-SessionState prepareInitializedComputers(const ContentSet &content, const SessionState &state,
-                                        const InitializedComputerSource &source, bool newWorld,
-                                        ScriptCancellation cancellation) {
+
+SessionState prepare(const ContentSet &content, const SessionState &state, const InitializedComputerSource &source,
+                     bool newWorld, std::optional<FixedComputerOpeningPhase> phase, ScriptCancellation cancellation) {
     const auto stopped = [&] {
         if (cancellation && cancellation->load()) throw std::runtime_error("Initialized-computer preparation cancelled");
     };
     stopped(); state.validate(content);
-    if (state.initializedWorld) return state;
+    if (!phase && state.initializedWorld) return state;
     const auto selected = selectedInitializer(content);
+    if (phase) {
+        require(selected.requirements.contains(std::string(fixedGatewayOpeningFeature)) &&
+                    state.generation == 0 && !state.bootComplete && state.companyWorld,
+                "Phased initialization requires a new world and a selected opening provider");
+        if (*phase == FixedComputerOpeningPhase::Gateway) {
+            require(!state.initializedWorld && state.companyWorld->companies.empty() &&
+                        state.companyWorld->computers.empty(),
+                    "Opening gateway requires an empty company world");
+        } else {
+            require(hasOnlyGatewayRole(state), "Opening services require the prepared gateway");
+        }
+    }
     auto candidate = state;
-    candidate.initializedWorld.emplace();
+    if (!candidate.initializedWorld) candidate.initializedWorld.emplace();
     SessionRandom random(state.randomSeed);
     bool invoking = false;
     std::set<std::string> created;
@@ -160,6 +176,12 @@ SessionState prepareInitializedComputers(const ContentSet &content, const Sessio
             require(candidate.initializedWorld->roles.emplace(*role, string(a[1])).second, "Role already declared"); return {};
         }}
     };
+    if (phase) {
+        hosts.push_back({"opening_phase", {}, ScriptKind::String, [&](auto) -> ScriptValue {
+            active();
+            return std::string(*phase == FixedComputerOpeningPhase::Gateway ? "gateway" : "services");
+        }});
+    }
     if (selected.requirements.contains("computer-revelation-v1")) {
         hosts.push_back({"revelation_version", {ScriptKind::String, ScriptKind::Number}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
@@ -177,11 +199,30 @@ SessionState prepareInitializedComputers(const ContentSet &content, const Sessio
         const std::array<ScriptValue, 1> arguments{newWorld};
         instance->invoke("initialize", arguments, cancellation);
         invoking = false; stopped(); candidate.randomSeed = random.state();
+        if (phase == FixedComputerOpeningPhase::Gateway) {
+            require(hasOnlyGatewayRole(candidate) && candidate.companyWorld->companies.size() == 1 &&
+                        candidate.companyWorld->computers.size() == 1,
+                    "Opening gateway must declare only the local computer and its company");
+        }
         candidate.validate(content); stopped(); return candidate;
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Initialized-computer preparation failed: " + selected.provider);
     } catch (...) { throw std::runtime_error("Initialized-computer preparation failed: " + selected.provider); }
 }
+} // namespace
+
+SessionState prepareInitializedComputers(const ContentSet &content, const SessionState &state,
+                                        const InitializedComputerSource &source, bool newWorld,
+                                        ScriptCancellation cancellation) {
+    return prepare(content, state, source, newWorld, std::nullopt, std::move(cancellation));
+}
+
+SessionState prepareFixedComputerOpening(const ContentSet &content, const SessionState &state,
+                                         const InitializedComputerSource &source, FixedComputerOpeningPhase phase,
+                                         ScriptCancellation cancellation) {
+    return prepare(content, state, source, true, phase, std::move(cancellation));
+}
+
 SessionState prepareAdministrationCypher(const ContentSet &content, const SessionState &state,
                                          ScriptCancellation cancellation) {
     if (cancellation && cancellation->load()) throw std::runtime_error("Administration cypher preparation cancelled");

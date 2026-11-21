@@ -191,13 +191,21 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         require(prepared.account == seed.account && prepared.profile == seed.profile,
                 "Financial opening changed current player money or identity");
         verifyOpeningRecords(prepared, std::string_view(name) != "custom", std::string_view(name) == "custom-early");
+        const bool gatewayFirst = std::string_view(name) == "default" || std::string_view(name) == "custom-early";
+        const auto &computers = prepared.companyWorld->computers;
+        const auto &companies = prepared.companyWorld->companies;
+        const auto *gateway = prepared.findComputer("127.0.0.1");
+        require(gateway && prepared.initializedWorld->role(gateway->address) == InitializedComputerRole::Gateway &&
+                    (gateway == &computers.front()) == gatewayFirst &&
+                    (companies.front().name == "Player") == gatewayFirst &&
+                    gateway->security.speed == (std::string_view(name) == "custom-early" ? 11 : 0),
+                "Opening misplaced the local gateway or lost its selected provider");
         if (std::string_view(name) == "empty")
             require(prepared.financial && prepared.financial->banks.empty() &&
                         prepared.financial->people.empty() && !prepared.financial->playerAccounts,
                     "Selected empty financial provider was ignored");
         else {
             verify(prepared, std::string_view(name) != "default", true);
-            const auto &companies = prepared.companyWorld->companies;
             const auto firstBankCompany = std::ranges::find(companies, 3, &SessionCompany::type);
             const auto firstPerson = std::ranges::find(companies, prepared.population->people.front().name, &SessionCompany::name);
             require(firstBankCompany != companies.end() && firstPerson != companies.end() &&

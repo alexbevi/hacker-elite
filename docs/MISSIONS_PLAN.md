@@ -52,7 +52,8 @@ share four original layouts with dial-up, bridge and multi-receiver routes.
 each start with a generated mainframe and LAN. Larger companies also generate
 [access terminals](evidence/ordinary-missions.md#ordinary-company-access-terminals).
 [Default opening](content/world.md#fixed-services-during-session-opening)
-prepares the supported fixed services before those ordinary companies.
+creates the local gateway before Government and prepares the supported fixed
+services before ordinary companies.
 [Bank companies](evidence/financial-missions.md#selected-financial-preparation)
 also generate a mainframe and LAN before their public bank. The [default opening](content/financial-world.md#financial-session-opening)
 stages these companies before people and agents. Its [record sequence](content/records.md#new-session-record-opening)
@@ -73,8 +74,9 @@ state and belongs with the storyline effects.
 
 Implement the [native startup sequence](evidence/session-start-date.md#native-world-warm-up)
 on the private new-session candidate. Finish the remaining fixed services
-and their internal order. Keep the 20 initial attempts before ordinary
-company official selection, dynamic assets and plot-company setup. The
+and their internal order. The opening already attempts 20 missions before
+assigning ordinary company officials. Preserve that order when adding dynamic
+assets and plot-company setup. The
 warm-up then updates the world and runs the daily time draws and the separate
 starter A and B gates. The starter paths reuse the single-file constructors
 and override the viewing rank to 2. Keep the date, RNG, board and pending

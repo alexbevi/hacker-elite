@@ -38,13 +38,11 @@ local function created()
 end
 local function initialize(new_world)
     if not host.has_world() then error("Initialized computers require company preparation") end
+    local phase = host.opening_phase and host.opening_phase()
     local public, internal, test = "234.773.0.666", "128.185.0.8", "128.185.0.4"
     local function company(name, mailbox, public_host)
         if not host.has_company(name) then host.company(name, mailbox, public_host, 0, 0, 0, 0, false) end
     end
-    company("Player", "", "")
-    company("Government", "", "")
-    company("Uplink", "internal@Uplink.net", host.host_exists(public) and public or "")
     local function computer(role, address, name, owner, kind, speed, action, difficulty)
         if not host.host_exists(address) then return false end
         host.role(role, address)
@@ -53,7 +51,13 @@ local function initialize(new_world)
         host.revelation_version(address, 0.0)
         return true
     end
-    computer("gateway", "127.0.0.1", "Gateway", "Player", 0, 0, 0, 0)
+    if phase ~= "services" then
+        company("Player", "", "")
+        computer("gateway", "127.0.0.1", "Gateway", "Player", 0, 0, 0, 0)
+        if phase == "gateway" then return nil end
+    end
+    company("Government", "", "")
+    company("Uplink", "internal@Uplink.net", host.host_exists(public) and public or "")
     computer("internic", "458.615.48.651", "InterNIC", "Government", 0, 15, 3, 0)
     computer("uplink-public", public, "Uplink Public Access Server", "Uplink", 0, -1, 0, 0)
     if computer("uplink-internal", internal, "Uplink Internal Services System", "Uplink", 0, 5, 9, 300) then

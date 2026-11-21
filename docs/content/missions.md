@@ -1288,7 +1288,8 @@ hosts likewise cannot edit preexisting offers. C++ does not impose date sorting.
 
 The default Lua module uses the native 17-rank/11-type weights and makes 20
 initial attempts. Each attempt draws the kind before the employer, including
-kinds whose result is null. New offers use newest-first ordering and keep
+kinds whose result is null. New-session preparation runs this phase before assigning
+company officials. New offers use newest-first ordering and keep
 their arrival order at equal dates. The [native startup warm-up](../evidence/session-start-date.md#native-world-warm-up)
 and its separate starter A and B attempts remain open.
 

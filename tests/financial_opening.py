@@ -66,6 +66,15 @@ return nil end}''')
             manifest['behaviors']['companies'] = companies
             manifest['replacements']['org.hackerelite.base:world.companies'] = 'companies'
             (folder / companies['script']).write_text(source_path.read_text())
+        if name == 'empty':
+            manifest['requires'] += ['initialized-computers-v3', 'fixed-world-opening-v1', 'computer-revelation-v1']
+            computers = copy.deepcopy(model['behaviors']['world.initialized-computers'])
+            initialized = (base / computers['script']).read_text()
+            computers['script'] = 'scripts/initialized.lua'
+            manifest['behaviors']['initialized'] = computers
+            manifest['replacements']['org.hackerelite.base:world.initialized-computers'] = 'initialized'
+            (folder / computers['script']).write_text(initialized.replace(
+                'local phase = host.opening_phase and host.opening_phase()', 'local phase; assert(not host.opening_phase)'))
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
 
@@ -91,7 +100,16 @@ return nil end}'''
         providers = [('world.financial', 'banks', early_banks), ('records.financial', 'records', records)]
         if name == 'custom-early':
             manifest['requires'] += ['record-opening-v1', 'criminal-world-v1', 'computer-revelation-v1',
-                                     'social-security-record-v1', 'criminal-record-v1', 'academic-record-v1']
+                                     'social-security-record-v1', 'criminal-record-v1', 'academic-record-v1',
+                                     'initialized-computers-v3', 'fixed-world-opening-v1', 'fixed-gateway-opening-v1']
+            initialized = (base / model['behaviors']['world.initialized-computers']['script']).read_text()
+            initialized = initialized.replace('local phase = host.opening_phase and host.opening_phase()', '''local phase = host.opening_phase()
+    if phase == "gateway" then
+        assert(new_world and not host.has_company("Government") and not host.has_computer("127.0.0.1"))
+    else
+        assert(new_world and phase == "services" and host.has_company("Government") and host.has_computer("127.0.0.1"))
+    end''').replace('"Gateway", "Player", 0, 0, 0, 0', '"Gateway", "Player", 0, 11, 0, 0')
+            providers.append(('world.initialized-computers', 'initialized', initialized))
             criminal_world = (base / model['behaviors']['world.criminal']['script']).read_text()
             providers.append(('world.criminal', 'criminal_world',
                               criminal_world.replace('host.world()', 'host.world(); assert(host.person_count()==0)', 1)))
