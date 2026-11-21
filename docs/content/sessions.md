@@ -886,7 +886,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 72. LAN isolation bridges use body 72.
+conversion accepts bodies 1 through 73. Restricted LAN nodes use body 73.
+LAN isolation bridges use at least body 72.
 LAN authentication servers and locks use at least body 71. A LAN terminal uses
 at least body 70.
 A world with a captured LAN dial-up location uses at least body 69. A topology
@@ -899,6 +900,9 @@ orders otherwise use body 64. A captured
 layout requires exact TYPE `0x40`. An omitted layout stays unknown, including on
 older TYPE `0x40` computers. Bodies 9 and 10 require a nonzero uint32
 `loan_interest_next`. Earlier bodies retain unknown until preparation.
+Body 73 adds a node's ordered `valid_subnets` array. Every entry is a
+node ID in the same topology. An empty or omitted array allows any subnet.
+The active LAN spoof ID is transient.
 Body 72 adds the `isolation-bridge` kind and its `isolation_locks` field. The
 field contains two ordered nullable lock IDs in the same topology. Older bodies
 reject the kind. The staged path, access and open page remain transient.

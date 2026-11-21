@@ -66,7 +66,7 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     std::uint64_t revision;
     std::uint32_t now;
     bool reference, alive = true, go = false, closeRequested = false;
-    bool lanScan, lanProbe;
+    bool lanScan, lanProbe, lanSpoof;
     std::vector<SoundCommand> *sounds = nullptr;
     std::function<std::optional<std::uint32_t>()> lanNode;
     struct Movement { SDL_Point from, to; std::uint32_t start; };
@@ -84,18 +84,21 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
           legacy(r, f.get(FontRole::Small)), shaped(r, f.cascade(FontRole::Small)) {
         const auto record = session.tasks() ? session.tasks()->record(h) : std::nullopt;
         if (!record || (record->title != "Proxy_Disable" && record->title != "Firewall_Disable" &&
-                        record->title != "LAN_Scan" && record->title != "LAN_Probe"))
+                        record->title != "LAN_Scan" && record->title != "LAN_Probe" && record->title != "LAN_Spoof"))
             throw std::invalid_argument("Invalid progress tool");
         const bool firewall = record->title == "Firewall_Disable";
         lanScan = record->title == "LAN_Scan";
         lanProbe = record->title == "LAN_Probe";
-        catalogPrefix = lanProbe ? "lan-probe" : lanScan ? "lan-scan" : firewall ? "firewall-disable" : "proxy-disable";
-        controlPrefix = lanProbe ? "lanprobe_" : lanScan ? "lanscan_" : firewall ? "firewalldisable_" : "proxydisable_";
+        lanSpoof = record->title == "LAN_Spoof";
+        catalogPrefix = lanSpoof ? "lan-spoof" : lanProbe ? "lan-probe" : lanScan ? "lan-scan" : firewall ? "firewall-disable" : "proxy-disable";
+        controlPrefix = lanSpoof ? "lanspoof_" : lanProbe ? "lanprobe_" : lanScan ? "lanscan_" : firewall ? "firewalldisable_" : "proxydisable_";
     }
     ~State() { retire(); }
+    bool targetsLanNode() const { return lanProbe || lanSpoof; }
+    bool isLanTool() const { return lanScan || targetsLanNode(); }
     bool active() const noexcept override {
         return alive && session.revision() == revision && session.tasks() && session.tasks()->active() &&
-            (lanScan || lanProbe ? bool(session.lanDiscovery(handle)) : bool(session.securityDisable(handle))) &&
+            (isLanTool() ? bool(session.lanDiscovery(handle)) : bool(session.securityDisable(handle))) &&
             std::ranges::all_of(controls, [&](const auto &b) {return b && buttons.contains(b);});
     }
     void retire() noexcept { alive = false; for (const auto &control : controls) buttons.remove(control); }
@@ -160,7 +163,8 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
         if (after.phase != LanDiscoveryPhase::Targeted && after.phase != session.lanDiscovery(handle)->phase) {
             const auto key = after.phase == LanDiscoveryPhase::Scanning ? "status.scanning" :
                              links ? "status.links" :
-                             after.phase == LanDiscoveryPhase::Finished ? "status.finished" : "status.unavailable";
+                             after.phase == LanDiscoveryPhase::Finished ? "status.finished" :
+                             after.phase == LanDiscoveryPhase::Failed ? "status.failed" : "status.unavailable";
             *next = prepareCaption(key, false);
         }
         std::optional<SoundCommand> cue;
@@ -199,7 +203,7 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
     std::vector<SoundCommand> *sounds, std::function<std::optional<std::uint32_t>()> currentLanNode)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, session, task, now, localized)) {
     auto &s = *_state; s.world = std::move(publishWorld); s.sounds = sounds; s.lanNode = std::move(currentLanNode);
-    if (s.lanScan || s.lanProbe ? !session.lanDiscovery(task) : !session.securityDisable(task) || !s.world)
+    if (s.isLanTool() ? !session.lanDiscovery(task) : !session.securityDisable(task) || !s.world)
         throw std::runtime_error("Progress tool is not current");
     ButtonManager::Replacement replacement(buttons, {});
     constexpr std::array names{"title ", "border ", "progress ", "close "};
@@ -210,10 +214,10 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
         const auto id = s.controlPrefix + std::string(names[i]) + std::to_string(task.instance);
         if (buttons.get(id)) throw std::runtime_error("Security Disable control is already registered");
         auto bounds = boxes[i];
-        if (s.lanProbe) bounds.y += 28;
+        if (s.targetsLanNode()) bounds.y += 28;
         s.controls[i] = buttons.add(id, bounds);
         for (const auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up}) s.controls[i]->on(action, {});
-        if (s.lanProbe ? i == 0 : i == 1 || i == 2) continue;
+        if (s.targetsLanNode() ? i == 0 : i == 1 || i == 2) continue;
         s.controls[i]->on(PointerAction::Move, [weak](Button &b) {
             if (const auto self = weak.lock(); self && self->active()) self->buttons.hover(self->buttons.get(b.id()), self->now);
         });
@@ -222,7 +226,7 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
         });
         s.controls[i]->on(PointerAction::Up, [weak, i](Button &) {
             if (const auto self = weak.lock(); self && self->active()) {
-                if (i == 0 || (self->lanProbe && i < 3)) self->go = true;
+                if (i == 0 || (self->targetsLanNode() && i < 3)) self->go = true;
                 if (i == 3) self->closeRequested = true;
             }
         });
@@ -230,7 +234,7 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
     const auto image = [&](const std::string &name) {
         return std::make_unique<ImageTexture>(renderer, decodeTiff(resources.read("graphics/" + name), name));
     };
-    s.icon = image(s.lanProbe ? "software/lan.tif" : "software/go.tif");
+    s.icon = image(s.targetsLanNode() ? "software/lan.tif" : "software/go.tif");
     s.close = {image("close.tif"), image("close_h.tif"), image("close_c.tif")};
     s.borders = {
         std::make_unique<ImageTexture>(renderer, makeButtonBackground(120,15,{.2f,.2f,.4f},{.3f,.3f,.5f})),
@@ -240,7 +244,7 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
         auto tip = s.selected(key).message.text; buttons.validateTooltip(tip); s.controls[i]->tooltip = std::move(tip);
     }
     s.caption = s.prepareCaption("title", false); s.controls[2]->caption = s.caption->reveal.text();
-    if (s.lanScan || s.lanProbe) session.attachLanDiscovery(task, _state);
+    if (s.isLanTool()) session.attachLanDiscovery(task, _state);
     else session.attachSecurityDisable(task, _state);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
@@ -257,7 +261,7 @@ void ProgressToolWindow::update(std::uint32_t now, bool blocked) {
     try {
         if (close) { s.session.tasks()->remove(s.handle); s.retire(); return; }
         if (go) {
-            if (s.lanProbe) s.session.tasks()->select(s.handle);
+            if (s.targetsLanNode()) s.session.tasks()->select(s.handle);
             else if (s.lanScan) s.session.goLanScan(s.handle);
             else s.session.goSecurityDisable(s.handle);
         }

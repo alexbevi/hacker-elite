@@ -106,6 +106,8 @@ maps choice 6, its dial-up location and the bridge reset to the modem password.
 maps CPU work and captured thresholds to node visibility.
 [LAN Probe discovery](docs/evidence/ordinary-missions.md#lan-probe-discovery)
 maps node targeting and incident-link work to saved endpoint visibility.
+[LAN Spoof and subnet access](docs/evidence/ordinary-missions.md#lan-spoof-and-subnet-access)
+maps choice 5, transient impersonation and subnet checks for traversal and probing.
 
 [Internal Services creation](docs/evidence/all-file-theft.md#empty-pool-native-target-birth)
 maps GenerateInternalServicesMachine to selected world.internal-services, including

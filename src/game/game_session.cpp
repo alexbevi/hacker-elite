@@ -422,6 +422,7 @@ std::optional<std::int32_t> GameSession::cypherDifficulty() const {
 void GameSession::resetLanTraversal() noexcept {
     _lanConnectionEpoch = 0;
     _lanNode.reset();
+    _lanSpoof.reset();
     _lanPasswordPending = false;
     _lanPath.clear();
     _lanPursuit = {};
@@ -432,6 +433,10 @@ std::span<const std::uint32_t> GameSession::lanPath() const {
     if (!_lanPath.empty()) return _lanPath;
     return {&entry->id, 1};
 }
+bool GameSession::lanSubnetAllowed(const LanNode &node) const {
+    return node.validSubnets.empty() ||
+        (_lanSpoof && std::ranges::find(node.validSubnets, *_lanSpoof) != node.validSubnets.end());
+}
 bool GameSession::validLanPath(const LanTopology &lan, std::span<const std::uint32_t> path) const {
     const auto *entry = lanEntryNode();
     if (!entry || path.empty() || path.size() > lan.nodes.size() || path.front() != entry->id) return false;
@@ -440,7 +445,7 @@ bool GameSession::validLanPath(const LanTopology &lan, std::span<const std::uint
         const auto *node = lan.find(path[i]);
         const auto prior = path.first(i);
         if (!node || node->visibility != 2 || std::ranges::find(prior, node->id) != prior.end() ||
-            (node->lock && node->lock->enabled && i >= static_cast<std::size_t>(retained)) ||
+            (i >= static_cast<std::size_t>(retained) && ((node->lock && node->lock->enabled) || !lanSubnetAllowed(*node))) ||
             std::ranges::none_of(lan.links, [&](const LanLink &link) {
                 return link.visibility == 3 &&
                     ((link.from == path[i - 1] && link.to == node->id) ||
@@ -472,6 +477,7 @@ bool GameSession::resetLanPath() {
     const auto *entry = lanEntryNode();
     if (!entry || _accessEpoch == UINT64_MAX) return false;
     _lanNode.reset();
+    _lanSpoof.reset();
     _lanPath.clear();
     _lanPursuit = {};
     _lanPasswordPending = entry->passwordChallenge.has_value();
@@ -682,9 +688,10 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == "File_Deleter") return addFileDeleterTask(content, (*found)->data.version);
     if (title == "Log_Deleter") return addLogDeleterTask(content, (*found)->data.version);
     if (title == "IP_Lookup") return addIpLookupTask(content, (*found)->data.version);
-    if ((title == "LAN_Scan" || title == "LAN_Probe") &&
+    if ((title == "LAN_Scan" || title == "LAN_Probe" || title == "LAN_Spoof") &&
         std::ranges::find(_state->gateway.upgrades, "HUD_LANView") != _state->gateway.upgrades.end())
-        return addLanDiscoveryTask(content, (*found)->data.version, title == "LAN_Probe");
+        return addLanDiscoveryTask(content, (*found)->data.version, title == "LAN_Scan" ? LanDiscoveryKind::Scan :
+                                   title == "LAN_Probe" ? LanDiscoveryKind::Probe : LanDiscoveryKind::Spoof);
     if (title == "Log_UnDeleter") return addLogUndeleterTask(content, (*found)->data.version);
     if (title == "Log_Modifier") return addLogModifierTask(content, (*found)->data.version);
     if (title == "Trace_Tracker") {

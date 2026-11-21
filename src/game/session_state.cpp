@@ -82,6 +82,8 @@ void LanTopology::validate() const {
             validateLocks(auth.locks);
         }
         if (node.isolationBridge) validateLocks(node.isolationBridge->locks);
+        require(node.validSubnets.size() <= maxNodes &&
+                std::ranges::all_of(node.validSubnets, [&](auto id) { return find(id) != nullptr; }));
     }
     std::set<std::pair<std::uint32_t, std::uint32_t>> edges;
     for (const auto &link : links)

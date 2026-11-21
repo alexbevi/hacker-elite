@@ -249,7 +249,9 @@ Stages are `system` and `links`. The final two arguments are zero-based node
 ordinals. A missing current node uses `-1`. The work arguments use the same
 bounds as LAN Scan. `node_value(index, "visibility")` reads node visibility.
 `node_value(index, "locked")` reports 1 for an enabled LAN lock and 0 otherwise.
-Link discovery requires the lock to be open. The system work can still identify it.
+`node_value(index, "subnet_allowed")` reports 1 for an unrestricted node or a
+matching live spoof. Link discovery requires both checks to pass. The system
+stage can identify a restricted node regardless of those checks.
 During `links`, `link_count()` and `link_value(index, field)` expose links in
 captured order. Fields are `from` and `to` as node ordinals, `visibility`,
 `threshold`, and `difficulty`. An unresolved incident link needs captured
@@ -269,6 +271,26 @@ node with a discovered incident endpoint. An installed version below the
 link difficulty exposes the target end only. A sufficient version fully
 reveals the link and exposes its hidden far end as unidentified. See the
 [native probe mapping](../evidence/ordinary-missions.md#lan-probe-discovery).
+
+## LAN Spoof
+
+An installed `LAN_Spoof` and `HUD_LANView` expose the spoof tool in the LAN
+software category. Use the progress strip to pick up the tool, then select a
+visible node with known difficulty. The strip moves under the target in
+300 ms. The first work tick starts the operation. A finished or failed task
+can target another node. A change of connection retires targeted work.
+
+The selected `org.hackerelite.base:tasks.lan-spoof` requires `lan-spoof-v1`,
+`behaviors-v1`, API 1 and a null state schema. It exports
+`required() -> integer` and `succeeds(version: number, difficulty: integer) -> boolean`.
+The default uses 70 work units and succeeds when the installed version is at
+least the target difficulty. Success sets the current connection's spoofed
+node ID. Failure and closing the tool preserve the last successful ID. Reset
+and disconnect clear it. A matching ID allows a new route step and the probe's
+link stage at a restricted node. Node passwords and other access checks still
+apply. The identity and task are transient.
+
+See the [native spoof and subnet mapping](../evidence/ordinary-missions.md#lan-spoof-and-subnet-access).
 
 ## Task CPU policy
 

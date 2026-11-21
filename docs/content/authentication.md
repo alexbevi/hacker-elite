@@ -814,8 +814,9 @@ path. The catalog text uses the router prefix under `.hub` and `.view`. The
 covers this subset. [LAN Scan](tasks.md#lan-scan) can reveal nodes with captured
 scan parameters while this view is open or closed. [LAN Probe](tasks.md#lan-probe)
 targets a visible node and can reveal its incident links. The view uses committed
-node and link visibility for the next selection. Other guarded nodes and topology
-generation remain open.
+node and link visibility for the next selection. At a subnet-restricted node,
+a new step requires an allowed identity from [LAN Spoof](tasks.md#lan-spoof).
+Existing path prefixes remain available. Reset and disconnect clear the spoof.
 
 ### Captured LAN main server
 
@@ -915,9 +916,8 @@ Main-server services require that server's separate authentication.
 
 Body 70 holds the [captured terminal facts](sessions.md#saves-and-compatibility).
 The [native evidence](../evidence/ordinary-missions.md#lan-terminal-entry) maps
-the screens, password, and log. The currently supported graph includes
-terminals with unrestricted subnet access. Subnet selection and spoofing remain
-open.
+the screens, password, and log. A new route to a [subnet-restricted terminal](tasks.md#lan-spoof)
+also needs a matching live spoof.
 
 ### Captured LAN authentication servers and locks
 

@@ -19,24 +19,31 @@ bool incident(const LanLink &link, std::uint32_t node) { return link.from == nod
 
 class GameSession::LanDiscoveryTask final : public Task {
 public:
-    LanDiscoveryTask(GameSession &session, const ContentSet &content, float version, bool probe)
+    LanDiscoveryTask(GameSession &session, const ContentSet &content, float version, LanDiscoveryKind kind)
         : _session(session), _content(content), _registry(session._tasks), _revision(session._revision), _version(version),
-          _behavior(probe ? "org.hackerelite.base:tasks.lan-probe" : "org.hackerelite.base:tasks.lan-scan"), _probe(probe) {
+          _behavior(kind == LanDiscoveryKind::Spoof ? "org.hackerelite.base:tasks.lan-spoof" :
+                    kind == LanDiscoveryKind::Probe ? "org.hackerelite.base:tasks.lan-probe" : "org.hackerelite.base:tasks.lan-scan"),
+          _probe(kind == LanDiscoveryKind::Probe), _spoof(kind == LanDiscoveryKind::Spoof) {
         const auto selected = content.behavior(_behavior);
         const auto &exports = selected.declaration.exports;
-        const auto matches = [&](std::string_view name, std::vector<ScriptKind> arguments) {
+        const auto matches = [&](std::string_view name, std::vector<ScriptKind> arguments, ScriptKind result) {
             const auto at = exports.find(std::string(name));
-            return at != exports.end() && at->second.arguments == arguments && at->second.result == ScriptKind::Integer;
+            return at != exports.end() && at->second.arguments == arguments && at->second.result == result;
         };
+        require(std::isfinite(version) && version > 0 && !selected.declaration.stateSchema && exports.size() == 2 &&
+                matches("required", _probe ? std::vector{ScriptKind::String} : std::vector<ScriptKind>{}, ScriptKind::Integer));
+        if (_spoof) {
+            require(selected.requirements.contains("lan-spoof-v1") &&
+                    matches("succeeds", {ScriptKind::Number, ScriptKind::Integer}, ScriptKind::Boolean));
+            return;
+        }
         auto advanceArguments = std::vector{ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Number};
-        if (probe) {
+        if (_probe) {
             advanceArguments.insert(advanceArguments.begin(), ScriptKind::String);
             advanceArguments.insert(advanceArguments.end(), 2, ScriptKind::Integer);
         }
-        require(std::isfinite(version) && version > 0 && selected.requirements.contains(probe ? "lan-probe-v1" : "lan-scan-v1") &&
-                !selected.declaration.stateSchema && exports.size() == 2 &&
-                matches("required", probe ? std::vector{ScriptKind::String} : std::vector<ScriptKind>{}) &&
-                matches("advance", std::move(advanceArguments)));
+        require(selected.requirements.contains(_probe ? "lan-probe-v1" : "lan-scan-v1") &&
+                matches("advance", std::move(advanceArguments), ScriptKind::Integer));
     }
     void bind(TaskHandle handle) noexcept { _handle = handle; }
     void cancel() noexcept override { _cancel->store(true); }
@@ -45,14 +52,15 @@ public:
         require(current() && !_busy);
         _view = std::move(view);
     }
-    void go() { require(!_probe); execute(0, true); }
+    void go() { require(!_probe && !_spoof); execute(0, true); }
     void tick(std::int32_t units) override { execute(units, false); }
     bool target(std::uint32_t node, LanProbePlacement placement) {
-        if (!_probe || !current() || _busy || working()) return false;
+        if ((!_probe && !_spoof) || !current() || _busy || working()) return false;
         const auto view = _view.lock();
         const auto *lan = topology();
         const auto *system = lan ? lan->find(node) : nullptr;
-        if (!view || !view->active() || !system || (system->visibility == 0 && node != _session.lanEntryNode()->id)) return false;
+        if (!view || !view->active() || !system || (_spoof && !system->scan) ||
+            (system->visibility == 0 && node != _session.lanEntryNode()->id)) return false;
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
         const auto access = _session.lanConnectionEpoch();
@@ -129,6 +137,7 @@ private:
                 const auto &field = std::get<std::string>(args[1]);
                 if (field == "visibility") return std::int64_t(node.id == entry ? 2 : node.visibility);
                 if (_probe && field == "locked") return std::int64_t(node.lock && node.lock->enabled);
+                if (_probe && field == "subnet_allowed") return std::int64_t(_session.lanSubnetAllowed(node));
                 require(node.scan.has_value());
                 if (field == "threshold") return std::int64_t(node.scan->threshold);
                 require(field == "difficulty");
@@ -183,7 +192,7 @@ private:
                 const auto value = std::get<std::int64_t>(fields[1]);
                 const auto end = link.from == _node ? 1 : 2;
                 const auto *node = candidate.find(_node);
-                require(node && !(node->lock && node->lock->enabled) && incident(link, _node) &&
+                require(node && !(node->lock && node->lock->enabled) && _session.lanSubnetAllowed(*node) && incident(link, _node) &&
                         link.probe && link.visibility < 3 && !linkResult[i] &&
                         (value == 3 || value == std::max<std::int64_t>(end, link.visibility)));
                 linkResult[i] = static_cast<std::uint32_t>(value);
@@ -206,11 +215,12 @@ private:
     void execute(std::int32_t units, bool start) {
         if (!current()) return;
         const auto view = _view.lock();
-        if (!view || !view->active() || (!start && !working())) return;
-        if (!start && _session.lanConnectionEpoch() != _access) {
+        if (!view || !view->active()) return;
+        if (!start && (working() || (_spoof && _access)) && _session.lanConnectionEpoch() != _access) {
             require(_session._tasks->remove(_handle));
             return;
         }
+        if (!start && !working()) return;
         require(!_busy && units >= 0);
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
@@ -224,6 +234,16 @@ private:
                                              : LanDiscoveryState{LanDiscoveryPhase::Unavailable, 0, 0};
         } else if (_state.phase == LanDiscoveryPhase::Targeted) {
             next.phase = LanDiscoveryPhase::Scanning;
+        } else if (_spoof) {
+            const auto *node = target ? target->find(_node) : nullptr;
+            require(node && node->scan);
+            next.completed += std::min(units, next.required - next.completed);
+            if (next.completed == next.required) {
+                const auto rule = _content.activate(_behavior, {}, _cancel);
+                const std::array<ScriptValue, 2> args{double(_version), std::int64_t(node->scan->difficulty)};
+                const auto succeeded = std::get<bool>(rule->invoke("succeeds", args, _cancel));
+                next.phase = succeeded ? LanDiscoveryPhase::Finished : LanDiscoveryPhase::Failed;
+            }
         } else if (!_probe && _state.completed == _state.required) {
             next.phase = LanDiscoveryPhase::Finished;
         } else {
@@ -253,6 +273,7 @@ private:
                 for (std::size_t i = 0; i < target->links.size(); ++i)
                     target->links[i].visibility = after->links[i].visibility;
         }
+        if (_spoof && next.phase == LanDiscoveryPhase::Finished) _session._lanSpoof = _node;
         _state = next;
         _access = access;
         presentation->publish();
@@ -267,16 +288,17 @@ private:
     float _version;
     std::string_view _behavior;
     std::uint32_t _node = 0;
-    bool _probe;
+    bool _probe, _spoof;
     TaskHandle _handle;
     LanDiscoveryState _state;
     bool _busy = false;
 };
 
-TaskHandle GameSession::addLanDiscoveryTask(const ContentSet &content, float version, bool probe) {
-    auto task = std::make_unique<LanDiscoveryTask>(*this, content, version, probe);
+TaskHandle GameSession::addLanDiscoveryTask(const ContentSet &content, float version, LanDiscoveryKind kind) {
+    auto task = std::make_unique<LanDiscoveryTask>(*this, content, version, kind);
     auto *payload = task.get();
-    const auto handle = _tasks->add(probe ? "LAN_Probe" : "LAN_Scan", version, std::move(task));
+    const auto handle = _tasks->add(kind == LanDiscoveryKind::Scan ? "LAN_Scan" :
+                                   kind == LanDiscoveryKind::Probe ? "LAN_Probe" : "LAN_Spoof", version, std::move(task));
     payload->bind(handle);
     return handle;
 }
@@ -297,7 +319,7 @@ void GameSession::goLanScan(TaskHandle handle) {
     require(task);
     task->go();
 }
-bool GameSession::targetLanProbe(TaskHandle handle, std::uint32_t node, LanProbePlacement placement) {
+bool GameSession::targetLanTool(TaskHandle handle, std::uint32_t node, LanProbePlacement placement) {
     if (!_tasks || _tasks->selected() != handle) return false;
     const auto entry = _tasks->find(handle);
     auto *task = entry ? dynamic_cast<LanDiscoveryTask *>(entry->task.get()) : nullptr;

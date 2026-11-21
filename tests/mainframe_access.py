@@ -89,6 +89,16 @@ if __name__ == '__main__':
             (root / 'graphics/passwordscreen.tif').unlink()
             run_generated('lan-generated-modem-error')
             sys.exit(0)
+        if '--lan-subnet' in sys.argv:
+            replacement(root, base, 'lan-generated-subnet-refused', [
+                ('tasks.lan-spoof', 'lan-spoof-v1',
+                 'return {required=function() return 113 end, succeeds=function() return false end}'),
+            ])
+            for mode in ('lan-generated-subnet', 'lan-generated-subnet-refused'):
+                result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
+                                        text=True, capture_output=True, timeout=120)
+                assert result.returncode == 0, result.stderr
+            sys.exit(0)
         if '--lan-bridge' in sys.argv:
             for name, script in {
                 'lan-bridge-custom': 'return {isolate=function() host.set(1, "enabled", false); return false end}',

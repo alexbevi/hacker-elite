@@ -483,7 +483,7 @@ public:
     const LanDiscoveryState *lanDiscovery(TaskHandle handle) const;
     void attachLanDiscovery(TaskHandle handle, std::shared_ptr<LanDiscoveryPresentation> view);
     void goLanScan(TaskHandle handle);
-    bool targetLanProbe(TaskHandle handle, std::uint32_t node, LanProbePlacement placement);
+    bool targetLanTool(TaskHandle handle, std::uint32_t node, LanProbePlacement placement);
     const LogRecoveryWork *logUndeleter(TaskHandle handle) const;
     void attachLogUndeleter(TaskHandle handle, std::shared_ptr<LogUndeleterPresentation> view);
     const LogDeletionWork *logDeleter(TaskHandle handle) const;
@@ -676,7 +676,7 @@ private:
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     class IpLookupTask;
     class LanDiscoveryTask;
-    TaskHandle addLanDiscoveryTask(const ContentSet &content, float version, bool probe = false);
+    TaskHandle addLanDiscoveryTask(const ContentSet &content, float version, LanDiscoveryKind kind);
     TaskHandle addIpLookupTask(const ContentSet &content, float version);
     class FileDeleterTask;
     template<class Tool> class LogToolTask;
@@ -711,6 +711,7 @@ private:
         std::int32_t security, ScriptCancellation cancellation);
     bool highSecurityRequired() const;
     const LanTopology *connectedLan() const noexcept;
+    bool lanSubnetAllowed(const LanNode &node) const;
     void setHighSecurityRequirements(SessionState &snapshot, std::vector<SessionSecurityChallenge> requirements) const;
     void resetLanTraversal() noexcept;
     bool validLanPath(const LanTopology &lan, std::span<const std::uint32_t> path) const;
@@ -744,6 +745,7 @@ private:
     std::uint64_t _accessEpoch = 0;
     std::uint64_t _lanConnectionEpoch = 0;
     std::optional<std::uint32_t> _lanNode;
+    std::optional<std::uint32_t> _lanSpoof;
     bool _lanPasswordPending = false;
     std::vector<std::uint32_t> _lanPath;
     LanPursuit _lanPursuit;

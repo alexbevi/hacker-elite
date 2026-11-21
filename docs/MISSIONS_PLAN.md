@@ -27,12 +27,10 @@ their status page and node-local password. [Captured lock controls](content/auth
 use the authentication server's password and cypher, and independently retain
 the three assigned lock slots. The [native layout dispatch](evidence/ordinary-missions.md#generated-lan-layout-dispatch)
 identifies the seven level-zero choices and the guard and subnet prerequisites.
-The [selected factory](content/world.md#selected-lan-creation) stages the
-four-terminal layout, three level-zero authentication/lock layouts, the
-[isolation bridge layout](content/authentication.md#lan-isolation-bridge) and
-the [dial-up layout](evidence/ordinary-missions.md#generated-lan-modem)
-with their computer contents. Level-zero choice 5, levels 1–4 and
-production population composition remain open.
+The [selected factory](content/world.md#selected-lan-creation) stages all seven
+level-zero layouts with their computer contents. [LAN Spoof](content/tasks.md#lan-spoof)
+can admit staged traversal and probing at choice 5's subnet-restricted terminal.
+Levels 1–4 and production population composition remain open.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 
 Positive Revelation disinfection still depends on native plot-list and ending

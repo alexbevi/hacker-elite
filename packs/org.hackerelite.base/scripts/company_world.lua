@@ -192,9 +192,7 @@ local function lan_computer(company)
     if level ~= 0 then return "" end
 
     local address, x, y = location()
-    -- Preserve the layout draw even when the selected branch is unavailable.
     local choice = host.random(0, 6)
-    if choice == 5 then return "" end
 
     host.computer(address, company .. " Local Area Network", company,
         prefix .. "computer.lan", prefix .. "company.name", x, y, false, 1, true,
@@ -224,9 +222,9 @@ local function lan_computer(company)
         links[#links + 1] = {from, to}
     end
 
-    local input, output, auth, lock, second_lock, bridge, modem, dial_up
+    local input, output, auth, lock, second_lock, bridge, modem, dial_up, valid_subnets
     if choice ~= 6 then
-        input = node("hub", (choice == 1 or choice == 3) and 110 or 10, 100, 1)
+        input = node("hub", (choice == 1 or choice == 3 or choice == 5) and 110 or 10, 100, 1)
     end
     if choice == 0 then
         local terminals = {}
@@ -264,6 +262,14 @@ local function lan_computer(company)
         link(input, auth)
         link(auth, lock)
         link(input, terminal)
+    elseif choice == 5 then
+        valid_subnets = {}
+        for i = 1, 3 do
+            valid_subnets[i] = node("terminal", 10, 100 + 66 * i, 1, easy_password())
+        end
+        output = node("terminal", 170, 200, 1, easy_password())
+        for _, terminal in ipairs(valid_subnets) do link(input, terminal) end
+        link(input, output)
     else
         lock = node("lock", 10, 100, 1)
         bridge = node("isolation-bridge", 10, 200, 2)
@@ -309,6 +315,9 @@ local function lan_computer(company)
         host.lan_authentication(address, auth, nodes[auth + 1].password, 10, 10, lock, -1, -1)
     end
     if dial_up then host.lan_dial_up(address, modem, dial_up.number, dial_up.x, dial_up.y) end
+    if valid_subnets then
+        for _, subnet in ipairs(valid_subnets) do host.lan_valid_subnet(address, output, subnet) end
+    end
     for _, edge in ipairs(links) do host.lan_link(address, edge[1], edge[2], 0, host.random(0, 1023), 1) end
     background_files(address, company, 4.0)
     background_logs(address)

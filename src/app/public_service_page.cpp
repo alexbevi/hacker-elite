@@ -595,7 +595,7 @@ struct PublicServicePage::State {
                 }
                 const auto bounds = s.buttons.get("lansystem " + std::to_string(id))->bounds;
                 if (const auto *tasks = s.session.tasks(); tasks && tasks->selected())
-                    s.session.targetLanProbe(tasks->selected(), id, {bounds.x - 20, bounds.y + bounds.h + 5});
+                    s.session.targetLanTool(tasks->selected(), id, {bounds.x - 20, bounds.y + bounds.h + 5});
                 s.setLanControls();
             });
             lan->nodes.push_back({&node, std::move(known), std::move(unknown), std::move(button)});

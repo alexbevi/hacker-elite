@@ -6,7 +6,8 @@
 #include <optional>
 
 namespace HackerElite {
-enum class LanDiscoveryPhase { Idle, Targeted, Scanning, ScanningLinks, Finished, Unavailable };
+enum class LanDiscoveryKind { Scan, Probe, Spoof };
+enum class LanDiscoveryPhase { Idle, Targeted, Scanning, ScanningLinks, Finished, Unavailable, Failed };
 struct LanDiscoveryState {
     LanDiscoveryPhase phase = LanDiscoveryPhase::Idle;
     std::int32_t required = 0, completed = 0;

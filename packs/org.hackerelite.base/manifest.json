@@ -50,6 +50,7 @@
     "firewall-disable-v1",
     "lan-scan-v1",
     "lan-probe-v1",
+    "lan-spoof-v1",
     "lan-pursuit-v1",
     "lan-locks-v1",
     "lan-isolation-v1",
@@ -2420,6 +2421,14 @@
         "heap_bytes": 1048576,
         "instructions": 200000,
         "host_calls": 8192
+      },
+      "state_schema": null
+    },
+    "tasks.lan-spoof": {
+      "script": "scripts/lan_spoof.lua",
+      "exports": {
+        "required": {"function": "required", "arguments": [], "result": "integer"},
+        "succeeds": {"function": "succeeds", "arguments": ["number", "integer"], "result": "boolean"}
       },
       "state_schema": null
     },

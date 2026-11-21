@@ -1934,8 +1934,8 @@ The [standalone terminal](../content/authentication.md#captured-lan-terminals)
 uses the shared selected password and log rules with an original English
 welcome and success message. `lan-terminal-contract` checks the caption
 reveal, click and Return, node-local passwords, Admin/1 scope, the physical
-log and fresh-process restore. Native generation and valid-subnet restrictions
-remain open.
+log and fresh-process restore. The [level-zero terminal layout](#four-terminal-lan-creation)
+and [subnet layout](#lan-spoof-and-subnet-access) use the same password contract.
 
 #### LAN authentication and lock controls
 
@@ -2081,8 +2081,8 @@ and selected node, spoof ID and administrator pursuit to initial connection
 state. The entry is the router or the dialled modem. The script opens the
 entry screen and LAN View, then shows its confirmation. On no match, it only
 shows the confirmation. The standalone [bridge rule and controller](../content/authentication.md#lan-isolation-bridge)
-use those lock writes and the path-dependent reset. A dial-up reset preflights
-its modem password page. Spoof state remains open.
+use those lock writes and the path-dependent reset, including clearing the
+spoofed node. A dial-up reset preflights its modem password page.
 
 In `GenerateLAN_Level0Cluster` `0x0812a3b0`, choice 3 emits the hub (110, 100),
 first lock (190, 200), second lock (110, 280), bridge (197, 273) and terminal
@@ -2097,7 +2097,7 @@ second lock. Rotation, merge and file/log construction follow choice 0.
 fresh-process inspection. `lan-bridge-contract` discovers the live graph,
 changes the locks in both directions, takes the alternate route, rejects a
 stale path and checks selected replacement, failed publication and restart.
-Level-zero choice 5, higher levels and production composition remain open.
+Higher levels and production composition remain open.
 
 #### Generated LAN modem
 
@@ -2128,6 +2128,37 @@ the bridge and stages an affected route. The bridge resets to the dialled
 modem password page, and accepting the node-local password returns to its
 status. The journey verifies separate relay and owning-computer logs, fresh
 reopen, and rollback when the reset page cannot be prepared.
+
+#### LAN Spoof and subnet access
+
+Read-only inspection of the pinned Linux x86 program at saved revision
+`1792877132011:57ded7a6:3` maps choice 5 in `GenerateLAN_Level0Cluster`
+`0x0812a3b0`. It adds a hub (110, 100), three terminals (10, 166), (10, 232)
+and (10, 298), then a terminal (170, 200) whose allowed subnet list contains
+those three earlier IDs in order. All nodes have scan difficulty 1. Each
+terminal draws an easy password before its threshold. The hub links to the
+four terminals in order. The router enters at the hub and the protected
+terminal leads to the main server. Rotation and merge use the common sequence.
+
+`LanSpoof::BorderClick` `0x080cd220` selects the target tool.
+`LanInterface::LanSystemClick` `0x08078fe0` first attempts selection, then
+offers the visible node to the selected tool. `LanSpoof::SetTarget`
+`0x080ccfc0` accepts an idle, failed or finished tool, starts a 300 ms move
+and sets work to 70. The first `Tick` `0x080cc980` enters the working state.
+Later ticks clamp CPU work to the requirement and compare the installed
+version to the target's difficulty. On success `SetCurrentSpoof` `0x08119270`
+stores the node index. Failure and `RemoveInterface` `0x080cc350` leave the
+previous identity alone. `LanMonitor::ResetAll` `0x08119420` and
+`BeginAttack` `0x0811a070` clear it.
+
+`LanMonitor::IsAccessable` `0x08119ad0` rejects a restricted node if the
+live spoofed index is absent from its list. That check applies to a new path
+extension and the link stage of LAN Probe. The provider
+`tasks.lan-spoof` owns the duration and result. The session holds the transient
+identity and enforces the captured references. Body 73 stores the lists.
+`lan-factory-contract` checks all four rotations and the draw order for all
+seven choices. `lan-subnet-contract` checks an unmatched spoof, matched
+traversal and probing, reset and a replacement that refuses the spoof.
 
 ### Same-name mainframe fallback
 

@@ -62,7 +62,8 @@ struct Fixture {
             const bool generated = mode.starts_with("lan-generated") || generatedBridge;
             const bool generatedLocks = mode == "lan-generated-locks";
             const bool generatedModem = mode.starts_with("lan-generated-modem");
-            if (generated) state.randomSeed = generatedBridge ? 24 : generatedLocks ? 12 : generatedModem ? 2 : 1;
+            const bool generatedSubnet = mode.starts_with("lan-generated-subnet");
+            if (generated) state.randomSeed = generatedBridge ? 24 : generatedLocks ? 12 : generatedModem ? 2 : generatedSubnet ? 8 : 1;
             auto created = generated ? prepareLanComputer(*shared->content, state, "Fixture Company", source, token) :
                 prepareCentralMainframe(*shared->content, state, "Fixture Company", source, token);
             state = std::move(created.state); address = std::move(created.address);
@@ -132,6 +133,9 @@ struct Fixture {
                 if (generatedLocks)
                     require(state.gateway.files.insert({"Decypher", 2, 2, 0, 0, 3, 4}).has_value(),
                             "Cannot install generated LAN Decypher");
+                if (generatedSubnet)
+                    require(state.gateway.files.insert({"LAN_Spoof", 2, 2, 0, 0, 1, 6}).has_value(),
+                            "Cannot install generated LAN Spoof");
                 if (generatedModem) {
                     auto relay = std::ranges::find(state.companyWorld->computers, Test::companyPublic, &SessionComputer::address);
                     relay->logs.emplace();
@@ -1095,6 +1099,86 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     game.save(*f.shared->sessions, *f.shared->content);
 }
 
+void generatedSubnetJourney(Fixture &f, SDL_Renderer &renderer) {
+    auto &game = f.session;
+    const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
+    const auto router = network().entry().id;
+    const auto hub = network().links[network().links.size() - 2].to;
+    const auto guarded = network().links.back().from;
+    const auto subnets = network().find(guarded)->validSubnets;
+    require(subnets.size() == 3 && !network().find(guarded)->visibility, "Generated subnet was missing or discovered");
+    Tour t(f, renderer);
+    t.dial("messagescreen_message");
+    game.state()->speed = 1;
+    const auto finish = [&](TaskHandle task) {
+        for (unsigned i = 0; i < 80 && game.lanDiscovery(task) &&
+               game.lanDiscovery(task)->phase != LanDiscoveryPhase::Finished &&
+               game.lanDiscovery(task)->phase != LanDiscoveryPhase::Failed; ++i) t.frame();
+        require(game.lanDiscovery(task) && (game.lanDiscovery(task)->phase == LanDiscoveryPhase::Finished ||
+                game.lanDiscovery(task)->phase == LanDiscoveryPhase::Failed), "LAN task did not finish");
+    };
+    const auto scanner = t.launch("LAN_Scan", 6);
+    t.click("lanscan_title " + std::to_string(scanner.instance));
+    finish(scanner);
+    t.click("lanscan_close " + std::to_string(scanner.instance));
+    t.click("hud_lanview");
+    const auto clickNode = [&](unsigned id) { t.click("lansystem " + std::to_string(id)); };
+    const auto target = [&](TaskHandle task, std::string_view prefix, unsigned id) {
+        t.click(std::string(prefix) + "_border " + std::to_string(task.instance));
+        clickNode(id);
+        require(game.lanDiscovery(task) && game.lanDiscovery(task)->phase == LanDiscoveryPhase::Targeted,
+                "LAN tool failed to target node " + std::to_string(id));
+        finish(task);
+    };
+    auto probe = t.launch("LAN_Probe", 6);
+    for (const auto id : {router, hub, guarded}) target(probe, "lanprobe", id);
+    require(network().find(guarded)->visibility == 2 && network().links.back().visibility == 0,
+            "Probe found protected outgoing links without an allowed subnet");
+    t.click("lanprobe_close " + std::to_string(probe.instance));
+    t.frame();
+    clickNode(hub);
+    clickNode(guarded);
+    require(game.lanPath().back() == hub, "Protected terminal accepted an unspoofed route");
+
+    const auto spoof = t.launch("LAN_Spoof", 6);
+    if (f.name == "lan-generated-subnet-refused") {
+        target(spoof, "lanspoof", subnets[1]);
+        require(game.lanDiscovery(spoof)->phase == LanDiscoveryPhase::Failed &&
+                game.lanDiscovery(spoof)->completed == 113, "Replacement spoof duration or refusal was ignored");
+        t.click("lanspoof_close " + std::to_string(spoof.instance));
+        t.frame();
+        t.click("lan_back");
+        clickNode(guarded);
+        require(game.lanPath().back() == hub, "Refused spoof admitted the protected route");
+        return;
+    }
+    target(spoof, "lanspoof", router);
+    require(game.lanDiscovery(spoof)->phase == LanDiscoveryPhase::Finished &&
+            game.lanDiscovery(spoof)->completed == 70, "Default spoof did not finish at 70 units");
+    clickNode(guarded);
+    require(game.lanPath().back() == hub, "An unrelated spoof admitted the protected route");
+    target(spoof, "lanspoof", subnets[1]);
+    require(game.lanDiscovery(spoof)->phase == LanDiscoveryPhase::Finished, "Allowed subnet impersonation failed");
+    t.click("lanspoof_close " + std::to_string(spoof.instance));
+    t.frame();
+    t.click("lan_back");
+    probe = t.launch("LAN_Probe", 6);
+    target(probe, "lanprobe", guarded);
+    require(game.lanPath().back() == guarded && network().links.back().visibility == 3,
+            "Matching subnet did not admit traversal and reveal the outgoing link");
+    t.click("lanprobe_close " + std::to_string(probe.instance));
+    t.frame();
+    t.click("lan_connect");
+    require(game.lanPasswordNode() && game.lanPasswordNode()->id == guarded && !game.remoteIdentity(),
+            "Spoof skipped the protected terminal's password");
+    t.click("hud_lanview");
+    t.click("lan_cancel");
+    clickNode(hub);
+    clickNode(guarded);
+    require(game.currentLanNode()->id == router && game.lanPath().back() == hub &&
+            network().links.back().visibility == 3, "Reset retained the spoof or discarded discovered links");
+}
+
 void terminalJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const auto *computer = game.state()->findComputer(f.address);
@@ -1245,6 +1329,11 @@ int main(int argc,char **argv) {
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name);
                 generatedLanJourney(f, *renderer);
             }
+            return 0;
+        }
+        if (mode.starts_with("lan-generated-subnet")) {
+            Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
+            generatedSubnetJourney(f, *renderer);
             return 0;
         }
         if (mode.starts_with("lan-generated-modem")) {

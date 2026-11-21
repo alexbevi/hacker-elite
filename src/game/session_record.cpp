@@ -568,6 +568,7 @@ Json lanTopologyJson(const LanTopology &topology) {
             for (const auto id : node.isolationBridge->locks) locks.push_back(id ? Json(*id) : Json(nullptr));
             value["isolation_locks"] = std::move(locks);
         }
+        if (!node.validSubnets.empty()) value["valid_subnets"] = node.validSubnets;
         nodes.push_back(std::move(value));
     }
     for (const auto &link : topology.links) {
@@ -591,7 +592,8 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
             const bool hasPassword = passwordKey && node.contains(passwordKey);
             fields(node, {"id", "kind", "x", "y", "visibility"}, hasScan ? "scan" : nullptr,
                    hasPassword ? passwordKey : nullptr, kind == "authentication" ? "authentication" : nullptr,
-                   kind == "lock" ? "lock_state" : nullptr, kind == "isolation-bridge" ? "isolation_locks" : nullptr);
+                   kind == "lock" ? "lock_state" : nullptr, kind == "isolation-bridge" ? "isolation_locks" : nullptr,
+                   version >= 73 && node.contains("valid_subnets") ? "valid_subnets" : nullptr);
             const auto type = kind == "isolation-bridge" ? LanNodeKind::IsolationBridge :
                               kind == "authentication" ? LanNodeKind::Authentication : kind == "lock" ? LanNodeKind::Lock :
                               kind == "terminal" ? LanNodeKind::Terminal : kind == "modem" ? LanNodeKind::Modem :
@@ -631,6 +633,8 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
                 for (unsigned i = 0; i < bridge.locks.size(); ++i)
                     if (!locks[i].is_null()) bridge.locks[i] = unsigned32(locks[i]);
             }
+            if (node.contains("valid_subnets"))
+                result.validSubnets = array(node.at("valid_subnets"), unsigned32, LanTopology::maxNodes);
             return result;
         }, LanTopology::maxNodes),
         array(value.at("links"), [version](const Json &link) {
@@ -1392,15 +1396,17 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.companyWorld) {
             for (const auto &computer : value.companyWorld->computers) {
                 if (computer.lanTopology) {
-                    if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::IsolationBridge, &LanNode::kind) !=
-                        computer.lanTopology->nodes.end()) {
-                        version = 72;
+                    const auto &nodes = computer.lanTopology->nodes;
+                    if (std::ranges::any_of(nodes, [](const auto &node) { return !node.validSubnets.empty(); })) {
+                        version = 73;
                         break;
                     }
-                    if (std::ranges::any_of(computer.lanTopology->nodes, [](const auto &node) {
+                    if (std::ranges::find(nodes, LanNodeKind::IsolationBridge, &LanNode::kind) != nodes.end()) {
+                        version = 72;
+                    } else if (std::ranges::any_of(nodes, [](const auto &node) {
                         return node.kind == LanNodeKind::Lock || node.kind == LanNodeKind::Authentication;
                     })) {
-                        version = 71;
+                        version = std::max(version, 71U);
                     } else if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::Terminal, &LanNode::kind) !=
                         computer.lanTopology->nodes.end()) {
                         version = std::max(version, 70U);
@@ -1439,7 +1445,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 72))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 73))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

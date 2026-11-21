@@ -1060,6 +1060,28 @@ class SessionRecord(unittest.TestCase):
         bridge.pop("isolation_locks")
         self.restore(body=body, error="invalid-fields")
 
+    def test_lan_subnet_references_require_body_73(self):
+        body = world_capacity_body(self.body, 4)
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        guarded = {"id": 9, "kind": "terminal", "x": 0, "y": 80, "visibility": 1,
+                   "terminal_password": {"password": "fixture", "difficulty": 75},
+                   "valid_subnets": [5]}
+        target["lan_topology"] = {"nodes": [
+            {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2},
+            {"id": 5, "kind": "hub", "x": 80, "y": 0, "visibility": 2}, guarded,
+        ], "links": [{"from": 2, "to": 5, "visibility": 3}]}
+        body["version"] = 73
+        self.restore(body=body)
+        body["version"] = 72
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 73
+        for slots in ([99], [-1], [None], {"subnet": 5}, [5] * 129):
+            with self.subTest(slots=slots):
+                guarded["valid_subnets"] = slots
+                self.restore(body=body, error="invalid-fields")
+
     def test_revelation_versions_and_body60_boundary(self):
         body = password_challenge_body(self.body)
         body["version"] = 60

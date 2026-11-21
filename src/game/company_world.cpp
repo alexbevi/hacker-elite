@@ -452,6 +452,16 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 }
                 return {};
             }});
+        declarations.push_back({"lan_valid_subnet", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
+            ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &network = topology(a[0]);
+                auto *node = network.find(integer(a[1], 0));
+                const auto subnet = std::uint32_t(integer(a[2], 0));
+                require(node && network.find(subnet) && node->validSubnets.size() < LanTopology::maxNodes,
+                        "Invalid generated LAN subnet reference");
+                node->validSubnets.push_back(subnet);
+                return {};
+            }});
         declarations.push_back({"lan_dial_up", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String,
                 ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil, [&, topology](std::span<const ScriptValue> a) -> ScriptValue {
                 const auto &address = string(a[0]);
