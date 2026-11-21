@@ -83,6 +83,8 @@ maps ordinary dialling to the first router. [Staged LAN paths](docs/evidence/ord
 map discovered links, selection and connection to captured router and hub screens.
 [LAN main-server entry](docs/evidence/ordinary-missions.md#lan-main-server)
 maps the password/voice parent, menu permissions and class-specific shutdown.
+[LAN administrator pursuit](docs/evidence/ordinary-missions.md#lan-administrator-pursuit)
+maps the elapsed-time countdown, path following and scheduled investigation.
 [LAN Scan discovery](docs/evidence/ordinary-missions.md#lan-scan-discovery)
 maps CPU work and captured thresholds to node visibility.
 [LAN Probe discovery](docs/evidence/ordinary-missions.md#lan-probe-discovery)

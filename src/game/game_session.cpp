@@ -92,7 +92,7 @@ void GameSession::reset() {
     _tasks.reset();
     _taskObservation = {};
     _remoteAccess.reset(); _authentication.reset(); _accessEpoch = 0;
-    _lanConnectionEpoch = 0; _lanNode.reset();
+    resetLanTraversal();
     _board.reset(); _market.reset(); _linkPolicy.reset(); _autosave.reset(); _clock.reset(); _state.reset();
     _gameplayFingerprint.clear();
     ++_revision;
@@ -252,8 +252,7 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     _market = std::move(opening._market);
     _board = std::move(opening._board);
     _accessEpoch = 0;
-    _lanConnectionEpoch = 0;
-    _lanNode.reset();
+    resetLanTraversal();
     _taskObservation = {};
     ++_revision;
     HE_DEBUG(1, Debug::Component::Mission, "Mission state published assigned=%zu offers=%zu",
@@ -331,7 +330,7 @@ void GameSession::commitConnection(SessionConnectionChange &change) {
     _state->connected = change._connectedAfter;
     change._owner = nullptr;
     revokeAuthentication();
-    _lanNode.reset();
+    resetLanTraversal();
     _lanConnectionEpoch = connectedLan() ? _accessEpoch : 0;
     if (change._bank) {
         auto &login = *change._bank;
@@ -362,23 +361,46 @@ bool GameSession::atLanMainServer() const noexcept {
     const auto *node = currentLanNode();
     return node && node->kind == LanNodeKind::MainServer;
 }
-bool GameSession::enterLanNode(std::span<const std::uint32_t> path) {
-    const auto *lan = connectedLan();
-    const auto *current = currentLanNode();
-    if (!lan || !current || path.empty() || path.size() > lan->nodes.size() ||
-        path.front() != lan->entry().id || path.back() == current->id || _accessEpoch == UINT64_MAX)
-        return false;
+void GameSession::resetLanTraversal() noexcept {
+    _lanConnectionEpoch = 0;
+    _lanNode.reset();
+    _lanPath.clear();
+    _lanPursuit = {};
+}
+std::span<const std::uint32_t> GameSession::lanPath() const {
+    if (!lanConnectionEpoch()) return {};
+    if (!_lanPath.empty()) return _lanPath;
+    return {&connectedLan()->entry().id, 1};
+}
+bool GameSession::validLanPath(const LanTopology &lan, std::span<const std::uint32_t> path) const {
+    if (path.empty() || path.size() > lan.nodes.size() || path.front() != lan.entry().id) return false;
     for (std::size_t i = 1; i < path.size(); ++i) {
-        const auto *node = lan->find(path[i]);
+        const auto *node = lan.find(path[i]);
         const auto prior = path.first(i);
         if (!node || node->visibility != 2 || std::ranges::find(prior, node->id) != prior.end() ||
-            std::ranges::none_of(lan->links, [&](const LanLink &link) {
+            std::ranges::none_of(lan.links, [&](const LanLink &link) {
                 return link.visibility == 3 &&
                     ((link.from == path[i - 1] && link.to == node->id) ||
                      (link.to == path[i - 1] && link.from == node->id));
             })) return false;
     }
-    _lanNode = path.back();
+    return true;
+}
+bool GameSession::stageLanPath(std::span<const std::uint32_t> path) {
+    const auto *lan = connectedLan();
+    if (!lan || !_lanConnectionEpoch || !validLanPath(*lan, path)) return false;
+    if (!std::ranges::equal(_lanPath, path)) {
+        std::vector<std::uint32_t> next(path.begin(), path.end());
+        _lanPath.swap(next);
+    }
+    return true;
+}
+bool GameSession::enterLanNode(std::span<const std::uint32_t> path) {
+    const auto *current = currentLanNode();
+    if (!current || path.empty() || path.back() == current->id || _accessEpoch == UINT64_MAX) return false;
+    const auto target = path.back();
+    if (!stageLanPath(path)) return false;
+    _lanNode = target;
     revokeAuthentication();
     return true;
 }

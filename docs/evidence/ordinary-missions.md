@@ -1828,8 +1828,8 @@ Guest/10. The route and its physical log bank stay in place.
 `ConsoleScreenInterface::RunCommand_SHUTDOWN` `0x08090390` first rejects a
 running Proxy. After deleted system files, the kernel failure still ends the
 connection, but the virtual class-15 branch skips `Computer::SetIsRunning(false)`.
-`LanMonitor::Update` `0x081194f0` wakes administrator activity at node kinds 5,
-7 and 16. That pursuit is open.
+The [LAN administrator pursuit](#lan-administrator-pursuit) covers the follow-up
+starting with the active main-server node.
 
 The [captured main-server contract](../content/authentication.md#captured-lan-main-server)
 uses a persisted kind and the shared password/voice, menu and console rules.
@@ -1837,6 +1837,46 @@ It uses original English welcome copy and requires known challenge facts.
 Topology and password generation are open. `lan-main-server-contract` covers
 default and replacement voice playback, staged entry, child retirement, the
 permission split, missing-kernel disconnect and a fresh-process reopen.
+
+#### LAN administrator pursuit
+
+`Player::Update` `0x08165760` calls `LanMonitor::Update` `0x081194f0` for a
+connected player, after the security monitor. A dormant administrator wakes
+when the current node is kind 5, 7 or 16. `LanMonitor::SysAdminAwaken`
+`0x08119480` calls `NumberGenerator::RandomNormalNumber(10, 5)` and
+`EclGetAccurateTime` `0x08177bb0`. At `0x081194af..0x081194e5` the normal
+result is stored as binary32, truncated toward zero, multiplied by 1000 and
+added to elapsed milliseconds. The update waits for that deadline, enters at
+the first index of the staged path and calls `Connection::BeginTrace`
+`0x0811fe60`. This leaves a running trace in place and requires positive trace
+action to start a new one. The next deadline and each hop repeat that delay
+draw. `LanMonitor::GetNodeIndex` `0x081192a0` scans the current staged list.
+If there is no next node, the administrator returns to the alert phase using
+another delay. Matching the player's node is tested before the timer and
+arms the catch for the following update.
+
+On catch, `WorldGenerator::GetRandomAgent` `0x08156aa0` chooses from the name
+tree's eligible cohort, with agent creation when empty. Next
+`MissionGenerator::Generate_TraceHacker` `0x081343b0` creates the type-6
+investigation with the LAN as its first link and PLAYER as its subject.
+`LanMonitor::Update` places the mission at the front of the investigator's
+queue and removes that entry from the board. At `0x08119737..0x08119756` it
+truncates the extended normal `(30, 10)` draw to a game-second offset and
+schedules the named attempt. It clears pursuit, disconnects and resets the
+player connection. This path skips ordinary advance and assignment effects.
+
+The [standalone pursuit](../content/authentication.md#lan-administrator-pursuit)
+uses the connected Desktop update clock and the checked trace and disconnect
+paths. It runs pursuit before the combined monitor/trace update so an already
+matched LAN catch precedes a physical trace hop due on the same tick.
+It supports captured main servers (kind 5). The other sensitive nodes
+still depend on their own captured layouts. The HUD uses a one-shot alert cue
+and a node outline. The [investigation contract](../content/missions.md#lan-catch-investigation)
+uses the same type-6 factory and NPC scheduler as the other mission paths.
+`lan-pursuit-contract` checks the native numeric conversions on a synthetic
+session RNG vector, staged path changes, a selected delay replacement, a failed
+catch and the named attempt after fresh-process restore. The RNG remains the
+standalone session RNG.
 
 ### Same-name mainframe fallback
 

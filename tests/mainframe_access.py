@@ -64,8 +64,35 @@ if __name__ == '__main__':
         for suffix in ['', '_h', '_c']:
             (root / f'graphics/software/play{suffix}.tif').write_bytes(tiff(15, 15, 3, bytes([50, 120, 130]) * 225))
         font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
+        if '--lan-pursuit' in sys.argv:
+            script = (base / 'scripts/npc_mission_dispatch.lua').read_text()
+            replacement(root, base, 'lan-pursuit-custom', [
+                ('world.lan-pursuit', 'lan-pursuit-v1', script.replace(
+                    'host.wait_for(truncate(number(host.ext_store_float(normal(10, 5)))) * 1000)', 'host.wait_for(250)').replace(
+                    'return date + truncate(normal(30, 10))', 'return date + 45')),
+            ])
+            replacement(root, base, 'lan-pursuit-error', [
+                ('world.lan-pursuit', 'lan-pursuit-v1', script.replace(
+                    'return date + truncate(normal(30, 10))', 'error("fixture investigation refused")')),
+            ])
+            for mode in ('lan-pursuit', 'lan-pursuit-restore'):
+                result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
+                                        text=True, capture_output=True, timeout=90)
+                assert result.returncode == 0, result.stderr
+                print(result.stdout, end='')
+                if mode == 'lan-pursuit':
+                    saved = {path: (path.read_bytes(), path.stat().st_mtime_ns)
+                             for name in ('default', 'custom')
+                             for path in (root / f'lan-pursuit-{name}-profiles').iterdir() if path.is_file()}
+            assert saved and {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in saved} == saved
+            sys.exit(0)
         if '--lan' in sys.argv:
+            # Exercise the authentication gates independently of the real-time pursuit.
+            quiet = ('world.lan-pursuit', 'lan-pursuit-v1',
+                     'return {advance=function() return "none" end, investigation_date=function() error("No catch") end}')
+            replacement(root, base, 'lan-default', [quiet])
             replacement(root, base, 'lan-custom', [
+                quiet,
                 ('world.voice-identification', 'voice-identification-v1',
                  'return {authenticate=function(name) if name=="Speaker" then host.grant("Lua voice",2) else host.deny() end;return nil end}'),
             ])

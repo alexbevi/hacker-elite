@@ -50,6 +50,7 @@
     "firewall-disable-v1",
     "lan-scan-v1",
     "lan-probe-v1",
+    "lan-pursuit-v1",
     "security-reset-v3",
     "initialized-computers-v3",
     "criminal-record-v1",
@@ -862,6 +863,35 @@
         "instructions": 3000000,
         "host_calls": 65536
       }
+    },
+    "world.lan-pursuit": {
+      "script": "scripts/npc_mission_dispatch.lua",
+      "state_schema": null,
+      "exports": {
+        "advance": {
+          "function": "advance",
+          "arguments": ["string", "integer", "integer", "boolean", "boolean", "boolean"],
+          "result": "string"
+        },
+        "investigation_date": {
+          "function": "investigation_date",
+          "arguments": ["integer"],
+          "result": "integer"
+        }
+      },
+      "limits": {"heap_bytes": 524288, "instructions": 20000, "host_calls": 1024}
+    },
+    "missions.lan-investigation": {
+      "script": "scripts/mission_generation.lua",
+      "state_schema": null,
+      "exports": {
+        "lan_caught": {
+          "function": "lan_caught",
+          "arguments": ["integer", "integer", "string"],
+          "result": "string"
+        }
+      },
+      "limits": {"heap_bytes": 8388608, "instructions": 1000000, "host_calls": 65536}
     },
     "missions.generate": {
       "script": "scripts/mission_generation.lua",

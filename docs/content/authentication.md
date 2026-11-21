@@ -841,6 +841,36 @@ physical connection epoch.
 The [native mapping](../evidence/ordinary-missions.md#lan-main-server) covers the
 entry, challenge gates, menu and [shutdown behavior](security.md#selected-console-operations).
 
+### LAN administrator pursuit
+
+The physical LAN connection retains the staged path while the current screen
+can belong to another node. Retracting the path changes where the administrator
+can go and leaves the Player's current node in place. The path, administrator
+position, timer and phase are transient.
+
+The stateless selected behavior `org.hackerelite.base:world.lan-pursuit`
+requires `lan-pursuit-v1`. It exports
+`advance(phase, elapsed_ms, wait_ms, sensitive_node, at_player, has_next)`
+returning an action string, and `investigation_date(game_date)` returning an
+integer game date. The phase strings are `dormant`, `alert`, `following` and
+`caught`. After entry to a captured sensitive node, the game calls the rule on
+a timer boundary or meeting. Supported actions are `none`, `alert`, `follow`,
+`advance`, `restart`, `meet` and `catch`. Alert, follow, advance and restart
+each publish one `wait_for(milliseconds)` in 0 through INT32_MAX. The host exposes
+the session `random31` draw and extended arithmetic with binary32 stores.
+
+The default wakes on a main server. At the alert deadline the administrator
+enters at the beginning of the staged path and starts an active trace. At
+successive deadlines the administrator advances one node or returns to the
+alert phase if the current path has no next node. A meeting is checked before
+the next deadline. The following update catches the Player and prepares the
+[trace-user investigation](missions.md#lan-catch-investigation) and disconnect
+together. A retired physical connection discards the pursuit. Desktop highlights
+LAN View, plays the alert cue and marks the administrator's visible node.
+
+The [native mapping](../evidence/ordinary-missions.md#lan-administrator-pursuit)
+records the timers, state branches and default and replacement checks.
+
 ### InterNIC directory
 
 [Links](../../src/ui/links.h) uses Source::Directory for InterNIC Browse/Search

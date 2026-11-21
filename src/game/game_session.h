@@ -25,6 +25,7 @@
 #include "game/trace_tracker.h"
 #include "game/ip_lookup.h"
 #include "game/lan_discovery.h"
+#include "game/lan_pursuit.h"
 #include "game/voice_analyser.h"
 #include "game/file_copier_task.h"
 #include "game/file_deleter_task.h"
@@ -413,9 +414,9 @@ public:
     SessionSecurityChange prepareSecurity(SecurityEvent event);
     // Computer update, one recipient head each, then due events under the same gate.
     // Caller preflights the proposed UI before publishing with commitSecurity.
-    SessionSecurityChange prepareWorldUpdate();
+    SessionSecurityChange prepareWorldUpdate(std::optional<std::uint32_t> now = {});
     // Commit an ordinary security tick; return world effects for presentation preflight.
-    std::optional<SessionSecurityChange> updateWorld();
+    std::optional<SessionSecurityChange> updateWorld(std::optional<std::uint32_t> now = {});
     // A selected tool supplies indices and a semantic trace request. The command
     // preflights canonical flags, derived security and copied account authority.
     SessionSecurityChange prepareSystemDisable(SecurityDisableRequest request, ScriptCancellation cancellation = {});
@@ -570,6 +571,9 @@ public:
     std::optional<std::uint64_t> lanConnectionEpoch() const noexcept;
     const LanNode *currentLanNode() const noexcept;
     bool atLanMainServer() const noexcept;
+    const LanPursuit &lanPursuit() const noexcept { return _lanPursuit; }
+    std::span<const std::uint32_t> lanPath() const;
+    bool stageLanPath(std::span<const std::uint32_t> path);
     // The path ends at the requested node and starts at the physical connection's router.
     bool enterLanNode(std::span<const std::uint32_t> path);
     // Presentation preflight for an unpublished grant; never authorizes an operation.
@@ -692,6 +696,8 @@ private:
         std::int32_t security, ScriptCancellation cancellation);
     bool highSecurityRequired() const;
     const LanTopology *connectedLan() const noexcept;
+    void resetLanTraversal() noexcept;
+    bool validLanPath(const LanTopology &lan, std::span<const std::uint32_t> path) const;
     bool currentCypherTarget(const std::shared_ptr<CypherTargetState> &target) const;
     bool currentCypherAuthentication(const SessionAuthentication &authentication) const;
     bool currentSecurity(const SessionSecurityChange &change) const;
@@ -704,7 +710,7 @@ private:
     enum class SecurityPreparation { SecurityOnly, WorldSnapshot, WorldUpdate };
     SessionSecurityChange prepareSecurity(SecurityEvent event, const SessionState &source, std::string login = {},
                                          SecurityPreparation preparation = SecurityPreparation::SecurityOnly,
-                                         std::optional<std::int32_t> loginSecurity = {});
+                                         std::optional<std::int32_t> loginSecurity = {}, std::optional<std::uint32_t> now = {});
     void revokeAuthentication() noexcept;
     bool contactAccess(const ContentSet &content);
     std::unique_ptr<SessionState> _state;
@@ -722,6 +728,8 @@ private:
     std::uint64_t _accessEpoch = 0;
     std::uint64_t _lanConnectionEpoch = 0;
     std::optional<std::uint32_t> _lanNode;
+    std::vector<std::uint32_t> _lanPath;
+    LanPursuit _lanPursuit;
     TutorialObservation _taskObservation;
     // Borrowed only during synchronous dispatch; observer tasks share its clock.
     const TaskClock *_taskDispatchClock = nullptr;

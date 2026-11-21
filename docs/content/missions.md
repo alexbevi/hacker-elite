@@ -953,6 +953,28 @@ variants, occurrence dates, draw order and save round trips; the
 [live breach check](../../tests/trace_breach.py) checks default/replacement
 publication, stale/error rollback and fresh-process continuation.
 
+### LAN catch investigation
+
+On a caught LAN pursuit the world first selects an eligible investigator using
+the shared [NPC selection rule](npc.md#checked-npc-uptake). It can create an
+agent when the eligible cohort is empty. The selected
+`org.hackerelite.base:missions.lan-investigation` behavior requires
+`lan-pursuit-v1` and exports
+`lan_caught(date: integer, target: integer, hacker: string) -> string`.
+The target is the one-based canonical computer index and the hacker is PLAYER.
+The default calls the same type-6 factory as other computer investigations,
+with no ordinary breach gate, duplicate check or news event. The provider must
+publish a matching mission and return `created`.
+
+The catch removes the generated offer from the board and prepends its mission
+to the chosen agent's queue. This direct transfer skips ordinary NPC uptake,
+advance payment and link/code grants. After the factory draws,
+`world.lan-pursuit.investigation_date` supplies the game date for the named
+`npc-attempt` event. The queue, named event, RNG, connection and presentation
+publish together. Save records use the existing NPC queue and event fields.
+Reopening resumes the event and its trace through the ordinary NPC attempt
+owner.
+
 ### ALL deletion investigation admission
 
 file_completed runs in a fresh selected missions.generate activation after the

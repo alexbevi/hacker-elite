@@ -319,7 +319,8 @@ struct PublicServicePage::State {
         auto subtitle = kind == LanNodeKind::Router ? text[1].text : captions[0].text;
         auto body = kind == LanNodeKind::Router ? text[2].text : captions[1].text;
         const auto end = std::ranges::find(lan->path, target) + 1;
-        if (target != lan->current && !session.enterLanNode({lan->path.begin(), end})) return;
+        const std::span path(lan->path.begin(), end);
+        if (target == lan->current ? !session.stageLanPath(path) : !session.enterLanNode(path)) return;
         if (reset) lan->reset();
         else lan->connect();
         if (lan->parked && kind != LanNodeKind::MainServer) {
@@ -365,7 +366,8 @@ struct PublicServicePage::State {
             s.lan->open = false; s.setLanControls();
         });
         command("lan_back", "view.back", {57, 390, 121, 28}, [](State &s) {
-            if (s.lan->path.size() > 1) s.lan->path.pop_back();
+            if (s.lan->path.size() > 1 && s.session.stageLanPath(std::span(s.lan->path).first(s.lan->path.size() - 1)))
+                s.lan->path.pop_back();
             s.lan->selected = s.lan->path.back();
             s.setLanControls();
         });
@@ -393,7 +395,16 @@ struct PublicServicePage::State {
             const auto level = lan->visibility(node);
             button->caption = level == 2 ? known.text : level == 1 ? unknown.text : "";
             lanAction(button, [id = node.id](State &s) {
+                const auto previous = s.lan->path.size();
                 s.lan->select(*s.lan->topology.find(id));
+                if (s.lan->path.size() != previous) {
+                    try {
+                        if (!s.session.stageLanPath(s.lan->path)) s.lan->path.pop_back();
+                    } catch (...) {
+                        s.lan->path.pop_back();
+                        throw;
+                    }
+                }
                 const auto bounds = s.buttons.get("lansystem " + std::to_string(id))->bounds;
                 if (const auto *tasks = s.session.tasks(); tasks && tasks->selected())
                     s.session.targetLanProbe(tasks->selected(), id, {bounds.x - 20, bounds.y + bounds.h + 5});
@@ -405,7 +416,10 @@ struct PublicServicePage::State {
     }
     void drawLan() {
         check(SDL_SetRenderClipRect(&renderer, &lanUpgrade->bounds));
-        backgrounds.button(lanUpgrade->bounds, buttons.state(buttons.get("hud_lanview")));
+        const auto &pursuit = session.lanPursuit();
+        const auto toggle = buttons.state(buttons.get("hud_lanview"));
+        backgrounds.button(lanUpgrade->bounds, pursuit.phase != LanPursuitPhase::Dormant && toggle == ButtonState::Normal
+            ? ButtonState::Highlighted : toggle);
         painter.draw(*lanUpgrade);
         if (!lan->open) return;
         constexpr SDL_Rect panel{48, 75, 415, 354};
@@ -454,6 +468,12 @@ struct PublicServicePage::State {
             check(SDL_SetRenderClipRect(&renderer, &caption.bounds));
             backgrounds.button(caption.bounds, style);
             painter.draw(caption);
+            if (pursuit.administrator == node.node->id) {
+                check(SDL_SetRenderDrawColor(&renderer, 225, 75, 59, 255));
+                const SDL_FRect marker{float(caption.bounds.x), float(caption.bounds.y), float(caption.bounds.w),
+                                       float(caption.bounds.h)};
+                check(SDL_RenderRect(&renderer, &marker));
+            }
         }
         for (const auto &[caption, button] : lan->commands) {
             if (button->bounds.w == 0) continue;

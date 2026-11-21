@@ -3082,7 +3082,7 @@ void Desktop::serviceSecurity() {
     if (!_session->state()->speed) return;
     const char *stage = "evaluation";
     try {
-        auto pending = _session->updateWorld();
+        auto pending = _session->updateWorld(_now);
         if (pending) {
             auto &change = *pending;
             const auto &after = change.state();
@@ -3096,6 +3096,7 @@ void Desktop::serviceSecurity() {
             auto notifications = change.dispatchesWorld() ? prepareWorldPresentation(after) : std::nullopt;
             for (std::uint32_t i = 0; i < change.completedMissions(); ++i)
                 _sounds.stage(PlaySound{"sounds/success.wav", .25f});
+            if (change.lanAlarm()) _sounds.stage(PlaySound{"sounds/siren.wav", .25f});
             _sounds.preparePublication();
             if (change.outcome() == SecurityCaughtOutcome::Disconnect) {
                 stage = "disconnect-presentation";

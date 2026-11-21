@@ -92,6 +92,7 @@ class SessionSecurityChange {
     // Reports scheduled dispatch. System changes also retain complete-world guards.
     bool dispatchesWorld() const;
     bool caught() const;
+    bool lanAlarm() const;
     std::uint32_t completedMissions() const;
     SecurityCaughtOutcome outcome() const;
     const std::vector<std::int32_t> &accounts() const;

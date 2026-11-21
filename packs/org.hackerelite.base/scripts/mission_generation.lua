@@ -876,6 +876,10 @@ return {
     generate=function(date, rank, connected) return attempts(date, rank, 1, false, connected) end,
     next_deadline=function(date, initial) return initial and date or date + 720 * 60 end,
     computer_hacked=computer_hacked,
+    lan_caught=function(date, target, hacker)
+        trace_hacker(date, target, hacker)
+        return "created"
+    end,
     file_completed=function(date, hacker)
         if host.completed_kind() == 1 then stolen_news() end
         if hacker ~= "PLAYER" and host.random(0, 99) > 29 then return "chance" end

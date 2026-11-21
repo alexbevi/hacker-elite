@@ -42,8 +42,11 @@ and [test-selection policy](TESTING.md).
   identifies nodes and reveals partial and full links through the live LAN View.
   [Captured LAN main servers](content/authentication.md#captured-lan-main-server)
   use a staged path, password/voice checks and scoped Files, Logs and Console.
-  Missing-kernel shutdown disconnects while leaving the LAN running. Topology
-  generation, alternate entry, guarded access and administrator pursuit remain open.
+  Missing-kernel shutdown disconnects while leaving the LAN running.
+  [Administrator pursuit](content/authentication.md#lan-administrator-pursuit)
+  follows the captured route, starts an active trace and can disconnect the
+  Player and schedule a saved NPC investigation. Topology generation, alternate
+  entry and guarded access remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

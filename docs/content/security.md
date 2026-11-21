@@ -653,6 +653,7 @@ admin-name comparison. The default update preserves strict sweep/trace/scan
 deadlines, one hop per eligible call and the terminal variance draws. It computes
 TimeRemaining independently of elapsed/varied delay. C++ supplies portable
 binary80 operations and stages SessionRandom draws; it owns no delay formula.
+The LAN administrator requests this trace when it enters the staged path.
 Default trace-request calls the shared native BeginTrace policy: positive action
 and an inactive trace start cursor zero without replacing the connection deadline.
 It adds no Monitor check because the requesting rule owns that decision.

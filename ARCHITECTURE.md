@@ -51,10 +51,11 @@ Finance, pending dials and bank pages use captured account references.
 World/security candidates compare their captured canonical values directly in
 memory, ignoring only storage generation. Save encoding and wire-format validation
 belong to persistence, not live stale-state checks.
-A physical LAN connection owns the current node. Desktop stages a path from
-discovered topology, and GameSession checks it before switching nodes. Switching
-revokes remote authority while keeping the physical connection and its discovery
-tasks. [LAN access contract](docs/content/authentication.md#captured-lan-main-server).
+A physical LAN connection owns the current node and checked staged path.
+The selected pursuit rule uses the same path and can start an active trace or
+prepare a catch. A catch publishes the investigation assignment, scheduler and
+disconnect together. Switching nodes revokes remote authority while keeping the
+physical connection and its discovery tasks. [LAN access contract](docs/content/authentication.md#captured-lan-main-server).
 WorldSchedule retains copied person legal event payloads independently of warning
 copies. SessionState owns optional ordered news, with raw metadata and literal or
 catalog text. Body 46 persists these facts without running legal/news

@@ -76,10 +76,36 @@ local function choose_mission(now, notified, investigator, rating)
     end
     return nil
 end
+local function pursuit_delay()
+    host.wait_for(truncate(number(host.ext_store_float(normal(10, 5)))) * 1000)
+end
+
+local function advance_pursuit(phase, elapsed, delay, sensitive, at_player, has_next)
+    if phase == "dormant" then
+        if not sensitive then return "none" end
+        pursuit_delay()
+        return "alert"
+    elseif phase == "alert" then
+        if elapsed < delay then return "none" end
+        pursuit_delay()
+        return "follow"
+    elseif phase == "following" then
+        if at_player then return "meet" end
+        if elapsed < delay then return "none" end
+        pursuit_delay()
+        return has_next and "advance" or "restart"
+    elseif phase == "caught" then
+        return "catch"
+    end
+    error("Unknown LAN pursuit phase")
+end
+
 return {initialize=function(count)
         host.set_player_status(0)
         for i = 0, count - 1 do host.set_person_status(i, 0) end
         return nil
     end,
     choose_agent=choose_agent, choose_mission=choose_mission,
-    next_deadline=function(date, initial) return initial and date or date + 480 * 60 end}
+    next_deadline=function(date, initial) return initial and date or date + 480 * 60 end,
+    advance=advance_pursuit,
+    investigation_date=function(date) return date + truncate(normal(30, 10)) end}

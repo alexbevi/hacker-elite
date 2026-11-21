@@ -275,6 +275,40 @@ void assignMission(const ContentSet &content,SessionState &after,PersonId invest
     } catch(...) {throw std::runtime_error("NPC mission assignment failed: "+selected.provider);}
 }
 }
+void prepareNpcInvestigator(const ContentSet &content, SessionState &after, const CompanyWorldSource &source,
+                            NpcDispatchObservation &observed, ScriptCancellation cancellation) {
+    require(after.population && after.npcWorld && after.actorWorld && after.companyWorld);
+    std::vector<NpcInvestigator> cohort;
+    for (const auto &actor : after.actorWorld->order) {
+        const auto facts = after.actorFacts(actor);
+        require(facts.has_value());
+        bool targetable = false;
+        if (const auto *person = std::get_if<PersonActor>(&actor))
+            targetable = after.findPerson(person->person)->targetable;
+        else if (const auto *mailbox = std::get_if<MailboxActor>(&actor)) {
+            const auto company = std::ranges::find(after.companyWorld->companies, mailbox->company, &SessionCompany::name);
+            require(company != after.companyWorld->companies.end());
+            targetable = company->mailboxTargetable;
+        }
+        cohort.push_back({std::string(facts->name), targetable, facts->ratings.uplink, facts->status});
+    }
+    observed.cohort = cohort.size();
+    NpcMissionDispatchRule rule(content, cancellation);
+    observed.provider = rule.provider();
+    const auto choice = rule.chooseAgent(cohort, after.randomSeed);
+    after.randomSeed = choice.randomSeed;
+    if (choice.person == -1) {
+        observed.factory = content.behavior(personFactoryTarget).provider;
+        auto created = preparePersonCreation(content, after, source, PersonKind::Agent, cancellation);
+        observed.investigator = created.person;
+        observed.created = true;
+        after = std::move(created.state);
+    } else {
+        const auto *person = std::get_if<PersonActor>(&after.actorWorld->order[choice.person]);
+        require(person);
+        observed.investigator = person->person;
+    }
+}
 NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content,const SessionState &state,
         const WorldSchedule &schedule,std::uint32_t notificationDate,const CompanyWorldSource &source,
         ScriptCancellation cancellation) {
@@ -286,28 +320,11 @@ NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content,
         stopped();state.validate(content);schedule.validate();
         require(!state.worldSchedule&&state.population&&state.npcWorld&&state.actorWorld&&state.companyWorld&&state.missionBoard&&notificationDate);
         NpcMissionDispatchCandidate result{state,schedule,{}};auto &after=result.state;auto &observed=result.observation;
-        std::vector<NpcInvestigator> cohort;
-        for(const auto &actor:state.actorWorld->order) {
-            const auto facts=state.actorFacts(actor);require(facts.has_value());bool targetable=false;
-            if(const auto *person=std::get_if<PersonActor>(&actor))targetable=state.findPerson(person->person)->targetable;
-            else if(const auto *mailbox=std::get_if<MailboxActor>(&actor)) {
-                const auto company=std::ranges::find(state.companyWorld->companies,mailbox->company,&SessionCompany::name);
-                require(company!=state.companyWorld->companies.end());targetable=company->mailboxTargetable;
-            }
-            cohort.push_back({std::string(facts->name),targetable,facts->ratings.uplink,facts->status});
-        }
-        observed.cohort=cohort.size();observed.offers=after.missionBoard->offers.size();
-        NpcMissionDispatchRule rule(content,cancellation);provider=rule.provider();observed.provider=provider;
-        stage="investigator-selection";const auto choice=rule.chooseAgent(cohort,after.randomSeed);after.randomSeed=choice.randomSeed;
-        if(choice.person==-1) {
-            stage="investigator-creation";observed.factory=content.behavior(personFactoryTarget).provider;
-            provider=observed.factory;
-            auto created=preparePersonCreation(content,after,source,PersonKind::Agent,cancellation);
-            observed.investigator=created.person;observed.created=true;after=std::move(created.state);
-        } else {
-            stage="investigator-owner";const auto *person=std::get_if<PersonActor>(&state.actorWorld->order[choice.person]);
-            require(person);observed.investigator=person->person;
-        }
+        stage = "investigator-selection";
+        prepareNpcInvestigator(content, after, source, observed, cancellation);
+        observed.offers = after.missionBoard->offers.size();
+        NpcMissionDispatchRule rule(content, cancellation);
+        provider = observed.provider;
         const auto *person=after.findPerson(observed.investigator);require(person&&person->ratings.uplink);
         std::vector<NpcMissionOffer> offers;
         for(const auto &offer:after.missionBoard->offers)offers.push_back({offer.mission.id,offer.date,offer.mission.type,

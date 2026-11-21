@@ -199,6 +199,13 @@ struct SessionSecurityChange::Data {
     // Retain progress reached before an active or passive caught teardown.
     std::optional<SessionSecuritySnapshot> terminalTrace;
     std::optional<SecurityEvent> traceTrigger;
+    struct LanChange {
+        std::vector<std::uint32_t> path;
+        LanPursuitStep step;
+        PersonId investigator = 0;
+        std::uint32_t mission = 0, date = 0;
+    };
+    std::optional<LanChange> lan;
     std::vector<LogOperation> logs;
     std::vector<SecurityBreachObservation> breaches;
     std::vector<NpcAttemptObservation> npcAttempts;
@@ -600,6 +607,9 @@ const SessionState &SessionSecurityChange::state() const {
     return *_data->after;
 }
 bool SessionSecurityChange::caught() const { return _data && _data->caught; }
+bool SessionSecurityChange::lanAlarm() const {
+    return _data && _data->lan && _data->lan->step.alarm;
+}
 bool SessionSecurityChange::dispatchesWorld() const {
     if (!_data) throw std::logic_error("Consumed world preparation");
     return _data->world;
@@ -635,6 +645,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
         !_state->bootComplete || d.session != this || d.owner != _security || d.revision != _revision ||
         d.epoch != _security->_epoch || d.access != _accessEpoch || !d.inputs.matches(*_state))
         return false;
+    if (d.lan && !std::ranges::equal(d.lan->path, lanPath())) return false;
     if ((d.world || d.computers || d.bankBinding || !d.logs.empty()) && !_state->sameWorld(*d.before))
         return false;
     if (!d.bankBinding && !d.dispatchAllowed && d.event == SecurityEvent::Update &&
@@ -685,13 +696,13 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event) {
     }
     return prepareSecurity(event, *_state, std::move(login));
 }
-SessionSecurityChange GameSession::prepareWorldUpdate() {
+SessionSecurityChange GameSession::prepareWorldUpdate(std::optional<std::uint32_t> now) {
     if (!_state) throw std::logic_error("World update requires a live session");
-    return prepareSecurity(SecurityEvent::Update, *_state, {}, SecurityPreparation::WorldSnapshot);
+    return prepareSecurity(SecurityEvent::Update, *_state, {}, SecurityPreparation::WorldSnapshot, {}, now);
 }
-std::optional<SessionSecurityChange> GameSession::updateWorld() {
+std::optional<SessionSecurityChange> GameSession::updateWorld(std::optional<std::uint32_t> now) {
     if (!_state) throw std::logic_error("World update requires a live session");
-    auto change = prepareSecurity(SecurityEvent::Update, *_state, {}, SecurityPreparation::WorldUpdate);
+    auto change = prepareSecurity(SecurityEvent::Update, *_state, {}, SecurityPreparation::WorldUpdate, {}, now);
     if (change._data->after) return change;
     commitSecurity(change);
     return std::nullopt;
@@ -1201,7 +1212,8 @@ SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest r
     return change;
 }
 SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const SessionState &source, std::string login,
-                                                  SecurityPreparation preparation, std::optional<std::int32_t> loginSecurity) {
+                                                  SecurityPreparation preparation, std::optional<std::int32_t> loginSecurity,
+                                                  std::optional<std::uint32_t> now) {
     const bool world = preparation != SecurityPreparation::SecurityOnly;
     if (!_state || _state->obituary || !_state->bootComplete || !_security || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX ||
@@ -1332,8 +1344,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         *data->after = std::move(delivered.state);
         scheduled = owner->prepareEvents(*data->after,data->breaches,disconnectPlayer);
         data->legal = scheduled.legal;
-        data->generated = scheduled.generated;
-        data->npcBorn = scheduled.npcBorn;
+        data->generated = data->generated || scheduled.generated;
+        data->npcBorn = data->npcBorn || scheduled.npcBorn;
         data->npcAttempts = std::move(scheduled.npcAttempts);
         data->npcDispatches = std::move(scheduled.npcDispatches);
         data->expiredFines = std::move(scheduled.expiredFines);
@@ -1347,7 +1359,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         SessionSecurityChange change(std::move(data));
         const bool npcCompletion=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.completed;});
         const bool npcShutdown=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.runningBefore.has_value();});
-        if (scheduled.reset || scheduled.legal || scheduled.generated || scheduled.npcCaught || npcCompletion || npcShutdown || change._data->caught || lost || !change._data->fileInvestigations.empty() || change._data->traceConsequences) {
+        if (scheduled.reset || scheduled.legal || change._data->generated || scheduled.npcCaught || npcCompletion || npcShutdown || change._data->caught || lost || !change._data->fileInvestigations.empty() || change._data->traceConsequences) {
             prepareComputerPublication(change,{},scheduled.reset || lost.has_value());
             if (lost) change._data->computers->lostLogins = std::move(*lost);
         }
@@ -1375,7 +1387,66 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     SecurityState previous;
     if (event != SecurityEvent::Connect && owner->_connection) previous = owner->_connection->snapshot.progress;
     previous.nextUpdate = source.worldNextUpdate;
-    auto result = owner->_rule.evaluate(event, context, previous, SessionRandom(before.randomSeed));
+    auto random = before.randomSeed;
+    if (now && world && event == SecurityEvent::Update) {
+        if (const auto *node = currentLanNode()) {
+            const auto path = lanPath();
+            const auto step = advanceLanPursuit(*owner->_content, _lanPursuit, *now, node->id,
+                node->kind == LanNodeKind::MainServer, path, random, owner->_cancellation);
+            if (step.state != _lanPursuit || step.caught || step.random != random)
+                data->lan.emplace(SessionSecurityChange::Data::LanChange{{path.begin(), path.end()}, step});
+            random = step.random;
+            if (step.beginTrace) {
+                const auto started = owner->_rule.evaluate(SecurityEvent::TraceRequest, context, previous,
+                                                           SessionRandom(random));
+                if (started.caught) throw std::runtime_error("LAN pursuit cannot catch during trace start");
+                if (!previous.tracing && started.state.tracing) data->traceTrigger = SecurityEvent::TraceRequest;
+                previous = started.state;
+                random = started.random.state();
+            }
+            if (step.alarm) snapshot();
+        }
+    }
+    if (data->lan && data->lan->step.caught) {
+        auto &lan = *data->lan;
+        snapshot();
+        auto &after = *data->after;
+        after.randomSeed = random;
+        if (!after.worldSchedule || !after.missionBoard)
+            throw std::logic_error("LAN catch requires a prepared mission world");
+        const auto &content = *owner->_content;
+        const CompanyWorldSource source{
+            [&] { return loadSessionMask(owner->_resources, after.profile.gateway.defcon); },
+            [read = owner->_resources](std::string_view key) { return read.read(key); }};
+        NpcDispatchObservation investigator;
+        prepareNpcInvestigator(content, after, source, investigator, owner->_cancellation);
+        data->npcBorn = data->npcBorn || investigator.created;
+        data->generated = data->generated || investigator.created;
+        auto investigation = owner->_generation.lanCaught(after, target->address);
+        lan.investigator = investigator.investigator;
+        lan.mission = investigation.result.mission;
+        after = std::move(investigation.state);
+        auto &offers = after.missionBoard->offers;
+        const auto offer = std::ranges::find(offers, lan.mission,
+            [](const auto &value) { return value.mission.id; });
+        const auto queue = std::ranges::find(after.npcWorld->people, lan.investigator, &SessionNpcPerson::person);
+        if (offer == offers.end() || queue == after.npcWorld->people.end() || queue->missions.size() >= 256)
+            throw std::runtime_error("LAN investigator queue is unavailable");
+        queue->missions.insert(queue->missions.begin(), std::move(offer->mission));
+        offers.erase(offer);
+        const auto attempt = lanInvestigationDate(content, after.date, after.randomSeed, owner->_cancellation);
+        lan.date = attempt.date;
+        after.randomSeed = attempt.random;
+        after.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, lan.date,
+                                    after.findPerson(lan.investigator)->name);
+        data->world = true;
+        data->terminalTrace = owner->_connection->snapshot;
+        disconnect(after, previous);
+        after.worldNextUpdate = owner->_rule.idle(after.date, after.worldNextUpdate);
+        recipients();
+        return finish();
+    }
+    auto result = owner->_rule.evaluate(event, context, previous, SessionRandom(random));
     data->caught = result.caught;
     if (result.caught && event != SecurityEvent::Update)
         throw std::runtime_error("Caught security consequences require a world update");
@@ -1566,7 +1637,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                 person.connection.swap(after.connection);
             }
         }
-        if (!d.npcAttempts.empty() || !d.npcDispatches.empty())
+        if (!d.npcAttempts.empty() || !d.npcDispatches.empty() || (d.lan && d.lan->mission))
             for (std::size_t i = 0; i < _state->npcWorld->people.size(); ++i) {
                 auto &person=_state->npcWorld->people[i];auto &after=d.after->npcWorld->people[i];
                 person.missions.swap(after.missions);
@@ -1628,7 +1699,19 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
     _security->_connection = std::move(d.connection);
     _state->worldNextUpdate = d.after ? d.after->worldNextUpdate : d.progress->nextUpdate;
     ++_security->_epoch;
+    if (d.lan) {
+        _lanPursuit = d.lan->step.state;
+        if (d.lan->mission)
+            HE_DEBUG(1, Debug::Component::Tracing,
+                     "LAN administrator catch committed target=%s investigator=%u mission=%u attempt-date=%u",
+                     d.inputs.route.back().c_str(), d.lan->investigator, d.lan->mission, d.lan->date);
+        else if (d.lan->step.alarm || d.lan->step.beginTrace || _lanPursuit.phase == LanPursuitPhase::Caught)
+            HE_DEBUG(2, Debug::Component::Tracing, "LAN pursuit changed target=%s phase=%u node=%u",
+                     d.inputs.route.back().c_str(), static_cast<unsigned>(_lanPursuit.phase),
+                     _lanPursuit.administrator.value_or(0));
+    }
     if (d.outcome == SecurityCaughtOutcome::Disconnect) {
+        resetLanTraversal();
         _state->route.swap(d.after->route);
         _state->connected = false;
         revokeAuthentication();

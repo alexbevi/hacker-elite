@@ -28,12 +28,14 @@ struct Fixture {
     std::uint32_t now = 0;
     bool custom;
     bool lan() const { return name.starts_with("lan-"); }
+    bool pursuit() const { return name.starts_with("lan-pursuit-"); }
     Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
             std::string mode, bool restore = false) : home(root / (mode + "-profiles")), name(mode), custom(mode == "custom" || mode == "lan-custom") {
         stage = mode; fs::create_directory(home);
         std::vector<std::string> args{"test","--login","macos",root.string(),data.string(),base.string(),
             "--profiles",home.string(),"--fallback",font.string()};
-        if (custom || mode.starts_with("bad-") || mode == "review-error") args.insert(args.end(),{"--pack",(root/mode).string()});
+        if (custom || mode.starts_with("bad-") || mode == "review-error" ||
+            (lan() && fs::exists(root / mode / "manifest.json"))) args.insert(args.end(),{"--pack",(root/mode).string()});
         std::vector<char*> argv; for (auto &value:args) argv.push_back(value.data());
         shared = loadCatalogLogin(argv.size(),argv.data(),1);
         OnboardingProfile profile{{"Agent","mainframe-private-marker"},{3,true},OnboardingProfile::Stage::GatewaySelected,
@@ -70,6 +72,13 @@ struct Fixture {
             }
             // Gate journeys start after system disabling; the entry guard retains Monitor.
             for (auto &system : target.security.systems) system.enabled = mode == "partial" && system.type == 4;
+            if (pursuit()) {
+                target.security.systems = {{1, 5, true, false}, {4, 5, true, false}};
+                state.population->people[0].ratings.uplink = 5;
+                state.population->people[1].ratings.uplink = 0;
+                auto relay = std::ranges::find(state.companyWorld->computers, Test::companyPublic, &SessionComputer::address);
+                relay->logs.emplace();
+            }
             target.records.append({{"Name","reader"},{"Password","read-code"},{"Security","3"}});
             target.records.append({{"Name","limited"},{"Password","limited-code"},{"Security","4"}});
             if (mode.starts_with("bad-") || mode == "partial" || mode == "review-error")
@@ -348,6 +357,150 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
     }
 }
 
+void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
+    auto &game = f.session;
+    const bool custom = f.name.ends_with("-custom");
+    const bool failure = f.name.ends_with("-error");
+    auto investigator = [&]() -> const SessionNpcPerson & {
+        const auto &people = game.state()->npcWorld->people;
+        return *std::ranges::find(people, 7, &SessionNpcPerson::person);
+    };
+    const auto event = [&]() {
+        const auto &events = game.state()->worldSchedule->events;
+        const auto found = std::ranges::find(events, WorldEventKind::NpcMissionAttempt, &WorldEvent::kind);
+        require(found != events.end() && found->agent == "Speaker", "Named LAN investigation attempt missing");
+        return *found;
+    };
+    const auto verifyQueue = [&]() {
+        const auto &missions = investigator().missions;
+        require(missions.size() == 2 && missions.front().type == 6 && missions.front().traceHacker == "PLAYER" &&
+                missions.front().links == std::vector{f.address} && missions.front().npcPriority,
+                "LAN trace investigation did not precede the former queue head");
+        const auto &offers = game.state()->missionBoard->offers;
+        require(std::ranges::none_of(offers, [&](const auto &offer) { return offer.mission.id == missions.front().id; }),
+                "LAN trace investigation remained on the public board");
+    };
+    const auto &progress = game.lanPursuit();
+    if (restore) {
+        require(progress.phase == LanPursuitPhase::Dormant && !game.currentLanNode(),
+                "Restore resumed transient LAN pursuit");
+        verifyQueue();
+        const auto scheduled = event();
+        const auto before = game.state()->findComputer(f.address)->logs->entries();
+        game.state()->date = scheduled.date + 1;
+        game.state()->worldNextUpdate = scheduled.date;
+        auto update = game.prepareWorldUpdate();
+        game.commitSecurity(update);
+        require(investigator().missions.size() == 1 &&
+                std::ranges::none_of(game.state()->worldSchedule->events, [&](const auto &candidate) {
+                    return candidate.sequence == scheduled.sequence;
+                }) && game.state()->findComputer(f.address)->logs->entries() != before,
+                "Saved LAN investigation did not use the scheduled log-trace path");
+        return;
+    }
+
+    if (!custom && !failure) {
+        const std::array<std::uint32_t, 3> path{3, 7, 15};
+        const auto first = advanceLanPursuit(*f.shared->content, {}, 42, 15, true, path, 42);
+        const auto date = lanInvestigationDate(*f.shared->content, 100, 42);
+        require(first.state.delay == 8000 && first.random == 0x45a3c485 && date.date == 126 &&
+                date.random == 0x45a3c485, "LAN native timer truncation or RNG width differs");
+    }
+    require(!game.state()->missions.empty(), "LAN fixture requires a former assignment");
+    auto former = game.state()->missions.front();
+    former.id = static_cast<std::uint32_t>(game.state()->missionBoard->nextMissionId++);
+    std::ranges::find(game.state()->npcWorld->people, 7, &SessionNpcPerson::person)->missions.push_back(std::move(former));
+    Tour t(f, renderer);
+    t.dial("hud_lanview");
+    game.state()->speed = 1;
+    t.frame();
+    require(progress.phase == LanPursuitPhase::Dormant && !game.security()->progress.tracing,
+            "Entering a router woke the LAN administrator");
+    t.click("hud_lanview"); t.click("lansystem 7"); t.click("lan_connect");
+    t.frame();
+    require(progress.phase == LanPursuitPhase::Dormant && !game.security()->progress.tracing,
+            "Entering a hub woke the LAN administrator");
+
+    t.click("hud_lanview"); t.click("lansystem 15"); t.click("lan_connect");
+    (void)t.desktop.takeSoundCommands();
+    t.frame();
+    require(progress.phase == LanPursuitPhase::Alert && progress.delay > 0 && !progress.administrator &&
+            !game.security()->progress.tracing, "Main server did not start the alert countdown");
+    const auto alarm = t.desktop.takeSoundCommands();
+    require(std::ranges::count_if(alarm, [](const auto &command) {
+        const auto *sound = std::get_if<PlaySound>(&command);
+        return sound && sound->resource == "sounds/siren.wav";
+    }) == 1, "LAN alert did not publish a siren");
+    if (custom) require(progress.delay == 250, "Selected pursuit did not choose its own delay");
+    else require(progress.delay >= 5000 && progress.delay <= 15000 && progress.delay % 1000 == 0,
+                 "Default pursuit did not use integral native seconds");
+
+    t.frame(true, progress.delay - 1);
+    require(progress.phase == LanPursuitPhase::Alert, "LAN administrator entered before its deadline");
+    t.frame(true, 1);
+    require(progress.phase == LanPursuitPhase::Following && progress.administrator == 3 &&
+            game.security()->progress.tracing, "Administrator arrival did not start a trace at the route entry");
+    t.frame(true, progress.delay);
+    require(progress.administrator == 7, "Administrator skipped the intervening hub");
+
+    t.click("hud_lanview");
+    t.desktop.draw();
+    const auto hub = t.button("lansystem 7")->bounds;
+    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr),
+        SDL_DestroySurface);
+    std::uint8_t r = 0, g = 0, b = 0;
+    require(pixels && SDL_ReadSurfacePixel(pixels.get(), hub.x, hub.y + 5, &r, &g, &b, nullptr) &&
+            r == 225 && g == 75 && b == 59, "LAN View did not mark the administrator at the hub");
+    t.click("lan_back"); t.click("lan_back");
+    t.frame(true, progress.armedAt + progress.delay - f.now);
+    require(progress.phase == LanPursuitPhase::Alert && game.currentLanNode()->id == 15,
+            "Retracting the staged path did not restart pursuit");
+    t.click("lansystem 7"); t.click("lansystem 15"); t.click("lan_title");
+    t.frame(true, progress.armedAt + progress.delay - f.now);
+    t.frame(true, progress.delay);
+    t.frame(true, progress.delay);
+    require(progress.administrator == 15 && progress.phase == LanPursuitPhase::Following,
+            "Administrator did not follow the rebuilt path");
+    t.frame(true, 1);
+    require(progress.phase == LanPursuitPhase::Caught && investigator().missions.size() == 1,
+            "Arrival committed catch effects before the catch tick");
+
+    if (!custom && !failure) {
+        // Make the next physical trace hop due on the same tick as the LAN catch.
+        game.state()->date = std::max(game.state()->worldNextUpdate, game.security()->progress.deadline) + 1;
+        auto hop = game.prepareWorldUpdate();
+        game.commitSecurity(hop);
+        require(game.state()->connected && game.security()->progress.cursor == 1,
+                "Fixture did not reach the final physical trace hop");
+        game.state()->date = std::max(game.state()->worldNextUpdate, game.security()->progress.deadline) + 1;
+    }
+    const auto before = f.record();
+    if (failure) {
+        t.frame(false, 1);
+        require(t.desktop.takeError().has_value() && f.record() == before && game.state()->connected &&
+                progress.phase == LanPursuitPhase::Caught && t.desktop.buttons().get("hud_lanview"),
+                "A failed attempt-date rule partially committed the LAN catch");
+        return;
+    }
+    auto pending = game.prepareWorldUpdate(f.now + 1);
+    require(pending.outcome() == SecurityCaughtOutcome::Disconnect && !pending.caught() && f.record() == before,
+            "LAN catch preflight changed accepted state");
+    const std::array<std::uint32_t, 2> shortened{3, 7};
+    require(game.stageLanPath(shortened), "Cannot revise the route under a pending catch");
+    rejects([&] { game.commitSecurity(pending); });
+    require(f.record() == before && game.state()->connected, "Stale LAN catch changed accepted state");
+    const std::array<std::uint32_t, 3> full{3, 7, 15};
+    require(game.stageLanPath(full), "Cannot restore the staged LAN path");
+    t.frame(true, 1);
+    require(!game.state()->connected && !game.remotePrincipal() && !game.currentLanNode() &&
+            !t.desktop.buttons().get("hud_lanview"), "LAN catch did not publish disconnection and retire the view");
+    verifyQueue();
+    const auto delay = event().date - game.state()->date;
+    require(custom ? delay == 45 : delay >= 20 && delay <= 40, "LAN attempt date differs from the selected rule");
+    game.save(*f.shared->sessions, *f.shared->content);
+    std::cout << f.name << " LAN pursuit, disconnect and scheduled investigation passed\n";
+}
+
 void entryGuards(Fixture &f) {
     auto &game=f.session;const auto before=f.record();
     auto direct=game.prepareMainframeConnection({"127.0.0.1",f.address},*f.shared->content);
@@ -392,6 +545,15 @@ int main(int argc,char **argv) {
         require(bool(window),"Window missing");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
         require(bool(renderer),"Renderer missing");const bool restore=std::string_view(argv[5])=="restore";
         const std::string_view mode = argv[5];
+        if (mode.starts_with("lan-pursuit")) {
+            const bool resuming = mode == "lan-pursuit-restore";
+            for (const auto name : {"lan-pursuit-default", "lan-pursuit-custom", "lan-pursuit-error"}) {
+                if (resuming && std::string_view(name).ends_with("-error")) continue;
+                Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
+                lanPursuitJourney(f, *renderer, resuming);
+            }
+            return 0;
+        }
         if (mode.starts_with("lan")) {
             for (const auto name : {"lan-default", "lan-custom"}) {
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name, mode == "lan-restore");
