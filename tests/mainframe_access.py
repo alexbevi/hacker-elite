@@ -124,7 +124,8 @@ if __name__ == '__main__':
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr
-            for mode in ('lan-generated', 'lan-generated-modem', 'lan-generated-modem-restore'):
+            for mode in ('lan-generated', 'lan-generated-modem', 'lan-generated-modem-restore',
+                         'lan-generated-radio-guarded', 'lan-generated-radio-relay'):
                 run_generated(mode)
             (root / 'graphics/passwordscreen.tif').unlink()
             run_generated('lan-generated-modem-error')

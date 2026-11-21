@@ -193,8 +193,6 @@ local function lan_computer(company)
 
     local address, x, y = location()
     local choice = host.random(0, level == 0 and 6 or 5)
-    -- Level-one choices 3 and 4 require radio nodes.
-    if level == 1 and (choice == 3 or choice == 4) then return "" end
 
     host.computer(address, company .. " Local Area Network", company,
         prefix .. "computer.lan", prefix .. "company.name", x, y, false, 1, true,
@@ -234,6 +232,15 @@ local function lan_computer(company)
     end
     local function open_lock(id)
         nodes[id + 1].open = true
+    end
+    local radio_channels = {}
+    local function set_receiver_frequency(receiver)
+        local ghz
+        repeat
+            ghz = host.random(140, 179)
+        until not radio_channels[ghz]
+        radio_channels[ghz] = true
+        nodes[receiver + 1].receiver_frequency = ghz * 10 + host.random(0, 9)
     end
     local function dial_up_modem(nx, ny, difficulty)
         local dial_x, dial_y = map_position()
@@ -348,6 +355,54 @@ local function lan_computer(company)
             link(input, second)
             link(second, bridge)
             return input, second
+        elseif choice == 3 then
+            local input = node("hub", 20, 100, 1)
+            local terminal = node("terminal", 108, 100, 1, easy_password())
+            local auth = node("authentication", 108, 188, 2, regular_password())
+            local lock = node("lock", 108, 276, 2)
+            local hub = node("hub", 196, 276, 2)
+            local transmitter = node("radio-transmitter", 196, 100, 2)
+            local service = node("terminal", 196, 364, 1, easy_password())
+            local decoy = node("radio-receiver", 20, 364, 2)
+            local receiver = node("radio-receiver", 284, 188, 3)
+            set_receiver_frequency(decoy)
+            set_receiver_frequency(receiver)
+            nodes[terminal + 1].terminal_radio = receiver
+            auth_gate(auth, lock)
+            link(input, terminal)
+            link(terminal, auth)
+            link(auth, lock)
+            link(lock, hub)
+            link(hub, transmitter)
+            link(hub, service)
+            return input, receiver
+        elseif choice == 4 then
+            local input = node("hub", 28, 110, 1)
+            local transmitter = node("radio-transmitter", 28, 202, 1)
+            local terminal = node("terminal", 120, 110, 1, easy_password())
+            local receiver = node("radio-receiver", 120, 202, 2)
+            local hub = node("hub", 212, 202, 2)
+            local auth = node("authentication", 212, 110, 2, regular_password())
+            local lock = node("lock", 212, 294, 2)
+            local first_note = node("terminal", 120, 294, 2, regular_password())
+            local second_note = node("terminal", 304, 294, 3, complex_password())
+            local relay = node("radio-transmitter", 304, 202, 2)
+            local output = node("radio-receiver", 396, 110, 3)
+            set_receiver_frequency(receiver)
+            set_receiver_frequency(output)
+            nodes[terminal + 1].terminal_radio = receiver
+            local note = host.random(0, 1) == 0 and first_note or second_note
+            nodes[note + 1].terminal_radio = output
+            auth_gate(auth, lock)
+            link(input, transmitter)
+            link(input, terminal)
+            link(receiver, hub)
+            link(hub, auth)
+            link(hub, lock)
+            link(lock, first_note)
+            link(lock, second_note)
+            link(hub, relay)
+            return input, output
         elseif choice == 5 then
             local input = node("hub", 10, 100, 1)
             local subnet = node("terminal", 10, 304, 1, easy_password())
@@ -423,6 +478,8 @@ local function lan_computer(company)
             for _, subnet in ipairs(system.valid_subnets) do host.lan_valid_subnet(address, id, subnet) end
         end
         if system.terminal_dial_up then host.lan_terminal_dial_up(address, id, system.terminal_dial_up) end
+        if system.receiver_frequency then host.lan_radio_frequency(address, id, system.receiver_frequency) end
+        if system.terminal_radio then host.lan_terminal_radio(address, id, system.terminal_radio) end
     end
     for _, edge in ipairs(links) do host.lan_link(address, edge[1], edge[2], 0, host.random(0, 1023), 1) end
     background_files(address, company, 4.0)

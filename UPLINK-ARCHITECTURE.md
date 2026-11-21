@@ -114,6 +114,8 @@ maps the first three level-one choices and their guard associations.
 maps choice 5 and the modem number shown after terminal authentication.
 [LAN radio traversal](docs/evidence/ordinary-missions.md#lan-radio-traversal)
 maps terminal hints, tuning and receiver discovery.
+[Default radio layouts](docs/evidence/ordinary-missions.md#default-radio-layouts)
+records the recovered frequency rule and the original level-one radio routes.
 
 [Internal Services creation](docs/evidence/all-file-theft.md#empty-pool-native-target-birth)
 maps GenerateInternalServicesMachine to selected world.internal-services, including

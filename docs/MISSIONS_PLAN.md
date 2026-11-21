@@ -30,10 +30,8 @@ identifies the seven level-zero choices and the guard and subnet prerequisites.
 The [selected factory](content/world.md#selected-lan-creation) stages all seven
 level-zero layouts with their computer contents. [LAN Spoof](content/tasks.md#lan-spoof)
 can admit staged traversal and probing at choice 5's subnet-restricted terminal.
-The factory also stages [three guarded level-one layouts](evidence/ordinary-missions.md#level-one-guarded-lan-layouts)
-and the [level-one layout with a hidden dial-up number](evidence/ordinary-missions.md#level-one-terminal-dial-up-note).
-[Radio nodes](content/authentication.md#lan-radio) work in authored topologies.
-Default generation for the two level-one radio layouts is still open.
+All six level-one choices generate playable layouts. The two [radio choices](evidence/ordinary-missions.md#default-radio-layouts)
+use original routes with password-gated frequency clues.
 Levels 2–4 and production population composition remain open.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 

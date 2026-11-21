@@ -58,10 +58,11 @@ and [test-selection policy](TESTING.md).
   node's allowed list. The [first three level-one layouts](evidence/ordinary-missions.md#level-one-guarded-lan-layouts)
   combine authentication, subnet restrictions and bridge controls. A fourth
   [reveals its modem number after terminal authentication](evidence/ordinary-missions.md#level-one-terminal-dial-up-note).
-  [Radio nodes](content/authentication.md#lan-radio) support a terminal frequency
-  note and a transient wireless route in authored topologies. Default generation
-  for level-one choices 3 and 4, levels 2–4 and production population composition
-  remain open.
+  [Level-one radio choices](evidence/ordinary-missions.md#default-radio-layouts)
+  use original layouts. One has a guarded transmitter and a decoy receiver.
+  The other requires two hops with a second clue behind a lock. The factory
+  supports all six level-one choices. Levels 2–4 and production population
+  composition remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

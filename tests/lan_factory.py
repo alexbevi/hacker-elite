@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Native LAN layout draws, candidate isolation and fresh-process inspection."""
+"""LAN layout draws, candidate isolation and fresh-process inspection."""
 import copy
 import json
 from pathlib import Path
@@ -34,11 +34,23 @@ LEVEL_ONE_LAYOUTS = {
     2: ([(10, 168, "hub"), (78, 168, "authentication"), (146, 168, "lock"), (214, 168, "terminal"),
          (146, 100, "terminal"), (146, 236, "authentication"), (146, 304, "lock"), (78, 304, "terminal")],
         [(0, 1), (1, 2), (2, 3), (2, 4), (2, 5), (5, 6), (6, 7)], 6),
+    # Original radio puzzles in default choices 3 and 4.
+    3: ([(20, 100, "hub"), (108, 100, "terminal"), (108, 188, "authentication"), (108, 276, "lock"),
+         (196, 276, "hub"), (196, 100, "radio-transmitter"), (196, 364, "terminal"),
+         (20, 364, "radio-receiver"), (284, 188, "radio-receiver")],
+        [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (4, 6)], 8),
+    4: ([(28, 110, "hub"), (28, 202, "radio-transmitter"), (120, 110, "terminal"),
+         (120, 202, "radio-receiver"), (212, 202, "hub"), (212, 110, "authentication"), (212, 294, "lock"),
+         (120, 294, "terminal"), (304, 294, "terminal"), (304, 202, "radio-transmitter"), (396, 110, "radio-receiver")],
+        [(0, 1), (0, 2), (3, 4), (4, 5), (4, 6), (6, 7), (6, 8), (4, 9)], 10),
     5: ([(10, 100, "hub"), (10, 304, "terminal"), (146, 100, "authentication"), (146, 236, "lock"),
          (146, 304, "terminal"), (214, 100, "modem")], [(0, 1), (0, 2), (0, 3), (3, 4)], 5),
 }
-LEVEL_ONE_AUTH_LOCKS = {0: {2: 3}, 1: {2: 1}, 2: {1: 2, 5: 6}, 5: {2: 3}}
-LEVEL_ONE_DIFFICULT_NODES = {0: {2, 3}, 1: {2, 4}, 2: {5, 6, 7}, 5: {2, 3, 4}}
+LEVEL_ONE_AUTH_LOCKS = {0: {2: 3}, 1: {2: 1}, 2: {1: 2, 5: 6}, 3: {2: 3}, 4: {5: 6}, 5: {2: 3}}
+LEVEL_ONE_DIFFICULTIES = {
+    0: (1, 1, 2, 2, 1, 1, 1), 1: (1, 1, 2, 1, 2), 2: (1, 1, 1, 1, 1, 2, 2, 2),
+    3: (1, 1, 2, 2, 2, 2, 1, 2, 3), 4: (1, 1, 1, 2, 2, 2, 2, 2, 3, 2, 3), 5: (1, 1, 2, 2, 2, 3),
+}
 LEVEL_ONE_ALLOWED_SUBNETS = {(0, 2): [4, 5, 6], (2, 5): [3], (5, 2): [1]}
 
 
@@ -59,8 +71,6 @@ def expected(case, before):
     x, y = placement(occupied)
     address = ".".join(map(str, reversed([draw(0, 999) for _ in range(4)])))
     choice = draw(0, 6 if level == 0 else 5)
-    if level == 1 and choice not in LEVEL_ONE_LAYOUTS:
-        return dict(address="", choice=choice, level=level, seed=random.state)
     easy = ["god", "admin", "password", "love", "secure"]
     words = [b"alpha", b"beta", b"gamma"]
     def complex_password():
@@ -83,12 +93,14 @@ def expected(case, before):
     for index, (nx, ny, kind) in enumerate(layout):
         node = dict(id=index, kind=kind, x=nx, y=ny, visibility=0)
         first_lock = level == 0 and kind == "lock" and (choice, index) in {(3, 1), (6, 0)}
-        difficult = (index in LEVEL_ONE_DIFFICULT_NODES[choice] if level == 1 else
-                     kind in {"authentication", "isolation-bridge", "modem"} or (kind == "lock" and not first_lock))
+        difficulty = (LEVEL_ONE_DIFFICULTIES[choice][index] if level == 1 else
+                      2 if kind in {"authentication", "isolation-bridge", "modem"} or (kind == "lock" and not first_lock)
+                      else 1)
         if level == 1 and (choice, index) in LEVEL_ONE_ALLOWED_SUBNETS:
             node["valid_subnets"] = LEVEL_ONE_ALLOWED_SUBNETS[choice, index]
         if kind == "terminal":
-            password = words[draw(0, 2)].decode() if difficult else easy[draw(0, 4)]
+            password = (complex_password() if difficulty == 3 else
+                        words[draw(0, 2)].decode() if difficulty == 2 else easy[draw(0, 4)])
             node["terminal_password"] = dict(password=password, difficulty=75)
             if level == 1 and choice == 5 and index == 4:
                 node["terminal_dial_up"] = 5
@@ -96,7 +108,7 @@ def expected(case, before):
             node["valid_subnets"] = [1, 2, 3]
         if kind == "authentication":
             target = LEVEL_ONE_AUTH_LOCKS[choice][index] if level == 1 else output
-            password = words[draw(0, 2)].decode() if difficult else easy[draw(0, 4)]
+            password = words[draw(0, 2)].decode() if difficulty == 2 else easy[draw(0, 4)]
             node["authentication"] = dict(password=password, difficulty=150, cypher_difficulty=180,
                                           password_level=10, cypher_level=10, locks=[target, None, None])
         if kind == "lock":
@@ -110,9 +122,21 @@ def expected(case, before):
                          lan_dial_up=dict(computer=address, node=index))
             password = complex_password() if level == 1 else words[draw(0, 2)].decode()
             node["modem_password"] = dict(password=password, difficulty=200)
-        difficulty = 3 if level == 1 and kind == "modem" else 2 if difficult else 1
         node["scan"] = dict(threshold=draw(0, 1023), difficulty=difficulty)
         nodes.append(node)
+    if level == 1 and choice in {3, 4}:
+        previous_channel = None
+        for receiver in [node for node in nodes if node["kind"] == "radio-receiver"]:
+            ghz = 140 + draw(0, 39)
+            while ghz == previous_channel:
+                ghz = 140 + draw(0, 39)
+            previous_channel = ghz
+            receiver["receiver_frequency"] = ghz * 10 + draw(0, 9)
+        if choice == 3:
+            nodes[1]["terminal_radio"] = 8
+        else:
+            nodes[2]["terminal_radio"] = 3
+            nodes[7 + draw(0, 1)]["terminal_radio"] = 10
     for _ in edges:
         draw(0, 1023)
     if output is None:
@@ -272,14 +296,14 @@ if __name__ == "__main__":
         write_packs(root, base)
         cases = [dict(seed=seed) for seed in range(1, 121)]
         level_one = [dict(seed=seed, size=10 if seed % 2 else 19) for seed in range(1, 97)]
-        # Save the terminal note and its modem for inspection in a fresh process.
+        # Save the two-hop layout and its frequency clues for inspection in a fresh process.
         for case in level_one:
             random = ConstructorRandom(case["seed"])
             for _ in range(2):
                 random.draw(0, 592)
             for _ in range(4):
                 random.draw(0, 999)
-            if random.draw(0, 5) == 5:
+            if random.draw(0, 5) == 4:
                 case["save"] = True
                 break
         cases.extend(level_one)
@@ -299,13 +323,15 @@ if __name__ == "__main__":
         assert {(v["level"], v["choice"], v["rotation"]) for v in generated} == {
             (level, choice, rotation) for level, choices in [(0, range(7)), (1, LEVEL_ONE_LAYOUTS)]
             for choice in choices for rotation in range(4)}
-        assert {v["choice"] for v in modeled if v and v.get("level") == 1 and not v["address"]} == {3, 4}
+        assert {node["id"] for v in generated if (v["level"], v["choice"]) == (1, 4)
+                for node in v["topology"]["nodes"] if node.get("terminal_radio") == 10} == {7, 8}
         assert {v["output"] for v in generated if (v["level"], v["choice"]) == (0, 0)} == set(range(1, 5))
         save = next(item["actual"]["after"] for case, item in zip(cases, observed, strict=True) if case.get("save"))
         assert save["company_world"]["computers"][-1]["layout"] == "lan-router"
-        assert [node["kind"] for node in save["company_world"]["computers"][-1]["lan_topology"]["nodes"]] == [
-            "hub", "terminal", "authentication", "lock", "terminal", "modem", "router", "main-server"]
-        assert save["company_world"]["computers"][-1]["lan_topology"]["nodes"][4]["terminal_dial_up"] == 5
+        saved_nodes = save["company_world"]["computers"][-1]["lan_topology"]["nodes"]
+        assert saved_nodes[2]["terminal_radio"] == 3
+        assert {node["id"] for node in saved_nodes if "receiver_frequency" in node} == {3, 10}
+        assert sum(node.get("terminal_radio") == 10 for node in saved_nodes) == 1
         restored = subprocess.run([str(binary), str(data), str(base), str(root), "--lan-inspect"],
                                   text=True, capture_output=True, timeout=30)
         assert restored.returncode == 0, restored.stderr

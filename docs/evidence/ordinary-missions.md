@@ -2190,8 +2190,8 @@ draw easy or regular passwords before node thresholds for difficulties 1 or 2.
 The router and main-server constructors still receive difficulty 1. The
 shared merge and computer contents follow the level-zero sequence.
 
-`lan-factory-contract` checks these choices with four rotations each,
-the unchanged level-zero layouts, and a fresh-process restore of choice 2.
+`lan-factory-contract` checks these choices and the level-zero layouts with
+four rotations each.
 `lan-generated-entry-contract` probes choice 0, encounters its subnet guard,
 matches the allowed subnet with LAN Spoof, satisfies the password and cypher
 requirements and enters the unlocked output. Choices 3 and 4 use
@@ -2252,8 +2252,35 @@ waiting caption for the same delay. It keeps the staged route free of duplicate
 nodes by truncating to a receiver already on the path. The synthetic
 `lan-radio-contract` uses an original layout and exercises the selected factory,
 terminal gate, delay, cancellation, miss, successful hop, replacement refusal,
-invalid result and saved discovery. The default layout generator still skips
-choices 3 and 4.
+invalid result and saved discovery.
+
+#### Default radio layouts
+
+`LanGenerator::GetRadioFrequency` `0x08126460` on the same Linux x86
+revision draws a whole-GHz value from 140 through 179. It repeats a draw
+when the candidate is already in its list, then records the accepted value.
+`GenerateLAN_Level1Cluster` chooses the fractional digit with a separate
+draw from 0 through 9.
+
+The base pack uses two original layouts for the level-one radio choices.
+Choice 3 puts a clue before the lock and puts the transmitter behind it.
+The clue leads to the receiver wired to the main server. A second receiver
+is a dead end. Choice 4 starts with a terminal and a transmitter. The first
+hop reaches the junction for the second transmitter. An authentication
+server at that junction opens the lock to two terminals. One holds the
+frequency for the receiver wired to the main server.
+
+`world.lan` assigns distinct whole-GHz values before drawing each receiver's
+fractional digit. Choice 4 then chooses the second note's terminal with one
+two-way draw. These graphs use their own node, frequency and link draw order.
+The shared router, main-server and rotation steps follow. The constructors
+use the checked radio hosts and existing body 75 fields.
+
+`lan-factory-contract` checks both layouts, all four rotations, both
+positions of the second note, constructor RNG and fresh-process load.
+`lan-generated-entry-contract` starts with the wired layout discovered,
+opens the locks with scoped password and cypher access, reads the terminal
+clues and follows the wireless paths to the main-server gate.
 
 ### Same-name mainframe fallback
 

@@ -540,12 +540,13 @@ The default supports all seven level-zero choices. Choice 0 uses four
 terminals, choices 1, 2 and 4 use an authentication server and a lock, and
 choice 3 uses an isolation bridge with opposing locks. Choice 5 adds a
 subnet-restricted terminal. Choice 6 adds dial-up entry to a bridge layout.
-Level one supports choices 0, 1, 2 and 5. Choice 5 hides the modem number on
-an authenticated terminal. For choices 3 and 4 the provider returns an empty
-address and keeps the placement and layout draws.
-For levels 2 through 4 it returns before the first placement draw.
-Empty results may only return
-an unmodified world apart from RNG. Malformed emission, provider failures and
+Level one supports all six choices. Choice 3 uses an original guarded
+transmitter layout with a decoy receiver. Choice 4 uses an original two-hop
+layout with the second clue in one of two terminals behind a lock.
+Receivers in these layouts have distinct whole-GHz values and individual
+tenths. Choice 5 hides the modem number on an authenticated terminal.
+For levels 2 through 4 the provider returns before the first placement draw.
+Empty results may only return an unmodified world apart from RNG. Malformed emission, provider failures and
 cancellation reject the entire candidate. A custom provider may return any
 valid topology using the supported node kinds.
 
@@ -560,6 +561,7 @@ nodes, receiver frequencies and terminal references. The native mappings cover
 [the isolation bridge layout](../evidence/ordinary-missions.md#lan-isolation-bridge),
 [the subnet layout](../evidence/ordinary-missions.md#lan-spoof-and-subnet-access),
 [the modem layout](../evidence/ordinary-missions.md#generated-lan-modem),
-[level-one guarded layouts](../evidence/ordinary-missions.md#level-one-guarded-lan-layouts)
+[level-one guarded layouts](../evidence/ordinary-missions.md#level-one-guarded-lan-layouts),
+[level-one radio layouts](../evidence/ordinary-missions.md#default-radio-layouts)
 and [the level-one terminal note](../evidence/ordinary-missions.md#level-one-terminal-dial-up-note).
 Production opening does not call this candidate factory yet.
