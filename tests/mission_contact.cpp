@@ -329,6 +329,23 @@ void run(const IcuData &data,const fs::path &base,const fs::path &root,bool resu
     }
     reset(); begin(session,content); auto stale=session.prepareMissionContactQuestion(Q::MoreMoney); ++session.state()->date;
     rejects([&] {session.commitMissionContact(stale);});
+    reset();
+    {
+        const auto before = *session.state();
+        auto starting = session.prepareMissionContact(2, content);
+        session.save(storage, content);
+        session.commitMissionContact(starting);
+        auto answer = session.prepareMissionContactQuestion(Q::Security);
+        auto competing = session.prepareMissionContactQuestion(Q::Security);
+        session.save(storage, content);
+        const auto generation = session.state()->generation;
+        require(answer.outcome() == O::Answered && answer.state().sameWorld(before),
+                "An information reply prepared a world change");
+        session.commitMissionContact(answer);
+        require(session.state()->sameWorld(before) && session.state()->generation == generation,
+                "A read-only Contact reply changed the world or rewound the save generation");
+        rejects([&] { session.commitMissionContact(competing); });
+    }
     reset(); begin(session,content); auto interrupted=session.prepareMissionContactQuestion(Q::MoreMoney); session.interruptMissionContact(); begin(session,content);
     rejects([&] {session.commitMissionContact(interrupted);});
     session.state()->missionBoard->offers.erase(session.state()->missionBoard->offers.begin());

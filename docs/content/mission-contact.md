@@ -260,13 +260,16 @@ Its cancellation token comes from this conversation's rule owner. Balance/fine
 child failure leaves the accepted conversation and its offer unchanged, allowing
 an explicit retry; it does not retire a healthy Contact rule.
 
-SessionContactChange is move-only and owns a candidate world/replies. Dropping it
-publishes nothing. commitMissionContact checks the session revision, current
-Internal Services access, conversation epoch, provider liveness and complete
-captured record, ignoring only an intervening save-generation advance. C++
-prepares before UI preflight, then commits with no-throw swaps while preserving
-FileBank addresses. Every committed answer advances the conversation epoch,
-including no-effect information replies. Parallel/stale preparations cannot
+SessionContactChange is move-only and owns the captured world and replies.
+Answers that change terms, RNG or assignment also own a candidate world.
+Dropping the change publishes nothing. commitMissionContact checks the session
+revision, current Internal Services access, conversation epoch and provider
+liveness, then compares the captured world directly. A save-generation advance
+does not invalidate a prepared change. Agreement checks the candidate record
+size before publication because assignment can add grants, payments and fines.
+C++ prepares before UI preflight, then commits changed state with no-throw swaps
+while preserving FileBank addresses. Every committed answer advances the
+conversation epoch, including no-effect information replies. Parallel/stale preparations cannot
 reuse an earlier flag snapshot. Account/assignment capacity errors remain
 unpublished and can be explicitly retried after repair.
 

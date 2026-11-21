@@ -197,9 +197,9 @@ MissionContactResult MissionContactRule::question(MissionContactQuestion questio
 struct SessionContactChange::Data {
     GameSession *session;
     const ContentSet *content;
-    std::uint64_t revision, access, conversation, generation;
-    std::vector<std::uint8_t> original;
-    SessionState after;
+    std::uint64_t revision, access, conversation;
+    SessionState before;
+    std::optional<SessionState> after;
     MissionContactResult result;
     bool start;
     std::optional<MissionContactQuestion> question;
@@ -208,7 +208,10 @@ struct SessionContactChange::Data {
 SessionContactChange::SessionContactChange(std::unique_ptr<Data> data) : _data(std::move(data)) {}
 SessionContactChange::SessionContactChange(SessionContactChange &&) noexcept = default;
 SessionContactChange::~SessionContactChange() = default;
-const SessionState &SessionContactChange::state() const { if (!_data) throw std::logic_error("Consumed Contact change"); return _data->after; }
+const SessionState &SessionContactChange::state() const {
+    if (!_data) throw std::logic_error("Consumed Contact change");
+    return _data->after ? *_data->after : _data->before;
+}
 MissionContactOutcome SessionContactChange::outcome() const { if (!_data) throw std::logic_error("Consumed Contact change"); return _data->result.outcome; }
 const std::vector<SessionText> &SessionContactChange::replies() const { if (!_data) throw std::logic_error("Consumed Contact change"); return _data->result.replies; }
 bool GameSession::contactAccess(const ContentSet &content) {
@@ -219,7 +222,6 @@ SessionContactChange GameSession::prepareMissionContact(std::uint32_t id, const 
                                                        ScriptCancellation cancellation) {
     require(contactAccess(content) && !_missionContact && _contactEpoch != UINT64_MAX && _state->missionBoard,
             "Contact requires current Internal Services access and no active conversation");
-    const auto original = encodeSessionRecord(*_state,content);
     const auto &offers = _state->missionBoard->offers;
     const auto found = std::ranges::find(offers,id,[](const auto &offer) { return offer.mission.id; });
     require(found != offers.end(), "Contact offer is no longer available");
@@ -239,7 +241,7 @@ SessionContactChange GameSession::prepareMissionContact(std::uint32_t id, const 
     auto opening = std::make_unique<MissionContactState>(MissionContactState{&content,_revision,_accessEpoch,id,
         found->mission.payment,found->mission.paymentStatus,eligibility,{},std::move(rule)});
     return SessionContactChange(std::make_unique<SessionContactChange::Data>(SessionContactChange::Data{
-        this,&content,_revision,_accessEpoch,_contactEpoch,_state->generation,original,*_state,
+        this,&content,_revision,_accessEpoch,_contactEpoch,*_state,{},
         {eligibility,{},{},{},{},_state->randomSeed},true,{},std::move(opening)}));
 }
 SessionContactChange GameSession::prepareMissionContactQuestion(MissionContactQuestion question) {
@@ -252,26 +254,33 @@ SessionContactChange GameSession::prepareMissionContactQuestion(MissionContactQu
     auto &contact = *_missionContact;
     require(question == MissionContactQuestion::Refuse || contact.eligibility == MissionContactOutcome::Eligible,
             "Contact eligibility permits refusal only");
-    const auto original = encodeSessionRecord(*_state,*content);
-    auto after = *_state;
-    auto &offers = after.missionBoard->offers;
+    auto before = *_state;
+    const auto &offers = before.missionBoard->offers;
     const auto found = std::ranges::find(offers,contact.id,[](const auto &offer) { return offer.mission.id; });
     MissionContactResult result{question == MissionContactQuestion::Refuse ? MissionContactOutcome::Refused :
         MissionContactOutcome::Unavailable,{},{},{},{},_state->randomSeed};
-    if (found != offers.end()) {
-        result = contact.rule->question(question,{*found,_state->uplinkRating,_state->randomSeed,
+    if (found != offers.end())
+        result = contact.rule->question(question,{*found,before.uplinkRating,before.randomSeed,
             contact.originalPayment,contact.originalStatus,contact.progress});
-        after.randomSeed = result.randomSeed;
+
+    const bool agreed = result.outcome == MissionContactOutcome::Agreed;
+    std::optional<SessionState> after;
+    if (agreed || result.terms || result.randomSeed != before.randomSeed) {
+        after.emplace(before);
+        after->randomSeed = result.randomSeed;
         if (result.terms) {
-            found->mission.payment = result.terms->payment;
-            found->mission.paymentStatus = result.terms->status;
+            auto &mission = after->missionBoard->offers[found - offers.begin()].mission;
+            mission.payment = result.terms->payment;
+            mission.paymentStatus = result.terms->status;
         }
-        if (result.outcome == MissionContactOutcome::Agreed)
-            assignMissionOffer(*content,after,contact.id,result.upfront,result.paymentDescription,contact.rule->cancellation());
+        if (agreed) {
+            assignMissionOffer(*content,*after,contact.id,result.upfront,result.paymentDescription,contact.rule->cancellation());
+            // An assignment may add save data through grants, payment and fines.
+            (void)encodeSessionRecord(*after,*content);
+        } else after->validate(*content);
     }
-    (void)encodeSessionRecord(after,*content);
     return SessionContactChange(std::make_unique<SessionContactChange::Data>(SessionContactChange::Data{
-        this,content,_revision,_accessEpoch,_contactEpoch,_state->generation,original,std::move(after),
+        this,content,_revision,_accessEpoch,_contactEpoch,std::move(before),std::move(after),
         std::move(result),false,question,{}}));
 }
 void GameSession::commitMissionContact(SessionContactChange &change) {
@@ -285,25 +294,27 @@ void GameSession::commitMissionContact(SessionContactChange &change) {
     auto &data = *change._data;
     publication(data.conversation == _contactEpoch && (data.start ? (!_missionContact && data.opening->rule->checkActive()) :
                 (_missionContact && _missionContact->rule->checkActive())), "Contact conversation changed");
-    auto current = *_state; current.generation = data.generation;
-    publication(encodeSessionRecord(current,*data.content) == data.original, "World changed after Contact preparation");
+    publication(data.before.sameWorld(*_state), "World changed after Contact preparation");
     const auto id = data.start ? data.opening->id : _missionContact->id;
     const auto balance = _state->account.balance;
     if (data.start) {
         if (data.result.outcome == MissionContactOutcome::Eligible || data.result.outcome == MissionContactOutcome::CriminalRefusal)
             _missionContact = std::move(data.opening);
     } else {
-        // Preserve FileBank addresses borrowed by live tools and views.
-        _state->missions.swap(data.after.missions);
-        _state->missionBoard.swap(data.after.missionBoard);
-        _state->links.swap(data.after.links);
-        _state->codes.swap(data.after.codes);
-        using std::swap;
-        static_assert(std::is_nothrow_swappable_v<SessionAccount> &&
-                      std::is_nothrow_swappable_v<std::optional<SessionMissionBoard>>);
-        swap(_state->account,data.after.account);
-        _state->randomSeed = data.after.randomSeed;
-        for (std::size_t i = 0; i < _state->hosts.size(); ++i) _state->hosts[i].display = data.after.hosts[i].display;
+        if (data.after) {
+            // Preserve FileBank addresses borrowed by live tools and views.
+            auto &after = *data.after;
+            _state->missions.swap(after.missions);
+            _state->missionBoard.swap(after.missionBoard);
+            _state->links.swap(after.links);
+            _state->codes.swap(after.codes);
+            using std::swap;
+            static_assert(std::is_nothrow_swappable_v<SessionAccount> &&
+                          std::is_nothrow_swappable_v<std::optional<SessionMissionBoard>>);
+            swap(_state->account,after.account);
+            _state->randomSeed = after.randomSeed;
+            for (std::size_t i = 0; i < _state->hosts.size(); ++i) _state->hosts[i].display = after.hosts[i].display;
+        }
         if (data.result.terms) _missionContact->progress = data.result.terms->progress;
         if (data.result.outcome == MissionContactOutcome::Agreed || data.result.outcome == MissionContactOutcome::Refused)
             _missionContact.reset();
