@@ -645,9 +645,41 @@ uses the shared checked parent, connection and remote controllers.
 headers, node rows, links, subnets and notes. It carries authored phone and
 note bytes through the resource boundary and keeps the fractional anchors
 from both ends of each link. [LAN View](authentication.md#external-lan-router)
-can draw the anchors from the saved topology. Startup still needs to create
-the company, computer, node credentials, files and logs using the selected
-rules, then publish the resulting game state. [Native format](../evidence/ordinary-missions.md#mounted-lan-definitions)
+draws the anchors from the saved topology.
+
+A new session visits those members after the initial offer attempts and
+ordinary company official assignment, before warm-up. The selected
+`org.hackerelite.base:world.authored-lan` exports
+`create(company, address, name: string, x, y: integer) -> nil` under
+`authored-lan-opening-v1`, API 1 and `behaviors-v1`. The operation reserves the
+declared address and position. The provider creates the company and its ordinary
+facilities and stock history, assigns officers and builds the authored computer
+at the reservation. The authored type-0x40 computer stays out of the kind-8
+mission target pool. Its files, logs, security and LAN node credentials belong
+to the first saved world. Restore uses that world without visiting the sources.
+
+The provider reads zero-based node slots through `authored_node_count()`,
+`authored_node_text(slot, field)` and `authored_node_value(slot, field)`. The
+text fields are `kind` and `phone`. The integer fields are `x`, `y`, `security`,
+`first`, `second` and `third`. It calls `authored_officials()` after creating
+the company and its ordinary facilities. The provider supplies the discovery
+threshold to `authored_link(address, slot, threshold)` for every slot from
+zero through `authored_link_count() - 1`. That operation retains the declared
+endpoints, security and anchors. `authored_annotations(address)` applies the
+declared subnets and terminal/fax notes. Notes preserve valid UTF-8 or convert
+legacy bytes to the corresponding Unicode code points. They use save body 86.
+The router starts discovered. The receiver's `first` and `second` assignments
+hold whole GHz and tenths. The default preserves the declared frequency and
+consumes no frequency draw.
+
+The opening skips malformed or unsupported members and occupied addresses,
+company names or computer names. It skips invalid or duplicate link rows within
+an otherwise usable member. The supported graph has one router and at most one
+main server. It includes the retail sample's node kinds, plus isolation bridges,
+log servers, fax printers, session key servers and radios with tunable receivers.
+Untunable authored receivers and notes on other node kinds remain open. If the
+selected provider fails, startup discards its candidate.
+[Native format and order](../evidence/ordinary-missions.md#mounted-lan-definitions)
 
 ### Selected LAN creation
 

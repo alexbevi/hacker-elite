@@ -2032,18 +2032,43 @@ before the company or LAN is created. Its child checks at `0x0816fd90` and
 X 0–593, Y 0–314. The authored position consumes no placement draw.
 `GenerateCompany` `0x0815a770` creates the ordinary facilities, mailbox and
 stock history first. The loader then selects the boss and administrator and
-creates the separate authored type-0x40 computer at the declared address.
+creates the separate, untargetable type-0x40 computer at the declared address.
+It uses trace speed 5, trace action 9, a level-5 proxy and a level-5 monitor.
 
 The file then supplies four sections delimited by period lines. Node rows
 hold a printed label, a factory tag, integer diagram coordinates and four
 signed integers for security and three assignments. The factory's returned
 slot receives the assignments at `+0x24`, `+0x28` and `+0x2c`. The printed
 label is consumed without acting as the slot. A modem can also supply a
-phone-number remainder. Link rows carry two slots and a binary32 X/Y anchor
-for each endpoint. `VerifyLanLink` checks the values before `AddLanLink`
+phone-number remainder. The modem constructor `0x08127150` first draws a valid
+map position. It uses a declared number that begins with `0` or draws ten
+digits. The credential constructors use the easy pool for security 1, a word
+for 2 and a complex password for other values, then `LanCluster::AddLanSystem`
+`0x081264d0` draws the node's discovery threshold and sets the router's
+visibility to 2. Link rows carry two slots and a binary32 X/Y anchor for
+each endpoint. `VerifyLanLink` checks the values before `AddLanLink`
 `0x08126020` stores them and draws the link's discovery threshold. Subnet
 rows add the allowed slot to the named node before `LanCluster::Merge`
-`0x08125c80`. Note rows pass the remaining bytes to `HideData` after merge.
+`0x08125c80`. `LanComputer::AddLanLink` `0x08118a30` draws the threshold again
+during merge. The modem alias enters the location list after merge. The
+slot-based `HideData` `0x08126830` passes the note to `0x08126660`. It appends a
+blank line and the note when the node's secondary screen index at `+0x20`
+resolves to a MessageScreen. Router (`0x08126f00`), hub (`0x08126de0`) and
+lock (`0x08126c30`) use their status page in both screen slots. The modem
+uses its password screen first and its dial-up message second (`0x08127150`).
+The terminal uses its accepted message (`0x08127c90`), and the fax printer
+uses its only message (`0x081268c0`). The session key server has no secondary
+screen (`0x08126b00`).
+
+The authored radio constructors at `0x08127020` and `0x081269e0` create the
+transmitter and receiver nodes and their screens. The receiver uses its message
+as the secondary screen. `LoadLAN` writes the first two declared assignments
+to receiver offsets `+0x24` and `+0x28`, the same fields that hold whole GHz and
+tenths in `GenerateLAN_Level4Cluster` `0x0812b320`. `Merge` remaps these
+offsets only for authentication, isolation bridges and main servers. The
+authored path consumes no frequency draw. The transmitter's `Connect`
+`0x080aa870` reads both fields directly and selects the first exact match in
+node order.
 
 The [C++ decoder](../../src/resources/lan_definition.cpp) preserves declared
 row order, printed labels, raw assignments, both link anchors, subnets, and
@@ -2054,9 +2079,17 @@ supplies keys in load order and applies loose overrides. The
 [fixture](../../tests/fixtures/lan-definition.txt) exercises all node tags,
 and the [resource probe](../../tests/resources_probe.py) checks DOS line
 endings, legacy note bytes, fractional anchors and malformed input. The GOG
-Linux sample decodes to 16 nodes, 17 links, two subnets and two notes. The
-[world contract](../content/world.md#mounted-lan-definitions) tracks the
-remaining import from declarations into live and saved gameplay.
+Linux sample decodes to 16 nodes, 17 links, two subnets and two terminal notes.
+
+The [standalone startup](../content/world.md#mounted-lan-definitions) reserves
+the location after ordinary official assignment and calls the selected authored
+LAN provider. The default reuses the selected company, security, file and log
+rules and applies declared slot relationships to the saved graph. The first
+save retains the modem alias, declared radio frequency and raw terminal/fax
+notes. The startup fixture uses original content to exercise the initial save,
+router and modem entry without the source file, and explicit provider selection.
+Untunable authored receivers, notes on other node kinds and full startup draw
+parity remain open.
 
 #### Authored LAN link anchors
 
@@ -2073,8 +2106,7 @@ The standalone applies those fractions to its own LAN button rectangles.
 [Save body 85](../content/sessions.md#saves-and-compatibility) retains the
 four fractions. The router-entry journey checks the rendered line and both
 one-sided marker cases before and after a fresh-process restore. The record
-probe checks wire validation and older-body rejection. Mounted definitions
-still need to be published into the World. [Import contract](../content/world.md#mounted-lan-definitions)
+probe checks wire validation and older-body rejection. [Import contract](../content/world.md#mounted-lan-definitions)
 
 #### LAN fax printers and session key servers
 

@@ -73,7 +73,9 @@ void LanTopology::validate() const {
                 (node.kind == LanNodeKind::Authentication) == node.authentication.has_value() &&
                 (node.kind == LanNodeKind::Lock) == node.lock.has_value() && bridge == node.isolationBridge.has_value() &&
                 (!node.faxNote || (faxPrinter && node.faxNote->behavior == "org.hackerelite.base:world.lan" &&
-                    node.faxNote->arguments.empty() && node.faxNote->references.empty())));
+                    node.faxNote->arguments.empty() && node.faxNote->references.empty())) &&
+                (!node.authoredNote || ((terminal || faxPrinter) && !node.authoredNote->empty() &&
+                    text(*node.authoredNote, 4096))));
         if (node.passwordChallenge)
             require(text(node.passwordChallenge->password, 63) &&
                     node.passwordChallenge->difficulty == (logServer ? 300 : modem ? 200 : 75));

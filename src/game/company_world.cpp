@@ -2,6 +2,8 @@
 #include "game/world_limits.h"
 #include "game/company_world.h"
 #include "game/company_stock.h"
+#include "game/company_administrators.h"
+#include "game/actor_world.h"
 #include "game/actor_ratings.h"
 #include "game/actor_connections.h"
 #include "game/world_population.h"
@@ -10,7 +12,10 @@
 #include "game/criminal_record.h"
 #include "game/initialized_computers.h"
 #include "game/game_date.h"
+#include "i18n/utf8.h"
+#include "debug/log.h"
 #include "resources/detail.h"
+#include "resources/lan_definition.h"
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -19,6 +24,7 @@
 
 namespace HackerElite {
 namespace {
+constexpr auto authoredLanTarget = "org.hackerelite.base:world.authored-lan";
 void require(bool value, const char *reason) {
     if (!value) throw std::runtime_error(reason);
 }
@@ -29,22 +35,32 @@ std::int32_t integer(const ScriptValue &value, std::int32_t minimum = INT32_MIN,
     return static_cast<std::int32_t>(number);
 }
 const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
+std::string lanText(std::string_view bytes) {
+    if (validUtf8(bytes)) return std::string(bytes);
+    std::string text;
+    for (const unsigned char byte : bytes) {
+        if (byte >= 128) text.push_back(static_cast<char>(0xc0 | (byte >> 6)));
+        text.push_back(static_cast<char>(byte >= 128 ? (0x80 | (byte & 0x3f)) : byte));
+    }
+    return text;
+}
 std::int32_t recordUplinkRating(const SessionPerson &person) {
     // Legacy record preparation keeps its zero observation without filling history.
     return person.ratings.uplink.value_or(0);
 }
 enum class PopulationDomain { Companies, People, OpeningCompanies, OpeningPeople, SocialSecurity, Criminal,
                               Financial, FinancialRecord, PersonFactory, FileServer, InternalServices,
-                              CentralMainframe, PublicBank, Lan };
+                              CentralMainframe, PublicBank, Lan, AuthoredLan };
 ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet &content, const SessionState &state,
                                     const CompanyWorldSource &source, ScriptCancellation cancellation, bool initial = false,
                                     std::optional<PersonId> financialPerson = {}, PersonKind personKind = PersonKind::Ordinary,
-                                    std::string_view serverCompany = {}) {
+                                    std::string_view serverCompany = {}, const LanDefinition *definition = nullptr) {
     const bool fileServer = domain == PopulationDomain::FileServer;
     const bool internal = domain == PopulationDomain::InternalServices;
     const bool mainframe = domain == PopulationDomain::CentralMainframe;
     const bool publicBank = domain == PopulationDomain::PublicBank;
     const bool lan = domain == PopulationDomain::Lan;
+    const bool authored = domain == PopulationDomain::AuthoredLan;
     const bool computerFactory = fileServer || internal || mainframe || publicBank || lan;
     const auto stopped = [&] {
         if (cancellation && cancellation->load()) {
@@ -57,7 +73,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     const bool factory = domain == PopulationDomain::PersonFactory;
     const bool openingPeople = domain == PopulationDomain::OpeningPeople;
     const bool people = domain == PopulationDomain::People || openingPeople || factory;
-    const bool companies = domain == PopulationDomain::Companies || domain == PopulationDomain::OpeningCompanies;
+    const bool companies = domain == PopulationDomain::Companies || domain == PopulationDomain::OpeningCompanies || authored;
     const bool social = domain == PopulationDomain::SocialSecurity;
     const bool criminal = domain == PopulationDomain::Criminal;
     const bool financialRecord = domain == PopulationDomain::FinancialRecord;
@@ -78,6 +94,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         case PopulationDomain::CentralMainframe: return false;
         case PopulationDomain::PublicBank: return false;
         case PopulationDomain::Lan: return false;
+        case PopulationDomain::AuthoredLan: return false;
         }
         return false;
     };
@@ -99,7 +116,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     [&](const auto &person) { return person.person == *financialPerson; }),
                 "Financial records require one uncaptured person in a known financial world");
     }
-    const auto target = lan ? lanFactoryTarget : publicBank ? publicBankFactoryTarget : mainframe ? centralMainframeFactoryTarget : internal ? internalServicesFactoryTarget : fileServer ? fileServerFactoryTarget : companies ? companyWorldTarget : criminal ? criminalWorldTarget :
+    const auto target = authored ? authoredLanTarget : lan ? lanFactoryTarget : publicBank ? publicBankFactoryTarget : mainframe ? centralMainframeFactoryTarget : internal ? internalServicesFactoryTarget : fileServer ? fileServerFactoryTarget : companies ? companyWorldTarget : criminal ? criminalWorldTarget :
                         factory ? personFactoryTarget : financialRecord ? financialRecordTarget : financial ? financialWorldTarget : worldPopulationTarget;
     const auto selected = content.behavior(target);
     const bool financialV2 = selected.requirements.contains("financial-world-v2");
@@ -118,7 +135,11 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         const auto operation = selected.declaration.exports.find(std::string(name));
         return operation != selected.declaration.exports.end() && operation->second.arguments == arguments && operation->second.result == result;
     };
-    if (computerFactory) require(selected.requirements.contains(lan ? "lan-factory-v1" : publicBank ? "public-bank-v1" : mainframe ? "central-mainframe-v1" : internal ? "internal-services-v1" : "file-server-v1") && !selected.declaration.stateSchema &&
+    if (authored) require(definition && state.actorWorld && selected.requirements.contains("authored-lan-opening-v1") &&
+                !selected.declaration.stateSchema && selected.declaration.exports.size() == 1 &&
+                matches("create", {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer}),
+                "Invalid authored LAN provider or opening state");
+    else if (computerFactory) require(selected.requirements.contains(lan ? "lan-factory-v1" : publicBank ? "public-bank-v1" : mainframe ? "central-mainframe-v1" : internal ? "internal-services-v1" : "file-server-v1") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 1 && matches("create", {ScriptKind::String}, ScriptKind::String),
                 "Computer creation requires its factory feature and stateless create(string) -> string");
     else if (factory) require(selected.requirements.contains("person-factory-v1") && !selected.declaration.stateSchema &&
@@ -149,6 +170,13 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     };
     if (!(social || criminal || financial || computerFactory)) (void)map();
     auto candidate = state;
+    if (authored) {
+        const auto identity = [&](const std::string &value) {
+            return SessionText{std::string(target), "org.hackerelite.base:world.population.identity", {{"value", value}}};
+        };
+        candidate.hosts.push_back({definition->address, identity(definition->name), identity(definition->company),
+            {definition->x, definition->y}, 1, true, {}, {}, false});
+    }
     if (domain == PopulationDomain::Companies || openingPeople) candidate.companyWorld.emplace();
     if (earlyGateway)
         candidate = prepareFixedComputerOpening(content, candidate, source, FixedComputerOpeningPhase::Gateway, cancellation);
@@ -162,6 +190,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     bool invoking = false, declared = computerFactory, namesCaptured = false, openingFinancialDeclared = false;
     bool openingRecordsDeclared = false;
     bool companiesOpened = false;
+    bool authoredOfficials = false;
     std::array<std::size_t, 2> openingRecordCounts{};
     std::string serverAddress;
     // The outer VM reports a rejected host callback as a runtime failure.
@@ -277,9 +306,18 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 writing(); require(world.companies.size() < 256, "Company-world company limit exceeded");
                 require(!factory || string(a[1]).empty(), "Person creation cannot create mailbox actors");
                 require(!companies || (!string(a[1]).empty() && !string(a[2]).empty()), "Company-world services must be declared");
+                if (authored) require(world.companies.size() == state.companyWorld->companies.size() &&
+                                      string(a[0]) == definition->company && !std::get<bool>(a[7]),
+                                      "An authored LAN requires its own untargetable mailbox company");
                 world.companies.push_back({string(a[0]), string(a[1]), string(a[2]), integer(a[3], 0),
                     integer(a[4], 0), integer(a[5]), integer(a[6]), std::get<bool>(a[7])});
                 world.companies.back().stock.emplace();
+                if (authored) {
+                    auto &actors = *candidate.actorWorld;
+                    actors.order.push_back(MailboxActor{definition->company});
+                    actors.mailboxes.push_back({definition->company, {}, {},
+                        createRatings({ActorRatingKind::Mailbox}), SessionIncomingMail{}});
+                }
                 return {};
             }},
         {"computer", {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::String,
@@ -287,20 +325,26 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean,
             ScriptKind::Boolean}, ScriptKind::Nil, [&](std::span<const ScriptValue> a) -> ScriptValue {
                 writing();
-                require(candidate.hosts.size() < maxWorldHosts && !candidate.findHost(string(a[0])), "Duplicate host or host limit exceeded");
+                const bool reserved = authored && string(a[0]) == definition->address;
+                if (reserved) require(authoredOfficials && !created.contains(definition->address) &&
+                                      string(a[1]) == definition->name && string(a[2]) == definition->company &&
+                                      integer(a[5]) == definition->x && integer(a[6]) == definition->y &&
+                                      integer(a[10]) == 0x40 && !std::get<bool>(a[9]),
+                                      "Authored LAN computer must match its declared location and company");
+                else require(candidate.hosts.size() < maxWorldHosts && !candidate.findHost(string(a[0])), "Duplicate host or host limit exceeded");
                 require(!computerFactory || (created.empty() && string(a[2]) == serverCompany),
                         "Computer creation is limited to one captured-company computer");
                 const auto text = [&](const ScriptValue &id, const ScriptValue &value) {
                     return SessionText{std::string(target), string(id), {{companies || computerFactory ? "company" : "value", string(value)}}};
                 };
                 created.emplace(string(a[0]));
-                candidate.hosts.push_back({string(a[0]), text(a[3], companies || computerFactory ? a[2] : a[1]), text(a[4], a[2]),
+                if (!reserved) candidate.hosts.push_back({string(a[0]), text(a[3], companies || computerFactory ? a[2] : a[1]), text(a[4], a[2]),
                     {integer(a[5], 0, 593), integer(a[6], 0, 314)}, static_cast<std::uint32_t>(integer(a[8], 0, 2)),
                     std::get<bool>(a[7]), {}, {}, std::get<bool>(a[9])});
                 world.computers.push_back({string(a[0]), string(a[1]), string(a[2]),
                     {integer(a[10], 0), integer(a[11]), integer(a[12], 0, 31), {}}, integer(a[13], 0),
                     std::get<bool>(a[14]), std::get<bool>(a[15]), {}});
-                if (factory || computerFactory) world.computers.back().logs.emplace();
+                if (factory || computerFactory || authored) world.computers.back().logs.emplace();
                 if (fileServer) world.computers.back().layout = ComputerLayout::FileServer;
                 return {};
             }},
@@ -350,7 +394,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 } catch (const ScriptError &error) { childFailure = error.reason; throw; }
             }});
     };
-    if (openingPeople && selected.requirements.contains("internal-services-v1"))
+    if (authored || (openingPeople && selected.requirements.contains("internal-services-v1")))
         bindCompanyFactory("create_internal_services", prepareInternalServices);
     if (companies || domain == PopulationDomain::Financial || openingPeople) {
         if (selected.requirements.contains("company-mainframe-creation-v1"))
@@ -399,11 +443,13 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 return found == state.companyWorld->computers.end() ? std::string{} : found->address;
             }});
     }
-    if (internal || mainframe || lan) {
-        std::erase_if(declarations, [](const auto &host) { return host.name == "world" || host.name == "company"; });
-        declarations.push_back({"company_size", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
-            active(); return std::int64_t(std::ranges::find(world.companies, serverCompany, &SessionCompany::name)->size);
-        }});
+    if (internal || mainframe || lan || authored) {
+        if (!authored) {
+            std::erase_if(declarations, [](const auto &host) { return host.name == "world" || host.name == "company"; });
+            declarations.push_back({"company_size", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
+                active(); return std::int64_t(std::ranges::find(world.companies, serverCompany, &SessionCompany::name)->size);
+            }});
+        }
         declarations.push_back({"location_count", {}, ScriptKind::Integer,
             [&](auto) -> ScriptValue { active(); return std::int64_t(candidate.hosts.size()); }});
         declarations.push_back({"location_address", {ScriptKind::Integer}, ScriptKind::String,
@@ -431,7 +477,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 return {};
             }});
     }
-    if (mainframe || publicBank || lan) {
+    if (mainframe || publicBank || lan || authored) {
         declarations.push_back({"challenges", {ScriptKind::String}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 auto &value = computer(a[0]);
@@ -470,7 +516,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 return {};
             }});
     }
-    if (publicBank || lan) {
+    if (publicBank || lan || authored) {
         declarations.push_back({"password_challenge", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 auto &value = computer(a[0]);
@@ -479,7 +525,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 return {};
             }});
     }
-    if (lan) {
+    if (lan || authored) {
         const auto topology = [&](const ScriptValue &address) -> LanTopology & {
             auto &value = computer(address);
             require(value.layout == ComputerLayout::LanRouter && value.lanTopology,
@@ -644,6 +690,84 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     LanDiscoveryParameters{std::uint32_t(integer(a[4], 0, 1023)), integer(a[5])}});
                 return {};
             }});
+        if (authored) {
+            const auto imported = [&, topology](const ScriptValue &address) -> LanTopology & {
+                require(string(address) == definition->address, "Authored facts require their declared LAN");
+                return topology(address);
+            };
+            declarations.push_back({"authored_node_count", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
+                active(); return std::int64_t(definition->nodes.size());
+            }});
+            const auto node = [&](const ScriptValue &index) -> const LanDefinitionNode & {
+                active(); return definition->nodes[integer(index, 0, std::int32_t(definition->nodes.size()) - 1)];
+            };
+            declarations.push_back({"authored_node_text", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::String,
+                [node](auto a) -> ScriptValue {
+                    const auto &row = node(a[0]);
+                    const auto &field = string(a[1]);
+                    if (field == "kind") return std::string(row.kind);
+                    require(field == "phone", "Unknown authored node text field");
+                    return row.phone;
+                }});
+            declarations.push_back({"authored_node_value", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
+                [node](auto a) -> ScriptValue {
+                    const auto &row = node(a[0]);
+                    const auto &field = string(a[1]);
+                    if (field == "x") return std::int64_t(row.x);
+                    if (field == "y") return std::int64_t(row.y);
+                    if (field == "security") return std::int64_t(row.security);
+                    require(field == "first" || field == "second" || field == "third", "Unknown authored node value");
+                    return std::int64_t(row.assignments[field == "first" ? 0 : field == "second" ? 1 : 2]);
+                }});
+            declarations.push_back({"authored_link_count", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
+                active(); return std::int64_t(definition->links.size());
+            }});
+            declarations.push_back({"authored_link", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
+                ScriptKind::Nil, [&, imported](auto a) -> ScriptValue {
+                    auto &network = imported(a[0]);
+                    const auto index = integer(a[1], 0, std::int32_t(definition->links.size()) - 1);
+                    require(std::size_t(index) == network.links.size(), "Authored links must be written in file order");
+                    const auto &link = definition->links[index];
+                    network.links.push_back({std::uint32_t(link.from.slot), std::uint32_t(link.to.slot), 0,
+                        LanDiscoveryParameters{std::uint32_t(integer(a[2], 0, 1023)), link.security},
+                        LanLinkAnchors{{link.from.x, link.from.y}, {link.to.x, link.to.y}}});
+                    return {};
+                }});
+            declarations.push_back({"authored_annotations", {ScriptKind::String}, ScriptKind::Nil,
+                [&, imported, applied = false](auto a) mutable -> ScriptValue {
+                    auto &network = imported(a[0]);
+                    require(!applied && network.nodes.size() == definition->nodes.size(), "Invalid authored annotation phase");
+                    applied = true;
+                    for (const auto &subnet : definition->subnets) {
+                        auto *entry = network.find(subnet.slot);
+                        if (entry && network.find(subnet.allowed)) entry->validSubnets.push_back(subnet.allowed);
+                    }
+                    for (const auto &note : definition->notes) {
+                        auto *entry = network.find(note.slot);
+                        if (!entry || note.text.empty() ||
+                            (entry->kind != LanNodeKind::Terminal && entry->kind != LanNodeKind::FaxPrinter)) continue;
+                        if (!entry->authoredNote) entry->authoredNote = lanText(note.text);
+                        else *entry->authoredNote += "\n\n" + lanText(note.text);
+                    }
+                    return {};
+                }});
+            declarations.push_back({"authored_officials", {}, ScriptKind::Nil, [&](auto) -> ScriptValue {
+                writing();
+                require(!authoredOfficials && world.companies.size() == previousCompanies + 1,
+                        "Authored officials require a new company");
+                candidate.randomSeed = random.state();
+                try {
+                    candidate = prepareActorWorld(content, candidate, cancellation);
+                    auto &mailbox = candidate.actorWorld->mailboxes.back();
+                    mailbox.connection = createActorConnection(content, candidate, ActorConnectionKind::Mailbox,
+                        mailbox.localHost ? std::optional<std::string_view>(*mailbox.localHost) : std::nullopt, cancellation);
+                    candidate = prepareCompanyAdministrators(content, candidate, source, cancellation);
+                } catch (const ScriptError &error) { childFailure = error.reason; throw; }
+                random = SessionRandom(candidate.randomSeed);
+                authoredOfficials = true;
+                return {};
+            }});
+        }
     }
     if (people) {
         if (naming) {
@@ -1162,7 +1286,15 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         math.begin();
         invoking = true;
         const std::array<ScriptValue, 2> arguments{candidate.profile.registration.name, initial};
-        if (computerFactory) {
+        if (authored) {
+            const std::array<ScriptValue, 5> authoredArguments{definition->company, definition->address, definition->name,
+                std::int64_t(definition->x), std::int64_t(definition->y)};
+            instance->invoke("create", authoredArguments, cancellation);
+            const auto *server = candidate.findComputer(definition->address);
+            require(authoredOfficials && server && server->lanTopology && server->logs && host(definition->address).files &&
+                        server->lanTopology->nodes.size() == definition->nodes.size() &&
+                        server->lanTopology->links.size() == definition->links.size(), "Incomplete authored LAN creation");
+        } else if (computerFactory) {
             const std::array<ScriptValue, 1> serverArguments{std::string(serverCompany)};
             serverAddress = std::get<std::string>(instance->invoke("create", serverArguments, cancellation));
             const auto *server = candidate.findComputer(serverAddress);
@@ -1228,7 +1360,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         stopped();
         return {std::move(candidate), std::move(serverAddress)};
     } catch (const ScriptError &error) {
-        const auto context = lan ? "LAN creation" : publicBank ? "Public bank creation" : mainframe ? "Central-mainframe creation" : internal ? "Internal-services creation" : fileServer ? "File server creation" : factory ? "Person creation" : financial ? "Financial world generation" :
+        const auto context = authored ? "Authored LAN creation" : lan ? "LAN creation" : publicBank ? "Public bank creation" : mainframe ? "Central-mainframe creation" : internal ? "Internal-services creation" : fileServer ? "File server creation" : factory ? "Person creation" : financial ? "Financial world generation" :
             criminal ? "Criminal world generation" : !companies ? "Population generation" : "Company world generation";
         throw ScriptError(childFailure.value_or(error.reason), std::string(context) + " failed: " + selected.provider);
     } catch (...) {
@@ -1244,7 +1376,69 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         throw;
     }
 }
+
+bool playableLanDefinition(LanDefinition &definition, const SessionState &state) {
+    if (definition.x < 0 || definition.x >= 594 || definition.y < 0 || definition.y >= 315 ||
+        !validUtf8(definition.address) || definition.name.size() > 63 || definition.company.size() > 63 ||
+        definition.nodes.size() > LanTopology::maxNodes || definition.links.size() > LanTopology::maxLinks ||
+        state.findHost(definition.address) ||
+        std::ranges::find(state.companyWorld->companies, definition.company, &SessionCompany::name) != state.companyWorld->companies.end() ||
+        std::ranges::find(state.companyWorld->computers, definition.name, &SessionComputer::name) != state.companyWorld->computers.end())
+        return false;
+    const auto validSlot = [&](std::int32_t slot) {
+        return slot >= 0 && std::size_t(slot) < definition.nodes.size();
+    };
+    if (std::ranges::count(definition.nodes, "ROUTER", &LanDefinitionNode::kind) != 1 ||
+        std::ranges::count(definition.nodes, "MAINSERVER", &LanDefinitionNode::kind) > 1 ||
+        std::ranges::any_of(definition.nodes, [&](const auto &node) {
+            if (node.kind == "RADIORECEIVER") {
+                const auto whole = node.assignments[0], tenths = node.assignments[1];
+                return whole < lanRadioMinFrequency / 10 || whole > lanRadioMaxFrequency / 10 || tenths < 0 || tenths > 9;
+            }
+            if (node.kind != "AUTHENTICATION" && node.kind != "ISOLATIONBRIDGE" && node.kind != "MAINSERVER") return false;
+            const auto locks = std::span(node.assignments).first(node.kind == "ISOLATIONBRIDGE" ? 2 : 3);
+            return std::ranges::any_of(locks, [&](auto slot) {
+                return slot != -1 && (!validSlot(slot) || definition.nodes[slot].kind != "LOCK");
+            });
+        })) return false;
+    const auto validEndpoint = [&](const LanDefinitionLink::Endpoint &point) {
+        return validSlot(point.slot) && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1;
+    };
+    std::set<std::pair<std::int32_t, std::int32_t>> edges;
+    std::erase_if(definition.links, [&](const auto &link) {
+        return !validEndpoint(link.from) || !validEndpoint(link.to) || link.security < 0 || link.from.slot == link.to.slot ||
+               !edges.emplace(std::minmax(link.from.slot, link.to.slot)).second;
+    });
+    return true;
+}
 } // namespace
+
+SessionState prepareAuthoredLans(const ContentSet &content, const SessionState &state,
+                                 const CompanyWorldSource &source, const Resources::Reader &resources,
+                                 ScriptCancellation cancellation) {
+    const auto keys = resources.list("data/lans/", ".txt");
+    auto candidate = state;
+    for (const auto &key : keys) {
+        if (cancellation && cancellation->load())
+            throw ScriptError(ScriptFailure::Cancelled, "Authored LAN opening cancelled");
+        std::optional<LanDefinition> definition;
+        try {
+            definition = decodeLanDefinition(resources.read(key), key);
+        } catch (const std::runtime_error &error) {
+            HE_DEBUG(1, Debug::Component::World, "Authored LAN decode failed key=%s reason=%s", key.c_str(), error.what());
+            continue;
+        }
+        definition->name = lanText(definition->name);
+        definition->company = lanText(definition->company);
+        if (!playableLanDefinition(*definition, candidate)) {
+            HE_DEBUG(1, Debug::Component::World, "Authored LAN skipped key=%s", key.c_str());
+            continue;
+        }
+        candidate = prepareGeneratedWorld(PopulationDomain::AuthoredLan, content, candidate, source, cancellation,
+                                           true, {}, PersonKind::Ordinary, {}, &*definition).state;
+    }
+    return candidate;
+}
 SessionState prepareCompanyWorld(const ContentSet &content, const SessionState &state,
                                 const CompanyWorldSource &source, ScriptCancellation cancellation) {
     return prepareGeneratedWorld(PopulationDomain::Companies, content, state, source, std::move(cancellation)).state;

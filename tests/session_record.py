@@ -988,6 +988,27 @@ class SessionRecord(unittest.TestCase):
                 link["anchors"] = invalid
                 self.restore(body=body, error="invalid-fields")
 
+    def test_authored_lan_notes_require_body_86_and_a_terminal_or_fax(self):
+        body = world_capacity_body(self.body, 4)
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        router = {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2}
+        fax = {"id": 9, "kind": "fax-printer", "x": 80, "y": 10, "visibility": 2,
+               "authored_note": "Après minuit"}
+        target["lan_topology"] = {"nodes": [router, fax], "links": []}
+        body["version"] = 86
+        self.restore(body=body)
+        body["version"] = 85
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 86
+        for invalid in (None, "", "é" * 2049):
+            fax["authored_note"] = invalid
+            self.restore(body=body, error="invalid-fields")
+        del fax["authored_note"]
+        router["authored_note"] = "Wrong node"
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]

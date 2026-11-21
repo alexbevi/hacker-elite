@@ -2,6 +2,7 @@
 #pragma once
 #include "game/session_state.h"
 #include "resources/image.h"
+#include "resources/resources.h"
 #include <functional>
 
 namespace HackerElite {
@@ -47,4 +48,7 @@ ComputerCreation prepareLanComputer(const ContentSet &content, const SessionStat
 ComputerCreation preparePublicBank(const ContentSet &content, const SessionState &state,
                                    std::string_view company, const CompanyWorldSource &source,
                                    ScriptCancellation cancellation = {});
+SessionState prepareAuthoredLans(const ContentSet &content, const SessionState &state,
+                                 const CompanyWorldSource &source, const Resources::Reader &resources,
+                                 ScriptCancellation cancellation = {});
 } // namespace HackerElite

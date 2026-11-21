@@ -11,8 +11,9 @@ in -6..5 and minutes in 0..59 until it reaches 24 March 2010.
 
 The default also declares `session-world-warm-up-v1` and two optional exports.
 `opening() -> integer` gives the date and stages the Player's initial rank for
-constructing the world and queue. `warm_up(date: integer) -> integer` runs on the private world
-after the initial board attempts and company officials. Full-world creation
+constructing the world and queue. `warm_up(date: integer) -> integer` runs on the
+private world after the initial board attempts, company official assignment and
+[mounted LAN startup](world.md#mounted-lan-definitions). Full-world creation
 uses these exports when the selected date and ordinary generation providers
 declare `session-world-warm-up-v1` and `starter-missions-v1` respectively.
 Earlier replacements keep the date-only path. The opening does not fall back
@@ -940,8 +941,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 85. A LAN with authored link anchors uses
-body 85. A queue with
+conversion accepts bodies 1 through 86. A LAN with authored terminal or fax
+notes uses body 86. Authored link anchors use at least body 85. A queue with
 [monthly company growth](world.md#monthly-company-growth) or a negative
 company size uses body 84. A company with
 [captured stock history](world.md#company-stock-initialization) uses at least body 83.
@@ -970,6 +971,9 @@ orders otherwise use body 64. A captured
 layout requires exact TYPE `0x40`. An omitted layout stays unknown, including on
 older TYPE `0x40` computers. Bodies 9 and 10 require a nonzero uint32
 `loan_interest_next`. Earlier bodies retain unknown until preparation.
+Body 86 adds optional `authored_note` text to terminals and fax printers. It
+holds nonempty UTF-8 up to 4,096 bytes. Terminal notes appear after the node's
+password gate. Fax notes appear on the node's status page.
 Body 85 allows `anchors` on a LAN link. Its `from` and `to` arrays each hold an
 X/Y pair of binary32 fractions in the inclusive range 0 to 1. Saving keeps both
 endpoints with their ordered node references. A link without `anchors` uses the

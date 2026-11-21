@@ -445,8 +445,9 @@ struct PublicServicePage::State {
         }
         throw std::logic_error("Unknown LAN node");
     }
-    RemoteText statusText(const CatalogSelection &selection) const {
-        return prepareRemoteText(shared.data, shared.assets->fonts, selection, RemoteTextStyle::Body,
+    RemoteText statusText(const CatalogSelection &selection, bool authoredNote = false) const {
+        const auto style = authoredNote ? RemoteTextStyle::ClippedBody : RemoteTextStyle::Body;
+        return prepareRemoteText(shared.data, shared.assets->fonts, selection, style,
                                  {54, 163, 395, 200}, reference);
     }
     const LanView::NodeStatusPage *nodeStatusPage() const {
@@ -472,7 +473,9 @@ struct PublicServicePage::State {
     void updateStatusBody(LanView::NodeStatusPage &page) {
         auto value = nodeStatusBody(page);
         if (page.reveal) value.message.text = page.reveal->text();
-        page.visibleBody = statusText(value);
+        const auto &node = *lan->topology.find(lan->current);
+        const bool authoredNote = node.authoredNote && (node.kind == LanNodeKind::FaxPrinter || nodeStatusAccepted());
+        page.visibleBody = statusText(value, authoredNote);
         buttons.get("messagescreen_message")->caption = page.visibleBody.text;
     }
     void syncLanPage() {
@@ -617,8 +620,9 @@ struct PublicServicePage::State {
                 entry.message.text += "\n\n" + note.message.text;
                 if (note.provider != "org.hackerelite.base") entry.provider = note.provider;
             }
+            if (node.authoredNote) entry.message.text += "\n\n" + *node.authoredNote;
             auto subtitle = prepare(key + ".subtitle", RemoteTextStyle::Subtitle, text[1].bounds);
-            auto body = statusText(entry);
+            auto body = statusText(entry, node.authoredNote.has_value());
             lan->informationalNodes.emplace(node.id,
                 LanView::NodeStatusPage{std::move(entry), {}, std::move(subtitle), {}, std::move(body), {}});
         }
@@ -645,7 +649,8 @@ struct PublicServicePage::State {
             lan->terminal.emplace(status("terminal"));
             const auto owner = snapshot.computerAddressAt(route.back());
             for (const auto &node : lan->topology.nodes) {
-                if (!node.terminalDialUp && node.terminalRadios.empty()) continue;
+                if (!node.terminalDialUp && node.terminalRadios.empty() &&
+                    !(node.kind == LanNodeKind::Terminal && node.authoredNote)) continue;
                 auto body = lan->terminal->accepted;
                 const auto appendNote = [&](const CatalogSelection &note, std::string_view separator) {
                     body.message.text.append(separator);
@@ -665,7 +670,8 @@ struct PublicServicePage::State {
                     appendNote(radioFrequencyText("note", lan->topology.find(id)->receiverFrequency.value()), separator);
                     separator = "\n";
                 }
-                (void)statusText(body);
+                if (node.authoredNote) body.message.text += "\n\n" + *node.authoredNote;
+                (void)statusText(body, node.authoredNote.has_value());
                 lan->terminalBodies.emplace(node.id, std::move(body));
             }
             const auto &ack = lan->terminal->acknowledge;

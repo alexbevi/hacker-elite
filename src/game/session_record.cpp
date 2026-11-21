@@ -585,6 +585,7 @@ Json lanTopologyJson(const LanTopology &topology) {
             value["main_server_guards"] = std::move(guards);
         }
         if (node.faxNote) value["fax_note"] = textJson(*node.faxNote);
+        if (node.authoredNote) value["authored_note"] = *node.authoredNote;
         nodes.push_back(std::move(value));
     }
     for (const auto &link : topology.links) {
@@ -623,7 +624,8 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
                    version >= 75 && node.contains("terminal_radio") ? "terminal_radio" : nullptr,
                    version >= 76 && node.contains("main_server_guards") ? "main_server_guards" : nullptr,
                    version >= 77 && node.contains("terminal_radios") ? "terminal_radios" : nullptr,
-                   version >= 80 && kind == "fax-printer" && node.contains("fax_note") ? "fax_note" : nullptr);
+                   version >= 80 && kind == "fax-printer" && node.contains("fax_note") ? "fax_note" : nullptr,
+                   version >= 86 && node.contains("authored_note") ? "authored_note" : nullptr);
             const auto type = kind == "radio-transmitter" ? LanNodeKind::RadioTransmitter :
                               kind == "radio-receiver" ? LanNodeKind::RadioReceiver :
                               kind == "isolation-bridge" ? LanNodeKind::IsolationBridge :
@@ -687,6 +689,7 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
                     if (!slots[i].is_null()) guards[i] = unsigned32(slots[i]);
             }
             if (node.contains("fax_note")) result.faxNote = text(node.at("fax_note"), version);
+            if (node.contains("authored_note")) result.authoredNote = boundedString(node.at("authored_note"), 4096);
             return result;
         }, LanTopology::maxNodes),
         array(value.at("links"), [version](const Json &link) {
@@ -1553,6 +1556,11 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                     return link.anchors.has_value();
                 });
             })) version = 85;
+        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
+                return computer.lanTopology && std::ranges::any_of(computer.lanTopology->nodes, [](const auto &node) {
+                    return node.authoredNote.has_value();
+                });
+            })) version = 86;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1575,7 +1583,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 85))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 86))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

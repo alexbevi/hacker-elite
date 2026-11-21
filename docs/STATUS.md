@@ -28,8 +28,11 @@ and [test-selection policy](TESTING.md).
   remain open. [Hardware upgrades](content/services.md#hardware-upgrades).
 - Follow the [mission plan](MISSIONS_PLAN.md) for incomplete mission families.
   The [tracing plan](TRACING_PLAN.md) maps implemented diagnostics and acceptance.
-  The [mounted LAN decoder](content/world.md#mounted-lan-definitions) reads
-  layouts, link anchors, subnet references and notes. Startup publication is open.
+  [Mounted LAN startup](content/world.md#mounted-lan-definitions) creates the
+  company and supported authored network after the initial offer attempts and
+  ordinary company officials. The first save retains its coordinates, anchors,
+  modem number, subnet references, radio frequencies and terminal/fax notes.
+  Untunable authored receivers and other node-specific notes remain open.
   Default ALL-deletion parent generation, selected source/file factories and
   running-computer destruction news are implemented. The [Internal Services news reader](content/services.md#internal-services-news-reader)
   displays saved deletion reports after default and replacement recent-hack

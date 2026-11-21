@@ -137,7 +137,8 @@
     "console-operations-v1",
     "access-logs-console-v1",
     "central-mainframe-v1",
-    "lan-factory-v1"
+    "lan-factory-v1",
+    "authored-lan-opening-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -2907,6 +2908,28 @@
         "heap_bytes": 1048576,
         "instructions": 1000000,
         "host_calls": 32768
+      }
+    },
+    "world.authored-lan": {
+      "script": "scripts/company_world.lua",
+      "exports": {
+        "create": {
+          "function": "authored_lan",
+          "arguments": [
+            "string",
+            "string",
+            "string",
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 65536
       }
     },
     "world.lan": {

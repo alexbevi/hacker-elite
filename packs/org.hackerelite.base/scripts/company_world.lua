@@ -58,31 +58,27 @@ local function access_terminal(company)
     host.access_terminal(address)
 end
 
-local function initialize()
-    host.world()
-    local a, b = tokens("data/companya.txt", true), tokens("data/companyb.txt", true)
-    local passwords = tokens("data/wordlist.txt", false)
-    local function name()
-        if #a == 0 then a = tokens("data/companya.txt", true) end
-        local ai = host.random(1, #a)
-        local bi = host.random(1, #b)
-        local value = a[ai] .. " " .. b[bi]
-        if #value > 63 then error("Company name exceeds native capacity") end
-        table.remove(a, ai)
-        return value
+local function company_dimensions()
+    local size = truncate(number(host.ext_store_float(normal(20.0, 20.0))))
+    local growth = truncate(number(host.ext_store_float(normal(10.0, 20.0))))
+    local alignment = truncate(normal(0.0, 50.0))
+    return size, growth, alignment
+end
+
+local function build_company(company, size, growth, alignment, passwords)
+    local public, px, py = location()
+    local public_speed = truncate(normal(-1.0, -0x1.99999ap-4))
+    host.computer(public, company .. " Public Access Server", company,
+        prefix .. "computer.public", prefix .. "company.name", px, py, true, 1, true,
+        1, public_speed, 0, 0, true, true)
+    host.revelation_version(public, 0.0)
+    local function register()
+        host.company(company, "internal@" .. company .. ".net", public, 2, size, growth, alignment, false)
     end
-    for _ = 1, 30 do
-        name()
-        local company = name()
-        local size = truncate(number(host.ext_store_float(normal(20.0, 20.0))))
-        local growth = truncate(number(host.ext_store_float(normal(10.0, 20.0))))
-        local alignment = truncate(normal(0.0, 50.0))
-        local public, px, py = location()
-        local public_speed = truncate(normal(-1.0, -0x1.99999ap-4))
-        host.computer(public, company .. " Public Access Server", company,
-            prefix .. "computer.public", prefix .. "company.name", px, py, true, 1, true,
-            1, public_speed, 0, 0, true, true)
-        host.revelation_version(public, 0.0)
+    if host.create_internal_services then
+        register()
+        host.create_internal_services(company)
+    else
         local internal, ix, iy = location()
         local speed = truncate(normal(15.0, 1.5))
         local action = size < 5 and 3 or size < 12 and 5 or 9
@@ -99,11 +95,32 @@ local function initialize()
         local capacity = truncate(normal(100.0, 40.0))
         host.bank(internal, capacity)
         host.account(internal, "admin", passwords[host.random(1, #passwords)], 1)
-        host.company(company, "internal@" .. company .. ".net", public, 2, size, growth, alignment, false)
-        host.create_mainframe(company)
-        host.create_lan(company)
-        for _ = 1, size // 20 do access_terminal(company) end
-        host.initialize_stock(company)
+        register()
+    end
+    host.create_mainframe(company)
+    host.create_lan(company)
+    for _ = 1, size // 20 do access_terminal(company) end
+    host.initialize_stock(company)
+end
+
+local function initialize()
+    host.world()
+    local a, b = tokens("data/companya.txt", true), tokens("data/companyb.txt", true)
+    local passwords = tokens("data/wordlist.txt", false)
+    local function name()
+        if #a == 0 then a = tokens("data/companya.txt", true) end
+        local ai = host.random(1, #a)
+        local bi = host.random(1, #b)
+        local value = a[ai] .. " " .. b[bi]
+        if #value > 63 then error("Company name exceeds native capacity") end
+        table.remove(a, ai)
+        return value
+    end
+    for _ = 1, 30 do
+        name()
+        local company = name()
+        local size, growth, alignment = company_dimensions()
+        build_company(company, size, growth, alignment, passwords)
     end
     return nil
 end
@@ -713,4 +730,86 @@ local function central_mainframe(company)
     host.account(address, "admin", complex_password(tokens("data/wordlist.txt", false)), 1)
     return address
 end
-return {lan_computer=lan_computer, central_mainframe=central_mainframe, initialize=initialize, file_server=file_server, internal_services=internal_services, public_bank=public_bank}
+local authored_kinds = {
+    ROUTER = "router", HUB = "hub", TERMINAL = "terminal", MAINSERVER = "main-server",
+    MODEM = "modem", AUTHENTICATION = "authentication", LOCK = "lock", ISOLATIONBRIDGE = "isolation-bridge",
+    LOGSERVER = "log-server", FAXPRINTER = "fax-printer", SESSIONKEYSERVER = "session-key-server",
+    RADIOTRANSMITTER = "radio-transmitter", RADIORECEIVER = "radio-receiver"
+}
+
+local function authored_lan(company, address, name, x, y)
+    host.world()
+    local size, growth, alignment = company_dimensions()
+    local words = tokens("data/wordlist.txt", false)
+    build_company(company, size, growth, alignment, words)
+    host.authored_officials()
+    local identity = "org.hackerelite.base:world.population.identity"
+    host.computer(address, name, company, identity, identity, x, y, true, 1, false, 0x40, 5, 9, 0, true, true)
+    host.revelation_version(address, 0.0)
+    host.system(address, 1, 5, true)
+    host.system(address, 4, 5, true)
+    host.lan(address)
+
+    local easy = {"god", "admin", "password", "love", "secure"}
+    local function password(strength)
+        if strength == 1 then return easy[host.random(1, #easy)] end
+        if strength == 2 then return words[host.random(1, #words)] end
+        return complex_password(words)
+    end
+    local node_count, dial_ups = host.authored_node_count(), {}
+    local guards
+    local value = host.authored_node_value
+    for id = 0, node_count - 1 do
+        local kind = authored_kinds[host.authored_node_text(id, "kind")]
+        local strength = value(id, "security")
+        local secret = ""
+        if kind == "modem" then
+            local px, py = map_position()
+            local dial = host.authored_node_text(id, "phone")
+            if #dial < 3 or dial:sub(1, 1) ~= "0" then
+                local digits = {}
+                for i = 10, 1, -1 do digits[i] = tostring(host.random(0, 9)) end
+                dial = "0" .. table.concat(digits, "", 1, 4) .. "-" .. table.concat(digits, "", 5)
+            end
+            dial_ups[#dial_ups + 1] = {id, dial, px, py}
+        end
+        if kind == "terminal" or kind == "modem" or kind == "log-server" then
+            secret = password(strength)
+        elseif kind == "main-server" then
+            host.password_challenge(address, password(strength), 500)
+            host.challenges(address)
+            host.challenge(address, "password", 10)
+            host.challenge(address, "voice", 10)
+        elseif kind == "authentication" then
+            secret = password(strength)
+        end
+        local visibility = kind == "router" and 2 or 0
+        host.lan_node(address, kind, value(id, "x"), value(id, "y"), visibility, host.random(0, 1023), strength,
+            kind == "authentication" and "" or secret)
+        local first, second, third = value(id, "first"), value(id, "second"), value(id, "third")
+        if kind == "lock" then
+            host.lan_lock_state(address, id, first == 1, second == 1)
+        elseif kind == "authentication" then
+            host.lan_authentication(address, id, secret, 10, 10, first, second, third)
+        elseif kind == "isolation-bridge" then
+            host.lan_isolation_bridge(address, id, first, second)
+        elseif kind == "radio-receiver" then
+            host.lan_radio_frequency(address, id, first * 10 + second)
+        elseif kind == "main-server" and (first >= 0 or second >= 0 or third >= 0) then
+            guards = {id, first, second, third}
+        end
+    end
+    if guards then host.lan_main_server_guards(address, table.unpack(guards)) end
+    local link_count = host.authored_link_count()
+    for _ = 1, link_count do host.random(0, 1023) end
+    for index = 0, link_count - 1 do host.authored_link(address, index, host.random(0, 1023)) end
+    for _, dial in ipairs(dial_ups) do host.lan_dial_up(address, table.unpack(dial)) end
+    host.authored_annotations(address)
+    background_files(address, company, 4.0)
+    background_logs(address)
+    host.account(address, "admin", complex_password(words), 1)
+    return nil
+end
+
+return {lan_computer=lan_computer, central_mainframe=central_mainframe, initialize=initialize, file_server=file_server,
+    internal_services=internal_services, public_bank=public_bank, authored_lan=authored_lan}

@@ -147,6 +147,7 @@ struct Fixture {
                 auto &lan = *target.lanTopology;
                 lan.nodes.push_back({24, LanNodeKind::Terminal, 80, 100, 2, {},
                     SessionPasswordChallenge{"fixture-terminal-password", 75}});
+                lan.nodes.back().authoredNote = "Dispatch closes at midnight.";
                 lan.nodes.push_back({25, LanNodeKind::Terminal, 200, 100, 2, {},
                     SessionPasswordChallenge{"another-terminal-password", 75}});
                 lan.links.push_back({7, 24, 3});
@@ -1987,8 +1988,9 @@ void terminalJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             const auto midway = t.button("messagescreen_message")->caption;
             t.frames(10);
             const auto full = t.button("messagescreen_message")->caption;
-            require(!midway.empty() && full.starts_with(midway) && full.size() > midway.size(),
-                    "Terminal welcome did not reveal over two seconds");
+            require(!midway.empty() && full.starts_with(midway) && full.size() > midway.size() &&
+                    full.find("Dispatch closes at midnight.") == std::string::npos,
+                    "Terminal welcome did not reveal over two seconds or displayed the protected note");
             capture("terminal-entry.bmp");
             t.click("lan_terminal_ok");
         } else {
@@ -2021,6 +2023,8 @@ void terminalJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             t.button("messagescreen_subtitle")->caption == "Access granted",
             "Terminal password did not return to its scoped success screen");
     t.frames(20);
+    require(t.button("messagescreen_message")->caption.ends_with("Dispatch closes at midnight."),
+            "Authenticated terminal did not display its authored note");
     capture("terminal-accepted.bmp");
     const auto log = game.state()->findComputer(f.address)->logs->entries().back();
     require(log.visible && log.visible == log.original && log.visible->data[0] == "Password authentication accepted",

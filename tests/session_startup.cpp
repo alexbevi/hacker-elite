@@ -48,6 +48,38 @@ Files snapshot(const fs::path &root) {
     }
     return result;
 }
+
+constexpr auto authoredAddress = "111.402.77.9";
+void verifyAuthoredLan(const SessionState &state, int speed) {
+    const auto &world = *state.companyWorld;
+    const auto company = std::ranges::find(world.companies, "Copper Lab", &SessionCompany::name);
+    require(company != world.companies.end() && company->stock && company->managingDirector && company->administrator,
+            "Authored LAN omitted its company, stock or officials");
+    const auto server = std::ranges::find(world.computers, authoredAddress, &SessionComputer::address);
+    const auto publicServer = std::ranges::find(world.computers, company->publicHost, &SessionComputer::address);
+    const auto *host = state.findHost(authoredAddress);
+    require(server != world.computers.end() && publicServer < server && server->security.type == 0x40 &&
+                server->security.speed == speed && server->passwordChallenge && server->logs && server->lanTopology &&
+                host && host->location == WorldPoint{21,19} && host->targetable == false && host->files &&
+                !host->files->entries().empty(),
+            "Authored LAN omitted its placement, facilities, security or file data");
+    const auto accounts = server->accounts();
+    require(!accounts.empty() && accounts.front().name == "admin", "Authored LAN omitted its administrator login");
+    const auto &topology = *server->lanTopology;
+    const auto *dial = state.findHost("01234-567890");
+    require(topology.nodes.size() == 8 && topology.links.size() == 7 && topology.entry().id == 0 &&
+                topology.entry().visibility == 2 &&
+                topology.nodes[1].authoredNote == "Dial the dispatch modem from the annex." &&
+                topology.nodes[3].authentication && topology.nodes[3].authentication->locks[0] == 2 &&
+                topology.nodes[5].validSubnets == std::vector<std::uint32_t>{1} &&
+                topology.nodes[5].mainServerGuards && (*topology.nodes[5].mainServerGuards)[0] == 2 &&
+                topology.nodes[6].kind == LanNodeKind::RadioTransmitter && topology.nodes[7].receiverFrequency == 1537 &&
+                topology.links.front().anchors == LanLinkAnchors{{1, 0.25f}, {0, 0.75f}} &&
+                dial && dial->lanDialUp == LanDialUp{authoredAddress, 4}, "Authored LAN graph declarations differ");
+    const auto mailbox = state.actorFacts(MailboxActor{"Copper Lab"});
+    require(mailbox && mailbox->localHost == company->publicHost && mailbox->status == 0,
+            "Authored company mailbox is missing from the actor world");
+}
 #ifndef _WIN32
 class WriteLimit {
 public:
@@ -171,8 +203,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }) == 1;
     };
     const auto mask = root / "graphics/worldmaplarge_mask_defcon.tif", parked = root / "parked-mask.tif";
+    const auto authoredFile = root / "data/lans/dispatch.txt";
+    fs::create_directories(authoredFile.parent_path());
+    const auto mountAuthored = [&] { fs::copy_file(root / "authored-lan.txt", authoredFile); };
     const auto original = snapshot(root / "active");
     {
+        mountAuthored();
         auto shared = sharedData();
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "Fresh");
@@ -212,12 +248,33 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto &world = *state.companyWorld;
         require(std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.layout == ComputerLayout::LanRouter && computer.lanTopology.has_value();
-                }) == 38 && std::ranges::count_if(world.computers, [](const auto &computer) {
+                }) == 40 && std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.security.type == 4 && computer.highSecurity.has_value();
-                }) == 38 && std::ranges::count_if(world.computers, [](const auto &computer) {
+                }) == 39 && std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.layout == ComputerLayout::AccessTerminal;
                 }) > 0 && written->state.companyWorld == state.companyWorld && written->state.hosts == state.hosts,
                 "Normal startup did not publish and save the starting mainframes, LANs and access terminals");
+        verifyAuthoredLan(state, 5);
+        fs::remove(authoredFile);
+        Resources reopened;
+        reopened.load(root, ResourceVariant::MacOS);
+        require(reopened.reader().list("data/lans/", ".txt").empty(), "Reopened mount retained the removed LAN definition");
+        auto savedOpening = prepareSession(*shared->sessions, *shared->content, state.profile, {}, {}, nullptr,
+                                          reopened.reader());
+        GameSession resumed;
+        resumed.publish(savedOpening, *shared->content);
+        verifyAuthoredLan(*resumed.state(), 5);
+        resumed.state()->bootComplete = true;
+        auto connection = resumed.prepareConnection({"127.0.0.1", authoredAddress}, true, *shared->content);
+        require(connection.outcome() == ConnectionOutcome::Allowed, "Saved authored LAN refused normal dialling");
+        resumed.commitConnection(connection);
+        require(resumed.currentLanNode() && resumed.currentLanNode()->id == 0,
+                "Saved authored LAN did not reopen at its router");
+        auto modem = resumed.prepareConnection({"127.0.0.1", "01234-567890"}, true, *shared->content);
+        require(modem.outcome() == ConnectionOutcome::Allowed, "Saved authored LAN refused its declared dial-up number");
+        resumed.commitConnection(modem);
+        require(resumed.currentLanNode() && resumed.currentLanNode()->id == 4 && snapshot(root / "active") == saved,
+                "Saved authored LAN did not reopen at its modem or rewrote storage");
         const auto mapImage = root / "graphics/worldmapsmall_defcon.tif", parkedMap = root / "parked-small-map.tif";
         fs::rename(mapImage, parkedMap);
         for (std::uint32_t now = 2000; now < 20000; now += 101)
@@ -237,7 +294,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         removeAgent("Fresh");
     }
     {
-        auto shared = sharedData({}, "en", true);
+        mountAuthored();
+        auto shared = sharedData("authored-custom", "en", true);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "MaskRetry");
         fs::rename(mask, parked);
@@ -259,6 +317,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         retry(frontend, 100002);
         require(frontend.boot() && frontend.session() && frontend.session()->generation == 1,
                 "Explicit startup retry did not publish a complete session");
+        verifyAuthoredLan(*frontend.session(), 6);
+        fs::remove(authoredFile);
         leave(frontend, 100003);
         removeAgent("MaskRetry");
     }

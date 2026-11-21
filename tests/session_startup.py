@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-import subprocess
 import copy
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -66,6 +67,24 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite session startup ") as temp:
         root = Path(temp)
         fixtures(root, Path(base))
+        shutil.copyfile(Path(__file__).with_name("fixtures") / "authored-lan-opening.txt", root / "authored-lan.txt")
+        model = json.loads((Path(base) / "manifest.json").read_text())
+        pack = root / "boot-fixtures/authored-custom"
+        manifest = gameplay_pack(pack)
+        manifest["id"] = "org.example.authored-lan"
+        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["requires"] += ["authored-lan-opening-v1", "company-world-v1", "company-stock-v1",
+                                  "company-mainframe-creation-v1", "company-lan-creation-v1",
+                                  "company-access-terminal-v1", "computer-revelation-v1"]
+        declaration = copy.deepcopy(model["behaviors"]["world.authored-lan"])
+        declaration["script"] = "scripts/import.lua"
+        manifest["behaviors"] = {"import": declaration}
+        manifest["replacements"] = {"org.hackerelite.base:world.authored-lan": "import"}
+        write_json(pack / "manifest.json", manifest)
+        source = (Path(base) / "scripts/company_world.lua").read_text()
+        native = 'host.computer(address, name, company, identity, identity, x, y, true, 1, false, 0x40, 5, 9, 0, true, true)'
+        assert source.count(native) == 1
+        (pack / declaration["script"]).write_text(source.replace(native, native.replace("0x40, 5", "0x40, 6")))
         result = subprocess.run(
             [
                 contract,
