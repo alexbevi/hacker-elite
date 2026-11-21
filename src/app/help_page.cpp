@@ -120,7 +120,7 @@ struct HelpPage::State {
     std::uint64_t revision, access, generation = 0;
     std::uint32_t now;
     std::optional<std::string> error;
-    std::optional<SessionMailSend> mailRequest;
+    std::optional<PreparedSessionCommand> mailRequest;
     std::uint64_t mailFrame = 0;
     bool started = false, returning = false;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
@@ -207,7 +207,7 @@ struct HelpPage::State {
         mailRequest.reset();
         try {
             const auto base = std::string(prefix) + std::string(frame->spec->id);
-            mailRequest.emplace(session->prepareDocumentMail(base + ".subtitle", base + ".body"));
+            mailRequest.emplace(prepareSessionCommand(*session, RequestSessionDocument{base + ".subtitle", base + ".body"}));
             mailFrame = token;
         } catch (const std::exception &why) {
             error = why.what();
@@ -439,12 +439,14 @@ HelpPage::Kind HelpPage::kind() const {
     return spec.page == 20 ? Kind::Root : spec.options.empty() ? Kind::Document : Kind::Menu;
 }
 bool HelpPage::takeMenuRequest() { return std::exchange(_state->returning, false); }
-std::optional<SessionMailSend> HelpPage::takeMailRequest() {
+std::optional<PreparedSessionCommand> HelpPage::takeMailRequest() {
     if (!_state->interactive() || _state->mailFrame != _state->generation) {
         _state->mailRequest.reset();
         return {};
     }
-    return std::exchange(_state->mailRequest, {});
+    auto request = std::move(_state->mailRequest);
+    _state->mailRequest.reset();
+    return request;
 }
 std::optional<std::string> HelpPage::takeError() { return std::exchange(_state->error, {}); }
 std::vector<std::shared_ptr<Button>> HelpPage::registrations() const {

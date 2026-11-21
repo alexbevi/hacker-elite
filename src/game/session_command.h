@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "game/session_security.h"
+#include "game/session_storage.h"
+#include <variant>
+
+namespace HackerElite {
+class GameSession;
+
+struct SetSessionSpeed { unsigned speed; };
+struct UpdateSessionWorld { std::uint32_t now; };
+struct StoreSessionDraft { SessionDraft draft; };
+struct SendSessionMail { SessionDraft draft; std::string locale; };
+struct AbandonSessionMission { std::uint32_t id; };
+struct RequestSessionDocument { std::string subject, body; };
+using SessionCommand = std::variant<SetSessionSpeed, UpdateSessionWorld, StoreSessionDraft, SendSessionMail,
+                                    AbandonSessionMission, RequestSessionDocument>;
+
+// A pending result belongs to one session revision. Its preview is borrowed
+// until commit or destruction. Destroying the result rejects the proposal.
+class PreparedSessionCommand {
+  public:
+    PreparedSessionCommand(PreparedSessionCommand &&other) noexcept;
+    PreparedSessionCommand(const PreparedSessionCommand &) = delete;
+    PreparedSessionCommand &operator=(const PreparedSessionCommand &) = delete;
+
+    // A paused tick has no pending work.
+    bool pending() const noexcept { return _owner != nullptr; }
+    const SessionState &state() const;
+    const SessionSecurityChange *world() const;
+    void commit(GameSession &session);
+    SessionPublication completeTerminal(GameSession &session, const SessionStorage &storage,
+                                        const ContentSet &content);
+
+  private:
+    friend PreparedSessionCommand prepareSessionCommand(GameSession &, SessionCommand);
+    struct SpeedChange { unsigned before, after; };
+    struct DraftChange { SessionDraft before, after; };
+    using Change = std::variant<std::monostate, SpeedChange, DraftChange, SessionSecurityChange, SessionMailSend>;
+    PreparedSessionCommand() = default;
+    PreparedSessionCommand(GameSession &session, Change change);
+    void requireCurrent(const GameSession &session) const;
+    GameSession *_owner = nullptr;
+    std::uint64_t _revision = 0;
+    Change _change;
+};
+
+PreparedSessionCommand prepareSessionCommand(GameSession &session, SessionCommand command);
+} // namespace HackerElite

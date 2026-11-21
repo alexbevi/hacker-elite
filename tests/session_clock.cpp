@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_date.h"
 #include "game/game_session.h"
+#include "game/session_command.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -194,12 +195,33 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     require(active->date == initial + 1 && active->randomSeed == rng, "Active clock lost date or RNG ownership");
     require(snapshot(home) == files && active->generation == 1 && active->messages.size() == 1,
             "Clock saved or redelivered content");
-    active->speed = 3;
-    auto startup = session.prepareWorldUpdate(); session.commitSecurity(startup);
+    auto rejectedSpeed = prepareSessionCommand(session, SetSessionSpeed{2});
+    auto pause = prepareSessionCommand(session, SetSessionSpeed{0});
+    require(active->speed == 1, "Speed preparation published before acceptance");
+    GameSession other;
+    rejects([&] { pause.commit(other); });
+    pause.commit(session);
+    require(active->speed == 0 && !prepareSessionCommand(session, UpdateSessionWorld{1100}).pending(),
+            "Paused command ran a scheduled tick");
+    rejects([&] { rejectedSpeed.commit(session); });
+    rejects([&] { pause.commit(session); });
+
+    auto veryFast = prepareSessionCommand(session, SetSessionSpeed{3});
+    auto moved = std::move(veryFast);
+    rejects([&] { veryFast.commit(session); });
+    moved.commit(session);
+    const auto beforeWorld = *active;
+    auto startup = prepareSessionCommand(session, UpdateSessionWorld{1100});
+    require(startup.pending() && startup.world() && active->sameWorld(beforeWorld),
+            "World preparation published before acceptance");
+    startup.commit(session);
+    rejects([&] { startup.commit(session); });
     storage.save(*active, content);
     files = snapshot(home);
     auto restored = prepareSession(storage, content, profile, create);
+    auto oldSpeed = prepareSessionCommand(session, SetSessionSpeed{1});
     session.publish(restored, content);
+    rejects([&] { oldSpeed.commit(session); });
     active = session.state();
     session.updateClock(150);
     require(active->date == initial + 1, "Reload kept the old clock boundary");

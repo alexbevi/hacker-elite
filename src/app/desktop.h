@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "game/session_command.h"
 #include "app/catalog_login_options.h"
 #include "audio/sound_command.h"
 #include "debug/error_report.h"
@@ -83,7 +84,7 @@ public:
     void storeState();
     // The frontend outlives this borrowed callback. It preflights and saves the
     // terminal destination, and retires Desktop only after update returns.
-    void setTerminalPublication(std::function<void(SessionSecurityChange &, std::uint32_t)> callback) {
+    void setTerminalPublication(std::function<void(PreparedSessionCommand &, std::uint32_t)> callback) {
         _terminalPublication = std::move(callback);
     }
     std::optional<std::string> takeError();
@@ -218,12 +219,12 @@ private:
     void installGateways(std::uint32_t now);
     void installDial();
     void updateDialler(std::uint32_t now);
-    void installDisconnection(SessionSecurityChange *security = nullptr);
+    void installDisconnection(PreparedSessionCommand *security = nullptr);
     void serviceSecurity();
     std::optional<HudNotifications::Change> prepareWorldPresentation(const SessionState &after);
     void sendMail(SessionDraft draft);
     void abandonMission(NotificationIdentity entry);
-    void publishMail(SessionMailSend &change);
+    void publishMail(PreparedSessionCommand &change);
     void updateGateway(std::uint32_t now);
     void navigationFailure(const std::exception &why, std::uint32_t now);
     void installEffect(std::uint32_t now);
@@ -260,7 +261,7 @@ private:
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
     GameSession *_session;
-    std::function<void(SessionSecurityChange &, std::uint32_t)> _terminalPublication;
+    std::function<void(PreparedSessionCommand &, std::uint32_t)> _terminalPublication;
     std::uint64_t _revision = 0;
     std::uint32_t _now = 0;
     TaskClock _taskClock;

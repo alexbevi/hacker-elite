@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "game/session_command.h"
 #include "app/catalog_login_options.h"
 #include "game/game_session.h"
 #include "ui/button_manager.h"
@@ -22,7 +23,7 @@ class HelpPage {
     bool animating() const;
     Kind kind() const;
     bool takeMenuRequest();
-    std::optional<SessionMailSend> takeMailRequest();
+    std::optional<PreparedSessionCommand> takeMailRequest();
     std::optional<std::string> takeError();
     std::vector<std::shared_ptr<Button>> registrations() const;
 

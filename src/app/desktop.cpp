@@ -2574,7 +2574,7 @@ void Desktop::installConnectionFailure() {
     _gateway = std::move(_nextGateway);
     replacement.commit();
 }
-void Desktop::installDisconnection(SessionSecurityChange *security) {
+void Desktop::installDisconnection(PreparedSessionCommand *security) {
     if (!live() || !_nextDisconnect || !_nextGateway || (!_session->state()->connected && !security) ||
         _session->state()->route != _nextDisconnect->before)
         throw std::runtime_error("Disconnect source changed before publication");
@@ -2594,7 +2594,7 @@ void Desktop::installDisconnection(SessionSecurityChange *security) {
         }
     }
     // Destination controls and all fallible preparation precede model/header publication.
-    if (security) _session->commitSecurity(*security);
+    if (security) security->commit(*_session);
     else _session->commitConnection(*_nextDisconnect->change);
     _header->publishLocation(std::move(_nextDisconnect->location));
     _map->clearDisconnectCaption();
@@ -3203,16 +3203,16 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
         _statusView->preflight(*_status, after);
     return notifications;
 }
-void Desktop::publishMail(SessionMailSend &change) {
+void Desktop::publishMail(PreparedSessionCommand &change) {
     auto notifications = prepareWorldPresentation(change.state());
-    _session->commitMailSend(change);
+    change.commit(*_session);
     if (notifications) _notifications->publishChange(*notifications);
 }
 void Desktop::abandonMission(NotificationIdentity entry) {
     if (!_mission || _mission->entry() != entry || !live() || _messages.visible()) return;
     if (!_notifications->current(entry)) { request("mission", "close", _now); return; }
     try {
-        auto change = _session->prepareMissionAbandonment(entry.id);
+        auto change = prepareSessionCommand(*_session, AbandonSessionMission{entry.id});
         const auto removed = _mission->registrations();
         ButtonManager::Replacement retirement(_buttons, removed);
         _sounds.stage(PlaySound{"sounds/close.wav", .25f});
@@ -3231,7 +3231,7 @@ void Desktop::abandonMission(NotificationIdentity entry) {
 void Desktop::sendMail(SessionDraft draft) {
     if (!_composer || !live() || _messages.visible()) return;
     try {
-        auto change = _session->prepareMailSend(std::move(draft), _shared->locale);
+        auto change = prepareSessionCommand(*_session, SendSessionMail{std::move(draft), _shared->locale});
         const auto removed = _composer->registrations();
         ButtonManager::Replacement retirement(_buttons, removed);
         publishMail(change);
@@ -3250,14 +3250,14 @@ void Desktop::serviceSecurity() {
     if (!_session->state()->speed) return;
     const char *stage = "evaluation";
     try {
-        auto pending = _session->updateWorld(_now);
-        if (pending) {
-            auto &change = *pending;
+        auto command = prepareSessionCommand(*_session, UpdateSessionWorld{_now});
+        if (const auto *world = command.world(); world && world->preview()) {
+            const auto &change = *world;
             const auto &after = change.state();
             if (after.obituary) {
                 stage = "terminal-publication";
                 if (!_terminalPublication) throw std::runtime_error("Terminal presenter is unavailable");
-                _terminalPublication(change,_now);
+                _terminalPublication(command,_now);
                 return;
             }
             stage = "world-presentation";
@@ -3270,10 +3270,10 @@ void Desktop::serviceSecurity() {
                 stage = "disconnect-presentation";
                 prepareDisconnect(&after, change.lostLogins());
                 stage = "disconnect-publication";
-                installDisconnection(&change);
+                installDisconnection(&command);
             } else {
                 stage = "world-publication";
-                const auto publish = [&] { _session->commitSecurity(change); };
+                const auto publish = [&] { command.commit(*_session); };
                 if (change.dispatchesWorld() && _board) _board->publishWorld(after, publish);
                 else if (change.dispatchesWorld() && _files) _files->publishWorld(after, publish);
                 else if (change.dispatchesWorld() && _logs) _logs->publishWorld(after, publish);
@@ -3281,6 +3281,9 @@ void Desktop::serviceSecurity() {
             }
             if (notifications) _notifications->publishChange(*notifications);
             _sounds.publish();
+        } else if (command.pending()) {
+            stage = "world-publication";
+            command.commit(*_session);
         }
         _securityFailureReported = false;
     } catch (const std::exception &error) {

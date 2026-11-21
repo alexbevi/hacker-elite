@@ -104,6 +104,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         HudHeaderView view(*renderer, shared->assets->fonts, shared->assets->theme, header);
         const auto files = snapshot(root / "active");
         const auto initial = session.state()->date;
+        // This HUD case checks one full Fast step. The clock contract covers the event-head clamp.
+        session.state()->worldSchedule.reset();
         require(buttons.get("hud_location")->caption == "127.0.0.1" && !buttons.get("hud_date")->caption.empty(),
                 "HUD did not prepare date/home location");
         click(header, buttons, "hud_speed 2", 100);

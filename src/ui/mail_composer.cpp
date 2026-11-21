@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/mail_composer.h"
+#include "game/session_command.h"
 #include "ui/text_input_owner.h"
 #include "ui/caption_reveal.h"
 #include "ui/mail_picker.h"
@@ -255,10 +256,11 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     void applyAttachment(AttachmentChange next) {
         auto stored = draft();
         stored.attachment = std::move(next.file);
+        auto command = prepareSessionCommand(*session, StoreSessionDraft{std::move(stored)});
         auto caption = next.label.text;
         labels[6]->text = std::move(next.label);
         controls[7]->caption.swap(caption);
-        session->state()->draft = std::move(stored);
+        command.commit(*session);
     }
     void stopCaptions() {
         for (auto &caption : captions)
@@ -300,6 +302,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     void apply(Replacement next) {
         SessionDraft stored{next.values[0], next.values[1], next.values[2],
                             next.clearAttachment ? std::nullopt : session->state()->draft.attachment};
+        auto command = prepareSessionCommand(*session, StoreSessionDraft{std::move(stored)});
         auto fileCaption = next.file ? next.file->text : std::string{};
         present({std::move(next.values[0]), std::move(next.values[1]), std::move(next.values[2])});
         stopCaptions();
@@ -307,7 +310,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
             labels[6]->text = std::move(*next.file);
             controls[7]->caption.swap(fileCaption);
         }
-        session->state()->draft = std::move(stored);
+        command.commit(*session);
         claims.clear();
     }
     void failure(const std::exception &why) {
@@ -798,7 +801,7 @@ SessionDraft MailComposer::draft() const {
 void MailComposer::storeState() {
     auto &s = *_state;
     if (s.live())
-        s.session->state()->draft = draft();
+        prepareSessionCommand(*s.session, StoreSessionDraft{draft()}).commit(*s.session);
 }
 void MailComposer::draw() {
     auto &s = *_state;

@@ -92,6 +92,7 @@ class SessionSecurityChange {
     ~SessionSecurityChange();
     SessionSecurityChange(const SessionSecurityChange &) = delete;
     SessionSecurityChange &operator=(const SessionSecurityChange &) = delete;
+    const SessionState *preview() const noexcept;
     const SessionState &state() const;
     // Reports scheduled dispatch. System changes also retain complete-world guards.
     bool dispatchesWorld() const;

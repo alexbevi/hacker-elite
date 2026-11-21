@@ -762,9 +762,12 @@ void SessionSecurity::connectionChanged() noexcept {
 SessionSecurityChange::SessionSecurityChange(SessionSecurityChange &&) noexcept = default;
 SessionSecurityChange &SessionSecurityChange::operator=(SessionSecurityChange &&) noexcept = default;
 SessionSecurityChange::~SessionSecurityChange() = default;
+const SessionState *SessionSecurityChange::preview() const noexcept {
+    return _data ? _data->after.get() : nullptr;
+}
 const SessionState &SessionSecurityChange::state() const {
-    if (!_data || !_data->after) throw std::logic_error("Security preparation has no world preview");
-    return *_data->after;
+    if (const auto *candidate = preview()) return *candidate;
+    throw std::logic_error("Security preparation has no world preview");
 }
 bool SessionSecurityChange::caught() const { return _data && _data->caught; }
 bool SessionSecurityChange::lanAlarm() const {
@@ -861,10 +864,13 @@ SessionSecurityChange GameSession::prepareWorldUpdate(std::optional<std::uint32_
     if (!_state) throw std::logic_error("World update requires a live session");
     return prepareSecurity(SecurityEvent::Update, *_state, {}, SecurityPreparation::WorldSnapshot, {}, now);
 }
-std::optional<SessionSecurityChange> GameSession::updateWorld(std::optional<std::uint32_t> now) {
+SessionSecurityChange GameSession::prepareLiveWorldUpdate(std::optional<std::uint32_t> now) {
     if (!_state) throw std::logic_error("World update requires a live session");
-    auto change = prepareSecurity(SecurityEvent::Update, *_state, {}, SecurityPreparation::WorldUpdate, {}, now);
-    if (change._data->after) return change;
+    return prepareSecurity(SecurityEvent::Update, *_state, {}, SecurityPreparation::WorldUpdate, {}, now);
+}
+std::optional<SessionSecurityChange> GameSession::updateWorld(std::optional<std::uint32_t> now) {
+    auto change = prepareLiveWorldUpdate(now);
+    if (change.preview()) return change;
     commitSecurity(change);
     return std::nullopt;
 }

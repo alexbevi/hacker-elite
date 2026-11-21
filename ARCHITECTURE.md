@@ -40,6 +40,15 @@ operations capture their input values and authority, run the selected rule and
 validate the candidate. Desktop prepares affected views and cues before one
 checked publication. Failure, cancellation or stale authority leaves the accepted
 world and views intact. Commit does not rerun Lua or consume more RNG.
+
+[Session commands](src/game/session_command.h) are the Desktop entry point for
+speed and pause, world dispatch, draft storage, mail submission, abandonment and document
+delivery. A command owns its inputs. Preparation returns a move-only result tied
+to the accepting session revision. Presentation may borrow the proposed state
+until publication. Progress-only world ticks also require explicit commit, with
+no replacement world or views. A terminal result commits through the checked
+save-before-publication path. The current dispatcher runs on the SDL thread.
+
 New-world preparation gives the selected opening calendar access to the shared
 recipient, event and starter-mission commands on one disconnected candidate.
 Selected registration creates the account and Player records on the warmed

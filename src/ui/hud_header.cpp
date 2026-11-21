@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/hud_header.h"
-#include "debug/log.h"
+#include "game/session_command.h"
 #include "game/game_date_text.h"
 #include <algorithm>
 #include <tuple>
@@ -109,6 +109,7 @@ struct HudHeader::State {
                 logoff = true;
                 return;
             }
+            auto change = prepareSessionCommand(*session, SetSessionSpeed{action == Action::Resume ? 1u : value});
             if (action == Action::Resume) {
                 closeOwned();
                 value = 1;
@@ -129,10 +130,7 @@ struct HudHeader::State {
                     throw;
                 }
             }
-            const auto previousSpeed = session->state()->speed;
-            session->state()->speed = value;
-            if (previousSpeed != value)
-                HE_DEBUG(2, Debug::Component::World, "Game speed changed previous=%u current=%u", previousSpeed, value);
+            change.commit(*session);
             speed = value;
         } catch (const std::exception &failure) {
             if (stopped())

@@ -419,6 +419,8 @@ public:
     // Computer update, one recipient head each, then due events under the same gate.
     // Caller preflights the proposed UI before publishing with commitSecurity.
     SessionSecurityChange prepareWorldUpdate(std::optional<std::uint32_t> now = {});
+    // Prepare the live tick using its lightweight progress-only result when possible.
+    SessionSecurityChange prepareLiveWorldUpdate(std::optional<std::uint32_t> now = {});
     // Commit an ordinary security tick; return world effects for presentation preflight.
     std::optional<SessionSecurityChange> updateWorld(std::optional<std::uint32_t> now = {});
     // A selected tool supplies indices and a semantic trace request. The command
