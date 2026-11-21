@@ -870,11 +870,13 @@ const std::vector<SoftwareProduct> &GameSession::softwareCatalogue() const {
     return _market->products();
 }
 std::int32_t GameSession::softwarePrice(const SoftwareProduct &product, const SoftwareVersion &version,
-                                        const SessionState &preview, const ContentSet &content) const {
+                                        const SessionState &preview, const ContentSet &content,
+                                        std::optional<std::int32_t> previewBalance) const {
     if (!_market || !usesGameplay(content)) throw std::logic_error("Software quote requires a prepared market");
     if (!_market->hasQuotes()) return version.cost;
     const bool canPlace = preview.gateway.files.findPlacement(product.file(version)).has_value();
-    const auto balance = preview.financial ? playerBalance(content, preview) : preview.account.balance;
+    const auto balance = previewBalance ? *previewBalance
+        : preview.financial ? playerBalance(content, preview) : preview.account.balance;
     return _market->quote(content, product.id, version.version, balance, canPlace, preview.gateway.upgrades).price;
 }
 SessionSoftwarePurchase GameSession::prepareSoftwarePurchase(std::string_view offer, std::int32_t version,

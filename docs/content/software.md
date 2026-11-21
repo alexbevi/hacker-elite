@@ -38,11 +38,14 @@ Each provider supplies at least one. A provider declaring `quote` requires
 `quote` whenever declared. Its errors retire the market.
 
 On page entry, selection, scrolling or a change in observed facts, the shop
-requests prices for the visible offers and versions. Each v2 quote
-runs in a fresh VM when its cached facts (balance, first-fit availability or
+requests prices for the visible offers and versions using one balance evaluation
+for the page preview. Each v2 quote runs in a fresh VM when its cached facts
+(balance, first-fit availability or
 owned upgrade IDs) differ. The market retains at most one result per catalogue
 version. Checkout checks the selected offer against current facts. A price change
-refreshes the page and requires another click. Caption drawing uses prepared prices.
+refreshes the page and requires another click. Version selection prepares the
+rows once. Caption reveal preflights the changing details text while retaining
+the prepared rows and prices.
 
 The final quote argument is the frozen catalogue price. During evaluation,
 `host.owns_upgrade(id)` reads current ownership. The rule must call

@@ -74,6 +74,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             createSession(*shared->content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
                           SessionRandom(12345));
         state.bootComplete = true;
+        if (test == "default") Test::addFinancialMarketWorld(state);
         if (test == "discount") state.account.balance = 1000;
         if (test == "overdraft" || test == "bad-fine-row") {
             Test::addFinancialMarketWorld(state);
@@ -153,7 +154,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             click("msgbox_close");
             (void)desktop.takeError();
             click("menuscreentext 0 11 128.185.0.8");
-            require(desktop.messages().visible(), "Failed market froze unrelated menu navigation");
+            require(desktop.buttons().get("news_exit") && !desktop.messages().visible() && session.remotePrincipal(),
+                    "Failed market entry blocked the News reader");
             require(diskSnapshot(home) == disk, "Failed market entry wrote storage");
             continue;
         }

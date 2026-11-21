@@ -119,16 +119,12 @@ void balanceChanges(const IcuData &data, const std::filesystem::path &base, cons
         require(!aggregate || std::get<PlayerFinancialAccount>(state.financial->banks.front().accounts.find(3)->value).balance == 5000,
             "Purchase debited the linked aggregate instead of the current account");
         live.session.save(SessionStorage(live.home), content);
-        if (aggregate) {
-            rejects([&] { (void)prepareSession(SessionStorage(live.home), content, live.profile, {}); });
-        } else {
-            auto opened = prepareSession(SessionStorage(live.home), content, live.profile, {});
-            GameSession replay; replay.publish(opened, content);
-            require(replay.state()->account == state.account && replay.state()->gateway == state.gateway &&
-                    replay.state()->missions == state.missions && replay.state()->randomSeed == state.randomSeed &&
-                    replay.state()->worldSchedule == state.worldSchedule,
-                "Saved software purchase regenerated its fine, money, software, RNG or daily cursor");
-        }
+        auto opened = prepareSession(SessionStorage(live.home), content, live.profile, {});
+        GameSession replay; replay.publish(opened, content);
+        require(replay.state()->account == state.account && replay.state()->financial == state.financial &&
+                replay.state()->gateway == state.gateway && replay.state()->missions == state.missions &&
+                replay.state()->randomSeed == state.randomSeed && replay.state()->worldSchedule == state.worldSchedule,
+            "Saved software purchase changed linked accounts, money, software, fine, RNG or daily cursor");
         if (aggregate) for (int changed=0; changed<4; ++changed) {
             auto stale = live.prepare("file-copier");
             const auto before = state;

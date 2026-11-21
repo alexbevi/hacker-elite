@@ -623,8 +623,10 @@ public:
     std::optional<std::uint32_t> missionContactId() const noexcept;
     std::uint64_t missionContactEpoch() const noexcept { return _contactEpoch; }
     bool missionContactActive() { return _missionContact && _missionContact->rule->checkActive(); }
+    // A page can share the balance calculated for its preview across the visible quotes.
     std::int32_t softwarePrice(const SoftwareProduct &product, const SoftwareVersion &version,
-                               const SessionState &preview, const ContentSet &content) const;
+                               const SessionState &preview, const ContentSet &content,
+                               std::optional<std::int32_t> previewBalance = {}) const;
     bool hasHardwareMarketAccess(const ContentSet &content);
     SessionHardwarePurchase prepareHardwarePurchase(HardwareKind category, std::uint32_t amount,
         const ContentSet &content, ScriptCancellation cancellation = {});
