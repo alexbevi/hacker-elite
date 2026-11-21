@@ -12,12 +12,13 @@ recovering their objectives, permissions and consequences. NPC activity must
 produce actual world effects. Preserve the contracts for NPC trace, ALL-file,
 bank-transfer and shutdown attempts.
 
-Recover LAN topology generation, link discovery, alternate entry, the remaining
+Recover LAN topology generation, alternate entry, the remaining
 internal nodes and guarded access. Cover administrator pursuit, main-server
 authority and the class-specific shutdown exception.
 [External router and hub entry](content/authentication.md#external-lan-router)
-work for captured layouts. [LAN Scan](content/tasks.md#lan-scan) discovers nodes on
-captures with scan parameters. Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
+work for captured layouts. [LAN Scan](content/tasks.md#lan-scan) discovers nodes and
+[LAN Probe](content/tasks.md#lan-probe) identifies nodes and discovers links on
+captures with the required parameters. Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 
 Positive Revelation disinfection still depends on native plot-list and ending
 state and belongs with the storyline effects.

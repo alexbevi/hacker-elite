@@ -339,6 +339,7 @@ label_test_domain(ui
     public-service-entry-contract
     lan-router-entry-contract
     lan-scan-task-contract
+    lan-probe-task-contract
     academic-page-contract
     social-security-page-contract
     help-page-contract

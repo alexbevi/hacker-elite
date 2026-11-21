@@ -812,8 +812,10 @@ and does not redial or write connection logs. Disconnect discards the current
 path. The catalog text uses the router prefix under `.hub` and `.view`. The
 [native traversal mapping](../evidence/ordinary-missions.md#staged-lan-paths)
 covers this subset. [LAN Scan](tasks.md#lan-scan) can reveal nodes with captured
-scan parameters while this view is open or closed. Link discovery, guarded access,
-main servers and generation remain open.
+scan parameters while this view is open or closed. [LAN Probe](tasks.md#lan-probe)
+targets a visible node and can reveal its incident links. The view uses committed
+node and link visibility for the next selection. Guarded access, main servers and
+generation remain open.
 
 ### InterNIC directory
 

@@ -52,7 +52,8 @@ void LanTopology::validate() const {
                 (node.kind == LanNodeKind::Router || node.kind == LanNodeKind::Hub));
     std::set<std::pair<std::uint32_t, std::uint32_t>> edges;
     for (const auto &link : links)
-        require(link.visibility <= 3 && link.from != link.to && find(link.from) && find(link.to) &&
+        require(link.visibility <= 3 && (!link.probe || link.probe->threshold < 1024) &&
+                link.from != link.to && find(link.from) && find(link.to) &&
                 edges.emplace(std::minmax(link.from, link.to)).second);
 }
 std::string_view financialQueryModeName(FinancialQueryMode mode) {

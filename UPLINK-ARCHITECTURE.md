@@ -83,6 +83,8 @@ maps ordinary dialling to the first router. [Staged LAN paths](docs/evidence/ord
 map discovered links, selection and connection to captured router and hub screens.
 [LAN Scan discovery](docs/evidence/ordinary-missions.md#lan-scan-discovery)
 maps CPU work and captured thresholds to node visibility.
+[LAN Probe discovery](docs/evidence/ordinary-missions.md#lan-probe-discovery)
+maps node targeting and incident-link work to saved endpoint visibility.
 
 [Internal Services creation](docs/evidence/all-file-theft.md#empty-pool-native-target-birth)
 maps GenerateInternalServicesMachine to selected world.internal-services, including

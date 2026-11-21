@@ -537,8 +537,9 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == "File_Deleter") return addFileDeleterTask(content, (*found)->data.version);
     if (title == "Log_Deleter") return addLogDeleterTask(content, (*found)->data.version);
     if (title == "IP_Lookup") return addIpLookupTask(content, (*found)->data.version);
-    if (title == "LAN_Scan" && std::ranges::find(_state->gateway.upgrades, "HUD_LANView") != _state->gateway.upgrades.end())
-        return addLanScanTask(content, (*found)->data.version);
+    if ((title == "LAN_Scan" || title == "LAN_Probe") &&
+        std::ranges::find(_state->gateway.upgrades, "HUD_LANView") != _state->gateway.upgrades.end())
+        return addLanDiscoveryTask(content, (*found)->data.version, title == "LAN_Probe");
     if (title == "Log_UnDeleter") return addLogUndeleterTask(content, (*found)->data.version);
     if (title == "Log_Modifier") return addLogModifierTask(content, (*found)->data.version);
     if (title == "Trace_Tracker") {

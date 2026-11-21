@@ -22,6 +22,7 @@ public:
     PublicServicePage &operator=(const PublicServicePage &) = delete;
     void start() noexcept;
     PublicServiceKind kind() const;
+    std::optional<std::uint32_t> activeLanNode() const;
     bool isWelcome() const;
     bool isAdministration() const;
     std::shared_ptr<HighSecurityPresentation> presentation() const;

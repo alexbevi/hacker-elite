@@ -22,6 +22,7 @@ def prepare(root, base):
         theme = archive.read('graphics/theme.txt').decode()
     (root / 'graphics/theme.txt').write_text(theme + '\nMenuText 1 1 1\n')
     (root / 'graphics/software/go.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
+    (root / 'graphics/software/lan.tif').write_bytes(tiff(20, 15, 3, bytes([30, 140, 180]) * 20 * 15))
     (root / 'graphics/passwordscreen.tif').write_bytes(tiff(220, 110, 3, bytes([40, 20, 60]) * 220 * 110))
     for name, color in (("accessdenied", [140, 0, 0]), ("accessgranted", [0, 140, 0])):
         (root / f"graphics/{name}.tif").write_bytes(tiff(100, 20, 3, bytes(color) * 2000))
@@ -133,23 +134,34 @@ def copy_captures(root):
             shutil.copy2(source, target / source.name)
 
 
-def lan_scan_entry(command, root, base):
+def lan_tool_entry(command, root, base, tool):
     model = json.loads((base / 'manifest.json').read_text())
-    target = 'org.hackerelite.base:tasks.lan-scan'
-    for name, reveal in [('lan-scan-custom', 'if host.node_value(4, "visibility") < 2 then host.reveal(4, 2) end'),
-                         ('lan-scan-error', 'host.reveal(1, 2); error("fixture scan refused")')]:
+    behavior = 'tasks.lan-' + tool
+    target = 'org.hackerelite.base:' + behavior
+    if tool == 'scan':
+        required, args = 'function() return 60 end', 'required, completed, units, version'
+        variants = {'custom': 'if host.node_value(4, "visibility") < 2 then host.reveal(4, 2) end',
+                    'error': 'host.reveal(1, 2); error("fixture scan refused")'}
+    else:
+        required, args = 'function(stage) return stage == "system" and 20 or 30 end', 'stage, required, completed, units, version, target, current'
+        variants = {'custom': '''if stage == "links" and host.link_value(1, "visibility") < 3 then
+                          host.reveal_link(1, 3); host.reveal(2, 1) end''',
+                    'error': '''if stage == "links" then
+                          host.reveal_link(0, 3); host.reveal(1, 1); error("fixture probe refused") end'''}
+    for variant, reveal in variants.items():
+        name = f'lan-{tool}-{variant}'
         folder = root / name
         manifest = gameplay_pack(folder)
-        declaration = copy.deepcopy(model['behaviors']['tasks.lan-scan'])
+        declaration = copy.deepcopy(model['behaviors'][behavior])
         declaration['script'] = 'scripts/flow.lua'
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        manifest['requires'].append('lan-scan-v1')
+        manifest['requires'].append(f'lan-{tool}-v1')
         manifest['behaviors'] = {'rule': declaration}
         manifest['replacements'] = {target: 'rule'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(f'''return {{
-            required = function() return 60 end,
-            advance = function(required, completed, units, version)
+            required = {required},
+            advance = function({args})
                 {reveal}
                 return math.min(required, completed + units)
             end
@@ -160,17 +172,22 @@ def lan_scan_entry(command, root, base):
         print(result.stdout, end='', flush=True)
         assert result.returncode == 0, result.stderr
 
-    run('scan')
+    run(tool)
     saved = {}
-    for name in ('lan-scan-default', 'lan-scan-custom', 'lan-scan-partial'):
+    for scenario in ('default', 'custom', 'partial'):
+        name = f'lan-{tool}-{scenario}'
         profiles = root / (name + '-profiles')
         wire = max((json.loads(p.read_bytes()[8:-4]) for p in profiles.glob('Agent.state[01]')),
                    key=lambda record: record['state']['generation'])
         router = next(c for c in wire['state']['company_world']['computers'] if c['address'] == '10.20.30.48')
-        assert wire['version'] == 66 and router['lan_topology']['nodes'][3]['scan'] == {'threshold': 1023, 'difficulty': 1}
+        if tool == 'scan':
+            assert wire['version'] == 66 and router['lan_topology']['nodes'][3]['scan'] == {'threshold': 1023, 'difficulty': 1}
+        else:
+            assert wire['version'] == 67 and router['lan_topology']['links'][2]['probe'] == {'threshold': 1023, 'difficulty': 1}
+            assert router['lan_topology']['nodes'][0]['scan'] == {'threshold': 42, 'difficulty': 0}
         saved.update({p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir() if p.is_file()})
-    run('scan-restore')
-    assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'LAN Scan restore wrote storage'
+    run(tool + '-restore')
+    assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'LAN tool restore wrote storage'
 
 
 if __name__ == '__main__':
@@ -179,8 +196,9 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite public service ') as directory:
         root = Path(directory)
         prepare(root, base)
-        if '--lan-scan' in sys.argv:
-            lan_scan_entry([str(binary), str(root), str(data), str(base), str(font)], root, base)
+        if '--lan-scan' in sys.argv or '--lan-probe' in sys.argv:
+            tool = 'scan' if '--lan-scan' in sys.argv else 'probe'
+            lan_tool_entry([str(binary), str(root), str(data), str(base), str(font)], root, base, tool)
             copy_captures(root)
             sys.exit(0)
         if '--lan' in sys.argv:

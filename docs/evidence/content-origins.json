@@ -9,6 +9,19 @@
     "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d"
   },
   "records": {
+    "lan-probe": {
+      "evidence": "docs/evidence/ordinary-missions.md#lan-probe-discovery",
+      "native": {
+        "LanProbe::SetTarget": "0x080ca360",
+        "LanProbe::Tick": "0x080c9910",
+        "LanMonitor::IsAccessable": "0x08119ad0",
+        "LanComputer::AddLanLink": "0x08118a30"
+      },
+      "catalogs": {
+        "lan-probe.ui.*": {"source": "Authored probe targeting and progress captions."}
+      },
+      "mapping": "Selected tasks.lan-probe stages node and link visibility. Shared LAN discovery publishes against the active connection. Save body 67 preserves captured probe parameters."
+    },
     "lan-scan": {
       "evidence": "docs/evidence/ordinary-missions.md#lan-scan-discovery",
       "native": {

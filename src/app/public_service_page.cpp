@@ -281,6 +281,10 @@ struct PublicServicePage::State {
         if (!lan) return;
         const auto *computer = session.state()->findComputer(route.back());
         if (!computer || !computer->lanTopology) return;
+        if (computer->lanTopology->links.size() == lan->topology.links.size()) {
+            for (std::size_t i = 0; i < lan->topology.links.size(); ++i)
+                lan->topology.links[i].visibility = computer->lanTopology->links[i].visibility;
+        }
         bool changed = false;
         for (auto &control : lan->nodes) {
             const auto *saved = computer->lanTopology->find(control.node->id);
@@ -332,7 +336,10 @@ struct PublicServicePage::State {
         command("lan_cancel", "view.reset", {188, 390, 121, 28}, [](State &s) { s.setLanNode(true); });
         command("lan_connect", "view.connect", {319, 390, 135, 28}, [](State &s) { s.setLanNode(false); });
         auto eligible = lan->topology.nodes | std::views::filter([&](const LanNode &node) {
-            return lan->visibility(node) != 0 || node.scan.has_value();
+            return lan->visibility(node) != 0 || node.scan.has_value() ||
+                std::ranges::any_of(lan->topology.links, [&node](const LanLink &link) {
+                    return link.probe && (link.from == node.id || link.to == node.id);
+                });
         });
         const auto [minX, maxX] = std::ranges::minmax(eligible, {}, &LanNode::x);
         const auto [minY, maxY] = std::ranges::minmax(eligible, {}, &LanNode::y);
@@ -349,7 +356,11 @@ struct PublicServicePage::State {
             const auto level = lan->visibility(node);
             button->caption = level == 2 ? known.text : level == 1 ? unknown.text : "";
             lanAction(button, [id = node.id](State &s) {
-                s.lan->select(*s.lan->topology.find(id)); s.setLanControls();
+                s.lan->select(*s.lan->topology.find(id));
+                const auto bounds = s.buttons.get("lansystem " + std::to_string(id))->bounds;
+                if (const auto *tasks = s.session.tasks(); tasks && tasks->selected())
+                    s.session.targetLanProbe(tasks->selected(), id, {bounds.x - 20, bounds.y + bounds.h + 5});
+                s.setLanControls();
             });
             lan->nodes.push_back({&node, std::move(known), std::move(unknown), std::move(button)});
         }
@@ -429,6 +440,9 @@ void PublicServicePage::start() noexcept {
     _state->access=_state->session.remoteAccessEpoch();_state->started=true;
 }
 PublicServiceKind PublicServicePage::kind() const { return _state->kind; }
+std::optional<std::uint32_t> PublicServicePage::activeLanNode() const {
+    return _state->lan && _state->live() ? std::optional(_state->lan->current) : std::nullopt;
+}
 bool PublicServicePage::isWelcome() const { return _state->welcome; }
 bool PublicServicePage::isAdministration() const { return _state->administration; }
 std::shared_ptr<HighSecurityPresentation> PublicServicePage::presentation() const {return _state->source;}

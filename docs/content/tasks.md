@@ -231,6 +231,43 @@ The default requires 300 units. It compares the saved threshold with
 toward zero. Results 0 and 1 reveal visibility 1 and 2 respectively. See the
 [native scan mapping](../evidence/ordinary-missions.md#lan-scan-discovery).
 
+## LAN Probe
+
+An installed `LAN_Probe` and `HUD_LANView` expose the probe in the LAN software
+category. Pick it up using its progress strip and select a visible LAN node.
+The progress strip moves underneath the target. Its first half is node
+identification and its second half is link discovery. The first work tick starts
+identification. An already identified target moves to the link stage on the
+first identification tick. A changed connection retires active work. Completed
+probes can be picked up again for another visible node.
+
+The selected `org.hackerelite.base:tasks.lan-probe` requires `lan-probe-v1`,
+`behaviors-v1`, API 1, Lua 5.5 and a null state schema. It exports
+`required(stage) -> integer` and
+`advance(stage, required, completed, units, version, target, current) -> integer`.
+Stages are `system` and `links`. The final two arguments are zero-based node
+ordinals. A missing current node uses `-1`. The work arguments use the same
+bounds as LAN Scan. `node_value(index, "visibility")` reads node visibility.
+During `links`, `link_count()` and `link_value(index, field)` expose links in
+captured order. Fields are `from` and `to` as node ordinals, `visibility`,
+`threshold`, and `difficulty`. An unresolved incident link needs captured
+probe parameters for the link stage.
+
+`reveal` identifies only the targeted node during `system`. During `links`,
+`reveal_link(index, visibility)` stages an incident link with its discovered
+end or full visibility. `reveal` can then make the far end of a staged full
+link visible at level 1. The host validates scope and monotonic observations.
+Progress, discoveries, and presentation publish together for each dispatch.
+Saves retain observations and parameters. The task and its unfinished work
+are transient.
+
+The default uses 70 system units and 100 link units. On the captured
+unguarded graph, the link stage can observe the current node or an identified
+node with a discovered incident endpoint. An installed version below the
+link difficulty exposes the target end only. A sufficient version fully
+reveals the link and exposes its hidden far end as unidentified. See the
+[native probe mapping](../evidence/ordinary-missions.md#lan-probe-discovery).
+
 ## Task CPU policy
 
 Target `org.hackerelite.base:tasks.cpu-policy` requires behaviors-v1 and

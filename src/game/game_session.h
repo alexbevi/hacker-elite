@@ -24,7 +24,7 @@
 #include "game/session_file_target.h"
 #include "game/trace_tracker.h"
 #include "game/ip_lookup.h"
-#include "game/lan_scan.h"
+#include "game/lan_discovery.h"
 #include "game/voice_analyser.h"
 #include "game/file_copier_task.h"
 #include "game/file_deleter_task.h"
@@ -476,9 +476,10 @@ public:
     const IpLookupState *ipLookup(TaskHandle handle) const;
     void attachIpLookup(TaskHandle handle, std::shared_ptr<IpLookupPresentation> view);
     void goIpLookup(TaskHandle handle);
-    const LanScanState *lanScan(TaskHandle handle) const;
-    void attachLanScan(TaskHandle handle, std::shared_ptr<LanScanPresentation> view);
+    const LanDiscoveryState *lanDiscovery(TaskHandle handle) const;
+    void attachLanDiscovery(TaskHandle handle, std::shared_ptr<LanDiscoveryPresentation> view);
     void goLanScan(TaskHandle handle);
+    bool targetLanProbe(TaskHandle handle, std::uint32_t node, LanProbePlacement placement);
     const LogRecoveryWork *logUndeleter(TaskHandle handle) const;
     void attachLogUndeleter(TaskHandle handle, std::shared_ptr<LogUndeleterPresentation> view);
     const LogDeletionWork *logDeleter(TaskHandle handle) const;
@@ -652,8 +653,8 @@ private:
     std::unique_ptr<FileTaskTargetCommit> prepareDecrypterTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     class IpLookupTask;
-    class LanScanTask;
-    TaskHandle addLanScanTask(const ContentSet &content, float version);
+    class LanDiscoveryTask;
+    TaskHandle addLanDiscoveryTask(const ContentSet &content, float version, bool probe = false);
     TaskHandle addIpLookupTask(const ContentSet &content, float version);
     class FileDeleterTask;
     template<class Tool> class LogToolTask;

@@ -3394,7 +3394,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         else if (_session->voiceAnalyser(handle)) presentVoiceAnalyser(handle, now);
         else if (_session->ipLookup(handle)) presentIpLookup(handle, now);
         else if (_session->traceTracker(handle)) presentTraceTracker(handle, now);
-        else if (_session->securityDisable(handle) || _session->lanScan(handle)) presentProgressTool(handle, now);
+        else if (_session->securityDisable(handle) || _session->lanDiscovery(handle)) presentProgressTool(handle, now);
         else if (_session->decypher(handle)) presentDecypher(handle, now);
         else if (_session->passwordBreaker(handle)) presentPasswordBreaker(handle);
         else presentTutorial(handle, now, {});
@@ -3462,7 +3462,7 @@ void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now) {
         [this](const SessionState &preview, const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("Security publication requires a live Desktop");
             if (_files) _files->publishWorld(preview, publish); else publish();
-        }, &_taskSounds));
+        }, &_taskSounds, [this] { return _service ? _service->activeLanNode() : std::nullopt; }));
     _taskViewOrder.push_back(task);
 }
 void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now) {
@@ -3538,7 +3538,7 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
         }
         return;
     }
-    if (_session->tasks()->active() && (_session->securityDisable(handle) || _session->lanScan(handle))) {
+    if (_session->tasks()->active() && (_session->securityDisable(handle) || _session->lanDiscovery(handle))) {
         if (std::ranges::none_of(_progressTools, [&](const auto &view) { return view->task() == handle; })) {
             try { presentProgressTool(handle, now); }
             catch (const std::exception &error) { record("security-disable", error.what()); _taskFailure = true; }

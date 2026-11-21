@@ -1,0 +1,304 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/lan_discovery.h"
+#include "game/game_session.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <utility>
+
+namespace HackerElite {
+namespace {
+void require(bool valid) {
+    if (!valid) throw std::runtime_error("Invalid LAN discovery rule or stale task");
+}
+std::string_view probeStage(LanDiscoveryPhase phase) {
+    return phase == LanDiscoveryPhase::ScanningLinks ? "links" : "system";
+}
+bool incident(const LanLink &link, std::uint32_t node) { return link.from == node || link.to == node; }
+}
+
+class GameSession::LanDiscoveryTask final : public Task {
+public:
+    LanDiscoveryTask(GameSession &session, const ContentSet &content, float version, bool probe)
+        : _session(session), _content(content), _registry(session._tasks), _revision(session._revision), _version(version),
+          _behavior(probe ? "org.hackerelite.base:tasks.lan-probe" : "org.hackerelite.base:tasks.lan-scan"), _probe(probe) {
+        const auto selected = content.behavior(_behavior);
+        const auto &exports = selected.declaration.exports;
+        const auto matches = [&](std::string_view name, std::vector<ScriptKind> arguments) {
+            const auto at = exports.find(std::string(name));
+            return at != exports.end() && at->second.arguments == arguments && at->second.result == ScriptKind::Integer;
+        };
+        auto advanceArguments = std::vector{ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Number};
+        if (probe) {
+            advanceArguments.insert(advanceArguments.begin(), ScriptKind::String);
+            advanceArguments.insert(advanceArguments.end(), 2, ScriptKind::Integer);
+        }
+        require(std::isfinite(version) && version > 0 && selected.requirements.contains(probe ? "lan-probe-v1" : "lan-scan-v1") &&
+                !selected.declaration.stateSchema && exports.size() == 2 &&
+                matches("required", probe ? std::vector{ScriptKind::String} : std::vector<ScriptKind>{}) &&
+                matches("advance", std::move(advanceArguments)));
+    }
+    void bind(TaskHandle handle) noexcept { _handle = handle; }
+    void cancel() noexcept override { _cancel->store(true); }
+    const LanDiscoveryState &state() const { return _state; }
+    void attach(std::shared_ptr<LanDiscoveryPresentation> view) {
+        require(current() && !_busy);
+        _view = std::move(view);
+    }
+    void go() { require(!_probe); execute(0, true); }
+    void tick(std::int32_t units) override { execute(units, false); }
+    bool target(std::uint32_t node, LanProbePlacement placement) {
+        if (!_probe || !current() || _busy || working()) return false;
+        const auto view = _view.lock();
+        const auto *lan = topology();
+        const auto *system = lan ? lan->find(node) : nullptr;
+        if (!view || !view->active() || !system || (system->visibility == 0 && node != lan->entry().id)) return false;
+        _busy = true;
+        struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
+        const auto access = _session._accessEpoch;
+        const LanDiscoveryState next{LanDiscoveryPhase::Targeted, required(LanDiscoveryPhase::Scanning), 0};
+        const auto presentation = view->prepare(next, 0, placement);
+        require(presentation && current() && view->active() && _view.lock() == view && _session._accessEpoch == access);
+        _node = node;
+        _state = next;
+        _access = access;
+        presentation->publish();
+        return true;
+    }
+
+private:
+    bool current() const {
+        const auto registry = _registry.lock();
+        return !_cancel->load() && registry && registry == _session._tasks && registry->active() &&
+               _session._revision == _revision && _session._state && _session._state->bootComplete &&
+               !_session._state->obituary && registry->record(_handle);
+    }
+    LanTopology *topology() const {
+        auto &world = *_session._state;
+        if (!world.connected || !world.companyWorld) return nullptr;
+        auto &computers = world.companyWorld->computers;
+        const auto at = std::ranges::find(computers, world.route.back(), &SessionComputer::address);
+        if (at == computers.end() || !at->lanTopology) return nullptr;
+        return &*at->lanTopology;
+    }
+    bool canScan(const LanTopology &lan) const {
+        const auto entry = lan.entry().id;
+        return std::ranges::all_of(lan.nodes, [entry](const LanNode &node) {
+            return node.id == entry || node.visibility == 2 || node.scan.has_value();
+        });
+    }
+    bool working() const {
+        return _state.phase == LanDiscoveryPhase::Targeted || _state.phase == LanDiscoveryPhase::Scanning ||
+               _state.phase == LanDiscoveryPhase::ScanningLinks;
+    }
+    std::int32_t required(LanDiscoveryPhase phase) const {
+        const auto script = _content.activate(_behavior, {}, _cancel);
+        const std::array<ScriptValue, 1> args{std::string(probeStage(phase))};
+        const auto value = std::get<std::int64_t>(script->invoke("required", _probe ? std::span<const ScriptValue>(args)
+                                                                                  : std::span<const ScriptValue>{}, _cancel));
+        require(value > 0 && value <= INT32_MAX);
+        return static_cast<std::int32_t>(value);
+    }
+    unsigned advance(LanTopology &candidate, LanDiscoveryState &next, std::int32_t units,
+                     std::optional<std::uint32_t> currentNode) const {
+        const auto entry = candidate.entry().id;
+        const auto &nodes = candidate.nodes;
+        auto result = std::vector<std::optional<std::uint32_t>>(nodes.size());
+        auto linkResult = std::vector<std::optional<std::uint32_t>>(_probe ? candidate.links.size() : 0);
+        const bool probingLinks = next.phase == LanDiscoveryPhase::ScanningLinks;
+        bool running = false;
+        unsigned cues = 0;
+        const auto index = [&](const ScriptValue &value, std::size_t limit) {
+            const auto i = std::get<std::int64_t>(value);
+            require(running && i >= 0 && static_cast<std::uint64_t>(i) < limit);
+            return static_cast<std::size_t>(i);
+        };
+        const auto ordinal = [&](std::uint32_t id) {
+            const auto *node = candidate.find(id);
+            require(node);
+            return std::int64_t(node - nodes.data());
+        };
+        std::vector<ScriptHostFunction> hosts{
+            {"node_count", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
+                require(running);
+                return std::int64_t(nodes.size());
+            }},
+            {"node_value", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
+             [&](std::span<const ScriptValue> args) -> ScriptValue {
+                const auto &node = nodes[index(args[0], nodes.size())];
+                const auto &field = std::get<std::string>(args[1]);
+                if (field == "visibility") return std::int64_t(node.id == entry ? 2 : node.visibility);
+                require(node.scan.has_value());
+                if (field == "threshold") return std::int64_t(node.scan->threshold);
+                require(field == "difficulty");
+                return std::int64_t(node.scan->difficulty);
+            }},
+            {"reveal", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+             [&](std::span<const ScriptValue> args) -> ScriptValue {
+                const auto i = index(args[0], nodes.size());
+                const auto value = std::get<std::int64_t>(args[1]);
+                const auto &node = nodes[i];
+                const bool mayReveal = !_probe ? node.scan.has_value() :
+                    !probingLinks ? node.id == _node && value == 2 : value == 1 &&
+                    std::ranges::any_of(candidate.links, [&](const LanLink &link) {
+                        return incident(link, node.id) && incident(link, _node) && node.id != _node &&
+                            linkResult[&link - candidate.links.data()] == 3;
+                    });
+                require(node.id != entry && mayReveal && node.visibility < 2 && !result[i] &&
+                        value >= 1 && value >= nodes[i].visibility && value <= 2);
+                result[i] = static_cast<std::uint32_t>(value);
+                if (!_probe) ++cues;
+                return {};
+            }}
+        };
+        auto args = std::vector<ScriptValue>{std::int64_t(next.required), std::int64_t(next.completed),
+                                             std::int64_t(units), double(_version)};
+        if (_probe) {
+            args.insert(args.begin(), std::string(probeStage(next.phase)));
+            args.emplace_back(ordinal(_node));
+            args.emplace_back(currentNode ? ordinal(*currentNode) : -1);
+            hosts.push_back({"link_count", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
+                require(running && probingLinks);
+                return std::int64_t(candidate.links.size());
+            }});
+            hosts.push_back({"link_value", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
+              [&](std::span<const ScriptValue> fields) -> ScriptValue {
+                require(probingLinks);
+                const auto &link = candidate.links[index(fields[0], candidate.links.size())];
+                const auto &field = std::get<std::string>(fields[1]);
+                if (field == "from") return ordinal(link.from);
+                if (field == "to") return ordinal(link.to);
+                if (field == "visibility") return std::int64_t(link.visibility);
+                require(link.probe.has_value());
+                if (field == "threshold") return std::int64_t(link.probe->threshold);
+                require(field == "difficulty");
+                return std::int64_t(link.probe->difficulty);
+            }});
+            hosts.push_back({"reveal_link", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+              [&](std::span<const ScriptValue> fields) -> ScriptValue {
+                require(probingLinks);
+                const auto i = index(fields[0], candidate.links.size());
+                const auto &link = candidate.links[i];
+                const auto value = std::get<std::int64_t>(fields[1]);
+                const auto end = link.from == _node ? 1 : 2;
+                require(incident(link, _node) && link.probe && link.visibility < 3 && !linkResult[i] &&
+                        (value == 3 || value == std::max<std::int64_t>(end, link.visibility)));
+                linkResult[i] = static_cast<std::uint32_t>(value);
+                ++cues;
+                return {};
+            }});
+        }
+        auto script = _content.activate(_behavior, std::move(hosts), _cancel);
+        running = true;
+        const auto completed = std::get<std::int64_t>(script->invoke("advance", args, _cancel));
+        require(completed >= next.completed && completed <= next.required &&
+                completed - next.completed <= units);
+        next.completed = static_cast<std::int32_t>(completed);
+        for (std::size_t i = 0; i < result.size(); ++i)
+            if (result[i]) candidate.nodes[i].visibility = *result[i];
+        for (std::size_t i = 0; i < linkResult.size(); ++i)
+            if (linkResult[i]) candidate.links[i].visibility = *linkResult[i];
+        return cues;
+    }
+    void execute(std::int32_t units, bool start) {
+        if (!current()) return;
+        const auto view = _view.lock();
+        if (!view || !view->active() || (!start && !working())) return;
+        if (!start && _session._accessEpoch != _access) {
+            require(_session._tasks->remove(_handle));
+            return;
+        }
+        require(!_busy && units >= 0);
+        _busy = true;
+        struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
+        const auto access = _session._accessEpoch;
+        auto *target = topology();
+        auto next = _state;
+        std::optional<LanTopology> before, after;
+        unsigned cues = 0;
+        if (start) {
+            next = target && canScan(*target) ? LanDiscoveryState{LanDiscoveryPhase::Scanning, required(LanDiscoveryPhase::Scanning), 0}
+                                             : LanDiscoveryState{LanDiscoveryPhase::Unavailable, 0, 0};
+        } else if (_state.phase == LanDiscoveryPhase::Targeted) {
+            next.phase = LanDiscoveryPhase::Scanning;
+        } else if (!_probe && _state.completed == _state.required) {
+            next.phase = LanDiscoveryPhase::Finished;
+        } else {
+            require(target && (_probe ? target->find(_node) != nullptr : canScan(*target)));
+            before = *target;
+            after = *before;
+            cues = advance(*after, next, units, _probe ? view->currentLanNode() : std::nullopt);
+            if (_probe && next.phase == LanDiscoveryPhase::Scanning &&
+                (_node == after->entry().id || after->find(_node)->visibility == 2)) {
+                const bool hasFacts = std::ranges::all_of(after->links, [this](const LanLink &link) {
+                    return !incident(link, _node) || link.visibility == 3 || link.probe.has_value();
+                });
+                next = hasFacts ? LanDiscoveryState{LanDiscoveryPhase::ScanningLinks, required(LanDiscoveryPhase::ScanningLinks), 0}
+                                : LanDiscoveryState{LanDiscoveryPhase::Unavailable, 0, 0};
+            } else if (_probe && next.completed == next.required) {
+                next.phase = LanDiscoveryPhase::Finished;
+            }
+        }
+        const auto presentation = view->prepare(next, cues, {});
+        require(presentation && current() && view->active() && _view.lock() == view && _session._accessEpoch == access);
+        if (before) {
+            target = topology();
+            require(target && *target == *before);
+            for (std::size_t i = 0; i < target->nodes.size(); ++i)
+                target->nodes[i].visibility = after->nodes[i].visibility;
+            if (_probe)
+                for (std::size_t i = 0; i < target->links.size(); ++i)
+                    target->links[i].visibility = after->links[i].visibility;
+        }
+        _state = next;
+        _access = access;
+        presentation->publish();
+    }
+    GameSession &_session;
+    const ContentSet &_content;
+    std::weak_ptr<TaskRegistry> _registry;
+    std::weak_ptr<LanDiscoveryPresentation> _view;
+    std::shared_ptr<std::atomic_bool> _cancel = std::make_shared<std::atomic_bool>(false);
+    std::uint64_t _revision, _access = 0;
+    float _version;
+    std::string_view _behavior;
+    std::uint32_t _node = 0;
+    bool _probe;
+    TaskHandle _handle;
+    LanDiscoveryState _state;
+    bool _busy = false;
+};
+
+TaskHandle GameSession::addLanDiscoveryTask(const ContentSet &content, float version, bool probe) {
+    auto task = std::make_unique<LanDiscoveryTask>(*this, content, version, probe);
+    auto *payload = task.get();
+    const auto handle = _tasks->add(probe ? "LAN_Probe" : "LAN_Scan", version, std::move(task));
+    payload->bind(handle);
+    return handle;
+}
+const LanDiscoveryState *GameSession::lanDiscovery(TaskHandle handle) const {
+    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
+    const auto *task = entry ? dynamic_cast<const LanDiscoveryTask *>(entry->task.get()) : nullptr;
+    return task ? &task->state() : nullptr;
+}
+void GameSession::attachLanDiscovery(TaskHandle handle, std::shared_ptr<LanDiscoveryPresentation> view) {
+    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
+    auto *task = entry ? dynamic_cast<LanDiscoveryTask *>(entry->task.get()) : nullptr;
+    require(task);
+    task->attach(std::move(view));
+}
+void GameSession::goLanScan(TaskHandle handle) {
+    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
+    auto *task = entry ? dynamic_cast<LanDiscoveryTask *>(entry->task.get()) : nullptr;
+    require(task);
+    task->go();
+}
+bool GameSession::targetLanProbe(TaskHandle handle, std::uint32_t node, LanProbePlacement placement) {
+    if (!_tasks || _tasks->selected() != handle) return false;
+    const auto entry = _tasks->find(handle);
+    auto *task = entry ? dynamic_cast<LanDiscoveryTask *>(entry->task.get()) : nullptr;
+    if (!task || !task->target(node, placement)) return false;
+    _tasks->completeTarget(handle);
+    return true;
+}
+} // namespace HackerElite

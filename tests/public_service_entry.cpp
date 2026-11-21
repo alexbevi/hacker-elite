@@ -32,7 +32,8 @@ struct Fixture {
         const auto home=root/(name+"-profiles");fs::create_directory(home);
         std::vector<std::string> args{"test","--login",retail.empty()?"macos":"windows-linux",path(retail.empty()?root:retail),path(data),path(base),"--profiles",path(home),"--fallback",path(font)};
         if(name=="named-bank"||name=="catalog"||name=="bad-body"||name=="private-bank" ||
-            ((name.starts_with("password-") || name.starts_with("lan-scan-")) && fs::exists(root/name/"manifest.json")))
+            ((name.starts_with("password-") || name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
+             fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
         if(restore && name=="empty")args.insert(args.end(),{"--pack",path(root/"changed-initializer")});
         std::vector<char *> argv;for(auto &arg:args)argv.push_back(arg.data());
@@ -84,7 +85,7 @@ struct Fixture {
                 computer.running = name != "lan-offline";
                 computer.logs.emplace();
                 if (name != "lan-untyped") computer.layout = ComputerLayout::LanRouter;
-                if (name == "lan-hubs" || name == "lan-no-upgrade" || name.starts_with("lan-scan-")) {
+                if (name == "lan-hubs" || name == "lan-no-upgrade" || name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) {
                     computer.lanTopology = LanTopology{{
                         {3, LanNodeKind::Router, 0, 0, 0},
                         {7, LanNodeKind::Hub, 150, 0, 2},
@@ -97,14 +98,25 @@ struct Fixture {
                     if (name.starts_with("lan-scan-")) {
                         auto &nodes = computer.lanTopology->nodes;
                         nodes[0].visibility = 2;
-                        const std::array parameters{LanScanParameters{0, 1}, LanScanParameters{0, 3},
-                            LanScanParameters{1023, 1}, LanScanParameters{500, 2}, LanScanParameters{0, 3}};
+                        const std::array parameters{LanDiscoveryParameters{0, 1}, LanDiscoveryParameters{0, 3},
+                            LanDiscoveryParameters{1023, 1}, LanDiscoveryParameters{500, 2}, LanDiscoveryParameters{0, 3}};
                         for (std::size_t i = 1; i < nodes.size(); ++i) {
                             nodes[i].visibility = 0;
                             if (name != "lan-scan-missing") nodes[i].scan = parameters[i - 1];
                         }
                         state.gateway.cpus = {100};
                         require(state.gateway.files.insert({"LAN_Scan",2,2,0,0,3,6}).has_value(), "Cannot install LAN Scan fixture");
+                    }
+                    if (name.starts_with("lan-probe-")) {
+                        auto &topology = *computer.lanTopology;
+                        for (auto &node : topology.nodes) node.visibility = node.id == 3 || node.id == 20 ? 2 : 0;
+                        topology.nodes.front().scan = LanDiscoveryParameters{42, 0};
+                        topology.links = {{3, 7, 0, LanDiscoveryParameters{0, 1}}, {17, 3, 0, LanDiscoveryParameters{850, 4}},
+                            {7, 20, 0, LanDiscoveryParameters{1023, 1}}, {7, 31, 0, LanDiscoveryParameters{0, 4}},
+                            {20, 49, 0, LanDiscoveryParameters{0, 1}}};
+                        if (name == "lan-probe-missing") topology.links.front().probe.reset();
+                        state.gateway.cpus = {100};
+                        require(state.gateway.files.insert({"LAN_Probe",2,3,0,0,3,6}).has_value(), "Cannot install LAN Probe fixture");
                     }
                 }
                 state.companyWorld->computers.push_back(std::move(computer));
@@ -424,6 +436,21 @@ void lanRouterJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pa
     std::cout << "Captured LAN router entry, admission and saved reopening passed\n";
 }
 
+TaskHandle launchLanTool(Tour &t, std::string_view title) {
+    t.click("hud_software"); t.wait(6);
+    t.click("hud_swmenu 6"); t.wait(6);
+    std::string launch;
+    for (const auto &row : t.desktop.buttons().drawing()) {
+        if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with(title))
+            launch = row.button->id();
+    }
+    require(!launch.empty(), "LAN tool is missing from the LAN launcher");
+    t.click(launch);
+    const auto task = t.f.session.tasks()->first(title);
+    require(bool(task), "Launcher did not create LAN task");
+    return task;
+}
+
 void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                     const fs::path &base, const fs::path &font, bool restore) {
     for (const std::string_view name : {"lan-scan-default", "lan-scan-custom", "lan-scan-partial", "lan-scan-error", "lan-scan-missing"}) {
@@ -441,19 +468,9 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
             if (!partial) continue;
         }
         t.connect(lanAddress);
-        t.click("hud_software"); t.wait(6);
-        t.click("hud_swmenu 6"); t.wait(6);
-        std::string launch;
-        for (const auto &row : t.desktop.buttons().drawing()) {
-            if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with("LAN_Scan"))
-                launch = row.button->id();
-        }
-        require(!launch.empty(), "LAN Scan is missing from the LAN launcher");
-        t.click(launch);
-        const auto task = f.session.tasks()->first("LAN_Scan");
-        require(bool(task), "Launcher did not create LAN Scan task");
+        const auto task = launchLanTool(t, "LAN_Scan");
         const auto suffix = " " + std::to_string(task.instance);
-        const auto progress = [&] { return f.session.lanScan(task); };
+        const auto progress = [&] { return f.session.lanDiscovery(task); };
         t.click("lanscan_title" + suffix);
         if (name == "lan-scan-error") {
             bool failure = false;
@@ -466,12 +483,12 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
         }
         t.frame();
         if (name == "lan-scan-missing") {
-            require(progress() && progress()->phase == LanScanPhase::Unavailable && visibility(7) == 0,
+            require(progress() && progress()->phase == LanDiscoveryPhase::Unavailable && visibility(7) == 0,
                     "An older capture acquired invented scan facts");
             continue;
         }
         for (unsigned i = 0; i < 8 && progress() && !progress()->completed; ++i) t.frame();
-        require(progress() && progress()->phase == LanScanPhase::Scanning && progress()->required == (custom ? 60 : 300) &&
+        require(progress() && progress()->phase == LanDiscoveryPhase::Scanning && progress()->required == (custom ? 60 : 300) &&
                 progress()->completed > 0 && progress()->completed < progress()->required && visibility(20) == 0 &&
                 visibility(custom ? 31 : 7) == 2 && visibility(custom ? 7 : 31) == 0,
                 "First scan dispatch lost progress, used the wrong provider or revealed late nodes early");
@@ -479,8 +496,8 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
         require(t.button(custom ? "lansystem 31" : "lansystem 7")->caption == "Hub" &&
                 t.button("lansystem 20")->bounds.w == 0, "LAN View did not reflect the live discovery");
         if (!partial || restore) {
-            for (unsigned i = 0; i < 70 && progress() && progress()->phase != LanScanPhase::Finished; ++i) t.frame();
-            require(progress() && progress()->phase == LanScanPhase::Finished && visibility(20) == (custom ? 0 : 2) &&
+            for (unsigned i = 0; i < 70 && progress() && progress()->phase != LanDiscoveryPhase::Finished; ++i) t.frame();
+            require(progress() && progress()->phase == LanDiscoveryPhase::Finished && visibility(20) == (custom ? 0 : 2) &&
                     visibility(31) == (custom ? 2 : 1) && visibility(17) == 0 && visibility(49) == 0,
                     "Finished scan did not preserve visibility tiers and version eligibility");
             require(t.button("lanscan_progress" + suffix)->caption == "Finished", "Missing scan completion caption");
@@ -495,14 +512,108 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
     std::cout << "Selected LAN scans, incremental discovery, failure rollback and saved continuation passed\n";
 }
 
+void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                     const fs::path &base, const fs::path &font, bool restore) {
+    for (const std::string_view name : {"lan-probe-default", "lan-probe-custom", "lan-probe-partial", "lan-probe-error", "lan-probe-missing"}) {
+        const bool failing = name == "lan-probe-error", missing = name == "lan-probe-missing";
+        if (restore && (failing || missing)) continue;
+        Fixture f(root, data, base, font, std::string(name), {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
+        Tour t(renderer, f);
+        const auto topology = [&]() -> const LanTopology & { return *f.session.state()->findComputer(lanAddress)->lanTopology; };
+        const auto visibility = [&](std::uint32_t id) { return topology().find(id)->visibility; };
+        const auto link = [&](std::size_t index) { return topology().links[index].visibility; };
+        const bool custom = name == "lan-probe-custom", partial = name == "lan-probe-partial";
+        if (restore) {
+            require(link(0) == (custom ? 0 : 3) && link(1) == (custom ? 3 : partial ? 0 : 2) &&
+                    visibility(7) == (custom ? 0 : partial ? 1 : 2) && visibility(17) == (custom ? 1 : 0),
+                    "Saved probe lost link endpoints or discovered nodes");
+            require(f.session.tasks()->snapshot().empty(), "Restored probe retained in-flight work");
+            if (!partial) continue;
+        }
+        t.connect(lanAddress);
+        const auto task = launchLanTool(t, "LAN_Probe");
+        const auto suffix = " " + std::to_string(task.instance);
+        const auto progress = [&] { return f.session.lanDiscovery(task); };
+        t.click("hud_lanview");
+        const auto target = [&](std::uint32_t id, int budget) {
+            t.click("lanprobe_border" + suffix);
+            require(f.session.tasks()->selected() == task, "Probe border did not pick up the tool");
+            const auto button = t.button("lansystem " + std::to_string(id));
+            t.click(button->id());
+            require(progress() && progress()->phase == LanDiscoveryPhase::Targeted && progress()->required == budget &&
+                    !f.session.tasks()->selected(), "LAN View did not stage a selected probe target");
+        };
+        const auto finish = [&] {
+            for (unsigned i = 0; i < 40 && progress() && progress()->phase != LanDiscoveryPhase::Finished; ++i) t.frame();
+            require(progress() && progress()->phase == LanDiscoveryPhase::Finished, "Probe did not finish both work stages");
+        };
+        if (name == "lan-probe-default" && !restore) {
+            target(20, 70); finish();
+            require(link(2) == 0 && link(4) == 0 && visibility(49) == 0,
+                    "Identified system with no discovered endpoint acquired link access");
+        }
+        target(3, custom || failing ? 20 : 70);
+        if (failing) {
+            bool failed = false;
+            for (unsigned i = 0; i < 15 && !failed; ++i) {
+                t.desktop.update(f.now += 110);
+                failed = t.desktop.takeError().has_value();
+            }
+            require(failed && !progress() && link(0) == 0 && visibility(7) == 0,
+                    "Failed selected probe published a staged link or neighbor");
+            continue;
+        }
+        if (missing) {
+            t.wait(5);
+            require(progress() && progress()->phase == LanDiscoveryPhase::Unavailable && link(0) == 0 && link(1) == 0,
+                    "Probe invented parameters for an unresolved link");
+            continue;
+        }
+        for (unsigned i = 0; i < 12 && progress() &&
+             (progress()->phase != LanDiscoveryPhase::ScanningLinks || !progress()->completed); ++i) t.frame();
+        require(progress() && progress()->phase == LanDiscoveryPhase::ScanningLinks && progress()->completed > 0 &&
+                progress()->required == (custom ? 30 : 100) && link(custom ? 1 : 0) == 3 &&
+                visibility(custom ? 17 : 7) == 1, "Probe did not publish the first eligible link and unknown far end");
+        t.desktop.draw();
+        require(t.button(custom ? "lansystem 17" : "lansystem 7")->caption == "Unknown",
+                "LAN View did not show the discovered far end");
+        if (!partial || restore) {
+            finish();
+            require(link(1) == (custom ? 3 : 2) && link(0) == (custom ? 0 : 3) &&
+                    visibility(17) == (custom ? 1 : 0), "Probe confused partial discovery with a full link");
+            if (!custom && !partial) {
+                target(7, 70);
+                for (unsigned i = 0; i < 5; ++i) t.frame();
+                require(progress() && progress()->phase == LanDiscoveryPhase::Scanning && visibility(7) == 1,
+                        "Unknown node was identified before the system work budget");
+                finish();
+                require(visibility(7) == 2 && link(2) == 3 && link(3) == 1 && visibility(31) == 0,
+                        "Probe lost system identification, forward mask or late link");
+                t.desktop.draw();
+                desktopCapture(renderer, t, root / "lan-probe-entry-finished.bmp");
+                t.click("lansystem 7"); t.click("lan_connect");
+                require(t.button("messagescreen_subtitle")->caption == "Internal hub" && !f.session.remotePrincipal(),
+                        "Discovered link did not allow ordinary hub traversal");
+            }
+            t.click("lanprobe_close" + suffix); t.frame();
+        }
+        t.home();
+        require(!progress(), "Probe task survived close or disconnect during work");
+        if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
+    }
+    std::cout << "Selected LAN probes, two-stage discovery, traversal and saved continuation passed\n";
+}
+
+enum class LanJourney { None, Router, Scan, Probe };
 void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
-         const fs::path &retail,bool restore,bool lan,bool scan) {
+         const fs::path &retail,bool restore,LanJourney lan) {
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit{~Quit(){SDL_Quit();}}quit;
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Public service entry",1024,768,0),SDL_DestroyWindow);check(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    if (scan) { lanScanJourney(*renderer, root, data, base, font, restore); return; }
-    if (lan) { lanRouterJourney(*renderer, root, data, base, font, restore); return; }
+    if (lan == LanJourney::Probe) { lanProbeJourney(*renderer, root, data, base, font, restore); return; }
+    if (lan == LanJourney::Scan) { lanScanJourney(*renderer, root, data, base, font, restore); return; }
+    if (lan == LanJourney::Router) { lanRouterJourney(*renderer, root, data, base, font, restore); return; }
     if(restore) {
         for(const auto name:{"empty","unknown","prepared","password-default","password-custom"}) {
             if(std::string_view(name).starts_with("password-")) {
@@ -636,10 +747,11 @@ int main(int argc,char *argv[]) {
 #endif
     try{if(argc!=5 && argc!=6)return 2;
         const auto mode = argc == 6 ? fs::path(argv[5]) : fs::path{};
-        const bool restore = mode == "restore" || mode == "lan-restore" || mode == "scan-restore";
-        const bool lan = mode == "lan" || mode == "lan-restore";
-        const bool scan = mode == "scan" || mode == "scan-restore";
-        Debug::configure({scan ? 1U : 3U, Debug::allComponents});
-        run(argv[1],argv[2],argv[3],argv[4],!restore && !lan && !scan ? mode : fs::path{},restore,lan,scan);return 0;}
+        const bool restore = mode == "restore" || mode == "lan-restore" || mode == "scan-restore" || mode == "probe-restore";
+        const auto lan = mode == "lan" || mode == "lan-restore" ? LanJourney::Router :
+                         mode == "scan" || mode == "scan-restore" ? LanJourney::Scan :
+                         mode == "probe" || mode == "probe-restore" ? LanJourney::Probe : LanJourney::None;
+        Debug::configure({lan == LanJourney::Scan || lan == LanJourney::Probe ? 1U : 3U, Debug::allComponents});
+        run(argv[1],argv[2],argv[3],argv[4],!restore && lan == LanJourney::None ? mode : fs::path{},restore,lan);return 0;}
     catch(const std::exception &e){std::cerr<<"Public service: "<<e.what()<<'\n';return 1;}
 }

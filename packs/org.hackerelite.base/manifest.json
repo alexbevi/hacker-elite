@@ -49,6 +49,7 @@
     "proxy-disable-v1",
     "firewall-disable-v1",
     "lan-scan-v1",
+    "lan-probe-v1",
     "security-reset-v3",
     "initialized-computers-v3",
     "criminal-record-v1",
@@ -2345,6 +2346,27 @@
         "instructions": 100000,
         "host_calls": 16
       }
+    },
+    "tasks.lan-probe": {
+      "script": "scripts/lan_probe.lua",
+      "exports": {
+        "required": {
+          "function": "required",
+          "arguments": ["string"],
+          "result": "integer"
+        },
+        "advance": {
+          "function": "advance",
+          "arguments": ["string", "integer", "integer", "integer", "number", "integer", "integer"],
+          "result": "integer"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 200000,
+        "host_calls": 8192
+      },
+      "state_schema": null
     },
     "tasks.lan-scan": {
       "script": "scripts/lan_scan.lua",

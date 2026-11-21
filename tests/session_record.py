@@ -904,6 +904,26 @@ class SessionRecord(unittest.TestCase):
         del node["scan"]
         self.restore(body=body)
 
+    def test_lan_probe_parameters_require_body_67_and_a_captured_link(self):
+        body = world_capacity_body(self.body, 4)
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        link = {"from": 7, "to": 2, "visibility": 2, "probe": {"threshold": 1023, "difficulty": 4}}
+        target["lan_topology"] = {"nodes": [
+            {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2},
+            {"id": 7, "kind": "hub", "x": 80, "y": 0, "visibility": 0},
+        ], "links": [link]}
+        body["version"] = 67
+        self.restore(body=body)
+        link["probe"]["threshold"] = 1024
+        self.restore(body=body, error="invalid-fields")
+        link["probe"]["threshold"] = 1023
+        body["version"] = 66
+        self.restore(body=body, error="invalid-fields")
+        del link["probe"]
+        self.restore(body=body)
+
     def test_revelation_versions_and_body60_boundary(self):
         body = password_challenge_body(self.body)
         body["version"] = 60
@@ -1254,7 +1274,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 67, "version"),
+            ("version", 68, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),

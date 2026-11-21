@@ -15,7 +15,8 @@ class ProgressToolWindow {
         const FontSet &fonts, const Resources &resources, ButtonManager &buttons, GameSession &session,
         TaskHandle task, std::uint32_t now, bool localized,
         std::function<void(const SessionState &, const std::function<void()> &)> publishWorld,
-        std::vector<SoundCommand> *sounds = nullptr);
+        std::vector<SoundCommand> *sounds = nullptr,
+        std::function<std::optional<std::uint32_t>()> currentLanNode = {});
     ~ProgressToolWindow();
     ProgressToolWindow(const ProgressToolWindow &) = delete;
     ProgressToolWindow &operator=(const ProgressToolWindow &) = delete;

@@ -1772,8 +1772,38 @@ connection epoch and reports unavailable when needed facts are unknown. The
 progress window combines simultaneous discoveries into one sound command per
 dispatch. Body 66 retains known parameters and the updated topology. The focused
 journey covers default and replacement stages, UI visibility, error rollback and
-partial scan continuation through a fresh process. Link discovery and generated
-world population remain open.
+partial scan continuation through a fresh process. [LAN Probe](#lan-probe-discovery)
+owns targeted link discovery. Generated world population remains open.
+
+#### LAN Probe discovery
+
+Read-only recovery used the same Linux x86 program and saved revision
+`1792877132011:57ded7a6:3`.
+
+| Native function | Address | Behavior |
+| --- | --- | --- |
+| `LanProbe::CreateInterface` / `BorderClick` | `0x080c9500` / `0x080ca4a0` | The strip picks up the active probe. `LanInterface::LanSystemClick` `0x08078fe0` offers visible nodes to `TaskManager::SetProgramTarget` `0x080dbce0`, which dispatches to the selected task and clears the selection. |
+| `LanProbe::SetTarget` / `MoveTo` | `0x080ca360` / `0x080ca070` | Idle or finished probes accept a valid sparse node on virtual class 15. Reset work to 0 of 70 and move the controls below the node over 300 ms. |
+| `LanProbe::Tick` | `0x080c9910` | A visible targeted task first enters the system stage. The stage consumes CPU work up to 70, identifies the node at visibility 2 and starts the 100-unit link stage. A known node finishes identification on its first stage tick. Links occupy the second half of the strip. Lost connection removes working tasks. |
+| `LanMonitor::IsAccessable` | `0x08119ad0` | The link stage checks node visibility, the current node or a discovered incident endpoint, then locks and subnet conditions. Router and hub captures implement the unguarded subset. |
+| `LanComputer::AddLanLink` / `LanCluster::AddLanLink` | `0x08118a30` / `0x08126020` | Link offset `0x08` receives `RandomNumber(1024)`. Offset `0x0c` receives the difficulty argument. Endpoints are ordered. |
+
+Tick compares each unresolved incident link threshold with work scaled to 1024
+using truncation toward zero at `0x080c9ca7`. A version below difficulty proposes visibility 1
+from the first endpoint or 2 from the second. A sufficient version proposes 3
+and raises the far node to at least 1. `LanComputerLink::IncreaseVisibility`
+`0x08117c60` takes the maximum of old and proposed visibility. Observations of
+opposite ends at insufficient version therefore keep the higher one-sided value.
+Full link visibility allows path extension after the far node is identified.
+
+The selected [LAN Probe rule](../content/tasks.md#lan-probe) stages discoveries
+against the current connection epoch. The graph retains those observations in
+body 67 and consumes them for navigation. A stale or failed dispatch publishes
+neither link nor node changes. The shared progress window places the strip below
+the selected node and combines discoveries into one sound command per dispatch.
+The fixture covers default and replacement rules, both partial endpoint values,
+unknown far-node display, resumed probing, and newly reachable hub traversal.
+Generated and guarded topologies remain open.
 
 ### Same-name mainframe fallback
 
