@@ -338,6 +338,7 @@ label_test_domain(ui
     cypher-grid-contract
     public-service-entry-contract
     lan-router-entry-contract
+    lan-scan-task-contract
     academic-page-contract
     social-security-page-contract
     help-page-contract

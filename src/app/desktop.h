@@ -37,7 +37,7 @@
 #include "ui/trace_tracker_window.h"
 #include "ui/ip_lookup_window.h"
 #include "ui/voice_analyser_window.h"
-#include "ui/security_disable_window.h"
+#include "ui/progress_tool_window.h"
 #include "ui/decypher_window.h"
 #include "app/remote_computer.h"
 #include "app/high_security_page.h"
@@ -244,7 +244,7 @@ private:
     void presentTraceTracker(TaskHandle task, std::uint32_t now);
     void presentIpLookup(TaskHandle task, std::uint32_t now);
     void presentDecypher(TaskHandle task, std::uint32_t now);
-    void presentSecurityDisable(TaskHandle task, std::uint32_t now);
+    void presentProgressTool(TaskHandle task, std::uint32_t now);
     void presentFileTool(TaskHandle task, std::uint32_t now);
     void presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate);
     void showTask(TaskHandle handle, std::uint32_t now);
@@ -338,7 +338,7 @@ private:
     std::vector<std::unique_ptr<VoiceAnalyserWindow>> _voiceAnalysers;
     std::vector<std::unique_ptr<TraceTrackerWindow>> _traceTrackers;
     std::vector<std::unique_ptr<IpLookupWindow>> _ipLookups;
-    std::vector<std::unique_ptr<SecurityDisableWindow>> _securityDisablers;
+    std::vector<std::unique_ptr<ProgressToolWindow>> _progressTools;
     std::vector<std::unique_ptr<DecypherWindow>> _decyphers;
     std::vector<std::unique_ptr<FileToolWindow>> _fileTools;
     std::vector<std::unique_ptr<TutorialDaemon>> _tutorials;

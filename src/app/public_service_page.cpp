@@ -57,8 +57,8 @@ struct PublicServicePage::State {
     };
     struct LanView {
         struct NodeControl {
-            const LanNode *node; // Borrowed from this view's captured topology.
-            RemoteText text;
+            LanNode *node; // Borrowed from this view's captured topology.
+            RemoteText known, unknown;
             std::shared_ptr<Button> button;
         };
         explicit LanView(LanTopology captured)
@@ -266,13 +266,31 @@ struct PublicServicePage::State {
     }
     void setLanControls() {
         constexpr SDL_Rect hidden{-100, -100, 0, 0};
-        for (const auto &node : lan->nodes) node.button->bounds = lan->open ? node.text.bounds : hidden;
+        for (const auto &node : lan->nodes) {
+            const auto visibility = lan->visibility(*node.node);
+            node.button->bounds = lan->open && visibility ? node.known.bounds : hidden;
+        }
         for (unsigned i = 0; i < lan->commands.size(); ++i) {
             const auto &[caption, button] = lan->commands[i];
             const bool available = i == 0 || (i < 3 && lan->path.size() > 1) ||
                                    (i == 3 && lan->selected != lan->current);
             button->bounds = lan->open && available ? caption.bounds : hidden;
         }
+    }
+    void refreshLan() {
+        if (!lan) return;
+        const auto *computer = session.state()->findComputer(route.back());
+        if (!computer || !computer->lanTopology) return;
+        bool changed = false;
+        for (auto &control : lan->nodes) {
+            const auto *saved = computer->lanTopology->find(control.node->id);
+            if (!saved || saved->visibility == control.node->visibility) continue;
+            const auto level = saved->visibility;
+            control.button->caption = level == 2 ? control.known.text : level == 1 ? control.unknown.text : "";
+            control.node->visibility = level;
+            changed = true;
+        }
+        if (changed) setLanControls();
     }
     void setLanNode(bool reset) {
         if (!reset && !lan->canConnect()) return;
@@ -313,25 +331,27 @@ struct PublicServicePage::State {
         });
         command("lan_cancel", "view.reset", {188, 390, 121, 28}, [](State &s) { s.setLanNode(true); });
         command("lan_connect", "view.connect", {319, 390, 135, 28}, [](State &s) { s.setLanNode(false); });
-        const auto &nodes = lan->topology.nodes;
-        auto visible = nodes | std::views::filter([&](const LanNode &node) { return lan->visibility(node) != 0; });
-        const auto [minX, maxX] = std::ranges::minmax(visible, {}, &LanNode::x);
-        const auto [minY, maxY] = std::ranges::minmax(visible, {}, &LanNode::y);
+        auto eligible = lan->topology.nodes | std::views::filter([&](const LanNode &node) {
+            return lan->visibility(node) != 0 || node.scan.has_value();
+        });
+        const auto [minX, maxX] = std::ranges::minmax(eligible, {}, &LanNode::x);
+        const auto [minY, maxY] = std::ranges::minmax(eligible, {}, &LanNode::y);
         const auto position = [](int value, int low, int high, int start, int width) {
             return low == high ? start + width / 2 : start + int(width * (double(value) - low) / (double(high) - low));
         };
-        for (const auto &node : visible) {
+        for (auto &node : eligible) {
             const SDL_Rect bounds{position(node.x, minX.x, maxX.x, 61, 303),
                                   position(node.y, minY.y, maxY.y, 125, 211), 85, 27};
-            const auto key = lan->visibility(node) == 1 ? "view.unknown" :
-                             node.kind == LanNodeKind::Router ? "view.router" : "view.hub";
-            auto caption = prepare(key, RemoteTextStyle::Button, bounds);
+            const auto key = node.kind == LanNodeKind::Router ? "view.router" : "view.hub";
+            auto known = prepare(key, RemoteTextStyle::Button, bounds);
+            auto unknown = prepare("view.unknown", RemoteTextStyle::Button, bounds);
             auto button = controls.add("lansystem " + std::to_string(node.id), bounds);
-            button->caption = caption.text;
+            const auto level = lan->visibility(node);
+            button->caption = level == 2 ? known.text : level == 1 ? unknown.text : "";
             lanAction(button, [id = node.id](State &s) {
                 s.lan->select(*s.lan->topology.find(id)); s.setLanControls();
             });
-            lan->nodes.push_back({&node, std::move(caption), std::move(button)});
+            lan->nodes.push_back({&node, std::move(known), std::move(unknown), std::move(button)});
         }
         setLanControls();
     }
@@ -347,11 +367,13 @@ struct PublicServicePage::State {
         for (const auto &link : lan->topology.links) {
             if (link.visibility == 0) continue;
             const auto has = [&](std::uint32_t id) {
-                return std::ranges::find_if(nodes, [id](const auto &node) { return node.node->id == id; });
+                return std::ranges::find_if(nodes, [&](const auto &node) {
+                    return node.node->id == id && lan->visibility(*node.node);
+                });
             };
             const auto from = has(link.from), to = has(link.to);
             const auto center = [](const LanView::NodeControl &node) {
-                const auto bounds = node.text.bounds;
+                const auto bounds = node.known.bounds;
                 return SDL_FPoint{float(bounds.x + bounds.w / 2), float(bounds.y + bounds.h / 2)};
             };
             if (link.visibility < 3) {
@@ -376,11 +398,14 @@ struct PublicServicePage::State {
             check(SDL_RenderLine(&renderer, a.x, a.y, b.x, b.y));
         }
         for (const auto &node : nodes) {
+            const auto visibility = lan->visibility(*node.node);
+            if (!visibility) continue;
             const auto style = node.node->id == lan->selected ? ButtonState::Pressed :
                                lan->inPath(node.node->id) ? ButtonState::Highlighted : ButtonState::Normal;
-            check(SDL_SetRenderClipRect(&renderer, &node.text.bounds));
-            backgrounds.button(node.text.bounds, style);
-            painter.draw(node.text);
+            const auto &caption = visibility == 2 ? node.known : node.unknown;
+            check(SDL_SetRenderClipRect(&renderer, &caption.bounds));
+            backgrounds.button(caption.bounds, style);
+            painter.draw(caption);
         }
         for (const auto &[caption, button] : lan->commands) {
             if (button->bounds.w == 0) continue;
@@ -418,6 +443,7 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
 void PublicServicePage::update(std::uint32_t now) {
     auto &s=*_state;s.now=now;if(!s.live())return;
     try {
+        s.refreshLan();
         if (s.reveal && s.reveal->active()) {
             s.reveal->update(now);auto value=s.body;value.message.text=s.reveal->text();
             auto text=prepareRemoteText(s.shared.data,s.shared.assets->fonts,value,RemoteTextStyle::Body,{50,120,400,245},s.reference);
@@ -455,6 +481,7 @@ void PublicServicePage::draw() {
     auto &s=*_state;if(!s.registered() || (s.started && !s.current()))return;
     const bool clipped=SDL_RenderClipEnabled(&s.renderer);SDL_Rect old{};check(SDL_GetRenderClipRect(&s.renderer,&old));
     struct Restore {SDL_Renderer &r;bool clipped;SDL_Rect old;~Restore(){SDL_SetRenderClipRect(&r,clipped?&old:nullptr);}} restore{s.renderer,clipped,old};
+    if (s.started) s.refreshLan();
     if (s.lan && s.lan->open) { s.drawLan(); return; }
     s.painter.draw(s.text[0]);
     if (s.kind == PublicServiceKind::LanRouter) {

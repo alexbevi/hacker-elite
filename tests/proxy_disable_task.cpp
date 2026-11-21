@@ -6,7 +6,7 @@
 #include "game/session_creation.h"
 #include "game/initialized_computers.h"
 #include "profiles/onboarding_identity.h"
-#include "ui/security_disable_window.h"
+#include "ui/progress_tool_window.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
@@ -135,7 +135,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         const bool remote = std::string_view(name)=="initialized-remote";
         if (remote) f.connect("128.185.0.8");
         const auto task=f.launch(); ButtonManager buttons;
-        auto view=std::make_unique<SecurityDisableWindow>(*renderer,f.shared->data,*f.shared->content,"en",f.shared->assets->fonts,
+        auto view=std::make_unique<ProgressToolWindow>(*renderer,f.shared->data,*f.shared->content,"en",f.shared->assets->fonts,
             *f.shared->resources,buttons,f.session,task,0,false,[](const auto &,const auto &publish){publish();});
         const auto original=f.record(); const auto seed=f.session.state()->randomSeed;
         const auto *bank=&f.session.state()->findComputer(remote?"128.185.0.8":"127.0.0.1")->records;
@@ -269,7 +269,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     for(const auto name:{"ui","ui-strong","ui-custom","bad-caption"}) {
         const bool custom=std::string_view(name)=="ui-custom",strong=std::string_view(name)=="ui-strong";
         Fixture f(root,data,base,font,name,strong?3:1);f.connect();const auto task=f.launch();ButtonManager buttons;
-        auto view=std::make_unique<SecurityDisableWindow>(*renderer,f.shared->data,*f.shared->content,"en",f.shared->assets->fonts,
+        auto view=std::make_unique<ProgressToolWindow>(*renderer,f.shared->data,*f.shared->content,"en",f.shared->assets->fonts,
             *f.shared->resources,buttons,f.session,task,0,false,[](const auto &,const auto &publish){publish();});
         const auto id=[&](const char *suffix){return controlPrefix()+suffix+" "+std::to_string(task.instance);};
         require(buttons.get(id("title"))->bounds.x==265&&buttons.get(id("progress"))->bounds.w==0&&buttons.get(id("progress"))->caption==(firewall?"Firewall Disable":"Proxy Disable"),"Native initial Proxy controls differ");

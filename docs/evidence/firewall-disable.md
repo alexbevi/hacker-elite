@@ -80,7 +80,7 @@ budgets, heap and cancellation check failure retirement without fallback.
 ## Live task and controls
 
 [SecurityDisableTask](../../src/game/security_disable_task.cpp) and
-[SecurityDisableWindow](../../src/ui/security_disable_window.cpp) share the
+[ProgressToolWindow](../../src/ui/progress_tool_window.cpp) share the
 recovered lifecycle with Proxy Disable. Installed Firewall_Disable launches its
 selected rule and native firewalldisable_ controls through Security category 3.
 C++ owns visible admission, endpoint checks, Go restart, progress conversion,

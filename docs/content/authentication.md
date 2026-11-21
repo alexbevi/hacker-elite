@@ -811,8 +811,9 @@ last path step. Reset opens the router again. Hub entry stays at Guest authority
 and does not redial or write connection logs. Disconnect discards the current
 path. The catalog text uses the router prefix under `.hub` and `.view`. The
 [native traversal mapping](../evidence/ordinary-missions.md#staged-lan-paths)
-covers this subset. Node discovery, guarded access, main servers and generation
-remain open.
+covers this subset. [LAN Scan](tasks.md#lan-scan) can reveal nodes with captured
+scan parameters while this view is open or closed. Link discovery, guarded access,
+main servers and generation remain open.
 
 ### InterNIC directory
 

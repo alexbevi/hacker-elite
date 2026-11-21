@@ -1,22 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "audio/sound_command.h"
 #include "game/game_session.h"
 #include "resources/resources.h"
 #include "ui/button_manager.h"
 #include "ui/text_renderer.h"
 
 namespace HackerElite {
-class SecurityDisableWindow {
+class ProgressToolWindow {
   public:
     // Services and session outlive this view. Destruction hides the controls;
     // only Close or a visible terminal/endpoint tick removes the task.
-    SecurityDisableWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
+    ProgressToolWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
         const FontSet &fonts, const Resources &resources, ButtonManager &buttons, GameSession &session,
         TaskHandle task, std::uint32_t now, bool localized,
-        std::function<void(const SessionState &, const std::function<void()> &)> publishWorld);
-    ~SecurityDisableWindow();
-    SecurityDisableWindow(const SecurityDisableWindow &) = delete;
-    SecurityDisableWindow &operator=(const SecurityDisableWindow &) = delete;
+        std::function<void(const SessionState &, const std::function<void()> &)> publishWorld,
+        std::vector<SoundCommand> *sounds = nullptr);
+    ~ProgressToolWindow();
+    ProgressToolWindow(const ProgressToolWindow &) = delete;
+    ProgressToolWindow &operator=(const ProgressToolWindow &) = delete;
     TaskHandle task() const;
     bool active() const;
     bool animating() const;

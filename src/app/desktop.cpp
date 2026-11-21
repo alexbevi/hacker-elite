@@ -115,7 +115,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _voiceAnalysers.reserve(TaskCpuPolicy::maxTasks);
     _traceTrackers.reserve(TaskCpuPolicy::maxTasks);
     _ipLookups.reserve(TaskCpuPolicy::maxTasks);
-    _securityDisablers.reserve(TaskCpuPolicy::maxTasks);
+    _progressTools.reserve(TaskCpuPolicy::maxTasks);
     _decyphers.reserve(TaskCpuPolicy::maxTasks);
     _fileTools.reserve(TaskCpuPolicy::maxTasks);
     _taskViewOrder.reserve(TaskCpuPolicy::maxTasks);
@@ -149,7 +149,7 @@ Desktop::~Desktop() {
     _voiceAnalysers.clear();
     _traceTrackers.clear();
     _ipLookups.clear();
-    _securityDisablers.clear();
+    _progressTools.clear();
     _decyphers.clear();
     _passwordBreakers.clear();
     _tutorials.clear();
@@ -3192,7 +3192,7 @@ bool Desktop::animating() const {
             std::ranges::any_of(_voiceAnalysers, [](const auto &view) { return view->animating(); }) ||
             std::ranges::any_of(_ipLookups, [](const auto &view) { return view->animating(); }) ||
             std::ranges::any_of(_traceTrackers, [](const auto &view) { return view->animating(); }) ||
-            std::ranges::any_of(_securityDisablers, [](const auto &view) { return view->animating(); }) ||
+            std::ranges::any_of(_progressTools, [](const auto &view) { return view->animating(); }) ||
             std::ranges::any_of(_decyphers, [](const auto &view) { return view->animating(); }) ||
             std::ranges::any_of(_tutorials, [](const auto &view) { return view->animating(); }) ||
             (_expandedActive && _expanded->animating()) || (_composer && _composer->animating()) ||
@@ -3312,7 +3312,7 @@ void Desktop::draw() {
             if (tool->task() == task) tool->draw();
         for (const auto &tool : _decyphers)
             if (tool->task() == task) tool->draw();
-        for (const auto &tool : _securityDisablers)
+        for (const auto &tool : _progressTools)
             if (tool->task() == task) tool->draw();
         for (const auto &tool : _passwordBreakers)
             if (tool->task() == task) tool->draw();
@@ -3394,7 +3394,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         else if (_session->voiceAnalyser(handle)) presentVoiceAnalyser(handle, now);
         else if (_session->ipLookup(handle)) presentIpLookup(handle, now);
         else if (_session->traceTracker(handle)) presentTraceTracker(handle, now);
-        else if (_session->securityDisable(handle)) presentSecurityDisable(handle, now);
+        else if (_session->securityDisable(handle) || _session->lanScan(handle)) presentProgressTool(handle, now);
         else if (_session->decypher(handle)) presentDecypher(handle, now);
         else if (_session->passwordBreaker(handle)) presentPasswordBreaker(handle);
         else presentTutorial(handle, now, {});
@@ -3405,7 +3405,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         std::erase_if(_voiceAnalysers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_traceTrackers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_ipLookups, [&](const auto &view) { return view->task() == handle; });
-        std::erase_if(_securityDisablers, [&](const auto &view) { return view->task() == handle; });
+        std::erase_if(_progressTools, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_decyphers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_passwordBreakers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_tutorials, [&](const auto &view) { return view->task() == handle; });
@@ -3455,14 +3455,14 @@ void Desktop::presentDecypher(TaskHandle task, std::uint32_t now) {
         }));
     _taskViewOrder.push_back(task);
 }
-void Desktop::presentSecurityDisable(TaskHandle task, std::uint32_t now) {
-    _securityDisablers.push_back(std::make_unique<SecurityDisableWindow>(
+void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now) {
+    _progressTools.push_back(std::make_unique<ProgressToolWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
         _buttons, *_session, task, now, _shared->localized,
         [this](const SessionState &preview, const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("Security publication requires a live Desktop");
             if (_files) _files->publishWorld(preview, publish); else publish();
-        }));
+        }, &_taskSounds));
     _taskViewOrder.push_back(task);
 }
 void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now) {
@@ -3538,9 +3538,9 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
         }
         return;
     }
-    if (_session->tasks()->active() && _session->securityDisable(handle)) {
-        if (std::ranges::none_of(_securityDisablers, [&](const auto &view) { return view->task() == handle; })) {
-            try { presentSecurityDisable(handle, now); }
+    if (_session->tasks()->active() && (_session->securityDisable(handle) || _session->lanScan(handle))) {
+        if (std::ranges::none_of(_progressTools, [&](const auto &view) { return view->task() == handle; })) {
+            try { presentProgressTool(handle, now); }
             catch (const std::exception &error) { record("security-disable", error.what()); _taskFailure = true; }
         }
         return;
@@ -3625,11 +3625,11 @@ void Desktop::serviceTasks(std::uint32_t now) {
         catch (const std::exception &error) { record("decypher", error.what()); _taskFailure = true; }
     }
     std::erase_if(_decyphers, [](const auto &view) { return !view->active(); });
-    for (const auto &view : _securityDisablers) {
+    for (const auto &view : _progressTools) {
         try { view->update(now, _messages.visible()); }
         catch (const std::exception &error) { record("security-disable", error.what()); _taskFailure = true; }
     }
-    std::erase_if(_securityDisablers, [](const auto &view) { return !view->active(); });
+    std::erase_if(_progressTools, [](const auto &view) { return !view->active(); });
     for (const auto &view : _passwordBreakers) {
         try {
             view->update(_messages.visible());
@@ -3656,7 +3656,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
                std::ranges::none_of(_voiceAnalysers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_ipLookups, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_traceTrackers, [&](const auto &view) { return view->task() == task; }) &&
-               std::ranges::none_of(_securityDisablers, [&](const auto &view) { return view->task() == task; }) &&
+               std::ranges::none_of(_progressTools, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_decyphers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_tutorials, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_passwordBreakers, [&](const auto &view) { return view->task() == task; });
@@ -3699,7 +3699,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
             if (view->task() == task) view->raise();
         for (const auto &view : _traceTrackers)
             if (view->task() == task) view->raise();
-        for (const auto &view : _securityDisablers)
+        for (const auto &view : _progressTools)
             if (view->task() == task) view->raise();
         for (const auto &view : _decyphers)
             if (view->task() == task) view->raise();

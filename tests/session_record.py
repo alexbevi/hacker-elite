@@ -885,6 +885,25 @@ class SessionRecord(unittest.TestCase):
         del target["layout"]
         self.restore(body=body, error="invalid-fields")
 
+    def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
+        body = world_capacity_body(self.body, 4)
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        node = {"id": 2, "kind": "router", "x": -20, "y": 10, "visibility": 2,
+                "scan": {"threshold": 1023, "difficulty": 1}}
+        target["lan_topology"] = {"nodes": [node], "links": []}
+        body["version"] = 66
+        self.restore(body=body)
+        for threshold in (-1, 1024, 1.0):
+            node["scan"]["threshold"] = threshold
+            self.restore(body=body, error="invalid-fields")
+        node["scan"]["threshold"] = 1023
+        body["version"] = 65
+        self.restore(body=body, error="invalid-fields")
+        del node["scan"]
+        self.restore(body=body)
+
     def test_revelation_versions_and_body60_boundary(self):
         body = password_challenge_body(self.body)
         body["version"] = 60
@@ -1235,7 +1254,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 66, "version"),
+            ("version", 67, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),

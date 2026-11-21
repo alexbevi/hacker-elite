@@ -37,8 +37,9 @@ and [test-selection policy](TESTING.md).
   checks private access, batch copies and decryption, earned delivery and saved
   payment under both rulesets. [Captured external LAN routers](content/authentication.md#external-lan-router)
   open through normal dialling and retain their layout across saved restart.
-  LAN View can stage and traverse captured unprotected hub paths. Topology
-  generation, discovery, guarded access and shutdown remain open.
+  LAN View can stage and traverse captured unprotected hub paths. [LAN Scan](content/tasks.md#lan-scan)
+  publishes saved node discoveries on captured topologies. Topology generation,
+  link discovery, guarded access and shutdown remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

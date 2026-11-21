@@ -133,12 +133,56 @@ def copy_captures(root):
             shutil.copy2(source, target / source.name)
 
 
+def lan_scan_entry(command, root, base):
+    model = json.loads((base / 'manifest.json').read_text())
+    target = 'org.hackerelite.base:tasks.lan-scan'
+    for name, reveal in [('lan-scan-custom', 'if host.node_value(4, "visibility") < 2 then host.reveal(4, 2) end'),
+                         ('lan-scan-error', 'host.reveal(1, 2); error("fixture scan refused")')]:
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        declaration = copy.deepcopy(model['behaviors']['tasks.lan-scan'])
+        declaration['script'] = 'scripts/flow.lua'
+        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['requires'].append('lan-scan-v1')
+        manifest['behaviors'] = {'rule': declaration}
+        manifest['replacements'] = {target: 'rule'}
+        write_json(folder / 'manifest.json', manifest)
+        (folder / 'scripts/flow.lua').write_text(f'''return {{
+            required = function() return 60 end,
+            advance = function(required, completed, units, version)
+                {reveal}
+                return math.min(required, completed + units)
+            end
+        }}''')
+
+    def run(mode):
+        result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=90)
+        print(result.stdout, end='', flush=True)
+        assert result.returncode == 0, result.stderr
+
+    run('scan')
+    saved = {}
+    for name in ('lan-scan-default', 'lan-scan-custom', 'lan-scan-partial'):
+        profiles = root / (name + '-profiles')
+        wire = max((json.loads(p.read_bytes()[8:-4]) for p in profiles.glob('Agent.state[01]')),
+                   key=lambda record: record['state']['generation'])
+        router = next(c for c in wire['state']['company_world']['computers'] if c['address'] == '10.20.30.48')
+        assert wire['version'] == 66 and router['lan_topology']['nodes'][3]['scan'] == {'threshold': 1023, 'difficulty': 1}
+        saved.update({p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir() if p.is_file()})
+    run('scan-restore')
+    assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'LAN Scan restore wrote storage'
+
+
 if __name__ == '__main__':
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     font = Path(__file__).resolve().parent / 'fixtures/calendar-fallback.ttf'
     with tempfile.TemporaryDirectory(prefix='hacker élite public service ') as directory:
         root = Path(directory)
         prepare(root, base)
+        if '--lan-scan' in sys.argv:
+            lan_scan_entry([str(binary), str(root), str(data), str(base), str(font)], root, base)
+            copy_captures(root)
+            sys.exit(0)
         if '--lan' in sys.argv:
             lan_router_entry([str(binary), str(root), str(data), str(base), str(font)], root)
             copy_captures(root)

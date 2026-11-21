@@ -48,7 +48,8 @@ void LanTopology::validate() const {
             std::ranges::adjacent_find(nodes, {}, &LanNode::id) == nodes.end() &&
             std::ranges::any_of(nodes, [](const LanNode &node) { return node.kind == LanNodeKind::Router; }));
     for (const auto &node : nodes)
-        require(node.visibility <= 2 && (node.kind == LanNodeKind::Router || node.kind == LanNodeKind::Hub));
+        require(node.visibility <= 2 && (!node.scan || node.scan->threshold < 1024) &&
+                (node.kind == LanNodeKind::Router || node.kind == LanNodeKind::Hub));
     std::set<std::pair<std::uint32_t, std::uint32_t>> edges;
     for (const auto &link : links)
         require(link.visibility <= 3 && link.from != link.to && find(link.from) && find(link.to) &&

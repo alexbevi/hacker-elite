@@ -48,6 +48,7 @@
     "social-security-record-v1",
     "proxy-disable-v1",
     "firewall-disable-v1",
+    "lan-scan-v1",
     "security-reset-v3",
     "initialized-computers-v3",
     "criminal-record-v1",
@@ -2344,6 +2345,27 @@
         "instructions": 100000,
         "host_calls": 16
       }
+    },
+    "tasks.lan-scan": {
+      "script": "scripts/lan_scan.lua",
+      "exports": {
+        "required": {
+          "function": "required",
+          "arguments": [],
+          "result": "integer"
+        },
+        "advance": {
+          "function": "advance",
+          "arguments": ["integer", "integer", "integer", "number"],
+          "result": "integer"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 768
+      },
+      "state_schema": null
     },
     "tasks.firewall-disable": {
       "script": "scripts/firewall_disable.lua",

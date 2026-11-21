@@ -1737,13 +1737,43 @@ The same Linux x86 reference and saved revision establish the connected view:
 
 The standalone adapter stores the captured unprotected router/hub graph in body 65
 and stages navigation in the connection-bound `PublicServicePage`. The first
-router is displayed as known during the dial. Captured visibility stays fixed;
-live discovery and its durable mutations are still open. LAN View is presented
+router is displayed as known during the dial. [LAN Scan](#lan-scan-discovery)
+can publish node visibility in captures with scan parameters. LAN View is presented
 inside the connected router page and uses original catalog text. Internal hops
 keep the same external connection and publish no duplicate dial evidence. The
 synthetic LAN journey exercises visibility, partial links, Back, Connect, Reset,
 disconnect and fresh-process reopening. Probes, guarded nodes and administrator
 pursuit require further gameplay rules.
+
+#### LAN Scan discovery
+
+Read-only disassembly and decompilation of the same Linux x86 reference used
+saved revision `1792877132011:57ded7a6:3`.
+`LanScan::GoClick` `0x080cb800` captures the current location and sets phase 1,
+work 0 and required work 300. `LanScan::Tick` `0x080cb3f0` requires a visible
+interface, checks virtual class 15 and adds the dispatched CPU units up to the
+target. Once progress is positive, a location change removes the task. The
+completion transition leaves the bar full and publishes the finished caption on
+the next work tick. `LanScan::CloseClick` `0x080cb7c0` removes the task.
+
+Both `LanCluster::AddLanSystem` `0x081264d0` and `LanComputer::AddLanSystem`
+`0x08118ae0` store `RandomNumber(1024)` at node offset `0x14` and the caller's
+difficulty at `0x18`. They set kind-1 routers to visibility 2. Tick visits nodes
+in sparse-index order. It compares thresholds with the extended-precision work
+ratio times 1024 and skips visibility 2. The x87 conversion at `0x080cb60d`
+truncates toward zero. The conversion at `0x080cb6a8` similarly truncates the
+installed binary32 version minus 1 minus the node's difficulty. Results 0 and 1
+raise visibility to 1 and 2. The increase is monotonic and each eligible
+node calls the discovery sound. The scan does not change link visibility.
+
+[Selected LAN Scan](../content/tasks.md#lan-scan) exposes captured scan facts and
+publishes validated visibility at CPU dispatch. It binds work to the current
+connection epoch and reports unavailable when needed facts are unknown. The
+progress window combines simultaneous discoveries into one sound command per
+dispatch. Body 66 retains known parameters and the updated topology. The focused
+journey covers default and replacement stages, UI visibility, error rollback and
+partial scan continuation through a fresh process. Link discovery and generated
+world population remain open.
 
 ### Same-name mainframe fallback
 

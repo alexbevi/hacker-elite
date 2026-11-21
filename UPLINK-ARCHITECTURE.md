@@ -81,6 +81,8 @@ shared checked controllers and selected permissions.
 [External LAN router entry](docs/evidence/ordinary-missions.md#external-lan-router-entry)
 maps ordinary dialling to the first router. [Staged LAN paths](docs/evidence/ordinary-missions.md#staged-lan-paths)
 map discovered links, selection and connection to captured router and hub screens.
+[LAN Scan discovery](docs/evidence/ordinary-missions.md#lan-scan-discovery)
+maps CPU work and captured thresholds to node visibility.
 
 [Internal Services creation](docs/evidence/all-file-theft.md#empty-pool-native-target-birth)
 maps GenerateInternalServicesMachine to selected world.internal-services, including

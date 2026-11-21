@@ -20,6 +20,7 @@ constexpr std::array programDescriptions{
     ProgramDescription{"File_Deleter", "program.file_deleter"},
     ProgramDescription{"Proxy_Disable", "program.proxy_disable"},
     ProgramDescription{"Firewall_Disable", "program.firewall_disable"},
+    ProgramDescription{"LAN_Scan", "program.lan_scan"},
     ProgramDescription{"Tutorial", "program.tutorial"}};
 constexpr std::array<int, 7> categoryKeys{1, 2, 3, 4, 5, 6, 10};
 constexpr std::array<std::string_view, 7> categoryNames{"files", "drivers", "security", "crackers", "bypassers", "lan", "other"};

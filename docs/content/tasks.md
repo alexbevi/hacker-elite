@@ -201,6 +201,36 @@ is available. Long secrets wrap within the logical viewport so Close remains
 reachable. These are C++ presentation adaptations; byte work, RNG, thresholds,
 completion and code identity remain selected-rule outcomes.
 
+## LAN Scan
+
+An installed `LAN_Scan` and `HUD_LANView` open the scan through the LAN software
+category. Go binds to the current connected LAN and starts a new work counter.
+The CPU scheduler advances visible scans. A changed connection retires active
+work, and Close removes the task. If an unidentified node lacks scan parameters,
+Go reports that the LAN cannot be scanned. Already identified nodes supply their
+visibility without needing scan parameters.
+
+The selected `org.hackerelite.base:tasks.lan-scan` behavior requires `lan-scan-v1`,
+`behaviors-v1`, API 1, Lua 5.5 and a null state schema. It exports `required() -> integer`
+and `advance(required, completed, units, version) -> integer`. The first three
+advance arguments are integer work counters. Version is a number from the installed
+file. The result is the next counter, bounded by the required work and available units.
+
+During `advance`, `node_count()` and `node_value(index, field)` expose the captured
+nodes in sparse-ID order using zero-based invocation indices. The fields are
+`visibility`, `threshold` and `difficulty`. A missing threshold or difficulty
+rejects its read. `reveal(index, visibility)` stages one nondecreasing observation
+per unidentified node with captured scan parameters. It accepts levels 1 and 2.
+The external entry is already identified for the scan. The C++ owner validates the
+current connection and prepares the caption before publishing the discoveries.
+The graph reads committed visibility. Closing or reopening the game clears work
+counters and retains node discoveries through the save format.
+
+The default requires 300 units. It compares the saved threshold with
+`floor(completed × 1024 / required)` and truncates `version - 1 - difficulty`
+toward zero. Results 0 and 1 reveal visibility 1 and 2 respectively. See the
+[native scan mapping](../evidence/ordinary-missions.md#lan-scan-discovery).
+
 ## Task CPU policy
 
 Target `org.hackerelite.base:tasks.cpu-policy` requires behaviors-v1 and

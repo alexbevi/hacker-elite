@@ -9,6 +9,19 @@
     "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d"
   },
   "records": {
+    "lan-scan": {
+      "evidence": "docs/evidence/ordinary-missions.md#lan-scan-discovery",
+      "native": {
+        "LanScan::GoClick": "0x080cb800",
+        "LanScan::Tick": "0x080cb3f0",
+        "LanScan::CloseClick": "0x080cb7c0",
+        "LanCluster::AddLanSystem": "0x081264d0"
+      },
+      "catalogs": {
+        "lan-scan.ui.*": {"source": "Authored tool captions and controls for the scan progress window."}
+      },
+      "mapping": "Selected tasks.lan-scan owns CPU work and revealed visibility. C++ binds the task to the current connection and publishes visibility in the captured graph. Body 66 retains scan facts."
+    },
     "hardware-market": {
       "evidence": "docs/evidence/hardware-market.md",
       "native": {

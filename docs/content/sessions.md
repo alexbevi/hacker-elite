@@ -886,12 +886,17 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 65. Saves with a captured `lan_topology`
-use body 65. Pending hardware orders otherwise use body 64. A captured
+conversion accepts bodies 1 through 66. A topology with captured `scan`
+parameters uses body 66. Other saved topologies use body 65. Pending hardware
+orders otherwise use body 64. A captured
 `lan-router` layout alone uses body 63, and other saves use body 62. The router
 layout requires exact TYPE `0x40`. An omitted layout stays unknown, including on
 older TYPE `0x40` computers. Bodies 9 and 10 require a nonzero uint32
 `loan_interest_next`. Earlier bodies retain unknown until preparation.
+Body 66 preserves each available `scan` record with an unsigned threshold
+from 0 through 1023 and signed 32-bit difficulty. Older nodes retain unknown
+scan parameters. Visibility updates use the existing node field. Scan tasks
+and work counters are transient.
 Body 65 preserves up to 128 router/hub nodes and 512 links on a captured router.
 Nodes use strictly increasing sparse IDs, signed coordinates and visibility 0
 through 2. Links retain ordered endpoints and visibility 0 through 3. Validation

@@ -17,7 +17,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Software and challenges | [content/software.md](content/software.md), [market catalogue, quotes and purchases](content/software.md#software-market-contract) |
 | Remote authentication and permissions | [content/authentication.md](content/authentication.md), [InterNIC directory](content/authentication.md#internic-directory), [public company entry](content/authentication.md#public-company-bank-and-internic-entry), [captured mainframe access](content/authentication.md#captured-mainframe-access) |
 | File banks | [content/files.md](content/files.md) |
-| Tasks and CPU policy | [content/tasks.md](content/tasks.md) |
+| Tasks and CPU policy | [content/tasks.md](content/tasks.md), [LAN Scan](content/tasks.md#lan-scan) |
 | Tutorial, links and IP Lookup | [content/tutorial.md](content/tutorial.md), [lookup/discovery](content/tutorial.md#ip-lookup-and-discovered-links) |
 | Bank loans, signed APR and Player-list interest | [content/banking.md](content/banking.md) |
 | Pack manifests | [content/manifest.md](content/manifest.md) |

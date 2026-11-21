@@ -1219,7 +1219,7 @@ separate kernel/codec behavior from the live UI acceptance.
 
 The selected tasks.proxy-disable and tasks.firewall-disable exports connect to
 [SecurityDisableTask](../../src/game/security_disable_task.cpp) and
-[SecurityDisableWindow](../../src/ui/security_disable_window.cpp). The installed raw titles
+[ProgressToolWindow](../../src/ui/progress_tool_window.cpp). The installed raw titles
 Proxy_Disable and Firewall_Disable select their independent rules through normal
 owned-file/version admission. Both appear in Security, matching the retail
 catalogue's category 3. Live wiring adds no
