@@ -8,13 +8,10 @@ import sys
 import tempfile
 from all_theft_journey import model, prepare, run
 from catalog_fixture import write_json
-from tiff_probe import tiff
 
 
 def fixtures(root, base):
     prepare(root, base)
-    for name, color in [('accessdenied', [140, 0, 0]), ('accessgranted', [0, 140, 0])]:
-        (root / f'graphics/{name}.tif').write_bytes(tiff(100, 20, 3, bytes(color) * 2000))
     manifest = json.loads((root / 'theft-custom/manifest.json').read_text())
     native = json.loads((base / 'manifest.json').read_text())
     declaration = copy.deepcopy(native['behaviors']['missions.all-deletion-generation'])

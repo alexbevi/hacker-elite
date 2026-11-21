@@ -390,9 +390,8 @@ the new computer, background files/logs, admin account and consumed RNG. There i
 no reroll or ALL-theft child activation for that match. A changed computer count
 refreshes the cached low-security/bank pools before later attempts, so newborns
 and selected delivery births are visible in the same invocation.
-Mainframe/LAN source
-kinds retain the child factory's native difficulty and LAN-text rules. Their full
-interactive interfaces remain unsupported. The empty-pool factory keeps its
+Mainframe and LAN sources retain the child factory's native difficulty and
+LAN-text rules. LAN navigation remains open. The empty-pool factory keeps its
 explicit raw-name/address/UTF-8 integrity limits; rejected creation discards the
 whole candidate. The ALL deletion parent uses the same selection/birth mechanism
 through the separate child described above.
@@ -433,8 +432,10 @@ cover private generation and publication. The separate
 [paid Desktop check](../../tests/all_theft_journey.py) covers default/custom
 ordinary low-security targets and generated Monitor/Proxy/Firewall sources,
 including refused file targeting, live Firewall work, transfers, rewards and two
-saved recurring boundaries. Mainframe/LAN journeys and retail runtime parity
-remain unverified. [Native mapping](../evidence/all-file-theft.md#live-generation-selection-and-publication).
+saved recurring boundaries. The [mainframe theft journey](../evidence/all-file-theft.md#paid-mainframe-all-theft)
+checks the private grant, Firewall work with Proxy retained, scrolling gateway
+Memory, delivery and the same saved claim and generation boundaries. These are
+synthetic macOS checks. [Native mapping](../evidence/all-file-theft.md#live-generation-selection-and-publication).
 
 ### Selected fine generation
 

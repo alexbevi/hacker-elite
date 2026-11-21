@@ -24,6 +24,8 @@ def prepare(root,base):
         (root/f'graphics/{name}.tif').write_bytes(tiff(w,h,3,bytes([30,60,90])*w*h))
     for suffix in ('new', 'defcon'):
         (root / f'graphics/worldmaplarge_mask_{suffix}.tif').write_bytes(tiff(1, 1, 3, bytes([255] * 3)))
+    for name, color in [('accessdenied', [140, 0, 0]), ('accessgranted', [0, 140, 0])]:
+        (root / f'graphics/{name}.tif').write_bytes(tiff(100, 20, 3, bytes(color) * 2000))
     (root/'data/wordlist.txt').write_text('alpha beta gamma\n')
     model=json.loads((base/'manifest.json').read_text());original=(base/'scripts/mission_generation.lua').read_text()
     def rule(folder,target,feature,source):
@@ -103,19 +105,28 @@ if __name__=='__main__':
         if not (root/'theft-parent').exists():prepare(root,base)
         scenarios=['all-theft-captured-default','all-theft-captured-custom','all-theft-birth-default','all-theft-birth-custom']
         if '--protected' in sys.argv:scenarios=['all-theft-protected-birth-default','all-theft-protected-birth-custom']
+        if '--mainframe' in sys.argv:scenarios=['all-theft-mainframe-default','all-theft-mainframe-custom']
         if '--scenario' in sys.argv:scenarios=[sys.argv[sys.argv.index('--scenario')+1]]
         for scenario in scenarios:
             birth='-birth-' in scenario;custom=scenario.endswith('custom');protected='-protected-' in scenario;case=root/(scenario+'.json')
+            mainframe = '-mainframe-' in scenario
+            setup = dict(birth=birth, protected=protected, mainframe=mainframe)
             command=list(map(str,[binary,root,data,base,font,scenario]))
             shutil.rmtree(root/(scenario+'-profiles'),ignore_errors=True)
-            write_json(case,dict(birth=birth,protected=protected));run(command,'probe',root)
+            write_json(case,setup);run(command,'probe',root)
             before=json.loads((root/(scenario+'-before.json')).read_text())
+            memory = before['gateway']['files']['memory']
+            free = memory.count(-1)
+            max_files = 9 if mainframe else 7
             for seed in range(1,20000):
                 value=model(seed,before,birth)
-                if value and 5<=value['count']<=7 and value['accept']<=6 and max(f['size'] for f in value['files'])<=(14 if protected else 15):break
+                if (value and 5 <= value['count'] <= max_files and value['accept'] <= 6 and
+                        max(f['size'] for f in value['files']) <= (14 if protected else 15) and
+                        (not mainframe or value['total'] <= free)):
+                    break
             else:raise AssertionError('No bounded native ALL vector')
             value=model(seed,before,birth,custom)
-            write_json(case,dict(birth=birth,protected=protected,seed=seed,payment=value['payment'],rng=value['seed']))
+            write_json(case,dict(setup,seed=seed,payment=value['payment'],rng=value['seed']))
             # Probe is a new-session inspection, with no journey checkpoint.
             shutil.rmtree(root/(scenario+'-profiles'))
             run(command,'journey',root)

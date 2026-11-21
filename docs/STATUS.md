@@ -30,7 +30,9 @@ and [test-selection policy](TESTING.md).
   type-2 journeys now retain pending news, rewards and two generation boundaries
   across saved restarts. The [paid mainframe deletion journey](evidence/file-deleter.md#paid-mainframe-all-deletion)
   checks private access, real file removal, pending-news restart and payment under
-  default and replacement rules. LAN navigation remains open.
+  default and replacement rules. The [paid mainframe theft journey](evidence/all-file-theft.md#paid-mainframe-all-theft)
+  checks private access, batch copies and decryption, earned delivery and saved
+  payment under both rulesets. LAN navigation remains open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

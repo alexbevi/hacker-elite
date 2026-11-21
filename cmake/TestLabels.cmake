@@ -75,6 +75,7 @@ label_test_domain(missions
     mission-journey-contract
     all-theft-journey-contract
     all-theft-protected-journey-contract
+    all-theft-mainframe-journey-contract
     all-deletion-journey-contract
     all-deletion-mainframe-journey-contract
     trace-user-journey-contract
@@ -408,6 +409,7 @@ set_property(TEST
     mission-journey-contract
     all-theft-journey-contract
     all-theft-protected-journey-contract
+    all-theft-mainframe-journey-contract
     all-deletion-journey-contract
     all-deletion-mainframe-journey-contract
     trace-user-journey-contract

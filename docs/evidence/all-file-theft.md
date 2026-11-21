@@ -546,9 +546,8 @@ opening and dispatch, protected/type-mask targets, selected custom children,
 no-job draw order, typed child failure, late parent/cadence failure, stale work,
 logging equality and fresh-process recurrence. The [canonical API](../content/missions.md#live-all-theft-generation)
 defines the extension and deliberate limits. Empty-pool fallback has its own
-[caller checks](#live-empty-pool-composition). These checks do not prove the full
-paid transfer/UI journey, mainframe/LAN navigation,
-physical input/audio, passive NPC execution or native runtime parity.
+[caller checks](#live-empty-pool-composition). The paid journeys below exercise
+source and delivery access, the file tools and the deferred claim.
 
 ## Paid Desktop continuation
 
@@ -600,7 +599,31 @@ boundaries. The restarted run leaves profile bytes and mtimes unchanged. The
 normal session clock runs during gameplay and due dispatch; presentation-only
 inspection holds the test clock fixed to compare both continuations.
 
-These are local macOS checks with synthetic resources and generated control
-events. They do not prove earned rank/tool purchases, full initial population,
-mainframe/LAN journeys, physical input, audible output,
-retail typography or native full-flow parity.
+These are local macOS checks with synthetic resources, captured rank and tools,
+and generated SDL events. LAN navigation and physical input remain open.
+
+### Paid mainframe ALL theft
+
+Read-only recovery in the pinned Linux x86 program at revision
+`1792877132011:57ded7a6:3` confirms `Generate_StealAllFiles` at `0x0813dc10`
+captures the delivery site and temporary UserID code and applies the
+TYPE 4 difficulty bonus. `IsMissionComplete_StealAllFiles` at `0x08131cb0`
+checks the live delivery bank. The source's [private route and File Server
+permission](ordinary-missions.md#central-mainframe-access) are shared with
+[mainframe deletion](file-deleter.md#paid-mainframe-all-deletion).
+
+The [mainframe journey](../../tests/all_theft_journey.py) exercises the selected
+constructor and ordinary offer draw, with the captured mainframe as the only
+eligible source. The fixture starts with a known company relay, a satisfied voice
+challenge and a 128-slot gateway. The Player earns the password and parent grant,
+disables Firewall, and copies the generated set in one session with Proxy still
+enabled. The default run uses the Memory scroll controls for copies beyond the
+first page. The source bank retains its background and mission files.
+
+The Player decrypts the local copies, opens the delivery bank with the assigned
+code, uploads the complete set and clears the local copies. Default and
+replacement runs save before replying, then verify the reward, theft news,
+Player investigation and two more generation boundaries. Fresh processes agree
+with the uninterrupted world and leave their input saves intact. The test holds
+the game clock during file and authentication work and advances it for claims
+and the recurring scheduler.
