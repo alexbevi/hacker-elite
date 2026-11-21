@@ -54,6 +54,7 @@ target_include_directories(hacker-elite-launch PUBLIC src)
 target_link_libraries(hacker-elite-launch PUBLIC hacker-elite-resources SDL3::SDL3-static)
 add_library(hacker-elite-resources STATIC
     src/resources/archive.cpp src/resources/detail.cpp src/resources/resources.cpp src/resources/gateway_definitions.cpp
+    src/resources/lan_definition.cpp
     src/resources/image.cpp src/resources/scale.cpp src/resources/tiff.cpp)
 if(MSVC)
     set_source_files_properties(src/resources/scale.cpp PROPERTIES COMPILE_OPTIONS /fp:strict)

@@ -110,8 +110,8 @@ pivots, duplicate names, loose overrides and a fragment match inside a name.
 The [lifecycle check](../../tests/resources_lifecycle.cpp) verifies discovery
 across replacement mounts and archive removal. The mounted GOG Linux dataset
 resolves one key, `data/lans/sample.txt`, and the normal read returns its 2,872
-bytes. The [LAN startup work](../MISSIONS_PLAN.md#native-fidelity-gates) covers
-decoding and world publication.
+bytes. `hacker-elite-probe --lan-definitions --dataset VARIANT ROOT` passes
+these members to the [LAN decoder](ordinary-missions.md#mounted-lan-definitions).
 
 ## Content ownership and checks
 

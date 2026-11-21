@@ -96,6 +96,66 @@ class DatasetProbe(unittest.TestCase):
         self.expect_payload("data/lans/d.txt", b"archive d")
         self.expect_payload("data/lans/b.txt", b"archive b")
 
+    def test_mounted_lan_definitions_preserve_the_authored_values(self):
+        self.dataset()
+        command = [PROBE, "--lan-definitions", "--dataset", "windows-linux", str(self.root)]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), [])
+
+        source = (Path(__file__).with_name("fixtures") / "lan-definition.txt").read_bytes()
+        note = b"Caf\xe9 check:  room 42  "
+        primary = source.replace(b"[NOTE]", note).replace(b"\n", b"\r\n")
+        (self.root / "data.dat").write_bytes(archive([("DATA\\LANs\\alpha.txt", source)]))
+        (self.root / "patch.dat").write_bytes(archive([
+            ("data/lans/other.txt", source.replace(b"111.300.4.7", b"222.444.6.8").rstrip(b".\n")),
+        ]))
+        loose = self.root / "data/lans/ALPHA.txt"
+        loose.parent.mkdir(parents=True)
+        loose.write_bytes(primary)
+        result = subprocess.run(command, capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        alpha, other = json.loads(result.stdout)
+        self.assertEqual([alpha["source"], other["source"]], ["data/lans/alpha.txt", "data/lans/other.txt"])
+        self.assertEqual(bytes.fromhex(alpha["name_hex"]), b"Copper Testing LAN")
+        self.assertEqual(bytes.fromhex(alpha["company_hex"]), b"North Shore Diagnostics")
+        self.assertEqual(bytes.fromhex(other["address_hex"]), b"222.444.6.8")
+        self.assertEqual(alpha["position"], [197, 27])
+        self.assertEqual([node["kind"] for node in alpha["nodes"]], [
+            "ROUTER", "TERMINAL", "MODEM", "AUTHENTICATION", "LOCK", "MAINSERVER", "HUB",
+            "ISOLATIONBRIDGE", "SESSIONKEYSERVER", "RADIOTRANSMITTER", "RADIORECEIVER", "FAXPRINTER", "LOGSERVER",
+        ])
+        self.assertEqual(alpha["nodes"][0], {"label": 42, "kind": "ROUTER", "point": [13, 97], "security": 1,
+                                             "assignments": [-1, -1, -1], "phone_hex": ""})
+        self.assertEqual(alpha["nodes"][3]["assignments"], [4, -1, -1])
+        self.assertEqual(bytes.fromhex(alpha["nodes"][2]["phone_hex"]), b"01234-567890")
+        self.assertEqual(alpha["links"], [{"from": [0, 0.25, 0.125], "to": [1, 1.0, 0.5], "security": 3},
+                                          {"from": [1, 0.25, 0.0], "to": [2, 0.5, 1.0], "security": 2}])
+        self.assertEqual(alpha["subnets"], [[2, 1]])
+        self.assertEqual(alpha["notes"], [[1, note.hex()], [11, b"Follow the copper route.".hex()]])
+
+    def test_malformed_lan_rows_report_the_resource_and_line(self):
+        key = "data/lans/fixture.txt"
+        source = (Path(__file__).with_name("fixtures") / "lan-definition.txt").read_bytes()
+        path = self.root / "fixture.dat"
+        for data, problem in [
+            (source.replace(b"42 ROUTER", b"42 FILESERVER"), "unrecognized LAN node type"),
+            (source.replace(b"XPOS +197", b"XPOS +2147483648"), "expected a signed decimal integer"),
+            (source.replace(b"0.125", b"nan"), "expected a finite link offset"),
+            (source.replace(b"0.125", b"0.125x"), "expected a finite link offset"),
+            (source.split(b"LINK", maxsplit=1)[0], "missing section terminator"),
+            (source.replace(b"[NOTE]", b"x" * 256), "line exceeds 255 bytes"),
+            (source.replace(b"[NOTE]", b"a\0b"), "embedded NUL"),
+        ]:
+            with self.subTest(problem=problem):
+                path.write_bytes(archive([(key, data)]))
+                result = subprocess.run([PROBE, "--lan-definitions", str(path), key],
+                                        capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertRegex(result.stderr, r"data/lans/fixture\.txt:\d+: ")
+                self.assertIn(problem, result.stderr)
+
     def test_macos_manifest_and_case_insensitive_archive_names(self):
         self.dataset(NAMES[:6])
         (self.root / "data.dat").rename(self.root / "DATA.DAT")

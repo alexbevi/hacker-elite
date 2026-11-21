@@ -2019,6 +2019,40 @@ authored routing, Password Breaker binding, pursuit, log access, selected
 permission denial, failed page preparation and fresh-process restore. The
 default layout factory's routes retain their existing nodes.
 
+#### Mounted LAN definitions
+
+In the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,
+`WorldGenerator::GenerateAll` `0x08162650` runs `LoadDynamics` `0x081556e0`
+after random world creation. `LanGenerator::LoadLAN` `0x0812da90` reads the
+mounted `.txt` member through the DOS-to-Unix stream. The header supplies
+the computer name, company, address and integer map position. A matching
+existing location skips the file. A new location passes `VerifyVLocation`
+before the company or LAN is created.
+
+The file then supplies four sections delimited by period lines. Node rows
+hold a printed label, a factory tag, integer diagram coordinates and four
+signed integers for security and three assignments. The factory's returned
+slot receives the assignments at `+0x24`, `+0x28` and `+0x2c`. The printed
+label is consumed without acting as the slot. A modem can also supply a
+phone-number remainder. Link rows carry two slots and a binary32 X/Y anchor
+for each endpoint. `VerifyLanLink` checks the values before `AddLanLink`
+`0x08126020` stores them and draws the link's discovery threshold. Subnet
+rows add the allowed slot to the named node before `LanCluster::Merge`
+`0x08125c80`. Note rows pass the remaining bytes to `HideData` after merge.
+
+The [C++ decoder](../../src/resources/lan_definition.cpp) preserves declared
+row order, printed labels, raw assignments, both link anchors, subnets, and
+authored phone and note bytes. It recognizes all 13 factory tags in dispatch
+order. It requires named header and section fields. Malformed rows fail with
+the resource key and line number. The [mounted reader](resource-mounts.md#directory-discovery)
+supplies keys in load order and applies loose overrides. The
+[fixture](../../tests/fixtures/lan-definition.txt) exercises all node tags,
+and the [resource probe](../../tests/resources_probe.py) checks DOS line
+endings, legacy note bytes, fractional anchors and malformed input. The GOG
+Linux sample decodes to 16 nodes, 17 links, two subnets and two notes. The
+[world contract](../content/world.md#mounted-lan-definitions) tracks the
+remaining import from declarations into live and saved gameplay.
+
 #### LAN fax printers and session key servers
 
 In the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,

@@ -28,8 +28,8 @@ and [test-selection policy](TESTING.md).
   remain open. [Hardware upgrades](content/services.md#hardware-upgrades).
 - Follow the [mission plan](MISSIONS_PLAN.md) for incomplete mission families.
   The [tracing plan](TRACING_PLAN.md) maps implemented diagnostics and acceptance.
-  [Mounted directory discovery](evidence/resource-mounts.md#directory-discovery)
-  resolves dynamic LAN definition keys. Decoding and startup publication are open.
+  The [mounted LAN decoder](content/world.md#mounted-lan-definitions) reads
+  layouts, link anchors, subnet references and notes. Startup publication is open.
   Default ALL-deletion parent generation, selected source/file factories and
   running-computer destruction news are implemented. The [Internal Services news reader](content/services.md#internal-services-news-reader)
   displays saved deletion reports after default and replacement recent-hack

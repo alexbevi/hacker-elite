@@ -4,6 +4,7 @@
 #include "resources/resources.h"
 #include "resources/gateway_definitions.h"
 #include "resources/image.h"
+#include "resources/lan_definition.h"
 #include "app/image_options.h"
 
 #include <miniz.h>
@@ -54,6 +55,29 @@ nlohmann::json gatewayReport(const HackerElite::GatewayDefinitions &definitions)
     return report;
 }
 
+nlohmann::json lanReport(const std::vector<HackerElite::LanDefinition> &definitions) {
+    using Json = nlohmann::json;
+    auto report = Json::array();
+    for (const auto &entry : definitions) {
+        auto nodes = Json::array(), links = Json::array(), subnets = Json::array(), notes = Json::array();
+        for (const auto &node : entry.nodes)
+            nodes.push_back({{"label", node.label}, {"kind", node.kind}, {"point", {node.x, node.y}},
+                {"security", node.security}, {"assignments", node.assignments}, {"phone_hex", legacyHex(node.phone)}});
+        const auto endpoint = [](const HackerElite::LanDefinitionLink::Endpoint &point) {
+            return Json::array({point.slot, point.x, point.y});
+        };
+        for (const auto &link : entry.links)
+            links.push_back({{"from", endpoint(link.from)}, {"to", endpoint(link.to)}, {"security", link.security}});
+        for (const auto &subnet : entry.subnets) subnets.push_back({subnet.slot, subnet.allowed});
+        for (const auto &note : entry.notes) notes.push_back({note.slot, legacyHex(note.text)});
+        report.push_back({{"source", entry.source}, {"name_hex", legacyHex(entry.name)},
+            {"company_hex", legacyHex(entry.company)}, {"address_hex", legacyHex(entry.address)},
+            {"position", {entry.x, entry.y}}, {"nodes", std::move(nodes)}, {"links", std::move(links)},
+            {"subnets", std::move(subnets)}, {"notes", std::move(notes)}});
+    }
+    return report;
+}
+
 } // namespace
 
 #ifdef _WIN32
@@ -69,16 +93,21 @@ int main(int argc, char *argv[]) {
         const bool imageMode = argc > 1 && argument(1) == "--image";
         const bool gatewaysMode = argc > 1 && argument(1) == "--gateways";
         const bool listMode = argc > 1 && argument(1) == "--list";
-        int first = imageMode || gatewaysMode || listMode ? 2 : 1;
+        const bool lanMode = argc > 1 && argument(1) == "--lan-definitions";
+        int first = imageMode || gatewaysMode || listMode || lanMode ? 2 : 1;
         const auto options = imageMode ? HackerElite::ImageOptions::parse(argc, first, argument) : HackerElite::ImageOptions{};
         const int count = argc - first;
         std::vector<std::uint8_t> bytes;
         HackerElite::GatewayDefinitions gateways;
+        std::vector<HackerElite::LanDefinition> lanDefinitions;
         if (!listMode && count == 2) {
-            bytes = HackerElite::ResourceArchive(std::filesystem::path(argv[first])).read(argument(first + 1));
+            const auto member = argument(first + 1);
+            bytes = HackerElite::ResourceArchive(std::filesystem::path(argv[first])).read(member);
             if (gatewaysMode)
                 gateways.load(bytes);
-        } else if (count == (listMode ? 5 : gatewaysMode ? 3 : 4) && argument(first) == "--dataset"
+            if (lanMode)
+                lanDefinitions.push_back(HackerElite::decodeLanDefinition(bytes, member));
+        } else if (count == (listMode ? 5 : (gatewaysMode || lanMode) ? 3 : 4) && argument(first) == "--dataset"
                    && (argument(first + 1) == "windows-linux" || argument(first + 1) == "macos")) {
             HackerElite::Resources resources;
             const auto variant = argument(first + 1) == "macos" ? HackerElite::ResourceVariant::MacOS
@@ -90,6 +119,8 @@ int main(int argc, char *argv[]) {
                 return 0;
             } else if (gatewaysMode) {
                 gateways.load(resources);
+            } else if (lanMode) {
+                lanDefinitions = HackerElite::loadLanDefinitions(resources.reader());
             } else {
                 bytes = resources.read(argument(first + 3));
             }
@@ -97,11 +128,16 @@ int main(int argc, char *argv[]) {
             std::cerr << "Usage: hacker-elite-probe [--image [--scale WIDTH HEIGHT] [--alpha OPACITY]]\n"
                          "       {ARCHIVE MEMBER | --dataset windows-linux|macos DIRECTORY MEMBER}\n"
                          "       hacker-elite-probe --gateways {ARCHIVE MEMBER | --dataset VARIANT DIRECTORY}\n"
+                         "       hacker-elite-probe --lan-definitions {ARCHIVE MEMBER | --dataset VARIANT DIRECTORY}\n"
                          "       hacker-elite-probe --list --dataset VARIANT DIRECTORY RESOURCE-DIRECTORY NAME-FRAGMENT\n";
             return 2;
         }
         if (gatewaysMode) {
             std::cout << gatewayReport(gateways).dump(2) << '\n';
+            return 0;
+        }
+        if (lanMode) {
+            std::cout << lanReport(lanDefinitions).dump(2) << '\n';
             return 0;
         }
         if (imageMode) {
