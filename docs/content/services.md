@@ -117,8 +117,12 @@ state field or compatibility conversion is needed. See
 ## Hardware upgrades
 
 The Internal Services menu opens [HardwareMarketPage](../../src/app/hardware_market_page.h)
-under the current PurchaseHardware grant. C++ owns selection, order and return
-controls and catalog formatting. It prepares feedback and the resulting
+under the current PurchaseHardware grant. It opens on a selector for Processors,
+Memory, Modems and Security. Each supported category opens its own offers and
+starts with no selected item. Security displays an availability notice. Back
+or Escape returns from a category to the selector, or from the selector to
+Internal Services. C++ prepares each replacement view and retires the old
+controls after preparation succeeds. It prepares feedback and the resulting
 notifications before publishing an authorized order. Session revision, access
 epoch and the captured world bind the order candidate. Stale, consumed or
 unauthorized candidates cannot charge or queue work.

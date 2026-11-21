@@ -4,6 +4,7 @@
 #include "profiles/onboarding_identity.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
+#include <cstdlib>
 #include <iostream>
 #include <ranges>
 
@@ -119,26 +120,79 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         require(session.hasHardwareMarketAccess(content), "Internal Services did not grant hardware authority");
         click("menuscreentext 3 7 128.185.0.8");
         advance(1);
-        require(desktop.buttons().get("hardware_market_cpu_60") != nullptr, "Hardware option did not open the market");
+        const auto selector = [&] {
+            for (const auto category : {"cpu", "memory", "modem", "security"})
+                require(bool(desktop.buttons().get(std::string("hardware_market_category_") + category)),
+                        "Hardware category selector is missing a category");
+            require(!desktop.buttons().get("hardware_market_order") && !desktop.buttons().get("hardware_market_cpu_60"),
+                    "The selector exposed purchase controls");
+        };
+        selector();
+        desktop.draw();
+        const auto frame = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+            SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+        sdl(bool(frame));
+        const auto ink = shared->assets->theme.color("DefaultText").rgb();
+        for (const auto category : {"cpu", "memory", "modem", "security"}) {
+            const auto bounds = desktop.buttons().get(std::string("hardware_market_category_") + category)->bounds;
+            int textPixels = 0;
+            for (int y = bounds.y + 3; y < bounds.y + bounds.h - 3; ++y)
+                for (int x = bounds.x + 16; x < bounds.x + bounds.w - 16; ++x) {
+                    Uint8 r, g, b, a;
+                    sdl(SDL_ReadSurfacePixel(frame.get(), x, y, &r, &g, &b, &a));
+                    if (std::abs(int(r) - ink.r) <= 3 && std::abs(int(g) - ink.g) <= 3 &&
+                        std::abs(int(b) - ink.b) <= 3)
+                        ++textPixels;
+                }
+            require(textPixels > 8, "A hardware category caption did not render");
+        }
         const auto start = encodeSessionRecord(state, content);
+        click("hardware_market_category_security");
+        require(desktop.buttons().get("hardware_market_back") && !desktop.buttons().get("hardware_market_order") &&
+                    !desktop.buttons().get("hardware_market_category_security"),
+                "Security did not open a separate, unavailable category");
+        advance(1);
+        click("hardware_market_back");
+        selector();
+
+        click("hardware_market_category_modem");
+        require(desktop.buttons().get("hardware_market_modem_4") && !desktop.buttons().get("hardware_market_cpu_60") &&
+                    !desktop.buttons().get("hardware_market_memory_8"),
+                "Modem listing contains another category");
         click("hardware_market_order");
         require(encodeSessionRecord(state, content) == start, "Order without selection changed the world");
         click("hardware_market_modem_4");
         click("hardware_market_order");
         require(encodeSessionRecord(state, content) == start, "Over-capacity modem changed the world");
-        const auto order = [&](std::string_view id, int price) {
+        const auto retiredOffer = desktop.buttons().get("hardware_market_modem_4");
+        SDL_Event escape{};
+        escape.type = SDL_EVENT_KEY_DOWN;
+        escape.key.windowID = SDL_GetWindowID(&window);
+        escape.key.key = SDLK_ESCAPE;
+        desktop.event(escape, ++now);
+        selector();
+        require(!desktop.buttons().contains(retiredOffer) && encodeSessionRecord(state, content) == start,
+                "Leaving a category retained a sale control or changed the world");
+
+        const auto order = [&](std::string_view category, std::string_view id, int price) {
             const auto count = hardwareEvents(state).size();
+            click(std::string("hardware_market_category_") + std::string(category));
+            click("hardware_market_order");
+            require(state.account.balance == expected && hardwareEvents(state).size() == count,
+                    "A new category retained the previous selection");
             click(id);
             click("hardware_market_order");
             expected -= price;
             require(state.account.balance == expected && hardwareEvents(state).size() == count + 2,
                     "Order failed to charge exactly once and enqueue both stages");
+            click("hardware_market_back");
+            selector();
         };
         const auto oldCpus = state.gateway.cpus;
-        order("hardware_market_cpu_60", custom ? 777 : 1000);
+        order("cpu", "hardware_market_cpu_60", custom ? 777 : 1000);
         if (!custom) {
             auto stale = session.prepareHardwarePurchase(HardwareKind::Cpu, 80, content);
-            order("hardware_market_memory_8", 3000);
+            order("memory", "hardware_market_memory_8", 3000);
             const auto memoryOrdered = encodeSessionRecord(state, content);
             bool rejected = false;
             try {
@@ -148,12 +202,15 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             }
             require(rejected && encodeSessionRecord(state, content) == memoryOrdered,
                     "Stale order replaced a competing purchase");
-            order("hardware_market_memory_8", 3000);
-            order("hardware_market_modem_2", 2000);
+            order("memory", "hardware_market_memory_8", 3000);
+            order("modem", "hardware_market_modem_2", 2000);
             const auto before = encodeSessionRecord(state, content);
+            click("hardware_market_category_cpu");
             click("hardware_market_cpu_200");
             click("hardware_market_order");
             require(encodeSessionRecord(state, content) == before, "Insufficient credits changed the world");
+            click("hardware_market_back");
+            selector();
         }
         require(state.gateway.cpus == oldCpus && state.gateway.files == bank && state.gateway.modem == 1,
                 "Ordering installed hardware prematurely");

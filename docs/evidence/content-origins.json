@@ -39,6 +39,9 @@
       "evidence": "docs/evidence/hardware-market.md",
       "native": {
         "WorldGenerator::GenerateCompanyUplink": "0x081622c0",
+        "HWSalesScreenInterface::CreateMenu": "0x0809c8c0",
+        "HWSalesScreenInterface::ShowSalesMenuClick": "0x0809dca0",
+        "HWSalesScreenInterface::ExitClick": "0x0809db50",
         "HWSalesScreenInterface::AcceptClick": "0x0809d520",
         "InstallHardwareEvent::RunWarning": "0x0816a800",
         "InstallHardwareEvent::Run": "0x0816a9b0"
