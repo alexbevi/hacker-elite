@@ -44,7 +44,7 @@ struct NewsPage::State {
     RemoteText title, storyTitle;
     std::unique_ptr<ScrollText> article;
     std::size_t offset = 0, observedCount = 0;
-    bool observedHistory = false, started = false, returning = false;
+    bool observedHistory = false, refreshFailed = false, started = false, returning = false;
     std::optional<std::string> error;
 
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game)
@@ -151,6 +151,7 @@ struct NewsPage::State {
         offset = first;
         observedCount = count;
         observedHistory = bool(news);
+        refreshFailed = false;
     }
     void open(std::size_t index) {
         if (index >= reports.size()) return;
@@ -166,12 +167,18 @@ struct NewsPage::State {
     void update() {
         if (!current()) return;
         const auto &news = session.state()->news;
-        if (observedHistory == bool(news) && observedCount == (news ? news->size() : 0)) return;
+        const auto count = news ? news->size() : 0;
+        if (observedHistory == bool(news) && observedCount == count &&
+            (!news || refreshFailed ||
+             (offset <= count && reports.size() <= count - offset &&
+              std::equal(reports.begin(), reports.end(), news->begin() + offset,
+                         [](const Report &report, const SessionNews &story) { return report.story == story; })))) return;
         try { show(offset); }
         catch (const std::exception &why) {
             error = why.what();
             observedHistory = bool(news);
-            observedCount = news ? news->size() : 0;
+            observedCount = count;
+            refreshFailed = true;
         }
     }
     void draw() {

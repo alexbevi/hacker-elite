@@ -82,12 +82,20 @@ def variants(root, base):
 
     folder = root / "news-custom"
     manifest = gameplay_pack(folder)
-    manifest["requires"].append("recent-hacks-v1")
+    manifest["requires"] += ["recent-hacks-v1", "mission-expiry-v1", "world-housekeeping-v1"]
     manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
     behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.recent-hacks"])
     behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"recent": behavior}
     manifest["replacements"] = {"org.hackerelite.base:world.recent-hacks": "recent"}
+    expiry = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["missions.expire"])
+    expiry["script"] = "scripts/expiry.lua"
+    manifest["behaviors"]["expiry"] = expiry
+    manifest["replacements"]["org.hackerelite.base:missions.expire"] = "expiry"
+    source = (base / "scripts/mission_expiry.lua").read_text()
+    (folder / "scripts/expiry.lua").write_text(source.replace(
+        "host.expire_news(now - 43200 * 60, true)", "host.expire_news(now - 90 * 86400, true)"
+    ))
     write_json(folder / "manifest.json", manifest)
     rule = (base / "scripts/recent_hacks.lua").read_text()
     (folder / "scripts/flow.lua").write_text(rule.replace(

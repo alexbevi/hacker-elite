@@ -50,8 +50,9 @@ The authenticated Internal Services menu opens the [news page](../../src/app/new
 through the existing selected `news.read` permission. It presents the saved
 [news list](sessions.md#saved-person-legal-events-and-news) in stored order.
 Each archive page shows dated headlines. Selecting one opens its article in
-the scrollable reading pane. New reports refresh the visible list while the
-selected article stays open. Return and Escape reopen the authenticated menu.
+the scrollable reading pane. New reports and expiry refresh the visible list
+while the selected article stays open. Return and Escape reopen the
+authenticated menu.
 
 C++ owns the reader, paging, selection and connection lifetime. The
 `remote.news.*` catalog entries supply its labels and empty states. Headlines
@@ -71,7 +72,9 @@ stories. The standalone reader uses its own split layout and pages the archive.
 The `news-reader-contract` fixture opens saved deletion reports after the
 default and replacement [recent-hack rules](security.md#scheduled-recent-hack-updates).
 It checks the rendered text, archive order, missing article text, literal
-Unicode, denied access and return to the menu.
+Unicode, denied access and return to the menu. It also checks default and
+replacement [news retention](missions.md#type-8-housekeeping) with the reader
+open, including when a new report replaces an expired one at the same count.
 
 ## Internal Services Help
 

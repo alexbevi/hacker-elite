@@ -257,6 +257,7 @@ struct SessionSecurityChange::Data {
     std::vector<std::int32_t> accounts;
     bool world = false, dispatchAllowed = false, caught = false, legal = false;
     bool companyGrowth = false;
+    bool agedComputerLogs = false;
     bool generated = false, passiveDisconnect = false, npcBorn = false;
     bool console = false;
     std::uint32_t completed = 0;
@@ -661,7 +662,9 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     after = prepareMembershipFee(*_content, after, _cancellation);
                     schedule.insert(event.kind, membershipFeeDeadline(*_content, event.date, false, _cancellation));
                 } else if (event.kind == WorldEventKind::OfferExpiry) {
-                    after = _expiry.expire(after);
+                    auto expiry = _expiry.expire(after);
+                    effects.agedComputerLogs = effects.agedComputerLogs || expiry.logsChanged;
+                    after = std::move(expiry.state);
                     schedule.insert(event.kind, _expiry.nextDeadline(event.date));
                 } else {
                     throw std::runtime_error("Unknown scheduled world event");
@@ -1523,6 +1526,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->legal = scheduled.legal;
         data->generated = data->generated || scheduled.generated;
         data->companyGrowth = scheduled.companyGrowth;
+        data->agedComputerLogs = scheduled.agedComputerLogs;
         data->npcBorn = data->npcBorn || scheduled.npcBorn;
         data->npcAttempts = std::move(scheduled.npcAttempts);
         data->npcDispatches = std::move(scheduled.npcDispatches);
@@ -1748,7 +1752,8 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         return;
     }
     const auto previous = _security->_connection ? std::optional(_security->_connection->snapshot) : std::nullopt;
-    if ((d.console || !d.logs.empty() || !d.breaches.empty() || !d.npcAttempts.empty() || d.traceConsequences) && d.after->companyWorld) {
+    if ((d.console || !d.logs.empty() || !d.breaches.empty() || !d.npcAttempts.empty() || d.traceConsequences ||
+         d.agedComputerLogs) && d.after->companyWorld) {
         static_assert(std::is_nothrow_swappable_v<std::optional<AccessLogBank>>);
         for (std::size_t c = 0; c < _state->companyWorld->computers.size(); ++c)
             _state->companyWorld->computers[c].logs.swap(d.after->companyWorld->computers[c].logs);

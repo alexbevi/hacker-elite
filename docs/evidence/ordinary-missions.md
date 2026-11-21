@@ -817,9 +817,9 @@ The mixed native callback is split. Lua `org.hackerelite.base:missions.expire`
 selects age/removal outcomes and the 10,080-minute cadence. C++
 [MissionExpiry](../../src/game/mission_expiry.cpp) exposes immutable captured
 available-offer IDs/dates and stages unique removals. It validates and publishes
-surviving order, stable IDs and the shared world candidate. Source Data and
-assigned jobs survive; nextMissionId never moves backward. Log/news cleanup,
-NPC uptake and failure of assigned missions are explicitly unsupported here.
+surviving order, stable IDs and the shared world candidate. Source Data,
+assigned jobs and nextMissionId survive expiry. The same event now runs
+the [log and news passes](#type-8-log-and-news-housekeeping) before offers.
 No new display text or Lua UI API is required.
 
 The [authoring contract](../content/missions.md#offer-ageing-and-expiry) defines the
@@ -861,6 +861,31 @@ checks pass. The normal macOS application builds with the staged expiry module;
 a disposable synthetic-resource dummy-driver launch/close writes no profile or
 preferences. The MS5a paid journey was not repeated. No other OS execution,
 physical input, audible output or full native-world/visual parity is established.
+
+### Type-8 log and news housekeeping
+
+On pinned Linux x86 revision `1792877132011:57ded7a6:3`, `ExpireOldStuff` at
+`0x0816ca70` invokes `Computer::ManageOldLogs` at `0x0810a9e0` for each
+computer. That routine examines the visible array at computer offset
+`+0x11c`. It adds `0xe100` minutes to each visible date and removes the
+visible and original slots when that date is strictly before the current
+world date. It then moves surviving visible rows and their paired originals
+into the holes in array order, shrinking both arrays to the remaining rows.
+`CheckForSecurityBreaches` at `0x0810aec0` and `LogBank::Save` at
+`0x0811bbb0` confirm the array roles.
+
+The parent next scans Uplink news backward through index one. It adds
+`0xa8c0` minutes to each story's date and uses the same strict comparison.
+Index zero survives. The existing offer scan follows, then the successor
+uses the event's stored date plus `0x2760` minutes. None of these operations
+draws RNG.
+
+The [selected expiry rule](../content/missions.md#type-8-housekeeping)
+now requests both cutoffs in the existing scheduled transaction. Tests cover
+the exact age limit, visible/original date disagreements, compaction, and
+default and replacement retention across two saved boundaries. The same
+news reader shows the two outcomes using the committed archive. The remaining
+opening simulation is outside this check.
 
 ## MS6a assigned-mission failure
 

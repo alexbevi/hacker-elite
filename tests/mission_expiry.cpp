@@ -30,6 +30,45 @@ std::vector<std::uint32_t> ids(const SessionState &state) {
     for (const auto &offer : state.missionBoard->offers) result.push_back(offer.mission.id);
     return result;
 }
+const SessionComputer &logComputer(const SessionState &state) {
+    return *state.findComputer(Test::companyInternal);
+}
+void seedHousekeeping(SessionState &state, std::uint32_t now, bool custom = false) {
+    const auto logAge = (custom ? 1 : 40) * day;
+    const auto newsAge = (custom ? 2 : 30) * day;
+    const auto log = [](std::uint32_t date, const char *owner) {
+        return AccessLog{date, Test::companyPublic, owner, 1, 0, {}};
+    };
+    const auto boundary = log(now - logAge, "Log at age limit");
+    const auto old = log(now - logAge - 1, "Old log");
+    const auto current = log(now - 60, "Current log");
+    auto &computers = state.companyWorld->computers;
+    auto bank = std::ranges::find(computers, Test::companyInternal, &SessionComputer::address);
+    bank->logs = AccessLogBank::restore({{boundary, old}, {old, current}, {{}, current}, {}, {current, current}});
+    const auto report = [](std::uint32_t date, const char *headline) {
+        return SessionNews{date, 0, "", "", std::string(headline)};
+    };
+    state.news = std::vector{
+        report(now - newsAge - 60, "First report"),
+        report(now - newsAge - 1, "Old report"),
+        report(now - newsAge, "Report at age limit"),
+        report(now - 60, "Current report")};
+}
+void verifyHousekeeping(const SessionState &state, bool custom, bool first) {
+    const auto &entries = logComputer(state).logs->entries();
+    require(entries.size() == (first ? 2 : 1) && entries.back().visible->owner == "Current log" &&
+                entries.back().visible == entries.back().original &&
+                (!first || (entries.front().visible->owner == "Log at age limit" &&
+                            entries.front().original->owner == "Old log")),
+            "Computer log age, pair compaction or original retention differs");
+    std::vector<std::string> headlines;
+    for (const auto &story : *state.news) headlines.push_back(std::get<std::string>(story.headline));
+    std::vector<std::string> expected;
+    if (!custom) expected.push_back("First report");
+    if (first) expected.push_back("Report at age limit");
+    expected.push_back("Current report");
+    require(headlines == expected, "News age, first-entry exception or list order differs");
+}
 SessionState world(const ContentSet &content, const OnboardingProfile &profile) {
     auto state = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
     const std::array<unsigned, 5> ages{40 * day, 30 * day, 30 * day + 1, 29 * day, 50 * day};
@@ -57,28 +96,41 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     MissionExpiry rule(content);
     auto expected = state;
     std::erase_if(expected.missionBoard->offers, [](const auto &offer) { return offer.mission.id == 4 || offer.mission.id == 6; });
-    require(encodeSessionRecord(rule.expire(state), content) == encodeSessionRecord(expected, content) &&
+    require(encodeSessionRecord(rule.expire(state).state, content) == encodeSessionRecord(expected, content) &&
                 encodeSessionRecord(state, content) == before, "Native age boundary, first-entry exception or isolation differs");
     ++state.date;
-    require(ids(rule.expire(state)) == std::vector<std::uint32_t>({2,5}), "One second past 30 days did not expire");
+    require(ids(rule.expire(state).state) == std::vector<std::uint32_t>({2,5}), "One second past 30 days did not expire");
     state.missionBoard->offers.resize(1);
-    require(encodeSessionRecord(rule.expire(state), content) == encodeSessionRecord(state, content),
+    require(encodeSessionRecord(rule.expire(state).state, content) == encodeSessionRecord(state, content),
             "Native single first entry expired");
     state.missionBoard->offers.clear();
-    require(encodeSessionRecord(rule.expire(state), content) == encodeSessionRecord(state, content), "Empty board changed");
+    require(encodeSessionRecord(rule.expire(state).state, content) == encodeSessionRecord(state, content), "Empty board changed");
     require(rule.nextDeadline(state.date, true) == state.date && rule.nextDeadline(state.date) == state.date + week,
             "Native opening/weekly recurrence differs");
     for (const auto name : {"custom", "silent"}) {
         const auto selected = ContentSet::load({base, root / name}, &data);
         auto input = world(selected, profile); input.generation = 1;
-        const auto result = MissionExpiry(selected).expire(input);
+        const auto result = MissionExpiry(selected).expire(input).state;
         require(std::string_view(name) == "silent" ? ids(result) == ids(input) : ids(result).empty(),
                 "Custom expiry fell back or could not remove the first entry");
         auto preserved = input; preserved.missionBoard->offers = result.missionBoard->offers;
         require(encodeSessionRecord(result, selected) == encodeSessionRecord(preserved, selected),
                 "Expiry changed Data, assigned missions, IDs, queue, RNG or economic state");
     }
-    for (const auto name : {"late-error", "duplicate", "assigned", "bad-index", "module-host", "budget", "wrong"}) {
+    auto aged = world(content, profile);
+    aged.generation = 1;
+    Test::addCompanyWorld(aged);
+    seedHousekeeping(aged, aged.date);
+    const auto agedBefore = encodeSessionRecord(aged, content);
+    const auto agedResult = rule.expire(aged);
+    verifyHousekeeping(agedResult.state, false, true);
+    require(agedResult.logsChanged && agedResult.state.randomSeed == aged.randomSeed &&
+                !agedResult.state.findComputer(Test::companyPublic)->logs &&
+                encodeSessionRecord(aged, content) == agedBefore, "Housekeeping inferred a bank or changed live facts");
+    const auto legacy = ContentSet::load({base, root / "silent"}, &data);
+    require(MissionExpiry(legacy).expire(aged).state.sameWorld(aged), "A legacy expiry provider enabled housekeeping");
+    for (const auto name : {"late-error", "duplicate", "assigned", "bad-index", "module-host", "budget", "wrong",
+                            "duplicate-logs", "duplicate-news"}) {
         const auto selected = ContentSet::load({base, root / name}, &data);
         auto input = world(selected, profile); input.generation = 1;
         const auto original = encodeSessionRecord(input, selected);
@@ -151,6 +203,7 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
         state.worldSchedule->insert(WorldEventKind::LoanInterest, first);
         state.loanInterestNext = first;
         state.worldNextUpdate = first;
+        seedHousekeeping(state, state.date);
         const auto &mission = state.missions.front();
         const auto claim = formatSessionText(content, "en", mission.description);
         state.mail->pending.push_back({state.mail->nextQueueId++, first, "PLAYER", mission.contact,
@@ -163,6 +216,7 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
             continue;
         }
         auto pending = session.prepareWorldUpdate();
+        verifyHousekeeping(pending.state(), false, true);
         require(ids(pending.state()) == std::vector<std::uint32_t>{7} && pending.state().missions.empty() &&
                     pending.state().missionBoard->offers.front().mission.payment == 779 &&
                     pending.state().missionBoard->nextMissionId == 8 && pending.state().account.loan == 3050 &&
@@ -171,7 +225,12 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
                         {WorldEventKind::OfferExpiry, first + week, 5},
                         {WorldEventKind::LoanInterest, first + 30 * day, 6}} && encodeSessionRecord(state, content) == before,
                 "Mail/generation/expiry/interest order or shared candidate differs");
+        auto stale = session.prepareWorldUpdate();
+        const auto *owner = &*logComputer(state).logs;
         session.commitSecurity(pending);
+        verifyHousekeeping(state, false, true);
+        require(owner == &*logComputer(state).logs, "Housekeeping moved a live computer log bank");
+        rejects([&] { session.commitSecurity(stale); });
     }
 }
 void process(const IcuData &data, const fs::path &base, const fs::path &root, std::string name, unsigned stage) {
@@ -205,21 +264,23 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
     const auto uninterrupted = [&](unsigned boundary) { return root / (name + ".continuous-" + std::to_string(boundary)); };
     if (!stage) {
         profile = checkpoint(content, home);
-        auto opening = prepareSession(storage, content, profile, [&](ScriptCancellation) {
-            auto state = world(content, profile);
-            for (auto &offer : state.missionBoard->offers) offer.date = state.date - 40 * day;
-            return state;
-        });
+        auto initial = world(content, profile);
+        for (auto &offer : initial.missionBoard->offers) offer.date = initial.date - 40 * day;
+        Test::addCompanyWorld(initial);
+        storage.save(initial, content);
+        auto opening = prepareSession(storage, content, profile, {});
         session.publish(opening, content);
         auto &state = *session.state(); state.bootComplete = true;
         const auto first = state.date + 20;
+        seedHousekeeping(state, first + 2, name == "custom");
         std::ofstream phase(facts); phase << first; phase.close();
-        state.worldSchedule.emplace();
-        // Keep this isolated recurrence unchanged across restored openings.
-        state.worldSchedule->missionDueEnabled = false;
-        state.worldSchedule->insert(WorldEventKind::OfferExpiry, first);
-        state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
-        state.worldSchedule->insert(WorldEventKind::SecurityReset, first + 100 * week);
+        for (auto &event : state.worldSchedule->events) {
+            if (event.kind == WorldEventKind::OfferExpiry) event.date = first;
+            else if (event.kind != WorldEventKind::LoanInterest) event.date = first + 100 * week;
+        }
+        std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
+            return std::pair{event.date, event.sequence};
+        });
         state.speed = 0;
         const auto paused = encodeSessionRecord(state, content);
         session.updateClock(100000);
@@ -231,9 +292,11 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
         session.save(storage, content);
         write(expected, encodeSessionRecord(state, content));
         auto pending = session.prepareWorldUpdate(); session.commitSecurity(pending);
+        verifyHousekeeping(state, name == "custom", true);
         addOldOffer();
         write(uninterrupted(1), normalized());
         nextBoundary(100151);
+        verifyHousekeeping(state, name == "custom", false);
         write(uninterrupted(2), normalized());
         return;
     }
@@ -248,6 +311,7 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
         session.commitSecurity(pending);
     } else nextBoundary(0);
     auto &state = *session.state();
+    verifyHousekeeping(state, name == "custom", stage == 1);
     const auto event = std::ranges::find(state.worldSchedule->events, WorldEventKind::OfferExpiry, &WorldEvent::kind);
     require(event != state.worldSchedule->events.end() && event->date == first + stage * (period + 1) &&
                 ids(state) == (name == "custom" ? std::vector<std::uint32_t>{} : std::vector<std::uint32_t>{2}) &&

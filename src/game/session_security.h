@@ -46,6 +46,7 @@ class SessionSecurity {
     struct EventEffects {
         bool reset = false, legal = false;
         bool generated = false, npcCaught = false, npcBorn = false, companyGrowth = false;
+        bool agedComputerLogs = false;
         std::vector<NpcAttemptObservation> npcAttempts;
         std::vector<NpcDispatchObservation> npcDispatches;
         std::vector<std::uint32_t> expiredFines;

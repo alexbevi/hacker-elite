@@ -11,7 +11,9 @@ import tempfile
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     native = (base / 'scripts/mission_expiry.lua').read_text()
-    custom = native.replace('(), 2, -1', '(), 1, -1').replace('43200 * 60', '5').replace('10080 * 60', '7')
+    custom = (native.replace('host.expire_logs(now - 57600 * 60)', 'host.expire_logs(now - 86400)')
+              .replace('host.expire_news(now - 43200 * 60, true)', 'host.expire_news(now - 2 * 86400, false)')
+              .replace('(), 2, -1', '(), 1, -1').replace('43200 * 60', '5').replace('10080 * 60', '7'))
     assert custom != native and '(), 1, -1' in custom
     live = '''return {
 file_completed=function()return "declined" end,money_transferred=function() return "declined" end,computer_hacked=function()return "declined" end,
@@ -44,6 +46,10 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
         'joint': native,
         'joint-error': native.replace('return nil', 'error("late expiry failure")'),
         'joint-cadence-error': native.replace('or date + 10080 * 60', 'or date'),
+        'duplicate-logs': native.replace('host.expire_logs(now - 57600 * 60)',
+                                         'host.expire_logs(now - 57600 * 60); host.expire_logs(now)'),
+        'duplicate-news': native.replace('host.expire_news(now - 43200 * 60, true)',
+                                         'host.expire_news(now - 43200 * 60, true); host.expire_news(now, false)'),
     }
     for name, source in variants.items():
         folder = root / name
@@ -54,6 +60,8 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
         behaviors = {'expiry': declaration}
         replacements = {'org.hackerelite.base:missions.expire': 'expiry'}
         requires = ['catalogs-v1', 'messageformat-v1', 'behaviors-v1', 'mission-expiry-v1']
+        if name == 'custom' or name.startswith(('joint', 'duplicate-')):
+            requires.append('world-housekeeping-v1')
         if name.startswith('joint'):
             generate = copy.deepcopy(model['behaviors']['missions.generate'])
             generate['script'] = 'scripts/generate.lua'

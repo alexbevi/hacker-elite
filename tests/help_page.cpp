@@ -117,6 +117,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             for (unsigned i = 0; i < 7; ++i)
                 state.news->push_back({state.date - i * 86400, 0, "", "", "Archive report " + std::to_string(i)});
             state.news->back().details = "Résumé du dernier rapport.";
+            state.news->back().date = state.date - 40 * 86400;
         }
         shared->sessions->save(state, *shared->content);
         GameSession session;
@@ -237,13 +238,26 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         diskSnapshot(home) == disk && !desktop.takeError(),
                     "Reading changed the news, world or saved profile");
             const auto previousArticle = body->caption;
-            auto &news = *session.state()->news;
-            news.insert(news.begin(), {session.state()->date, 0, "", "", "New report", "New article text"});
+            auto &world = *session.state();
+            auto &news = *world.news;
+            const auto beforeCount = news.size();
+            news.insert(news.begin(), {world.date, 0, "", "", "New report", "New article text"});
+            auto &events = world.worldSchedule->events;
+            std::ranges::find(events, WorldEventKind::OfferExpiry, &WorldEvent::kind)->date = world.date - 1;
+            std::ranges::sort(events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
+            world.worldNextUpdate = world.date - 1;
+            auto housekeeping = session.prepareWorldUpdate();
+            session.commitSecurity(housekeeping);
+            require(world.news->size() == beforeCount + (test == "news-custom" ? 1 : 0),
+                    "Scheduled housekeeping ignored the selected news retention");
             const auto withNewReport = snapshot();
             advance(0);
             require(button("news_item_0")->caption == "New report" && body->caption == previousArticle &&
                         snapshot() == withNewReport && diskSnapshot(home) == disk,
                     "A newly published report displaced the open article or rewrote the save");
+            click("news_older");
+            require(button("news_item_2")->caption == (test == "news-custom" ? "Archive report 6" : ""),
+                    "The reader did not reflect the archived news after housekeeping");
             if (test == "news-custom") key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
             else click("news_exit");
             advance(1000);

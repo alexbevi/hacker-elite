@@ -47,6 +47,11 @@ void AccessLogBank::setSuspicious(std::size_t slot, std::int32_t value) {
     _logs[slot].visible->suspicious = value;
     _logs[slot].original->suspicious = value;
 }
+bool AccessLogBank::compactBefore(std::int64_t cutoff) {
+    return std::erase_if(_logs, [&](const AccessLogPair &pair) {
+        return !pair.visible || pair.visible->date < cutoff;
+    }) != 0;
+}
 void AccessLogBank::validate() const {
     require(_logs.size() <= maxSlots);
     for (const auto &pair : _logs) {

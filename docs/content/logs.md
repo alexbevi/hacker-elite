@@ -27,6 +27,11 @@ owners that no longer resolve to live hosts or accounts. These strings are
 stored evidence, not live access grants or developer-log payloads. Financial
 account serialization keeps its existing fields and uses the same bank codec.
 
+[Scheduled housekeeping](missions.md#type-8-housekeeping) ages computer logs
+by their visible dates and removes each expired pair. It compacts both
+columns in order, discarding empty and original-only slots. Account log banks
+and unknown computer banks retain their captured state.
+
 The [selected log-writing rule](#selected-access-log-writes) prepares missing banks
 during live opening and records accepted connection/login/password/disconnect actions.
 Pure decoding still preserves unknown banks. Logs presentation, deletion and

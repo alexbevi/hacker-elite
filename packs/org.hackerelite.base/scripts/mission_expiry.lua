@@ -2,6 +2,10 @@
 -- The native backward loop does not visit index zero.
 return {
     expire=function(now)
+        if host.expire_logs then
+            host.expire_logs(now - 57600 * 60)
+            host.expire_news(now - 43200 * 60, true)
+        end
         for index = host.offer_count(), 2, -1 do
             if host.offer_date(index) + 43200 * 60 < now then
                 host.remove(host.offer_id(index))

@@ -88,6 +88,8 @@ world and queue.
 The [type-5 recent-hack update](content/security.md#scheduled-recent-hack-updates)
 and [type-7 membership fee](content/financial-world.md#monthly-membership-fee)
 run through the shared scheduler alongside [type-1 company growth](content/world.md#monthly-company-growth).
+[Type-8 housekeeping](content/missions.md#type-8-housekeeping) ages computer
+logs, saved news and available offers in the same scheduled update.
 Government, ordinary and bank company births
 [initialize their stock histories](content/world.md#company-stock-initialization).
 The remaining fixed-service and plot constructors and full opening simulation

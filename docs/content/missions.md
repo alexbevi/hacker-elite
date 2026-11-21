@@ -1566,9 +1566,29 @@ change the age, first-entry policy and cadence, or choose no removals. Opening t
 board does not run expiry. C++ preflights open board rows and clears selection and
 details when the selected ID disappears; a stale Accept cannot transfer a new job.
 
-Only the available-offer portion of native type 8 is supported. Old log/news
-cleanup, NPC competition and assigned-job failure are separate contracts. See
-[native evidence and checks](../evidence/ordinary-missions.md#ms5b-offer-ageing).
+### Type-8 housekeeping
+
+Runtime v317 exposes two additional hosts to expiry providers that declare
+`world-housekeeping-v1` alongside `mission-expiry-v1`:
+
+```text
+expire_logs(cutoff: integer) -> nil
+expire_news(cutoff: integer, keep_first: boolean) -> nil
+```
+
+Call each at most once during `expire`. Signed cutoffs use the session clock
+and remove entries with dates strictly below them. Log maintenance visits
+known computer banks, uses the visible date and compacts surviving pairs.
+News retention can preserve index zero regardless of its date. Unknown news
+and log banks remain unknown. Older expiry providers retain their offer API.
+The default requests 40 days for computer logs and 30 days for news, with
+its first entry protected. It then performs its existing offer pass.
+
+These effects share the same private world update as earlier due work, offers,
+and the successor. Housekeeping draws no RNG and uses the existing save format.
+Existing Logs pages
+preflight replacement rows before the commit. The news archive refreshes from
+the committed list. [Native evidence and checks](../evidence/ordinary-missions.md#type-8-log-and-news-housekeeping).
 
 ### Financial generation policy
 

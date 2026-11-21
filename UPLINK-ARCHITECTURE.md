@@ -83,6 +83,8 @@ to their opening phases.
 maps the InterNIC, Internal Services administrator and Player-bank draws.
 [The recent-hack notification](docs/evidence/session-start-date.md#recent-hack-notification)
 maps type 5 to the saved schedule and per-computer rollover and decay.
+[Type-8 housekeeping](docs/evidence/ordinary-missions.md#type-8-log-and-news-housekeeping)
+maps paired log compaction, news retention and offer expiry to one update.
 [The Internal Services news reader](docs/content/services.md#internal-services-news-reader)
 maps the authenticated news route, story order and article selection.
 [Monthly membership fees](docs/evidence/session-start-date.md#monthly-membership-fee)

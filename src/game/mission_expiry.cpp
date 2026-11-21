@@ -22,6 +22,7 @@ MissionExpiry::MissionExpiry(const ContentSet &content, ScriptCancellation cance
                 matches("expire", {ScriptKind::Integer}, ScriptKind::Nil) &&
                 matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer),
             "Invalid mission-expiry-v1 provider");
+    _housekeeping = selected.requirements.contains("world-housekeeping-v1");
 }
 bool MissionExpiry::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();
@@ -38,13 +39,16 @@ std::uint32_t MissionExpiry::nextDeadline(std::uint32_t date, bool initial) {
         return static_cast<std::uint32_t>(next);
     } catch (...) { cancel(); throw; }
 }
-SessionState MissionExpiry::expire(const SessionState &state) {
+MissionExpiryResult MissionExpiry::expire(const SessionState &state) {
     require(checkActive(), "Mission expiry is inactive");
     try {
         state.validate(*_content);
         require(state.missionBoard.has_value(), "Mission expiry requires a prepared board");
         const auto &offers = state.missionBoard->offers;
         std::set<std::uint32_t> removals;
+        std::optional<std::int64_t> logCutoff;
+        struct NewsRetention { std::int64_t cutoff; bool keepFirst; };
+        std::optional<NewsRetention> newsRetention;
         bool invoking = false;
         const auto active = [&] {
             require(checkActive() && invoking, "Mission expiry hosts require an active command");
@@ -55,7 +59,7 @@ SessionState MissionExpiry::expire(const SessionState &state) {
             require(index >= 1 && static_cast<std::uint64_t>(index) <= offers.size(), "Invalid captured offer index");
             return offers[index - 1];
         };
-        auto instance = _content->activate(missionExpiryTarget, {
+        std::vector<ScriptHostFunction> hosts{
             {"offer_count", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
                 active(); return std::int64_t(offers.size());
             }},
@@ -71,15 +75,43 @@ SessionState MissionExpiry::expire(const SessionState &state) {
                             removals.insert(static_cast<std::uint32_t>(id)).second,
                         "Unknown or duplicate captured offer removal");
                 return {};
-            }}}, _cancellation);
+            }}
+        };
+        if (_housekeeping) {
+            hosts.push_back({"expire_logs", {ScriptKind::Integer}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue> args) -> ScriptValue {
+                    active();
+                    require(!logCutoff, "Duplicate log housekeeping request");
+                    logCutoff = std::get<std::int64_t>(args[0]);
+                    return {};
+                }});
+            hosts.push_back({"expire_news", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue> args) -> ScriptValue {
+                    active();
+                    require(!newsRetention, "Duplicate news housekeeping request");
+                    newsRetention = NewsRetention{std::get<std::int64_t>(args[0]), std::get<bool>(args[1])};
+                    return {};
+                }});
+        }
+        auto instance = _content->activate(missionExpiryTarget, std::move(hosts), _cancellation);
         invoking = true;
         const std::array<ScriptValue, 1> args{std::int64_t(state.date)};
         instance->invoke("expire", args, _cancellation);
         invoking = false;
         require(checkActive(), "Mission expiry is inactive");
-        auto result = state;
-        std::erase_if(result.missionBoard->offers, [&](const auto &value) { return removals.contains(value.mission.id); });
-        result.validate(*_content);
+        MissionExpiryResult result{state};
+        if (logCutoff && result.state.companyWorld)
+            for (auto &computer : result.state.companyWorld->computers)
+                if (computer.logs && computer.logs->compactBefore(*logCutoff)) result.logsChanged = true;
+        if (newsRetention && result.state.news && !result.state.news->empty()) {
+            auto &news = *result.state.news;
+            const auto first = news.begin() + newsRetention->keepFirst;
+            news.erase(std::remove_if(first, news.end(), [&](const SessionNews &story) {
+                return story.date < newsRetention->cutoff;
+            }), news.end());
+        }
+        std::erase_if(result.state.missionBoard->offers, [&](const auto &value) { return removals.contains(value.mission.id); });
+        result.state.validate(*_content);
         require(checkActive(), "Mission expiry is inactive");
         return result;
     } catch (...) { cancel(); throw; }
