@@ -30,6 +30,56 @@ M9a2 preserves that supported subset, with hours-before-minutes order explicit
 in Lua as in native control flow. There is no claim of native RNG sequence,
 distribution, exact timestamp or complete-world parity.
 
+### Native world warm-up
+
+The pinned Linux x86 program at saved revision `1792877132011:57ded7a6:3`
+establishes this opening order:
+
+1. `Game::NewGame` `0x0805b6f0` creates the world at midnight on 24 February
+   2010, loads dynamic gateway definitions, and calls
+   `NotificationEvent::ScheduleStartingEvents` `0x0816b5a0`.
+   Notification types 1, 2, 3, 4, 6, 8 and 9 share the current date in that
+   insertion order. Types 5 and 7 are inserted for the first day of the
+   following month at 01:01:01, in that order. The [notification dispatch](ordinary-missions.md#ms5a-scheduled-generation)
+   and [strict due-prefix processing](gateway-seizure.md#warning-wrapper-and-scheduler) own
+   subsequent dispatch.
+2. `WorldGenerator::GenerateAll` `0x08162650` generates the specific world,
+   the Player and the random world, then loads dynamic assets.
+   `GenerateRandomWorld` `0x0815abb0` creates 30 companies, seven bank
+   companies, 50 people and 30 agents before 20 rank-weighted mission
+   attempts and ordinary boss/administrator selection.
+3. `PlotGenerator::Initialise` `0x081514f0` creates the
+   [plot-company world](ordinary-missions.md#plot-company-opening) and
+   schedules act 1 scene 2. Demo plot initialization and native interface
+   construction follow before the warm-up loop.
+4. Each loop starts with `World::Update` `0x081702f0`. It advances the
+   calendar, checks the strict world-update gate, and if due updates the
+   location, company, computer and person trees, then the scheduler and
+   plot. It sets the next-update cursor to the current date plus two seconds.
+5. After the update, advance one day, then `RandomNumber(12) - 6` hours,
+   then `RandomNumber(60)` minutes. Draw `RandomNumber(5)` and run starter
+   A on zero. Draw again only after that call returns, then run starter B
+   on zero. Compare the date with midnight on 24 March. Equality or overshoot
+   exits the loop after both gates. There is no final world update in this loop.
+
+`GenerateSimpleStartingMissionA` `0x0815a520` and B `0x0815a450` draw
+an employer and a low-security type-2 target. If they share an owner, the
+next iteration redraws both. The target's low-security filter checks enabled
+proxy/firewall and trace action at most 7. The helpers call the single-file
+theft or deletion constructor directly, then set viewing rank to 2 if it
+returns an offer. They retain the constructor's acceptance rank and other
+terms. When the child returns null the helper returns without another attempt.
+
+In the standalone, [createSession](../../src/game/session_creation.cpp)
+calls the date-only provider before initial mail and mission delivery.
+[prepareSession](../../src/game/game_session.cpp) prepares the rest of the
+selected world, initial rank-weighted offers and schedule afterward. The
+date-only provider omits both starter gates, the world ticks and their draws.
+Starting the simulation from its returned date would skip the native opening
+weeks. The full path needs to start at the native world date and carry one
+candidate's world, schedule and RNG through the last iteration before the
+opening is published. Saved worlds keep their recorded date and queue.
+
 ## Mechanism, policy and publication
 
 [SessionRandom](../../src/game/session_random.h) adapts only Common's portable

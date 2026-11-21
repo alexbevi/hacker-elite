@@ -1132,11 +1132,12 @@ remaining gameplay dependencies belong to [ordinary missions](../evidence/ordina
 
 ### Ordinary generation context
 
-The default supports ordinary file theft/deletion and academic, social-security
-and criminal record offers, plus financial Balance/Loan jobs.
-[Financial generation evidence](../evidence/financial-missions.md#selected-financial-mission-generation)
-defines the supported financial branches. Generation v7 and earlier reject at load;
-no compatibility fallback remains.
+The default dispatches ordinary file theft and deletion, financial record
+lookup, academic/social-security/criminal changes, framing, account change,
+computer removal and user removal. The [native dispatcher](../evidence/ordinary-missions.md#where-offers-come-from)
+returns no ordinary offer for kinds 0, 6 and 9. Breaches, completed jobs,
+transfers and LAN catches have separate type-6 investigation paths.
+Generation v7 and earlier reject at load.
 
 [prepareInitialMissionOffers](../../src/game/mission_generation.cpp) activates the
 selected provider on a copied, validated world and RNG. `prepareSession` invokes
@@ -1285,27 +1286,22 @@ are supported and validated by the selected catalog. offer_move changes only an
 offer created in this invocation, using a one-based board position; the argument
 hosts likewise cannot edit preexisting offers. C++ does not impose date sorting.
 
-The default Lua module retains the native 17-rank/11-type weights and makes 20
-attempts, without renormalizing or guaranteeing a nonempty board. The
-single-file theft/deletion and academic branches are delivered. They choose raw employer/target identities,
-native terms/name/description/backdating and file insertion/shuffle order;
-jobs receive newest-first, stable equal-date ordering. Named-file theft now
-includes its native encrypted branch. ALL-files and other unsupported families are skipped without creating a file or
-offer or rerolling. Missing-bank targets cannot produce a job. Private targets
-retain native eligibility and use the existing same-company relay admission. The
-[evidence](../evidence/ordinary-missions.md#ms3-initial-supported-offers) records
-the exact numeric conversions, selection differences, omitted draws/population
-and warm-up. This is a supported startup subset, not native world/RNG parity.
+The default Lua module uses the native 17-rank/11-type weights and makes 20
+initial attempts. Each attempt draws the kind before the employer, including
+kinds whose result is null. New offers use newest-first ordering and keep
+their arrival order at equal dates. The [native startup warm-up](../evidence/session-start-date.md#native-world-warm-up)
+and its separate starter A and B attempts remain open.
 
-MS8a3b adds the named-file deletion branch without renormalizing type weights or
-rerolling skipped ALL/unsupported attempts. Both supported kinds consume their
-native single/ALL choice. Deletion uses difficulty*800 payment, binary32 payment
-stores and signed truncation/hundreds, while its size truncates the extended normal
-result before adding one. Theft retains its prior binary32 size store and optional
-encryption draw. Deletion creates unencrypted Data without an encryption draw.
-The native mainframe bonus is outside these ordinary type-2 targets; mainframe
-and ALL mechanisms remain unsupported. Starter B, full population and native
-startup warm-up are still separate work.
+Kinds 1 and 2 draw the single-file/ALL choice. Single-file jobs select a
+low-security type-2 target. A same-owner or missing-file-bank target yields no
+offer. Private targets use the same-company relay admission. Deletion uses
+difficulty*800 payment, binary32 payment stores, and signed truncation to
+hundreds. Its size truncates the extended normal result before adding one.
+Theft uses a binary32 size store and can draw encryption. ALL jobs use the
+[selected theft](#live-all-theft-generation) and
+[selected deletion](#live-all-deletion-generation) factories. The
+[numeric evidence](../evidence/ordinary-missions.md#ms3-initial-supported-offers)
+records the single-file constructor's conversions and placement order.
 
 For type 4, Lua consumes the native three-way family draw: academic at 0, social
 at 1 and criminal at 2. An unknown/absent role returns no offer without retry,

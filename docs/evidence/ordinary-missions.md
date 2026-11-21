@@ -37,10 +37,55 @@ imports were performed.
 | WorldGenerator::GetRandomLowSecurityComputer | 0x0815a400 | Repeatedly select a computer until no proxy/firewall is running and trace action is at most 7. This is not a trace-speed comparison. |
 | MissionGenerator::Generate_StealFile / Generate_DestroyFile | 0x0813ed20 / 0x0813dad0 | RandomNumber(2) selects single-file/low-security target or all-files/broader target. An employer/target-owner match returns no job rather than rerolling. |
 
+In the pinned program at revision `1792877132011:57ded7a6:3`, the ordinary
+dispatcher draws the rank-weighted kind before `GenerateMission(int)`
+`0x0813ef50` selects the employer. Kind 6 calls `Generate_TraceUser`
+`0x0812f060`, which returns null without consuming RNG. Kinds 0 and 9 return
+null directly from the switch. All three have already consumed the kind and
+employer draws. An investigation from a breach, completed mission, transfer
+or LAN catch comes from a separate factory and can create an actual type-6
+attempt. The [startup sequence](session-start-date.md#native-world-warm-up)
+distinguishes the 20 rank-weighted attempts from the two starter calls.
+
 The BBS page and CompanyUplink::Update `0x08103310` generate nothing. The
 constructor's empty list is not the native playable world's initial board.
 Converted BTree order is not automatically lexicographic order. Replacing the
 candidate population or iteration order changes random choices.
+
+### Plot-company opening
+
+`WorldGenerator::GenerateAll` `0x08162650` generates the specific world and
+Player, then the random world and its initial mission attempts, then loads
+dynamic assets. On return, `Game::NewGame` calls `PlotGenerator::Initialise`
+`0x081514f0`. The order below comes from that initializer in the pinned
+Linux x86 program at revision `1792877132011:57ded7a6:3`.
+
+| Initializer | Address | World changes |
+| --- | --- | --- |
+| ARC | `0x08150dc0` | Register type 2, size 50, growth 10, alignment -100. Create public, internal, mainframe and LAN computers in that order. Attach the 600-difficulty cypher as mainframe page 7, returning to page 0. Select the boss, mark that person untargetable, then select and mark the administrator. Mark the four computers untargetable, generate eight untargetable access terminals, create the company mailbox at the public computer, then call `Grow(0)`. |
+| Andromeda | `0x08151140` | Generate one location and register an untargetable ordinary computer owned by ARC with trace speed 20 and trace action 1. Its public welcome leads to a menu with three message pages, each returning to that menu. There is no separate Andromeda company birth in this function. |
+| Arunmor | `0x08150a30` | Same computer order, cypher, actor changes, eight terminals and mailbox as ARC. Type 2, size 50, growth 10, alignment 0. |
+| Darwin Research Associates | `0x08150750` | Register type 4, size 20, growth 10, alignment 0. Create and mark the four computers untargetable in the same order, then generate three untargetable access terminals. Select boss and administrator after the terminals. Both remain eligible for later targeting. Create the mailbox and call `Grow(0)`. The initializer adds no cypher page. |
+
+`GetRandomPerson` `0x08156ed0` builds its ordered cohort from the person
+tree on every call, retains targetable people with status zero, and creates
+a person if the cohort is empty. ARC and Arunmor retire their selected boss
+before the next cohort is built. Darwin makes both selections from the same
+eligibility conditions.
+
+The initializer then calls `Run_Act1Scene1` `0x0814d4c0`. It sets the binary32
+value at plot offset `+0x250` to 0.2 and schedules act 1 scene 2 for midnight
+on 25 March 2010 plus one `RandomNumber(12)` hour draw. This draw and event
+precede the [world warm-up](session-start-date.md#native-world-warm-up).
+`Run_Act1Scene2` `0x0814cd40` creates Uplink news and selects the first two
+status-zero agents in descending [raw Uplink score](gateway-seizure.md#terminal-calculation)
+at `+0x210`. A later visited agent precedes an equal score already in the
+list. The scene records the two names and looks up the highest-scoring
+agent's personal computer by its generated name. The successful path
+installs a difficulty-50 password page, a menu and separate Files and mail
+pages, then schedules scene 3 for the current date plus four days and a
+`RandomNumber(12)` hour draw. Missing personal-computer handling and later
+scene effects still need recovery before enabling plot dispatch.
 
 ### Company and computer facts
 
@@ -1891,7 +1936,7 @@ uses the connected Desktop update clock and the checked trace and disconnect
 paths. It runs pursuit before the combined monitor/trace update so an already
 matched LAN catch precedes a physical trace hop due on the same tick.
 It supports captured main servers (kind 5) and [log servers](#lan-log-servers)
-(kind 16). The [kind-7 File Server entry path](#lan-fax-printers-and-session-key-servers)
+(kind 16). The [kind-7 File Server entry path](#lan-file-server-slot)
 remains unresolved. The HUD uses a one-shot alert cue
 and a node outline. The [investigation contract](../content/missions.md#lan-catch-investigation)
 uses the same type-6 factory and NPC scheduler as the other mission paths.
@@ -1934,18 +1979,36 @@ loaded text to the note screen at offset `0x20`. The fax printer sets both
 offsets to the same screen. The session key server sets the note screen to -1.
 The [administrator wake test](#lan-administrator-pursuit) excludes both kinds.
 
-`SelectSystem` at `0x08077fe0` indexes the LAN View table at `0x08204a80`
-with a 20-byte stride. Kind 7's name pointer at `0x08204b0c` points to the
-File Server label. The observed `LoadLAN` type branches and callers of the
-typed `LanCluster::AddLanSystem` and `LanComputer::AddLanSystem` overloads
-do not establish a constructor for it. `LanComputerSystem::Load` at
-`0x081185a0` can read a kind and screen IDs from a save. Its File Server
-entry, permissions and screen transitions still need evidence.
-
 The standalone uses authored node kinds, original English status text and
 catalog-backed fax notes. `lan-status-nodes-contract` checks staged entry,
 reveal, separate notes per node, physical connection scope and a fresh process
 resolving the retained note ID to revised text.
+
+#### LAN File Server slot
+
+`SelectSystem` `0x08077fe0` indexes the LAN View table at `0x08204a80`
+with a 20-byte stride. Kind 7's name pointer at `0x08204b0c` points to the
+File Server label. `LanMonitor::Update` includes 7 in the administrator wake
+test. The label and wake test establish recognition of the numeric kind.
+
+In the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`, the
+13 callers of typed `LanCluster::AddLanSystem` `0x081264d0` pass kinds 1, 2,
+4, 5, and 8 through 16. Call-reference lookup reports no function callers for
+typed `LanComputer::AddLanSystem` `0x08118ae0`. The pointer overloads
+`0x08125960` and `0x08118ac0`
+also accept existing nodes from cluster merges. `LoadLAN` `0x0812da90` has
+no File Server tag. The mounted Humble Linux x86 and GOG datasets both
+resolve one `data/lans/*.txt` member, `data/lans/sample.txt` in `patch.dat`.
+Its SHA-256 is `59581d39bfa4a13903c5624b327856ce47b6f0f11b0aac042c7dd6e7105e57fc`
+in both datasets. It defines no File Server. This check includes all nine
+mounted archives and loose LAN text files in those two roots.
+
+`CreateUplinkObject` `0x080572b0` can allocate a generic
+`LanComputerSystem`. `LanComputerSystem::Load` `0x081185a0` reads the kind
+at `+0x04` and the entry and note screen IDs at `+0x1c` and `+0x20`.
+`ConnectClick` `0x08076590` uses the stored entry screen. A captured native
+kind-7 node with its owning computer's pages could establish a playable
+contract. Its usual entry, permissions and page transitions remain unknown.
 
 #### LAN modem dial-up
 

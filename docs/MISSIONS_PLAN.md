@@ -10,7 +10,9 @@ and [financial missions](evidence/financial-missions.md).
 Add the remaining file, record, finance, destruction and story families after
 recovering their objectives, permissions and consequences. NPC activity must
 produce actual world effects. Preserve the contracts for NPC trace, ALL-file,
-bank-transfer and shutdown attempts.
+bank-transfer and shutdown attempts. The [ordinary dispatcher](evidence/ordinary-missions.md#where-offers-come-from)
+draws the rank-weighted kind and employer before the null outcomes for kinds
+0, 6 and 9. Type-6 investigations originate with their incident factories.
 
 Finish the remaining LAN node, tool and guarded-access behavior.
 [External router and hub entry](content/authentication.md#external-lan-router)
@@ -23,8 +25,11 @@ follows the staged path and can send a saved trace-user investigation to an NPC.
 [Dedicated log servers](content/authentication.md#captured-lan-log-servers)
 use a node password and wake pursuit when entered.
 [Fax printers and session key servers](content/authentication.md#captured-fax-printers-and-session-key-servers)
-show authored status, including catalog-backed fax clues. The kind-7 File
-Server entry path still needs recovery.
+show authored status, including catalog-backed fax clues. The pinned Linux
+binary recognizes the [kind-7 File Server slot](evidence/ordinary-missions.md#lan-file-server-slot),
+but the inspected constructors and retail LAN data provide no playable
+example. Recover its screens and permissions from a captured native instance
+before adding its entry behavior.
 [Captured dial-up numbers](content/authentication.md#lan-dial-up-entry) enter
 at the modem. Modems reached from LAN View use a separate password challenge.
 [Captured terminals](content/authentication.md#captured-lan-terminals) support
@@ -47,8 +52,10 @@ share four original layouts with dial-up, bridge and multi-receiver routes.
 each start with a generated mainframe and LAN. Larger companies also generate
 [access terminals](evidence/ordinary-missions.md#ordinary-company-access-terminals).
 [Bank companies](evidence/financial-missions.md#selected-financial-preparation)
-also generate a mainframe and LAN before their public bank. Plot-company
-computers belong with storyline setup.
+also generate a mainframe and LAN before their public bank.
+[Plot-company opening](evidence/ordinary-missions.md#plot-company-opening)
+requires the ordered ARC, Andromeda, Arunmor and Darwin computer and actor
+changes before scheduled story progression.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys
@@ -59,12 +66,23 @@ state and belongs with the storyline effects.
 
 ## Native fidelity gates
 
-Native startup includes mixed-family attempts, a larger population and a warm-up
-loop. Keep supported subsets explicit. Recover the full draws and ordering
-before claiming native rank-weighted generation. Unsupported branches must not
-silently reroll or reweight. Board visibility, Accept, Contact, assigned failure,
-offer expiry and NPC uptake each have their own contract. Keep deadlines tied to
-the mission family.
+Implement the [native startup sequence](evidence/session-start-date.md#native-world-warm-up)
+on the private new-session candidate. Put bank company and server creation
+before people and agents, retain their per-person financial preparation in
+the constructor order, and keep the 20 initial attempts before ordinary
+company official selection, dynamic assets and plot-company setup. The
+warm-up then updates the world and runs the daily time draws and the separate
+starter A and B gates. The starter paths reuse the single-file constructors
+and override the viewing rank to 2. Keep the date, RNG, board and pending
+schedule together through first save. Restored sessions keep their recorded
+world and queue.
+
+Verify equal-date queue order, native no-offer draws, same-owner starter
+redraws, and the final loop iteration including its starter gates. Recover
+unimplemented notification and plot outcomes before treating the warm-up as
+complete. Unsupported branches must not silently reroll or reweight. Board
+visibility, Accept, Contact, assigned failure, expiry and NPC uptake each
+have their own contract. Keep deadlines tied to the mission family.
 
 Use focused [local checks](TESTING.md). For new recurring families, use the
 [default/custom gameplay acceptance](script-boundary.md#required-gameplay-acceptance)

@@ -74,6 +74,11 @@ Protected-source paid mission acceptance remains open.
 
 ## Native anchors
 
+[Native world warm-up](docs/evidence/session-start-date.md#native-world-warm-up)
+maps world and queue construction, the startup mission draws and calendar exit.
+[Plot-company opening](docs/evidence/ordinary-missions.md#plot-company-opening)
+maps the four initializers and the first scheduled story scene.
+
 [Central-mainframe access](docs/evidence/ordinary-missions.md#central-mainframe-access)
 maps its password/voice parent, private route and file/log/console menu to the
 shared checked controllers and selected permissions.
@@ -120,6 +125,8 @@ maps choice 5 and the modem number shown after terminal authentication.
 maps terminal hints, tuning and receiver discovery.
 [LAN log servers](docs/evidence/ordinary-missions.md#lan-log-servers)
 map the authored node, password-to-Logs route and pursuit trigger.
+[LAN File Server slot](docs/evidence/ordinary-missions.md#lan-file-server-slot)
+records the kind-7 table entry, constructor inventory and retail resource scope.
 [LAN fax printers and session key servers](docs/evidence/ordinary-missions.md#lan-fax-printers-and-session-key-servers)
 map the loader, status screen and fax note.
 [Default radio layouts](docs/evidence/ordinary-missions.md#default-radio-layouts)
