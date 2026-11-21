@@ -29,7 +29,9 @@ and [test-selection policy](TESTING.md).
 - Follow the [mission plan](MISSIONS_PLAN.md) for incomplete mission families.
   The [tracing plan](TRACING_PLAN.md) maps implemented diagnostics and acceptance.
   Default ALL-deletion parent generation, selected source/file factories and
-  running-computer destruction news are implemented. Paid default/custom ordinary
+  running-computer destruction news are implemented. The [Internal Services news reader](content/services.md#internal-services-news-reader)
+  displays saved deletion reports after default and replacement recent-hack
+  updates. Paid default/custom ordinary
   type-2 journeys now retain pending news, rewards and two generation boundaries
   across saved restarts. The [paid mainframe deletion journey](evidence/file-deleter.md#paid-mainframe-all-deletion)
   checks private access, real file removal, pending-news restart and payment under

@@ -74,11 +74,25 @@ def variants(root, base):
         .read_text()
         .replace(
             "permits = function(address, name, security, operation)",
-            'permits = function(address, name, security, operation)\n        if operation == "help.read" then return false end',
+            'permits = function(address, name, security, operation)\n'
+            '        if operation == "help.read" or operation == "news.read" then return false end',
         )
     )
     (folder / "scripts/flow.lua").write_text(source)
 
+    folder = root / "news-custom"
+    manifest = gameplay_pack(folder)
+    manifest["requires"].append("recent-hacks-v1")
+    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.recent-hacks"])
+    behavior["script"] = "scripts/flow.lua"
+    manifest["behaviors"] = {"recent": behavior}
+    manifest["replacements"] = {"org.hackerelite.base:world.recent-hacks": "recent"}
+    write_json(folder / "manifest.json", manifest)
+    rule = (base / "scripts/recent_hacks.lua").read_text()
+    (folder / "scripts/flow.lua").write_text(rule.replace(
+        "recent - quarter", "recent"
+    ))
 
 if __name__ == "__main__":
     binary, data, base = (Path(value).resolve() for value in sys.argv[1:4])
@@ -109,6 +123,7 @@ if __name__ == "__main__":
                 str(base),
                 str(repository / "tests/fixtures/calendar-fallback.ttf"),
                 str(repository / "tests/fixtures/internal-services-help-pages.json"),
+                *(["--news"] if "--news" in sys.argv else []),
                 *retail,
             ],
             cwd=root,

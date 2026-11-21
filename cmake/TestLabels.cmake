@@ -362,6 +362,7 @@ label_test_domain(ui
     academic-page-contract
     social-security-page-contract
     help-page-contract
+    news-reader-contract
     desktop-world-contract
     desktop-npc-trace-contract
     desktop-contract

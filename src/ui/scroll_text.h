@@ -23,6 +23,7 @@ public:
     void draw();
     // Prepare before publication. Preview never changes the committed caption.
     void setText(WrappedTextInput text, TextPublication publication = TextPublication::Committed);
+    void scrollToTop();
     void restorePreview();
     SDL_Point caret(std::size_t byteOffset) const;
     void decorate(std::size_t first, std::size_t cursor, std::size_t last);

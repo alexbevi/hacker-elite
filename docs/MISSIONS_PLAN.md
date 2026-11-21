@@ -90,8 +90,9 @@ run through the shared scheduler alongside [type-1 company growth](content/world
 Government, ordinary and bank company births
 [initialize their stock histories](content/world.md#company-stock-initialization).
 The remaining fixed-service and plot constructors and full opening simulation
-are open. The news reader is still needed to verify
-the recent-hack rule's effect on deletion reports in the UI.
+are open. The [Internal Services news reader](content/services.md#internal-services-news-reader)
+displays the saved deletion reports under default and replacement recent-hack
+rules.
 
 Verify equal-date queue order, native no-offer draws, same-owner starter
 redraws, and the final loop iteration including its starter gates. Recover

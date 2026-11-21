@@ -156,6 +156,9 @@ void ScrollText::restorePreview() {
         _scroll->setIndex(index);
     }
 }
+void ScrollText::scrollToTop() {
+    if (_scroll) _scroll->setIndex(0);
+}
 SDL_Point ScrollText::caret(std::size_t byteOffset) const {
     return _layout.caret(byteOffset, _scroll ? _scroll->index() : 0);
 }

@@ -54,6 +54,7 @@
 #include "app/gateway_catalogue_page.h"
 #include "app/hardware_market_page.h"
 #include "app/help_page.h"
+#include "app/news_page.h"
 #include "app/person_record_page.h"
 #include "app/criminal_record_page.h"
 #include <span>
@@ -121,6 +122,7 @@ private:
         Market,
         HardwareMarket,
         Board,
+        News,
         Help,
         Gateways,
         RemoteMenu,
@@ -212,6 +214,7 @@ private:
     void installContact(std::uint32_t id, std::uint32_t now);
     void answerContact(MissionContactQuestion question, std::uint32_t now);
     void installHelp(std::uint32_t now);
+    void installNews();
     void installGateways(std::uint32_t now);
     void installDial();
     void updateDialler(std::uint32_t now);
@@ -284,6 +287,7 @@ private:
     std::unique_ptr<MissionBoardPage> _board;
     std::unique_ptr<MissionContactPage> _contact;
     std::unique_ptr<HelpPage> _help;
+    std::unique_ptr<NewsPage> _news;
     std::unique_ptr<GatewayCataloguePage> _gateways;
     std::optional<AgentRegistration> _remoteCredentials;
     std::optional<RemoteOperation> _remoteOperation;
@@ -327,7 +331,7 @@ private:
     std::optional<DiagnosticNotice> _taskDiagnostic;
     bool _diagnosticFailure = false;
     bool _clockFailure = false, _clockReported = false, _taskFailure = false,
-         _marketFailure = false, _fileFailure = false, _logsFailure = false, _consoleFailure = false, _boardFailure = false, _helpFailure = false, _mailFailure = false,
+         _marketFailure = false, _fileFailure = false, _logsFailure = false, _consoleFailure = false, _boardFailure = false, _helpFailure = false, _newsFailure = false, _mailFailure = false,
          _gatewayCatalogueFailure = false;
     bool _securityFailureReported = false;
     ButtonManager _buttons;

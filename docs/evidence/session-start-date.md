@@ -122,8 +122,10 @@ canonical computer cohort. The selected
 updates each host's saved counters and chooses the successor. The focused
 schedule check uses synthetic counters, calendar boundaries, a replacement
 provider across restart, and a callback failure after staging a computer.
-It checks the occurrence text selected for deletion news. Displaying that
-consequence in the UI still depends on the news reader.
+It checks the occurrence text selected for deletion news. The
+[Internal Services reader](../content/services.md#internal-services-news-reader)
+renders a saved deletion report after either the default decay or a
+replacement that retains the higher count.
 
 ### Monthly membership fee
 

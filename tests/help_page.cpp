@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "company_world_fixture.h"
+#include "game/game_date.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -33,9 +35,32 @@ Files diskSnapshot(const std::filesystem::path &root) {
                                                              entry.last_write_time()};
     return result;
 }
+void publishDeletionReport(GameSession &session, bool custom) {
+    auto &state = *session.state();
+    const auto due = GameDate::fromFields({2010, 4, 8, 1, 1, 1})->seconds();
+    auto &events = state.worldSchedule->events;
+    for (auto &event : events) event.date = event.kind == WorldEventKind::RecentHackCheck ? due : due + 86400;
+    std::ranges::sort(events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
+    state.loanInterestNext = due + 86400;
+    state.date = due + 1;
+    state.worldNextUpdate = due - 1;
+    auto &source = *std::ranges::find(state.hosts, Test::companyInternal, &SessionHost::address);
+    source.recentHacks = {3, 0, 8};
+    auto update = session.prepareWorldUpdate();
+    session.commitSecurity(update);
+    require(source.recentHacks.recent == (custom ? 3 : 1), "Recent-hack event did not run before the deletion report");
+    source.files->format();
+    auto deletion = session.prepareSecurityReset();
+    session.commitSecurity(deletion);
+    const auto &story = state.news->front();
+    require(story.type == 3 && story.data1 == Test::companyInternal && story.details &&
+                std::get<std::string>(std::get<SessionText>(*story.details).arguments.at("occurrence")) ==
+                    (custom ? "again" : "first"),
+            "Deletion report did not use the selected recent-hack result");
+}
 void run(const std::filesystem::path &root, const std::filesystem::path &data, const std::filesystem::path &base,
          const std::filesystem::path &font, const std::filesystem::path &ledgerPath, std::string variant,
-         const std::filesystem::path &retail) {
+         const std::filesystem::path &retail, bool newsMode) {
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit {
         ~Quit() { SDL_Quit(); }
@@ -54,8 +79,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     std::map<int, Json> nodes;
     for (const auto &page : ledger.at("pages"))
         nodes.emplace(page.at("page").get<int>(), page);
-    for (const auto scenario : {"default", "fallback", "translated", "bad-entry", "bad-document", "overflow", "denied",
-                                "stale", "mail-preflight"}) {
+    const auto scenarios = newsMode ? std::vector{"default", "news-custom", "denied"} :
+        std::vector{"default", "fallback", "translated", "bad-entry", "bad-document", "overflow", "denied",
+                    "stale", "mail-preflight"};
+    for (const auto scenario : scenarios) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const auto home = root / (test + "-profiles");
@@ -84,10 +111,24 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         state.draft.attachment = FileData{"Retained evidence", 1, 1, 0, 0, 1, 0};
         state.draft.claims = {
             {state.missions.front().id, formatSessionText(*shared->content, "en", state.missions.front().description)}};
+        if (newsMode) {
+            Test::addCompanyWorld(state);
+            state.news.emplace();
+            for (unsigned i = 0; i < 7; ++i)
+                state.news->push_back({state.date - i * 86400, 0, "", "", "Archive report " + std::to_string(i)});
+            state.news->back().details = "Résumé du dernier rapport.";
+        }
         shared->sessions->save(state, *shared->content);
         GameSession session;
-        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+        const auto resources = newsMode ? shared->resources->reader() : Resources::Reader{};
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {}, {}, nullptr, resources);
         session.publish(opening, *shared->content);
+        if (newsMode) {
+            publishDeletionReport(session, test == "news-custom");
+            session.save(*shared->sessions, *shared->content);
+            auto reload = prepareSession(*shared->sessions, *shared->content, profile, {}, {}, nullptr, resources);
+            session.publish(reload, *shared->content);
+        }
         const auto disk = diskSnapshot(home);
         auto desktopOwner =
             std::make_unique<Desktop>(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
@@ -153,6 +194,63 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         advance(5000);
         click("useridscreen_proceed");
         advance(1500);
+        if (newsMode) {
+            const auto menu = button("menuscreentext 0 11 128.185.0.8");
+            session.state()->speed = 0;
+            const auto before = snapshot();
+            click(menu->id());
+            if (test == "denied") {
+                require(!session.permitsRemote(RemoteOperation::ReadNews) && desktop.buttons().contains(menu) &&
+                            !desktop.buttons().get("news_exit") && snapshot() == before && diskSnapshot(home) == disk,
+                        "Denied News control opened a reader");
+                continue;
+            }
+            const auto &story = session.state()->news->front();
+            const auto caption = [&](const SessionNewsText &value) {
+                if (const auto *literal = std::get_if<std::string>(&value)) return *literal;
+                return formatSessionText(*shared->content, shared->locale, std::get<SessionText>(value));
+            };
+            require(button("news_item_0")->caption == caption(story.headline), "News changed saved headline order");
+            auto unselected = frame();
+            click("news_item_0");
+            const auto body = button("news_details box");
+            require(body->caption == caption(*story.details), "Reader did not display the selected deletion report");
+            auto selected = frame();
+            Uint8 red, green, blue, a;
+            Uint8 oldRed, oldGreen, oldBlue, oldA;
+            unsigned changes = 0;
+            for (int y = body->bounds.y + 1; y < body->bounds.y + 55; ++y)
+                for (int x = body->bounds.x + 5; x < body->bounds.x + 330; ++x) {
+                    check(SDL_ReadSurfacePixel(selected.get(), x, y, &red, &green, &blue, &a));
+                    check(SDL_ReadSurfacePixel(unselected.get(), x, y, &oldRed, &oldGreen, &oldBlue, &oldA));
+                    changes += red != oldRed || green != oldGreen || blue != oldBlue;
+                }
+            require(changes > 100, "Selecting the report did not draw the article");
+            click("news_older");
+            require(button("news_item_0")->caption == "Archive report 5", "Reader changed archive order");
+            click("news_item_0");
+            require(body->caption == "This report has no article text.", "Missing article text was fabricated");
+            click("news_item_1");
+            require(body->caption == "Résumé du dernier rapport.", "Reader lost a literal Unicode article");
+            click("news_newer");
+            require(button("news_item_0")->caption == caption(story.headline) && snapshot() == before &&
+                        diskSnapshot(home) == disk && !desktop.takeError(),
+                    "Reading changed the news, world or saved profile");
+            const auto previousArticle = body->caption;
+            auto &news = *session.state()->news;
+            news.insert(news.begin(), {session.state()->date, 0, "", "", "New report", "New article text"});
+            const auto withNewReport = snapshot();
+            advance(0);
+            require(button("news_item_0")->caption == "New report" && body->caption == previousArticle &&
+                        snapshot() == withNewReport && diskSnapshot(home) == disk,
+                    "A newly published report displaced the open article or rewrote the save");
+            if (test == "news-custom") key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
+            else click("news_exit");
+            advance(1000);
+            require(!desktop.buttons().get("news_details box") && desktop.buttons().get(menu->id()) &&
+                        session.permitsRemote(RemoteOperation::ReadNews), "News did not return to the authenticated menu");
+            continue;
+        }
         require(session.remotePrincipal() && (test == "denied" || session.permitsRemote(RemoteOperation::ReadHelp)),
                 "Login did not grant Help permission");
         const auto menu = button("menuscreentext 6 20 128.185.0.8");
@@ -470,9 +568,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
 } // namespace
 int main(int argc, char **argv) {
     try {
-        require(argc == 6 || argc == 8, "Expected root, ICU, base, font, ledger and optional retail variant/root");
-        run(argv[1], argv[2], argv[3], argv[4], argv[5], argc == 8 ? argv[6] : "macos", argc == 8 ? argv[7] : "");
-        std::cout << "Help pages, checked receipts, localized reload, native input and rollback passed\n";
+        const bool newsMode = argc == 7 && std::string_view(argv[6]) == "--news";
+        require(argc == 6 || argc == 8 || newsMode, "Expected root, ICU, base, font, ledger and optional mode");
+        run(argv[1], argv[2], argv[3], argv[4], argv[5], argc == 8 ? argv[6] : "macos", argc == 8 ? argv[7] : "", newsMode);
+        std::cout << (newsMode ? "News display, saved reports and menu permissions passed\n" :
+            "Help pages, checked receipts, localized reload, native input and rollback passed\n");
         return 0;
     } catch (const std::exception &why) {
         std::cerr << why.what() << '\n';

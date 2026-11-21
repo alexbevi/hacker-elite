@@ -43,7 +43,7 @@ if(BUILD_TESTING)
     add_test(NAME compiler-cache-tooling COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/compiler_cache.py")
 endif()
 
-add_library(hacker-elite-frontend STATIC src/app/console_page.cpp src/app/voice_analysis_page.cpp src/app/company_contact_page.cpp src/app/voice_phone_page.cpp src/app/password_screen_page.cpp src/app/bank_transfer_form.cpp src/app/bank_transfer_page.cpp src/app/bank_record_page.cpp src/app/high_security_page.cpp src/app/public_service_page.cpp src/app/mission_contact_page.cpp src/app/gateway_catalogue_page.cpp src/app/hardware_market_page.cpp src/app/help_page.cpp src/app/mission_board_page.cpp src/app/file_server_page.cpp src/app/log_screen_page.cpp src/app/software_market_page.cpp src/app/person_record_page.cpp src/app/criminal_record_page.cpp src/app/remote_computer.cpp src/app/startup_policy.cpp src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp src/app/obituary_screen.cpp src/app/disavowed_screen.cpp)
+add_library(hacker-elite-frontend STATIC src/app/console_page.cpp src/app/voice_analysis_page.cpp src/app/company_contact_page.cpp src/app/voice_phone_page.cpp src/app/password_screen_page.cpp src/app/bank_transfer_form.cpp src/app/bank_transfer_page.cpp src/app/bank_record_page.cpp src/app/high_security_page.cpp src/app/public_service_page.cpp src/app/mission_contact_page.cpp src/app/gateway_catalogue_page.cpp src/app/hardware_market_page.cpp src/app/help_page.cpp src/app/news_page.cpp src/app/mission_board_page.cpp src/app/file_server_page.cpp src/app/log_screen_page.cpp src/app/software_market_page.cpp src/app/person_record_page.cpp src/app/criminal_record_page.cpp src/app/remote_computer.cpp src/app/startup_policy.cpp src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp src/app/obituary_screen.cpp src/app/disavowed_screen.cpp)
 target_include_directories(hacker-elite-frontend PUBLIC src)
 target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences hacker-elite-debug PUBLIC hacker-elite-audio-content)
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp)
@@ -1365,6 +1365,9 @@ if(BUILD_TESTING)
     add_test(NAME help-page-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/help_page.py"
         "$<TARGET_FILE:help-page-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(help-page-contract PROPERTIES TIMEOUT 300 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_test(NAME news-reader-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/help_page.py"
+        "$<TARGET_FILE:help-page-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --news)
+    set_tests_properties(news-reader-contract PROPERTIES TIMEOUT 300 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(mission-journey-contract tests/mission_journey.cpp)
     target_link_libraries(mission-journey-contract PRIVATE hacker-elite-frontend nlohmann_json::nlohmann_json)
     list(APPEND project_targets mission-journey-contract)

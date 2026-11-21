@@ -177,6 +177,7 @@ Desktop::~Desktop() {
     _transfer.reset();
     _gateways.reset();
     _help.reset();
+    _news.reset();
     _board.reset();
     _contact.reset();
     _market.reset();
@@ -656,6 +657,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _effect = Effect::HardwareMarket;
             else if (permitted && *_remoteOperation == RemoteOperation::ListMissions && destination() == "internal-services")
                 _effect = Effect::Board;
+            else if (permitted && *_remoteOperation == RemoteOperation::ReadNews && destination() == "internal-services")
+                _effect = Effect::News;
             else if (permitted && *_remoteOperation == RemoteOperation::ReadHelp && destination() == "internal-services")
                 _effect = Effect::Help;
             else if (permitted && *_remoteOperation == RemoteOperation::ExchangeGateway &&
@@ -733,7 +736,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         _nextServiceAccess=serviceAdministrationAccess();
         _effect=Effect::PublicAdministration;
     } else if ((source == "hardware-market" || source == "software-market" || source == "file-server" || source == "logs" || source == "console" || source == "mission-board" ||
-                source == "help" || source == "gateway-catalogue" || source == "academic" || source == "social-security" || source == "criminal") &&
+                source == "help" || source == "news" || source == "gateway-catalogue" || source == "academic" || source == "social-security" || source == "criminal") &&
                action == "menu") {
         if (!_session->state()->connected ||
             (source == "console" ? !_console : source == "logs" ? !_logs
@@ -741,6 +744,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
              : source == "academic" || source == "social-security" ? (!_records || destination() != source)
              : source == "gateway-catalogue" ? (!_gateways || destination() != "internal-services")
              : source == "help"            ? (!_help || destination() != "internal-services")
+             : source == "news"            ? (!_news || destination() != "internal-services")
              : source == "mission-board"   ? (!_board || destination() != "internal-services")
              : source == "software-market" ? (!_market || destination() != "internal-services")
              : source == "hardware-market" ? (!_hardwareMarket || destination() != "internal-services")
@@ -1339,6 +1343,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_board) return _board->registrations();
     if (_contact) return _contact->registrations();
     if (_help) return _help->registrations();
+    if (_news) return _news->registrations();
     if (_gateways) return _gateways->registrations();
     if (_hardwareMarket) return _hardwareMarket->registrations();
     if (_bank)
@@ -1364,6 +1369,7 @@ void Desktop::clearRemote() {
     _console.reset();
     _transfer.reset();
     _help.reset();
+    _news.reset();
     _board.reset();
     _market.reset();
     _hardwareMarket.reset();
@@ -1529,7 +1535,7 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
         _service && _service->kind() == PublicServiceKind::Bank && entry == RemoteComputerPage::Entry::UserId;
     const bool fromMenu = _computer && !_computer->isUserId() && !_computer->isWelcome() && _nextRemoteAccess;
     if (!live() || (!connection && !_highSecurity && !fromWelcome && !fromBank && !fromMenu && !_market && !_files && !_logs && !_console &&
-                    !_records && !_criminalRecords && !_board && !_contact && !_help && !_gateways && !_hardwareMarket &&
+                    !_records && !_criminalRecords && !_board && !_contact && !_help && !_news && !_gateways && !_hardwareMarket &&
                     (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
     auto removed=remoteRegistrations();
@@ -1833,6 +1839,30 @@ void Desktop::installHelp(std::uint32_t now) {
     clearRemote();
     _help = std::move(next);
     _help->start();
+    replacement.commit();
+}
+void Desktop::installNews() {
+    auto removed = remoteRegistrations();
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    if (_expandedActive) {
+        const auto map = _expanded->registrations();
+        removed.insert(removed.end(), map.begin(), map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons, removed);
+    if (_expandedActive) {
+        replacement.attach(_map->registrations());
+        _mapView->draw(*_map);
+    }
+    auto next = std::make_unique<NewsPage>(*_renderer, *_shared, _buttons, _messages, *_session);
+    next->draw();
+    if (_expandedActive) {
+        _map->setAnimation(animation);
+        _expanded->clearStatus();
+    }
+    _expandedActive = false;
+    clearRemote();
+    _news = std::move(next);
+    _news->start();
     replacement.commit();
 }
 void Desktop::installGateways(std::uint32_t now) {
@@ -2387,6 +2417,7 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::Market) { installMarket(now); return; }
     if (_effect == Effect::HardwareMarket) { installHardwareMarket(); return; }
     if (_effect == Effect::Help) { installHelp(now); return; }
+    if (_effect == Effect::News) { installNews(); return; }
     if (_effect == Effect::Gateways) {
         installGateways(now);
         return;
@@ -2694,6 +2725,13 @@ void Desktop::consume(std::uint32_t now) {
         }
         if (_help->takeMenuRequest()) request("help", "menu", now);
     }
+    if (_news) {
+        if (auto error = _news->takeError()) {
+            record("desktop.news", *error);
+            _newsFailure = true;
+        }
+        if (_news->takeMenuRequest()) request("news", "menu", now);
+    }
     if (_board) {
         if (auto id = _board->takeAcceptRequest()) {
             _board->accept(*id, [this](SessionMissionAdmission &admission) {
@@ -2981,6 +3019,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         return;
     }
     if (_help && _help->event(event,now)) { consume(now); serviceErrors(now); return; }
+    if (_news && _news->event(event)) { consume(now); serviceErrors(now); return; }
     if (_hardwareMarket && _hardwareMarket->event(event, now)) {
         consume(now);
         serviceErrors(now);
@@ -3101,6 +3140,7 @@ void Desktop::update(std::uint32_t now) {
     if (_board) _board->update(now);
     if (_contact) _contact->update(now);
     if (_help) _help->update(now);
+    if (_news) _news->update();
     if (_gateways) _gateways->update(now);
     if (_account && _session->state()->speed)
         _account->update(now);
@@ -3260,7 +3300,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
                       : _clockFailure ? "desktop.clock.failed"
                       : diagnostic ? _taskDiagnostic->body
                       : (_taskFailure || _marketFailure || _fileFailure || _logsFailure || _consoleFailure || _boardFailure || _helpFailure ||
-                         _mailFailure || _gatewayCatalogueFailure)
+                         _newsFailure || _mailFailure || _gatewayCatalogueFailure)
                           ? "ui.action.failed.body"
                           : nullptr;
     if (!key)
@@ -3283,6 +3323,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
     else if (_consoleFailure) _consoleFailure = false;
     else if (_boardFailure) _boardFailure = false;
     else if (_helpFailure) _helpFailure = false;
+    else if (_newsFailure) _newsFailure = false;
     else if (_gatewayCatalogueFailure)
         _gatewayCatalogueFailure = false;
     else if (_mailFailure)
@@ -3400,6 +3441,8 @@ void Desktop::draw() {
         _service->draw();
     else if (_help)
         _help->draw();
+    else if (_news)
+        _news->draw();
     else if (_gateways)
         _gateways->draw();
     else if (_hardwareMarket)

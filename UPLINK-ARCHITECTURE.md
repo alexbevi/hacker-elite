@@ -81,6 +81,8 @@ maps the Player gateway and [Government's company birth](docs/evidence/initializ
 to their opening phases.
 [The recent-hack notification](docs/evidence/session-start-date.md#recent-hack-notification)
 maps type 5 to the saved schedule and per-computer rollover and decay.
+[The Internal Services news reader](docs/content/services.md#internal-services-news-reader)
+maps the authenticated news route, story order and article selection.
 [Monthly membership fees](docs/evidence/session-start-date.md#monthly-membership-fee)
 map type 7 to account debits, overdrafts and recipient notices.
 [Company stock initialization](docs/evidence/ordinary-missions.md#company-stock-initialization)

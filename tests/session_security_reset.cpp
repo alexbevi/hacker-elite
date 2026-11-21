@@ -308,7 +308,10 @@ void runDeletionNews(const fs::path &dataPath,const fs::path &base,const fs::pat
         auto &bank=*std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files;
         bank.format();require(bank.insert({"refilled",1,2}).has_value(),"Cannot refill pending bank");
         require(bank.formatted(),"Data insertion consumed pending deletion history");
-        resetCalendar(state,state.date+100);const auto before=state;const auto bytes=f.record();
+        resetCalendar(state,state.date+100);
+        // Retain the calendar events that normal opening prepares for this world.
+        state.worldSchedule=prepareWorldSchedule(content,state,false).worldSchedule;
+        const auto before=state;const auto bytes=f.record();
         auto dropped=s.prepareSecurityReset();require(f.record()==bytes,"Dropped deletion candidate published news/flag/RNG");
         auto stale=s.prepareSecurityReset();++state.account.balance;const auto changed=f.record();
         rejects([&]{s.commitSecurity(stale);});require(f.record()==changed,"Stale deletion candidate published partial effects");--state.account.balance;

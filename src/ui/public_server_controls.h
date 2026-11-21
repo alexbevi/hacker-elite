@@ -31,6 +31,7 @@ public:
     PublicServerControls(const PublicServerControls &) = delete;
     PublicServerControls &operator=(const PublicServerControls &) = delete;
     ButtonManager &buttons() { return _buttons; }
+    const ButtonManager &buttons() const { return _buttons; }
     MessageBox &messages() { return _messages; }
     bool embedded() const { return _embedded; }
     std::shared_ptr<Button> add(std::string id, SDL_Rect bounds) {

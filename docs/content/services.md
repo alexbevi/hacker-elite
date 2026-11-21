@@ -44,6 +44,35 @@ wide in both academic and social welcome screens. Test Machine retains its
 160-pixel Start the test button. [Evidence](../evidence/social-security.md#ms8d4b-social-screens)
 records native mappings and the local verification scope.
 
+## Internal Services news reader
+
+The authenticated Internal Services menu opens the [news page](../../src/app/news_page.cpp)
+through the existing selected `news.read` permission. It presents the saved
+[news list](sessions.md#saved-person-legal-events-and-news) in stored order.
+Each archive page shows dated headlines. Selecting one opens its article in
+the scrollable reading pane. New reports refresh the visible list while the
+selected article stays open. Return and Escape reopen the authenticated menu.
+
+C++ owns the reader, paging, selection and connection lifetime. The
+`remote.news.*` catalog entries supply its labels and empty states. Headlines
+and articles preserve literal text or resolve their saved recipes through the
+active catalog. Missing history, an empty list and a missing article each
+have a distinct state. Reading leaves the save, world and RNG untouched.
+
+In the pinned Linux x86 reference at revision `1792877132011:57ded7a6:3`,
+`WorldGenerator::GenerateUplinkInternalServicesSystem` at `0x0815f5e0`
+links the security-10 News menu row to page 11, with return to page 1.
+`NewsScreenInterface::Create` at `0x080a6b60` starts with no selection.
+Its draw and click callbacks at `0x080a7400` and `0x080a7930` use the list index
+plus the current offset. Click puts the selected details at the start of the
+article scroll region. `CompanyUplink::CreateNews` at `0x08103730` prepends
+stories. The standalone reader uses its own split layout and pages the archive.
+
+The `news-reader-contract` fixture opens saved deletion reports after the
+default and replacement [recent-hack rules](security.md#scheduled-recent-hack-updates).
+It checks the rendered text, archive order, missing article text, literal
+Unicode, denied access and return to the menu.
+
 ## Internal Services Help
 
 T12a2a's [native evidence](../evidence/internal-services-help.md) and
