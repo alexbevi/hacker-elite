@@ -400,16 +400,42 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 auto &nodes = topology(a[0]).nodes;
                 require(nodes.size() < LanTopology::maxNodes, "Generated LAN node limit exceeded");
                 const auto &name = string(a[1]);
-                require(name == "router" || name == "hub" || name == "terminal" || name == "main-server",
-                        "Unknown generated LAN node kind");
-                const auto kind = name == "router" ? LanNodeKind::Router : name == "hub" ? LanNodeKind::Hub :
-                                  name == "terminal" ? LanNodeKind::Terminal : LanNodeKind::MainServer;
+                constexpr std::pair<std::string_view, LanNodeKind> kinds[] = {
+                    {"router", LanNodeKind::Router}, {"hub", LanNodeKind::Hub}, {"terminal", LanNodeKind::Terminal},
+                    {"main-server", LanNodeKind::MainServer}, {"authentication", LanNodeKind::Authentication},
+                    {"lock", LanNodeKind::Lock}
+                };
+                const auto type = std::ranges::find_if(kinds, [&](const auto &entry) { return entry.first == name; });
+                require(type != std::end(kinds), "Unknown generated LAN node kind");
+                const auto kind = type->second;
                 const auto scan = LanDiscoveryParameters{std::uint32_t(integer(a[5], 0, 1023)), integer(a[6])};
                 LanNode node{std::uint32_t(nodes.size()), kind, integer(a[2]), integer(a[3]),
                              std::uint32_t(integer(a[4], 0, 2)), scan};
                 if (kind == LanNodeKind::Terminal) node.passwordChallenge = SessionPasswordChallenge{string(a[7]), 75};
                 else require(string(a[7]).empty(), "LAN node does not accept a terminal password");
                 nodes.push_back(std::move(node));
+                return {};
+            }});
+        declarations.push_back({"lan_lock_state", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Boolean,
+                ScriptKind::Boolean}, ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+                auto *node = topology(a[0]).find(integer(a[1], 0));
+                require(node && node->kind == LanNodeKind::Lock && !node->lock, "Invalid generated LAN lock");
+                node->lock = LanLock{std::get<bool>(a[2]), std::get<bool>(a[3])};
+                return {};
+            }});
+        declarations.push_back({"lan_authentication", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String,
+                ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer},
+            ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+                auto *node = topology(a[0]).find(integer(a[1], 0));
+                require(node && node->kind == LanNodeKind::Authentication && !node->authentication,
+                        "Invalid generated LAN authentication server");
+                LanAuthentication authentication{{string(a[2]), 150}, 180,
+                    {{SecurityChallengeKind::Password, integer(a[3], 0)}, {SecurityChallengeKind::Cypher, integer(a[4], 0)}}};
+                for (std::size_t i = 0; i < authentication.locks.size(); ++i) {
+                    const auto lock = integer(a[5 + i], -1);
+                    if (lock >= 0) authentication.locks[i] = std::uint32_t(lock);
+                }
+                node->authentication = std::move(authentication);
                 return {};
             }});
         declarations.push_back({"lan_link", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,

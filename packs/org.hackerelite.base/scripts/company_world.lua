@@ -188,7 +188,8 @@ local function lan_computer(company)
 
     local address, x, y = location()
     -- Preserve the layout draw even when the selected branch is unavailable.
-    if host.random(0, 6) ~= 0 then return "" end
+    local choice = host.random(0, 6)
+    if choice == 3 or choice >= 5 then return "" end
 
     host.computer(address, company .. " Local Area Network", company,
         prefix .. "computer.lan", prefix .. "company.name", x, y, false, 1, true,
@@ -201,10 +202,14 @@ local function lan_computer(company)
     local function easy_password()
         return passwords[host.random(1, #passwords)]
     end
+    local function authentication_password()
+        local words = tokens("data/wordlist.txt", false)
+        return words[host.random(1, #words)]
+    end
     local nodes, links = {}, {}
-    local function node(kind, nx, ny, visibility, password)
+    local function node(kind, nx, ny, difficulty, password, visibility)
         local id = #nodes
-        nodes[id + 1] = {kind = kind, x = nx, y = ny, visibility = visibility,
+        nodes[id + 1] = {kind = kind, x = nx, y = ny, difficulty = difficulty, visibility = visibility or 0,
                           threshold = host.random(0, 1023), password = password or ""}
         return id
     end
@@ -214,27 +219,57 @@ local function lan_computer(company)
         links[#links + 1] = {from, to}
     end
 
-    local hub = node("hub", 10, 100, 0)
-    local terminals = {}
-    for i = 0, 3 do
-        terminals[i + 1] = node("terminal", 10 + 50 * i, 200, 0, easy_password())
+    local hub = node("hub", choice == 1 and 110 or 10, 100, 1)
+    local output, auth, lock
+    if choice == 0 then
+        local terminals = {}
+        for i = 0, 3 do
+            terminals[i + 1] = node("terminal", 10 + 50 * i, 200, 1, easy_password())
+        end
+        for _, terminal in ipairs(terminals) do link(hub, terminal) end
+        output = terminals[host.random(1, #terminals)]
+    elseif choice == 1 then
+        lock = node("lock", 50, 200, 2)
+        auth = node("authentication", 150, 200, 2, authentication_password())
+        link(hub, lock)
+        link(hub, auth)
+    elseif choice == 2 then
+        lock = node("lock", 190, 260, 2)
+        auth = node("authentication", 10, 240, 2, authentication_password())
+        link(hub, lock)
+        link(lock, auth)
+        link(hub, auth)
+    else
+        auth = node("authentication", 110, 100, 2, authentication_password())
+        lock = node("lock", 190, 100, 2)
+        local terminal = node("terminal", 10, 260, 1, easy_password())
+        link(hub, auth)
+        link(auth, lock)
+        link(hub, terminal)
     end
-    for _, terminal in ipairs(terminals) do link(hub, terminal) end
-    local output = terminals[host.random(1, #terminals)]
-    local router = node("router", -60, 0, 2)
+    output = output or lock
+
+    local input_node, output_node = nodes[hub + 1], nodes[output + 1]
+    local router = node("router", input_node.x - 70, input_node.y - 100, 1, nil, 2)
     link(router, hub)
     host.password_challenge(address, easy_password(), 500)
     host.challenges(address)
     host.challenge(address, "password", 10)
     host.challenge(address, "voice", 10)
-    local main = node("main-server", nodes[output + 1].x + 70, 320, 0)
+    local main = node("main-server", output_node.x + 70, output_node.y + 120, 1)
     link(output, main)
     local turns = host.random(0, 3)
 
     host.lan(address)
     for _, system in ipairs(nodes) do
         for _ = 1, turns do system.x, system.y = 110 - (system.y - 200), 200 + (system.x - 110) end
-        host.lan_node(address, system.kind, system.x, system.y, system.visibility, system.threshold, 1, system.password)
+        local terminal_password = system.kind == "terminal" and system.password or ""
+        host.lan_node(address, system.kind, system.x, system.y, system.visibility, system.threshold,
+                      system.difficulty, terminal_password)
+    end
+    if auth then
+        host.lan_lock_state(address, lock, true, false)
+        host.lan_authentication(address, auth, nodes[auth + 1].password, 10, 10, lock, -1, -1)
     end
     for _, edge in ipairs(links) do host.lan_link(address, edge[1], edge[2], 0, host.random(0, 1023), 1) end
     background_files(address, company, 4.0)

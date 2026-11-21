@@ -12,6 +12,15 @@ from fixtures.internal_services import ConstructorRandom
 from gameplay_pack_fixture import gameplay_pack
 
 
+# Node order, coordinates and directed edges from GenerateLAN_Level0Cluster.
+LOCK_LAYOUTS = {
+    1: ([(110, 100, "hub"), (50, 200, "lock"), (150, 200, "authentication")], [(0, 1), (0, 2)], 1),
+    2: ([(10, 100, "hub"), (190, 260, "lock"), (10, 240, "authentication")], [(0, 1), (1, 2), (0, 2)], 1),
+    4: ([(10, 100, "hub"), (110, 100, "authentication"), (190, 100, "lock"), (10, 260, "terminal")],
+        [(0, 1), (1, 2), (0, 3)], 2),
+}
+
+
 def expected(case, before):
     random = ConstructorRandom(before["random_state"])
     draw = random.draw
@@ -23,34 +32,50 @@ def expected(case, before):
             break
     address = ".".join(map(str, reversed([draw(0, 999) for _ in range(4)])))
     choice = draw(0, 6)
-    if choice:
+    if choice != 0 and choice not in LOCK_LAYOUTS:
         return dict(address="", choice=choice, seed=random.state)
 
     easy = ["god", "admin", "password", "love", "secure"]
-    nodes = [dict(id=0, kind="hub", x=10, y=100, visibility=0, threshold=draw(0, 1023))]
-    for terminal in range(1, 5):
-        password = easy[draw(0, 4)]
-        nodes.append(dict(id=terminal, kind="terminal", x=50 * (terminal - 1) + 10, y=200,
-                          visibility=0, threshold=draw(0, 1023),
-                          terminal_password=dict(password=password, difficulty=75)))
-    for _ in range(4):
+    words = [b"alpha", b"beta", b"gamma"]
+    if choice == 0:
+        layout = [(10, 100, "hub")] + [(10 + 50 * i, 200, "terminal") for i in range(4)]
+        edges = [(0, i) for i in range(1, 5)]
+        output = None
+    else:
+        layout, edges, output = LOCK_LAYOUTS[choice]
+    nodes = []
+    for index, (nx, ny, kind) in enumerate(layout):
+        node = dict(id=index, kind=kind, x=nx, y=ny, visibility=0)
+        if kind == "terminal":
+            node["terminal_password"] = dict(password=easy[draw(0, 4)], difficulty=75)
+        if kind == "authentication":
+            node["authentication"] = dict(password=words[draw(0, 2)].decode(), difficulty=150, cypher_difficulty=180,
+                                          password_level=10, cypher_level=10, locks=[output, None, None])
+        if kind == "lock":
+            node["lock_state"] = dict(enabled=True, auxiliary=False)
+        node["scan"] = dict(threshold=draw(0, 1023), difficulty=2 if kind in {"lock", "authentication"} else 1)
+        nodes.append(node)
+    for _ in edges:
         draw(0, 1023)
-    terminal = draw(1, 4)
-    nodes.append(dict(id=5, kind="router", x=-60, y=0, visibility=2, threshold=draw(0, 1023)))
+    if output is None:
+        output = draw(1, 4)
+    router = len(nodes)
+    nodes.append(dict(id=router, kind="router", x=nodes[0]["x"] - 70, y=0,
+                      visibility=2, scan=dict(threshold=draw(0, 1023), difficulty=1)))
     draw(0, 1023)
     main_password = easy[draw(0, 4)]
-    nodes.append(dict(id=6, kind="main-server", x=nodes[terminal]["x"] + 70, y=320,
-                      visibility=0, threshold=draw(0, 1023)))
+    main = len(nodes)
+    nodes.append(dict(id=main, kind="main-server", x=nodes[output]["x"] + 70, y=nodes[output]["y"] + 120,
+                      visibility=0, scan=dict(threshold=draw(0, 1023), difficulty=1)))
     draw(0, 1023)
     rotation = draw(0, 3)
     for node in nodes:
         dx, dy = node["x"] - 110, node["y"] - 200
         rx, ry = [(dx, dy), (-dy, dx), (-dx, -dy), (dy, -dx)][rotation]
-        node.update(x=110 + rx, y=200 + ry, scan=dict(threshold=node.pop("threshold"), difficulty=1))
+        node.update(x=110 + rx, y=200 + ry)
 
-    edges = [(0, 1), (0, 2), (0, 3), (0, 4), (5, 0), (terminal, 6)]
     links = [dict(**{"from": a}, to=b, visibility=0, probe=dict(threshold=draw(0, 1023), difficulty=1))
-             for a, b in edges]
+             for a, b in [*edges, (router, 0), (output, main)]]
     capacity = int(random.normal(100, 40))
     used, files = 0, []
     for _ in range(int(random.normal(10, 5))):
@@ -68,14 +93,13 @@ def expected(case, before):
             used += size
     locations = [host["address"] for host in before["hosts"]] + [address]
     sources = [locations[draw(0, len(locations) - 1)] for _ in range(draw(0, 9))]
-    words = [b"alpha", b"beta", b"gamma"]
     draw(0, 2)
     admin = bytearray(words[draw(0, 2)].ljust(8, b"\0"))
     for _ in range(draw(0, 4)):
         index = draw(0, 7)
         admin[index] = 97 + draw(0, 25)
-    return dict(address=address, x=x, y=y, seed=random.state, topology=dict(nodes=nodes, links=links),
-                rotation=rotation, terminal=terminal, main_password=main_password, capacity=capacity, files=files,
+    return dict(address=address, x=x, y=y, seed=random.state, topology=dict(nodes=nodes, links=links), choice=choice,
+                rotation=rotation, output=output, main_password=main_password, capacity=capacity, files=files,
                 sources=sources, admin=bytes(admin).split(b"\0", 1)[0].decode())
 
 
@@ -88,10 +112,17 @@ def verify(case, item):
             assert actual["failure"] == 4
         return None
     after = actual["after"]
-    if provider == "custom":
+    if provider in {"custom", "custom-locks"}:
         assert actual["address"] == "77.8.9.10"
         assert actual["reads"] == actual["masks"] == 0 and after["random_state"] == before["random_state"]
-        assert [node["kind"] for node in after["company_world"]["computers"][-1]["lan_topology"]["nodes"]] == ["router"]
+        nodes = after["company_world"]["computers"][-1]["lan_topology"]["nodes"]
+        if provider == "custom-locks":
+            assert [node["kind"] for node in nodes] == ["router", "authentication", "lock"]
+            assert nodes[1]["authentication"] == dict(password="custom-gate", difficulty=150, cypher_difficulty=180,
+                                                      password_level=2, cypher_level=4, locks=[None, None, 2])
+            assert nodes[2]["lock_state"] == dict(enabled=False, auxiliary=True)
+        else:
+            assert [node["kind"] for node in nodes] == ["router"]
         return None
     want = expected(case, before)
     assert actual["address"] == want["address"] and after["random_state"] == want["seed"], (case, actual["address"], want)
@@ -128,8 +159,17 @@ def write_packs(root, base):
         host.lan("77.8.9.10")
     '''
     router = 'host.lan_node("77.8.9.10", "router", 10, 20, 2, 42, 1, "")\n'
+    auth = '''host.lan_node("77.8.9.10", "authentication", 20, 30, 0, 71, 2, "")
+        host.lan_node("77.8.9.10", "lock", 30, 40, 0, 72, 2, "")
+        host.lan_lock_state("77.8.9.10", 2, false, true)
+    '''
     for name, body in {
         "custom": computer + router + 'return "77.8.9.10"',
+        "custom-locks": computer + router + auth +
+        'host.lan_authentication("77.8.9.10", 1, "custom-gate", 2, 4, -1, -1, 2); return "77.8.9.10"',
+        "bad-lock-slot": computer + router + auth +
+        'host.lan_authentication("77.8.9.10", 1, "custom-gate", 2, 4, 0, -1, -1); return "77.8.9.10"',
+        "no-auth-state": computer + router + auth + 'return "77.8.9.10"',
         "error": computer + router + 'error("internal-factory-private")',
         "partial": computer + router + 'return ""',
         "existing": 'return "10.20.30.41"',
@@ -153,31 +193,37 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="he generated lan ") as directory:
         root = Path(directory)
         write_packs(root, base)
-        cases = [dict(seed=seed) for seed in range(1, 90)]
-        # Find a successful initial layout for the saved inspection without retrying inside the factory.
+        cases = [dict(seed=seed) for seed in range(1, 121)]
+        # Save a layout with scoped authentication and a lock for fresh-process inspection.
         for case in cases:
             random = ConstructorRandom(case["seed"])
             for _ in range(2):
                 random.draw(0, 592)
             for _ in range(4):
                 random.draw(0, 999)
-            if random.draw(0, 6) == 0:
+            if random.draw(0, 6) == 4:
                 case["save"] = True
                 break
         cases.extend(dict(size=size, missing_mask=True) for size in [10, 20, 30, 40, 41, 2**31 - 1])
-        cases.extend([dict(provider="custom", missing_mask=True), dict(reject=True, cancelled=True)])
-        cases.extend(dict(provider=name, reject=True) for name in ["error", "partial", "existing", "bad-link"])
+        cases.extend(dict(provider=name, missing_mask=True) for name in ["custom", "custom-locks"])
+        cases.append(dict(reject=True, cancelled=True))
+        cases.extend(dict(provider=name, reject=True)
+                     for name in ["error", "partial", "existing", "bad-link", "bad-lock-slot", "no-auth-state"])
         write_json(root / "cases.json", cases)
         result = subprocess.run([str(binary), str(data), str(base), str(root), "--lan"],
                                 text=True, capture_output=True, timeout=240)
         assert result.returncode == 0, result.stderr
         observed = json.loads((root / "observed.json").read_text())
         modeled = [verify(case, item) for case, item in zip(cases, observed, strict=True)]
-        assert {vector["choice"] for vector in modeled if vector and "choice" in vector} == set(range(1, 7))
-        assert {vector["rotation"] for vector in modeled if vector and vector["address"]} == set(range(4))
-        assert {vector["terminal"] for vector in modeled if vector and vector["address"]} == set(range(1, 5))
+        generated = [vector for vector in modeled if vector and vector["address"]]
+        assert {v["choice"] for v in modeled if v and not v["address"] and "choice" in v} == {3, 5, 6}
+        assert {(v["choice"], v["rotation"]) for v in generated} == {
+            (choice, rotation) for choice in [0, *LOCK_LAYOUTS] for rotation in range(4)}
+        assert {v["output"] for v in generated if v["choice"] == 0} == set(range(1, 5))
         save = next(item["actual"]["after"] for case, item in zip(cases, observed, strict=True) if case.get("save"))
         assert save["company_world"]["computers"][-1]["layout"] == "lan-router"
+        assert [node["kind"] for node in save["company_world"]["computers"][-1]["lan_topology"]["nodes"]] == [
+            "hub", "authentication", "lock", "terminal", "router", "main-server"]
         restored = subprocess.run([str(binary), str(data), str(base), str(root), "--lan-inspect"],
                                   text=True, capture_output=True, timeout=30)
         assert restored.returncode == 0, restored.stderr

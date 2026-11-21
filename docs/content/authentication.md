@@ -954,7 +954,8 @@ facts together and rejects a stale path or grant.
 Body 71 stores the [node and lock facts](sessions.md#saves-and-compatibility).
 The [native evidence](../evidence/ordinary-missions.md#lan-authentication-and-lock-controls)
 covers the ordered requirements, open and closed paths, and the three slot
-writes. Auth-server and lock creation within generated layouts remains open.
+writes. [Generated level-zero choices 1, 2 and 4](world.md#selected-lan-creation)
+use the same authentication and lock contracts.
 
 ### InterNIC directory
 

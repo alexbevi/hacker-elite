@@ -64,8 +64,9 @@ if __name__ == '__main__':
         for suffix in ['', '_h', '_c']:
             (root / f'graphics/software/play{suffix}.tif').write_bytes(tiff(15, 15, 3, bytes([50, 120, 130]) * 225))
         font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
-        if '--lan-locks' in sys.argv:
+        if '--lan-locks' in sys.argv or '--lan-generated' in sys.argv:
             (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([20, 120, 200]) * 300))
+        if '--lan-locks' in sys.argv:
             for name, script in {
                 'lan-locks-custom': 'return {apply=function() host.set(0, "enabled", false); return false end}',
                 'lan-locks-error': 'return {apply=function() host.set(0, "enabled", false); error("fixture-private-lock-error") end}',

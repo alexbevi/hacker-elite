@@ -53,8 +53,9 @@ and [test-selection policy](TESTING.md).
   [Captured authentication servers and locks](content/authentication.md#captured-lan-authentication-servers-and-locks)
   gate staged traversal and probe discovery until the assigned lock is open.
   [The selected LAN factory](content/world.md#selected-lan-creation) stages the
-  four-terminal computer and its topology. Other layouts, production
-  population composition, subnet restrictions and other guarded nodes remain open.
+  four-terminal layout and three authentication/lock layouts. Level-zero
+  choices 3, 5 and 6, higher levels, production population composition,
+  subnet restrictions and other guarded nodes remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

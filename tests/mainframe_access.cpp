@@ -58,8 +58,9 @@ struct Fixture {
             CompanyWorldSource source{[] { return Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}; },
                 [](std::string_view key) { require(key=="data/wordlist.txt","Unexpected factory resource");
                     const std::string words="alpha beta gamma"; return std::vector<std::uint8_t>(words.begin(),words.end()); }};
-            const bool generated = mode == "lan-generated";
-            if (generated) state.randomSeed = 1;
+            const bool generated = mode.starts_with("lan-generated");
+            const bool generatedLocks = mode == "lan-generated-locks";
+            if (generated) state.randomSeed = generatedLocks ? 12 : 1;
             auto created = generated ? prepareLanComputer(*shared->content, state, "Fixture Company", source, token) :
                 prepareCentralMainframe(*shared->content, state, "Fixture Company", source, token);
             state = std::move(created.state); address = std::move(created.address);
@@ -126,6 +127,9 @@ struct Fixture {
                 require(state.gateway.files.insert({"LAN_Scan", 2, 2, 0, 0, 3, 6}).has_value() &&
                         state.gateway.files.insert({"LAN_Probe", 2, 3, 0, 0, 3, 6}).has_value(),
                         "Cannot install generated LAN discovery tools");
+                if (generatedLocks)
+                    require(state.gateway.files.insert({"Decypher", 2, 2, 0, 0, 3, 4}).has_value(),
+                            "Cannot install generated LAN Decypher");
             } else {
                 // Gate journeys start after system disabling; the entry guard retains Monitor.
                 for (auto &system : target.security.systems) system.enabled = mode == "partial" && system.type == 4;
@@ -705,9 +709,12 @@ void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
     const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
     const auto router = network().entry().id;
     const auto hub = std::ranges::find(network().nodes, LanNodeKind::Hub, &LanNode::kind)->id;
-    const auto terminal = network().links.back().from;
-    require(network().nodes.size() == 7 && network().links.size() == 6 && network().find(terminal)->visibility == 0 &&
-            network().links[4].visibility == 0, "Factory supplied an already discovered topology");
+    const auto output = network().links.back().from;
+    const auto routerLink = network().links.size() - 2;
+    const bool guarded = f.name == "lan-generated-locks";
+    require(network().nodes.size() == (guarded ? 5u : 7u) && network().links.size() == (guarded ? 4u : 6u) &&
+            network().find(output)->visibility == 0 && network().links[routerLink].visibility == 0,
+            "Factory supplied the wrong layout or an already discovered topology");
 
     Tour t(f, renderer);
     t.dial("messagescreen_message");
@@ -722,29 +729,73 @@ void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
     const auto scanner = t.launch("LAN_Scan", 6);
     t.click("lanscan_title " + std::to_string(scanner.instance));
     finish(scanner);
-    require(network().find(terminal)->visibility == 2 && network().links[4].visibility == 0,
+    require(network().find(output)->visibility == (guarded ? 1u : 2u) && network().links[routerLink].visibility == 0,
             "Generated scan did not identify nodes independently of links");
     t.click("lanscan_close " + std::to_string(scanner.instance));
     const auto probe = t.launch("LAN_Probe", 6);
     t.click("hud_lanview");
-    for (const auto node : {router, hub}) {
+    const auto probeNode = [&](unsigned node) {
         t.click("lanprobe_border " + std::to_string(probe.instance));
         t.click("lansystem " + std::to_string(node));
         require(game.lanDiscovery(probe) && game.lanDiscovery(probe)->phase == LanDiscoveryPhase::Targeted,
                 "LAN View did not stage the generated probe target");
         finish(probe);
+    };
+    probeNode(router);
+    probeNode(hub);
+    const auto outputLink = guarded ? 0 : output - 1;
+    require(network().links[routerLink].visibility == 3 && network().links[outputLink].visibility == 3,
+            "Generated probe did not reveal the links from the hub");
+    const auto auth = guarded ? network().links[1].to : 0;
+    if (guarded) {
+        probeNode(output);
+        require(network().find(output)->visibility == 2 && network().links.back().visibility == 0,
+                "Generated lock could not be identified or revealed its outgoing link while enabled");
+        probeNode(auth);
     }
-    require(network().links[4].visibility == 3 && network().links[terminal - 1].visibility == 3,
-            "Generated probe did not reveal the router and terminal links");
     t.click("lanprobe_close " + std::to_string(probe.instance));
     t.frame();
     t.click("lansystem " + std::to_string(hub));
-    t.click("lansystem " + std::to_string(terminal));
-    require(game.lanPath().back() == terminal, "LAN View did not stage the generated terminal");
+    const auto outputButton = "lansystem " + std::to_string(output);
+    t.click(outputButton);
+    if (guarded) {
+        require(game.lanPath().back() == hub && network().find(output)->lock->enabled,
+                "Generated lock admitted traversal before authentication");
+        require(network().find(auth)->authentication->locks[0] == output, "Generated lock assignment differs");
+        t.click("lansystem " + std::to_string(auth));
+        t.click("lan_connect");
+        require(game.atLanAuthentication() && !game.canOperateLanLocks(), "Generated authentication was bypassed");
+        t.click("lan_authentication_ok");
+        t.click("highsecurity_systemtitle 0");
+        t.button("passwordscreen_password")->caption = network().find(auth)->authentication->password.password;
+        t.frames(3);
+        t.click("highsecurity_systemtitle 1");
+        t.launch("Decypher", 4);
+        t.click("cypherscreen_cypher");
+        for (unsigned i = 0; i < 1000 && t.desktop.currentCypher() && t.desktop.currentCypher()->unlocked(); ++i)
+            t.frame();
+        require(t.desktop.currentCypher() && !t.desktop.currentCypher()->unlocked(),
+                "Generated authentication cypher did not unlock");
+        t.click("cypherscreen_proceed");
+        t.click("highsecurity_proceed");
+        require(game.canOperateLanLocks(), "Generated authentication did not grant lock control");
+        t.click("lan_disable_locks");
+        require(!network().find(output)->lock->enabled, "Generated control did not disable its assigned lock");
+        t.click("msgbox_close");
+        t.click("hud_lanview");
+        t.click("lan_back");
+        t.click(outputButton);
+        require(game.lanPath().back() == output, "Generated lock still blocked traversal after disabling");
+        t.click("lan_connect");
+        require(game.currentLanNode()->id == output && !game.canOperateLanLocks(),
+                "Generated lock entry retained authentication-server authority");
+        return;
+    }
+    require(game.lanPath().back() == output, "LAN View did not stage the generated terminal");
     t.click("lan_connect");
-    require(game.lanPasswordNode() && game.lanPasswordNode()->id == terminal, "Discovered path did not reach its generated terminal");
+    require(game.lanPasswordNode() && game.lanPasswordNode()->id == output, "Discovered path did not reach its generated terminal");
     t.click("lan_terminal_ok");
-    t.button("passwordscreen_password")->caption = network().find(terminal)->passwordChallenge->password;
+    t.button("passwordscreen_password")->caption = network().find(output)->passwordChallenge->password;
     t.frames(4);
     require(game.remoteIdentity() && game.remoteIdentity()->security == 1 && !game.remotePrincipal() &&
             t.button("messagescreen_subtitle")->caption == "Access granted", "Generated challenge did not grant terminal access");
@@ -992,8 +1043,10 @@ int main(int argc,char **argv) {
             return 0;
         }
         if (mode == "lan-generated") {
-            Fixture f(argv[3], argv[1], argv[2], argv[4], "lan-generated");
-            generatedLanJourney(f, *renderer);
+            for (const auto name : {"lan-generated", "lan-generated-locks"}) {
+                Fixture f(argv[3], argv[1], argv[2], argv[4], name);
+                generatedLanJourney(f, *renderer);
+            }
             return 0;
         }
         if (mode.starts_with("lan-terminal")) {

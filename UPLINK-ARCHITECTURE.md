@@ -96,6 +96,8 @@ identifies the company caller, level dispatch, and level-zero prerequisites.
 [Four-terminal LAN creation](docs/evidence/ordinary-missions.md#four-terminal-lan-creation)
 maps the first complete layout, merge draws and computer contents to the
 selected factory.
+[Level-zero LAN lock layouts](docs/evidence/ordinary-missions.md#level-zero-lan-lock-layouts)
+maps choices 1, 2 and 4 and their authentication-server assignments.
 [LAN Scan discovery](docs/evidence/ordinary-missions.md#lan-scan-discovery)
 maps CPU work and captured thresholds to node visibility.
 [LAN Probe discovery](docs/evidence/ordinary-missions.md#lan-probe-discovery)

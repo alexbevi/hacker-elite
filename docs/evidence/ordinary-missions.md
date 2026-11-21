@@ -1970,8 +1970,8 @@ LAN View for that outcome. The new English labels use the existing status
 controls. `lan-locks-contract`
 exercises the scoped password and Decypher work, the blocked path and probe,
 selected default/replacement lock effects, failed publication and fresh-process
-reopen. Generating and wiring these nodes into the native cluster choices
-remains open.
+reopen. [Level-zero generation](#level-zero-lan-lock-layouts) uses the same
+node state and control path.
 
 #### Generated LAN layout dispatch
 
@@ -1992,8 +1992,7 @@ then chooses the output terminal. Other choices include authentication and
 locks, isolation bridges, a modem, or a terminal with valid-subnet references.
 `LanMonitor::IsAccessable` `0x08119ad0` requires the current spoof ID to match
 one of the saved subnet references when a node has them. The absence of the
-matching ID blocks both path extension and link probing. The next generation
-slice needs to preserve the initial draw and keep unsupported choices explicit.
+matching ID blocks both path extension and link probing.
 
 #### Four-terminal LAN creation
 
@@ -2032,8 +2031,38 @@ records against independent vectors. It also covers the unavailable branch
 outcomes, custom replacement, rejected emission and fresh-process inspection.
 `lan-generated-entry-contract` dials the generated computer, uses LAN Scan
 and LAN Probe on its undiscovered graph, and opens its terminal password
-through the same Desktop controls used for saved LANs. Other levels, the
-remaining level-zero choices and production population composition remain open.
+through the same Desktop controls used for saved LANs.
+
+#### Level-zero LAN lock layouts
+
+`GenerateLAN_Level0Cluster` `0x0812a3b0` builds the following clusters before
+rotation. Each uses the hub as input and the lock as output. Coordinates, node
+order and directed links are from the respective branch.
+
+| Choice | Nodes in creation order | Links in creation order |
+| --- | --- | --- |
+| 1 | Hub (110, 100), lock (50, 200), authentication (150, 200) | Hub to lock, hub to authentication |
+| 2 | Hub (10, 100), lock (190, 260), authentication (10, 240) | Hub to lock, lock to authentication, hub to authentication |
+| 4 | Hub (10, 100), authentication (110, 100), lock (190, 100), terminal (10, 260) | Hub to authentication, authentication to lock, hub to terminal |
+
+All three write the lock index to the authentication node's first slot at
+offset 0x24. `GenerateLock` `0x08126c30` sets the primary field to 1. Both
+nodes use scan difficulty 2. `GenerateAuthentication` `0x081284f0` calls
+`NameGenerator::GeneratePassword` `0x0813fd80` before drawing its node threshold.
+It draws from the native password array, retrying invalid indices. The standalone
+draws from its dense token pool. The choice-4 terminal draws an easy password
+before its difficulty-1 node threshold. `GenerateLANCluster` `0x0812d2f0` places
+the router 70 left and 100 above the hub and the main server 70 right and 120
+below the lock. The shared rotation, merge, files and logs follow choice 0.
+
+`lan-factory-contract` checks all four rotations of each supported layout,
+node-local challenge and slot facts, and the final RNG state. Its replacement
+sets different security levels and a third-slot reference. The check rejects a
+non-lock reference and missing authentication state, and inspects a choice-4
+save in a fresh process. `lan-generated-entry-contract` uses a choice-1
+candidate to exercise discovery, blocked traversal, scoped password and
+cypher, and entry through the lock after disabling it. Level-zero choices 3,
+5 and 6, higher levels and production population composition remain open.
 
 ### Same-name mainframe fallback
 
