@@ -68,13 +68,19 @@ def model(seed,before,birth,custom=False,deletion=False):
         for file in files:
             indexes=[i for i,value in enumerate(born['memory']) if value==file['id']-1];file['start']=indexes[0] if indexes else 0
         capacity=born['capacity']
+        source_kind = 2
     else:
         candidates=[c for c in before['company_world']['computers'] if c['security']['type']&0x46 and next(h for h in before['hosts'] if h['address']==c['address'])['targetable'] and c['running'] and c['company']!='Government']
         target=candidates[random.draw(0,len(candidates)-1)]
         if target['company']==companies[employer]['name']:return None
-        name=target['company'];files=[]
-        capacity=len(next(h for h in before['hosts'] if h['address']==target['address'])['files']['memory'])
-    case=dict(kind=2,initial=False,files=files,capacity=capacity,prefix=name[:4],occupied=occupied,deletion=deletion)
+        name = target['company']
+        source_kind = target['security']['type']
+        bank = next(h for h in before['hosts'] if h['address'] == target['address'])['files']
+        memory = bank['memory']
+        capacity = len(memory)
+        files = [dict(id=entry['id'], **entry['data'], start=memory.index(index) if entry['data']['size'] else 0)
+                 if entry else None for index, entry in enumerate(bank['entries'])]
+    case=dict(kind=source_kind,initial=False,files=files,capacity=capacity,prefix=name[:4],occupied=occupied,deletion=deletion)
     if custom:
         case.update(count=2,payment=777)
         if not deletion:case["encrypted"]=1

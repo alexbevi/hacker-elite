@@ -8,10 +8,13 @@ import sys
 import tempfile
 from all_theft_journey import model, prepare, run
 from catalog_fixture import write_json
+from tiff_probe import tiff
 
 
 def fixtures(root, base):
     prepare(root, base)
+    for name, color in [('accessdenied', [140, 0, 0]), ('accessgranted', [0, 140, 0])]:
+        (root / f'graphics/{name}.tif').write_bytes(tiff(100, 20, 3, bytes(color) * 2000))
     manifest = json.loads((root / 'theft-custom/manifest.json').read_text())
     native = json.loads((base / 'manifest.json').read_text())
     declaration = copy.deepcopy(native['behaviors']['missions.all-deletion-generation'])
@@ -42,13 +45,17 @@ if __name__ == '__main__':
         fixtures(root, base)
         scenarios = ['all-deletion-captured-default', 'all-deletion-captured-custom',
                      'all-deletion-birth-default', 'all-deletion-birth-custom']
+        if '--mainframe' in sys.argv:
+            scenarios = ['all-deletion-mainframe-default', 'all-deletion-mainframe-custom']
         if '--scenario' in sys.argv:
             scenarios = [sys.argv[sys.argv.index('--scenario') + 1]]
         for scenario in scenarios:
             birth, custom = '-birth-' in scenario, scenario.endswith('custom')
+            mainframe = '-mainframe-' in scenario
+            setup = dict(birth=birth, mainframe=mainframe)
             case = root / (scenario + '.json')
             command = list(map(str, [binary, root, data, base, font, scenario]))
-            write_json(case, dict(birth=birth))
+            write_json(case, setup)
             run(command, 'probe', root)
             before = json.loads((root / (scenario + '-before.json')).read_text())
             for seed in range(1, 20000):
@@ -58,7 +65,7 @@ if __name__ == '__main__':
             else:
                 raise AssertionError('No bounded native ALL deletion vector')
             value = model(seed, before, birth, custom, deletion=True)
-            write_json(case, dict(birth=birth, seed=seed, payment=value['payment'], rng=value['seed']))
+            write_json(case, dict(setup, seed=seed, payment=value['payment'], rng=value['seed']))
             home = root / (scenario + '-profiles')
             shutil.rmtree(home)
             run(command, 'journey', root)

@@ -28,7 +28,9 @@ and [test-selection policy](TESTING.md).
   Default ALL-deletion parent generation, selected source/file factories and
   running-computer destruction news are implemented. Paid default/custom ordinary
   type-2 journeys now retain pending news, rewards and two generation boundaries
-  across saved restarts. Captured mainframe navigation is implemented; LAN navigation remains unsupported.
+  across saved restarts. The [paid mainframe deletion journey](evidence/file-deleter.md#paid-mainframe-all-deletion)
+  checks private access, real file removal, pending-news restart and payment under
+  default and replacement rules. LAN navigation remains open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

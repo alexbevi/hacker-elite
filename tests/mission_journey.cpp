@@ -1709,6 +1709,7 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
     Json test;std::ifstream(root/(scenario+".json"))>>test;
     const bool deletion=scenario.starts_with("all-deletion-");
     const bool custom=scenario.ends_with("custom"),restart=mode=="restart",birth=test.at("birth").get<bool>(),protectedSource=test.value("protected",false);
+    const bool mainframe=test.value("mainframe",false);
     const auto home=root/(scenario+"-profiles");fs::create_directories(home);
     std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(home),
         "--fallback",utf8(font),"--pack",utf8(root/"theft-parent")};
@@ -1744,13 +1745,28 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
                 if(protectedSource)company.size=12;
             }
             if(birth)for(auto &host:state.hosts)host.targetable=false;
+            if (mainframe) {
+                for (auto &host : state.hosts) host.targetable = false;
+                auto relay = std::ranges::find(state.hosts, "10.20.30.42", &SessionHost::address);
+                relay->location = {280, 120};
+                relay->display = 2;
+                state.links.push_back(relay->address);
+                auto created = prepareCentralMainframe(*shared->content, state, "Another Company", source);
+                state = std::move(created.state);
+                auto target = std::ranges::find(state.companyWorld->computers, created.address, &SessionComputer::address);
+                // Seed the satisfied voice challenge and exercise the password child and final grant.
+                std::ranges::find(*target->highSecurity, SecurityChallengeKind::Voice, &SessionSecurityChallenge::kind)->security = 1;
+                state.highSecurityHacks = 0;
+            }
             FileBank workspace(state.gateway.files.memory().size());
             for(const auto &file:state.gateway.files.entries())if(file&&file->data.title!="Tutorial")
                 require(workspace.insert(file->data).has_value(),"Cannot place ALL fixture software");
             require(workspace.insert({"Password_Breaker",2,2,0,0,1,4}).has_value()&&
                 workspace.insert({"Decrypter",2,5,0,0,7,4}).has_value(),"Cannot install ALL fixture tools");
-            if(protectedSource)require(workspace.insert({"Firewall_Disable",2,1,0,0,1,3}).has_value(),
+            if(protectedSource || mainframe)require(workspace.insert({"Firewall_Disable",2,1,0,0,1,3}).has_value(),
                 "Cannot install ALL Firewall tool");
+            if (mainframe) require(workspace.insert({"Proxy_Disable",2,1,0,0,1,3}).has_value(),
+                    "Cannot install mainframe Proxy tool");
             state.gateway.files=std::move(workspace);
             state.uplinkRating=state.creditRating=6;state.mail->uplinkScore=60;state.missions.clear();
             return state;
@@ -1789,12 +1805,48 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
         if(deletion) {
             require(mission.codes.empty()&&mission.links==std::vector<std::string>{mission.target},
                 "ALL deletion fabricated delivery authority");
-            t.hack(mission.target,true,Tour::Route::Long);
+            if (mainframe) {
+                require(state.findComputer(mission.target)->security.type == 4 && mission.difficulty == 6,
+                        "The generated ALL job lost the mainframe target or difficulty bonus");
+                t.clockRuns = false;
+                t.click("worldmap_smallmap"); t.wait(12);
+                if (state.route.size() > 1) t.click("worldmap_cancel");
+                t.click("worldmap 10.20.30.42");
+                t.click("worldmap " + mission.target); t.click("worldmap_connect");
+                t.until([&] { return bool(t.desktop.buttons().get("highsecurity_proceed")); },
+                        "Private mainframe did not open through its company relay");
+                const auto &challenges = *state.findComputer(mission.target)->highSecurity;
+                const auto passwordRow = std::ranges::find(challenges, SecurityChallengeKind::Password,
+                                                           &SessionSecurityChallenge::kind) - challenges.begin();
+                t.click("highsecurity_systemtitle " + std::to_string(passwordRow)); t.wait(12);
+                const auto breaker = t.launch("Password_Breaker", 4); t.click("useridscreen_image");
+                const auto password = state.findComputer(mission.target)->accounts().front().password;
+                t.until([&] { return t.button("useridscreen_code")->caption == password; },
+                        "Mainframe Password Breaker did not reach its captured account");
+                if (session.passwordBreaker(breaker)) t.click("passwordbreaker_close " + std::to_string(breaker.instance));
+                t.click("useridscreen_proceed"); t.wait(12);
+                require(!session.remotePrincipal(), "Mainframe password child bypassed the parent");
+                t.click("highsecurity_proceed"); t.wait(12);
+                require(session.permitsRemote(RemoteOperation::ListFiles) && state.highSecurityHacks == 1,
+                        "Mainframe administration did not grant File Server access");
+                for (const auto &[tool, component] : std::array{std::pair{"Proxy_Disable", "proxydisable"},
+                                                                std::pair{"Firewall_Disable", "firewalldisable"}}) {
+                    const auto task = t.launch(tool, 3);
+                    const auto id = " " + std::to_string(task.instance);
+                    t.click(std::string(component) + "_title" + id);
+                    t.until([&] { return session.securityDisable(task) &&
+                        session.securityDisable(task)->phase == SecurityDisablePhase::Success; }, "Mainframe security work did not finish");
+                    t.click(std::string(component) + "_close" + id);
+                }
+                t.click("menuscreentext 0 4 " + mission.target); t.wait(12);
+                t.capture("mainframe-files");
+            } else t.hack(mission.target,true,Tour::Route::Long);
             std::vector<std::string> titles;
             for(const auto &file:state.findHost(mission.target)->files->entries())if(file)titles.push_back(file->data.title);
             require(!titles.empty(),"ALL deletion has no real source files");
             for(const auto &title:titles)t.erase(mission.target,title,false);
             t.disconnect();
+            if (mainframe) t.clockRuns = true;
             require(state.findHost(mission.target)->files->formatted()&&state.news->empty(),
                 "Deleting the final file did not retain pending destruction news");
             t.submit(mission.id,{},Tour::Submission::Retry);

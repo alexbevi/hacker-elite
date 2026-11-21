@@ -244,10 +244,8 @@ host slot can retain a new source plus deletion offer.
 [dispatch/admission checks](../../tests/all_deletion_dispatch.py) and
 [birth checks](../../tests/all_deletion_birth.py) cover default/custom selection,
 source-only objectives, preserved bank owners, typed failures, capacity/stale
-rollback, saved categories and fresh-process continuation. They do not establish
-a paid ALL-deletion UI journey by themselves. The check below adds ordinary
-type-2 paid continuation; mainframe/LAN navigation and offline destruction remain
-unsupported.
+rollback, saved categories and fresh-process continuation. The paid journeys
+below cover ordinary type-2 and private type-4 sources. LAN access remains open.
 
 ## Paid ALL deletion continuation
 
@@ -280,9 +278,32 @@ and event order. The four-case check passed locally; the protected custom theft
 scenario also passed after sharing the fixture/model changes.
 
 These checks use generated SDL events, synthetic assets and ordinary type-2
-sources. They do not prove physical input, audible output, native executable or
-pixel parity, protected deletion navigation, mainframe/LAN navigation or NPC
-competition. Those limits remain distinct from this paid continuation result.
+sources. Protected mainframes have a separate check below. Physical input,
+audio, pixel parity and NPC competition remain outside these checks.
+
+### Paid mainframe ALL deletion
+
+The Linux x86 reference at revision `1792877132011:57ded7a6:3` confirms that
+`MissionGenerator::Generate_DestroyFile` at `0x0813dad0` selects the ALL source
+with mask `0x46`. `Generate_DestroyAllFiles` at `0x0813b820` adds one to the
+clamped difficulty for TYPE 4. `WorldGenerator::GenerateCentralMainframe` at
+`0x081587f0` sets TYPE 4 and gives File Server a security threshold of 3. See
+the [private entry and parent grant](ordinary-missions.md#central-mainframe-access).
+
+The [mainframe journey](../../tests/all_deletion_journey.py) creates a private
+type-4 source through the selected mainframe constructor and makes it the only
+eligible target. The scheduled offer retains its real background bank, matches
+the independent generation model and carries no delivery grant. The fixture
+starts with a known public relay and a satisfied voice challenge. A same-company
+bounce, live Password Breaker work and the parent Proceed action grant File
+Server access. The Player disables Proxy and Firewall, then deletes each
+background and mission file with File Deleter.
+
+The saved empty bank remains unpaid until the sweep publishes type-3 news for
+the same address, acknowledges the bank flag and rotates the admin credential.
+Default and replacement file generation both reach payment and the Player
+investigation. A fresh process matches the uninterrupted paid state and two
+further generation boundaries without rewriting its input save.
 
 ## Mission contract
 
