@@ -157,6 +157,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     }
     {
         auto shared = load();
+        shared->assets->theme.load(
+            "NAME: Mission footer\nAUTHOR: Tests\nCOMMENT: Distinct button states\n"
+            "ButtonNormalA 0 0 1\nButtonNormalB 0 0 1\n"
+            "ButtonHighlightedA 1 0 0\nButtonHighlightedB 1 0 0\n"
+            "ButtonClickedA 0 1 0\nButtonClickedB 0 1 0\n");
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
@@ -184,7 +189,38 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(body == formatSessionText(*shared->content, "en", model.missions[0].details) +
                     "\n\nLinks included : \n- " + host + "\n",
                 "Mission details or attachment names differ from the stored contract");
-        draw(desktop);
+        constexpr std::array footerIds{"mission_close", "mission_reply", "mission_abandon"};
+        constexpr SDL_Rect footer{728, 703, 289, 15};
+        for (std::size_t i = 0; i < footerIds.size(); ++i) {
+            const SDL_Rect expected{footer.x + 97 * static_cast<int>(i), footer.y, 95, footer.h};
+            const auto button = desktop.buttons().get(footerIds[i]);
+            require(button && SDL_RectsEqual(&button->bounds, &expected), "Mission footer button geometry changed");
+        }
+        const auto checkFooter = [&](std::string_view selected, Rgb active) {
+            desktop.draw();
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+                SDL_RenderReadPixels(renderer.get(), &footer), SDL_DestroySurface);
+            check(bool(pixels));
+            for (const auto id : footerIds) {
+                const auto bounds = desktop.buttons().get(id)->bounds;
+                Uint8 r, g, b, a;
+                check(SDL_ReadSurfacePixel(pixels.get(), bounds.x - footer.x + 2, 2, &r, &g, &b, &a));
+                const auto expected = selected == id ? active : Rgb{0, 0, 255};
+                require(r == expected.r && g == expected.g && b == expected.b && a == 255,
+                        "Mission footer did not render its button state background");
+            }
+            check(SDL_RenderPresent(renderer.get()));
+        };
+        checkFooter({}, {});
+        for (const auto id : footerIds) {
+            const auto bounds = desktop.buttons().get(id)->bounds;
+            desktop.buttons().pointer(PointerAction::Move, bounds.x + 2, bounds.y + 2);
+            checkFooter(id, {255, 0, 0});
+            click(desktop, id, 1201, SDL_EVENT_MOUSE_BUTTON_DOWN);
+            checkFooter(id, {0, 255, 0});
+            desktop.buttons().pointer(PointerAction::Up, -1, -1);
+        }
+        desktop.buttons().pointer(PointerAction::Move, -1, -1);
         click(desktop, "mission_abandon", 1202);
         require(desktop.buttons().get("mission_abandon")->caption == "! ABANDON !" &&
                     !desktop.messages().visible() && model.missions.size() == 1 &&

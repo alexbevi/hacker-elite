@@ -10,13 +10,13 @@ program `/Linux/uplink.bin.x86`, x86:LE:32:default/gcc and base 0x08048000.
 The imported SHA-256 is
 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
 The program is analyzed. Function reads retain saved revision
-`1792877132011:770c9b27:3`, with no unsaved changes. Manager identifies the
+`1792877132011:57ded7a6:3`, with no unsaved changes. Manager identifies the
 ready Uplink process. Its doctor reports the known basename/path mismatch,
 while exact-path MCP reads succeed.
 
 | Native function | Address | Recovered contract |
 | --- | --- | --- |
-| MissionInterface::Create | 0x0807bbf0 | Employer/payment reveal over 100 ms, description over 200 ms, scrollable details and attached links/codes, Close/Reply/Abandon controls. At 1024×768 the title is 728,190,289×15, detail region is 728,285,289×413 and footer starts at y703. |
+| MissionInterface::Create | 0x0807bbf0 | Employer/payment reveal over 100 ms, description over 200 ms, scrollable details and attached links/codes. At 1024×768 the title is 728,190,289×15 and the detail region is 728,285,289×413. Close, Reply and Abandon are 95×15 at x728, 825 and 922, all at y703. |
 | LocalInterfaceScreen::CreateHeight | 0x0807a350 | Scaled local panel background and border. Mission's height ends at y721 at the logical reference size. |
 | MissionInterface::SetMission | 0x0807bb60 | Capture the indexed mission pointer. |
 | MissionInterface::Update | 0x0807b9e0 | After strictly more than one whole second, close if the indexed mission pointer changed. |
@@ -33,6 +33,19 @@ does not evaluate the mission.
 
 MissionPane reuses the standalone MailReader's caption, scrolling, ownership
 and failure mechanisms.
+
+## Footer drawing
+
+`opengl_initialise` (`0x08051970`) installs `button_draw` (`0x08054490`)
+as the default ECL renderer. Each footer button retains it because
+`EclRegisterButtonCallback` (`0x08179510`) replaces only mouse-up.
+`button_draw` sets a clip for that button, fills it with `ButtonNormal`,
+`ButtonHighlighted` or `ButtonClicked` theme colors, draws the centered
+caption and disables the clip. The passive mission headers use
+`textbox_draw` (`0x080551e0`), which also draws its background in its own clip.
+
+MissionPane paints the header and footer backgrounds before drawing any
+caption. This keeps each background clear of the clip left by text drawing.
 
 ## Ownership and content mapping
 
@@ -86,7 +99,8 @@ not a captured retail frame.
 
 ## Verification
 
-The mission contract exercises reference geometry, headers/details/links,
+The mission contract checks reference geometry and footer pixels in normal,
+hover and pressed states. It also exercises headers/details/links,
 confirmation feedback, Close, notification toggling, pane replacement, reply
 prefill and unchanged profile files. It also covers removed/shifted missions,
 pause/resume polling, translated producer text, long scrolling text and failed
