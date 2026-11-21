@@ -23,7 +23,7 @@
     "file-deleter-v1",
     "file-mission-v1",
     "all-file-theft-v1",
-    "world-mail-v16",
+    "world-mail-v17",
     "mission-board-v6",
     "gateway-catalogue-v1",
     "bank-loan-interest-v3",
@@ -101,6 +101,7 @@
     "trace-user-mission-v1",
     "remove-computer-mission-v1",
     "remove-user-mission-v1",
+    "frame-user-mission-v1",
     "log-undeleter-v1",
     "computer-destruction-news-v1",
     "security-offline-recovery-v1",
@@ -2455,6 +2456,22 @@
           "arguments": [
             "string"
           ],
+          "result": "string"
+        }
+      },
+      "limits": {
+        "heap_bytes": 2097152,
+        "instructions": 1000000,
+        "host_calls": 16384
+      }
+    },
+    "missions.frame-user": {
+      "script": "scripts/frame_user_mission.lua",
+      "state_schema": null,
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": ["string", "string", "string"],
           "result": "string"
         }
       },

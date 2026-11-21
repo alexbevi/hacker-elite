@@ -47,10 +47,18 @@ void news(SessionState &state, const Json &types, const Json &test, std::string_
     state.news.reset();
     if (types.is_null()) return;
     state.news.emplace();
-    for (const auto &kind : types)
-        state.news->push_back({state.date + (test.value("future_news",false) ? 1000u : 0u),
-            kind.get<std::int32_t>(), test.value("wrong_address",false) ? Test::companyPublic : std::string(subject),
-            "", std::string("Fixture destruction"), {}});
+    for (const auto &kind : types) {
+        const auto date = state.date + (test.value("future_news",false) ? 1000u : 0u);
+        if (kind.is_array()) {
+            const auto primary = kind.at(1).get<std::string>();
+            state.news->push_back({date, kind.at(0).get<std::int32_t>(), primary == "$person" ? std::string(subject) : primary,
+                kind.at(2).get<std::string>(), std::string("Fixture news"), {}});
+        } else {
+            state.news->push_back({date, kind.get<std::int32_t>(),
+                test.value("wrong_address",false) ? Test::companyPublic : std::string(subject),
+                "", std::string("Fixture destruction"), {}});
+        }
+    }
 }
 struct Fixture {
     const ContentSet &content;
@@ -83,6 +91,22 @@ struct Fixture {
             mission.target.clear();
             mission.displayFile.clear();
             mission.links.clear();
+        }
+        if (test.contains("frame_user")) {
+            mission.type = 5;
+            mission.data = state.population->people.front().name;
+            mission.displayFile.clear();
+            mission.codes.clear();
+            mission.links = {Test::companyInternal};
+            const auto crime = test.at("frame_user").get<std::string>();
+            if (crime == "HACKING") {
+                mission.frameUserCrime = FrameUserCrime::Hacking;
+                mission.target.clear();
+            } else {
+                require(crime == "FINANCIAL" || crime == "DESTROYALL", "Unknown framing fixture crime");
+                mission.frameUserCrime = crime == "FINANCIAL" ? FrameUserCrime::Financial : FrameUserCrime::Destruction;
+                mission.target = Test::companyInternal;
+            }
         }
         mission.description={std::string(mailRuleTarget),"org.hackerelite.base:mail.authored",{{"value",std::string("Destruction fixture")}}};
         state.missions={mission};state.missionBoard->offers.clear();
@@ -145,18 +169,29 @@ struct Fixture {
 void checkResult(const Json &test,const Json &texts,const SessionState &before,const SessionState &after,const ContentSet &content) {
     const bool complete=test.value("complete",false);
     const bool removeUser = test.value("remove_user", false);
+    const bool frameUser = test.contains("frame_user");
+    const bool wrongCrime = test.value("wrong_crime", false);
     require(after.missions.size()==(complete?0u:1u) && after.mail->pending.empty(),"Destruction lost assignment or queue ownership");
     require(after.account.balance==before.account.balance+test.value("payment",0),"Destruction payment differs");
-    require(after.mail->uplinkScore==100+(complete?7:0) && after.mail->neuromancerScore==(complete?(removeUser?-60:30):0),"Mission lost native ratings");
+    const auto score = complete ? 107 : wrongCrime ? 86 : 100;
+    const auto moral = complete ? (frameUser ? -20 : removeUser ? -60 : 30) : 0;
+    require(after.mail->uplinkScore == score && after.mail->neuromancerScore == moral, "Mission lost native ratings");
     if(test.contains("counter") && test.at("counter").is_null())require(!after.progress,"Destruction invented unknown progress");
     else require(after.progress && after.progress->systemsDestroyed==test.value("counter",0) &&
-                 after.progress->livesRuined==17+(removeUser&&complete?1:0) && after.progress->specialMissions==-5,"Mission counter differs");
+                 after.progress->livesRuined==17+((removeUser||frameUser)&&complete?1:0) && after.progress->specialMissions==-5,"Mission counter differs");
     require(after.news==before.news && after.companyWorld==before.companyWorld && after.financial==before.financial &&
             after.randomSeed==before.randomSeed,"Claim changed source evidence, computer state, NPC money or RNG");
     require(after.findHost(Test::companyInternal)->display==unsigned(removeUser||!complete),"Mission link visibility differs");
     if(test.value("retry",false)) {
         require(after.messages.size()==before.messages.size()+1 && after.missions==before.missions &&
-            formatSessionText(content,"en",after.messages.back().body)==texts.at(removeUser?"user_retry":"retry").get<std::string>(),"No-news retry differs");
+            formatSessionText(content,"en",after.messages.back().body)==texts.at(frameUser?"frame_retry":removeUser?"user_retry":"retry").get<std::string>(),"No-news retry differs");
+    }
+    if (wrongCrime) {
+        const auto &reply = after.messages.back();
+        require(after.missions == before.missions && after.account == before.account && after.progress == before.progress &&
+            after.uplinkRating == 6 && after.creditRating == 7 && reply.sender == "Fixture Company" &&
+            reply.subject.key == "org.hackerelite.base:mail.failed.subject" && reply.body.key == "org.hackerelite.base:mail.failed.frame-user",
+            "Wrong-crime penalty lost native assignment retention, score, sender or reply");
     }
     if(test.value("partial",false)) {
         const auto &notice=after.messages.at(before.messages.size());
@@ -208,7 +243,7 @@ int main(int argc,char **argv) {
         if(mode=="restart") {
             for(const auto &test:vectors.at("cases"))if(test.value("restart",false)) {
                 scenario=test.at("name").get<std::string>();const auto content=selected(scenario);
-                const auto failing=selected(test.value("remove_user",false)?"user-query-error":"query-error");
+                const auto failing=selected(test.contains("frame_user")?"frame-query-error":test.value("remove_user",false)?"user-query-error":"query-error");
                 const auto home=root/(scenario+"-restart");OnboardingProfile profile;
                 require(OnboardingProfiles(home).load("Agent",profile).succeeded(),"Cannot reopen destruction checkpoint");
                 const auto disk=snapshot(home);

@@ -9,6 +9,22 @@
     "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d"
   },
   "records": {
+    "frame-user-missions": {
+      "evidence": "docs/evidence/ordinary-missions.md#frame-user-claims",
+      "native": {
+        "MissionGenerator::Generate_FrameUser(Company*)": "0x08135ab0",
+        "MissionGenerator::Generate_FrameUser(Company*, Person*)": "0x08134e00",
+        "MissionGenerator::IsMissionComplete_FrameUser": "0x08130b20",
+        "MissionGenerator::MissionFailed": "0x0812f100",
+        "Person::Update": "0x08163a20",
+        "NEUROMANCERCHANGE[5]": "0x0818fbd4"
+      },
+      "catalogs": {
+        "mail.incomplete.frame-user": {"source": "Authored arrest-evidence retry for the branch at 0x08130b20"},
+        "mail.failed.frame-user": {"source": "Authored wrong-crime reply for the MissionFailed call at 0x08130b20"}
+      },
+      "mapping": "Body 62 retains the type-5 person, crime and conditional address. Selected missions.frame-user reads ordered news with both raw fields. Selected world.mail v17 composes retry, retained wrong-crime penalty or success counters and common rewards through checked publication."
+    },
     "remove-user-missions": {
       "evidence": "docs/evidence/ordinary-missions.md#remove-user-generation-and-completion",
       "native": {

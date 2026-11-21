@@ -283,6 +283,9 @@ struct AllFileTheftObjective {
     void validate() const;
     bool operator==(const AllFileTheftObjective &) const = default;
 };
+enum class FrameUserCrime { Hacking, Financial, Destruction };
+std::string_view frameUserCrimeName(FrameUserCrime crime);
+
 struct SessionMission {
     std::uint32_t id = 0, type = 0, difficulty = 0;
     std::int32_t payment = 0;
@@ -305,6 +308,7 @@ struct SessionMission {
     std::optional<AllFileTheftObjective> allFileTheft{};
     // Raw ALL-deletion category; absent in older or authored unknown history.
     std::optional<std::string> allDeletionCategory{};
+    std::optional<FrameUserCrime> frameUserCrime{};
     bool operator==(const SessionMission &) const = default;
 };
 struct SessionMissionOffer {

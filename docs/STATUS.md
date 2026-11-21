@@ -106,6 +106,10 @@ and [test-selection policy](TESTING.md).
   selected arrest-news claim. [Earned default/custom journeys](evidence/ordinary-missions.md#earned-remove-user-arrest-and-payment)
   cover investigation through the rendered logs, the scheduled arrest, paid
   Desktop views and further offers after four saved checkpoints.
+  [Saved type-5 framing](content/mail.md#frame-user-completion-mail) can settle
+  from ordered arrest and corroborating news. Wrong-crime claims apply the
+  native rating penalty and retain the assignment. Generation, evidence tools
+  and played framing journeys remain open.
   Full career/startup population, LAN and positive Revelation plot effects remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily

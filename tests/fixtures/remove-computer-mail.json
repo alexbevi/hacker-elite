@@ -1,6 +1,7 @@
 {
   "retry": "We have not heard word yet that the system has been destroyed.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
   "user_retry": "We still need evidence that you completed the job.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+  "frame_retry": "Payment is pending confirmation of the arrest.\n\nThis is an automated response.",
   "partial": "It appears the target system was shut down, but the files were not deleted.\nThis means the company will most likely be able to recover the data.\n\nAs such, we will only be paying you half the remaining money.\n\nIn future, you should delete all files before shutting the system down.",
   "cases": [
     {"name":"full","news":[6],"complete":true,"payment":101,"counter":1,"restart":true},
@@ -45,6 +46,16 @@
     {"name":"user-custom","remove_user":true,"news":[3],"complete":true,"payment":101,"restart":true},
     {"name":"user-query-error","remove_user":true,"news":[2],"error":true},
     {"name":"user-missing-counter","remove_user":true,"news":[2],"error":true},
-    {"name":"user-legacy-parent","remove_user":true,"news":[2],"error":true}
+    {"name":"user-legacy-parent","remove_user":true,"news":[2],"error":true},
+    {"name":"frame-hacking","frame_user":"HACKING","news":[[2,"$person"," "]],"complete":true,"payment":101,"restart":true},
+    {"name":"frame-no-arrest","frame_user":"FINANCIAL","news":[[1,"10.20.30.41",""]],"retry":true},
+    {"name":"frame-first-arrest","frame_user":"FINANCIAL","news":[[2,"$person","10.20.30.40"],[2,"$person","10.20.30.41"],[1,"10.20.30.41",""]],"retry":true},
+    {"name":"frame-financial","frame_user":"FINANCIAL","news":[[1,"10.20.30.41"," "]],"delivery_news":[[1,"10.20.30.41"," "],[2,"$person","10.20.30.41"]],"complete":true,"payment":101,"restart":true},
+    {"name":"frame-wrong-crime","frame_user":"FINANCIAL","news":[[2,"$person","10.20.30.41"],[1,"10.20.30.40"," "],[3,"10.20.30.41",""]],"wrong_crime":true,"restart":true},
+    {"name":"frame-destruction","frame_user":"DESTROYALL","news":[[2,"$person","10.20.30.41"],[3,"10.20.30.41"," "]],"complete":true,"payment":50,"status":1,"initial":2147483647,"counter":-2147483648,"restart":true},
+    {"name":"frame-custom","frame_user":"FINANCIAL","news":[[4,"$person","10.20.30.41"]],"complete":true,"payment":101,"restart":true},
+    {"name":"frame-query-error","frame_user":"HACKING","news":[2],"error":true},
+    {"name":"frame-missing-counter","frame_user":"DESTROYALL","news":[[2,"$person","10.20.30.41"],[3,"10.20.30.41",""]],"error":true},
+    {"name":"frame-legacy-parent","frame_user":"HACKING","news":[2],"error":true}
   ]
 }

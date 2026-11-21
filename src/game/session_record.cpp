@@ -323,6 +323,7 @@ Json missionJson(const SessionMission &mission) {
             {"amount", fine.amount}, {"due_date", fine.dueDate}, {"offence", textJson(fine.offence)}};
     }
     if (mission.allDeletionCategory) result["all_deletion_category"] = *mission.allDeletionCategory;
+    if (mission.frameUserCrime) result["frame_user_crime"] = frameUserCrimeName(*mission.frameUserCrime);
     if (mission.allFileTheft) {
         const auto &objective = *mission.allFileTheft;
         result["all_file_theft"] = {{"delivery", objective.delivery}, {"file_count", objective.fileCount},
@@ -335,7 +336,8 @@ Json missionJson(const SessionMission &mission) {
 SessionMission missionValue(const Json &item, unsigned version) {
     const auto kind = unsigned32(item.at("type"));
     require(kind == 1 || (kind == 2 && version >= 14) || (kind == 3 && version >= 24) ||
-            (kind == 4 && version >= 17) || (kind == 6 && version >= 27) || (kind == 7 && version >= 29) ||
+            (kind == 4 && version >= 17) || (kind == 5 && version >= 62) ||
+            (kind == 6 && version >= 27) || (kind == 7 && version >= 29) ||
             (kind == 8 && version >= 56) || (kind == 10 && version >= 61) ||
             (kind == 20 && version >= 47));
     if (version >= 13)
@@ -344,6 +346,7 @@ SessionMission missionValue(const Json &item, unsigned version) {
                 "target", "data", "display_file", "links", "payment_status", "contact_terms"},
                kind == 4   ? "record_change"
                : kind == 3 ? "financial_query"
+               : kind == 5 ? "frame_user_crime"
                : kind == 6 ? "trace_hacker"
                : kind == 7 ? "account_change"
                : kind == 20 ? "fine"
@@ -378,6 +381,12 @@ SessionMission missionValue(const Json &item, unsigned version) {
         if (version >= 26 && !query.at("receiver").is_null())
             result.financialQuery->receiver = string(query.at("receiver"));
         result.financialQuery->validate();
+    }
+    if (kind == 5) {
+        const auto crime = string(item.at("frame_user_crime"));
+        for (const auto candidate : {FrameUserCrime::Hacking, FrameUserCrime::Financial, FrameUserCrime::Destruction})
+            if (crime == frameUserCrimeName(candidate)) result.frameUserCrime = candidate;
+        require(result.frameUserCrime.has_value());
     }
     if (kind == 6) result.traceHacker = string(item.at("trace_hacker"));
     if (version >= 31 && kind == 6 && item.contains("trace_receiver")) {
@@ -1243,7 +1252,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 61}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 62}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1264,7 +1273,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 61))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 62))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

@@ -74,11 +74,11 @@ MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmissi
     };
     if (after.news) {
         input.news.emplace();
-        for (const auto &item : *after.news) input.news->push_back({item.type, item.data1});
+        for (const auto &item : *after.news) input.news->push_back({item.type, item.data1, item.data2});
     }
     if (event == MailEvent::Recipient)
         for (const auto &mission : after.missions) {
-            MailMission facts{mission, {}, {}, {}};
+            MailMission facts = mission.type == 5 ? failureFacts(after, mission) : MailMission{mission, {}, {}, {}};
             facts.targetKnown = after.findHost(mission.target) != nullptr;
             if (mission.type == 8)
                 facts.targetKnown = after.findComputer(mission.data) != nullptr;
@@ -251,7 +251,8 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
             AppliedMail applied;
             input.recordLifeRuined = [&](const MailEvaluation &effects, const SessionMission &mission) {
                 applyMailEffects(after, effects, applied);
-                if (mission.type != 6 && mission.type != 10) throw std::runtime_error("Life counter requires a person assignment");
+                if (mission.type != 5 && mission.type != 6 && mission.type != 10)
+                    throw std::runtime_error("Life counter requires a person assignment");
                 // Older saves can have unknown progress; do not invent its prior total.
                 if (after.progress)
                     after.progress->livesRuined = std::bit_cast<std::int32_t>(
@@ -259,7 +260,8 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
             };
             input.recordDestruction = [&](const MailEvaluation &effects, const SessionMission &mission) {
                 applyMailEffects(after, effects, applied);
-                if (mission.type != 8) throw std::runtime_error("Destruction requires a remove-computer assignment");
+                if (mission.type != 8 && mission.frameUserCrime != FrameUserCrime::Destruction)
+                    throw std::runtime_error("Destruction requires a computer destruction assignment");
                 if (after.progress)
                     after.progress->systemsDestroyed = std::bit_cast<std::int32_t>(
                         std::bit_cast<std::uint32_t>(after.progress->systemsDestroyed) + std::uint32_t{1});

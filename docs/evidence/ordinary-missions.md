@@ -1340,6 +1340,76 @@ identities, storage and atomic cross-owner publication. The broader MS8/MS9 rows
 remain open.
 
 
+## Frame-user claims
+
+Read-only recovery in `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`, used
+the pinned Linux x86 hash and saved revision `1792877132011:57ded7a6:3`.
+
+`MissionGenerator::IsMissionComplete_FrameUser` `0x08130b20` reads the raw
+person, crime token and optional address from Mission offsets `0x184`, `0x1c4`
+and `0x204`. It scans Uplink news in list order up to the first type-2 story
+whose `data1` exactly matches the person. With `HACKING`, that match completes
+the job. With `FINANCIAL` or `DESTROYALL`, a mismatch between that story's
+`data2` and the captured address returns the arrest retry immediately. A later
+arrest for the same person cannot satisfy the claim in that scan. Without an
+arrest match the reply is also a retry.
+
+For an address match, the financial and destruction branches scan the whole
+news list again. Financial needs type 1 with `data1` equal to the address.
+Destruction needs type 3 with the same exact match. There are no date or
+ordering comparisons between the arrest and corroboration. A matching arrest
+at the expected address without corroboration calls `MissionFailed`
+`0x0812f100`, subtracting twice the difficulty from the Uplink score and sending
+failure mail under the raw employer name. The evaluator returns false.
+`Person::Update` `0x08163a20` removes a claimed assignment only on true, so the
+penalty leaves the assignment in the list.
+
+For a successful Player claim, the hacking and financial branches increment
+lives ruined. The destruction branch increments lives ruined and then systems
+destroyed. All use `MissionCompleted` `0x0812f480` for the common rewards and
+link hiding. The type-5 moral delta is -20 at `0x0818fbd4`.
+`ConsequenceGenerator::MissionCompleted` `0x08123d90` dispatches no additional
+type-5 effect. `Agent::AttemptMission` `0x08100b10` consumes an NPC queue head
+without a type-5 handler.
+
+### Frame-user offer factory
+
+The type-5 dispatch at `0x0813ee60` calls `Generate_FrameUser(Company*)`
+`0x08135ab0`, which draws a person with `GetRandomPerson` and calls the two-argument
+factory `0x08134e00`. The factory truncates the extended `Normal(9,2)` result
+and clamps difficulty to 9..10. Payment uses a binary32 mean of difficulty × 2200
+and a binary32 deviation computed with binary64 0.3. The low clamp uses 19800
+and 5940. The normal payment stores to binary32 at `0x08134e9b`. The rank
+increment R(3) precedes the subtype draw. Payment truncates toward zero and
+rounds to a hundred by signed division and multiplication. Acceptance caps at 10.
+
+The subtype draw R(3) selects `HACKING`, `FINANCIAL`, then `DESTROYALL`.
+Financial and destruction draw a computer with `GetRandomComputer` mask 8 or 2
+respectively. Those two multiply the rounded payment by binary64 1.2, truncating
+at `0x081357f7`. The public amount was written before that adjustment. Maximum
+Contact payment is the final amount times binary64 1.1, truncated at `0x081352c7`.
+The factory draws R(96) hours then R(60) minutes into a local date and destroys
+it without setting the mission date. `Mission::Mission` `0x08105ae0` constructs
+the create date with year 1000. `CompanyUplink::CreateMission(Mission*)`
+`0x08103920` stamps the current world date for that year and inserts the offer
+before the first strictly older one. Equal-date offers keep their insertion
+order. `Mission::GiveLink` `0x08105220` appends the person's local computer
+then the specified crime location when present. It grants no access code.
+Contact has money and target answers for every subtype and a security answer
+for hacking and financial.
+
+### Standalone framing claim boundary
+
+[Body 62](../content/sessions.md#saved-frame-user-objectives) retains the
+objective in assigned, offered and NPC-queued jobs. Selected
+`missions.frame-user` and [world.mail v17](../content/mail.md#frame-user-completion-mail)
+evaluate evidence and apply outcomes. C++ owns ordered observations and guarded
+publication. The English retry and failure captions are authored. Focused
+[mail vectors](../../tests/fixtures/remove-computer-mail.json) use captured
+news and verify first-arrest ordering, the wrong-crime penalty, retained claims,
+counter ordering, provider replacement, rollback and reopening. Evidence tool
+and generation work remain in the [mission plan](../MISSIONS_PLAN.md).
+
 ## Remove-user generation and completion
 
 Read-only analysis in `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`, used the

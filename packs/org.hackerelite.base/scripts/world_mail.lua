@@ -67,7 +67,8 @@ local function award(index, payment)
   local difficulty = host.mission(index, "difficulty")
   local score, current, credit = change_uplink(difficulty)
   local kind = host.mission(index, "type")
-  local neuro_score, neuro = change_neuromancer(kind == 2 and 5 or kind == 4 and -5 or kind == 6 and -30 or kind == 7 and -10 or kind == 8 and 30 or kind == 10 and -60 or 0)
+  local neuro_score, neuro = change_neuromancer(kind == 2 and 5 or kind == 4 and -5 or kind == 5 and -20 or
+    kind == 6 and -30 or kind == 7 and -10 or kind == 8 and 30 or kind == 10 and -60 or 0)
   host.ratings(score, neuro_score, current, neuro, credit)
   if kind == 7 then host.transfer_consequence(index) end
   if kind == 6 then host.trace_consequence(index) end
@@ -79,6 +80,7 @@ local function abandon()
   if host.mission_count() ~= 1 then return "unsupported" end
   local kind = host.mission(0, "type")
   if kind ~= 1 and kind ~= 2 and kind ~= 3 and kind ~= 4 and kind ~= 20 and
+      (kind ~= 5 or not host.frame_user_result) and
       (kind ~= 7 or not host.account_change_result) and
       (kind ~= 6 or not host.trace_user_result) and
       (kind ~= 8 or not host.remove_computer_result) and
@@ -181,6 +183,7 @@ return {
           end
         else
           if kind ~= 1 and kind ~= 2 and kind ~= 3 and kind ~= 4 and
+              (kind ~= 5 or not host.frame_user_result) and
               (kind ~= 7 or not host.account_change_result) and
               (kind ~= 6 or not host.trace_user_result) and
               (kind ~= 8 or not host.remove_computer_result) and
@@ -195,6 +198,9 @@ return {
           elseif kind == 8 then
             if host.contains(host.body(), host.claim_description(i)) then outcome = host.remove_computer_result(i)
             else outcome = "unmatched" end
+          elseif kind == 5 then
+            if host.contains(host.body(), host.claim_description(i)) then outcome = host.frame_user_result(i)
+            else outcome = "unmatched" end
           elseif kind == 10 then
             if host.contains(host.body(), host.claim_description(i)) then outcome = host.remove_user_result(i)
             else outcome = "unmatched" end
@@ -204,7 +210,7 @@ return {
             if host.contains(host.body(), host.claim_description(i)) then outcome = host.theft_result(i)
             else outcome = "unmatched" end
           else outcome = host.file_result(i) end
-          if outcome == "completed" or outcome == "partial" then
+          if outcome == "completed" or outcome == "partial" or outcome == "completed-destruction" then
             local payment
             if outcome == "partial" then
               if kind == 8 then
@@ -219,6 +225,10 @@ return {
             end
             if kind == 6 then host.identify_hacker(i) end
             if kind == 10 then host.record_life_ruined(i) end
+            if kind == 5 then
+              host.record_life_ruined(i)
+              if outcome == "completed-destruction" then host.record_destruction(i) end
+            end
             if kind == 8 and outcome == "completed" then host.record_destruction(i) end
             if not award(i, payment) then return "unsupported" end
           elseif outcome == "missing-files" or outcome == "encrypted-files" or
@@ -232,7 +242,17 @@ return {
           elseif outcome == "file-present" then
             reply(host.contact(i), "incomplete.subject", "incomplete.not-deleted")
           elseif outcome == "awaiting-news" then
-            reply(host.contact(i), "incomplete.subject", kind == 8 and "incomplete.destruction" or kind == 10 and "incomplete.remove-user" or "incomplete.damage")
+            reply(host.contact(i), "incomplete.subject", kind == 5 and "incomplete.frame-user" or
+              kind == 8 and "incomplete.destruction" or kind == 10 and "incomplete.remove-user" or "incomplete.damage")
+          elseif outcome == "wrong-crime" then
+            local employer = host.employer_name(i)
+            if employer == "" and host.contact(i) == internal then employer = "Uplink" end
+            if employer == "" then return "unsupported" end
+            local score, current, credit = change_uplink(-2 * host.mission(i, "difficulty"))
+            host.ratings(score, host.rating("neuromancer_score"), current, host.rating("neuromancer"), credit)
+            host.reply(employer, prefix .. "failed.from", prefix .. "failed.subject", prefix .. "failed.frame-user")
+            host.employer(i, "from", "employer")
+            host.mission_description(i, "body", "description")
           elseif outcome == "unchanged" then
             reply(host.contact(i), "incomplete.subject", "incomplete.not-changed")
           elseif outcome == "inaccurate" then

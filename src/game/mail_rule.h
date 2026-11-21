@@ -122,7 +122,7 @@ class MailRule {
     bool _failed = false, _initialized = false, _gatewayEscape = false;
     bool _fineAbandonment = false, _fineFailureRequested = false;
     bool _traceUsers = false;
-    bool _removeUsers = false, _removeComputers = false;
+    bool _frameUsers = false, _removeUsers = false, _removeComputers = false;
     std::optional<ScriptFailure> _nestedFailure;
 };
 } // namespace HackerElite

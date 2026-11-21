@@ -7,8 +7,11 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Type-5 framing.** Recover the objective, supporting tools and evidence,
-   then implement admission, completion and the resulting world consequences.
+1. **Type-5 framing.** Generate the three offer variants and admit them through
+   Accept and Contact. Recover and implement the supporting tools and evidence
+   producers, then exercise earned claims under default and replacement rules
+   across saved recurrence. [Saved claims](content/mail.md#frame-user-completion-mail)
+   already distinguish a retry, a wrong-crime penalty and completed evidence.
 2. **Other mission families.** Add the remaining file, record, finance,
    destruction and story families after recovering their objective, permissions
    and consequences. NPC activity must produce actual world effects. The

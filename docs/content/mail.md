@@ -5,14 +5,14 @@
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current provider requires world-mail-v16, behaviors-v1 and
+The current provider requires world-mail-v17, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
 independently selected missions.file-copy, missions.file-delete, missions.record-change,
 missions.financial-query, missions.fine-payment, missions.all-file-theft,
-missions.account-change, missions.trace-user, missions.remove-computer and
-missions.remove-user queries
+missions.account-change, missions.trace-user, missions.remove-computer,
+missions.remove-user and missions.frame-user queries
 through ContentSet::activate.
 Replacing file acceptance therefore changes the result seen by world.mail.
 There is no default fallback after a provider fails.
@@ -39,6 +39,38 @@ SessionCompanyWorld company mailboxes. No parsing, case folding, suffix matching
 or trimming occurs. Removing a job does not remove its employer mailbox. Other
 native people and plot hooks remain outside this supported population; selected
 replacements can define additional known IDs.
+
+### Frame-user completion mail
+
+world-mail-v17 adds recipient-only `frame_user_result(index: integer) -> string`.
+It runs the selected `missions.frame-user` query for a captured type-5 objective
+against ordered delivery-time news and caches the outcome for that assignment.
+Unknown news returns `unsupported`. The stateless `frame-user-mission-v1`
+export is `evaluate(person, crime, address: string) -> string`. It receives the
+raw [saved objective](sessions.md#saved-frame-user-objectives). An empty address
+denotes `HACKING`. The existing zero-based news hosts expose count, type and
+`data1` as `news_target`. The query additionally reads `data2` with
+`news_related(index)`. It has no RNG or writes.
+
+The default query uses the first type-2 story with the exact person. An absent
+arrest or a required address mismatch returns `awaiting-news`. `HACKING`
+completes from the matching arrest alone. `FINANCIAL` or `DESTROYALL` also looks
+for type 1 or 3 respectively with the computer in `data1`, anywhere in the
+news list. A missing corroborating story returns `wrong-crime`. On a match the
+query returns `completed` for `FINANCIAL` or `completed-destruction` for
+`DESTROYALL`. A provider can return `unsupported`. C++ scopes the destruction
+outcome to `DESTROYALL`.
+
+The default mail checks the claim description and exact employer. A retry
+retains the assignment. Wrong-crime mail reduces Uplink score by twice the
+difficulty and retains the assignment and any advance. Successful claims record
+one life ruined and also record systems destroyed for `completed-destruction`.
+Those counters precede common payment, the -20 moral change, link hiding and
+assignment removal. The existing counter hosts require matching results and
+prevent duplicate effects. Failed child rules and stale publication discard
+the candidate. Runtime v280 introduces the new bindings. The
+[native record](../evidence/ordinary-missions.md#frame-user-claims) describes
+which evidence the mission checks.
 
 ### Remove-user completion mail
 

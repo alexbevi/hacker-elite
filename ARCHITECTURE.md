@@ -60,6 +60,11 @@ owned world result. New-session news capture is selected policy; known history
 skips initialization. The due-event dispatcher publishes complete legal candidates
 with queue removal.
 
+Selected `missions.frame-user` reads ordered news metadata for the saved type-5
+objective. `world.mail` owns retry, score penalty and payment decisions. C++
+scopes the query and counters to the captured assignment and validates their
+publication with the reply and pending-mail removal. [Claim contract](docs/content/mail.md#frame-user-completion-mail).
+
 Running security sweeps compose pending file-deletion news after log admission
 and before credential rotation. Lua owns the category draw and selected news
 query; C++ stages the captured bank flag, news and RNG in the same guarded world.

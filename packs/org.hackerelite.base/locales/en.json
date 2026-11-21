@@ -1903,6 +1903,11 @@
     "missions.theft.description.remote": "Access a remote system and copy important data files",
     "missions.theft.description.research": "Gain access to a rival system and steal research files",
     "mail.failed.subject": "Mission FAILED",
+    "mail.failed.frame-user": {
+      "format": "icu-mf1",
+      "text": "{description}\n\nThe arrest does not establish the crime specified in our agreement. We are withholding payment.\n\nThis is an automated response.",
+      "arguments": {"description": "string"}
+    },
     "mail.failed.abandoned": {
       "format": "icu-mf1",
       "text": "You have failed the following mission: \n{description}\nYou abandoned the mission.\n\nIn future we will employ someone more qualified.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
@@ -3333,6 +3338,7 @@
     "mail.destruction.partial.subject": "Problems with mission completion",
     "mail.destruction.partial.body": "It appears the target system was shut down, but the files were not deleted.\nThis means the company will most likely be able to recover the data.\n\nAs such, we will only be paying you half the remaining money.\n\nIn future, you should delete all files before shutting the system down.",
     "mail.incomplete.remove-user": "We still need evidence that you completed the job.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+    "mail.incomplete.frame-user": "Payment is pending confirmation of the arrest.\n\nThis is an automated response.",
     "mail.incomplete.destruction": "We have not heard word yet that the system has been destroyed.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
     "ip-lookup.ui.enter": "Enter IP",
     "ip-lookup.ui.not-found": "IP Not found",

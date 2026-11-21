@@ -595,6 +595,17 @@ Inspection/resaving do not run that live path.
 [wire checks](../../tests/session_record.py) and
 [slot/reselection checks](../../tests/session_storage.py).
 
+## Saved frame-user objectives
+
+Body 62 admits type 5 in assigned, offered and NPC-queued missions. `data`
+retains the exact person name up to 63 UTF-8 bytes. Empty names and `PLAYER`
+reject. `frame_user_crime` holds `HACKING`, `FINANCIAL` or `DESTROYALL`. For
+`HACKING`, `target` is empty. The other crimes require a canonical computer
+address in `target` and the corresponding entry in `links`. Display file and
+codes are empty. The name can outlive the person. Earlier bodies reject type 5
+and all other kinds reject the new crime field. Encoding and loading preserve
+the objective without evaluating the [deferred claim](mail.md#frame-user-completion-mail).
+
 ## Saved remove-user objectives
 
 Body 61 admits type 10 in assigned, offered and NPC-queued missions. The existing
@@ -874,8 +885,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..60 and normal saves emit body 61. Bodies 9/10 require
+conversion accepts bodies 1..61 and normal saves emit body 62. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 62 preserves [frame-user objectives](#saved-frame-user-objectives).
 Body 61 preserves [remove-user objectives](#saved-remove-user-objectives).
 Body 60 preserves [optional Revelation observations](#saved-revelation-observations),
 including known zero separately from unknown history.

@@ -49,7 +49,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    _removeUsers = selected.requirements.contains("world-mail-v16");
+    _frameUsers = selected.requirements.contains("world-mail-v17");
+    _removeUsers = _frameUsers || selected.requirements.contains("world-mail-v16");
     _removeComputers = _removeUsers || selected.requirements.contains("world-mail-v15");
     _traceUsers = _removeComputers || selected.requirements.contains("world-mail-v14");
     const bool accountChange = _traceUsers || selected.requirements.contains("world-mail-v13");
@@ -97,27 +98,40 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                 const auto &facts = mission(a[0]);
                 require(_event == MailEvent::Recipient && facts.mission.type == kind);
                 if ((kind == 8 && !facts.targetKnown) || !_input->news) return std::string("unsupported");
-                constexpr std::array outcomes{"completed", "partial", "awaiting-news", "unsupported"};
                 if (const auto found = _newsResults.find(facts.mission.id); found != _newsResults.end())
-                    return std::string(outcomes[static_cast<unsigned>(found->second)]);
+                    return std::string(missionNewsOutcomeNames[static_cast<unsigned>(found->second)]);
                 try {
-                    const auto outcome = evaluate(*_content, facts.mission.data, *_input->news, _cancellation);
+                    const auto outcome = evaluate(*_content, facts.mission, *_input->news, _cancellation);
                     _newsResults.emplace(facts.mission.id, outcome);
-                    return std::string(outcomes[static_cast<unsigned>(outcome)]);
+                    return std::string(missionNewsOutcomeNames[static_cast<unsigned>(outcome)]);
                 } catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
                 catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
             }});
     };
-    if (_removeUsers) newsResult("remove_user_result", 10, evaluateRemoveUserMission);
+    if (_frameUsers) newsResult("frame_user_result", 5,
+        [](const ContentSet &content, const SessionMission &value, std::span<const MissionNews> news, ScriptCancellation token) {
+            if (!value.frameUserCrime) return MissionNewsOutcome::Unsupported;
+            return evaluateFrameUserMission(content, value.data, *value.frameUserCrime, value.target, news, token);
+        });
+    if (_removeUsers) newsResult("remove_user_result", 10,
+        [](const ContentSet &content, const SessionMission &value, std::span<const MissionNews> news, ScriptCancellation token) {
+            return evaluateRemoveUserMission(content, value.data, news, token);
+        });
     if (_removeComputers) {
-        newsResult("remove_computer_result", 8, evaluateRemoveComputerMission);
+        newsResult("remove_computer_result", 8,
+            [](const ContentSet &content, const SessionMission &value, std::span<const MissionNews> news, ScriptCancellation token) {
+                return evaluateRemoveComputerMission(content, value.data, news, token);
+            });
         hosts.push_back({"record_destruction", {ScriptKind::Integer}, ScriptKind::Nil,
             [this](std::span<const ScriptValue> a) -> ScriptValue {
                 const auto &value = mission(a[0]).mission;
                 const auto result = _newsResults.find(value.id);
-                require(_event == MailEvent::Recipient && value.type == 8 &&
-                    _input->submission.sender == "PLAYER" && result != _newsResults.end() &&
-                    result->second == RemoveComputerMissionOutcome::Completed && _input->recordDestruction &&
+                const bool accepted = result != _newsResults.end() &&
+                    ((value.type == 8 && result->second == MissionNewsOutcome::Completed) ||
+                     (_frameUsers && value.type == 5 && result->second == MissionNewsOutcome::CompletedDestruction &&
+                      _livesRuined.contains(value.id)));
+                require(_event == MailEvent::Recipient && _input->submission.sender == "PLAYER" && accepted &&
+                    _input->recordDestruction &&
                     _destructions.insert(value.id).second);
                 try { _input->recordDestruction(*_pending, value); }
                 catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
@@ -131,8 +145,10 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                 const auto &value = mission(a[0]).mission;
                 const auto news = _newsResults.find(value.id);
                 const auto accepted = kind == 6 ? _traceAccepted.contains(value.id)
-                    : news != _newsResults.end() && news->second == MissionNewsOutcome::Completed;
-                require(_event == MailEvent::Recipient && value.type == kind &&
+                    : news != _newsResults.end() && (news->second == MissionNewsOutcome::Completed ||
+                       (_frameUsers && value.type == 5 && news->second == MissionNewsOutcome::CompletedDestruction));
+                require(_event == MailEvent::Recipient && (value.type == kind ||
+                        (_frameUsers && kind == 10 && value.type == 5)) &&
                     _input->submission.sender == "PLAYER" && accepted &&
                     _input->recordLifeRuined && _livesRuined.insert(value.id).second);
                 try { _input->recordLifeRuined(*_pending, value); }
@@ -424,6 +440,11 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
              const auto kind = mission(a[0]).mission.type;
              require(!_traceUsers || kind != 6 || _livesRuined.contains(id));
              require(kind != 10 || (_removeUsers && _livesRuined.contains(id)));
+             if (kind == 5) {
+                 const auto result = _newsResults.find(id);
+                 require(_frameUsers && _livesRuined.contains(id) && result != _newsResults.end() &&
+                     (_destructions.contains(id) == (result->second == MissionNewsOutcome::CompletedDestruction)));
+             }
              if (_removeComputers && mission(a[0]).mission.type == 8) {
                  const auto result = _newsResults.find(id);
                  require(result != _newsResults.end() &&

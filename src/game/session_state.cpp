@@ -41,6 +41,14 @@ std::string_view financialQueryModeName(FinancialQueryMode mode) {
     }
     return {};
 }
+std::string_view frameUserCrimeName(FrameUserCrime crime) {
+    switch (crime) {
+    case FrameUserCrime::Hacking: return "HACKING";
+    case FrameUserCrime::Financial: return "FINANCIAL";
+    case FrameUserCrime::Destruction: return "DESTROYALL";
+    }
+    return {};
+}
 void SessionFinancialQuery::validate() const {
     require(!financialQueryModeName(mode).empty());
     if (mode == FinancialQueryMode::TraceTransfer)
@@ -400,9 +408,9 @@ void SessionState::validate(const ContentSet &content) const {
     ids.clear();
     const auto missionFields = [&](const SessionMission &mission) {
         require(mission.id &&
-                (mission.type == 1 || mission.type == 2 || mission.type == 3 || mission.type == 4 || mission.type == 6 || mission.type == 7 || mission.type == 8 || mission.type == 10 || mission.type == 20) &&
+                (mission.type == 1 || mission.type == 2 || mission.type == 3 || mission.type == 4 || mission.type == 5 || mission.type == 6 || mission.type == 7 || mission.type == 8 || mission.type == 10 || mission.type == 20) &&
                 mission.difficulty <= 65535 && ids.emplace(mission.id).second &&
-                (mission.type == 10 ? mission.target.empty() : findHost(mission.target) != nullptr) &&
+                (mission.type == 5 || (mission.type == 10 ? mission.target.empty() : findHost(mission.target) != nullptr)) &&
                 text(mission.data, 63) && text(mission.displayFile, 127) && text(mission.contact, 127));
         const auto argumentMatches = [&](std::string_view key, std::string_view expected) {
             const auto found = mission.details.arguments.find(key);
@@ -416,6 +424,7 @@ void SessionState::validate(const ContentSet &content) const {
         require(mission.type == 6 || !mission.traceReceiver);
         require(mission.type == 7 || !mission.accountChange);
         require(mission.type == 20 || !mission.fine);
+        require(mission.type == 5 || !mission.frameUserCrime);
         if (mission.allFileTheft) {
             require(mission.type == 1 && mission.data == "ALL");
             mission.allFileTheft->validate();
@@ -432,6 +441,11 @@ void SessionState::validate(const ContentSet &content) const {
             require(mission.financialQuery && mission.data.empty() && mission.displayFile.empty() &&
                     text(mission.target, 23));
             mission.financialQuery->validate();
+        } else if (mission.type == 5) {
+            require(mission.frameUserCrime && !frameUserCrimeName(*mission.frameUserCrime).empty() &&
+                    !mission.data.empty() && mission.data != "PLAYER" && mission.displayFile.empty() && mission.codes.empty());
+            require(*mission.frameUserCrime == FrameUserCrime::Hacking ? mission.target.empty() :
+                    findComputer(mission.target) && std::ranges::find(mission.links, mission.target) != mission.links.end());
         } else if (mission.type == 6) {
             require(!mission.traceReceiver || text(*mission.traceReceiver, 63));
             require(mission.traceHacker && !mission.traceHacker->empty() && text(*mission.traceHacker, 63) &&

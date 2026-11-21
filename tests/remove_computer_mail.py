@@ -48,6 +48,15 @@ def fixtures(root, base, case=None):
     variants['user-missing-counter'] = [('world.mail', 'world-mail-v16',
         mail.replace('            if kind == 10 then host.record_life_ruined(i) end', ''))]
     variants['user-legacy-parent'] = [('world.mail', 'world-mail-v15', mail)]
+    variants['frame-custom'] = [('missions.frame-user', 'frame-user-mission-v1',
+        'return {evaluate=function(name,crime,address) assert(crime=="FINANCIAL"); for i=0,host.news_count()-1 do '
+        'if host.news_type(i)==4 and host.news_target(i)==name and host.news_related(i)==address then '
+        'return "completed" end end return "awaiting-news" end}')]
+    variants['frame-query-error'] = [('missions.frame-user', 'frame-user-mission-v1',
+        'return {evaluate=function()error("remove-computer-private-frame-query")end}')]
+    variants['frame-missing-counter'] = [('world.mail', 'world-mail-v17',
+        mail.replace('if outcome == "completed-destruction" then host.record_destruction(i) end', ''))]
+    variants['frame-legacy-parent'] = [('world.mail', 'world-mail-v16', mail)]
     for name, replacements in variants.items():
         folder = root/name
         pack = gameplay_pack(folder)
@@ -82,4 +91,4 @@ if __name__=='__main__':
             assert 'remove-computer-private' not in result.stdout+result.stderr
             if mode!='restart':outputs.append(result.stdout)
         assert outputs[0]==outputs[1],'Diagnostics changed destruction outcomes or RNG'
-    print('Destruction claims, native order, signed payments, rollback, diagnostics and saved continuation passed')
+    print('Destruction and person claims, native order, signed payments, rollback, diagnostics and saved continuation passed')
