@@ -62,8 +62,9 @@ and [test-selection policy](TESTING.md).
   use original layouts. One has a guarded transmitter and a decoy receiver.
   The other requires two hops with a second clue behind a lock. The factory
   supports all six level-one choices. [Main-server guard locks](content/authentication.md#main-server-guard-locks)
-  gate traversal and LAN Probe in authored topologies. Levels 2–4 and production population
-  composition remain open.
+  gate traversal and LAN Probe in authored topologies. The four [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts)
+  combine cross-branch authentication, an isolation bridge and remote server
+  guards. Levels 3–4 and production population composition remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

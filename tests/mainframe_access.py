@@ -167,7 +167,9 @@ if __name__ == '__main__':
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr
             for mode in ('lan-generated', 'lan-generated-modem', 'lan-generated-modem-restore',
-                         'lan-generated-radio-guarded', 'lan-generated-radio-relay'):
+                         'lan-generated-radio-guarded', 'lan-generated-radio-relay',
+                         'lan-generated-level-two-cross', 'lan-generated-level-two-bridge',
+                         'lan-generated-level-two-guards', 'lan-generated-level-two-remote'):
                 run_generated(mode)
             (root / 'graphics/passwordscreen.tif').unlink()
             run_generated('lan-generated-modem-error')

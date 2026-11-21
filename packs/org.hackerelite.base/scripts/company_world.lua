@@ -189,10 +189,10 @@ end
 local function lan_computer(company)
     local size = host.company_size()
     local level = size < 41 and size // 10 or 4
-    if level > 1 then return "" end
+    if level > 2 then return "" end
 
     local address, x, y = location()
-    local choice = host.random(0, level == 0 and 6 or 5)
+    local choice = host.random(0, ({6, 5, 3})[level + 1])
 
     host.computer(address, company .. " Local Area Network", company,
         prefix .. "computer.lan", prefix .. "company.name", x, y, false, 1, true,
@@ -208,6 +208,11 @@ local function lan_computer(company)
     local function regular_password()
         local words = tokens("data/wordlist.txt", false)
         return words[host.random(1, #words)]
+    end
+    local function password_for_strength(strength)
+        if strength == 1 then return easy_password() end
+        if strength == 2 then return regular_password() end
+        return complex_password()
     end
     local nodes, links = {}, {}
     local function node(kind, nx, ny, difficulty, password, visibility)
@@ -232,6 +237,15 @@ local function lan_computer(company)
     end
     local function open_lock(id)
         nodes[id + 1].open = true
+    end
+    local function main_server(nx, ny, strength, guards)
+        host.password_challenge(address, password_for_strength(strength), 500)
+        host.challenges(address)
+        host.challenge(address, "password", 10)
+        host.challenge(address, "voice", 10)
+        local id = node("main-server", nx, ny, strength)
+        nodes[id + 1].main_server_guards = guards
+        return id
     end
     local radio_channels = {}
     local function set_receiver_frequency(receiver)
@@ -439,19 +453,112 @@ local function lan_computer(company)
         return input, second_lock
     end
 
-    local generate = level == 0 and level_zero or level_one
+    local function level_two()
+        if choice == 0 then
+            local input = node("hub", 120, 100, 1)
+            local entry_auth = node("authentication", 40, 180, 2, regular_password())
+            local entry_lock = node("lock", 40, 260, 2)
+            local terminal = node("terminal", 40, 340, 2, regular_password())
+            local exit_auth = node("authentication", 120, 340, 3, complex_password())
+            local exit_lock = node("lock", 200, 180, 3)
+            local server_hub = node("hub", 200, 260, 2)
+            local main = main_server(280, 260, 3)
+            auth_gate(entry_auth, entry_lock)
+            auth_gate(exit_auth, exit_lock)
+            link(input, entry_auth)
+            link(entry_auth, entry_lock)
+            link(entry_lock, terminal)
+            link(terminal, exit_auth)
+            link(input, exit_lock)
+            link(exit_lock, server_hub)
+            link(server_hub, main)
+            return input
+        elseif choice == 1 then
+            local input = node("hub", 70, 100, 1)
+            local terminal = node("terminal", 150, 100, 1, easy_password())
+            local transmitter = node("radio-transmitter", 70, 180, 2)
+            local receiver = node("radio-receiver", 230, 180, 3)
+            local first = node("lock", 230, 260, 2)
+            local bridge = node("isolation-bridge", 150, 260, 3)
+            local second = node("lock", 70, 260, 3)
+            local main = main_server(70, 340, 3)
+            set_receiver_frequency(receiver)
+            nodes[terminal + 1].terminal_radio = receiver
+            open_lock(first)
+            isolation_bridge(bridge, first, second)
+            link(input, terminal)
+            link(input, transmitter)
+            link(receiver, first)
+            link(receiver, bridge)
+            link(first, bridge)
+            link(bridge, second)
+            link(second, main)
+            return input
+        elseif choice == 2 then
+            local input = node("hub", 120, 100, 1)
+            local left = node("hub", 40, 180, 2)
+            local right = node("hub", 200, 180, 2)
+            local auth, guards = {}, {}
+            for _, nx in ipairs({40, 120, 200}) do
+                local control = node("authentication", nx, 260, 2, regular_password())
+                local lock = node("lock", nx, 340, 3)
+                auth[#auth + 1], guards[#guards + 1] = control, lock
+                auth_gate(control, lock)
+            end
+            local main = main_server(280, 100, 1, guards)
+            link(input, left)
+            link(left, right)
+            for i, control in ipairs(auth) do
+                link(i == 1 and left or right, control)
+                link(control, guards[i])
+            end
+            link(input, main)
+            return input
+        end
+
+        local input = node("hub", 40, 100, 1)
+        local terminal = node("terminal", 120, 100, 1, easy_password())
+        local transmitter = node("radio-transmitter", 40, 180, 2)
+        local receiver = node("radio-receiver", 280, 180, 3)
+        local remote_auth = node("authentication", 280, 260, 3, complex_password())
+        local remote_lock = node("lock", 280, 340, 3)
+        local hub = node("hub", 120, 180, 2)
+        local local_auth = node("authentication", 200, 180, 3, complex_password())
+        local local_lock = node("lock", 200, 260, 3)
+        local subnet_auth = node("authentication", 120, 260, 2, regular_password())
+        local subnet_lock = node("lock", 120, 340, 3)
+        local main = main_server(200, 100, 1, {remote_lock, local_lock, subnet_lock})
+        set_receiver_frequency(receiver)
+        nodes[terminal + 1].terminal_radio = receiver
+        auth_gate(remote_auth, remote_lock)
+        auth_gate(local_auth, local_lock)
+        auth_gate(subnet_auth, subnet_lock, {terminal})
+        link(input, terminal)
+        link(input, transmitter)
+        link(input, hub)
+        link(receiver, remote_auth)
+        link(remote_auth, remote_lock)
+        link(hub, local_auth)
+        link(local_auth, local_lock)
+        link(hub, subnet_auth)
+        link(subnet_auth, subnet_lock)
+        link(hub, main)
+        return input
+    end
+
+    local generate = ({level_zero, level_one, level_two})[level + 1]
     local input, output = generate()
-    local input_node, output_node = nodes[input + 1], nodes[output + 1]
+    local input_node = nodes[input + 1]
     local router = node("router", input_node.x - 70, input_node.y - 100, 1, nil, 2)
     link(router, input)
-    host.password_challenge(address, easy_password(), 500)
-    host.challenges(address)
-    host.challenge(address, "password", 10)
-    host.challenge(address, "voice", 10)
-    local main = node("main-server", output_node.x + 70, output_node.y + 120, 1)
-    link(output, main)
+    if output then
+        local output_node = nodes[output + 1]
+        local main = main_server(output_node.x + 70, output_node.y + 120, 1)
+        link(output, main)
+    end
     local turns = host.random(0, 3)
-    local pivot_x, pivot_y = level == 0 and 110 or 147, level == 0 and 200 or 237
+    local pivot = ({ {110, 200}, {147, 237}, {160, 220} })[level + 1]
+    local pivot_x, pivot_y = pivot[1], pivot[2]
 
     host.lan(address)
     for _, system in ipairs(nodes) do
@@ -480,6 +587,10 @@ local function lan_computer(company)
         if system.terminal_dial_up then host.lan_terminal_dial_up(address, id, system.terminal_dial_up) end
         if system.receiver_frequency then host.lan_radio_frequency(address, id, system.receiver_frequency) end
         if system.terminal_radio then host.lan_terminal_radio(address, id, system.terminal_radio) end
+        local guards = system.main_server_guards
+        if guards then
+            host.lan_main_server_guards(address, id, guards[1], guards[2], guards[3])
+        end
     end
     for _, edge in ipairs(links) do host.lan_link(address, edge[1], edge[2], 0, host.random(0, 1023), 1) end
     background_files(address, company, 4.0)

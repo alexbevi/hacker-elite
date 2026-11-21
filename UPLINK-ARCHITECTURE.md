@@ -118,6 +118,8 @@ maps choice 5 and the modem number shown after terminal authentication.
 maps terminal hints, tuning and receiver discovery.
 [Default radio layouts](docs/evidence/ordinary-missions.md#default-radio-layouts)
 records the recovered frequency rule and the original level-one radio routes.
+[Default level-two layouts](docs/evidence/ordinary-missions.md#default-level-two-layouts)
+records the four-way dispatch, main-server placement and password strengths.
 
 [Internal Services creation](docs/evidence/all-file-theft.md#empty-pool-native-target-birth)
 maps GenerateInternalServicesMachine to selected world.internal-services, including

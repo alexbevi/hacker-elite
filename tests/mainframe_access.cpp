@@ -67,17 +67,26 @@ struct Fixture {
             const bool generatedSubnet = mode.starts_with("lan-generated-subnet");
             const bool generatedTerminalNote = mode == "lan-generated-terminal-note";
             const bool generatedRadio = mode.starts_with("lan-generated-radio-");
+            const bool generatedLevelTwo = mode.starts_with("lan-generated-level-two-");
             const bool generatedLevelOne = mode == "lan-generated-level-one" || generatedTerminalNote || generatedRadio;
-            if (generatedLevelOne) state.companyWorld->companies[0].size = 10;
+            if (generatedLevelTwo) state.companyWorld->companies[0].size = 20;
+            else if (generatedLevelOne) state.companyWorld->companies[0].size = 10;
             if (generated) state.randomSeed = generatedBridge ? 24 : generatedLocks ? 12 : generatedModem ? 2 :
                 generatedSubnet ? 8 : generatedTerminalNote ? 10 :
                 mode == "lan-generated-radio-guarded" ? 23 : generatedRadio ? 22 : generatedLevelOne ? 3 : 1;
+            if (generatedLevelTwo) {
+                constexpr std::array seeds{std::pair{"cross", 5u}, std::pair{"bridge", 2u},
+                    std::pair{"guards", 32u}, std::pair{"remote", 33u}};
+                const auto seed = std::ranges::find_if(seeds, [&](auto entry) { return mode.ends_with(entry.first); });
+                require(seed != seeds.end(), "Unknown level-two fixture");
+                state.randomSeed = seed->second;
+            }
             auto created = generated ? prepareLanComputer(*shared->content, state, "Fixture Company", source, token) :
                 prepareCentralMainframe(*shared->content, state, "Fixture Company", source, token);
             state = std::move(created.state); address = std::move(created.address);
             require(!address.empty(), "Factory did not create its selected layout");
             auto &target = *std::ranges::find(state.companyWorld->computers,address,&SessionComputer::address);
-            if (generatedRadio) {
+            if (generatedRadio || generatedLevelTwo) {
                 // Start after wired discovery. Receiver visibility and lock states still come from the puzzle.
                 for (auto &node : target.lanTopology->nodes)
                     if (node.kind != LanNodeKind::RadioReceiver) node.visibility = 2;
@@ -144,10 +153,10 @@ struct Fixture {
                 require(state.gateway.files.insert({"LAN_Scan", 2, 2, 0, 0, 3, 6}).has_value() &&
                         state.gateway.files.insert({"LAN_Probe", 2, 3, 0, 0, 3, 6}).has_value(),
                         "Cannot install generated LAN discovery tools");
-                if (generatedLocks || generatedLevelOne || guardedMainServer)
+                if (generatedLocks || generatedLevelOne || generatedLevelTwo || guardedMainServer)
                     require(state.gateway.files.insert({"Decypher", 2, 2, 0, 0, 3, 4}).has_value(),
                             "Cannot install generated LAN Decypher");
-                if (generatedSubnet || generatedLevelOne)
+                if (generatedSubnet || generatedLevelOne || generatedLevelTwo)
                     require(state.gateway.files.insert({"LAN_Spoof", 2, 2, 0, 0, 1, 6}).has_value(),
                             "Cannot install generated LAN Spoof");
                 if (generatedModem) {
@@ -932,11 +941,12 @@ void guardedMainServerJourney(Fixture &f, SDL_Renderer &renderer) {
     const auto saved = f.shared->sessions->load(profile, *f.shared->content);
     require(saved && saved->state.findComputer(f.address)->lanTopology == network(), "Guard slots or lock state failed to round trip");
 }
-void generatedRadioJourney(Fixture &f, SDL_Renderer &renderer) {
+void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
     const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
-    const bool relay = f.name == "lan-generated-radio-relay";
-    const auto main = network().links.back().to;
+    const auto server = std::ranges::find(network().nodes, LanNodeKind::MainServer, &LanNode::kind);
+    require(server != network().nodes.end(), "Generated LAN has no main server");
+    const auto main = server->id;
     Tour t(f, renderer);
     t.dial("hud_lanview");
     game.state()->speed = 1;
@@ -998,7 +1008,71 @@ void generatedRadioJourney(Fixture &f, SDL_Renderer &renderer) {
                 "Generated radio hop did not reveal and enter its receiver");
     };
 
-    if (relay) {
+    if (f.name == "lan-generated-level-two-cross") {
+        enter({0, 1});
+        disableGeneratedLanLock(t, 2);
+        enter({2, 3, 4});
+        disableGeneratedLanLock(t, 5);
+        back(0);
+        enter({5, 6});
+    } else if (f.name == "lan-generated-level-two-bridge") {
+        enter({0, 1});
+        const auto frequency = frequencyNote(1, 3);
+        back(0);
+        enter({2});
+        transmit(3, frequency);
+        enter({5});
+        openView();
+        node(6);
+        require(game.lanPath().back() == 5, "Bridge output lock began open");
+        t.click("lan_title");
+        t.click("lan_enable_bridge");
+        require(network().find(4)->lock->enabled && !network().find(6)->lock->enabled &&
+                game.currentLanNode()->id == 5, "Bridge switch broke its direct route from the receiver");
+        t.click("msgbox_close");
+        enter({6});
+    } else if (f.name == "lan-generated-level-two-guards") {
+        enter({0, 1, 3});
+        disableGeneratedLanLock(t, 4);
+        back(1);
+        enter({2, 5});
+        disableGeneratedLanLock(t, 6);
+        back(2);
+        enter({7});
+        disableGeneratedLanLock(t, 8);
+        back(0);
+    } else if (f.name == "lan-generated-level-two-remote") {
+        enter({0, 1});
+        const auto frequency = frequencyNote(1, 3);
+        back(0);
+        enter({6, 7});
+        disableGeneratedLanLock(t, 8);
+        back(6);
+        node(9);
+        require(game.lanPath().back() == 6, "Subnet authentication admitted an unmatched identity");
+        const auto spoof = t.launch("LAN_Spoof", 6);
+        const auto suffix = " " + std::to_string(spoof.instance);
+        t.click("lanspoof_border" + suffix);
+        node(1);
+        for (unsigned i = 0; i < 80 && game.lanDiscovery(spoof) &&
+             game.lanDiscovery(spoof)->phase != LanDiscoveryPhase::Finished; ++i) t.frame();
+        require(game.lanDiscovery(spoof) && game.lanDiscovery(spoof)->phase == LanDiscoveryPhase::Finished,
+                "Generated subnet spoof did not finish");
+        t.click("lanspoof_close" + suffix);
+        t.frame();
+        enter({9});
+        disableGeneratedLanLock(t, 10);
+        back(6);
+        node(main);
+        require(game.lanPath().back() == 6, "Main server accepted two of three open guards");
+        back(0);
+        enter({2});
+        transmit(3, frequency);
+        enter({4});
+        disableGeneratedLanLock(t, 5);
+        back(0);
+        stagePath({6});
+    } else if (f.name == "lan-generated-radio-relay") {
         enter({0, 2});
         const auto first = frequencyNote(2, 3);
         back(0);
@@ -1033,7 +1107,7 @@ void generatedRadioJourney(Fixture &f, SDL_Renderer &renderer) {
         require(network().find(7)->visibility == 0, "Selecting the exit receiver also revealed the decoy");
     }
     enter({main});
-    require(game.atLanMainServer() && !game.remoteIdentity(), "Radio layout did not reach the main-server gate");
+    require(game.atLanMainServer() && !game.remoteIdentity(), "Generated route did not reach the main-server gate");
 }
 void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
@@ -1720,9 +1794,9 @@ int main(int argc,char **argv) {
             }
             return 0;
         }
-        if (mode.starts_with("lan-generated-radio-")) {
+        if (mode.starts_with("lan-generated-radio-") || mode.starts_with("lan-generated-level-two-")) {
             Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
-            generatedRadioJourney(f, *renderer);
+            generatedMultiStageLanJourney(f, *renderer);
             return 0;
         }
         if (mode.starts_with("lan-generated-subnet")) {

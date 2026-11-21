@@ -551,7 +551,14 @@ transmitter layout with a decoy receiver. Choice 4 uses an original two-hop
 layout with the second clue in one of two terminals behind a lock.
 Receivers in these layouts have distinct whole-GHz values and individual
 tenths. Choice 5 hides the modem number on an authenticated terminal.
-For levels 2 through 4 the provider returns before the first placement draw.
+Level two has four original layouts. The first links two branches through
+cross-branch lock control. The second links a wireless segment to an isolation
+bridge. The third and fourth use three independent main-server guards.
+The fourth requires a radio hop and a matching spoof to reach two of its
+authentication servers. The first two layouts give the main server a
+complex password and scan difficulty 3. The other two use an easy password
+and scan difficulty 1.
+For levels 3 and 4 the provider returns before the first placement draw.
 Empty results may only return an unmodified world apart from RNG. Malformed emission, provider failures and
 cancellation reject the entire candidate. A custom provider may return any
 valid topology using the supported node kinds.
@@ -569,6 +576,7 @@ server's guard references. The native mappings cover
 [the subnet layout](../evidence/ordinary-missions.md#lan-spoof-and-subnet-access),
 [the modem layout](../evidence/ordinary-missions.md#generated-lan-modem),
 [level-one guarded layouts](../evidence/ordinary-missions.md#level-one-guarded-lan-layouts),
-[level-one radio layouts](../evidence/ordinary-missions.md#default-radio-layouts)
-and [the level-one terminal note](../evidence/ordinary-missions.md#level-one-terminal-dial-up-note).
+[level-one radio layouts](../evidence/ordinary-missions.md#default-radio-layouts),
+[the level-one terminal note](../evidence/ordinary-missions.md#level-one-terminal-dial-up-note)
+and [level-two layout composition](../evidence/ordinary-missions.md#default-level-two-layouts).
 Production opening does not call this candidate factory yet.

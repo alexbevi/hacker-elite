@@ -2307,6 +2307,35 @@ positions of the second note, constructor RNG and fresh-process load.
 opens the locks with scoped password and cypher access, reads the terminal
 clues and follows the wireless paths to the main-server gate.
 
+#### Default level-two layouts
+
+On the pinned Linux x86 revision `1792877132011:57ded7a6:3`,
+`LanGenerator::GenerateLAN_Level2Cluster` `0x0812cad0` draws one of four
+choices. The first combines parallel lower-level sections. The second
+joins two sections in series. Choices 2 and 3 refer to three remote guard
+locks from the main server. The first two choices pass strength 3 to
+`GenerateMainServer` `0x08127f30`, which draws a complex password.
+The latter choices pass strength 1, which draws an easy password. This
+strength also sets the scan difficulty. The PasswordScreen difficulty
+itself is always 500. `GenerateLANCluster` `0x0812d2f0` adds the router
+after construction and rotates the graph. Level two already owns its main
+server at that point.
+
+The base pack uses four original level-two graphs. In the split route, the
+first branch's lock protects the controller for the other branch. A serial
+route uses a radio hop to reach a bridge and an exit
+lock. One three-guard route places its controllers along wired junctions.
+The other places a controller after a radio hop and restricts another to
+the terminal's subnet identity. The generation and link draws follow each
+authored graph's order.
+
+`lan-factory-contract` checks all four choices, all rotations, company
+sizes 20 and 29, the main-server challenge and fresh-process inspection
+of a save with three guard references and a frequency note.
+`lan-generated-entry-contract` follows all four routes through Desktop
+starting after wired discovery. It exercises the actual lock, bridge,
+spoof and radio controls and reaches each main-server gate.
+
 ### Same-name mainframe fallback
 
 Read-only follow-up in `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`, reused
