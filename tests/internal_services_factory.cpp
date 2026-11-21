@@ -19,9 +19,10 @@ Json wire(const SessionState &state, const ContentSet &content) {
     const auto bytes = encodeSessionRecord(state, content);
     return Json::parse(bytes.begin()+8, bytes.end()-4).at("state");
 }
-enum class Factory { Internal, Mainframe };
+enum class Factory { Internal, Mainframe, Lan };
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool inspect, Factory factory) {
-    const auto create = factory == Factory::Mainframe ? prepareCentralMainframe : prepareInternalServices;
+    const auto create = factory == Factory::Lan ? prepareLanComputer :
+                        factory == Factory::Mainframe ? prepareCentralMainframe : prepareInternalServices;
     const IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
     OnboardingProfile profile{{"Agent", "internal-factory-private"}, {3,true},
         OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
@@ -83,13 +84,15 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             const auto result = create(*selected, state,
                 test.value("unknown_company", false) ? "Missing Company" : name, source, token);
             const auto firstMasks = masks, firstReads = reads;
-            require(result.state.hosts.size() == state.hosts.size()+1 &&
-                result.state.companyWorld->computers.size() == state.companyWorld->computers.size()+1,
-                "Internal factory did not return exactly one new computer");
+            const auto additions = result.address.empty() ? 0U : 1U;
+            require((additions || factory == Factory::Lan) &&
+                result.state.hosts.size() == state.hosts.size() + additions &&
+                result.state.companyWorld->computers.size() == state.companyWorld->computers.size() + additions,
+                "Factory returned an unexpected number of computers");
             require(std::equal(state.hosts.begin(), state.hosts.end(), result.state.hosts.begin()) &&
                 std::equal(state.companyWorld->computers.begin(), state.companyWorld->computers.end(), result.state.companyWorld->computers.begin()),
                 "Internal factory changed an existing host or computer");
-            if (!test.contains("provider")) require(result.state.findComputer(result.address)->revelationVersion == 0.0f,
+            if (additions && !test.contains("provider")) require(result.state.findComputer(result.address)->revelationVersion == 0.0f,
                 "Default internal factory omitted clean Revelation state");
             auto isolated = result.state; isolated.hosts = state.hosts;
             isolated.companyWorld = state.companyWorld; isolated.randomSeed = state.randomSeed;
@@ -125,8 +128,10 @@ int main(int argc, char **argv) {
     try {
         if (argc!=4 && argc!=5) return 2;
         const auto mode=argc==5?fs::path(argv[4]).string():std::string{};
-        const auto mainframe=mode=="--mainframe"||mode=="--mainframe-inspect";
-        run(fs::path(argv[1]),fs::path(argv[2]),fs::path(argv[3]),argc==5&&mode!="--mainframe",
-            mainframe?Factory::Mainframe:Factory::Internal);return 0;
+        const auto factory = mode == "--lan" || mode == "--lan-inspect" ? Factory::Lan :
+            mode == "--mainframe" || mode == "--mainframe-inspect" ? Factory::Mainframe : Factory::Internal;
+        run(fs::path(argv[1]), fs::path(argv[2]), fs::path(argv[3]), argc == 5 && mode != "--mainframe" && mode != "--lan",
+            factory);
+        return 0;
     } catch (const std::exception &error) {std::cerr<<error.what()<<'\n';return 1;}
 }

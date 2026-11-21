@@ -113,7 +113,8 @@
     "security-offline-recovery-v1",
     "console-operations-v1",
     "access-logs-console-v1",
-    "central-mainframe-v1"
+    "central-mainframe-v1",
+    "lan-factory-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -2746,6 +2747,24 @@
         "heap_bytes": 1048576,
         "instructions": 1000000,
         "host_calls": 32768
+      }
+    },
+    "world.lan": {
+      "script": "scripts/company_world.lua",
+      "exports": {
+        "create": {
+          "function": "lan_computer",
+          "arguments": [
+            "string"
+          ],
+          "result": "string"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 65536
       }
     },
     "world.central-mainframe": {

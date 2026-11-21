@@ -1958,6 +1958,46 @@ one of the saved subnet references when a node has them. The absence of the
 matching ID blocks both path extension and link probing. The next generation
 slice needs to preserve the initial draw and keep unsupported choices explicit.
 
+#### Four-terminal LAN creation
+
+The level-zero choice-zero branch puts the hub at (10, 100), then four terminals
+at y=200 with x values 10, 60, 110 and 160. Each terminal draws its easy
+password before its scan threshold. The hub's four links draw before the
+output-terminal selection. `GenerateLANCluster` adds the router at
+(-60, 0) and the main server 70 right and 120 below the chosen output. The
+main server draws its easy password before its scan threshold. The router
+starts known and all other node and link visibilities start at zero.
+`LanCluster::Rotate` `0x08125b10` applies zero to three quarter-turns
+around (110, 200).
+
+The computer merge overload at `0x08125c80` preserves the node objects in
+sparse-index order via `LanComputer::AddLanSystem` `0x08118ac0`. It recreates
+each link in that link's original order via `LanComputer::AddLanLink`
+`0x08118a30`, drawing its final probe threshold. The temporary thresholds
+from `LanCluster::AddLanLink` `0x08126020` consume RNG before rotation.
+The native normalized attachment coordinates have no field in the current
+LAN View adapter.
+
+Disassembly of `LanGenerator::GenerateLAN` shows truncate-mode `FISTP` at
+`0x0812d76f`, `0x0812d7ae` and `0x0812d88f` for capacity, file count and
+size. After the topology, it draws normal capacity (100, 40), normal count
+(10, 5) and ordered records with normal size (6, 4), type, name suffix,
+conditional compression and encryption. Random sources for background logs
+come from `BTree<VLocation*>::ConvertIndexToDArray` `0x08162a60`. The standalone
+uses the same draw against the saved host order shared by its other computer
+factories. The complex admin password follows the logs. The inherited
+computer constructor starts the computer running, targetable and externally open.
+
+The [selected factory](../content/world.md#selected-lan-creation) emits this
+layout as a complete private candidate. `lan-factory-contract` compares node
+placement, scan/probe thresholds, successive draws, password and file/log
+records against independent vectors. It also covers the unavailable branch
+outcomes, custom replacement, rejected emission and fresh-process inspection.
+`lan-generated-entry-contract` dials the generated computer, uses LAN Scan
+and LAN Probe on its undiscovered graph, and opens its terminal password
+through the same Desktop controls used for saved LANs. Other levels, the
+remaining level-zero choices and production population composition remain open.
+
 ### Same-name mainframe fallback
 
 Read-only follow-up in `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`, reused

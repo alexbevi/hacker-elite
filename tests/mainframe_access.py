@@ -64,6 +64,11 @@ if __name__ == '__main__':
         for suffix in ['', '_h', '_c']:
             (root / f'graphics/software/play{suffix}.tif').write_bytes(tiff(15, 15, 3, bytes([50, 120, 130]) * 225))
         font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
+        if '--lan-generated' in sys.argv:
+            result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), 'lan-generated'],
+                                    text=True, capture_output=True, timeout=120)
+            assert result.returncode == 0, result.stderr
+            sys.exit(0)
         if '--lan-terminal' in sys.argv:
             def run(mode):
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],

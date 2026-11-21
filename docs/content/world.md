@@ -478,3 +478,46 @@ inspection. [Live kind-8 generation](missions.md#remove-computer-generation) now
 composes this candidate with its offer and authority. Full default startup remains
 separate. [Captured target access](authentication.md#captured-mainframe-access)
 uses the shared checked parent, connection and remote controllers.
+
+
+### Selected LAN creation
+
+`org.hackerelite.base:world.lan` activates the selected stateless
+`create(company: string) -> string` under lan-factory-v1, API 1 and behaviors-v1.
+[prepareLanComputer](../../src/game/company_world.cpp) requires a captured
+company and returns the checked world candidate and new address. The input
+remains borrowed and unchanged.
+
+The provider receives the [computer, security and file operations](#selected-internal-services-creation),
+the mainframe challenge-list hosts, and `password_challenge(address, password, difficulty)`.
+The graph operations write only to the computer emitted by this invocation.
+
+```text
+lan(address: string) -> nil
+lan_node(address, kind: string, x, y, visibility, threshold, difficulty: integer,
+         terminal_password: string) -> nil
+lan_link(address: string, from, to, visibility, threshold, difficulty: integer) -> nil
+```
+
+Nodes receive zero-based IDs in emission order. Kinds are router, hub, terminal
+and main-server. A terminal's password is local to its node with difficulty 75.
+Other kinds pass an empty terminal password. The main server uses the
+computer's difficulty-500 password and ordered password/voice requirements.
+Links keep their endpoint order. The existing topology validator checks
+visibility, endpoint references and duplicate edges. A complete candidate adds
+one TYPE 0x40 computer with a topology, file bank and paired-log bank.
+
+The default supports the four-terminal layout at level zero. For another
+level-zero choice the provider returns an empty address and the candidate
+retains the location and layout RNG draws. For higher levels the empty result
+leaves the RNG before the first placement draw. Empty results may only return
+an unmodified world apart from RNG. Malformed emission, provider failures and
+cancellation reject the entire candidate. A custom provider may return any
+valid topology using the supported node kinds.
+
+The default constructs the computer, discovers no internal nodes or links,
+and retains the node and final link thresholds, private file-bank details,
+background logs and administrator record. Body 70 already stores these facts.
+The [native mapping and checks](../evidence/ordinary-missions.md#four-terminal-lan-creation)
+record the draw order, the generated Desktop journey and outstanding startup
+composition. Production opening does not call this candidate factory yet.

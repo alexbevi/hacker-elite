@@ -32,7 +32,7 @@ std::int32_t recordUplinkRating(const SessionPerson &person) {
     return person.ratings.uplink.value_or(0);
 }
 enum class PopulationDomain { Companies, People, SocialSecurity, Criminal, Financial, FinancialRecord, PersonFactory,
-                              FileServer, InternalServices, CentralMainframe, PublicBank };
+                              FileServer, InternalServices, CentralMainframe, PublicBank, Lan };
 ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet &content, const SessionState &state,
                                     const CompanyWorldSource &source, ScriptCancellation cancellation, bool initial = false,
                                     std::optional<PersonId> financialPerson = {}, PersonKind personKind = PersonKind::Ordinary,
@@ -41,7 +41,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     const bool internal = domain == PopulationDomain::InternalServices;
     const bool mainframe = domain == PopulationDomain::CentralMainframe;
     const bool publicBank = domain == PopulationDomain::PublicBank;
-    const bool computerFactory = fileServer || internal || mainframe || publicBank;
+    const bool lan = domain == PopulationDomain::Lan;
+    const bool computerFactory = fileServer || internal || mainframe || publicBank || lan;
     const auto stopped = [&] {
         if (cancellation && cancellation->load()) {
             if (computerFactory) throw ScriptError(ScriptFailure::Cancelled, "Computer creation cancelled");
@@ -70,6 +71,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         case PopulationDomain::InternalServices: return false;
         case PopulationDomain::CentralMainframe: return false;
         case PopulationDomain::PublicBank: return false;
+        case PopulationDomain::Lan: return false;
         }
         return false;
     };
@@ -90,7 +92,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     [&](const auto &person) { return person.person == *financialPerson; }),
                 "Financial records require one uncaptured person in a known financial world");
     }
-    const auto target = publicBank ? publicBankFactoryTarget : mainframe ? centralMainframeFactoryTarget : internal ? internalServicesFactoryTarget : fileServer ? fileServerFactoryTarget : companies ? companyWorldTarget : criminal ? criminalWorldTarget :
+    const auto target = lan ? lanFactoryTarget : publicBank ? publicBankFactoryTarget : mainframe ? centralMainframeFactoryTarget : internal ? internalServicesFactoryTarget : fileServer ? fileServerFactoryTarget : companies ? companyWorldTarget : criminal ? criminalWorldTarget :
                         factory ? personFactoryTarget : financialRecord ? financialRecordTarget : financial ? financialWorldTarget : worldPopulationTarget;
     const auto selected = content.behavior(target);
     const bool financialV2 = selected.requirements.contains("financial-world-v2");
@@ -101,7 +103,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         const auto operation = selected.declaration.exports.find(std::string(name));
         return operation != selected.declaration.exports.end() && operation->second.arguments == arguments && operation->second.result == result;
     };
-    if (computerFactory) require(selected.requirements.contains(publicBank ? "public-bank-v1" : mainframe ? "central-mainframe-v1" : internal ? "internal-services-v1" : "file-server-v1") && !selected.declaration.stateSchema &&
+    if (computerFactory) require(selected.requirements.contains(lan ? "lan-factory-v1" : publicBank ? "public-bank-v1" : mainframe ? "central-mainframe-v1" : internal ? "internal-services-v1" : "file-server-v1") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 1 && matches("create", {ScriptKind::String}, ScriptKind::String),
                 "Computer creation requires its factory feature and stateless create(string) -> string");
     else if (factory) require(selected.requirements.contains("person-factory-v1") && !selected.declaration.stateSchema &&
@@ -296,7 +298,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 return found == state.companyWorld->computers.end() ? std::string{} : found->address;
             }});
     }
-    if (internal || mainframe) {
+    if (internal || mainframe || lan) {
         std::erase_if(declarations, [](const auto &host) { return host.name == "world" || host.name == "company"; });
         declarations.push_back({"company_size", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
             active(); return std::int64_t(std::ranges::find(world.companies, serverCompany, &SessionCompany::name)->size);
@@ -328,7 +330,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 return {};
             }});
     }
-    if (mainframe || publicBank) {
+    if (mainframe || publicBank || lan) {
         declarations.push_back({"challenges", {ScriptKind::String}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 auto &value = computer(a[0]);
@@ -366,11 +368,58 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 candidate.financial->banks.push_back({value.address, FinancialBank(integer(a[1]))});
                 return {};
             }});
+    }
+    if (publicBank || lan) {
         declarations.push_back({"password_challenge", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 auto &value = computer(a[0]);
-                require(!value.passwordChallenge, "Public bank password challenge was already captured");
+                require(!value.passwordChallenge, "Generated password challenge was already captured");
                 value.passwordChallenge = SessionPasswordChallenge{string(a[1]), integer(a[2], 0)};
+                return {};
+            }});
+    }
+    if (lan) {
+        const auto topology = [&](const ScriptValue &address) -> LanTopology & {
+            auto &value = computer(address);
+            require(value.layout == ComputerLayout::LanRouter && value.lanTopology,
+                    "LAN nodes and links require a declared topology");
+            return *value.lanTopology;
+        };
+        declarations.push_back({"lan", {ScriptKind::String}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &value = computer(a[0]);
+                require(value.security.type == 0x40 && !value.layout && !value.lanTopology,
+                        "LAN topology requires one new type-0x40 computer");
+                value.layout = ComputerLayout::LanRouter;
+                value.lanTopology.emplace();
+                return {};
+            }});
+        declarations.push_back({"lan_node", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer,
+                ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String},
+            ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &nodes = topology(a[0]).nodes;
+                require(nodes.size() < LanTopology::maxNodes, "Generated LAN node limit exceeded");
+                const auto &name = string(a[1]);
+                require(name == "router" || name == "hub" || name == "terminal" || name == "main-server",
+                        "Unknown generated LAN node kind");
+                const auto kind = name == "router" ? LanNodeKind::Router : name == "hub" ? LanNodeKind::Hub :
+                                  name == "terminal" ? LanNodeKind::Terminal : LanNodeKind::MainServer;
+                const auto scan = LanDiscoveryParameters{std::uint32_t(integer(a[5], 0, 1023)), integer(a[6])};
+                LanNode node{std::uint32_t(nodes.size()), kind, integer(a[2]), integer(a[3]),
+                             std::uint32_t(integer(a[4], 0, 2)), scan};
+                if (kind == LanNodeKind::Terminal) node.passwordChallenge = SessionPasswordChallenge{string(a[7]), 75};
+                else require(string(a[7]).empty(), "LAN node does not accept a terminal password");
+                nodes.push_back(std::move(node));
+                return {};
+            }});
+        declarations.push_back({"lan_link", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
+                ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [topology](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &network = topology(a[0]);
+                require(network.links.size() < LanTopology::maxLinks, "Generated LAN link limit exceeded");
+                network.links.push_back({std::uint32_t(integer(a[1], 0)), std::uint32_t(integer(a[2], 0)),
+                    std::uint32_t(integer(a[3], 0, 3)),
+                    LanDiscoveryParameters{std::uint32_t(integer(a[4], 0, 1023)), integer(a[5])}});
                 return {};
             }});
     }
@@ -804,17 +853,23 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             const std::array<ScriptValue, 1> serverArguments{std::string(serverCompany)};
             serverAddress = std::get<std::string>(instance->invoke("create", serverArguments, cancellation));
             const auto *server = candidate.findComputer(serverAddress);
-            require(server && ((fileServer && created.empty()) ||
+            if (lan && serverAddress.empty()) {
+                require(created.empty(), "Unsupported LAN layout emitted a computer");
+            } else {
+                require(server && ((fileServer && created.empty()) ||
                     (created.size() == 1 && created.contains(serverAddress) &&
                     candidate.hosts.size() == state.hosts.size() + 1 &&
                     world.computers.size() == state.companyWorld->computers.size() + 1 &&
                     (publicBank || candidate.findHost(serverAddress)->files.has_value()))),
                     "Computer factory returned an unavailable or different computer");
-            if (mainframe) require(server->security.type == 4 && server->highSecurity.has_value(),
-                "Mainframe factory requires one new type-4 computer with captured requirements");
-            if (internal) require(server->security.type == 2, "Internal factory requires one new type-2 computer");
-            if (publicBank) require(server->security.type == 8 && server->highSecurity && server->passwordChallenge &&
-                candidate.findFinancialBank(serverAddress), "Public bank factory omitted its bank or administration facts");
+                if (mainframe) require(server->security.type == 4 && server->highSecurity.has_value(),
+                    "Mainframe factory requires one new type-4 computer with captured requirements");
+                if (internal) require(server->security.type == 2, "Internal factory requires one new type-2 computer");
+                if (publicBank) require(server->security.type == 8 && server->highSecurity && server->passwordChallenge &&
+                    candidate.findFinancialBank(serverAddress), "Public bank factory omitted its bank or administration facts");
+                if (lan) require(server->security.type == 0x40 && server->layout == ComputerLayout::LanRouter &&
+                    server->lanTopology && server->logs, "LAN factory omitted its topology or log bank");
+            }
         } else if (factory) {
             const std::array<ScriptValue, 1> factoryArguments{std::string(personKind == PersonKind::Agent ? "agent" : "person")};
             const auto result = std::get<std::int64_t>(instance->invoke("create", factoryArguments, cancellation));
@@ -852,10 +907,11 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         stopped();
         return {std::move(candidate), std::move(serverAddress)};
     } catch (const ScriptError &error) {
-        const auto context = publicBank ? "Public bank creation" : mainframe ? "Central-mainframe creation" : internal ? "Internal-services creation" : fileServer ? "File server creation" : factory ? "Person creation" : financial ? "Financial world generation" :
+        const auto context = lan ? "LAN creation" : publicBank ? "Public bank creation" : mainframe ? "Central-mainframe creation" : internal ? "Internal-services creation" : fileServer ? "File server creation" : factory ? "Person creation" : financial ? "Financial world generation" :
             criminal ? "Criminal world generation" : !companies ? "Population generation" : "Company world generation";
         throw ScriptError(ratingFailure.value_or(error.reason), std::string(context) + " failed: " + selected.provider);
     } catch (...) {
+        if (lan) throw std::runtime_error("LAN creation failed: " + selected.provider);
         if (publicBank) throw std::runtime_error("Public bank creation failed: " + selected.provider);
         if (mainframe) throw std::runtime_error("Central-mainframe creation failed: " + selected.provider);
         if (internal) throw std::runtime_error("Internal-services creation failed: " + selected.provider);
@@ -920,6 +976,12 @@ ComputerCreation prepareCentralMainframe(const ContentSet &content, const Sessio
                                         std::string_view company, const CompanyWorldSource &source,
                                         ScriptCancellation cancellation) {
     return prepareGeneratedWorld(PopulationDomain::CentralMainframe, content, state, source,
+        std::move(cancellation), false, {}, PersonKind::Ordinary, company);
+}
+ComputerCreation prepareLanComputer(const ContentSet &content, const SessionState &state,
+                                   std::string_view company, const CompanyWorldSource &source,
+                                   ScriptCancellation cancellation) {
+    return prepareGeneratedWorld(PopulationDomain::Lan, content, state, source,
         std::move(cancellation), false, {}, PersonKind::Ordinary, company);
 }
 ComputerCreation preparePublicBank(const ContentSet &content, const SessionState &state,

@@ -91,6 +91,9 @@ maps the alternate location, guarded internal screen and physical log bank.
 maps the node-local password and two status screens to LAN View.
 [LAN layout dispatch](docs/evidence/ordinary-missions.md#generated-lan-layout-dispatch)
 identifies the company caller, level dispatch, and level-zero prerequisites.
+[Four-terminal LAN creation](docs/evidence/ordinary-missions.md#four-terminal-lan-creation)
+maps the first complete layout, merge draws and computer contents to the
+selected factory.
 [LAN Scan discovery](docs/evidence/ordinary-missions.md#lan-scan-discovery)
 maps CPU work and captured thresholds to node visibility.
 [LAN Probe discovery](docs/evidence/ordinary-missions.md#lan-probe-discovery)

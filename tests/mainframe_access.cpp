@@ -58,11 +58,15 @@ struct Fixture {
             CompanyWorldSource source{[] { return Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}; },
                 [](std::string_view key) { require(key=="data/wordlist.txt","Unexpected factory resource");
                     const std::string words="alpha beta gamma"; return std::vector<std::uint8_t>(words.begin(),words.end()); }};
-            auto created = prepareCentralMainframe(*shared->content,state,"Fixture Company",source,token);
+            const bool generated = mode == "lan-generated";
+            if (generated) state.randomSeed = 1;
+            auto created = generated ? prepareLanComputer(*shared->content, state, "Fixture Company", source, token) :
+                prepareCentralMainframe(*shared->content, state, "Fixture Company", source, token);
             state = std::move(created.state); address = std::move(created.address);
+            require(!address.empty(), "Factory did not create its selected layout");
             auto &target = *std::ranges::find(state.companyWorld->computers,address,&SessionComputer::address);
             if (mode == "unknown") target.highSecurity.reset();
-            if (lan()) {
+            if (lan() && !generated) {
                 target.security.type = 0x40;
                 target.externallyOpen = true;
                 target.layout = ComputerLayout::LanRouter;
@@ -100,8 +104,16 @@ struct Fixture {
                 auto relay = std::ranges::find(state.companyWorld->computers, Test::companyPublic, &SessionComputer::address);
                 relay->logs.emplace();
             }
-            // Gate journeys start after system disabling; the entry guard retains Monitor.
-            for (auto &system : target.security.systems) system.enabled = mode == "partial" && system.type == 4;
+            if (generated) {
+                state.gateway.upgrades.push_back("HUD_LANView");
+                state.gateway.cpus = {100};
+                require(state.gateway.files.insert({"LAN_Scan", 2, 2, 0, 0, 3, 6}).has_value() &&
+                        state.gateway.files.insert({"LAN_Probe", 2, 3, 0, 0, 3, 6}).has_value(),
+                        "Cannot install generated LAN discovery tools");
+            } else {
+                // Gate journeys start after system disabling; the entry guard retains Monitor.
+                for (auto &system : target.security.systems) system.enabled = mode == "partial" && system.type == 4;
+            }
             if (pursuit()) {
                 target.security.systems = {{1, 5, true, false}, {4, 5, true, false}};
                 state.population->people[0].ratings.uplink = 5;
@@ -109,8 +121,10 @@ struct Fixture {
                 auto relay = std::ranges::find(state.companyWorld->computers, Test::companyPublic, &SessionComputer::address);
                 relay->logs.emplace();
             }
-            target.records.append({{"Name","reader"},{"Password","read-code"},{"Security","3"}});
-            target.records.append({{"Name","limited"},{"Password","limited-code"},{"Security","4"}});
+            if (!generated) {
+                target.records.append({{"Name","reader"},{"Password","read-code"},{"Security","3"}});
+                target.records.append({{"Name","limited"},{"Password","limited-code"},{"Security","4"}});
+            }
             if (mode.starts_with("bad-") || mode == "partial" || mode == "review-error")
                 for (auto &row:*target.highSecurity) row.security = mode=="partial" && row.kind==SecurityChallengeKind::Voice ? 10 : 1;
             auto host = *state.findHost(Test::companyPublic); host.address = phone; host.location={300,100};
@@ -670,6 +684,56 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
     }), "NPC trace did not resolve the modem as a source location");
 }
 
+void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
+    auto &game = f.session;
+    const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
+    const auto router = network().entry().id;
+    const auto hub = std::ranges::find(network().nodes, LanNodeKind::Hub, &LanNode::kind)->id;
+    const auto terminal = network().links.back().from;
+    require(network().nodes.size() == 7 && network().links.size() == 6 && network().find(terminal)->visibility == 0 &&
+            network().links[4].visibility == 0, "Factory supplied an already discovered topology");
+
+    Tour t(f, renderer);
+    t.dial("messagescreen_message");
+    require(game.currentLanNode()->id == router && !game.remoteIdentity(), "Generated LAN did not dial to its router");
+    game.state()->speed = 1;
+    const auto finish = [&](TaskHandle handle) {
+        for (unsigned i = 0; i < 80 && game.lanDiscovery(handle) &&
+               game.lanDiscovery(handle)->phase != LanDiscoveryPhase::Finished; ++i) t.frame();
+        require(game.lanDiscovery(handle) && game.lanDiscovery(handle)->phase == LanDiscoveryPhase::Finished,
+                "Generated discovery work did not finish");
+    };
+    const auto scanner = t.launch("LAN_Scan", 6);
+    t.click("lanscan_title " + std::to_string(scanner.instance));
+    finish(scanner);
+    require(network().find(terminal)->visibility == 2 && network().links[4].visibility == 0,
+            "Generated scan did not identify nodes independently of links");
+    t.click("lanscan_close " + std::to_string(scanner.instance));
+    const auto probe = t.launch("LAN_Probe", 6);
+    t.click("hud_lanview");
+    for (const auto node : {router, hub}) {
+        t.click("lanprobe_border " + std::to_string(probe.instance));
+        t.click("lansystem " + std::to_string(node));
+        require(game.lanDiscovery(probe) && game.lanDiscovery(probe)->phase == LanDiscoveryPhase::Targeted,
+                "LAN View did not stage the generated probe target");
+        finish(probe);
+    }
+    require(network().links[4].visibility == 3 && network().links[terminal - 1].visibility == 3,
+            "Generated probe did not reveal the router and terminal links");
+    t.click("lanprobe_close " + std::to_string(probe.instance));
+    t.frame();
+    t.click("lansystem " + std::to_string(hub));
+    t.click("lansystem " + std::to_string(terminal));
+    require(game.lanPath().back() == terminal, "LAN View did not stage the generated terminal");
+    t.click("lan_connect");
+    require(game.lanPasswordNode() && game.lanPasswordNode()->id == terminal, "Discovered path did not reach its generated terminal");
+    t.click("lan_terminal_ok");
+    t.button("passwordscreen_password")->caption = network().find(terminal)->passwordChallenge->password;
+    t.frames(4);
+    require(game.remoteIdentity() && game.remoteIdentity()->security == 1 && !game.remotePrincipal() &&
+            t.button("messagescreen_subtitle")->caption == "Access granted", "Generated challenge did not grant terminal access");
+}
+
 void terminalJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const auto *computer = game.state()->findComputer(f.address);
@@ -797,6 +861,11 @@ int main(int argc,char **argv) {
         require(bool(window),"Window missing");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
         require(bool(renderer),"Renderer missing");const bool restore=std::string_view(argv[5])=="restore";
         const std::string_view mode = argv[5];
+        if (mode == "lan-generated") {
+            Fixture f(argv[3], argv[1], argv[2], argv[4], "lan-generated");
+            generatedLanJourney(f, *renderer);
+            return 0;
+        }
         if (mode.starts_with("lan-terminal")) {
             const bool resuming = mode == "lan-terminal-restore";
             Fixture f(argv[3], argv[1], argv[2], argv[4], "lan-terminal", resuming);
