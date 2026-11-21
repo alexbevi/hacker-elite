@@ -502,9 +502,12 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 auto &network = topology(a[0]);
                 auto *terminal = network.find(integer(a[1], 0));
                 const auto *receiver = network.find(integer(a[2], 0));
-                require(terminal && terminal->kind == LanNodeKind::Terminal && !terminal->terminalRadio &&
+                require(terminal && terminal->kind == LanNodeKind::Terminal &&
                         receiver && receiver->kind == LanNodeKind::RadioReceiver, "Invalid generated LAN terminal radio note");
-                terminal->terminalRadio = receiver->id;
+                auto &notes = terminal->terminalRadios;
+                require(notes.size() < LanNode::maxTerminalReceivers && std::ranges::find(notes, receiver->id) == notes.end(),
+                        "Invalid generated LAN terminal radio note list");
+                notes.push_back(receiver->id);
                 return {};
             }});
         declarations.push_back({"lan_dial_up", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String,

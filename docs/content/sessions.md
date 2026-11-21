@@ -886,7 +886,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 76. Main-server guard references use body 76.
+conversion accepts bodies 1 through 77. Multiple terminal radio clues use
+body 77. Main-server guard references use at least body 76.
 LAN radio nodes use at least body 75.
 LAN terminal dial-up notes use at least body 74.
 Restricted LAN nodes use at least body 73.
@@ -903,6 +904,10 @@ orders otherwise use body 64. A captured
 layout requires exact TYPE `0x40`. An omitted layout stays unknown, including on
 older TYPE `0x40` computers. Bodies 9 and 10 require a nonzero uint32
 `loan_interest_next`. Earlier bodies retain unknown until preparation.
+Body 77 adds `terminal_radios`, an ordered array of two or three distinct
+receiver IDs in the same topology. The field belongs only to terminals.
+A single reference still uses `terminal_radio`, and each terminal uses at
+most one of the two fields.
 Body 76 adds the optional `main_server_guards` field on main servers.
 It holds three ordered nullable lock IDs in the same topology. The lock
 flags keep their existing schema. Older bodies omit the field, giving the

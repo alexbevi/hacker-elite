@@ -939,8 +939,9 @@ The note is text on the terminal and leaves saved Links as they were.
 
 ### LAN radio
 
-A terminal with a radio note appends the referenced receiver's frequency after
-password acceptance. The transmitter starts at 160.0 GHz. Its four controls
+A terminal can append up to three receiver frequencies after password
+acceptance. Multiple frequencies appear in authoring order. The transmitter
+starts at 160.0 GHz. Its four controls
 adjust it by 1 or 0.1 GHz and clamp it to 140.0–180.9 GHz. Test signal and Return
 start a 3.1-second wait. Switching nodes, parking the page or disconnecting
 retires the attempt. The final step uses the frequency at that time.

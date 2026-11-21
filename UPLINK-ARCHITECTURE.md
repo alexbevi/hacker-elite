@@ -120,6 +120,8 @@ maps terminal hints, tuning and receiver discovery.
 records the recovered frequency rule and the original level-one radio routes.
 [Default level-two layouts](docs/evidence/ordinary-missions.md#default-level-two-layouts)
 records the four-way dispatch, main-server placement and password strengths.
+[Multi-frequency terminal clues](docs/evidence/ordinary-missions.md#multi-frequency-terminal-clues)
+maps the higher-level radio note to ordered receiver references.
 
 [Internal Services creation](docs/evidence/all-file-theft.md#empty-pool-native-target-birth)
 maps GenerateInternalServicesMachine to selected world.internal-services, including

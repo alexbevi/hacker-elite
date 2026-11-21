@@ -537,10 +537,10 @@ main server. Each slot takes an emitted lock node ID from the same LAN or
 regardless of its position in the network.
 
 Each radio receiver needs one `lan_radio_frequency` call with a frequency in
-tenths of a GHz between 1400 and 1809 inclusive. One `lan_terminal_radio` call
-can attach a same-graph receiver reference to a terminal's post-password
-status message. [Live receiver matching](authentication.md#lan-radio) uses the
-saved frequency.
+tenths of a GHz between 1400 and 1809 inclusive. Each `lan_terminal_radio` call
+appends a distinct same-graph receiver to the terminal's post-password
+status message. A terminal can list up to three. [Live receiver matching](authentication.md#lan-radio)
+uses the saved frequencies.
 
 The default supports all seven level-zero choices. Choice 0 uses four
 terminals, choices 1, 2 and 4 use an authentication server and a lock, and
@@ -569,7 +569,8 @@ background logs and administrator record. Body 69 covers the modem and dial-up
 relationships. Bodies 70 through 74 cover terminal, authentication and lock,
 isolation bridge, subnet and terminal dial-up note facts. Body 75 adds radio
 nodes, receiver frequencies and terminal references. Body 76 adds the main
-server's guard references. The native mappings cover
+server's guard references. Body 77 saves a terminal's ordered list of
+two or three receivers. The native mappings cover
 [choice 0 and the shared merge order](../evidence/ordinary-missions.md#four-terminal-lan-creation),
 [the authentication layouts](../evidence/ordinary-missions.md#level-zero-lan-lock-layouts),
 [the isolation bridge layout](../evidence/ordinary-missions.md#lan-isolation-bridge),

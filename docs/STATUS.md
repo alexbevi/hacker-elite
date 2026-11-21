@@ -64,7 +64,9 @@ and [test-selection policy](TESTING.md).
   supports all six level-one choices. [Main-server guard locks](content/authentication.md#main-server-guard-locks)
   gate traversal and LAN Probe in authored topologies. The four [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts)
   combine cross-branch authentication, an isolation bridge and remote server
-  guards. Levels 3–4 and production population composition remain open.
+  guards. A terminal can display [up to three receiver frequencies](content/authentication.md#lan-radio)
+  after password acceptance. Levels 3–4 and production population
+  composition remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

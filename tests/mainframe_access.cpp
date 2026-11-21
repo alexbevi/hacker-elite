@@ -743,7 +743,8 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
     const auto wired = network().links;
     constexpr unsigned router = 0, terminal = 1, hub = 2, transmitter = 3, decoy = 4, receiver = 5, main = 6;
-    require(network().find(terminal)->terminalRadio == receiver && network().find(receiver)->visibility == 0,
+    require(network().find(terminal)->terminalRadios == std::vector<std::uint32_t>{receiver, decoy, 7} &&
+            network().find(receiver)->visibility == 0,
             "Radio Lab must start with a password-gated note and a hidden receiver");
     t.dial("hud_lanview");
     const auto node = [&](unsigned id) { t.click("lansystem " + std::to_string(id)); };
@@ -766,9 +767,16 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     game.state()->speed = 0;
     t.frames(21);
     const auto caption = t.button("messagescreen_message")->caption;
-    const auto note = caption.find(marker);
-    require(note != std::string::npos, "Terminal password did not reveal the relay frequency");
-    const auto frequency = "Frequency " + caption.substr(note + marker.size());
+    require(caption.ends_with("Relay frequency 161.2 GHz\nRelay frequency 176.2 GHz\nRelay frequency 150.4 GHz"),
+            "Terminal password did not reveal all three receiver frequencies in authoring order");
+    const auto note = caption.find(marker) + marker.size();
+    const auto frequency = "Frequency " + caption.substr(note, caption.find('\n', note) - note);
+    if (const auto *path = std::getenv("HE_LAN_RADIO_NOTES_CAPTURE"); path && f.name == "lan-radio-default") {
+        t.desktop.draw();
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr),
+            SDL_DestroySurface);
+        require(pixels && SDL_SaveBMP(pixels.get(), path), "Terminal frequency list capture failed");
+    }
     t.click("hud_lanview");
     t.click("lan_back");
     node(transmitter);
@@ -1083,7 +1091,9 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
         require(game.lanPath().back() == 4, "Relay lock admitted an unauthorized extension");
         enter({5});
         disableGeneratedLanLock(t, 6);
-        const auto note = std::ranges::find(network().nodes, std::optional<std::uint32_t>{10}, &LanNode::terminalRadio);
+        const auto note = std::ranges::find_if(network().nodes, [](const LanNode &node) {
+            return node.terminalRadios.size() == 1 && node.terminalRadios.front() == 10;
+        });
         require(note != network().nodes.end(), "Relay factory omitted its second clue");
         const auto terminal = note->id;
         back(4);

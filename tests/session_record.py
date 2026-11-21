@@ -1107,7 +1107,7 @@ class SessionRecord(unittest.TestCase):
                 terminal["terminal_dial_up"] = invalid
                 self.restore(body=body, error="invalid-fields")
 
-    def test_lan_radio_requires_body_75_receiver_frequency_and_same_lan_note(self):
+    def test_lan_radio_receivers_and_ordered_terminal_notes(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]
         target["security"]["type"] = 0x40
@@ -1138,6 +1138,23 @@ class SessionRecord(unittest.TestCase):
         self.restore(body=body, error="invalid-fields")
         receiver["receiver_frequency"] = 1612
         transmitter["receiver_frequency"] = 1612
+        self.restore(body=body, error="invalid-fields")
+        del transmitter["receiver_frequency"]
+        target["lan_topology"]["nodes"].extend([dict(receiver, id=10, receiver_frequency=1650),
+                                                 dict(receiver, id=11, receiver_frequency=1768)])
+        del terminal["terminal_radio"]
+        terminal["terminal_radios"] = [10, 9, 11]
+        body["version"] = 77
+        self.restore(body=body)
+        body["version"] = 76
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 77
+        for invalid in (None, [], [9], [9, 9], [9, 10, 11, 12], [7, 9], [9, None], [9, 99], [9, -1]):
+            with self.subTest(notes=invalid):
+                terminal["terminal_radios"] = invalid
+                self.restore(body=body, error="invalid-fields")
+        terminal["terminal_radios"] = [10, 9, 11]
+        terminal["terminal_radio"] = 9
         self.restore(body=body, error="invalid-fields")
 
     def test_lan_main_server_guards_require_body_76_and_same_lan_locks(self):

@@ -573,7 +573,8 @@ Json lanTopologyJson(const LanTopology &topology) {
         if (!node.validSubnets.empty()) value["valid_subnets"] = node.validSubnets;
         if (node.terminalDialUp) value["terminal_dial_up"] = *node.terminalDialUp;
         if (node.receiverFrequency) value["receiver_frequency"] = *node.receiverFrequency;
-        if (node.terminalRadio) value["terminal_radio"] = *node.terminalRadio;
+        if (node.terminalRadios.size() == 1) value["terminal_radio"] = node.terminalRadios.front();
+        else if (!node.terminalRadios.empty()) value["terminal_radios"] = node.terminalRadios;
         if (node.mainServerGuards) {
             auto guards = Json::array();
             for (const auto id : *node.mainServerGuards) guards.push_back(id ? Json(*id) : Json(nullptr));
@@ -608,7 +609,8 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
                    version >= 74 && node.contains("terminal_dial_up") ? "terminal_dial_up" : nullptr,
                    kind == "radio-receiver" ? "receiver_frequency" : nullptr,
                    version >= 75 && node.contains("terminal_radio") ? "terminal_radio" : nullptr,
-                   version >= 76 && node.contains("main_server_guards") ? "main_server_guards" : nullptr);
+                   version >= 76 && node.contains("main_server_guards") ? "main_server_guards" : nullptr,
+                   version >= 77 && node.contains("terminal_radios") ? "terminal_radios" : nullptr);
             const auto type = kind == "radio-transmitter" ? LanNodeKind::RadioTransmitter :
                               kind == "radio-receiver" ? LanNodeKind::RadioReceiver :
                               kind == "isolation-bridge" ? LanNodeKind::IsolationBridge :
@@ -654,7 +656,13 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
                 result.validSubnets = array(node.at("valid_subnets"), unsigned32, LanTopology::maxNodes);
             if (node.contains("terminal_dial_up")) result.terminalDialUp = unsigned32(node.at("terminal_dial_up"));
             if (type == LanNodeKind::RadioReceiver) result.receiverFrequency = signed32(node.at("receiver_frequency"));
-            if (node.contains("terminal_radio")) result.terminalRadio = unsigned32(node.at("terminal_radio"));
+            if (node.contains("terminal_radios")) {
+                require(!node.contains("terminal_radio"));
+                result.terminalRadios = array(node.at("terminal_radios"), unsigned32, LanNode::maxTerminalReceivers);
+                require(result.terminalRadios.size() >= 2);
+            } else if (node.contains("terminal_radio")) {
+                result.terminalRadios.push_back(unsigned32(node.at("terminal_radio")));
+            }
             if (node.contains("main_server_guards")) {
                 auto &guards = result.mainServerGuards.emplace();
                 const auto &slots = node.at("main_server_guards");
@@ -1424,14 +1432,16 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
             for (const auto &computer : value.companyWorld->computers) {
                 if (computer.lanTopology) {
                     const auto &nodes = computer.lanTopology->nodes;
-                    if (std::ranges::any_of(nodes, [](const auto &node) { return node.mainServerGuards.has_value(); })) {
-                        version = 76;
+                    if (std::ranges::any_of(nodes, [](const auto &node) { return node.terminalRadios.size() > 1; })) {
+                        version = 77;
                         break;
                     }
-                    if (std::ranges::any_of(nodes, [](const auto &node) {
+                    if (std::ranges::any_of(nodes, [](const auto &node) { return node.mainServerGuards.has_value(); })) {
+                        version = 76;
+                    } else if (std::ranges::any_of(nodes, [](const auto &node) {
                         return node.kind == LanNodeKind::RadioTransmitter || node.kind == LanNodeKind::RadioReceiver;
                     })) {
-                        version = 75;
+                        version = std::max(version, 75U);
                     } else if (std::ranges::any_of(nodes, [](const auto &node) { return node.terminalDialUp.has_value(); })) {
                         version = std::max(version, 74U);
                     } else if (std::ranges::any_of(nodes, [](const auto &node) { return !node.validSubnets.empty(); })) {
@@ -1480,7 +1490,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 76))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 77))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

@@ -596,10 +596,11 @@ struct PublicServicePage::State {
             lan->terminal.emplace(status("terminal"));
             const auto owner = snapshot.computerAddressAt(route.back());
             for (const auto &node : lan->topology.nodes) {
-                if (!node.terminalDialUp && !node.terminalRadio) continue;
+                if (!node.terminalDialUp && node.terminalRadios.empty()) continue;
                 auto body = lan->terminal->accepted;
-                const auto appendNote = [&](const CatalogSelection &note) {
-                    body.message.text += "\n\n" + note.message.text;
+                const auto appendNote = [&](const CatalogSelection &note, std::string_view separator) {
+                    body.message.text.append(separator);
+                    body.message.text += note.message.text;
                     if (note.provider != "org.hackerelite.base") body.provider = note.provider;
                 };
                 if (node.terminalDialUp) {
@@ -608,10 +609,13 @@ struct PublicServicePage::State {
                     });
                     if (location == snapshot.hosts.end()) throw std::logic_error("Terminal note has no dial-up location");
                     appendNote(shared.content->catalogs().format(shared.locale,
-                        "org.hackerelite.base:public-service.lan-router.terminal.dial-up", {{"number", location->address}}));
+                        "org.hackerelite.base:public-service.lan-router.terminal.dial-up", {{"number", location->address}}), "\n\n");
                 }
-                if (node.terminalRadio)
-                    appendNote(radioFrequencyText("note", lan->topology.find(*node.terminalRadio)->receiverFrequency.value()));
+                auto separator = "\n\n";
+                for (const auto id : node.terminalRadios) {
+                    appendNote(radioFrequencyText("note", lan->topology.find(id)->receiverFrequency.value()), separator);
+                    separator = "\n";
+                }
                 (void)statusText(body);
                 lan->terminalBodies.emplace(node.id, std::move(body));
             }

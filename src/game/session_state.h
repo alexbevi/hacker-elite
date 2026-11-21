@@ -91,6 +91,7 @@ struct LanIsolationBridge {
     bool operator==(const LanIsolationBridge &) const = default;
 };
 struct LanNode {
+    static constexpr std::size_t maxTerminalReceivers = 3;
     std::uint32_t id;
     LanNodeKind kind;
     std::int32_t x, y;
@@ -103,7 +104,7 @@ struct LanNode {
     std::vector<std::uint32_t> validSubnets{};
     std::optional<std::uint32_t> terminalDialUp{};
     std::optional<int> receiverFrequency{}; // Tenths of a GHz.
-    std::optional<std::uint32_t> terminalRadio{};
+    std::vector<std::uint32_t> terminalRadios{};
     std::optional<std::array<std::optional<std::uint32_t>, 3>> mainServerGuards{};
     bool operator==(const LanNode &) const = default;
 };

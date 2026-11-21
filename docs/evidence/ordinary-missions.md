@@ -2336,6 +2336,25 @@ of a save with three guard references and a frequency note.
 starting after wired discovery. It exercises the actual lock, bridge,
 spoof and radio controls and reaches each main-server gate.
 
+#### Multi-frequency terminal clues
+
+On the pinned Linux x86 revision `1792877132011:57ded7a6:3`,
+`GenerateLAN_Level3Cluster` `0x0812cac0` delegates to
+`GenerateLAN_Level4Cluster` `0x0812b320`. Choice 2 builds three receiver
+sections. Each receiver gets its own frequency through
+`GetRadioFrequency` `0x08126460` and a separate tenths draw.
+The choice formats the three values in section order into a single note.
+`HideData` `0x08126660` attaches it to the selected terminal's
+post-password screen.
+
+The standalone terminal resolves its saved receiver IDs in authoring order
+and displays each frequency on its own line. Body 77 retains multiple
+references. The [LAN factory contract](../content/world.md#selected-lan-creation)
+exposes ordered appends for authored layouts. `lan-radio-contract` checks
+the three lines after authentication and tunes to the first one. The
+session record check covers the legacy single reference and malformed
+lists.
+
 ### Same-name mainframe fallback
 
 Read-only follow-up in `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`, reused
