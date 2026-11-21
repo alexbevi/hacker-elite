@@ -541,6 +541,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(!desktop.takeError(), "File-server tour reported a controller error");
         require(diskSnapshot(home) == disk, "File-server browsing saved implicitly");
         if (full) {
+            // The synthetic host has no canonical caught consequences. End the remote
+            // connection before advancing the world for mail delivery.
+            click("worldmap_connect");
+            require(!session.state()->connected, "Remote connection remained active after disconnect");
+            click("disconnectedscreen_click 0 127.0.0.1");
+            advance(1000);
             if (scenario == "observations") {
                 click("hud_sendmail");
                 const auto attachment = session.state()->draft.attachment;
@@ -571,11 +577,13 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             session.state()->speed = 1;
             session.state()->date = std::max(session.state()->date, cursor + 1);
             advance(0);
+            if (const auto error = desktop.takeError())
+                throw std::runtime_error("Copied-Data delivery failed: " + *error);
             require(session.state()->mail->pending.empty() && session.state()->missions.empty() &&
                         session.state()->account.logs.size() == account.logs.size() + 1 &&
                         session.state()->messages.size() == 3 && session.state()->account.balance == account.balance &&
                         session.state()->uplinkRating == 2 && diskSnapshot(home) == savedFiles &&
-                        !desktop.messages().visible() && !desktop.takeError(),
+                        !desktop.messages().visible(),
                     "The real copy/Memory/Reply/attachment/Send path did not complete the test mission");
             session.save(*shared->sessions, *shared->content);
             GameSession completed;
