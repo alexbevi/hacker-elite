@@ -41,9 +41,20 @@ SessionState configure(SessionState state,const Json &test){
     if(test.value("government",false)){
         state.companyWorld->companies.push_back({"Government",{},{},2,3,0,0,false});target.company="Government";
     }
+    if (test.value("same_name", false)) {
+        target.name = target.company + " Central Mainframe";
+        auto computer = target;
+        auto host = *state.findHost(target.address);
+        computer.address = host.address = "10.20.30.42";
+        computer.running = true;
+        state.companyWorld->computers.push_back(std::move(computer));
+        state.hosts.push_back(std::move(host));
+    }
     if(test.value("extra",false)){
-        auto computer=target;computer.address="10.20.30.43";computer.name="Second Mainframe";
-        auto host=*state.findHost(target.address);host.address=computer.address;
+        auto computer=state.companyWorld->computers[1];
+        auto host=*state.findHost(computer.address);
+        computer.address="10.20.30.43";computer.name="Second Mainframe";
+        host.address=computer.address;
         state.companyWorld->computers.push_back(std::move(computer));state.hosts.push_back(std::move(host));
     }
     if(test.value("excluded",false))for(const std::string name:{"Player","Government","Uplink","Sample Company","ARC","Arunmor","Darwin Research Associates","Inactive"})
@@ -104,12 +115,13 @@ void matrix(const fs::path &data,const fs::path &base,const fs::path &root){
     std::ofstream(root/"observed.json")<<outputs.dump();
 }
 void live(const fs::path &data,const fs::path &base,const fs::path &root,std::string_view mode){
-    const bool restore = mode == "--restore", collision = mode == "--offline-collision";
+    const bool restore = mode.starts_with("--restore");
+    const bool collision = mode == "--offline-collision" || mode == "--restore-collision";
     const bool offline = collision || mode == "--offline-distinct";
     phase = mode;
     IcuData icu(data);const auto content=ContentSet::load({base,root/(restore?"poison":"live-parent")},&icu);
     Resources resources;resources.load(root/"resources",ResourceVariant::MacOS);
-    const auto home = root / (offline ? std::string(mode.substr(2)) + "-profiles" : "profiles");
+    const auto home = root / (collision ? "offline-collision-profiles" : offline ? "offline-distinct-profiles" : "profiles");
     fs::create_directory(home);
     OnboardingProfiles profiles(home);SessionStorage storage(home);GameSession game;
     OnboardingProfile profile{{"Agent","remove-generation-private"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(content)};
@@ -133,24 +145,6 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,std::st
     for(const auto kind:{WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})state.worldSchedule->insert(kind,date+1000000);
     state.loanInterestNext=date+1000000;state.date=date+1;state.worldNextUpdate=date;
     Json config;std::ifstream(root/"live.json")>>config;state.randomSeed=config.at("seed").get<std::uint32_t>();
-    if (offline) {
-        const auto before = state;
-        if (!collision) {
-            const auto distinct = game.prepareWorldUpdate();
-            require(distinct.state().hosts.size() == state.hosts.size() + 1 && distinct.state().missionBoard->offers.size() == 1,
-                    "An offline mainframe with a distinct name prevented generation");
-            return;
-        }
-        bool rejected = false;
-        try {
-            (void)game.prepareWorldUpdate();
-        } catch (const std::runtime_error &error) {
-            rejected = std::string_view(error.what()) == "Scheduled world event evaluation failed";
-        }
-        require(rejected, "Duplicate computer name was accepted");
-        require(state.sameWorld(before), "Offline name collision changed the world, RNG or schedule");
-        return;
-    }
     const auto before=state;const auto *borrowed=&*state.findHost(Test::companyInternal)->files;
     auto pending=game.prepareWorldUpdate();require(state.sameWorld(before),"Live preparation changed world");
     require(pending.state().hosts.size()==before.hosts.size()+1&&pending.state().missionBoard->offers.size()==1,"Live kind-8 birth/offer missing");
@@ -160,8 +154,17 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,std::st
     const auto address=accepted.state().missionBoard->offers.front().mission.target;game.commitSecurity(accepted);
     require(&*state.findHost(Test::companyInternal)->files==borrowed&&state.findComputer(address)&&state.findComputer(address)->highSecurity,
         "Birth publication replaced a borrowed bank or omitted requirements");
+    require(state.worldSchedule->events.front().kind == WorldEventKind::MissionGeneration &&
+            state.worldSchedule->events.front().date == date + 720 * 60,
+            "Birth publication lost the recurring generation event");
+    if (offline) {
+        const auto &original = *state.findComputer(Test::companyInternal);
+        require(original == *before.findComputer(Test::companyInternal) && address != original.address &&
+                state.findComputer(address)->running && (state.findComputer(address)->name == original.name) == collision,
+                "Offline birth replaced or renamed a computer");
+    }
     require(MissionGeneration(content).nextDeadline(state.date)==state.date+720*60,"Generation cadence changed");
-    std::ofstream(root/"live-observed.json")<<value.dump();
+    std::ofstream(root/(std::string(mode.substr(2))+"-observed.json"))<<value.dump();
     auto route=game.prepareMainframeConnection({"127.0.0.1",Test::companyPublic,address},content);require(route.connected(),"New mainframe lacks connection authority");game.commitConnection(route);
     require(!game.remotePrincipal(),"New mainframe connection bypassed its parent");
     auto internal=game.prepareConnection({"127.0.0.1","128.185.0.8"},true,content);game.commitConnection(internal);

@@ -111,6 +111,9 @@ if __name__=='__main__':
         cases.append(dict(seed=PAYMENT_STORE_VECTOR['seed'],rank=10))
         cases += [dict(seed=seed,rank=10,initial=initial,**{flag:True}) for seed in [birth_seed,12345,24680]
                   for initial in [False,True] for flag in ['birth','offline','protected','government','extra','excluded']]
+        # Seed 30 draws the second slot. It must retain the repeated first match.
+        cases += [dict(seed=birth_seed, same_name=True, offline=True),
+                  dict(seed=30, same_name=True, extra=True)]
         cases += [dict(seed=birth_seed,birth=True,**values) for values in [dict(provider='birth-late',error=True),dict(provider='factory-late',error=True),
             dict(no_source=True,error=True),dict(source_error=True,error=True),dict(cancel=True,error=True),dict(full=True,error=True)]]
         cases += [dict(seed=birth_seed,provider=name,error=name!='custom') for name in ['custom','module','index','range','date','argument','late','legacy']]
@@ -124,9 +127,10 @@ if __name__=='__main__':
             if case['seed']==PAYMENT_STORE_VECTOR['seed']:
                 assert value['summary']['offers'][0]['payment']==PAYMENT_STORE_VECTOR['payment']
         write_json(root/'live.json',dict(seed=birth_seed))
-        for mode in ['--live','--restore','--offline-distinct','--offline-collision']:
-            result=subprocess.run([str(binary),str(data),str(base),str(root),mode],capture_output=True,text=True,timeout=90)
+        for mode in ['live','offline-distinct','offline-collision','restore','restore-collision']:
+            result=subprocess.run([str(binary),str(data),str(base),str(root),'--'+mode],capture_output=True,text=True,timeout=90)
             assert result.returncode==0,result.stderr
-        value=json.loads((root/'live-observed.json').read_text())
-        compare(dict(seed=birth_seed,rank=10),value)
-        print('Kind-8 vectors, selected providers, live birth, saved restart and offline name collision rollback passed')
+            if not mode.startswith('restore'):
+                value=json.loads((root/(mode+'-observed.json')).read_text())
+                compare(dict(seed=birth_seed,rank=10),value)
+        print('Kind-8 vectors, selected providers, same-name births, recurring publication and saved restart passed')

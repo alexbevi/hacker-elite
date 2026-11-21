@@ -47,13 +47,15 @@ Incident, cadence and module-time calls cannot use the new hosts. Older v15..v18
 providers retain their prior bindings and do not gain the new operations.
 
 Default attempts use the native rank-weighted family draw, followed by employer
-selection. Kind 8 filters the canonical computer cohort by type bit 4, running,
-targetable and company other than Government. It draws once from a nonempty
-pool, including a target owned by the employer. An empty pool selects a company
-with the existing rejection draws and creates its mainframe before offer draws.
-Native global indexes map to the standalone canonical cohort order; a new host
-appends to that cohort. Full native startup/index construction remains outside
-this supported world subset. LAN type 0x40 is excluded from mask 4.
+selection. Kind 8 resolves each raw name occurrence to its first computer in
+canonical creation order, then filters by type bit 4, running, targetable and
+company other than Government. Repeated names can contribute multiple entries
+for that first computer. It draws once from a nonempty pool, including a target
+owned by the employer. An empty pool selects a company with the existing rejection
+draws and creates its mainframe before offer draws. The new IP becomes the offer
+target even when an earlier mainframe has the same name. A new host appends to
+the canonical cohort. This pool retains standalone ordering, and LAN type 0x40
+is excluded. [Native name lookup](../evidence/ordinary-missions.md#same-name-mainframe-fallback).
 
 The default preserves direct x87 difficulty truncation, lower bound 6, separate
 binary32 mean/deviation arguments, the binary32 payment-result store, rank draw,
@@ -67,7 +69,8 @@ through its existing checked generation transaction. Preparation changes no live
 owners; errors, cancellation or stale world/access discard the entire candidate.
 Existing file-bank addresses survive append publication. Saves retain generated
 facts and terms without rerunning the generator or factory on restore. Runtime
-v276 identifies the new bindings; base remains 0.1.0 and save body remains 60.
+v277 includes the same-company type-4 name rule. Base remains 0.1.0 and save
+body remains 60.
 
 Default automatic admission now accepts type 8 after its rating check. Contact
 uses its generated terms and the existing minimum-rating/conviction and
@@ -305,9 +308,10 @@ supported with their original hosts; they do not receive internal_services.
 There is no fallback from an erroring or legacy provider to v16/default policy.
 
 The default type-1 path first draws the single/ALL family. Single-file work keeps
-its low-security selection. ALL builds the ordered pool whose type intersects
-0x46 and whose targetable/running flags are true, excluding raw Government
-ownership. It ignores Proxy, Firewall, trace action and external openness. One
+its low-security selection. ALL uses the same first-match name resolution as
+[kind 8](#remove-computer-generation), then filters the ordered pool by type
+mask 0x46 and targetable/running flags, excluding raw Government ownership.
+It ignores Proxy, Firewall, trace action and external openness. One
 uniform target draw precedes the raw same-company check for a nonempty pool.
 For an empty pool, the rule instead samples the full company array until it
 finds a nonzero-type company outside Player, Government, Uplink, Sample Company,

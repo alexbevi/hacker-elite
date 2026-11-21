@@ -417,6 +417,21 @@ local function remove_computer(date, employer, target, initial)
     end
 end
 
+local function computer_pool(mask)
+    local candidates, first_named = {}, {}
+    for i = 1, host.computer_count() do
+        local name = host.computer_text(i, "name")
+        local target = first_named[name] or i
+        first_named[name] = target
+        -- The native pool looks up every name occurrence through the first match.
+        if (host.computer_integer(target, "type") & mask) ~= 0 and host.computer_flag(target, "targetable") and
+            host.computer_flag(target, "running") and host.computer_text(target, "company") ~= "Government" then
+            candidates[#candidates + 1] = target
+        end
+    end
+    return candidates
+end
+
 local function attempts(date, rank, count, initial, connected)
     if rank < 0 or rank > 16 then error("Unsupported generation rank") end
     local companies, targets, eligible, banks = {}, {}, {}, {}
@@ -457,13 +472,7 @@ local function attempts(date, rank, count, initial, connected)
                 repeat target = targets[host.random(1, #targets)] until eligible[target]
                 single_file(kind, date, employer, target, initial, connected)
             elseif family == 1 then
-                local candidates = {}
-                for i = 1, host.computer_count() do
-                    if (host.computer_integer(i, "type") & 0x46) ~= 0 and host.computer_flag(i, "targetable") and
-                        host.computer_flag(i, "running") and host.computer_text(i, "company") ~= "Government" then
-                        candidates[#candidates + 1] = i
-                    end
-                end
+                local candidates = computer_pool(0x46)
                 local target
                 if #candidates == 0 then
                     local owner
@@ -485,13 +494,7 @@ local function attempts(date, rank, count, initial, connected)
             account_change(date, employer, source, destination, initial)
         elseif kind == 8 then
             if host.computer_count() == 0 then error("Remove-computer generation requires a populated world index") end
-            local candidates = {}
-            for i = 1, host.computer_count() do
-                if (host.computer_integer(i, "type") & 4) ~= 0 and host.computer_flag(i, "targetable") and
-                    host.computer_flag(i, "running") and host.computer_text(i, "company") ~= "Government" then
-                    candidates[#candidates + 1] = i
-                end
-            end
+            local candidates = computer_pool(4)
             local target
             if #candidates == 0 then
                 local owner

@@ -637,10 +637,12 @@ records without it retain their captured facts when converted to the current bod
 Computer running flags retain their existing saved owner. Pure decoding,
 inspection and resaving neither shut down a computer nor run any rule, connection,
 reward or RNG operation. Opening preserves known queues and flags. Saved named
-attempts resolve the current head only when actually due. Captured Player
-assignments now support [deferred claims](mail.md#remove-computer-completion-mail)
-against delivery-time news. Default generation, Player admission and shutdown
-operations remain unsupported; storage does not grant those operations.
+attempts resolve the current head only when actually due. Computer addresses
+stay unique. Type-4 computers of the same company may share a raw name. The
+codec preserves both rows in creation order, with distinct addresses and state.
+Captured Player assignments support [deferred claims](mail.md#remove-computer-completion-mail)
+against delivery-time news. [Default generation and admission](missions.md#remove-computer-generation)
+and [offline recovery](security.md#selected-offline-recovery) own live changes.
 [NPC execution](npc.md#npc-file-attempts-and-bounce-evidence)
 and [native mapping](../evidence/npc-trace-publication.md#npc-shutdown-attempts)
 define the live supported caller. Record checks cover all three owners, raw target

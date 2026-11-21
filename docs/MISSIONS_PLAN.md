@@ -7,22 +7,14 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Offline target fallback.** Recover native name-index behavior when the
-   mask-4 pool is empty but the selected company already has an offline mainframe.
-   The [scheduled generation check](../tests/remove_computer_generation.py)
-   prepares a birth and an offer when the offline computer has a distinct name.
-   Giving the offline computer the factory's canonical name rejects the event,
-   preserving the world, RNG and event queue while disabling the session's
-   generation owner. The paid journey recovers the computer before the next
-   custom generation event.
-2. **Anonymous background-log investigations.** Recover actor resolution for
+1. **Anonymous background-log investigations.** Recover actor resolution for
    generated suspicious logs whose owner is a single space. The
    [scheduled breach check](../tests/trace_breach.py) confirms that the default
    rule rejects this valid log at trace action 9 and preserves the record.
    A replacement that declines the incident consumes the evidence and schedules
    the next sweep without creating an offer. The paid shutdown journey clears
    these logs through Console before investigation.
-3. **Remaining mission families.** Add remaining file, record, finance,
+2. **Remaining mission families.** Add remaining file, record, finance,
    destruction and story families after recovering their objective, permissions
    and consequences. NPC activity must produce actual world effects. The
    supported NPC trace, ALL-file, bank-transfer and shutdown attempts retain

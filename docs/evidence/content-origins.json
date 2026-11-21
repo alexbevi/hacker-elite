@@ -12,6 +12,11 @@
     "remove-computer-missions": {
       "evidence": "docs/evidence/ordinary-missions.md#remove-computer-generation-and-completion",
       "native": {
+        "WorldGenerator::GetRandomComputer(int)": "0x0815a0d0",
+        "World::CreateComputer": "0x08170b00",
+        "BTree<Computer*>::PutData": "0x08172aa0",
+        "BTree<Computer*>::LookupTree": "0x08170220",
+        "VLocation::GetComputer": "0x0816fd00",
         "MissionGenerator::IsMissionComplete_RemoveComputer": "0x08130790",
         "MissionGenerator::MissionCompleted": "0x0812f480",
         "NEUROMANCERCHANGE[8]": "0x0818fbe0",
@@ -84,7 +89,7 @@
           "source": "ConsoleScreenInterface::Create, HELP, DIR, DELETEALL, SHUTDOWN and parser functions listed in the linked evidence; declined/RUN-unavailable are authored unsupported/custom outcomes"
         }
       },
-      "mapping": "Selected missions.remove-computer owns ordered news completion; world.mail v15 owns partial settlement, full-only tracking and common reward decisions. C++ retains canonical observations and atomic publication. Selected world birth scripts capture native constructor Revelation zero through the created-computer-only computer-revelation-v1 host. Selected world.computer-destruction-news owns clean offline reports and private RNG; security-reset requests clean recovery, and SessionSecurity publishes news/running/version/flag changes atomically. Positive plot disinfection remains unsupported. Selected world.console owns deletion gates, visible LOG replacements, formatting and stop outcomes; world.access-logs has optional console entry evidence. C++ ConsolePage owns parsing, directory state, command order, caption reveal, UI delays, navigation and cancellation. Selected missions.generate v19 composes native kind-8 target selection, mainframe fallback birth, numeric/RNG stores and offer terms through checked C++ publication. Default automatic/Contact admission now accepts these offers. Story RUN effects and paid mainframe Desktop journeys remain outside this proof; captured type-4 navigation uses the mainframe contract."
+      "mapping": "Selected missions.remove-computer owns ordered news completion; world.mail v15 owns partial settlement, full-only tracking and common reward decisions. C++ retains canonical observations and atomic publication. Selected world birth scripts capture native constructor Revelation zero through the created-computer-only computer-revelation-v1 host. Selected world.computer-destruction-news owns clean offline reports and private RNG; security-reset requests clean recovery, and SessionSecurity publishes news/running/version/flag changes atomically. Positive plot disinfection remains unsupported. Selected world.console owns deletion gates, visible LOG replacements, formatting and stop outcomes; world.access-logs has optional console entry evidence. C++ ConsolePage owns parsing, directory state, command order, caption reveal, UI delays, navigation and cancellation. Selected missions.generate v19 composes native kind-8 target selection, same-name mainframe fallback births, numeric/RNG stores and offer terms through checked C++ publication. Later mask-4 and 0x46 pools resolve each name occurrence to its first computer. C++ retains distinct IPs across saved locations and offers. Default automatic/Contact admission accepts these offers. The paid mainframe Desktop journey is recorded separately in the linked evidence. Story RUN effects remain unsupported."
     },
     "bank-loan-terms": {
       "evidence": "docs/evidence/bank-loan-terms.md",

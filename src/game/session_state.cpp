@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <map>
 #include <set>
 #include <stdexcept>
 #include <tuple>
@@ -273,7 +274,8 @@ void SessionState::validate(const ContentSet &content) const {
     }
     if (companyWorld) {
         require(companyWorld->companies.size() <= 256 && companyWorld->computers.size() <= hosts.size());
-        std::set<std::string_view> companies, mailboxes, addresses, names;
+        std::set<std::string_view> companies, mailboxes, addresses;
+        std::map<std::string_view, const SessionComputer *> names;
         for (const auto &company : companyWorld->companies) {
             require(!company.name.empty() && text(company.name, 63) && companies.emplace(company.name).second &&
                     text(company.mailbox, 127) &&
@@ -289,9 +291,13 @@ void SessionState::validate(const ContentSet &content) const {
             require(host && host->targetable.has_value() &&
                     (computer.address != "127.0.0.1" || hasRole(InitializedComputerRole::Gateway, computer.address)) &&
                     addresses.emplace(computer.address).second && !computer.name.empty() && text(computer.name, 63) &&
-                    names.emplace(computer.name).second && companies.contains(computer.company) &&
+                    companies.contains(computer.company) &&
                     computer.security.type >= 0 && computer.security.action >= 0 && computer.security.action <= 31 &&
                     computer.security.systems.size() <= WorldSecurity::maxSystems && computer.loginDifficulty >= 0);
+            const auto [first, inserted] = names.emplace(computer.name, &computer);
+            // An empty mission pool can generate another mainframe with the same name.
+            require(inserted || (computer.security.type == 4 && first->second->security.type == 4 &&
+                                 computer.company == first->second->company));
             require(!computer.passwordChallenge || text(computer.passwordChallenge->password, 63));
             require(!computer.layout || *computer.layout == ComputerLayout::FileServer);
             require(!computer.revelationVersion || (std::isfinite(*computer.revelationVersion) &&

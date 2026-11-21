@@ -64,7 +64,9 @@ def expected(case, before):
             index = random.draw(0, len(companies)-1)
             if eligible[index]: return index
     def candidates(mask):
-        return [c for c in computers if c['security']['type'] & mask and c['running'] and
+        by_name = {c['name']: c for c in reversed(computers)}
+        resolved = [by_name[c['name']] for c in computers]
+        return [c for c in resolved if c['security']['type'] & mask and c['running'] and
                 c['company'] != 'Government' and next(h for h in hosts if h['address']==c['address'])['targetable']]
     for _ in range(20 if case.get('initial') else 1):
         value = random.draw(0,2**31-1)*100//2**31

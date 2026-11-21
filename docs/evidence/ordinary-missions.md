@@ -1421,10 +1421,10 @@ its rejection draws, then GenerateComputer(company,4), which creates a central
 mainframe before the mission's difficulty/payment draws. The company selector
 rejects Player, Government, Uplink, Sample Company, plot companies and type zero.
 The full world index must be nonempty even when its filtered pool is empty.
-The standalone adapter retains canonical cohort order and appends new computers;
-this differs from reconstructing the native global name index. The selected
-[checked birth/offer contract](../content/missions.md#remove-computer-generation)
-now composes the factory, offer, authority, RNG and successor. Full startup/index
+The standalone adapter retains canonical cohort order and appends new computers.
+It resolves repeated names as described in the [fallback contract](#same-name-mainframe-fallback).
+The [checked birth/offer contract](../content/missions.md#remove-computer-generation)
+composes the factory, offer, authority, RNG and successor. Full startup/index
 construction remains outside that supported world subset.
 
 LAN construction is separate. WorldGenerator::GenerateLAN `0x08155110` calls
@@ -1432,6 +1432,49 @@ LanGenerator::GenerateLAN `0x0812d5c0`, which sets TYPE 0x40 after constructing
 LanComputer. Therefore ordinary generated LANs are excluded from mask 4. Their
 class-specific shutdown work remains open, but does not gate generated kind-8
 mainframe offers. No LAN navigation or generation is implemented by this finding.
+
+### Same-name mainframe fallback
+
+Read-only follow-up in `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`, reused
+the Linux x86 binary and SHA-256 above. The analyzed program was idle at saved
+revision `1792877132011:57ded7a6:3`.
+
+When the mask-4 pool is empty, `WorldGenerator::GenerateCentralMainframe`
+`0x081587f0` uses the same generated name even if the selected company already
+has an offline mainframe. `World::CreateComputer` `0x08170b00` inserts the new
+computer and copies its name to the new location through `VLocation::SetComputer`
+`0x0816fdc0`. `BTree<Computer*>::PutData` `0x08172aa0` goes left on `strcmp <= 0`.
+Equality adds another node and keeps the old one. The constructor returns the
+newborn pointer. `Generate_RemoveComputer` `0x08132e70` uses its IP for the offer,
+completion data and link after the normal constructor draws. There is no extra
+target draw or collision retry.
+
+`VLocation::GetComputer` `0x0816fd00` compares the IP of each name match and
+continues from its left child on mismatch. The two locations resolve separately,
+including for `IsMissionComplete_RemoveComputer` `0x08130790`.
+`World::GetComputer` `0x081706a0` stops on the first match through
+`BTree<Computer*>::LookupTree` `0x08170220`. The name-index walk at `0x08162840`
+emits one key per node. `GetRandomComputer` `0x0815a0d0` resolves each through
+that first-match lookup before filtering. While the first mainframe is offline,
+all occurrences of its name are excluded. When it runs again, every eligible
+occurrence contributes an entry pointing to it. The security sweep at
+`0x0816cd70` enumerates computer pointers and visits both objects.
+
+Standalone saves use address identity and accept repeated raw names on type-4
+computers of the same company. The default `missions.generate` uses the first
+name match per occurrence in canonical creation order for masks 4 and 0x46.
+It retains the existing creation-order adaptation for pool positions. Lua owns
+selection and the selected `world.central-mainframe` creates each birth. C++
+validates and publishes the distinct addresses, computer facts, offer, RNG and
+successor together. The saved format and catalog IDs are shared with ordinary
+mainframe births. [Generation contract](../content/missions.md#remove-computer-generation).
+
+The [scheduled generation contract](../../tests/remove_computer_generation.py)
+covers the same-name birth, stale-candidate rollback, route to the newborn,
+automatic/Contact admission and fresh-process reopening under a provider that
+fails on activation. Independent vectors check another birth while the first
+match is offline and the first match's repeated entries with both machines
+running. These checks use a synthetic world on macOS.
 
 ### Console state, deletion and presentation
 
@@ -1677,10 +1720,10 @@ mainframe, voice sample or assigned offer. An independent native constructor/RNG
 fixture selects a bounded live-generation vector. Only opening offers are
 disabled in the default test provider; live family selection, birth, terms and
 cadence retain the default rules.
-The captured recovery phase falls before the next custom generation event, so
-the fixture does not request another mainframe while its sole eligible company's
-existing mainframe is offline. Duplicate canonical-name rejection and anonymous
-background-log actor resolution remain in the [mission plan](../MISSIONS_PLAN.md).
+The captured recovery phase falls before the next custom generation event. The
+[scheduled generation check](#same-name-mainframe-fallback) covers a birth while
+an identically named mainframe is offline. Anonymous background-log actor
+resolution remains in the [mission plan](../MISSIONS_PLAN.md).
 
 The journey accepts the generated job, submits a no-news retry, discovers the
 company public server through InterNIC, adds its administrator phone through

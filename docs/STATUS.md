@@ -29,6 +29,9 @@ and [test-selection policy](TESTING.md).
   running-computer destruction news are implemented. Paid default/custom ordinary
   type-2 journeys now retain pending news, rewards and two generation boundaries
   across saved restarts. Captured mainframe navigation is implemented; LAN navigation remains unsupported.
+  Scheduled kind-8 generation can publish a same-name mainframe at a distinct
+  address while the earlier machine is offline. The assignment and successor
+  survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).
   Active tracing and saved type-6 attempts now compose selected caught effects,
   matching Player teardown and committed tracing diagnostics. Manual and caught
   disconnects now publish the native ordered lost-login list, with default/custom

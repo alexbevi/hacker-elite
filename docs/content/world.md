@@ -433,6 +433,8 @@ in [the evidence](../evidence/ordinary-missions.md#central-mainframe-constructio
 
 The standalone host-order location adaptation, bounded FileBank placement and
 UTF-8/raw-name integrity rules remain those of the Internal Services factory.
+Mainframes of the same company can share a raw name. Each birth requires a
+different address and keeps its own files, security, logs and running state.
 The raw computer name must fit the existing 63-byte bound; an overlong name or
 invalid three-byte filename prefix rejects rather than truncating a new identity.
 Failed file placement preserves the bank and counter, and the default ignores
@@ -440,7 +442,7 @@ the refusal as native code does. Resources remain mounted-data inputs chosen by
 Lua. Display uses world.computer.mainframe, world.company.name and
 access-log.file-access. Account identities, filenames and addresses stay raw.
 
-Runtime v276 records the new host contract; base remains 0.1.0 and save body
+Runtime v277 includes same-company type-4 names; base remains 0.1.0 and save body
 remains 60. Known challenge/voice/cypher, files, logs and Revelation facts use
 existing storage. Module calls, invalid scope/fields, source failure, script
 failure/budgets and cancellation discard the complete candidate without fallback.
