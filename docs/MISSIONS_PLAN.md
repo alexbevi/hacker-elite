@@ -7,9 +7,10 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Type-5 framing.** Recover and implement the supporting tools and evidence
-   producers, then exercise earned claims under default and replacement rules
-   across saved recurrence. [Generated offers](content/missions.md#frame-user-generation)
+1. **Type-5 framing.** Wire the [selected Log Modifier commit](content/logs.md#selected-log-modifier)
+   into the Desktop and recover and implement the remaining evidence producers.
+   Exercise earned claims under default and replacement rules across saved
+   recurrence. [Generated offers](content/missions.md#frame-user-generation)
    use Accept and Contact for all three variants. [Saved claims](content/mail.md#frame-user-completion-mail)
    distinguish a retry, a wrong-crime penalty and completed evidence.
 2. **Other mission families.** Add the remaining file, record, finance,

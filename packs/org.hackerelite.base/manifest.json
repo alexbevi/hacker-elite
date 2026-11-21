@@ -104,6 +104,7 @@
     "remove-user-mission-v1",
     "frame-user-mission-v1",
     "log-undeleter-v1",
+    "log-modifier-v1",
     "computer-destruction-news-v1",
     "security-offline-recovery-v1",
     "console-operations-v1",
@@ -2546,6 +2547,35 @@
         "host_calls": 256
       },
       "state_schema": null
+    },
+    "tasks.log-modifier": {
+      "script": "scripts/log_modifier.lua",
+      "exports": {
+        "commit": {
+          "function": "commit",
+          "arguments": [
+            "number",
+            "integer"
+          ],
+          "result": "integer"
+        },
+        "advance": {
+          "function": "advance",
+          "arguments": [
+            "integer",
+            "integer",
+            "boolean",
+            "boolean"
+          ],
+          "result": "string"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 1
+      }
     },
     "world.computer-destruction-news": {
       "script": "scripts/computer_destruction_news.lua",

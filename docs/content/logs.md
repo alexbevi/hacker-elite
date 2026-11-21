@@ -318,6 +318,33 @@ to request restoration within the captured-slot integrity constraint. Work and
 samples are transient; the candidate introduces no saved schema.
 [Native contract](../evidence/access-log-tracing.md#log-undeleter-work).
 
+### Selected Log Modifier
+
+The stateless `org.hackerelite.base:tasks.log-modifier` target requires
+`log-modifier-v1` and declares these exports. It receives no host operations,
+record text, clock or RNG. Each call activates the selected provider in a
+fresh VM. Provider failure or cancellation discards the candidate and retires
+the rule.
+
+| Export | Contract |
+| --- | --- |
+| `commit(number version, integer log_type) -> integer` | Return zero to decline an existing visible row or a positive signed-32 CPU cost. The default returns 50 for both versions. C++ captures the physical slot and submitted fields before work begins. |
+| `advance(integer remaining, integer units, boolean present, boolean connected) -> string` | Return idle to retain pending work, working to spend positive units below the remaining cost, or apply to produce a paired edit. Apply and working require a visible row and live connection. Lost-slot and disconnected end work for the corresponding missing fact after positive CPU allocation. Cancelled ends work without an edit. These result names are lowercase protocol values. |
+
+The default checks zero allocation, lost row, disconnection and elapsed work
+in that order. A valid apply updates only type, source and Data1 of the
+captured visible row and copies the resulting row to its original. The draft
+accepts the editor's type range -1..7 and retains the text before the first LF.
+Source and Data1 are bounded to 23 and 32,768 bytes using a whole UTF-8 prefix.
+An absent visible row cannot be committed, including a slot retaining only
+its original. An empty Data1 is an allocated empty string.
+
+[LogModifierRule](../../src/game/log_modifier.h) returns an owned bank
+candidate. The caller retains task and bank authority and must preflight and
+publish against the captured world. Pending work remains transient. A paired
+edit fits the existing raw-bank save format. The candidate has no current
+Desktop entry point. [Native contract](../evidence/access-log-tracing.md#log-modifier-commit).
+
 ### Live log tools
 
 GameSession creates a typed LogToolTask through installed Log_Deleter or

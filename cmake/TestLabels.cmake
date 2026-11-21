@@ -163,6 +163,7 @@ label_test_domain(security
     remote-logs-contract
     log-deleter-contract
     log-undeleter-contract
+    log-modifier-contract
     ip-lookup-contract
     log-undeleter-task-contract
     log-undeleter-ui-contract

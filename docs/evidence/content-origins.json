@@ -9,6 +9,18 @@
     "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d"
   },
   "records": {
+    "log-modifier": {
+      "evidence": "docs/evidence/access-log-tracing.md#log-modifier-commit",
+      "native": {
+        "LogModifier::SetTarget": "0x080d32d0",
+        "LogModifier::CreateExpandedInterface": "0x080d2830",
+        "LogModifier::CommitClick": "0x080d3500",
+        "LogModifier::Tick": "0x080d10d0",
+        "AccessLog::SetProperties(AccessLog*)": "0x0811b000",
+        "LogBank::LogModified": "0x0811bad0"
+      },
+      "mapping": "Selected tasks.log-modifier supplies commit cost and tick outcomes. LogModifierRule captures submitted fields and prepares a raw paired bank update on the captured physical slot."
+    },
     "frame-user-missions": {
       "evidence": "docs/evidence/ordinary-missions.md#frame-user-claims",
       "native": {

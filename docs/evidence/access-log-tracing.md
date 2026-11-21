@@ -562,6 +562,41 @@ control word to truncation, writes progress width through FISTP, then restores
 the original control word. The shared C++ progress helper preserves that
 calculation. The decompiler's ROUND spelling does not establish nearest rounding.
 
+## Log Modifier commit
+
+Read-only Ghidra inspection of the pinned Linux x86 program at revision
+`1792877132011:57ded7a6:3` established the existing-row path.
+
+| Qualified function | Address | Recovered contract |
+| --- | --- | --- |
+| TaskManager::RunSoftware | 0x080dbd50 | The installed Log_Modifier title selects the LogModifier task. |
+| LogModifier::SetTarget | 0x080d32d0 | Accepts object type 0x18 while phase differs from 3. Requires a valid visible index before capturing the bank and physical slot. A second check on the same array and index selects the expanded editor. Movement to the target row takes 1000 ms. |
+| LogModifier::CreateExpandedInterface | 0x080d2830 | When creating the editor, reads type, From and nullable Data1 from the visible row and selects phase 2. |
+| LogModifier::NextTypeClick / ChangeLogType | 0x080d3460 / 0x080d2690 | Names the selected type and cycles through -1..7. The Data1 label conveys a destination for types 4 and 5. |
+| LogModifier::CommitClick | 0x080d3500 | Disables the fields and type cycling, selects phase 3, sets required work to 50 and clears completed work. Does not inspect the software version. |
+| LogModifier::Tick | 0x080d10d0 | Hidden interfaces pause. Each positive phase-3 CPU unit checks the visible index and Player connection before incrementing. A missing slot selects phase 4. A disconnect removes the task. At 50, reads the fields and writes the paired edit below. The next visible phase-4 tick removes the task. |
+| StripCarriageReturns / AccessLog::SetProperties(AccessLog*) | 0x08050820 / 0x0811b000 | The former keeps bytes up to the first LF. The latter copies the whole record, including nullable data. |
+
+The write changes type, From (at most 23 bytes) and Data1 in the visible row.
+Date, owner, suspicion, Data2 and Data3 come from that row. Data1 is allocated
+even when the field is empty. Tick copies the full resulting row over the
+original or allocates an original at the physical slot when it is missing.
+This explains why a high-skill investigation does not undo a committed
+non-marker edit using the modified comparison, and why Log Undeleter recovers
+the edited record. Both mechanisms still use their ordinary rules.
+
+The phase-5 path would create a paired placeholder after 50 units. The first
+`ValidIndex` gate at `0x080d3320..0x080d3327` already rejects a stable blank
+slot. The version-2 branch requires that the same slot become invalid by the
+second call at `0x080d333c`; there is no intervening mutation in SetTarget.
+Blank creation therefore has no demonstrated reachable target in this build.
+
+The [selected commit contract](../content/logs.md#selected-log-modifier)
+implements the commit work and paired edit as a private candidate. Its input
+capture uses the existing paired-bank invariant. It keeps a complete UTF-8
+prefix at storage bounds and takes the submitted fields at Commit. Live
+permissions, editor controls and earned cases still need checked publication.
+
 ## Investigation admission
 
 The following admission, dispatch and attribution findings were recovered on

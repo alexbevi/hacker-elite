@@ -505,6 +505,11 @@ FileToolWindow owns the recovery profile, controls and captions. The
 [recovery contract](docs/content/logs.md#selected-log-undeleter) owns the host API;
 the [live contract](docs/content/logs.md#live-log-tools) defines publication.
 
+LogModifierRule asks selected Lua for commit work and the decision on each CPU
+allocation. C++ captures the fields and builds a private bank with both copies
+of the physical row updated. The rule exposes no log text to Lua and adds no
+save state. [Modification contract](docs/content/logs.md#selected-log-modifier).
+
 Saved NPC type-6 events now resolve the current population queue head and feed
 LogTraceRule's canonical actor capture. The owned attempt composes selected
 status admission, caught prefix, connection, response and legal requests before
