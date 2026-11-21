@@ -1639,8 +1639,9 @@ Each file draws kind 1..2, normal size `(6,4)`, encryption and compression flags
 then the name suffix 0..99998. Compression level is drawn before encryption
 level, when each flag is set. Native insertion does not grow the bank on failure.
 After files, draw 0..9 background logs. Each selects a random location and writes
-world date, source address, owner one space, type 0, suspicion 1 and Accessed File
-metadata into independent visible/original copies. The complex admin password
+world date, source address, owner one space, type 1, suspicion 0 and Accessed File
+metadata into independent visible/original copies. The argument order is proven
+by [SetProperties](access-log-tracing.md#generated-background-logs). The complex admin password
 comes last. The native full-world location container differs from the standalone
 ordered captured-host container; the existing factory adaptation remains explicit.
 
@@ -1722,16 +1723,15 @@ disabled in the default test provider; live family selection, birth, terms and
 cadence retain the default rules.
 The captured recovery phase falls before the next custom generation event. The
 [scheduled generation check](#same-name-mainframe-fallback) covers a birth while
-an identically named mainframe is offline. Anonymous background-log actor
-resolution remains in the [mission plan](../MISSIONS_PLAN.md).
+an identically named mainframe is offline.
 
 The journey accepts the generated job, submits a no-news retry, discovers the
 company public server through InterNIC, adds its administrator phone through
 contacts, records that phone with Voice Analyser and stores the sample in Memory.
 A same-company bounce reaches the private mainframe. Proxy/Firewall Disable,
 Password Breaker and replay of the stored recording earn the parent grant.
-Console deletes USR/LOG/SYS and shuts down the actual target. LOG cleanup removes
-visible suspicious evidence before later running sweeps. A second retry while
+Console deletes USR/LOG/SYS and shuts down the actual target. LOG cleanup marks
+each populated visible slot while preserving the originals. A second retry while
 offline earns no reward. The scheduled security sweep supplies destruction news;
 Reply/Send then earns the reward shown in Finance, Status and employer mail.
 
@@ -1746,7 +1746,6 @@ at every generation boundary until two further kind-8 offers appear. Input
 checkpoint bytes and timestamps must remain unchanged. The scenario advances
 captured game dates to known event boundaries while C++ presentation queues and
 real phone/playback clocks run; it does not prove elapsed wall-clock gameplay,
-full career/startup population, unresolved-actor investigations from anonymous
-background logs, LAN, positive Revelation plot effects, native
+full career/startup population, LAN, positive Revelation plot effects, native
 pixels, audible output or physical input. Existing rule-specific checks own
 rollback and independent arithmetic coverage.

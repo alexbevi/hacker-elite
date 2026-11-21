@@ -797,6 +797,13 @@ type-6 duplicate scan. It does not compare a duplicate's date or assigned jobs.
 Native eligibility, draw order, casts and factory text are recorded in
 [the evidence](../evidence/access-log-tracing.md#investigation-admission).
 
+Default constructor logs have suspicion zero. Earlier saves can contain
+space-owned records with reversed type and suspicion. If the sweep reaches
+suspicion 2 on a record with a single-space owner and no matching actor, the
+default declines before changing counters, news or RNG. The sweep marks both
+copies processed through the ordinary 2-to-3 transition. The saved type and
+owner stay as recorded. Missing named actors still reject the candidate.
+
 The result is exactly created, trace-action, chance, duplicate or declined.
 Created requires exactly one new type-6 offer for this target and captured hacker.
 `trace_offer` also captures a known empty receiver for computer and file-completion

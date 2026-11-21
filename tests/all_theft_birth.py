@@ -77,7 +77,7 @@ def run(binary,data,base,root,case):
     assert computer['records']['entries'][0]['fields']['Password']==born['password']
     assert len(computer['logs'])==len(born['logs'])
     for pair,origin in zip(computer['logs'],born['logs'],strict=True):
-        assert pair['visible']==pair['original']==dict(date=before['date'],source=origin,owner=' ',type=0,suspicious=1,data=['Accessed File',None,None])
+        assert pair['visible']==pair['original']==dict(date=before['date'],source=origin,owner=' ',type=1,suspicious=0,data=['Accessed File',None,None])
     offer=want['offer'];offers=after['mission_board']['offers']
     assert len(offers)==(1 if offer else 0)
     assert len(after['hosts'])==len(before['hosts'])+(2 if offer and not case.get('deletion') else 1)

@@ -32,6 +32,9 @@ and [test-selection policy](TESTING.md).
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).
+  Mainframe and Internal Services births now create type-1 background logs with
+  suspicion zero. Older space-owned entries can pass a due sweep without a
+  fabricated actor or investigation. [Log evidence](evidence/access-log-tracing.md#generated-background-logs).
   Active tracing and saved type-6 attempts now compose selected caught effects,
   matching Player teardown and committed tracing diagnostics. Manual and caught
   disconnects now publish the native ordered lost-login list, with default/custom

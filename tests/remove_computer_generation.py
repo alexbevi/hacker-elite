@@ -98,7 +98,7 @@ def compare(case,value):
         assert computer['revelation_version']==0.0
         assert len(computer['logs'])==len(born['logs'])
         for pair,origin in zip(computer['logs'],born['logs'],strict=True):
-            assert pair['visible']==pair['original']==dict(date=value['before']['date'],source=origin,owner=' ',type=0,suspicious=1,data=['Accessed File',None,None])
+            assert pair['visible']==pair['original']==dict(date=value['before']['date'],source=origin,owner=' ',type=1,suspicious=0,data=['Accessed File',None,None])
 
 
 if __name__=='__main__':

@@ -57,8 +57,9 @@ covering all 512 computers and a complete 4096-slot bank traversal.
 prepare runs after canonical domain/high-security preparation and before live
 owners are created, including on restore without a dataset. It must capture every
 unknown canonical bank as empty and preserve all known banks. It cannot append
-past activity. The default creates empty banks without RNG; native generated
-background logs and other access-log producers remain unsupported.
+past activity. The default creates empty banks without RNG. The selected
+[computer factories](world.md#selected-central-mainframe-creation) generate
+background entries at birth through their own host.
 
 The per-invocation host API uses zero-based computer, route, slot and data indices:
 

@@ -4441,6 +4441,8 @@
       "evidence": "docs/evidence/ordinary-missions.md#central-mainframe-construction",
       "native": {
         "WorldGenerator::GenerateCentralMainframe": "0x081587f0",
+        "AccessLog::SetProperties(Date*,char*,char*,int,int)": "0x0811aef0",
+        "LogBank::AddLog": "0x0811b7b0",
         "NameGenerator::GenerateCentralMainframeName": "0x0813f860",
         "HighSecurityScreen::AddSystem": "0x0810ed50",
         "HighSecurityScreenInterface::Create": "0x0809b8c0",
@@ -4463,7 +4465,7 @@
           "source": "WorldGenerator::GenerateCentralMainframe 0x081587f0"
         }
       },
-      "mapping": "Selected world.central-mainframe owns constructor decisions, private RNG, raw accounts and requirement facts. The company-world C++ adapter validates and stages one new computer, files, paired logs and captured parent data. Captured mainframe entry composes selected connection, parent and voice policy with C++ checked route/authority publication and shared UserID, voice, file, log and console controllers. MissionGeneration v19 now composes live mission births with their offer, security/account authority, RNG and successor through checked publication."
+      "mapping": "Selected world.central-mainframe owns constructor decisions, private RNG, raw accounts and requirement facts. Constructor Accessed File logs use type 1 and suspicion zero under the same host as Internal Services. The company-world C++ adapter validates and stages one new computer, files, paired logs and captured parent data. Captured mainframe entry composes selected connection, parent and voice policy with C++ checked route/authority publication and shared UserID, voice, file, log and console controllers. MissionGeneration v19 now composes live mission births with their offer, security/account authority, RNG and successor through checked publication."
     }
   }
 }

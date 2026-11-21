@@ -199,14 +199,27 @@ values, formats login metadata through the selected catalog authority and swaps
 only accepted banks. Default writes use no RNG. Provider failure after earlier
 candidate appends discards the entire action and has no fallback.
 
-Native generated background history is separate. GenerateCentralMainframe at
-0x081587f0 and GenerateInternalServicesMachine at 0x08159230 draw RandomNumber(10)
-and append that many type-1 Accessed File records with random source locations,
-owner space, date now and suspicion 0. The standalone does not generate these
-records yet. Other AddLog callers include file/record/security page access, file
-tools, NPC updates, LAN generation/loading, financial transfers and plot events.
-They remain outside this connection-writing contract; no claim of complete native
-log production follows from the shared bank or its preparation.
+### Generated background logs
+
+Read-only follow-up in the pinned `/Linux/uplink.bin.x86` at revision
+`1792877132011:57ded7a6:3` checked the two final `SetProperties` arguments.
+`WorldGenerator::GenerateCentralMainframe` `0x081587f0` and
+`WorldGenerator::GenerateInternalServicesMachine` `0x08159230` draw
+`RandomNumber(10)` and append that many records. They pass owner one space and
+the integers `(0, 1)` after the date and randomly selected source IP.
+`AccessLog::SetProperties` `0x0811aef0` passes the final integer to `SetTYPE`
+at `0x0811af3b` and the preceding integer to `SetSuspicious` at `0x0811afc2`.
+`LogBank::AddLog` `0x0811b7b0` appends the visible record and copies it to the
+matching original slot. The result is type 1, suspicion 0 and data1 `Accessed File`.
+`Computer::CheckForSecurityBreaches` `0x0810aec0` skips the zero-suspicion entry.
+
+The default factories in `company_world.lua` use those values through the
+existing `log` host, whose standalone argument order is type, then suspicion.
+[Mainframe](../../tests/central_mainframe_factory.py) and
+[Internal Services](../../tests/internal_services_factory.py) vectors check
+both copies and the retained RNG order. The [scheduled breach test](../../tests/trace_breach.py)
+also checks the clean record at trace action 9 and the disposition of older
+saved records with the reversed fields.
 
 The focused [session check](../../tests/session_access_logs.cpp) independently
 asserts route fields/copies, login text, 299/300/301-second bounds, holes and
@@ -580,9 +593,19 @@ ComputerHacked first increments recent-hack counters and emits hacked-computer
 news, before testing eligibility. Computer::SetTraceAction at 0x081099f0 proves
 the compared field is traceAction at Computer+0xb0. Values less than 8 return;
 this admission comparison is numeric, unlike CaughtHacking's action-bit effects.
-Actor lookup occurs only after that numeric gate. The log owner resolves to a
-person. Player incidents consume no chance draw;
-other people consume RandomNumber(100) and proceed only at values 0 through 29.
+Actor lookup occurs only after that numeric gate. `World::GetPerson` `0x08170870`
+checks the Player handle and the person-name tree. A null result branches to
+the `hacker` assertion at `0x08122b03`, before the Player/NPC split or RNG.
+Player incidents consume no chance draw. Other people consume RandomNumber(100)
+and proceed only at values 0 through 29. Stock background logs have suspicion 0
+and never reach this lookup through an ordinary sweep.
+
+For saved compatibility, default `missions.generate` returns `declined` for a
+suspicion-2 incident whose owner is a single space and resolves to no actor.
+It skips reporting and RNG. The scheduled sweep applies its usual paired
+2-to-3 transition and retains the original type and owner. The codec preserves
+raw history, and an unresolved named actor still fails the whole candidate.
+This is standalone handling for the previous default birth fields.
 
 The function then scans Uplink's pending board for type 6 with the same hacker
 name and first link equal to this computer address. Any such pending mission

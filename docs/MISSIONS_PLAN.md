@@ -7,14 +7,7 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Anonymous background-log investigations.** Recover actor resolution for
-   generated suspicious logs whose owner is a single space. The
-   [scheduled breach check](../tests/trace_breach.py) confirms that the default
-   rule rejects this valid log at trace action 9 and preserves the record.
-   A replacement that declines the incident consumes the evidence and schedules
-   the next sweep without creating an offer. The paid shutdown journey clears
-   these logs through Console before investigation.
-2. **Remaining mission families.** Add remaining file, record, finance,
+1. **Remaining mission families.** Add remaining file, record, finance,
    destruction and story families after recovering their objective, permissions
    and consequences. NPC activity must produce actual world effects. The
    supported NPC trace, ALL-file, bank-transfer and shutdown attempts retain

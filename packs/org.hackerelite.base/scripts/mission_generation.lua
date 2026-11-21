@@ -597,6 +597,8 @@ local function hacked_news(target)
     end
 end
 local function computer_hacked(date, target, hacker)
+    -- Older births could give space-owned background logs positive suspicion.
+    if hacker == " " and not host.hack_actor_known() then return "declined" end
     host.hack_incident(target, 1)
     hacked_news(target)
     if host.computer_integer(target, "trace-action") < 8 then return "trace-action" end

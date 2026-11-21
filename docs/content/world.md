@@ -368,7 +368,8 @@ and cancellation categories survive the host boundary. There is no fallback.
 
 The default preserves native placement/IP, normal-number truncation, security
 thresholds/action, bank capacity, background file draw/placement order, paired
-logs and final admin password draw. It requests one admin account at security 1.
+type-1 background logs with suspicion zero, and the final admin password draw.
+It requests one admin account at security 1.
 Only Government is untargetable. Failed file placement is deliberately ignored,
 without growth. Native three-byte file prefixes become the short company name
 when a zero-padded byte terminates the native name. Invalid UTF-8 prefixes and
@@ -423,7 +424,8 @@ created-computer-only observation; default mainframes capture clean zero, while
 custom omission remains unknown.
 
 The default preserves native placement/IP, normal-number truncation, company-size
-security levels, background file draws/placement and paired log order. Unlike the
+security levels, background file draws/placement and paired type-1 background
+logs with suspicion zero. Unlike the
 ordinary Internal Services constructor, it always creates Monitor, Proxy and
 Firewall in that order, makes the location unlisted and the computer private,
 uses trace action 9, and generates a complex eight-byte admin password. The

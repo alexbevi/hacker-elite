@@ -116,7 +116,7 @@ def verify(case, value):
     assert files == want['files'], (case, files, want['files'])
     assert len(computer['logs']) == len(want['logs'])
     for pair, source in zip(computer['logs'], want['logs'], strict=True):
-        assert pair['visible'] == pair['original'] == dict(date=before['date'], source=source, owner=' ', type=0, suspicious=1, data=['Accessed File', None, None])
+        assert pair['visible'] == pair['original'] == dict(date=before['date'], source=source, owner=' ', type=1, suspicious=0, data=['Accessed File', None, None])
     assert computer['records']['entries'][0]['fields'] == dict(Name='admin', Password=want['password'], Security='1')
 
 

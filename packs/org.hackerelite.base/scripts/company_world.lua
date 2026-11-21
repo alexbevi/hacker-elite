@@ -131,7 +131,7 @@ local function internal_services(company)
     local logs = host.random(0, 9)
     for _ = 1, logs do
         local source = host.location_address(host.random(1, host.location_count()))
-        host.log(address, host.world_date(), source, " ", 0, 1,
+        host.log(address, host.world_date(), source, " ", 1, 0,
             "org.hackerelite.base:access-log.file-access")
     end
     local passwords = tokens("data/wordlist.txt", false)
@@ -168,7 +168,7 @@ local function central_mainframe(company)
     end
     for _ = 1, host.random(0, 9) do
         local source = host.location_address(host.random(1, host.location_count()))
-        host.log(address, host.world_date(), source, " ", 0, 1,
+        host.log(address, host.world_date(), source, " ", 1, 0,
             "org.hackerelite.base:access-log.file-access")
     end
     local passwords = tokens("data/wordlist.txt", false)

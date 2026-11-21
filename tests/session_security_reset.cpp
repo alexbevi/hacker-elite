@@ -387,36 +387,46 @@ void runDeletionNews(const fs::path &dataPath,const fs::path &base,const fs::pat
     std::cout<<"Selected deletion news, live atomic publication, pending flags and saved continuation passed\n";
 }
 void checkAnonymousBreach(const IcuData &data, const fs::path &base, const fs::path &root) {
-    for (const bool declines : {false, true}) {
-        const auto content = declines ? ContentSet::load({base, root / "breach-declined"}, &data)
-                                      : ContentSet::load({base}, &data);
-        Fixture fixture(content, root / (declines ? "anonymous-declined" : "anonymous-default"), root, {.action = 9});
+    struct Case { const char *name; const char *owner; int type; int suspicion; bool custom = false; };
+    for (const auto &test : {Case{"background-log", " ", 1, 0}, Case{"legacy-background-log", " ", 0, 2},
+                             Case{"custom-background-log", " ", 0, 2, true}, Case{"missing-actor-log", "Missing", 1, 2}}) {
+        const auto content = test.custom ? ContentSet::load({base, root / "breach-declined"}, &data)
+                                         : ContentSet::load({base}, &data);
+        Fixture fixture(content, root / test.name, root, {.action = 9, .hackedNews = true});
         auto &session = fixture.session;
         auto &state = *session.state();
         auto &target = computer(state);
         target.logs.emplace();
-        target.logs->append({state.date, Test::companyPublic, " ", 0, 2, {}});
+        const AccessLog original{state.date, Test::companyPublic, test.owner, test.type, test.suspicion, {"Accessed File"}};
+        target.logs->append(original);
         const auto due = state.date + 100;
         resetCalendar(state, due);
         state.date = due + 1;
         state.worldNextUpdate = due - 1;
         const auto before = fixture.record();
-        if (!declines) {
+        if (std::string_view(test.owner) != " ") {
             bool rejected = false;
             try {
                 (void)session.prepareWorldUpdate();
             } catch (const ScriptError &error) {
                 rejected = error.reason == ScriptFailure::Runtime;
             }
-            require(rejected && fixture.record() == before, "Anonymous breach rejection changed saved facts");
+            require(rejected && fixture.record() == before, "Missing named actor did not roll back the sweep");
             continue;
         }
+        const auto recent = state.findHost(target.address)->recentHacks;
+        const auto news = state.news;
+        const auto seed = state.randomSeed;
         auto prepared = session.prepareWorldUpdate();
+        require(fixture.record() == before, "Preparing a background-log sweep changed the live world");
         session.commitSecurity(prepared);
         const auto &log = target.logs->entries().front();
-        require(log.visible == log.original && log.visible->owner == " " && log.visible->suspicious == 3 &&
-                    state.missionBoard->offers.empty() && resetEvent(state).date > due,
-                "Declining an anonymous breach lost evidence, invented an offer or stalled the sweep");
+        auto expected = original;
+        if (test.suspicion == 2) expected.suspicious = 3;
+        require(log.visible == expected && log.original == expected && state.missionBoard->offers.empty() &&
+                    state.findHost(target.address)->recentHacks == recent && state.news == news &&
+                    state.randomSeed == seed && resetEvent(state).date == due + 480 * 60,
+                "Background-log sweep changed unrelated state or lost its recurrence");
     }
 }
 void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart,bool logging) {
