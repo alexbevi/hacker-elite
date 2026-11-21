@@ -1338,8 +1338,9 @@ can compose database creation inside the population initializer. Call
 `open_record_worlds() -> boolean` once before declaring a person. It prepares
 the selected criminal database, then the social database, with an empty
 people list. The default calls it after declaring Government and before
-creating the academic database. The host returns false when opening mode
-is unavailable.
+creating the academic database. In the [fixed-service opening](world.md#fixed-services-during-session-opening),
+this happens before ordinary company creation. The host returns false when
+record opening mode is unavailable.
 
 When the host returns true, the initializer calls
 `opening_social_record(person_id: integer, sort_field: string) -> nil`

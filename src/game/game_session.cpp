@@ -153,9 +153,12 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     if (origin == SessionOrigin::Restored) *state = prepareRemoteFiles(content, *state, cancellation);
     const bool newMailboxes = worldSource && !state->companyWorld;
     if (worldSource) {
-        *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);
-        *state = origin == SessionOrigin::Created ? prepareOpeningPopulation(content, *state, *worldSource, cancellation)
-                                                   : preparePopulation(content, *state, *worldSource, cancellation);
+        if (origin == SessionOrigin::Created) {
+            *state = prepareOpeningWorld(content, *state, *worldSource, cancellation);
+        } else {
+            *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);
+            *state = preparePopulation(content, *state, *worldSource, cancellation);
+        }
         *state = prepareSocialSecurity(content, *state, *worldSource, cancellation);
         *state = prepareInitializedComputers(content, *state, worldSource->read, origin == SessionOrigin::Created, cancellation);
         *state = prepareCriminalWorld(content, *state, *worldSource, cancellation);

@@ -135,7 +135,9 @@ presentation time and RNG. Full-world creation defers Contact facts until
 selected criminal preparation supplies canonical registered history. The default
 [record opening](docs/content/records.md#new-session-record-opening) creates the
 fixed record roles before people and runs each selected record rule during that
-person's creation. C++ stages the databases and RNG with the opening candidate.
+person's creation. The [fixed-service opening](docs/content/world.md#fixed-services-during-session-opening)
+prepares the supported fixed services before ordinary companies. C++ stages all
+phases and their RNG with the opening candidate.
 Purchased Decypher work and bounded
 controller acceptance are implemented; criminal search/edit operations follow
 separately.

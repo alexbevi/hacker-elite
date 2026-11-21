@@ -195,8 +195,9 @@ application supplies a synchronous CompanyWorldSource for the mounted dataset
 and selected 594x315 mask during session opening. Tools without a dataset can
 leave this domain unknown. Known facts, including a known-empty world, skip
 provider activation and resource access. Missing facts generate once in the
-opening candidate; restoring/publishing that candidate writes nothing until an
-explicit save. New-world publication uses the existing checked first save.
+opening candidate. [Fixed-service opening](#fixed-services-during-session-opening)
+can run the same initializer against a private prefix of fixed companies and
+computers. Restored preparation writes nothing until an explicit save.
 
 The hosts below exist only during initialize. Call world once before declarations,
 emit an ordered candidate and return explicit nil. C++ validates every resulting
@@ -280,6 +281,33 @@ later mission placement. Plot-company computers and the native warm-up remain
 open. Those omitted draws affect later company and mission generation.
 The [evidence](../evidence/ordinary-missions.md#selected-company-population)
 records these differences and the independent arithmetic/name-order vectors.
+
+### Fixed services during session opening
+
+In a new session with unknown world domains, the selected `world.population`,
+`world.companies` and `world.initialized-computers` can declare
+`fixed-world-opening-v1`. The population and criminal providers also declare
+[`record-opening-v1`](records.md#new-session-record-opening). This lets the
+population initializer prepare the supported Government services and record
+databases before asking for ordinary companies.
+
+The scoped `open_companies() -> nil` host is available during that population
+invocation. Call it once after the record database phase and before banks and
+people. It runs the selected initialized-computer provider, then appends the
+ordinary companies using the selected `world.companies` initializer. The
+initializer's placement checks see the fixed locations. Its write hosts can
+modify only new companies and computers. The RNG resumes in the population
+rule at the end of company generation. The first save publishes the complete
+world. Older selected providers use the company-first path. Saved worlds keep
+their captured facts. Runtime v309 adds the host without changing save format.
+
+The default places the supported Government and record roles, the canonical
+gateway, InterNIC and Uplink services, and the Player bank before ordinary
+companies. In the [native sequence](../evidence/initialized-computers.md#ordering-resets-and-the-local-tool-path),
+the local gateway precedes Government, and additional fixed services precede
+CompanyUplink. Those differences and the [world warm-up](../evidence/session-start-date.md#native-world-warm-up)
+remain part of startup recovery. The [opening check](../../tests/financial_opening.py)
+compares role and company positions, the older provider path and saved restore.
 
 ### Selected empty file servers
 

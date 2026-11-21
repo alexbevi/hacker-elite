@@ -32,8 +32,9 @@ std::int32_t recordUplinkRating(const SessionPerson &person) {
     // Legacy record preparation keeps its zero observation without filling history.
     return person.ratings.uplink.value_or(0);
 }
-enum class PopulationDomain { Companies, People, SocialSecurity, Criminal, Financial, FinancialRecord, PersonFactory,
-                              FileServer, InternalServices, CentralMainframe, PublicBank, Lan };
+enum class PopulationDomain { Companies, People, OpeningCompanies, OpeningPeople, SocialSecurity, Criminal,
+                              Financial, FinancialRecord, PersonFactory, FileServer, InternalServices,
+                              CentralMainframe, PublicBank, Lan };
 ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet &content, const SessionState &state,
                                     const CompanyWorldSource &source, ScriptCancellation cancellation, bool initial = false,
                                     std::optional<PersonId> financialPerson = {}, PersonKind personKind = PersonKind::Ordinary,
@@ -53,8 +54,9 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     stopped();
     state.validate(content);
     const bool factory = domain == PopulationDomain::PersonFactory;
-    const bool people = domain == PopulationDomain::People || factory;
-    const bool companies = domain == PopulationDomain::Companies;
+    const bool openingPeople = domain == PopulationDomain::OpeningPeople;
+    const bool people = domain == PopulationDomain::People || openingPeople || factory;
+    const bool companies = domain == PopulationDomain::Companies || domain == PopulationDomain::OpeningCompanies;
     const bool social = domain == PopulationDomain::SocialSecurity;
     const bool criminal = domain == PopulationDomain::Criminal;
     const bool financialRecord = domain == PopulationDomain::FinancialRecord;
@@ -63,6 +65,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         switch (domain) {
         case PopulationDomain::Companies: return state.companyWorld.has_value();
         case PopulationDomain::People: return state.population.has_value();
+        case PopulationDomain::OpeningCompanies:
+        case PopulationDomain::OpeningPeople: return false;
         case PopulationDomain::SocialSecurity: return state.socialSecurity.has_value();
         case PopulationDomain::Criminal: return state.criminal.has_value();
         case PopulationDomain::Financial: return state.financial.has_value();
@@ -77,7 +81,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         return false;
     };
     if (known()) return {state, {}};
-    require(companies || state.companyWorld.has_value(), "Population requires known company facts");
+    require(domain == PopulationDomain::Companies || openingPeople || state.companyWorld.has_value(),
+            "Population requires known company facts");
     if (computerFactory) require(std::ranges::find(state.companyWorld->companies, serverCompany, &SessionCompany::name) !=
                             state.companyWorld->companies.end(), "Computer creation requires a captured company");
     if (publicBank) require(state.financial.has_value(), "Public bank creation requires captured financial facts");
@@ -105,7 +110,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         content.behavior(criminalWorldTarget).requirements.contains("record-opening-v1");
     const bool populationFeature = selected.requirements.contains("world-population-v2") ||
                                    selected.requirements.contains("world-population-v3");
-    const bool naming = factory || (domain == PopulationDomain::People && selected.requirements.contains("world-population-v3"));
+    const bool naming = factory || (people && selected.requirements.contains("world-population-v3"));
     const auto matches = [&](std::string_view name, std::vector<ScriptKind> arguments, ScriptKind result = ScriptKind::Nil) {
         const auto operation = selected.declaration.exports.find(std::string(name));
         return operation != selected.declaration.exports.end() && operation->second.arguments == arguments && operation->second.result == result;
@@ -141,8 +146,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     };
     if (!(social || criminal || financial || computerFactory)) (void)map();
     auto candidate = state;
-    if (companies) candidate.companyWorld.emplace();
-    else if (social) candidate.socialSecurity.emplace();
+    if (domain == PopulationDomain::Companies || openingPeople) candidate.companyWorld.emplace();
+    if (social) candidate.socialSecurity.emplace();
     else if (criminal) candidate.criminal.emplace();
     else if (financial) { if (!financialRecord) candidate.financial.emplace(); }
     else if (people && !factory) candidate.population.emplace();
@@ -151,6 +156,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     ScriptExtendedMath math;
     bool invoking = false, declared = computerFactory, namesCaptured = false, openingFinancialDeclared = false;
     bool openingRecordsDeclared = false;
+    bool companiesOpened = false;
     std::array<std::size_t, 2> openingRecordCounts{};
     std::string serverAddress;
     // The outer VM reports a rejected host callback as a runtime failure.
@@ -660,6 +666,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             ScriptKind::Integer, [&](std::span<const ScriptValue> a) -> ScriptValue {
                 writing();
                 auto &population = *candidate.population;
+                require(!openingPeople || companiesOpened, "Opening requires ordinary companies before people");
                 require(openingRecordsComplete(), "Opening requires record databases and previous person records");
                 require(!earlyFinancial || (openingFinancialDeclared && (candidate.financial->banks.empty() ||
                             candidate.financial->people.size() == population.people.size())),
@@ -710,11 +717,29 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     return true;
                 }});
         }
+        if (openingPeople) {
+            declarations.push_back({"open_companies", {}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue>) -> ScriptValue {
+                    writing();
+                    require(!companiesOpened && openingRecordsDeclared && candidate.population->people.empty(),
+                            "Opening companies require the fixed-service phase and must precede people");
+                    candidate.randomSeed = random.state();
+                    try {
+                        candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
+                        candidate = prepareGeneratedWorld(PopulationDomain::OpeningCompanies, content, candidate,
+                                                          openingSource, cancellation).state;
+                    } catch (const ScriptError &error) { childFailure = error.reason; throw; }
+                    random = SessionRandom(candidate.randomSeed);
+                    companiesOpened = true;
+                    return {};
+                }});
+        }
         if (openingFinancialHost) {
             declarations.push_back({"open_financial_world", {}, ScriptKind::Boolean,
                 [&](std::span<const ScriptValue>) -> ScriptValue {
                     writing();
                     if (!earlyFinancial) return false;
+                    require(!openingPeople || companiesOpened, "Opening banks require the ordinary company phase");
                     require(!openingFinancialDeclared && candidate.population->people.empty() && !candidate.financial,
                             "Opening banks must be prepared once before the first person");
                     candidate.randomSeed = random.state();
@@ -1137,6 +1162,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         stopped();
         require(declared, "Company-world initializer omitted world declaration");
         require(!naming || namesCaptured, "Population initializer omitted naming pools");
+        require(!openingPeople || companiesOpened, "Opening initializer omitted ordinary companies");
         require(openingRecordsComplete(), "Opening initializer omitted record databases or person records");
         require(!earlyFinancial || (openingFinancialDeclared && (candidate.financial->banks.empty() ||
                     candidate.financial->people.size() == candidate.population->people.size())),
@@ -1186,9 +1212,20 @@ SessionState preparePopulation(const ContentSet &content, const SessionState &st
                                const CompanyWorldSource &source, ScriptCancellation cancellation) {
     return prepareGeneratedWorld(PopulationDomain::People, content, state, source, std::move(cancellation)).state;
 }
-SessionState prepareOpeningPopulation(const ContentSet &content, const SessionState &state,
-                                      const CompanyWorldSource &source, ScriptCancellation cancellation) {
-    return prepareGeneratedWorld(PopulationDomain::People, content, state, source, std::move(cancellation), true).state;
+SessionState prepareOpeningWorld(const ContentSet &content, const SessionState &state,
+                                const CompanyWorldSource &source, ScriptCancellation cancellation) {
+    const bool fresh = !state.companyWorld && !state.population && !state.socialSecurity && !state.criminal &&
+                       !state.initializedWorld && !state.financial;
+    const auto supports = [&](std::string_view target, std::string_view feature) {
+        return content.behavior(target).requirements.contains(std::string(feature));
+    };
+    if (fresh && supports(worldPopulationTarget, "fixed-world-opening-v1") &&
+        supports(worldPopulationTarget, "record-opening-v1") && supports(criminalWorldTarget, "record-opening-v1") &&
+        supports(initializedComputersTarget, "fixed-world-opening-v1") && supports(companyWorldTarget, "fixed-world-opening-v1"))
+        return prepareGeneratedWorld(PopulationDomain::OpeningPeople, content, state, source, std::move(cancellation), true).state;
+
+    auto companies = prepareCompanyWorld(content, state, source, cancellation);
+    return prepareGeneratedWorld(PopulationDomain::People, content, companies, source, std::move(cancellation), true).state;
 }
 SessionState prepareSocialSecurity(const ContentSet &content, const SessionState &state,
                                    const CompanyWorldSource &source, ScriptCancellation cancellation) {

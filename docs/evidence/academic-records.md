@@ -439,7 +439,7 @@ advances only that copied candidate. No second qualification rule lives in C++.
 [The public API](../content/records.md#selected-academic-population) defines custom
 replacements, empty suppression, errors, text recipes and integrity limits.
 
-Opening prepares company facts then population before initial mission attempts.
+Company and population preparation finish before initial mission attempts.
 Known populations, including known empty ones, skip provider/source access.
 Missing saved population prepares once without writing during read or restored
 publication. Explicit save persists it. New-session first save includes it.
@@ -451,8 +451,8 @@ In the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,
 social and academic databases before the random world. `GenerateRecords`
 uses the social, criminal, academic and financial order inside each birth.
 The [default standalone opening](../content/records.md#new-session-record-opening)
-now follows both relative orders. It still generates ordinary companies
-before the fixed record services. The [native warm-up](session-start-date.md#native-world-warm-up)
+follows both relative orders and [prepares the supported fixed services](../content/world.md#fixed-services-during-session-opening)
+before ordinary companies. The [native warm-up](session-start-date.md#native-world-warm-up)
 and the portable RNG also affect startup parity.
 
 Base 0.147.0/runtime v142 add world-population-v1, one selected provider/export,

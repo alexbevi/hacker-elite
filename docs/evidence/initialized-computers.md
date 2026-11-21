@@ -120,10 +120,10 @@ and LoadDynamics. GenerateSpecifics 0x081625e0 creates Player company/local Gate
 then Government, criminal/social/academic databases, InterNIC, several other fixed
 services and CompanyUplink. GenerateCompanyUplink 0x081622c0 generates its public,
 internal, test and credits computers, then its bank. This is evidence of native
-creation order, not proof that the standalone subset reproduces full startup.
-Omitted services/warm-up and current generation order still prevent that claim.
-Adding six records to the end of an existing computer vector does not establish
-native tree order. The reset traversal must retain an explicit supported order.
+creation order. The [default standalone opening](../content/world.md#fixed-services-during-session-opening)
+prepares its supported fixed services before ordinary companies. Its canonical
+gateway is prepared after Government's record services. The omitted fixed
+services, native tree order and warm-up remain open.
 
 Computer::ChangeSecurityCodes 0x0810ac40 rechecks the existing contract: TYPE 2/4
 rotate admin; TYPE 0 rotates the three accounts only at the three recovered

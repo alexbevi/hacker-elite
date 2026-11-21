@@ -57,6 +57,15 @@ for i=0,host.company_count()-1 do
  end
 end
 return nil end}''')
+        if name == 'custom':
+            manifest['requires'] += ['company-world-v1', 'computer-revelation-v1', 'company-mainframe-creation-v1',
+                                     'company-lan-creation-v1', 'company-access-terminal-v1']
+            companies = copy.deepcopy(model['behaviors']['world.companies'])
+            source_path = base / companies['script']
+            companies['script'] = 'scripts/companies.lua'
+            manifest['behaviors']['companies'] = companies
+            manifest['replacements']['org.hackerelite.base:world.companies'] = 'companies'
+            (folder / companies['script']).write_text(source_path.read_text())
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
 

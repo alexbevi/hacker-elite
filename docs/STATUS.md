@@ -80,7 +80,8 @@ and [test-selection policy](TESTING.md).
   security levels. [Ordinary startup](evidence/ordinary-missions.md#ordinary-company-lan-population)
   saves one generated mainframe and LAN per ordinary company. Companies add
   [access terminals](evidence/ordinary-missions.md#ordinary-company-access-terminals)
-  by size. [Bank companies](evidence/financial-missions.md#selected-financial-preparation)
+  by size. [New games prepare supported fixed services first](content/world.md#fixed-services-during-session-opening).
+  [Bank companies](evidence/financial-missions.md#selected-financial-preparation)
   generate their mainframes and LANs before their public banks. [Default opening](content/financial-world.md#financial-session-opening)
   creates the bank companies before people and agents. The [record sequence](content/records.md#new-session-record-opening)
   prepares social, criminal, academic and financial records during each

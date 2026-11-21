@@ -83,7 +83,7 @@ void verify(const SessionState &state, bool custom, bool initial) {
         require(initial ? historyCount(state) > 0 : historyCount(state) == 0,
                 "Fresh history or non-backdated legacy policy differs");
 }
-void verifyOpeningRecords(const SessionState &state, bool checkDraws) {
+void verifyOpeningRecords(const SessionState &state, bool fixedServicesFirst, bool checkDraws) {
     const auto &people = state.population->people;
     const auto &computers = state.companyWorld->computers;
     require(state.criminal && state.criminal->host && state.socialSecurity && state.socialSecurity->host &&
@@ -94,6 +94,19 @@ void verifyOpeningRecords(const SessionState &state, bool checkDraws) {
     const auto firstHome = std::ranges::find(computers, people.front().localHost, &SessionComputer::address);
     require(criminal < social && social < academic && academic < firstHome && firstHome != computers.end(),
             "Opening put record databases after a person or in the wrong order");
+    const auto &companies = state.companyWorld->companies;
+    const auto ordinary = std::ranges::find(companies, 2, &SessionCompany::type);
+    const auto government = std::ranges::find(companies, "Government", &SessionCompany::name);
+    require(ordinary != companies.end() && government != companies.end() &&
+                (government < ordinary) == fixedServicesFirst, "Opening put Government on the wrong side of ordinary companies");
+    const auto ordinaryHost = std::ranges::find(computers, ordinary->publicHost, &SessionComputer::address);
+    require(ordinaryHost != computers.end() && (academic < ordinaryHost) == fixedServicesFirst && state.initializedWorld,
+            "Opening put the academic database on the wrong side of ordinary companies or omitted fixed roles");
+    for (const auto &[role, address] : state.initializedWorld->roles) {
+        const auto service = std::ranges::find(computers, address, &SessionComputer::address);
+        require(service != computers.end() && (service < ordinaryHost) == fixedServicesFirst,
+                "Opening put a fixed service on the wrong side of ordinary companies");
+    }
     const auto recordDraw = [](const DataRecord &row) {
         const auto *text = row.field("Draw");
         require(text != nullptr, "Selected person record omitted its draw");
@@ -177,7 +190,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                     "Opening ignored selected administrator provider");
         require(prepared.account == seed.account && prepared.profile == seed.profile,
                 "Financial opening changed current player money or identity");
-        verifyOpeningRecords(prepared, std::string_view(name) == "custom-early");
+        verifyOpeningRecords(prepared, std::string_view(name) != "custom", std::string_view(name) == "custom-early");
         if (std::string_view(name) == "empty")
             require(prepared.financial && prepared.financial->banks.empty() &&
                         prepared.financial->people.empty() && !prepared.financial->playerAccounts,
