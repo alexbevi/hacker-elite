@@ -76,6 +76,15 @@ SessionAccountLogBank SessionAccountLogBank::applyRecovery(const LogRecoveryResu
     candidate.validate();
     return candidate;
 }
+SessionAccountLogBank SessionAccountLogBank::applyModification(std::size_t slot, const AccessLogBank &bank) const {
+    auto candidate = *this;
+    require(slot < _logs.size() && bank.entries().size() == _logs.size() && _logs[slot].visible);
+    const auto &edited = bank.entries()[slot];
+    require(edited.visible && edited.visible == edited.original);
+    candidate._logs[slot] = {*edited.visible, *edited.original};
+    require(candidate.editingEvidence() == bank);
+    return candidate;
+}
 SessionAccountLogBank SessionAccountLogBank::applyDeletion(const LogDeletionResult &result,
     const std::function<std::string(const SessionText &)> &format) const {
     struct Value {

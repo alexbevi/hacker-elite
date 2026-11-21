@@ -121,7 +121,8 @@ SessionLogTarget GameSession::prepareRemoteLogTarget(const LogBankReference &ref
     if (!computer) throw std::logic_error("Selected security rule does not describe the log target");
     if (!_security->_rule.logTargetAllowed(*computer)) d->outcome=LogTargetOutcome::ProxyDenied;
     else if (d->selected) {
-        if (logDeleter(d->selected) || logUndeleter(d->selected)) {
+        const bool modifier=logModifier(d->selected)!=nullptr;
+        if (modifier || logDeleter(d->selected) || logUndeleter(d->selected)) {
             if (!captureLogBank(*_state,reference)) {
                 d->outcome=LogTargetOutcome::UnsupportedBank;
                 return SessionLogTarget(std::move(d));
@@ -129,8 +130,9 @@ SessionLogTarget GameSession::prepareRemoteLogTarget(const LogBankReference &ref
             const char *stage="tool-preparation";
             try {
                 d->task=prepareLogToolTarget(d->selected,reference,selection);
-                d->outcome=logUndeleter(d->selected) ? LogTargetOutcome::Undeleter : LogTargetOutcome::Deleter;
-                if (d->task->admitted()) {
+                d->outcome=modifier ? LogTargetOutcome::Modifier :
+                    logUndeleter(d->selected) ? LogTargetOutcome::Undeleter : LogTargetOutcome::Deleter;
+                if (d->task->admitted() && !modifier) {
                     stage="security-preparation"; d->trace.emplace(prepareSecurity(SecurityEvent::LogTarget));
                 }
             } catch (...) {

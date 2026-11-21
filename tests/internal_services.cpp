@@ -55,6 +55,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     std::cout << "Renderer: " << SDL_GetCurrentVideoDriver() << "/" << SDL_GetRendererName(renderer.get()) << '\n';
     bool matched = false;
     for (const auto scenario : {"administration", "administration-denied", "administration-custom", "administration-cypher-failure", "administration-menu-failure", "administration-logs-failure", "administration-stale", "default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
+                                "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption",
+                                "logs-modifier-stale",
                                 "connection-offline",
                                 "connection-private",
                                 "connection-bounced",
@@ -119,6 +121,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const bool logs = std::string_view(scenario).starts_with("logs");
         const bool recovery=std::string_view(scenario).starts_with("logs-undeleter");
         const bool logTask=recovery || std::string_view(scenario).starts_with("logs-deleter");
+        const bool logModifier=std::string_view(scenario).starts_with("logs-modifier");
         if (logs && !testMachine) continue;
         const bool password = std::string_view(scenario).starts_with("password");
         const bool connectionCase = std::string_view(scenario).starts_with("connection-");
@@ -130,7 +133,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                      : std::string_view(scenario) == "tracker-v4" ? 4.f
                                                                                   : 2.f;
         const bool tracing = std::string_view(scenario).starts_with("password-trace-");
-        const bool bounced = logTask || std::string_view(scenario) == "connection-bounced" || std::string_view(scenario) == "password-trace-bounced" ||
+        const bool bounced = logTask || logModifier || std::string_view(scenario) == "connection-bounced" || std::string_view(scenario) == "password-trace-bounced" ||
                              std::string_view(scenario) == "password-trace-order" ||
                              std::string_view(scenario) == "password-trace-custom-bounced" ||
                              (tracker && std::string_view(scenario) != "tracker-caught-direct" &&
@@ -169,6 +172,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (password && custom) args.insert(args.end(), {"--pack", utf8(examples / "org.example.password-breaker")});
         if (customTrace) args.insert(args.end(), {"--pack", utf8(root / "password-trace-custom")});
         if (failedTraceView || std::string_view(scenario) == "logs-entry-failure" || std::string_view(scenario) == "logs-denied" || std::string_view(scenario)=="logs-deleter-bad-caption" || std::string_view(scenario)=="logs-undeleter-bad-caption" || std::string_view(scenario)=="logs-undeleter-custom")
+            args.insert(args.end(), {"--pack", utf8(root / scenario)});
+        if (logModifier && (std::string_view(scenario).ends_with("-custom") || std::string_view(scenario).ends_with("-bad-caption")))
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (std::string_view(scenario) == "tracker-caption-failure" ||
             std::string_view(scenario) == "tracker-update-failure")
@@ -218,6 +223,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(bool(state.gateway.files.insert({recovery ? "Log_UnDeleter" : "Log_Deleter",2,1,0,0,std::string_view(scenario)=="logs-deleter-v4" ? 4.f : 1.f,3})),
                 "Cannot prepare installed Log Deleter");
             if (logTask && std::string_view(scenario).ends_with("-proxy"))
+                state.companyWorld->computers.front().security.systems.push_back({1,1,true,false});
+        }
+        if (logModifier) {
+            require(bool(state.gateway.files.insert({"Log_Modifier",2,1,0,0,1.f,3})),
+                    "Cannot prepare installed Log Modifier");
+            if (std::string_view(scenario).ends_with("-proxy"))
                 state.companyWorld->computers.front().security.systems.push_back({1,1,true,false});
         }
         if (connectionCase) {
@@ -1315,6 +1326,87 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require((recovery ? row(0)->caption.ends_with("[Log Deleted]") : row(0)->caption=="23:59, 30-12-2010    From 192.0.2.7 : Event 18 é") && row(8)->caption.empty() &&
                 row(14)->caption.ends_with("[Log Deleted]") && get("scrolldown logscreen_scroll"),
                 "Logs lost reverse physical slots, holes, native date/action text or the visible-span scrollbar");
+            if (logModifier) {
+                auto stop = session.prepareSecurity(SecurityEvent::EndTrace);
+                session.commitSecurity(stop);
+                click("hud_software"); desktop.update(now += 600);
+                click("hud_swmenu 3"); desktop.update(now += 500);
+                click("hud_software 0");
+                const auto handle = session.tasks()->first("Log_Modifier");
+                require(bool(handle), "Installed modifier did not launch through the HUD");
+                const auto suffix = std::to_string(handle.instance);
+                const auto original = *computer.logs;
+                click("logscreen_log 0");
+                if (std::string_view(scenario).ends_with("-proxy")) {
+                    require(desktop.messages().visible() && session.tasks()->selected() == handle &&
+                                !get("logmodifier_editor " + suffix) && *computer.logs == original &&
+                                !session.security()->progress.tracing, "Proxy denial opened a modifier editor");
+                    continue;
+                }
+                require(!session.tasks()->selected() && !session.security()->progress.tracing &&
+                            session.logModifier(handle)->phase == LogModifierPhase::Editing,
+                        "Modifier target did not open without starting Monitor");
+                desktop.update(now += 1050);
+                const auto from = "logmodifier_fromip " + suffix;
+                const auto data1 = "logmodifier_data1 " + suffix;
+                const auto typeButton = "logmodifier_type " + suffix;
+                require(get(from) && get(from)->caption == "192.0.2.7" &&
+                            get(data1)->caption == "Event 18 é", "Editor loaded the wrong physical row");
+                desktop.draw();
+                {
+                    const auto panel = get("logmodifier_editor " + suffix)->bounds;
+                    auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+                        SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+                    check(bool(pixels));
+                    Uint8 r, g, b, a;
+                    check(SDL_ReadSurfacePixel(pixels.get(), (panel.x + 4) * pixels->w / 1024,
+                                               (panel.y + 4) * pixels->h / 768, &r, &g, &b, &a));
+                    require(r == 28 && g == 30 && b == 49, "Rendered modifier panel does not cover its controls");
+                    check(SDL_RenderPresent(renderer.get()));
+                }
+                click(from); key(SDLK_ESCAPE); type("192.0.2.40");
+                click(data1); key(SDLK_ESCAPE); type("192.0.2.55");
+                for (int n = 0; n < 4; ++n) click(typeButton);
+                require(*computer.logs == original, "Editor changed the bank before Commit");
+                click("logmodifier_commit " + suffix);
+                const int cost = std::string_view(scenario).ends_with("-custom") ? 2 : 50;
+                require(session.logModifier(handle)->phase == LogModifierPhase::Working &&
+                            session.logModifier(handle)->required == cost && !get(from) &&
+                            *computer.logs == original, "Commit did not lock fields and stage selected work");
+                const bool stale = std::string_view(scenario).ends_with("-stale");
+                if (stale)
+                    computer.logs->setSuspicious(18, 0);
+                const auto beforeWork = *computer.logs;
+                for (int n = 0; n < 100 && session.logModifier(handle); ++n)
+                    desktop.update(now += 100);
+                if (stale) {
+                    require(*computer.logs == beforeWork && !get("logmodifier_progress " + suffix),
+                            "Stale Modifier work overwrote the changed row");
+                    continue;
+                }
+                if (std::string_view(scenario).ends_with("-bad-caption")) {
+                    desktop.update(++now);
+                    require(*computer.logs == original && !session.logModifier(handle),
+                            "Failed caption published a bank change or retained the task");
+                    require(desktop.messages().visible(), "Desktop did not surface the task failure");
+                    continue;
+                }
+                auto amended = original.entries();
+                auto &pair = amended.back();
+                pair.visible->source = "192.0.2.40";
+                pair.visible->data[0] = "192.0.2.55";
+                pair.visible->type = 5;
+                pair.original = pair.visible;
+                require(*computer.logs == AccessLogBank::restore(amended) &&
+                            row(0)->caption.ends_with("Connection from 192.0.2.40 routed to 192.0.2.55") &&
+                            !get("logmodifier_progress " + suffix) && !desktop.messages().visible(),
+                        "Modifier did not publish the paired edit, refresh Logs and retire");
+                const auto restored = decodeSessionRecord(encodeSessionRecord(*session.state(), *shared->content),
+                                                           session.state()->profile, *shared->content);
+                require(restored.findComputer(address)->logs == computer.logs,
+                        "Save codec changed the modified log pair");
+                continue;
+            }
             if (logTask) {
                 auto stop=session.prepareSecurity(SecurityEvent::EndTrace); session.commitSecurity(stop);
                 if (std::string_view(scenario).ends_with("-burst")) session.state()->gateway.cpus={2400};

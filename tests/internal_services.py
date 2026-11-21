@@ -11,6 +11,7 @@ from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import gameplay_pack
+from log_modifier import replacement as modifier_replacement
 from tiff_probe import tiff
 
 
@@ -26,6 +27,13 @@ def variants(root, base, test_machine=False):
     bad_recovery["dependencies"]={"org.hackerelite.base":json.loads((base/"manifest.json").read_text())["version"]}
     write_json(root / "logs-undeleter-bad-caption/manifest.json",bad_recovery)
     model=json.loads((base / "manifest.json").read_text())
+    modifier_replacement(root / "logs-modifier-custom", base, lambda source: source.replace("return 50", "return 2"))
+    bad_modifier, _ = translation_fixture(root / "logs-modifier-bad-caption",
+        namespace="org.hackerelite.base", locale="en",
+        messages={"log-modifier.ui.status.finished": message("Invalid\ncaption")},
+        replaces=["log-modifier.ui.status.finished"])
+    bad_modifier["dependencies"] = {"org.hackerelite.base": model["version"]}
+    write_json(root / "logs-modifier-bad-caption/manifest.json", bad_modifier)
     recovery=gameplay_pack(root/"logs-undeleter-custom")
     recovery["requires"].append("log-undeleter-v1")
     recovery["dependencies"]={"org.hackerelite.base":model["version"]}

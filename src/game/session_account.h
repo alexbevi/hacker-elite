@@ -42,6 +42,7 @@ class SessionAccountLogBank {
     SessionAccountLogBank applyDeletion(const LogDeletionResult &result,
         const std::function<std::string(const SessionText &)> &format) const;
     SessionAccountLogBank applyRecovery(const LogRecoveryResult &result) const;
+    SessionAccountLogBank applyModification(std::size_t slot, const AccessLogBank &bank) const;
     bool operator==(const SessionAccountLogBank &) const = default;
 
   private:

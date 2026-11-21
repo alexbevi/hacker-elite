@@ -12,6 +12,8 @@
     "log-modifier": {
       "evidence": "docs/evidence/access-log-tracing.md#log-modifier-commit",
       "native": {
+        "LogScreenInterface::LogClick": "0x080a4240",
+        "TaskManager::SetProgramTarget": "0x080dbce0",
         "LogModifier::SetTarget": "0x080d32d0",
         "LogModifier::CreateExpandedInterface": "0x080d2830",
         "LogModifier::CommitClick": "0x080d3500",
@@ -19,7 +21,10 @@
         "AccessLog::SetProperties(AccessLog*)": "0x0811b000",
         "LogBank::LogModified": "0x0811bad0"
       },
-      "mapping": "Selected tasks.log-modifier supplies commit cost and tick outcomes. LogModifierRule captures submitted fields and prepares a raw paired bank update on the captured physical slot."
+      "catalogs": {
+        "log-modifier.ui.*": {"source": "Authored editor labels, log type choices and progress captions mapped to the native controls."}
+      },
+      "mapping": "Selected tasks.log-modifier supplies commit cost and tick outcomes. LogModifierTask binds the draft to the authenticated physical row and publishes a paired edit with Desktop presentation preflight."
     },
     "frame-user-missions": {
       "evidence": "docs/evidence/ordinary-missions.md#frame-user-claims",

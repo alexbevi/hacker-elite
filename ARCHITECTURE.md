@@ -506,9 +506,12 @@ FileToolWindow owns the recovery profile, controls and captions. The
 the [live contract](docs/content/logs.md#live-log-tools) defines publication.
 
 LogModifierRule asks selected Lua for commit work and the decision on each CPU
-allocation. C++ captures the fields and builds a private bank with both copies
-of the physical row updated. The rule exposes no log text to Lua and adds no
-save state. [Modification contract](docs/content/logs.md#selected-log-modifier).
+allocation. FileToolWindow owns the editor and submits a draft to
+LogModifierTask. The task binds the draft to the selected access epoch and
+physical row, checks the captured pair and preflights the bank's display before
+publishing both copies. SessionLogTarget checks Proxy and dispatches the modifier
+without a Monitor event. The selected rule receives no log text and introduces
+no save state. [Modification contract](docs/content/logs.md#selected-log-modifier).
 
 Saved NPC type-6 events now resolve the current population queue head and feed
 LogTraceRule's canonical actor capture. The owned attempt composes selected

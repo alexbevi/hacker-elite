@@ -16,7 +16,7 @@ struct LogSelection {
     std::int32_t slot;
     std::optional<LogTargetPosition> position = {};
 };
-enum class LogTargetOutcome { NoTarget, ProxyDenied, UnsupportedBank, Ignored, Deleter, Undeleter };
+enum class LogTargetOutcome { NoTarget, ProxyDenied, UnsupportedBank, Ignored, Deleter, Undeleter, Modifier };
 // Value-owner lookup only. It grants no read/edit authority. The returned bank
 // is borrowed until its owning session/world or account entries change.
 const AccessLogBank *findLogBank(const SessionState &state, const LogBankReference &reference);

@@ -2,6 +2,7 @@
 #include "game/log_modifier.h"
 #include "game/log_trace.h"
 #include "game/log_undeleter.h"
+#include "game/session_account.h"
 #include <iostream>
 
 namespace {
@@ -91,12 +92,33 @@ void verifyFailure(const ContentSet &content) {
               "Unauthorized edit published or the failed rule was reused");
     }
 }
+
+void verifyStatement(const ContentSet &content) {
+    const SessionAccountLog catalog{100, "unknown", "operator", 1, 0,
+        {"org.hackerelite.base:session.initialize", "org.hackerelite.base:session.mail.welcome.subject", {}}};
+    SessionAccountLogBank account;
+    account.append(catalog);
+    account.append(catalog);
+    const auto captured = account.editingEvidence();
+    LogModifierRule rule(content);
+    const auto work = rule.commit(captured, 0, 1.0f, {1, "192.0.2.4", "edited"});
+    check(work.has_value(), "Statement did not admit a catalog-backed row");
+    const auto result = rule.advance(captured, *work, 50, true);
+    check(result.bank.has_value(), "Statement edit did not prepare paired evidence");
+    const auto edited = account.applyModification(0, *result.bank);
+    check(edited.editingEvidence() == *result.bank && edited.entries()[1] == account.entries()[1] &&
+              std::holds_alternative<AccessLog>(*edited.entries()[0].original) &&
+              std::holds_alternative<AccessLog>(*edited.entries()[0].visible),
+          "Statement edit did not preserve neighboring catalog recipes");
+}
 } // namespace
 
 int main(int argc, char **argv) try {
     check(argc == 5, "Expected ICU data, base, replacement and invalid replacement paths");
     const IcuData icu(argv[1]);
-    verify(ContentSet::load({argv[2]}, &icu), 50);
+    const auto base = ContentSet::load({argv[2]}, &icu);
+    verify(base, 50);
+    verifyStatement(base);
     verify(ContentSet::load({argv[2], argv[3]}, &icu), 2);
     verifyFailure(ContentSet::load({argv[2], argv[4]}, &icu));
     return 0;

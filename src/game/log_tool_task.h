@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/log_deleter.h"
+#include "game/log_modifier.h"
 #include "game/log_undeleter.h"
 #include "game/session_log_target.h"
 #include <functional>
@@ -46,6 +47,20 @@ class LogUndeleterPresentation {
     virtual ~LogUndeleterPresentation() = default;
     virtual bool active() const noexcept = 0;
     virtual std::unique_ptr<LogUndeleterPresentationCommit> prepare(const LogUndeleterChange &change) = 0;
+    virtual void publishWorld(const SessionState &preview, const std::function<void()> &publish) = 0;
+};
+enum class LogModifierPhase { Target, Editing, Working, Finished };
+struct LogModifierState {
+    LogModifierPhase phase = LogModifierPhase::Target;
+    std::optional<LogModificationDraft> draft;
+    std::int32_t required = 0, remaining = 0;
+};
+class LogModifierPresentation {
+  public:
+    virtual ~LogModifierPresentation() = default;
+    virtual bool active() const noexcept = 0;
+    virtual std::unique_ptr<LogToolPresentationCommit> prepare(const LogModifierState &state,
+                                                               std::optional<LogTargetPosition> target) = 0;
     virtual void publishWorld(const SessionState &preview, const std::function<void()> &publish) = 0;
 };
 class LogToolTargetCommit {

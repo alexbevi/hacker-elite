@@ -340,10 +340,23 @@ An absent visible row cannot be committed, including a slot retaining only
 its original. An empty Data1 is an allocated empty string.
 
 [LogModifierRule](../../src/game/log_modifier.h) returns an owned bank
-candidate. The caller retains task and bank authority and must preflight and
-publish against the captured world. Pending work remains transient. A paired
-edit fits the existing raw-bank save format. The candidate has no current
-Desktop entry point. [Native contract](../evidence/access-log-tracing.md#log-modifier-commit).
+candidate. The live task binds the editor and draft to one physical row of
+the authenticated computer or statement. It accepts targets through the same
+Proxy check used by the other log tools. A modifier target consumes the pointer
+selection without starting Monitor. An invalid or busy target opens no editor.
+
+The C++ editor shows the visible row's type, source and Data1. Commit submits
+the draft, closes the form on admission and shows CPU progress. Before applying
+an edit, C++ verifies the captured pair, connection and access epoch and
+preflights the status caption and visible Logs or statement. A replaced row or
+lost authority ends pending work. Close cancels pending work, and a hidden task
+pauses. After completion, the next visible CPU update removes the task.
+
+Raw banks retain their existing format. A current or additional Player
+statement can edit a catalog-backed row, initially showing its English recipe
+text. Its edited pair becomes raw evidence, and neighboring catalog recipes
+retain their representation. Pending editor and task work are transient.
+[Native contract](../evidence/access-log-tracing.md#log-modifier-commit).
 
 ### Live log tools
 

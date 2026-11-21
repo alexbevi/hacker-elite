@@ -110,9 +110,10 @@ and [test-selection policy](TESTING.md).
   from ordered arrest and corroborating news. Wrong-crime claims apply the
   native rating penalty and retain the assignment. [Generated type-5 offers](content/missions.md#frame-user-generation)
   support Accept and Contact for all three variants, including fresh Internal
-  Services and public-bank targets. The [Log Modifier rule](content/logs.md#selected-log-modifier)
-  prepares a timed edit of a visible row and its original copy. Its live task,
-  remaining evidence tools and played framing journeys remain open.
+  Services and public-bank targets. [Log Modifier](content/logs.md#selected-log-modifier)
+  now edits the visible row and its original copy through the authenticated
+  Desktop Logs and statement target path. Other evidence producers and played
+  framing journeys remain open.
   Full career/startup population, LAN and positive Revelation plot effects remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily

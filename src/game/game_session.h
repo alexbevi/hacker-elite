@@ -457,6 +457,9 @@ public:
     void attachLogUndeleter(TaskHandle handle, std::shared_ptr<LogUndeleterPresentation> view);
     const LogDeletionWork *logDeleter(TaskHandle handle) const;
     void attachLogDeleter(TaskHandle handle, std::shared_ptr<LogDeleterPresentation> view);
+    const LogModifierState *logModifier(TaskHandle handle) const;
+    void attachLogModifier(TaskHandle handle, std::shared_ptr<LogModifierPresentation> view);
+    bool commitLogModification(TaskHandle handle, LogModificationDraft draft);
     SessionLogTarget prepareRemoteLogTarget(const LogBankReference &reference, LogSelection selection);
     void commitLogTarget(SessionLogTarget &target);
     // Borrowed until the next task operation/update or session replacement.
@@ -621,6 +624,8 @@ private:
     TaskHandle addIpLookupTask(const ContentSet &content, float version);
     class FileDeleterTask;
     template<class Tool> class LogToolTask;
+    class LogModifierTask;
+    TaskHandle addLogModifierTask(const ContentSet &content, float version);
     TaskHandle addLogUndeleterTask(const ContentSet &content, float version);
     TaskHandle addLogDeleterTask(const ContentSet &content, float version);
     std::unique_ptr<LogToolTargetCommit> prepareLogToolTarget(TaskHandle handle,

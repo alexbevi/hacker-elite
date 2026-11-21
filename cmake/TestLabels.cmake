@@ -164,6 +164,7 @@ label_test_domain(security
     log-deleter-contract
     log-undeleter-contract
     log-modifier-contract
+    log-modifier-ui-contract
     ip-lookup-contract
     log-undeleter-task-contract
     log-undeleter-ui-contract

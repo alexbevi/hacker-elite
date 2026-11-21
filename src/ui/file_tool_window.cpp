@@ -3,6 +3,7 @@
 #include "math/extended_float.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
+#include "ui/login_input.h"
 #include "ui/text_box.h"
 #include <algorithm>
 #include <array>
@@ -49,6 +50,7 @@ constexpr ToolProfile profile(FileToolKind kind) {
     case FileToolKind::Decrypter: return {"decrypter_", "decrypter", "dec", 450, false};
     case FileToolKind::LogDeleter: return {"logdeleter_", "log-deleter", "log", 450, false};
     case FileToolKind::LogUndeleter: return {"logundeleter_", "log-undeleter", "log", 450, false};
+    case FileToolKind::LogModifier: return {"logmodifier_", "log-modifier", "log", 450, false};
     }
     throw std::logic_error("Unknown file tool");
 }
@@ -65,7 +67,7 @@ std::int32_t fileTaskProgressWidth(std::int32_t required, std::int32_t completed
         return INT32_MIN;
     }
 }
-struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresentation, DecrypterPresentation, LogDeleterPresentation, LogUndeleterPresentation,
+struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresentation, DecrypterPresentation, LogDeleterPresentation, LogUndeleterPresentation, LogModifierPresentation,
                                    std::enable_shared_from_this<State> {
     SDL_Renderer &renderer;
     const IcuData &data;
@@ -85,6 +87,11 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
     TextRenderer legacy, shaped;
     std::unique_ptr<Caption> caption;
     std::optional<Movement> movement;
+    enum EditorControl { Panel, From, Data, Type, Submit };
+    std::array<std::shared_ptr<Button>, 5> editor;
+    std::unique_ptr<LoginInput> input;
+    int editedType = 0;
+    bool openEditor = false, submitEdit = false;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f, ButtonManager &b,
           GameSession &s, TaskHandle h, std::uint32_t time, bool local)
         : renderer(r), data(d), content(c), locale(std::move(l)), fonts(f), buttons(b), session(s), handle(h),
@@ -99,6 +106,7 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
         case FileToolKind::Decrypter: return bool(session.decrypter(handle));
         case FileToolKind::LogDeleter: return bool(session.logDeleter(handle));
         case FileToolKind::LogUndeleter: return bool(session.logUndeleter(handle));
+        case FileToolKind::LogModifier: return bool(session.logModifier(handle));
         }
         return false;
     }
@@ -109,8 +117,93 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
     }
     void retire() noexcept {
         alive = false;
+        removeEditor();
         for (const auto &control : controls)
             buttons.remove(control);
+    }
+    void removeEditor() noexcept {
+        input.reset();
+        for (auto &control : editor) {
+            buttons.remove(control);
+            control.reset();
+        }
+    }
+    void layoutEditor() noexcept {
+        if (!editor[Panel]) return;
+        const auto &anchor = controls[0]->bounds;
+        const int x = std::clamp(anchor.x, 0, 1024 - 275);
+        const int y = std::clamp(anchor.y, -18, 768 - 122 - 18) + 18;
+        editor[Panel]->bounds = {x, y, 275, 122};
+        editor[From]->bounds = {x + 82, y + 12, 176, 18};
+        editor[Data]->bounds = {x + 82, y + 38, 176, 18};
+        editor[Type]->bounds = {x + 82, y + 64, 176, 18};
+        editor[Submit]->bounds = {x + 176, y + 92, 82, 18};
+    }
+    std::string typeCaption(int type) const {
+        constexpr std::array labels{"deleted", "generic", "action", "connection", "closed", "opened",
+                                    "routed", "transfer-to", "transfer-from"};
+        return selected(std::string("editor.type.") + labels.at(static_cast<std::size_t>(type + 1))).message.text;
+    }
+    void createEditor(const LogModificationDraft &draft) {
+        removeEditor();
+        if (!options.messages || !options.theme)
+            throw std::logic_error("Log Modifier editor services are unavailable");
+        ButtonManager::Replacement replacement(buttons, {});
+        constexpr std::array names{"editor ", "fromip ", "data1 ", "type ", "commit "};
+        for (std::size_t i = 0; i < editor.size(); ++i)
+            editor[i] = buttons.add("logmodifier_" + std::string(names[i]) + std::to_string(handle.instance), {});
+        editor[From]->caption = draft.source;
+        editor[Data]->caption = draft.data1;
+        editor[Submit]->caption = selected("editor.commit").message.text;
+        editedType = std::clamp(draft.type, -1, 7);
+        editor[Type]->caption = typeCaption(editedType);
+        const auto weak = weak_from_this();
+        editor[Type]->on(PointerAction::Up, [weak](Button &button) {
+            if (const auto self = weak.lock(); self && self->input && self->active()) {
+                self->editedType = self->editedType == 7 ? -1 : self->editedType + 1;
+                button.caption = self->typeCaption(self->editedType);
+            }
+        });
+        editor[Submit]->on(PointerAction::Up, [weak](Button &) {
+            if (const auto self = weak.lock(); self && self->input && self->active())
+                self->submitEdit = true;
+        });
+        buttons.makeEditable(editor[From]->id());
+        buttons.makeEditable(editor[Data]->id());
+        layoutEditor();
+        input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(&renderer), renderer, data, fonts,
+            buttons, *options.messages, content.catalogs(), *options.theme, locale, reference,
+            InputConfiguration{{{editor[From]->id(), InputFieldStyle::OverlayText},
+                                {editor[Data]->id(), InputFieldStyle::OverlayText}}, editor[Submit]->id()});
+        replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+    }
+    void drawEditor() {
+        if (!input) return;
+        auto fill = [&](const SDL_Rect &rect, const Rgb &color) {
+            check(SDL_SetRenderDrawColor(&renderer, color.r, color.g, color.b, 255));
+            const SDL_FRect area{float(rect.x), float(rect.y), float(rect.w), float(rect.h)};
+            check(SDL_RenderFillRect(&renderer, &area));
+        };
+        fill(editor[Panel]->bounds, {28, 30, 49});
+        for (const auto index : {From, Data, Type, Submit})
+            fill(editor[index]->bounds, buttons.state(editor[index]) == ButtonState::Normal ?
+                Rgb{48, 51, 75} : Rgb{68, 72, 103});
+        const auto draw = [&](std::string text, int x, int baseline, int width) {
+            const SDL_Rect bounds{x, baseline - 13, width, 18};
+            const auto box = prepareTextLine(data, std::move(text), locale, "log-modifier.editor", fonts,
+                bounds, FontRole::Small);
+            check(SDL_SetRenderClipRect(&renderer, &bounds));
+            shaped.drawShaped(box.lines.front().shaped.runs, x, baseline, {240, 241, 255}, 255);
+        };
+        const auto &orig = editor[Panel]->bounds;
+        draw(selected("editor.from").message.text, orig.x + 12, orig.y + 25, 66);
+        draw(selected(editedType == 4 || editedType == 5 ? "editor.to" : "editor.data").message.text,
+             orig.x + 12, orig.y + 51, 66);
+        draw(selected("editor.type").message.text, orig.x + 12, orig.y + 77, 66);
+        draw(editor[Type]->caption, orig.x + 87, orig.y + 77, 169);
+        draw(editor[Submit]->caption, orig.x + 182, orig.y + 105, 75);
+        check(SDL_SetRenderClipRect(&renderer, nullptr));
+        input->draw(now / 1000);
     }
     CatalogSelection selected(std::string_view key, const MessageArguments &arguments = {}) const {
         const auto id="org.hackerelite.base:"+std::string(profile(options.kind).catalogs)+".ui."+std::string(key);
@@ -169,6 +262,7 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
         controls[1]->bounds = {position.x + 20, position.y, 120, 15};
         controls[2]->bounds = {position.x + 20, position.y + 1, width, 13};
         controls[3]->bounds = {position.x + 140, position.y + 1, 13, 13};
+        layoutEditor();
     }
     std::unique_ptr<FileCopierPresentationCommit> prepare(const FileCopierChange &change) override {
         if (!active()) throw std::runtime_error("File Copier view is inactive");
@@ -280,6 +374,24 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
         if (change.target) position=FileTargetPosition{change.target->x,change.target->y};
         return prepareWindow(std::move(next),width,position,change.pickup,change.retired);
     }
+    std::unique_ptr<LogToolPresentationCommit> prepare(const LogModifierState &next,
+                                                       std::optional<LogTargetPosition> position) override {
+        if (!active()) throw std::runtime_error("Log Modifier view is inactive");
+        const auto phase = next.phase;
+        const auto current = session.logModifier(handle)->phase;
+        const int width = next.required ? fileTaskProgressWidth(next.required, next.required - next.remaining) : 120;
+        auto preview = std::make_shared<std::unique_ptr<Caption>>();
+        if (phase != current)
+            *preview = prepareCaption(phase == LogModifierPhase::Editing ? "status.edit" :
+                                      phase == LogModifierPhase::Working ? "status.working" : "status.finished", true);
+        const auto destination = position ? std::optional(FileTargetPosition{position->x, position->y}) : std::nullopt;
+        auto base = std::shared_ptr<Commit>(prepareWindow(std::move(preview), width, destination, false, false));
+        return std::make_unique<Commit>([self = shared_from_this(), base, phase] {
+            base->publish();
+            if (phase == LogModifierPhase::Editing) self->openEditor = true;
+            else self->removeEditor();
+        });
+    }
     void publishWorld(const SessionState &preview, const std::function<void()> &publish) override {
         if (!active() || isCopier() || !options.publishWorld) throw std::runtime_error("File mutation view is inactive");
         options.publishWorld(preview, publish);
@@ -367,14 +479,38 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     else if (s.options.kind == FileToolKind::Deleter) session.attachFileDeleter(task, _state);
     else if (s.options.kind == FileToolKind::LogDeleter) session.attachLogDeleter(task, _state);
     else if (s.options.kind == FileToolKind::LogUndeleter) session.attachLogUndeleter(task, _state);
+    else if (s.options.kind == FileToolKind::LogModifier) {
+        const auto &progress = *session.logModifier(task);
+        if (progress.phase == LogModifierPhase::Editing) {
+            s.caption = s.prepareCaption("status.edit", true);
+            s.createEditor(*progress.draft);
+        } else if (progress.phase == LogModifierPhase::Working || progress.phase == LogModifierPhase::Finished) {
+            s.caption = s.prepareCaption(progress.phase == LogModifierPhase::Working ?
+                                        "status.working" : "status.finished", true);
+            s.controls[2]->bounds.w = fileTaskProgressWidth(progress.required, progress.required - progress.remaining);
+        }
+        session.attachLogModifier(task, _state);
+    }
     else session.attachDecrypter(task, _state);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 FileToolWindow::~FileToolWindow() { _state->retire(); }
 TaskHandle FileToolWindow::task() const { return _state->handle; }
 bool FileToolWindow::active() const { return _state->active(); }
-bool FileToolWindow::animating() const { return active() && (_state->movement || _state->caption->reveal->active()); }
+bool FileToolWindow::animating() const {
+    return active() && (_state->movement || _state->caption->reveal->active() ||
+                        (_state->input && _state->input->animating()));
+}
 void FileToolWindow::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
+bool FileToolWindow::event(const SDL_Event &event) {
+    auto &s = *_state;
+    if (!active() || !s.input || !s.session.state()->speed || s.options.messages->visible())
+        return false;
+    if (event.type == SDL_EVENT_KEY_DOWN && s.buttons.highlighted() != s.editor[State::From] &&
+        s.buttons.highlighted() != s.editor[State::Data])
+        return false;
+    return s.input->event(event);
+}
 void FileToolWindow::update(std::uint32_t now, bool blocked) {
     auto &s = *_state;
     s.now = now;
@@ -389,6 +525,14 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
             s.retire();
             return;
         }
+        if (std::exchange(s.openEditor, false))
+            s.createEditor(*s.session.logModifier(s.handle)->draft);
+        if (std::exchange(s.submitEdit, false) && !blocked && s.input) {
+            s.session.commitLogModification(s.handle, {s.editedType, s.editor[State::From]->caption,
+                                                        s.editor[State::Data]->caption});
+        }
+        if (s.input)
+            s.input->updateCaptions(now, !blocked && s.session.state()->speed);
         if (!blocked && pickup) s.session.tasks()->select(s.handle);
         if (s.movement) {
             const auto move = *s.movement;
@@ -426,9 +570,13 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
     }
 }
 void FileToolWindow::raise() {
-    if (active())
+    if (active()) {
         for (const auto &control : _state->controls)
             _state->buttons.bringToFront(control->id());
+        if (_state->input)
+            for (const auto &control : _state->editor)
+                _state->buttons.bringToFront(control->id());
+    }
 }
 void FileToolWindow::draw() {
     if (!active()) return;
@@ -474,5 +622,6 @@ void FileToolWindow::draw() {
     }
     s.paint(*s.caption, progress.x, progress.y + 9);
     s.close[static_cast<unsigned>(s.buttons.state(s.controls[3]))]->draw(close.x, close.y, ImageDrawMode::Blend);
+    s.drawEditor();
 }
 } // namespace HackerElite

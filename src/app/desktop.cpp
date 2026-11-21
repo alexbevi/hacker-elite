@@ -2791,6 +2791,12 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _account->setEventTime(now);
     if (_contact) _contact->setEventTime(now);
     for (const auto &tool : _fileTools) tool->setEventTime(now);
+    for (const auto &tool : _fileTools)
+        if (tool->event(event)) {
+            serviceErrors(now);
+            serviceTasks(now);
+            return;
+        }
     for (const auto &tool : _ipLookups)
         if (tool->event(event, now)) {
             consume(now);
@@ -3332,7 +3338,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
     auto &tasks = *_session->tasks();
     const auto audioSize = _taskSounds.size();
     try {
-        if (_session->fileCopier(handle) || _session->fileDeleter(handle) || _session->decrypter(handle) || (_session->logDeleter(handle) || _session->logUndeleter(handle))) presentFileTool(handle, now);
+        if (_session->fileCopier(handle) || _session->fileDeleter(handle) || _session->decrypter(handle) || (_session->logDeleter(handle) || _session->logUndeleter(handle) || _session->logModifier(handle))) presentFileTool(handle, now);
         else if (_session->voiceAnalyser(handle)) presentVoiceAnalyser(handle, now);
         else if (_session->ipLookup(handle)) presentIpLookup(handle, now);
         else if (_session->traceTracker(handle)) presentTraceTracker(handle, now);
@@ -3369,10 +3375,13 @@ void Desktop::presentPasswordBreaker(TaskHandle task) {
 }
 void Desktop::presentFileTool(TaskHandle task, std::uint32_t now) {
     FileToolWindowOptions options;
-    if (_session->fileDeleter(task) || _session->decrypter(task) || (_session->logDeleter(task) || _session->logUndeleter(task))) {
-        options.kind = _session->logUndeleter(task) ? FileToolKind::LogUndeleter :
+    if (_session->fileDeleter(task) || _session->decrypter(task) || (_session->logDeleter(task) || _session->logUndeleter(task) || _session->logModifier(task))) {
+        options.kind = _session->logModifier(task) ? FileToolKind::LogModifier :
+            _session->logUndeleter(task) ? FileToolKind::LogUndeleter :
             _session->logDeleter(task) ? FileToolKind::LogDeleter :
             _session->decrypter(task) ? FileToolKind::Decrypter : FileToolKind::Deleter;
+        options.messages = &_messages;
+        options.theme = &_shared->assets->theme;
         options.publishWorld = [this](const SessionState &preview, const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("File mutation requires a live Desktop");
             const auto remote = [&] { if (_files) _files->publishWorld(preview, publish);
@@ -3459,7 +3468,7 @@ void Desktop::raiseTask(TaskHandle task) {
     if (found != _taskViewOrder.end()) std::rotate(found, found + 1, _taskViewOrder.end());
 }
 void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
-    if (_session->tasks()->active() && (_session->fileCopier(handle) || _session->fileDeleter(handle) || _session->decrypter(handle) || (_session->logDeleter(handle) || _session->logUndeleter(handle)))) {
+    if (_session->tasks()->active() && (_session->fileCopier(handle) || _session->fileDeleter(handle) || _session->decrypter(handle) || (_session->logDeleter(handle) || _session->logUndeleter(handle) || _session->logModifier(handle)))) {
         if (std::ranges::none_of(_fileTools, [&](const auto &view) { return view->task() == handle; })) {
             try {
                 presentFileTool(handle, now);
@@ -3626,7 +3635,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
             _taskFailure = true;
         }
         const auto *analyser = _session->voiceAnalyser(tasks->selected());
-        if ((analyser && analyser->followMouse && _session->state()->speed) || _session->tutorial(tasks->selected()) || _session->fileCopier(tasks->selected()) || _session->fileDeleter(tasks->selected()) || _session->decrypter(tasks->selected()) || (_session->logDeleter(tasks->selected()) || _session->logUndeleter(tasks->selected())))
+        if ((analyser && analyser->followMouse && _session->state()->speed) || _session->tutorial(tasks->selected()) || _session->fileCopier(tasks->selected()) || _session->fileDeleter(tasks->selected()) || _session->decrypter(tasks->selected()) || (_session->logDeleter(tasks->selected()) || _session->logUndeleter(tasks->selected()) || _session->logModifier(tasks->selected())))
             raiseTask(tasks->selected());
     }
     for (const auto task : _taskViewOrder) {

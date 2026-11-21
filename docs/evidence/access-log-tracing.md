@@ -570,6 +570,7 @@ Read-only Ghidra inspection of the pinned Linux x86 program at revision
 | Qualified function | Address | Recovered contract |
 | --- | --- | --- |
 | TaskManager::RunSoftware | 0x080dbd50 | The installed Log_Modifier title selects the LogModifier task. |
+| LogScreenInterface::LogClick / TaskManager::SetProgramTarget | 0x080a4240 / 0x080dbce0 | The Logs page resolves the reverse physical slot and checks Proxy before dispatch. The task manager calls SetTarget and consumes selection. Neither caller starts Monitor. |
 | LogModifier::SetTarget | 0x080d32d0 | Accepts object type 0x18 while phase differs from 3. Requires a valid visible index before capturing the bank and physical slot. A second check on the same array and index selects the expanded editor. Movement to the target row takes 1000 ms. |
 | LogModifier::CreateExpandedInterface | 0x080d2830 | When creating the editor, reads type, From and nullable Data1 from the visible row and selects phase 2. |
 | LogModifier::NextTypeClick / ChangeLogType | 0x080d3460 / 0x080d2690 | Names the selected type and cycles through -1..7. The Data1 label conveys a destination for types 4 and 5. |
@@ -592,10 +593,13 @@ second call at `0x080d333c`; there is no intervening mutation in SetTarget.
 Blank creation therefore has no demonstrated reachable target in this build.
 
 The [selected commit contract](../content/logs.md#selected-log-modifier)
-implements the commit work and paired edit as a private candidate. Its input
-capture uses the existing paired-bank invariant. It keeps a complete UTF-8
-prefix at storage bounds and takes the submitted fields at Commit. Live
-permissions, editor controls and earned cases still need checked publication.
+uses the existing paired-bank invariant and retains a complete UTF-8 prefix at
+storage bounds. The Desktop closes the form when Commit is admitted and retains
+the work indicator. The live task requires the captured access epoch and a
+matching row throughout work to avoid editing a different row after compaction
+or reconnecting. The native path checks the index and Player connection.
+The existing world/page publication guard covers both copies of the edit.
+Earned framing claims are still open.
 
 ## Investigation admission
 
