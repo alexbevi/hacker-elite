@@ -346,7 +346,7 @@ void order(const ContentSet &content, const Fixture &f) {
     captured.employerName = "Fixture Company";
     input.missions.push_back(std::move(captured));
     std::vector<std::string> operations;
-    input.identifyHacker = [&](const MailEvaluation &effects, const SessionMission &) {
+    input.recordLifeRuined = [&](const MailEvaluation &effects, const SessionMission &) {
         require(effects.responses.empty() && effects.balance == 1000 && effects.ratings == input.ratings,
                 "Identification ran after common completion effects");
         operations.push_back("identify");

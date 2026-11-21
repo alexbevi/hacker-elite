@@ -1266,7 +1266,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 60
+            assert log_body["version"] == 61
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -1282,7 +1282,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 60
+            assert body["version"] == 61
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

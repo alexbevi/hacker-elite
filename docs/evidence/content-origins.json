@@ -9,6 +9,20 @@
     "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d"
   },
   "records": {
+    "remove-user-missions": {
+      "evidence": "docs/evidence/ordinary-missions.md#remove-user-generation-and-completion",
+      "native": {
+        "MissionGenerator::IsMissionComplete_RemoveUser": "0x08130550",
+        "MissionGenerator::MissionCompleted": "0x0812f480",
+        "NEUROMANCERCHANGE[10]": "0x0818fbe8"
+      },
+      "catalogs": {
+        "mail.incomplete.remove-user": {
+          "source": "Authored insufficient-evidence reply for the retry from MissionGenerator::IsMissionComplete_RemoveUser 0x08130550 / MissionNotCompleted 0x0812f380"
+        }
+      },
+      "mapping": "Selected missions.remove-user checks ordered arrest news by raw person name. Selected world.mail v16 composes the lives-ruined counter, common reward and moral delta before checked publication. Body 61 keeps the raw objective."
+    },
     "remove-computer-missions": {
       "evidence": "docs/evidence/ordinary-missions.md#remove-computer-generation-and-completion",
       "native": {

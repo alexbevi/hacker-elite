@@ -99,8 +99,10 @@ and [test-selection policy](TESTING.md).
   Selected computer births preserve clean Revelation observations, custom values,
   omission and older saved history. The selected
   [offline reset](content/security.md#selected-offline-recovery) publishes news,
-  running state and deletion-flag consumption together. Full career/startup
-  population, LAN and positive Revelation plot effects remain open.
+  running state and deletion-flag consumption together.
+  Saved Remove User assignments can settle via the selected arrest-news claim.
+  Offer generation and an earned arrest journey remain open.
+  Full career/startup population, LAN and positive Revelation plot effects remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

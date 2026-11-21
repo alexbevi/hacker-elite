@@ -23,7 +23,7 @@
     "file-deleter-v1",
     "file-mission-v1",
     "all-file-theft-v1",
-    "world-mail-v15",
+    "world-mail-v16",
     "mission-board-v6",
     "gateway-catalogue-v1",
     "bank-loan-interest-v3",
@@ -100,6 +100,7 @@
     "bank-record-access-v1",
     "trace-user-mission-v1",
     "remove-computer-mission-v1",
+    "remove-user-mission-v1",
     "log-undeleter-v1",
     "computer-destruction-news-v1",
     "security-offline-recovery-v1",
@@ -2429,6 +2430,24 @@
     },
     "missions.remove-computer": {
       "script": "scripts/remove_computer_mission.lua",
+      "state_schema": null,
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "string"
+          ],
+          "result": "string"
+        }
+      },
+      "limits": {
+        "heap_bytes": 2097152,
+        "instructions": 1000000,
+        "host_calls": 16384
+      }
+    },
+    "missions.remove-user": {
+      "script": "scripts/remove_user_mission.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {

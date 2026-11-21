@@ -6,7 +6,7 @@
 
 namespace HackerElite {
 inline constexpr std::string_view removeComputerMissionTarget = "org.hackerelite.base:missions.remove-computer";
-enum class RemoveComputerMissionOutcome { Completed, Partial, AwaitingNews, Unsupported };
+using RemoveComputerMissionOutcome = MissionNewsOutcome;
 
 // The caller resolves the captured completion address to a canonical computer.
 // News is borrowed only for this synchronous, read-only selected query.

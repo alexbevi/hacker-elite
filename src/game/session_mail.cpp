@@ -249,9 +249,9 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
             const auto queueId = queued->id;
             auto input = mailInput(*_content, after, {queued->sender, queued->mailbox, queued->draft}, MailEvent::Recipient, _cancellation);
             AppliedMail applied;
-            input.identifyHacker = [&](const MailEvaluation &effects, const SessionMission &mission) {
+            input.recordLifeRuined = [&](const MailEvaluation &effects, const SessionMission &mission) {
                 applyMailEffects(after, effects, applied);
-                if (mission.type != 6) throw std::runtime_error("Identification requires a trace-user assignment");
+                if (mission.type != 6 && mission.type != 10) throw std::runtime_error("Life counter requires a person assignment");
                 // Older saves can have unknown progress; do not invent its prior total.
                 if (after.progress)
                     after.progress->livesRuined = std::bit_cast<std::int32_t>(

@@ -1380,10 +1380,14 @@ at `0x0818fbe8`. `Agent::AttemptMission` `0x08100b10` has no type-10 branch
 and still removes the head. Player claims can use the existing
 [arrest-news producer](caught-legal-events.md#arrest-news-and-rng).
 
-Implementation is open. Lua should own draws, terms and the claim predicate.
-C++ should retain the raw target, selected person birth, ordered news and
-guarded mail/offer publication. The type-10 objective needs distinct saved
-validation and rendered terms. See the [mission plan](../MISSIONS_PLAN.md).
+The [selected mail path](../content/mail.md#remove-user-completion-mail) uses the
+raw name from [body 61](../content/sessions.md#saved-remove-user-objectives).
+Lua owns the predicate and reward decision. C++ retains the ordered news and
+publishes the counter, rewards, reply and queue changes together. A synthetic
+scheduled arrest drives the new default test. A replacement can require a
+different news type, and the tests reopen pending claims in fresh processes.
+Native offer generation, person birth and a played arrest path remain in the
+[mission plan](../MISSIONS_PLAN.md).
 
 ## Remove-computer generation and completion
 

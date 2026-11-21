@@ -5,13 +5,14 @@
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current provider requires world-mail-v15, behaviors-v1 and
+The current provider requires world-mail-v16, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
 independently selected missions.file-copy, missions.file-delete, missions.record-change,
 missions.financial-query, missions.fine-payment, missions.all-file-theft,
-missions.account-change, missions.trace-user and missions.remove-computer queries
+missions.account-change, missions.trace-user, missions.remove-computer and
+missions.remove-user queries
 through ContentSet::activate.
 Replacing file acceptance therefore changes the result seen by world.mail.
 There is no default fallback after a provider fails.
@@ -38,6 +39,33 @@ SessionCompanyWorld company mailboxes. No parsing, case folding, suffix matching
 or trimming occurs. Removing a job does not remove its employer mailbox. Other
 native people and plot hooks remain outside this supported population; selected
 replacements can define additional known IDs.
+
+### Remove-user completion mail
+
+world-mail-v16 retains v15 exports and adds two recipient-only operations for a
+captured type-10 assignment.
+
+| Host | Contract |
+| --- | --- |
+| `remove_user_result(index: integer) -> string` | Query selected `missions.remove-user` using the captured raw person name and known delivery-time news. Cache the result for the assignment. Unknown news returns `unsupported`. |
+| `record_life_ruined(index: integer) -> nil` | Require a completed query, sender `PLAYER`, and a bound counter mechanism. Record the life at most once before common rewards. Known progress increments with signed-32 wrapping; unknown progress stays unknown. |
+
+The selected query exports `evaluate(person: string) -> string` and requires
+`remove-user-mission-v1` and a null state schema. It borrows the same zero-based
+`news_count`, `news_type` and `news_target` observations as the remove-computer
+query. `news_target` returns raw `data1`. It has no RNG or writes. The default
+returns `completed` for any type-2 entry with the exact name, or `awaiting-news`
+otherwise. Replacements may change the predicate or return `unsupported`.
+
+Default mail matches the captured claim and exact employer mailbox, then checks
+the description substring. The native insufficient-damage reply retains the
+assignment. A completed query records the counter before rewards, applies the
+common payment status, Uplink difficulty and -60 moral delta, and consumes the
+claim and assignment. Child failures, invalid or duplicate counter use, and
+stale candidates fail through the existing checked publication. The catalog
+uses authored insufficient-evidence wording under `mail.incomplete.remove-user`.
+Runtime v278 and body 61
+introduce the host surface and storage. [Native evidence](../evidence/ordinary-missions.md#remove-user-generation-and-completion).
 
 ### Remove-computer completion mail
 

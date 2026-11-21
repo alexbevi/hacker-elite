@@ -61,7 +61,7 @@ struct MailInput {
     std::function<std::int32_t(std::int32_t, std::int32_t, const SessionText &)> changeBalance{};
     std::function<std::int32_t(const MailEvaluation &, const SessionMission &)> completion{};
     // Identification precedes rewards; the caught consequence follows ratings.
-    std::function<void(const MailEvaluation &, const SessionMission &)> identifyHacker{};
+    std::function<void(const MailEvaluation &, const SessionMission &)> recordLifeRuined{};
     std::function<std::int32_t(const MailEvaluation &, const SessionMission &)> traceConsequence{};
     // A full destruction is recorded before the common reward path.
     std::function<void(const MailEvaluation &, const SessionMission &)> recordDestruction{};
@@ -113,8 +113,8 @@ class MailRule {
     std::vector<std::size_t> _remaining;
     std::map<std::uint32_t, AllFileTheftResult> _theftResults;
     std::set<std::uint32_t> _transferConsequences;
-    std::set<std::uint32_t> _traceAccepted, _traceIdentified, _traceConsequences;
-    std::map<std::uint32_t, RemoveComputerMissionOutcome> _destructionResults;
+    std::set<std::uint32_t> _traceAccepted, _livesRuined, _traceConsequences;
+    std::map<std::uint32_t, MissionNewsOutcome> _newsResults;
     std::set<std::uint32_t> _destructions;
     std::vector<std::string> _mailboxes;
     Phase _phase = Phase::Idle;
@@ -122,7 +122,7 @@ class MailRule {
     bool _failed = false, _initialized = false, _gatewayEscape = false;
     bool _fineAbandonment = false, _fineFailureRequested = false;
     bool _traceUsers = false;
-    bool _removeComputers = false;
+    bool _removeUsers = false, _removeComputers = false;
     std::optional<ScriptFailure> _nestedFailure;
 };
 } // namespace HackerElite

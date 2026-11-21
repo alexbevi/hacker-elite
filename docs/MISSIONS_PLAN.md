@@ -7,7 +7,8 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Remove-user missions.** Implement the [type-10 offer and arrest-news claim](evidence/ordinary-missions.md#remove-user-generation-and-completion).
+1. **Remove-user missions.** Implement [type-10 offer generation and admission](evidence/ordinary-missions.md#remove-user-generation-and-completion).
+   Saved assignments already use the [arrest-news claim](content/mail.md#remove-user-completion-mail).
    Exercise an earned arrest and paid claim under default and replacement
    rules across saved recurrence. Preserve native NPC head consumption.
 2. **Remaining mission families.** Add type-5 framing and the remaining file, record, finance,

@@ -41,6 +41,13 @@ def fixtures(root, base, case=None):
     body = 'host.remove_computer_result(0);host.record_destruction(0);return "processed"'
     variants['unconsumed-counter'] = [('world.mail','world-mail-v15',
         'local m=(function()\n'+mail+'\nend)();local p=m.process;m.process=function(e)if e=="recipient" then '+body+' end;return p(e)end;return m')]
+    variants['user-custom'] = [('missions.remove-user', 'remove-user-mission-v1',
+        'return {evaluate=function(name) for i=0,host.news_count()-1 do if host.news_type(i)==3 and host.news_target(i)==name then return "completed" end end return "awaiting-news" end}')]
+    variants['user-query-error'] = [('missions.remove-user', 'remove-user-mission-v1',
+        'return {evaluate=function()error("remove-computer-private-user-query")end}')]
+    variants['user-missing-counter'] = [('world.mail', 'world-mail-v16',
+        mail.replace('            if kind == 10 then host.record_life_ruined(i) end', ''))]
+    variants['user-legacy-parent'] = [('world.mail', 'world-mail-v15', mail)]
     for name, replacements in variants.items():
         folder = root/name
         pack = gameplay_pack(folder)

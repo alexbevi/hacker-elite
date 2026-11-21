@@ -501,7 +501,7 @@ C++ defines the shared limit in [world_limits.h](../../src/game/world_limits.h).
 World birth, authentication, reset, log lookup and actor-connection captures use
 that bound. Session publication reserves stable host/computer storage before a
 view borrows it. Preparation and publication both reject growth beyond available
-stable capacity. Known old data decodes without Lua or RNG and resaves as body 60;
+stable capacity. Known old data decodes without Lua or RNG and resaves as body 61;
 there is no population or layout migration during inspection.
 
 [Wire checks](../../tests/session_record.py) accept 512 entries in body 53, reject
@@ -594,6 +594,16 @@ Inspection/resaving do not run that live path.
 [codec and restored-query checks](../../tests/session_record.cpp),
 [wire checks](../../tests/session_record.py) and
 [slot/reselection checks](../../tests/session_storage.py).
+
+## Saved remove-user objectives
+
+Body 61 admits type 10 in assigned, offered and NPC-queued missions. The existing
+`data` field holds the raw person name, bounded to 63 UTF-8 bytes without NULs.
+`PLAYER` and empty names are invalid. The computer target, display file, links
+and codes are empty. The name can outlive the person because the completion
+predicate uses ordered arrest news. Older bodies reject the new kind. Encoding
+and reading a record preserve the objective without consulting a rule.
+[Deferred claims](mail.md#remove-user-completion-mail) use the saved name.
 
 ## Saved Revelation observations
 
@@ -864,8 +874,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..59 and normal saves emit body 60. Bodies 9/10 require
+conversion accepts bodies 1..60 and normal saves emit body 61. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 61 preserves [remove-user objectives](#saved-remove-user-objectives).
 Body 60 preserves [optional Revelation observations](#saved-revelation-observations),
 including known zero separately from unknown history.
 Body 59 preserves [known empty trace receivers](record-missions.md#investigation-receiver-storage)

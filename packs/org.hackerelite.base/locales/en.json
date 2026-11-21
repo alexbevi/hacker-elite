@@ -3332,6 +3332,7 @@
     "log-undeleter.ui.status.finished": "Finished",
     "mail.destruction.partial.subject": "Problems with mission completion",
     "mail.destruction.partial.body": "It appears the target system was shut down, but the files were not deleted.\nThis means the company will most likely be able to recover the data.\n\nAs such, we will only be paying you half the remaining money.\n\nIn future, you should delete all files before shutting the system down.",
+    "mail.incomplete.remove-user": "We still need evidence that you completed the job.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
     "mail.incomplete.destruction": "We have not heard word yet that the system has been destroyed.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
     "ip-lookup.ui.enter": "Enter IP",
     "ip-lookup.ui.not-found": "IP Not found",

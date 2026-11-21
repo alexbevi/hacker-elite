@@ -43,13 +43,13 @@ void write(const fs::path &path, std::span<const std::uint8_t> bytes) {
     out.write(reinterpret_cast<const char *>(bytes.data()),static_cast<std::streamsize>(bytes.size()));
     require(bool(out),"Cannot retain destruction comparison");
 }
-void news(SessionState &state, const Json &types, const Json &test) {
+void news(SessionState &state, const Json &types, const Json &test, std::string_view subject) {
     state.news.reset();
     if (types.is_null()) return;
     state.news.emplace();
     for (const auto &kind : types)
         state.news->push_back({state.date + (test.value("future_news",false) ? 1000u : 0u),
-            kind.get<std::int32_t>(), test.value("wrong_address",false) ? Test::companyPublic : Test::companyInternal,
+            kind.get<std::int32_t>(), test.value("wrong_address",false) ? Test::companyPublic : std::string(subject),
             "", std::string("Fixture destruction"), {}});
 }
 struct Fixture {
@@ -76,6 +76,14 @@ struct Fixture {
         mission.data=Test::companyInternal;
         mission.target=Test::companyPublic;
         mission.displayFile="Unrelated display value";
+        if (test.value("remove_user", false)) {
+            mission.type = 10;
+            mission.data = state.population->people.front().name;
+            state.population->people.front().ratings.uplink = 0;
+            mission.target.clear();
+            mission.displayFile.clear();
+            mission.links.clear();
+        }
         mission.description={std::string(mailRuleTarget),"org.hackerelite.base:mail.authored",{{"value",std::string("Destruction fixture")}}};
         state.missions={mission};state.missionBoard->offers.clear();
         if(test.value("second",false)) {
@@ -96,13 +104,26 @@ struct Fixture {
         for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,
                             WorldEventKind::OfferExpiry,WorldEventKind::NpcMissionDispatch})
             state.worldSchedule->insert(kind,*state.loanInterestNext);
-        news(state,test.at("news"),test);
+        news(state,test.at("news"),test,mission.data);
         if(test.value("offline",false))
             std::ranges::find(state.companyWorld->computers,Test::companyInternal,&SessionComputer::address)->running=false;
         state.generation=0;
         SessionStorage(home).save(state,content);
         auto opening=prepareSession(SessionStorage(home),content,profile,{},cancellation,nullptr,reader);
         game.publish(opening,content);game.state()->bootComplete=true;
+        if (test.value("scheduled_arrest", false)) {
+            auto &world = *game.state();
+            const auto due = world.date;
+            world.worldSchedule->insertLegal(WorldEventKind::Arrest, due, {mission.data,
+                {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", std::string("Fixture arrest")}}},
+                Test::companyInternal});
+            world.date = due + 1;
+            world.worldNextUpdate = due - 1;
+            auto arrest = game.prepareWorldUpdate();
+            game.commitSecurity(arrest);
+            require(world.news && world.news->front().type == 2 && world.news->front().data1 == mission.data,
+                    "Scheduled arrest did not produce the captured person's news");
+        }
     }
     auto record() const {return encodeSessionRecord(*game.state(),content);}
     void send(const Json &test) {
@@ -117,24 +138,25 @@ struct Fixture {
         auto queued=game.prepareMailSend(std::move(draft),"en");
         require(queued.outcome()==MailAdmission::Queued,"Destruction claim was not deferred");
         game.commitMailSend(queued);
-        if(test.contains("delivery_news"))news(*game.state(),test.at("delivery_news"),test);
+        if(test.contains("delivery_news"))news(*game.state(),test.at("delivery_news"),test,mission.data);
         game.state()->worldNextUpdate=game.state()->date-1;
     }
 };
 void checkResult(const Json &test,const Json &texts,const SessionState &before,const SessionState &after,const ContentSet &content) {
     const bool complete=test.value("complete",false);
+    const bool removeUser = test.value("remove_user", false);
     require(after.missions.size()==(complete?0u:1u) && after.mail->pending.empty(),"Destruction lost assignment or queue ownership");
     require(after.account.balance==before.account.balance+test.value("payment",0),"Destruction payment differs");
-    require(after.mail->uplinkScore==100+(complete?7:0) && after.mail->neuromancerScore==(complete?30:0),"Destruction lost native ratings");
+    require(after.mail->uplinkScore==100+(complete?7:0) && after.mail->neuromancerScore==(complete?(removeUser?-60:30):0),"Mission lost native ratings");
     if(test.contains("counter") && test.at("counter").is_null())require(!after.progress,"Destruction invented unknown progress");
     else require(after.progress && after.progress->systemsDestroyed==test.value("counter",0) &&
-                 after.progress->livesRuined==17 && after.progress->specialMissions==-5,"Destruction counter differs");
+                 after.progress->livesRuined==17+(removeUser&&complete?1:0) && after.progress->specialMissions==-5,"Mission counter differs");
     require(after.news==before.news && after.companyWorld==before.companyWorld && after.financial==before.financial &&
             after.randomSeed==before.randomSeed,"Claim changed source evidence, computer state, NPC money or RNG");
-    require(after.findHost(Test::companyInternal)->display==unsigned(!complete),"Destruction lost native link hiding");
+    require(after.findHost(Test::companyInternal)->display==unsigned(removeUser||!complete),"Mission link visibility differs");
     if(test.value("retry",false)) {
         require(after.messages.size()==before.messages.size()+1 && after.missions==before.missions &&
-            formatSessionText(content,"en",after.messages.back().body)==texts.at("retry").get<std::string>(),"No-news retry differs");
+            formatSessionText(content,"en",after.messages.back().body)==texts.at(removeUser?"user_retry":"retry").get<std::string>(),"No-news retry differs");
     }
     if(test.value("partial",false)) {
         const auto &notice=after.messages.at(before.messages.size());
@@ -185,7 +207,8 @@ int main(int argc,char **argv) {
             ContentSet::load({base,root/name},&data):ContentSet::load({base},&data);};
         if(mode=="restart") {
             for(const auto &test:vectors.at("cases"))if(test.value("restart",false)) {
-                scenario=test.at("name").get<std::string>();const auto content=selected(scenario);const auto failing=selected("query-error");
+                scenario=test.at("name").get<std::string>();const auto content=selected(scenario);
+                const auto failing=selected(test.value("remove_user",false)?"user-query-error":"query-error");
                 const auto home=root/(scenario+"-restart");OnboardingProfile profile;
                 require(OnboardingProfiles(home).load("Agent",profile).succeeded(),"Cannot reopen destruction checkpoint");
                 const auto disk=snapshot(home);
