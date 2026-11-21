@@ -12,9 +12,12 @@ Ghidra revision `1792877132011:57ded7a6:3`.
 | `HWSalesScreenInterface::Create` | `0x0809cdb0` | Sets hardware type to -1 and opens the category selector. |
 | `HWSalesScreenInterface::CreateMenu` | `0x0809c8c0` | Processor, modem, memory and security choices carry types 1, 2, 4 and 5. Each has icon and caption callbacks. Exit uses the same handler as the list exit. |
 | `HWSalesScreenInterface::ShowSalesMenuClick` | `0x0809dca0` | Retires the selector, sets the target type and opens its sales list. |
-| `HWSalesScreenInterface::CreateSalesMenu` | `0x0809cdf0` | Filters sales by hardware category and starts with no selected item. |
+| `HWSalesScreenInterface::CreateSalesMenu` | `0x0809cdf0` | Filters sales by category. Registers Name and Cost headers, twelve rows, a details panel, purchase, exit and scroll arrows. The track has no drag callback. Starts at offset zero with no selection. |
+| `HWSalesScreenInterface::DrawHWButton` | `0x0809df90` | Draws the name and cost of version 1 in separate columns. Highlights the selected offer and dims rows when the player's balance is below the price. |
+| `HWSalesScreenInterface::ClickHWButton` | `0x0809e300` | Selects the offer at the list offset plus row index and reveals the version's description with a 2,000 ms caption change. Dimmed rows retain this callback. |
+| `HWSalesScreenInterface::ScrollDownClick`, `ScrollUpClick` | `0x0809d320`, `0x0809d460` | Move one row within the valid offsets and redraw the rows while retaining the selection and description. |
 | `HWSalesScreenInterface::ExitClick` | `0x0809db50` | A category exit clears its controls, resets the type to -1 and reopens the selector. Selector exit runs the screen's stored return page. |
-| `HWSalesScreenInterface::AcceptClick` | `0x0809d520` | Reads version 1 of the selected sale. Checks credits first, then memory in Gq against eight times the gateway slot count, or modem value against bandwidth. CPU purchase has no full-slot rejection. Debits at order time and queues warning then install with the selected sale/version. |
+| `HWSalesScreenInterface::AcceptClick` | `0x0809d520` | Reads version 1 of the selected sale. Checks credits first, then memory in Gq against eight times the gateway slot count, or modem value against bandwidth. CPU purchase has no full-slot rejection. Shows feedback in the details panel. Debits at order time and queues warning then install with the selected sale/version. |
 | `InstallHardwareEvent::RunWarning` | `0x0816a800` | Sends commencement mail and adds one to gateway proximity. Warning is 810 minutes after order, 30 minutes before installation. |
 | `InstallHardwareEvent::Run` | `0x0816a9b0` | Installs at order date plus 840 minutes. Rechecks memory capacity and refunds the captured price if it no longer fits. Modem overwrites the current value. Sends completion or failure mail, then subtracts one from proximity with a zero floor. |
 | `Gateway::GiveCPU` | `0x08114000` | Appends if a slot is free. Otherwise replaces the first CPU with the lowest speed, including when the newly ordered CPU is slower. |
@@ -22,17 +25,22 @@ Ghidra revision `1792877132011:57ded7a6:3`.
 
 The default pack preserves the supported numeric sale order, balance check,
 capacity checks and scheduled mutations. The C++ market follows the two-level
-navigation with a vertical category selector and authored labels. Back and Escape
-share the return path. Security opens an availability notice because the order
-contract covers processors, memory and modems. An order stores a category,
-quantity and paid price in
-two scheduled events. Delivery uses the active rule and current gateway limits.
+navigation with a vertical category selector and a category market. The market
+uses Hacker Elite styling and authored descriptions. It reveals details over two
+seconds, shares the panel with order feedback and shows scroll controls when
+more than twelve offers are available. Back and Escape share the return path.
+Security opens an availability notice because the order contract covers
+processors, memory and modems. An order stores a category, quantity and paid
+price in two scheduled events. Delivery uses the active rule and current
+gateway limits.
 Earlier unknown proximity stays unknown. Gateway exchange and the two security
 devices have separate effects, including driver placement, and remain open.
 
 The [hardware-market page check](../../tests/hardware_market_page.cpp) exercises
-the authenticated selector and rendered captions, filtered lists, both return levels, cleared selection,
+the authenticated selector, rendered captions and dimming, filtered lists,
+timed details, bounded scrolling, both return levels, cleared selection,
 retired controls, declined orders, the charge and paired deadlines,
 warning and delivery after reopening, memory contention/refund, preserved file
-identity and CPU/modem changes. A separate synthetic provider changes the CPU
-price and both deadlines. See the [runtime contract](../content/services.md#hardware-upgrades).
+identity and CPU/modem changes. A synthetic provider extends the CPU list past
+twelve rows and changes the CPU price and both deadlines. See the
+[runtime contract](../content/services.md#hardware-upgrades).

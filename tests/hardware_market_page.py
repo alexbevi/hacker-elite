@@ -46,6 +46,11 @@ def fixture(root, base):
     script = (base / "scripts/hardware_market.lua").read_text()
     script = script.replace("{60, 1000}", "{60, 777}")
     script = script.replace("date + 810 * 60, date + 840 * 60", "date + 60, date + 90")
+    script = script.replace(
+        "    return nil\nend\n\nlocal function order",
+        '    for i = 301, 309 do host.offer("cpu", i, 100) end\n'
+        "    return nil\nend\n\nlocal function order",
+    )
     (custom / "scripts/hardware_market.lua").write_text(script)
 
 

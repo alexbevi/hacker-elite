@@ -118,10 +118,14 @@ state field or compatibility conversion is needed. See
 
 The Internal Services menu opens [HardwareMarketPage](../../src/app/hardware_market_page.h)
 under the current PurchaseHardware grant. It opens on a selector for Processors,
-Memory, Modems and Security. Each supported category opens its own offers and
-starts with no selected item. Security displays an availability notice. Back
-or Escape returns from a category to the selector, or from the selector to
-Internal Services. C++ prepares each replacement view and retires the old
+Memory, Modems and Security. Each supported category opens a market with Name
+and Cost columns, up to twelve visible offers and no initial selection. Scroll
+controls move one row at a time and retain the selected offer. The current
+Player balance dims unaffordable offers. Selecting any offer reveals its
+localized details over two seconds. The purchase action checks the current
+order terms and shows its outcome in the details panel. Security displays an
+availability notice. Back or Escape returns from a category to the selector,
+or from the selector to Internal Services. C++ prepares each replacement view and retires the old
 controls after preparation succeeds. It prepares feedback and the resulting
 notifications before publishing an authorized order. Session revision, access
 epoch and the captured world bind the order candidate. Stale, consumed or

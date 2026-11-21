@@ -41,13 +41,18 @@
         "WorldGenerator::GenerateCompanyUplink": "0x081622c0",
         "HWSalesScreenInterface::CreateMenu": "0x0809c8c0",
         "HWSalesScreenInterface::ShowSalesMenuClick": "0x0809dca0",
+        "HWSalesScreenInterface::CreateSalesMenu": "0x0809cdf0",
+        "HWSalesScreenInterface::DrawHWButton": "0x0809df90",
+        "HWSalesScreenInterface::ClickHWButton": "0x0809e300",
+        "HWSalesScreenInterface::ScrollDownClick": "0x0809d320",
+        "HWSalesScreenInterface::ScrollUpClick": "0x0809d460",
         "HWSalesScreenInterface::ExitClick": "0x0809db50",
         "HWSalesScreenInterface::AcceptClick": "0x0809d520",
         "InstallHardwareEvent::RunWarning": "0x0816a800",
         "InstallHardwareEvent::Run": "0x0816a9b0"
       },
       "catalogs": {
-        "hardware.market.*": {"source": "Authored labels, credit descriptions and notices for supported hardware orders."}
+        "hardware.market.*": {"source": "Authored market labels, prices, item details and notices for supported hardware orders."}
       },
       "mapping": "Selected hardware.market owns CPU, memory and modem decisions. C++ stages debit, warning and installation in the active session. Body 64 retains paid amounts and delivery dates."
     },

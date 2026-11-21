@@ -128,23 +128,30 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                     "The selector exposed purchase controls");
         };
         selector();
-        desktop.draw();
-        const auto frame = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
-            SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
-        sdl(bool(frame));
+        const auto readFrame = [&] {
+            desktop.draw();
+            auto frame = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+                SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+            sdl(bool(frame));
+            return frame;
+        };
         const auto ink = shared->assets->theme.color("DefaultText").rgb();
-        for (const auto category : {"cpu", "memory", "modem", "security"}) {
-            const auto bounds = desktop.buttons().get(std::string("hardware_market_category_") + category)->bounds;
-            int textPixels = 0;
+        const auto textPixels = [&](SDL_Surface &frame, SDL_Rect bounds) {
+            int count = 0;
             for (int y = bounds.y + 3; y < bounds.y + bounds.h - 3; ++y)
-                for (int x = bounds.x + 16; x < bounds.x + bounds.w - 16; ++x) {
+                for (int x = bounds.x + 8; x < bounds.x + bounds.w - 8; ++x) {
                     Uint8 r, g, b, a;
-                    sdl(SDL_ReadSurfacePixel(frame.get(), x, y, &r, &g, &b, &a));
+                    sdl(SDL_ReadSurfacePixel(&frame, x, y, &r, &g, &b, &a));
                     if (std::abs(int(r) - ink.r) <= 3 && std::abs(int(g) - ink.g) <= 3 &&
                         std::abs(int(b) - ink.b) <= 3)
-                        ++textPixels;
+                        ++count;
                 }
-            require(textPixels > 8, "A hardware category caption did not render");
+            return count;
+        };
+        const auto frame = readFrame();
+        for (const auto category : {"cpu", "memory", "modem", "security"}) {
+            const auto bounds = desktop.buttons().get(std::string("hardware_market_category_") + category)->bounds;
+            require(textPixels(*frame, bounds) > 8, "A hardware category caption did not render");
         }
         const auto start = encodeSessionRecord(state, content);
         click("hardware_market_category_security");
@@ -173,6 +180,42 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         selector();
         require(!desktop.buttons().contains(retiredOffer) && encodeSessionRecord(state, content) == start,
                 "Leaving a category retained a sale control or changed the world");
+
+        click("hardware_market_category_cpu");
+        const auto details = desktop.buttons().get("hardware_market_details");
+        require(details && details->caption.empty(), "CPU market opened with a selected item");
+        const auto inexpensive = desktop.buttons().get("hardware_market_cpu_20");
+        const auto expensive = desktop.buttons().get("hardware_market_cpu_200");
+        require(inexpensive && expensive && expensive->caption.find("12000c") != std::string::npos,
+                "CPU market did not expose its price column");
+        const auto marketFrame = readFrame();
+        require(textPixels(*marketFrame, inexpensive->bounds) > 8 && textPixels(*marketFrame, expensive->bounds) == 0,
+                "Hardware prices did not dim the unaffordable row");
+        click("hardware_market_cpu_200");
+        require(details->caption.empty(), "Selecting an item skipped the details reveal");
+        advance(1000);
+        const auto partial = details->caption;
+        require(partial.find("200 GHz CPU") != std::string::npos, "Unaffordable rows cannot reveal details");
+        advance(1000);
+        require(details->caption.starts_with(partial) && details->caption.size() > partial.size() &&
+                    details->caption.ends_with("slowest processor."),
+                "Hardware details did not finish their two-second reveal");
+        require(encodeSessionRecord(state, content) == start, "Browsing hardware changed the world");
+
+        if (custom) {
+            click("hardware_market_cpu_20");
+            advance(2000);
+            const auto selectedBeforeScroll = details->caption;
+            require(!desktop.buttons().get("hardware_market_cpu_309"), "The viewport exceeded twelve rows");
+            for (int i = 0; i < 5; ++i) click("hardware_market_scroll_down");
+            require(!desktop.buttons().contains(inexpensive) && !desktop.buttons().get("hardware_market_cpu_20") &&
+                        desktop.buttons().get("hardware_market_cpu_309") && details->caption == selectedBeforeScroll,
+                    "Scrolling did not clamp or preserve the selected offer");
+            click("hardware_market_scroll_up");
+            require(!desktop.buttons().get("hardware_market_cpu_309"), "Scrolling up did not move one row");
+        }
+        click("hardware_market_back");
+        selector();
 
         const auto order = [&](std::string_view category, std::string_view id, int price) {
             const auto count = hardwareEvents(state).size();

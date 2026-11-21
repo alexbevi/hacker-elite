@@ -13,11 +13,13 @@ public:
         MessageBox &messages, GameSession &session, std::function<void(SessionHardwarePurchase &)> publish);
     HardwareMarketPage(const HardwareMarketPage &) = delete;
     HardwareMarketPage &operator=(const HardwareMarketPage &) = delete;
-    bool event(const SDL_Event &event);
+    bool event(const SDL_Event &event, std::uint32_t now);
+    void update(std::uint32_t now);
     void draw();
+    bool animating() const;
     bool takeMenuRequest();
     std::optional<std::string> takeError();
-    const std::vector<std::shared_ptr<Button>> &registrations() const;
+    std::vector<std::shared_ptr<Button>> registrations() const;
 
 private:
     struct State;

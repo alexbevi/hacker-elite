@@ -2974,7 +2974,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         return;
     }
     if (_help && _help->event(event,now)) { consume(now); serviceErrors(now); return; }
-    if (_hardwareMarket && _hardwareMarket->event(event)) {
+    if (_hardwareMarket && _hardwareMarket->event(event, now)) {
         consume(now);
         serviceErrors(now);
         return;
@@ -3082,6 +3082,8 @@ void Desktop::update(std::uint32_t now) {
     if (_lanNavigation) _lanNavigation->update(now);
     if (_market)
         _market->update(now);
+    if (_hardwareMarket)
+        _hardwareMarket->update(now);
     if (_records) _records->update(now);
     if (_bankRecords) _bankRecords->update(now);
     if (_criminalRecords) _criminalRecords->update(now);
@@ -3314,6 +3316,7 @@ bool Desktop::animating() const {
             (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
             (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || (_market && _market->animating()) ||
+            (_hardwareMarket && _hardwareMarket->animating()) ||
             (_phone && _phone->animating()) || (_voiceAnalysis && _voiceAnalysis->animating()) || (_passwordScreen && _passwordScreen->animating()) || (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
             (_console && _console->animating()) || (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_transfer && _transfer->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && ((_gateway->reveal && _gateway->reveal->active()) ||

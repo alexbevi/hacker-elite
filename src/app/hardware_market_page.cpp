@@ -1,17 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/hardware_market_page.h"
+#include "game/player_financial.h"
 #include "ui/button_background.h"
+#include "ui/caption_reveal.h"
 #include "ui/public_server_controls.h"
 #include "ui/remote_text.h"
+#include <algorithm>
 #include <array>
 #include <utility>
 
 namespace HackerElite {
 namespace {
 constexpr SDL_Rect titleBounds{26, 88, 480, 32};
-constexpr SDL_Rect feedbackBounds{26, 487, 550, 42};
-constexpr SDL_Rect orderBounds{26, 540, 150, 26};
-constexpr SDL_Rect listBackBounds{192, 540, 150, 26};
+constexpr SDL_Rect nameHeader{26, 132, 385, 24};
+constexpr SDL_Rect costHeader{411, 132, 135, 24};
+constexpr SDL_Rect detailsBounds{26, 465, 520, 104};
+constexpr SDL_Rect orderBounds{396, 586, 150, 26};
+constexpr SDL_Rect listBackBounds{26, 586, 150, 26};
+constexpr int rowCount = 12;
+constexpr int firstRowY = 162;
+constexpr int rowHeight = 22;
+constexpr std::uint32_t detailsDuration = 2000;
 constexpr std::string_view prefix = "org.hackerelite.base:hardware.market.";
 
 struct Category {
@@ -39,15 +48,41 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     struct Control {
         std::shared_ptr<Button> button;
         RemoteText label;
-        std::optional<HardwareOrder> offer;
+    };
+    struct Row {
+        std::shared_ptr<Button> button;
+        HardwareOrder offer;
+        RemoteText name, cost;
+    };
+    struct Rows {
+        PublicServerControls controls;
+        std::vector<Row> visible;
+        Rows(const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages)
+            : controls(shared.data, shared.content->catalogs(), shared.assets->fonts, shared.locale, shared.localized,
+                       {&buttons, &messages}) {}
+    };
+    struct Sales {
+        std::array<RemoteText, 2> headers;
+        std::shared_ptr<Button> detailsControl;
+        std::unique_ptr<Rows> rows;
+        std::vector<HardwareOrder> offers;
+        std::optional<HardwareOrder> selected;
+        std::optional<RemoteText> details;
+        std::optional<CatalogSelection> target;
+        CaptionReveal reveal;
+        std::optional<SessionFinancialWorld> financial;
+        std::int32_t accountBalance = 0, balance = 0;
+        int offset = 0;
+
+        Sales(const IcuData &icu, std::array<RemoteText, 2> headings)
+            : headers(std::move(headings)), reveal(icu) {}
     };
     struct View {
         PublicServerControls controls;
         const Category *category;
         RemoteText title;
         std::vector<Control> buttons;
-        std::optional<HardwareOrder> selected;
-        std::optional<RemoteText> feedback;
+        std::unique_ptr<Sales> sales;
 
         View(const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages, const Category *category,
              RemoteText title)
@@ -55,6 +90,7 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
                        {&buttons, &messages}),
               category(category), title(std::move(title)) {}
     };
+    SDL_Renderer &renderer;
     const CatalogLoginData &shared;
     GameSession &session;
     ButtonManager &buttons;
@@ -67,10 +103,12 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     std::unique_ptr<View> view;
     std::optional<std::string> error;
     bool returning = false;
+    std::uint32_t now = 0;
 
     State(SDL_Renderer &renderer, const CatalogLoginData &data, ButtonManager &manager, MessageBox &messages,
           GameSession &game, std::function<void(SessionHardwarePurchase &)> publication)
-        : shared(data), session(game), buttons(manager), messages(messages), backgrounds(renderer, data.assets->theme),
+        : renderer(renderer), shared(data), session(game), buttons(manager), messages(messages),
+          backgrounds(renderer, data.assets->theme),
           painter(renderer, data.assets->fonts, data.assets->theme), publish(std::move(publication)),
           revision(game.revision()) {
         if (!publish || !game.hasHardwareMarketAccess(*shared.content) || !game.remotePrincipal())
@@ -94,21 +132,34 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
                                  !shared.localized && label.provider == "org.hackerelite.base" && shared.locale == "en");
     }
 
-    void control(View &next, std::string id, const CatalogSelection &label, SDL_Rect bounds,
-                 std::function<void(State &)> click, std::optional<HardwareOrder> offer = {}) {
-        auto prepared = text(label, RemoteTextStyle::Button, bounds);
-        auto button = next.controls.add(std::move(id), bounds);
-        button->caption = label.message.text;
-        button->on(PointerAction::Up, [weak = weak_from_this(), click = std::move(click)](Button &button) {
+    void onClick(Button &button, std::function<void(State &)> click) {
+        button.on(PointerAction::Up, [weak = weak_from_this(), click = std::move(click)](Button &button) {
             if (auto state = weak.lock(); state && state->current() && state->buttons.get(button.id()).get() == &button)
                 click(*state);
         });
-        next.buttons.push_back({std::move(button), std::move(prepared), offer});
+    }
+
+    void control(View &next, std::string id, const CatalogSelection &label, SDL_Rect bounds,
+                 std::function<void(State &)> click) {
+        auto prepared = text(label, RemoteTextStyle::Button, bounds);
+        auto button = next.controls.add(std::move(id), bounds);
+        button->caption = label.message.text;
+        onClick(*button, std::move(click));
+        next.buttons.push_back({std::move(button), std::move(prepared)});
+    }
+
+    std::vector<std::shared_ptr<Button>> registrations() const {
+        if (!view) return {};
+        auto result = view->controls.registrations();
+        if (view->sales && view->sales->rows) {
+            const auto &rows = view->sales->rows->controls.registrations();
+            result.insert(result.end(), rows.begin(), rows.end());
+        }
+        return result;
     }
 
     void replace(const Category *category) {
-        const auto old = view ? std::span<const std::shared_ptr<Button>>(view->controls.registrations())
-                              : std::span<const std::shared_ptr<Button>>{};
+        const auto old = registrations();
         ButtonManager::Replacement replacement(buttons, old);
         const auto heading = caption(category ? "ui." + std::string(category->id) : "ui.title");
         auto next = std::make_unique<View>(shared, buttons, messages, category,
@@ -116,8 +167,7 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
         if (!category) {
             prepareSelector(*next);
         } else {
-            if (category->kind) prepareOffers(*next, *category);
-            else next->feedback = text(caption("ui.security.unavailable"), RemoteTextStyle::Text, {26, 150, 450, 42});
+            prepareMarket(*next, *category);
             control(*next, "hardware_market_back", caption("ui.categories"), listBackBounds,
                     [](State &state) { state.back(); });
         }
@@ -137,26 +187,98 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
                 [](State &state) { state.back(); });
     }
 
-    void prepareOffers(View &next, const Category &category) {
-        const auto offers = hardwareOffers(*shared.content);
-        int y = 138;
-        for (const auto &offer : offers) {
-            if (offer.kind != *category.kind) continue;
-            const auto item = caption(category.id, {{"amount", std::int64_t(offer.amount)}});
-            const auto label = caption("ui.offer", {{"item", item.message.text}, {"price", std::int64_t(offer.price)}});
-            control(next, "hardware_market_" + std::string(category.id) + "_" + std::to_string(offer.amount),
-                    label, {26, y, 332, 18}, [offer](State &state) {
-                        state.view->selected = offer;
-                        state.view->feedback.reset();
-                    }, offer);
-            y += 20;
+    void refreshBalance(Sales &sales) {
+        const auto &state = *session.state();
+        if (state.account.balance == sales.accountBalance && state.financial == sales.financial) return;
+        const auto balance = state.financial ? playerBalance(*shared.content, state) : state.account.balance;
+        sales.financial = state.financial;
+        sales.accountBalance = state.account.balance;
+        sales.balance = balance;
+    }
+
+    void showDetails(Sales &sales, const CatalogSelection &caption) {
+        auto content = text(caption, RemoteTextStyle::Body, detailsBounds);
+        auto visible = content.text;
+        sales.details = std::move(content);
+        sales.detailsControl->caption.swap(visible);
+    }
+
+    std::unique_ptr<Rows> makeRows(const Sales &sales, std::string_view category, int offset) {
+        auto rows = std::make_unique<Rows>(shared, buttons, messages);
+        for (int i = 0; i < rowCount && i + offset < static_cast<int>(sales.offers.size()); ++i) {
+            const auto offer = sales.offers[i + offset];
+            const auto item = caption(category, {{"amount", std::int64_t(offer.amount)}});
+            const auto cost = caption("ui.price", {{"price", std::int64_t(offer.price)}});
+            const int y = firstRowY + i * rowHeight;
+            auto button = rows->controls.add("hardware_market_" + std::string(category) + "_" +
+                                             std::to_string(offer.amount), {26, y, 520, rowHeight - 2});
+            button->caption = item.message.text + "  " + cost.message.text;
+            onClick(*button, [offer](State &state) { state.select(offer); });
+            rows->visible.push_back({std::move(button), offer,
+                text(item, RemoteTextStyle::Text, {36, y, 365, rowHeight - 2}),
+                text(cost, RemoteTextStyle::Text, {421, y, 115, rowHeight - 2})});
         }
-        if (next.buttons.empty()) {
-            next.feedback = text(caption("ui.empty"), RemoteTextStyle::Text, {26, 150, 450, 42});
+        return rows;
+    }
+
+    void prepareMarket(View &next, const Category &category) {
+        next.sales = std::make_unique<Sales>(shared.data, std::array{
+            text(caption("ui.name"), RemoteTextStyle::Button, nameHeader),
+            text(caption("ui.cost"), RemoteTextStyle::Button, costHeader)});
+        auto &sales = *next.sales;
+        sales.detailsControl = next.controls.add("hardware_market_details", detailsBounds);
+        if (!category.kind) {
+            showDetails(sales, caption("ui.security.unavailable"));
             return;
+        }
+        for (const auto &offer : hardwareOffers(*shared.content))
+            if (offer.kind == *category.kind) sales.offers.push_back(offer);
+        if (sales.offers.empty()) {
+            showDetails(sales, caption("ui.empty"));
+            return;
+        }
+        refreshBalance(sales);
+        sales.rows = makeRows(sales, category.id, 0);
+        if (sales.offers.size() > rowCount) {
+            control(next, "hardware_market_scroll_up", caption("ui.scroll.up"), {370, 430, 82, 24},
+                    [](State &state) { state.scroll(-1); });
+            control(next, "hardware_market_scroll_down", caption("ui.scroll.down"), {464, 430, 82, 24},
+                    [](State &state) { state.scroll(1); });
         }
         control(next, "hardware_market_order", caption("ui.order"), orderBounds,
                 [](State &state) { state.order(); });
+    }
+
+    void scroll(int step) {
+        auto &sales = *view->sales;
+        const int offset = std::clamp(sales.offset + step, 0, std::max(0, static_cast<int>(sales.offers.size()) - rowCount));
+        if (sales.offset == offset) return;
+        try {
+            ButtonManager::Replacement replacement(buttons, sales.rows->controls.registrations());
+            auto rows = makeRows(sales, view->category->id, offset);
+            sales.rows = std::move(rows);
+            sales.offset = offset;
+            replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+        } catch (const std::exception &why) {
+            error = why.what();
+        }
+    }
+
+    void select(const HardwareOrder &offer) {
+        auto &sales = *view->sales;
+        try {
+            const auto category = view->category->id;
+            auto item = caption(category, {{"amount", std::int64_t(offer.amount)}});
+            auto details = caption("ui.details." + std::string(category), {{"item", std::move(item.message.text)}});
+            (void)text(details, RemoteTextStyle::Body, detailsBounds);
+            CaptionReveal reveal(shared.data, sales.details ? sales.details->text : "");
+            reveal.start(details.message.text, now, detailsDuration);
+            sales.reveal = std::move(reveal);
+            sales.target = std::move(details);
+            sales.selected = offer;
+        } catch (const std::exception &why) {
+            error = why.what();
+        }
     }
 
     void open(const Category *category) {
@@ -173,17 +295,63 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     }
 
     void order() {
-        if (!view->selected || error) return;
-        const auto &offer = *view->selected;
+        auto &sales = *view->sales;
+        if (!sales.selected || error) return;
+        const auto &offer = *sales.selected;
         try {
             auto purchase = session.prepareHardwarePurchase(offer.kind, offer.amount, *shared.content);
-            auto message = text(caption(outcomeKey(purchase.outcome())), RemoteTextStyle::Text, feedbackBounds);
+            auto message = text(caption(outcomeKey(purchase.outcome())), RemoteTextStyle::Body, detailsBounds);
+            auto visible = message.text;
             publish(purchase);
-            view->feedback = std::move(message);
+            sales.reveal.cancel();
+            sales.details = std::move(message);
+            sales.detailsControl->caption.swap(visible);
         } catch (const std::exception &why) {
             error = why.what();
         }
     }
+
+    void update() {
+        if (!current() || !view->sales) return;
+        auto &sales = *view->sales;
+        try {
+            if (sales.rows) refreshBalance(sales);
+            if (sales.reveal.active()) {
+                sales.reveal.update(now);
+                if (sales.reveal.text() == sales.detailsControl->caption) return;
+                auto caption = *sales.target;
+                caption.message.text = sales.reveal.text();
+                showDetails(sales, caption);
+            }
+        } catch (const std::exception &why) {
+            error = why.what();
+            sales.reveal.cancel();
+        }
+    }
+
+    void background(SDL_Rect bounds, ButtonState state) {
+        if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
+        backgrounds.button(bounds, state);
+    }
+
+    void drawMarket(const Sales &sales) {
+        for (const auto &header : sales.headers) {
+            background(header.bounds, ButtonState::Normal);
+            painter.draw(header);
+        }
+        if (sales.rows) for (const auto &row : sales.rows->visible) {
+            const bool selected = sales.selected == row.offer;
+            const auto state = selected ? ButtonState::Highlighted : buttons.state(row.button);
+            if (state != ButtonState::Normal) background(row.button->bounds, state);
+            const auto opacity = sales.balance < row.offer.price ? 128 : 255;
+            painter.draw(row.name, opacity);
+            painter.draw(row.cost, opacity);
+        }
+        if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
+        backgrounds.panel(detailsBounds);
+        if (sales.details) painter.draw(*sales.details);
+    }
+
 };
 
 HardwareMarketPage::HardwareMarketPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
@@ -191,26 +359,29 @@ HardwareMarketPage::HardwareMarketPage(SDL_Renderer &renderer, const CatalogLogi
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, std::move(publish))) {
     _state->replace(nullptr);
 }
-bool HardwareMarketPage::event(const SDL_Event &event) {
+bool HardwareMarketPage::event(const SDL_Event &event, std::uint32_t now) {
+    _state->now = now;
     if (event.type != SDL_EVENT_KEY_DOWN || event.key.repeat || event.key.key != SDLK_ESCAPE || !_state->current())
         return false;
     _state->back();
     return true;
 }
+void HardwareMarketPage::update(std::uint32_t now) {
+    _state->now = now;
+    _state->update();
+}
 void HardwareMarketPage::draw() {
     auto &s = *_state;
     const auto &view = *s.view;
     s.painter.draw(view.title);
-    for (const auto &[button, label, offer] : view.buttons) {
-        const bool selected = offer && offer == view.selected;
-        s.backgrounds.button(button->bounds, selected ? ButtonState::Highlighted : s.buttons.state(button));
-        s.painter.draw(label, button->id() == "hardware_market_order" && !view.selected ? 128 : 255);
+    if (view.sales) s.drawMarket(*view.sales);
+    for (const auto &[button, label] : view.buttons) {
+        s.background(button->bounds, s.buttons.state(button));
+        s.painter.draw(label, button->id() == "hardware_market_order" && !view.sales->selected ? 128 : 255);
     }
-    if (view.feedback) s.painter.draw(*view.feedback);
 }
+bool HardwareMarketPage::animating() const { return _state->view->sales && _state->view->sales->reveal.active(); }
 bool HardwareMarketPage::takeMenuRequest() { return std::exchange(_state->returning, false); }
 std::optional<std::string> HardwareMarketPage::takeError() { return std::exchange(_state->error, {}); }
-const std::vector<std::shared_ptr<Button>> &HardwareMarketPage::registrations() const {
-    return _state->view->controls.registrations();
-}
+std::vector<std::shared_ptr<Button>> HardwareMarketPage::registrations() const { return _state->registrations(); }
 } // namespace HackerElite
