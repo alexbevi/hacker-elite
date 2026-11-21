@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from zipfile import ZipFile
 
 from catalog_fixture import write_json
 from desktop import fixtures
@@ -15,6 +16,9 @@ from tiff_probe import tiff
 
 def fixture(root, base):
     fixtures(root, base)
+    with ZipFile(root / "graphics.dat") as archive:
+        theme = archive.read("graphics/theme.txt").decode()
+    (root / "graphics/theme.txt").write_text(theme + "\nPanelBorder 0 1 1\nPanelHighlightBorder 1 1 0\n")
     (root / "data/gatewaydefs.txt").write_text(
         "Authored hardware limits\n"
         "numgateways 1\n"

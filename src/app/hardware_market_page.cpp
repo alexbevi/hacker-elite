@@ -7,6 +7,7 @@
 #include "ui/remote_text.h"
 #include <algorithm>
 #include <array>
+#include <span>
 #include <utility>
 
 namespace HackerElite {
@@ -23,16 +24,26 @@ constexpr int rowHeight = 22;
 constexpr std::uint32_t detailsDuration = 2000;
 constexpr std::string_view prefix = "org.hackerelite.base:hardware.market.";
 
+constexpr SDL_FPoint processorIcon[]{{1, 6}, {6, 1}, {16, 1}, {21, 6}, {21, 16}, {16, 21},
+                                    {6, 21}, {1, 16}, {1, 6}};
+constexpr SDL_FPoint memoryIcon[]{{1, 20}, {1, 14}, {7, 14}, {7, 8}, {13, 8}, {13, 2}, {21, 2}, {21, 20}, {1, 20}};
+constexpr SDL_FPoint modemIcon[]{{1, 12}, {5, 12}, {8, 5}, {12, 18}, {16, 9}, {18, 12}, {21, 12}};
+constexpr SDL_FPoint securityIcon[]{{11, 1}, {21, 5}, {20, 13}, {17, 17}, {11, 21},
+                                   {5, 17}, {2, 13}, {1, 5}, {11, 1}};
+
 struct Category {
     std::string_view id;
     std::optional<HardwareKind> kind;
+    SDL_Rect tile;
+    std::span<const SDL_FPoint> symbol;
 };
 constexpr std::array categories{
-    Category{"cpu", HardwareKind::Cpu},
-    Category{"memory", HardwareKind::Memory},
-    Category{"modem", HardwareKind::Modem},
-    Category{"security", std::nullopt},
+    Category{"cpu", HardwareKind::Cpu, {26, 156, 222, 52}, processorIcon},
+    Category{"memory", HardwareKind::Memory, {274, 156, 222, 52}, memoryIcon},
+    Category{"modem", HardwareKind::Modem, {26, 228, 222, 52}, modemIcon},
+    Category{"security", std::nullopt, {274, 228, 222, 52}, securityIcon},
 };
+constexpr SDL_Rect selectorBackBounds{categories[1].tile.x, 322, 150, 26};
 
 std::string_view outcomeKey(HardwarePurchaseOutcome outcome) {
     switch (outcome) {
@@ -48,6 +59,7 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     struct Control {
         std::shared_ptr<Button> button;
         RemoteText label;
+        std::span<const SDL_FPoint> symbol;
     };
     struct Row {
         std::shared_ptr<Button> button;
@@ -140,12 +152,13 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     }
 
     void control(View &next, std::string id, const CatalogSelection &label, SDL_Rect bounds,
-                 std::function<void(State &)> click) {
-        auto prepared = text(label, RemoteTextStyle::Button, bounds);
+                 std::function<void(State &)> click, std::span<const SDL_FPoint> symbol = {}) {
+        const auto captionBounds = symbol.empty() ? bounds : SDL_Rect{bounds.x + 48, bounds.y, bounds.w - 60, bounds.h};
+        auto prepared = text(label, symbol.empty() ? RemoteTextStyle::Button : RemoteTextStyle::Text, captionBounds);
         auto button = next.controls.add(std::move(id), bounds);
         button->caption = label.message.text;
         onClick(*button, std::move(click));
-        next.buttons.push_back({std::move(button), std::move(prepared)});
+        next.buttons.push_back({std::move(button), std::move(prepared), symbol});
     }
 
     std::vector<std::shared_ptr<Button>> registrations() const {
@@ -176,14 +189,12 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     }
 
     void prepareSelector(View &next) {
-        int y = 144;
         for (const auto &category : categories) {
             const std::string id(category.id);
-            control(next, "hardware_market_category_" + id, caption("ui." + id), {26, y, 272, 34},
-                    [category = &category](State &state) { state.open(category); });
-            y += 44;
+            control(next, "hardware_market_category_" + id, caption("ui." + id), category.tile,
+                    [category = &category](State &state) { state.open(category); }, category.symbol);
         }
-        control(next, "hardware_market_menu", caption("ui.menu"), {26, y + 12, 150, 26},
+        control(next, "hardware_market_menu", caption("ui.menu"), selectorBackBounds,
                 [](State &state) { state.back(); });
     }
 
@@ -334,6 +345,27 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
         backgrounds.button(bounds, state);
     }
 
+    void drawTile(const Control &tile, ButtonState state) {
+        const auto bounds = tile.button->bounds;
+        if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
+        if (state == ButtonState::Normal)
+            backgrounds.panel(bounds);
+        else
+            backgrounds.button(bounds, state);
+        const auto color = shared.assets->theme.color(state == ButtonState::Normal ? "PanelBorder" : "PanelHighlightBorder").rgb();
+        const SDL_FRect border{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+        if (!SDL_SetRenderDrawColor(&renderer, color.r, color.g, color.b, 255) || !SDL_RenderRect(&renderer, &border))
+            throw std::runtime_error(SDL_GetError());
+        const float x = bounds.x + 13.f;
+        const float y = bounds.y + (bounds.h - 22) / 2.f;
+        for (std::size_t i = 1; i < tile.symbol.size(); ++i) {
+            const auto [fromX, fromY] = tile.symbol[i - 1];
+            const auto [toX, toY] = tile.symbol[i];
+            if (!SDL_RenderLine(&renderer, x + fromX, y + fromY, x + toX, y + toY))
+                throw std::runtime_error(SDL_GetError());
+        }
+    }
+
     void drawMarket(const Sales &sales) {
         for (const auto &header : sales.headers) {
             background(header.bounds, ButtonState::Normal);
@@ -375,9 +407,13 @@ void HardwareMarketPage::draw() {
     const auto &view = *s.view;
     s.painter.draw(view.title);
     if (view.sales) s.drawMarket(*view.sales);
-    for (const auto &[button, label] : view.buttons) {
-        s.background(button->bounds, s.buttons.state(button));
-        s.painter.draw(label, button->id() == "hardware_market_order" && !view.sales->selected ? 128 : 255);
+    for (const auto &control : view.buttons) {
+        const auto state = s.buttons.state(control.button);
+        if (control.symbol.empty())
+            s.background(control.button->bounds, state);
+        else
+            s.drawTile(control, state);
+        s.painter.draw(control.label, control.button->id() == "hardware_market_order" && !view.sales->selected ? 128 : 255);
     }
 }
 bool HardwareMarketPage::animating() const { return _state->view->sales && _state->view->sales->reveal.active(); }

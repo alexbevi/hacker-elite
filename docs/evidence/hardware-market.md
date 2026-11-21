@@ -10,7 +10,7 @@ Ghidra revision `1792877132011:57ded7a6:3`.
 | `WorldGenerator::GenerateUplinkInternalServicesSystem` | `0x0815f5e0` | The Hardware upgrades row targets page 7 at maximum security value 10. Page 7 is generic screen type 10 and returns to page 1. |
 | `WorldGenerator::GenerateCompanyUplink` | `0x081622c0` | Reads 19 hardware entries with stride 24 at `0x081903e0`. Category, price and hardware value are words 1, 2 and 4. Seven are CPUs, six modems, four memory modules and two security devices. |
 | `HWSalesScreenInterface::Create` | `0x0809cdb0` | Sets hardware type to -1 and opens the category selector. |
-| `HWSalesScreenInterface::CreateMenu` | `0x0809c8c0` | Processor, modem, memory and security choices carry types 1, 2, 4 and 5. Each has icon and caption callbacks. Exit uses the same handler as the list exit. |
+| `HWSalesScreenInterface::CreateMenu` | `0x0809c8c0` | Registers processors and modems in the left column at x=80, and memory and security in the right column at x=280. The two category rows start at y=180 and y=230. Exit sits below the right column at y=320. The 32×32 icon buttons carry types 1, 2, 4 and 5. Adjacent captions have a draw callback only. |
 | `HWSalesScreenInterface::ShowSalesMenuClick` | `0x0809dca0` | Retires the selector, sets the target type and opens its sales list. |
 | `HWSalesScreenInterface::CreateSalesMenu` | `0x0809cdf0` | Filters sales by category. Registers Name and Cost headers, twelve rows, a details panel, purchase, exit and scroll arrows. The track has no drag callback. Starts at offset zero with no selection. |
 | `HWSalesScreenInterface::DrawHWButton` | `0x0809df90` | Draws the name and cost of version 1 in separate columns. Highlights the selected offer and dims rows when the player's balance is below the price. |
@@ -25,10 +25,12 @@ Ghidra revision `1792877132011:57ded7a6:3`.
 
 The default pack preserves the supported numeric sale order, balance check,
 capacity checks and scheduled mutations. The C++ market follows the two-level
-navigation with a vertical category selector and a category market. The market
-uses Hacker Elite styling and authored descriptions. It reveals details over two
-seconds, shares the panel with order feedback and shows scroll controls when
-more than twelve offers are available. Back and Escape share the return path.
+navigation with a two-column selector and a category market. The selector keeps
+the native grouping and return placement. Each Hacker Elite tile combines an
+original symbol and its localized label into one clickable area. The market
+reveals its authored descriptions over two seconds, shares the panel with order
+feedback and shows scroll controls when more than twelve offers are available.
+Back and Escape share the return path.
 Security opens an availability notice because the order contract covers
 processors, memory and modems. An order stores a category, quantity and paid
 price in two scheduled events. Delivery uses the active rule and current
@@ -37,9 +39,10 @@ Earlier unknown proximity stays unknown. Gateway exchange and the two security
 devices have separate effects, including driver placement, and remain open.
 
 The [hardware-market page check](../../tests/hardware_market_page.cpp) exercises
-the authenticated selector, rendered captions and dimming, filtered lists,
-timed details, bounded scrolling, both return levels, cleared selection,
-retired controls, declined orders, the charge and paired deadlines,
+the authenticated selector's grid, rendered symbols and captions, tile clicks,
+offer dimming, filtered lists, timed details, bounded scrolling, both return
+levels, cleared selection, retired controls, declined orders, the charge and
+paired deadlines,
 warning and delivery after reopening, memory contention/refund, preserved file
 identity and CPU/modem changes. A synthetic provider extends the CPU list past
 twelve rows and changes the CPU price and both deadlines. See the

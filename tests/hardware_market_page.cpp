@@ -84,11 +84,11 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             desktop.draw();
             sdl(SDL_RenderPresent(&renderer));
         };
-        const auto click = [&](std::string_view id) {
+        const auto click = [&](std::string_view id, float dx = 2.f, float dy = 2.f) {
             auto button = desktop.buttons().get(id);
             if (!button) throw std::runtime_error("Missing " + std::string(id) + ": " + desktop.takeError().value_or("no controller error"));
             float x, y;
-            sdl(SDL_RenderCoordinatesToWindow(&renderer, button->bounds.x + 2.f, button->bounds.y + 2.f, &x, &y));
+            sdl(SDL_RenderCoordinatesToWindow(&renderer, button->bounds.x + dx, button->bounds.y + dy, &x, &y));
             SDL_Event event{};
             event.type = SDL_EVENT_MOUSE_MOTION;
             event.motion.windowID = SDL_GetWindowID(&window);
@@ -120,10 +120,21 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         require(session.hasHardwareMarketAccess(content), "Internal Services did not grant hardware authority");
         click("menuscreentext 3 7 128.185.0.8");
         advance(1);
+        const auto boundsOf = [&](std::string_view id) {
+            auto button = desktop.buttons().get(id);
+            require(bool(button), "A hardware selector control is missing");
+            return button->bounds;
+        };
         const auto selector = [&] {
-            for (const auto category : {"cpu", "memory", "modem", "security"})
-                require(bool(desktop.buttons().get(std::string("hardware_market_category_") + category)),
-                        "Hardware category selector is missing a category");
+            const auto cpu = boundsOf("hardware_market_category_cpu");
+            const auto memory = boundsOf("hardware_market_category_memory");
+            const auto modem = boundsOf("hardware_market_category_modem");
+            const auto security = boundsOf("hardware_market_category_security");
+            const auto back = boundsOf("hardware_market_menu");
+            require(cpu.y == memory.y && modem.y == security.y && cpu.y + cpu.h < modem.y &&
+                        cpu.x == modem.x && memory.x == security.x && cpu.x + cpu.w < memory.x &&
+                        back.x == security.x && back.y > security.y + security.h,
+                    "Hardware selector does not have two category columns with the return below the right column");
             require(!desktop.buttons().get("hardware_market_order") && !desktop.buttons().get("hardware_market_cpu_60"),
                     "The selector exposed purchase controls");
         };
@@ -136,25 +147,32 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             return frame;
         };
         const auto ink = shared->assets->theme.color("DefaultText").rgb();
-        const auto textPixels = [&](SDL_Surface &frame, SDL_Rect bounds) {
+        const auto matchingPixels = [&](SDL_Surface &frame, SDL_Rect bounds, Rgb color) {
             int count = 0;
-            for (int y = bounds.y + 3; y < bounds.y + bounds.h - 3; ++y)
-                for (int x = bounds.x + 8; x < bounds.x + bounds.w - 8; ++x) {
+            for (int y = bounds.y; y < bounds.y + bounds.h; ++y)
+                for (int x = bounds.x; x < bounds.x + bounds.w; ++x) {
                     Uint8 r, g, b, a;
                     sdl(SDL_ReadSurfacePixel(&frame, x, y, &r, &g, &b, &a));
-                    if (std::abs(int(r) - ink.r) <= 3 && std::abs(int(g) - ink.g) <= 3 &&
-                        std::abs(int(b) - ink.b) <= 3)
+                    if (std::abs(int(r) - color.r) <= 3 && std::abs(int(g) - color.g) <= 3 &&
+                        std::abs(int(b) - color.b) <= 3)
                         ++count;
                 }
             return count;
         };
+        const auto textPixels = [&](SDL_Surface &frame, SDL_Rect bounds) {
+            return matchingPixels(frame, {bounds.x + 8, bounds.y + 3, bounds.w - 16, bounds.h - 6}, ink);
+        };
         const auto frame = readFrame();
+        const auto symbolColor = shared->assets->theme.color("PanelBorder").rgb();
         for (const auto category : {"cpu", "memory", "modem", "security"}) {
-            const auto bounds = desktop.buttons().get(std::string("hardware_market_category_") + category)->bounds;
-            require(textPixels(*frame, bounds) > 8, "A hardware category caption did not render");
+            const auto tile = boundsOf(std::string("hardware_market_category_") + category);
+            require(textPixels(*frame, {tile.x + 36, tile.y, tile.w - 36, tile.h}) > 8,
+                    "A hardware category caption did not render beside its symbol");
+            require(matchingPixels(*frame, {tile.x + 8, tile.y + 8, 29, tile.h - 16}, symbolColor) > 8,
+                    "A hardware category symbol did not render");
         }
         const auto start = encodeSessionRecord(state, content);
-        click("hardware_market_category_security");
+        click("hardware_market_category_security", 24.f, 26.f);
         require(desktop.buttons().get("hardware_market_back") && !desktop.buttons().get("hardware_market_order") &&
                     !desktop.buttons().get("hardware_market_category_security"),
                 "Security did not open a separate, unavailable category");
@@ -181,7 +199,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         require(!desktop.buttons().contains(retiredOffer) && encodeSessionRecord(state, content) == start,
                 "Leaving a category retained a sale control or changed the world");
 
-        click("hardware_market_category_cpu");
+        click("hardware_market_category_cpu", 80.f, 26.f);
         const auto details = desktop.buttons().get("hardware_market_details");
         require(details && details->caption.empty(), "CPU market opened with a selected item");
         const auto inexpensive = desktop.buttons().get("hardware_market_cpu_20");
