@@ -8,6 +8,7 @@
 #include "game/criminal_record.h"
 #include "game/game_date.h"
 #include "game/session_random.h"
+#include "game/session_files.h"
 #include "game/social_security_record.h"
 #include "game/world_limits.h"
 #include "resources/detail.h"
@@ -81,6 +82,8 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
     stopped(); state.validate(content);
     if (!phase && state.initializedWorld) return state;
     const auto selected = selectedInitializer(content);
+    const bool orderedLocations = state.pendingPlayerBank && state.account.bank.empty() &&
+        phase == FixedComputerOpeningPhase::Services;
     if (phase) {
         require(selected.requirements.contains(std::string(fixedGatewayOpeningFeature)) &&
                     state.generation == 0 && !state.bootComplete && state.companyWorld,
@@ -93,6 +96,9 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
             require(hasOnlyGatewayRole(state), "Opening services require the prepared gateway");
         }
     }
+    if (orderedLocations)
+        require(map && selected.requirements.contains(orderedFixedLocationsFeature),
+                "Deferred fixed locations require an ordered opening provider");
     auto candidate = state;
     if (!candidate.initializedWorld) candidate.initializedWorld.emplace();
     SessionRandom random(state.randomSeed);
@@ -116,7 +122,7 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
         {"has_world", {}, ScriptKind::Boolean, [&](auto) -> ScriptValue { active(); return candidate.companyWorld.has_value(); }},
         {"agent_name", {}, ScriptKind::String, [&](auto) -> ScriptValue { active(); return state.profile.registration.name; }},
         {"agent_code", {}, ScriptKind::String, [&](auto) -> ScriptValue { active(); return state.profile.registration.password; }},
-        {"bank_address", {}, ScriptKind::String, [&](auto) -> ScriptValue { active(); return state.account.bank; }},
+        {"bank_address", {}, ScriptKind::String, [&](auto) -> ScriptValue { active(); return candidate.account.bank; }},
         {"account_number", {}, ScriptKind::Integer, [&](auto) -> ScriptValue { active(); return std::int64_t(state.account.number); }},
         {"date_part", {ScriptKind::String}, ScriptKind::Integer, [&](std::span<const ScriptValue> a) -> ScriptValue {
             active();
@@ -219,6 +225,13 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
         const auto land = [map](const WorldPoint &point) {
             return map->rgba[(std::size_t(point.y) * map->width + point.x) * 4] != 0;
         };
+        const auto addLocation = [&, land](WorldPoint point, const std::string &address,
+                                          SessionText caption, SessionText owner, bool listed) {
+            require(land(point) && !candidate.findHost(address) && candidate.hosts.size() < maxWorldHosts,
+                    "Invalid location or duplicate fixed address");
+            candidate.hosts.push_back({address, std::move(caption), std::move(owner), point, 1, listed, {}, {}, false});
+            fixedLocations.emplace(address);
+        };
         hosts.push_back({"fixed_land", {Integer, Integer}, Boolean, [&, coordinate, land](auto args) -> ScriptValue {
             active();
             return land(coordinate(args));
@@ -231,19 +244,42 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
             });
         }});
         hosts.push_back({"fixed_location", {Integer, Integer, String, String, String, String, Boolean}, Nil,
-            [&, coordinate, land](auto args) -> ScriptValue {
+            [&, coordinate, addLocation](auto args) -> ScriptValue {
                 active();
-                const auto point = coordinate(args);
-                const auto &address = string(args[2]);
-                require(land(point) && !candidate.findHost(address) && candidate.hosts.size() < maxWorldHosts,
-                        "Invalid location or duplicate fixed address");
                 const auto caption = [&](std::size_t value) {
                     return SessionText{std::string(initializedComputersTarget), string(args[3]), {{"value", string(args[value])}}};
                 };
-                candidate.hosts.push_back({address, caption(4), caption(5), point, 1, std::get<bool>(args[6]), {}, {}, false});
-                fixedLocations.emplace(address);
+                addLocation(coordinate(args), string(args[2]), caption(4), caption(5), std::get<bool>(args[6]));
                 return {};
             }});
+        if (orderedLocations) {
+            hosts.push_back({"service_location", {Integer, Integer, String, String, String}, Nil,
+                [&, coordinate, addLocation](auto args) -> ScriptValue {
+                    active();
+                    constexpr auto session = "org.hackerelite.base:session.initialize";
+                    addLocation(coordinate(args), string(args[2]), {session, string(args[3]), {}},
+                                {session, string(args[4]), {}}, true);
+                    return {};
+                }});
+            hosts.push_back({"player_bank", {String}, Nil, [&](auto args) -> ScriptValue {
+                const auto &bank = computer(args[0]);
+                require(candidate.account.bank.empty() && fixedLocations.contains(bank.address) &&
+                            bank.security.type == 8 &&
+                            candidate.initializedWorld->role(bank.address) == InitializedComputerRole::PlayerBank,
+                        "Opening account requires a newly declared Player bank");
+                candidate.account.bank = bank.address;
+                return {};
+            }});
+            hosts.push_back({"service_link", {String}, Nil, [&](auto args) -> ScriptValue {
+                const auto &service = computer(args[0]);
+                const auto role = candidate.initializedWorld->role(service.address);
+                require(role && role != InitializedComputerRole::Gateway && role != InitializedComputerRole::PlayerBank &&
+                            std::ranges::find(candidate.links, service.address) == candidate.links.end(),
+                        "Opening links require a new initialized service");
+                candidate.links.push_back(service.address);
+                return {};
+            }});
+        }
         hosts.push_back({"initialize_stock", {String}, Nil,
             [&, initialized = std::set<std::string>{}](auto args) mutable -> ScriptValue {
                 auto &companies = world().companies;
@@ -263,7 +299,7 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
     if (state.pendingPlayerBank) {
         hosts.push_back({"seed_player_bank", {ScriptKind::Integer}, ScriptKind::Nil,
             [&](auto args) -> ScriptValue {
-                const auto &bank = computer(ScriptValue(state.account.bank));
+                const auto &bank = computer(ScriptValue(candidate.account.bank));
                 require(bank.security.type == 8 &&
                         candidate.initializedWorld->role(bank.address) == InitializedComputerRole::PlayerBank &&
                         !candidate.pendingPlayerBank->seed,
@@ -320,7 +356,10 @@ SessionState prepareFixedComputerOpening(const ContentSet &content, const Sessio
         const auto map = source.mask();
         map.validate();
         require(map.width == 594 && map.height == 315, "Fixed opening requires a 594 by 315 mask");
-        return prepare(content, state, source.read, true, phase, std::move(cancellation), &map);
+        auto candidate = prepare(content, state, source.read, true, phase, cancellation, &map);
+        if (state.pendingPlayerBank && state.account.bank.empty())
+            candidate = prepareRemoteFiles(content, candidate, cancellation);
+        return candidate;
     }
     return prepare(content, state, source.read, true, phase, std::move(cancellation));
 }

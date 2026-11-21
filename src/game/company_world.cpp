@@ -1253,16 +1253,20 @@ SessionState preparePopulation(const ContentSet &content, const SessionState &st
                                const CompanyWorldSource &source, ScriptCancellation cancellation) {
     return prepareGeneratedWorld(PopulationDomain::People, content, state, source, std::move(cancellation)).state;
 }
+bool supportsPhasedWorldOpening(const ContentSet &content) {
+    const auto supports = [&](std::string_view target, std::string_view feature) {
+        return content.behavior(target).requirements.contains(std::string(feature));
+    };
+    return supports(worldPopulationTarget, "fixed-world-opening-v1") &&
+        supports(worldPopulationTarget, "record-opening-v1") && supports(criminalWorldTarget, "record-opening-v1") &&
+        supports(initializedComputersTarget, "fixed-world-opening-v1") && supports(companyWorldTarget, "fixed-world-opening-v1");
+}
+
 SessionState prepareOpeningWorld(const ContentSet &content, const SessionState &state,
                                 const CompanyWorldSource &source, ScriptCancellation cancellation) {
     const bool fresh = !state.companyWorld && !state.population && !state.socialSecurity && !state.criminal &&
                        !state.initializedWorld && !state.financial;
-    const auto supports = [&](std::string_view target, std::string_view feature) {
-        return content.behavior(target).requirements.contains(std::string(feature));
-    };
-    if (fresh && supports(worldPopulationTarget, "fixed-world-opening-v1") &&
-        supports(worldPopulationTarget, "record-opening-v1") && supports(criminalWorldTarget, "record-opening-v1") &&
-        supports(initializedComputersTarget, "fixed-world-opening-v1") && supports(companyWorldTarget, "fixed-world-opening-v1"))
+    if (fresh && supportsPhasedWorldOpening(content))
         return prepareGeneratedWorld(PopulationDomain::OpeningPeople, content, state, source, std::move(cancellation), true).state;
 
     auto companies = prepareCompanyWorld(content, state, source, cancellation);

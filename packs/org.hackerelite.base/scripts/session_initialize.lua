@@ -18,6 +18,7 @@ return {
     host.gateway_file("Tutorial", 2, 4, 0, 0, 1.0, 10, 17)
     host.add_host("127.0.0.1", prefix .. "host.gateway", prefix .. "owner.player",
       host.gateway_coordinate("x"), host.gateway_coordinate("y"), false, 1)
+    if host.defer_fixed_locations and host.defer_fixed_locations() then return nil end
     local count = host.land_count()
     local function place(address, name, owner)
       local x, y

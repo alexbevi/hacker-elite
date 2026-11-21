@@ -3,6 +3,7 @@
 import copy
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,23 @@ from session_startup import fixtures as startup_fixtures
 def fixtures(root, base):
     startup_fixtures(root, base)
     model = json.loads((base / 'manifest.json').read_text())
+    shutil.copyfile(Path(__file__).with_name('fixtures') / 'ordered_fixed_locations.txt',
+                    root / 'ordered_fixed_locations.txt')
+    ordered = root / 'ordered'
+    manifest = gameplay_pack(ordered)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['requires'] += ['initialized-computers-v3', 'fixed-world-opening-v1', 'fixed-gateway-opening-v1',
+                             'fixed-site-opening-v1', 'ordered-fixed-locations-v1', 'opening-registration-v1',
+                             'computer-revelation-v1']
+    declaration = copy.deepcopy(model['behaviors']['world.initialized-computers'])
+    declaration['script'] = 'scripts/ordered.lua'
+    manifest['behaviors'] = {'initialized': declaration}
+    manifest['replacements'] = {'org.hackerelite.base:world.initialized-computers': 'initialized'}
+    write_json(ordered / 'manifest.json', manifest)
+    initialized = (base / model['behaviors']['world.initialized-computers']['script']).read_text()
+    (ordered / declaration['script']).write_text(initialized.replace(
+        'host.service_location(x, y, address, "org.hackerelite.base:session.host.bank"',
+        'host.service_location(7, 19, address, "org.hackerelite.base:session.host.bank"'))
     for name, tail in {
         "registration": "return nil",
         "registration-error": "error('financial-opening-private-marker')",

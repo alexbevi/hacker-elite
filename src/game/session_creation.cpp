@@ -219,6 +219,9 @@ static SessionState createSessionCandidate(const ContentSet &content, const Onbo
     state.highSecurityHacks = 0;
     state.profile = profile;
     if (openingDate && defersOpeningRegistration(content)) state.pendingPlayerBank.emplace();
+    const bool orderedLocations = state.pendingPlayerBank && supportsPhasedWorldOpening(content) &&
+        content.behavior(behavior).requirements.contains(orderedFixedLocationsFeature) &&
+        content.behavior(initializedComputersTarget).requirements.contains(orderedFixedLocationsFeature);
     Phase phase = Phase::None;
     bool hardware = false, statistics = false, account = false;
     const auto require = [&](Phase expected) {
@@ -300,7 +303,12 @@ static SessionState createSessionCandidate(const ContentSet &content, const Onbo
         }},
         {"link",{ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue { require(Phase::Initialize);append(state.links,string(a[0]));return {}; }}
     };
-    if (state.pendingPlayerBank) {
+    if (orderedLocations) {
+        hosts.push_back({"defer_fixed_locations", {}, ScriptKind::Boolean, [&](auto) -> ScriptValue {
+            require(Phase::Initialize);
+            return true;
+        }});
+    } else if (state.pendingPlayerBank) {
         hosts.push_back({"opening_bank", {ScriptKind::String}, ScriptKind::Nil, [&](auto args) -> ScriptValue {
             require(Phase::Initialize);
             const auto &address = string(args[0]);
@@ -324,9 +332,12 @@ static SessionState createSessionCandidate(const ContentSet &content, const Onbo
         instance->invoke(name,{},cancellation);
     };
     invoke("initialize",Phase::Initialize);
-    if(!hardware || !statistics || !account)throw std::runtime_error("Session initialization omitted required player, hardware or account values");
+    if (!hardware || !statistics || (!account && !orderedLocations))
+        throw std::runtime_error("Session initialization omitted required player, hardware or account values");
     const auto home=state.findHost("127.0.0.1");
     if(!home || home->location!=gateway)throw std::runtime_error("Initial localhost must match the selected gateway location");
+    if (orderedLocations && state.hosts.size() != 1)
+        throw std::runtime_error("Ordered startup publishes remote sites during world preparation");
     if (openingDate) {
         state.date = openingDate->seconds();
     } else {
@@ -336,7 +347,8 @@ static SessionState createSessionCandidate(const ContentSet &content, const Onbo
     }
     if (!openingDate || !defersOpeningDelivery(content)) invoke("deliver", Phase::Deliver);
     stopped();state.randomSeed=random.state();state.route={"127.0.0.1"};state.validate(content);stopped();
-    auto candidate = prepareMissionBoard(content, prepareMailState(content, prepareRemoteFiles(content, state, cancellation), cancellation), cancellation);
+    if (!orderedLocations) state = prepareRemoteFiles(content, state, cancellation);
+    auto candidate = prepareMissionBoard(content, prepareMailState(content, state, cancellation), cancellation);
     candidate = prepareLoanInterestSchedule(content, candidate, cancellation);
     return facts == SessionCreationFacts::Starter ? prepareMissionContactFacts(content, candidate, cancellation) : candidate;
 }

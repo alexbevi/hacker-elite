@@ -34,6 +34,57 @@ bool hasRecord(const SessionState &state, const std::string &address, std::strin
         return field && *field == name;
     });
 }
+void verifyOrderedLocations(const ContentSet &base, const ContentSet &replacement,
+                            const OnboardingProfile &profile, const fs::path &fixture) {
+    std::ifstream expected(fixture);
+    std::uint32_t seed = 0, finalSeed = 0;
+    std::size_t waterX = 0, waterY = 0;
+    std::int32_t cursor = 0;
+    std::string internicPassword, internalPassword, bankPassword;
+    require(bool(expected >> seed >> waterX >> waterY >> internicPassword >> internalPassword >> bankPassword >> cursor >> finalSeed),
+            "Missing ordered fixed-location fixture");
+    auto sample = mask();
+    sample.rgba.at((waterY * sample.width + waterX) * 4) = 0;
+    const CompanyWorldSource source{[&] { return sample; }, [](std::string_view key) {
+        require(key == "data/wordlist.txt", "Unexpected fixed-service resource");
+        constexpr std::string_view words = "alpha beta gamma delta\n";
+        return std::vector<std::uint8_t>(words.begin(), words.end());
+    }};
+    auto opening = createOpeningSession(base, profile, sample, SessionRandom(seed), {});
+    auto &initial = opening.state;
+    require(initial.hosts.size() == 1 && initial.links.empty() && initial.account.bank.empty() &&
+                !initial.remoteFilesInitialized && initial.randomSeed == seed,
+            "Bootstrap placed fixed services, initialized their files or consumed their draws");
+    initial.companyWorld.emplace();
+    const auto gateway = prepareFixedComputerOpening(base, initial, source, FixedComputerOpeningPhase::Gateway);
+    const auto world = prepareFixedComputerOpening(base, gateway, source, FixedComputerOpeningPhase::Services);
+    for (const auto &host : std::span(world.hosts).subspan(1)) {
+        std::string address;
+        WorldPoint position{};
+        require(bool(expected >> address >> position.x >> position.y) && host.address == address && host.location == position,
+                "Fixed location differed from the native-order draw vector");
+    }
+    require(bool(expected >> std::ws) && expected.eof(), "Ordered opening omitted a fixed location");
+    const auto &roles = world.initializedWorld->roles;
+    const auto &internic = roles.at(InitializedComputerRole::InterNic);
+    const auto &internal = roles.at(InitializedComputerRole::UplinkInternal);
+    const auto &test = roles.at(InitializedComputerRole::UplinkTest);
+    const auto &bank = world.account.bank;
+    const auto admins = world.findComputer(internal)->accounts();
+    require(world.findComputer(internic)->passwordChallenge->password == internicPassword &&
+                admins.size() == 1 && admins.front().password == internalPassword &&
+                world.findComputer(bank)->passwordChallenge->password == bankPassword &&
+                world.pendingPlayerBank->seed == cursor && world.randomSeed == finalSeed,
+            "Fixed location draws did not interleave with credential and bank draws");
+    require(world.links == std::vector<std::string>{test, internal, internic, roles.at(InitializedComputerRole::UplinkPublic)} &&
+                world.remoteFilesInitialized && world.findHost(test)->files &&
+                world.findHost(test)->files->entries().size() == 3,
+            "Ordered service births omitted remembered links or test-machine files");
+    const auto custom = prepareFixedComputerOpening(replacement, gateway, source, FixedComputerOpeningPhase::Services);
+    require(custom.account.bank == bank && custom.findHost(bank)->location == WorldPoint{7, 19} &&
+                custom.randomSeed == world.randomSeed && gateway.account.bank.empty() && gateway.hosts.size() == 1,
+            "Selected service placement or private candidate ownership differs");
+}
 void verifyRegistration(const ContentSet &base, const ContentSet &custom, const ContentSet &failing,
                         const OnboardingProfile &profile, const CompanyWorldSource &source) {
     auto seed = createOpeningSession(base, profile, mask(), SessionRandom(12345), {});
@@ -328,6 +379,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                      "replacement\n";
         return;
     }
+    stage = "ordered fixed locations";
+    verifyOrderedLocations(defaults, selected("ordered"), profile, root / "ordered_fixed_locations.txt");
     stage = "Player registration";
     verifyRegistration(defaults, selected("registration"), selected("registration-error"), profile, source);
     auto seed = createSession(defaults, profile, mask(), SessionRandom(12345), {},

@@ -74,11 +74,12 @@ state and belongs with the storyline effects.
 
 ## Native fidelity gates
 
-Finish fixed-site screens and services and the remaining fixed constructor
-draw order, then dynamic assets and plot-company setup. The
-[fixed-site births](content/world.md#fixed-services-during-session-opening)
+Finish fixed-site screens and services, then dynamic assets and plot-company
+setup. The [fixed-site births](content/world.md#fixed-services-during-session-opening)
 add the stock market, Protovision, OCP, Steve Jackson Games and Introversion
-between InterNIC and Uplink, with credits before the Player bank.
+between InterNIC and Uplink, with credits before the Player bank. The ordered
+opening places InterNIC and Uplink's sites at their constructors before the
+associated password, account or bank draws.
 The opening attempts 20 missions before
 assigning ordinary company officials. Its [warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
 processes the supported scheduler and recipient updates, then the daily time

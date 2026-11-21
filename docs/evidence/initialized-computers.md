@@ -190,10 +190,21 @@ The default location is listed. The Introversion constructor clears that flag.
 | Introversion | `0x0815ae30` | Same company and mailbox sequence, with size 10, growth 50 and alignment 0. The computer draws a complex password at difficulty 30. |
 | Uplink credits | `0x0815ee60` | Untargetable type-0 site with default trace fields. |
 
-All six computers are untargetable. The standalone uses its portable generator
-and the locations already staged on the candidate. Earlier location draws
-still differ because bootstrap prepares some later service locations ahead
-of this phase. The three fixed companies use selected stock initialization.
+All six computers are untargetable. The three fixed companies use selected
+stock initialization. InterNIC `0x0815cb20` and the Uplink public `0x08161640`,
+internal `0x0815f5e0` and test `0x0815efb0` constructors also call
+`GenerateValidMapPos` before their local setup. The bank constructor
+`0x08157500` calls `GenerateLocation` `0x081564c0`, which draws the position,
+then four `RandomNumber(1000)` values in reverse displayed order.
+`BankComputer::BankComputer` `0x081096f0` draws the cursor with
+`RandomNumber(999999)` before the separate administration password.
+
+The selected opening leaves those five locations out of bootstrap and places
+them with these draws during services. It uses the portable generator and
+redraws a generated address that matches an existing host. Native
+`World::CreateVLocation` `0x08170aa0` inserts the generated address without an
+explicit retry. The fixture checks constructor-relative draws from one seed,
+including a water rejection.
 Actor preparation places Government and the four later fixed mailboxes
 before Player, preserving their captured site addresses. Dedicated pages and
 stock transactions remain open. [Standalone contract](../content/world.md#fixed-services-during-session-opening)

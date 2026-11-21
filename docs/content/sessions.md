@@ -142,10 +142,13 @@ selections retain the earlier account preparation. The private opening has
 a Player bank address and no Player account, links to that account or Player
 records during warm-up. The bank's creation seeds its cursor. The financial
 initializer carries that cursor into the empty bank's canonical account tree.
-In this mode, `opening_bank(address: string) -> nil` replaces the early account
-declaration, and `seed_player_bank(cursor: integer) -> nil` captures the newly
-created bank's signed cursor once. The population and database initializers see
-`registration_pending() -> boolean` and defer their Player records.
+In [ordered fixed-site opening](world.md#fixed-services-during-session-opening),
+the provisional account has an empty bank address until the services phase calls
+`player_bank(address: string) -> nil`. Other providers with deferred registration
+receive `opening_bank(address: string) -> nil` during bootstrap in place of the
+early account declaration. `seed_player_bank(cursor: integer) -> nil` captures
+the newly created bank's signed cursor once. The population and database
+initializers see `registration_pending() -> boolean` and defer their Player records.
 
 The selected stateless `org.hackerelite.base:session.registration` calls
 `register() -> nil` once after warm-up and before the registered rank and

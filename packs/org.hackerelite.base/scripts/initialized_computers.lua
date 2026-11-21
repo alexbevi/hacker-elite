@@ -46,7 +46,7 @@ local function created()
         host.date_part("second"), host.date_part("day"), months[host.date_part("month")], host.date_part("year"))
 end
 
-local function fixed_location(address, name, owner, listed)
+local function fixed_position()
     local x, y
     for _ = 1, 33 do
         repeat
@@ -55,7 +55,31 @@ local function fixed_location(address, name, owner, listed)
         until host.fixed_land(x, y)
         if not host.fixed_occupied(x, y) then break end
     end
+    return x, y
+end
+
+local function fixed_location(address, name, owner, listed)
+    local x, y = fixed_position()
     host.fixed_location(x, y, address, "org.hackerelite.base:world.population.identity", name, owner, listed)
+end
+
+local function service_location(address, name, owner)
+    if not host.service_location then return end
+    local x, y = fixed_position()
+    host.service_location(x, y, address, "org.hackerelite.base:session.host." .. name,
+        "org.hackerelite.base:session.owner." .. owner)
+end
+
+local function bank_location()
+    local x, y = fixed_position()
+    local d, c, b, a
+    local address
+    repeat
+        d, c, b, a = host.random(0, 999), host.random(0, 999), host.random(0, 999), host.random(0, 999)
+        address = string.format("%d.%d.%d.%d", a, b, c, d)
+    until not host.host_exists(address)
+    host.service_location(x, y, address, "org.hackerelite.base:session.host.bank", "org.hackerelite.base:session.owner.uplink")
+    return address
 end
 
 local function fixed_computer(address, name, owner, speed, action, difficulty)
@@ -112,12 +136,15 @@ local function initialize(new_world)
         if phase == "gateway" then return nil end
     end
     company("Government", "", "")
+    service_location(internic, "internic", "government")
     if computer("internic", internic, "InterNIC", "Government", 0, 15, 3, 0) and host.password_challenge then
         host.password_challenge(internic, challenge("internic"))
     end
     if host.fixed_location then early_fixed_sites() end
-    company("Uplink", "internal@Uplink.net", host.host_exists(public) and public or "")
+    company("Uplink", "internal@Uplink.net", (host.service_location or host.host_exists(public)) and public or "")
+    service_location(public, "public", "uplink")
     computer("uplink-public", public, "Uplink Public Access Server", "Uplink", 0, -1, 0, 0)
+    service_location(internal, "internal", "uplink")
     if computer("uplink-internal", internal, "Uplink Internal Services System", "Uplink", 0, 5, 9, 300) then
         for _, kind in ipairs({1, 2, 4}) do host.system(internal, kind, 5, true) end
         host.account(internal, "admin", password(), 1)
@@ -128,6 +155,7 @@ local function initialize(new_world)
             if new_world then host.account_field(internal, name, "Created", created()) end
         end
     end
+    service_location(test, "test", "uplink")
     if computer("uplink-test", test, "Uplink Test Machine", "Uplink", 0, 30, 1, 30) then
         host.system(test, 4, 1, true)
         host.account(test, "admin", "rosebud", 1)
@@ -137,9 +165,10 @@ local function initialize(new_world)
         fixed_location(credits, name, "Uplink", true)
         fixed_computer(credits, name, "Uplink", 0, 0, 0)
     end
-    local bank = host.bank_address()
+    local bank = host.player_bank and bank_location() or host.bank_address()
     if computer("player-bank", bank, "Uplink International Bank", "Uplink", 8, 5, 9, 100) then
         for _, kind in ipairs({1, 4}) do host.system(bank, kind, 5, true) end
+        if host.player_bank then host.player_bank(bank) end
         if host.seed_player_bank then host.seed_player_bank(host.random(0, 999998)) end
         if host.password_challenge then host.password_challenge(bank, challenge("bank")) end
         if not host.seed_player_bank then
@@ -147,6 +176,9 @@ local function initialize(new_world)
             host.account(bank, number, host.agent_code(), 3)
             host.account_field(bank, number, "Account Number", number)
         end
+    end
+    if host.service_link then
+        for _, address in ipairs({test, internal, internic, public}) do host.service_link(address) end
     end
     return nil
 end

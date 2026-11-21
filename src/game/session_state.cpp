@@ -503,11 +503,16 @@ void SessionState::validate(const ContentSet &content) const {
         for (const auto &value : *values) require(text(value, 127));
     gateway.files.validate();
     if (financial) financial->validate(*this);
-    require(findHost(account.bank));
     if (pendingPlayerBank) {
         require(!generation && !bootComplete && !connected && account.number == 0 &&
                 account.balance == 0 && account.loan == 0 && account.logs.entries().empty() &&
                 std::ranges::none_of(codes, [&](const auto &code) { return code.address == account.bank; }));
+    }
+    if (account.bank.empty()) {
+        require(pendingPlayerBank && !pendingPlayerBank->seed && !financial &&
+                (!initializedWorld || !initializedWorld->roles.contains(InitializedComputerRole::PlayerBank)));
+    } else {
+        require(findHost(account.bank));
     }
     account.logs.validate();
     const auto accountText = [&](const SessionAccountLogBank &logs) {

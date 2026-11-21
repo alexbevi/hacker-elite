@@ -383,6 +383,18 @@ recipes and must receive a matching computer in the same invocation.
 phase once at the current game date. The password writer also accepts newly
 declared fixed sites. Runtime v321 adds these bindings.
 
+When both `session.initialize` and `world.initialized-computers` declare
+`ordered-fixed-locations-v1` and the selected providers support phased opening
+and deferred registration, bootstrap provides `defer_fixed_locations() -> boolean`.
+It returns true and the initializer leaves only the local host. During services,
+`service_location(x, y, address, name_key, owner_key) -> nil` adds a listed,
+untargetable location with the existing `session.initialize` catalog recipes.
+`player_bank(address) -> nil` binds the pending account to a new type-8
+Player-bank role before its cursor is seeded. `service_link(address) -> nil`
+appends a new non-bank service role to the Player's remembered links. The selected
+file initializer runs after services populate their hosts. Runtime v322 adds
+these bindings and leaves the saved format unchanged.
+
 The scoped `open_companies() -> nil` host is available during that population
 invocation. Call it once after the record database phase and before banks and
 people. It runs the selected initialized-computer provider, then appends the
@@ -402,9 +414,12 @@ and Introversion. Uplink's public, internal, test and credits sites follow
 before its bank. OCP, Steve Jackson Games and Introversion have stocks and
 untargetable mailboxes at their own sites. Protovision carries a raw company
 label on its untargetable type-0 computer, without adding a company to the
-stock and mission-employer indexes. The [native mapping](../evidence/initialized-computers.md#remaining-fixed-site-births)
-records the supported fields and placement. Stock trading and the dedicated
-site screens remain open. [Opening check](../../tests/financial_opening.py)
+stock and mission-employer indexes. Each fixed location is drawn at its own
+constructor. For the bank, the position precedes the reversed four address
+draws, cursor and administrative password. Legacy preparation retains its
+captured locations and bootstrap links. Stock trading and the dedicated site
+screens remain open. [Native mapping](../evidence/initialized-computers.md#remaining-fixed-site-births)
+[Opening check](../../tests/financial_opening.py)
 
 ### Selected empty file servers
 

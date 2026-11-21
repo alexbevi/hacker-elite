@@ -17,6 +17,7 @@ inline constexpr std::string_view worldPopulationTarget = "org.hackerelite.base:
 // read-only; new people, hosts, academic records and RNG form one candidate.
 SessionState preparePopulation(const ContentSet &content, const SessionState &state,
                                const CompanyWorldSource &source, ScriptCancellation cancellation = {});
+bool supportsPhasedWorldOpening(const ContentSet &content);
 // Prepares fixed services, ordinary companies and population in one opening
 // candidate using the order supported by the selected providers.
 SessionState prepareOpeningWorld(const ContentSet &content, const SessionState &state,
