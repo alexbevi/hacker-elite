@@ -1717,6 +1717,73 @@ Json theftState(const SessionState &state, const ContentSet &content) {
     const auto bytes=encodeSessionRecord(state,content);
     return Json::parse(bytes.begin()+8,bytes.end()-4).at("state");
 }
+void enterTheftLanFiles(Tour &t, const std::string &address) {
+    auto &game = t.session;
+    const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(address)->lanTopology; };
+    const auto router = network().entry().id;
+    const auto &edges = network().links;
+    require(edges.size() == 6 && edges[4].from == router, "Wrong generated LAN route for the paid fixture");
+    const auto hub = edges[4].to, terminal = edges.back().from, server = edges.back().to;
+    require(network().find(terminal)->kind == LanNodeKind::Terminal &&
+                network().find(server)->kind == LanNodeKind::MainServer,
+            "Wrong generated LAN endpoints for the paid fixture");
+
+    t.connect(address, Tour::Route::Long);
+    require(game.currentLanNode() && game.currentLanNode()->id == router &&
+                !game.permitsRemote(RemoteOperation::ListFiles),
+            "The mission link bypassed the LAN router");
+    const auto finish = [&](TaskHandle task) {
+        t.until([&] { return game.lanDiscovery(task) && game.lanDiscovery(task)->phase == LanDiscoveryPhase::Finished; },
+                "Mission LAN discovery did not finish", 80);
+    };
+    const auto scan = t.launch("LAN_Scan", 6);
+    const auto scanId = " " + std::to_string(scan.instance);
+    t.click("lanscan_title" + scanId);
+    finish(scan);
+    require(network().find(server)->visibility == 2 && network().links.back().visibility == 0,
+            "Scan did not discover the server independently of its links");
+    t.click("lanscan_close" + scanId);
+    const auto probe = t.launch("LAN_Probe", 6);
+    const auto probeId = " " + std::to_string(probe.instance);
+    t.click("hud_lanview");
+    const auto node = [](unsigned id) { return "lansystem " + std::to_string(id); };
+    for (const auto id : {router, hub, terminal}) {
+        t.click("lanprobe_border" + probeId);
+        t.click(node(id));
+        finish(probe);
+    }
+    t.click("lanprobe_close" + probeId);
+    t.click("lan_cancel");
+    for (const auto id : {hub, terminal, server}) {
+        t.click(node(id));
+        require(game.lanPath().back() == id, "Could not stage a discovered mission LAN hop");
+    }
+    t.click("lan_connect");
+    require(game.atLanMainServer() && !game.permitsRemote(RemoteOperation::ListFiles),
+            "The LAN path bypassed the main-server access check");
+    t.click("lan_main_server_ok");
+    t.wait(12);
+    t.click("highsecurity_proceed");
+    require(!game.remotePrincipal(), "The LAN parent granted access before the password");
+    t.click("highsecurity_systemtitle 0");
+    t.wait(12);
+    const auto breaker = t.launch("Password_Breaker", 4);
+    t.click("passwordscreen_password");
+    require(game.passwordBreaker(breaker) && game.passwordBreaker(breaker)->targeted,
+            "Mission Password Breaker did not bind the LAN server's password");
+    t.until([&] { return bool(t.desktop.buttons().get("highsecurity_proceed")); },
+            "The LAN password task did not return to its parent");
+    if (game.passwordBreaker(breaker)) t.click("passwordbreaker_close " + std::to_string(breaker.instance));
+    require(!game.remotePrincipal(), "The LAN password child bypassed the parent");
+    t.click("highsecurity_proceed");
+    t.wait(12);
+    require(game.permitsRemote(RemoteOperation::ListFiles) && game.state()->highSecurityHacks == 1,
+            "Main-server authentication did not grant file access");
+    t.click("menuscreentext 0 4 " + address);
+    t.wait(12);
+    t.capture("lan-files");
+}
+
 void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
                      const std::string &scenario,std::string_view mode) {
     require(mode=="probe"||mode=="journey"||mode=="restart","Unknown ALL journey mode");
@@ -1725,6 +1792,8 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
     const bool deletion=scenario.starts_with("all-deletion-");
     const bool custom=scenario.ends_with("custom"),restart=mode=="restart",birth=test.at("birth").get<bool>(),protectedSource=test.value("protected",false);
     const bool mainframe=test.value("mainframe",false);
+    const bool lan=test.value("lan",false);
+    const bool batchDownload = mainframe || lan;
     const auto home=root/(scenario+"-profiles");fs::create_directories(home);
     std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(home),
         "--fallback",utf8(font),"--pack",utf8(root/"theft-parent")};
@@ -1774,6 +1843,21 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
                 state.highSecurityHacks = 0;
                 if (!deletion) state.gateway.memory = 128;
             }
+            if (lan) {
+                for (auto &host : state.hosts) host.targetable = false;
+                state.randomSeed = 1;
+                auto created = prepareLanComputer(*shared->content, state, "Another Company", source);
+                state = std::move(created.state);
+                auto &target = *std::ranges::find(state.companyWorld->computers, created.address, &SessionComputer::address);
+                require(target.highSecurity.has_value(), "Generated mission LAN has no main-server challenge");
+                auto &challenges = *target.highSecurity;
+                // The dedicated access journey exercises voice playback.
+                std::ranges::find(challenges, SecurityChallengeKind::Voice, &SessionSecurityChallenge::kind)->security = 1;
+                state.highSecurityHacks = 0;
+                state.gateway.memory = 128;
+                state.gateway.cpus = {200, 200, 200, 200};
+                state.gateway.upgrades.push_back("HUD_LANView");
+            }
             FileBank workspace(state.gateway.memory);
             for(const auto &file:state.gateway.files.entries())if(file&&file->data.title!="Tutorial")
                 require(workspace.insert(file->data).has_value(),"Cannot place ALL fixture software");
@@ -1783,8 +1867,13 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
                 "Cannot install ALL Firewall tool");
             if (mainframe && deletion) require(workspace.insert({"Proxy_Disable",2,1,0,0,1,3}).has_value(),
                     "Cannot install mainframe Proxy tool");
+            if (lan) require(workspace.insert({"LAN_Scan", 2, 2, 0, 0, 3, 6}).has_value() &&
+                                 workspace.insert({"LAN_Probe", 2, 3, 0, 0, 3, 6}).has_value(),
+                             "Cannot install mission LAN tools");
             state.gateway.files=std::move(workspace);
-            state.uplinkRating=state.creditRating=6;state.mail->uplinkScore=60;state.missions.clear();
+            state.uplinkRating = state.creditRating = lan ? 7 : 6;
+            state.mail->uplinkScore = lan ? 90 : 60;
+            state.missions.clear();
             return state;
         },{},&source,shared->resources->reader());session.publish(opening,*shared->content);
         auto &state=*session.state();state.bootComplete=true;state.speed=1;
@@ -1811,13 +1900,20 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
         t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(10);
         state.speed=4;t.until([&]{return !state.missionBoard->offers.empty();},"First ALL event produced no offer",20);state.speed=1;
         const auto job=state.missionBoard->offers.front();mission=job.mission;
-        require((deletion?mission.type==2&&mission.allDeletionCategory.has_value()&&!mission.allFileTheft:mission.allFileTheft.has_value())&&mission.difficulty<=6&&mission.data=="ALL"&&
+        require((deletion?mission.type==2&&mission.allDeletionCategory.has_value()&&!mission.allFileTheft:mission.allFileTheft.has_value())&&mission.difficulty<=(lan?7:6)&&mission.data=="ALL"&&
             (custom?mission.payment==777:mission.payment==test.at("payment")),"ALL recurrence lost default/custom terms");
         require(state.companyWorld->computers.size()==computerCount+(birth?1:0)+(deletion?0:1),"ALL source/delivery birth count differs");
         require(state.randomSeed==test.at("rng"),"ALL generation RNG differs from the independent model");
         t.capture("generated-board");t.accept(job);t.assignedBrief(mission,"all-brief");
         t.submit(mission.id,{},Tour::Submission::Retry);
         require(state.news->empty(),"Missing delivery published completion news");
+        if (lan) {
+            require(state.findComputer(mission.target)->security.type == 0x40 && mission.difficulty == 7 &&
+                        job.publicDetails.key.ends_with(".lan"),
+                    "The generated job lost the LAN target, brief or difficulty bonus");
+            t.clockRuns = false;
+            enterTheftLanFiles(t, mission.target);
+        }
         if (mainframe) {
             require(state.findComputer(mission.target)->security.type == 4 && mission.difficulty == 6,
                     "The generated ALL job lost the mainframe target or difficulty bonus");
@@ -1877,20 +1973,20 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
             for(const auto &file:state.findHost(mission.target)->files->entries())if(file&&file->data.title.starts_with(prefix))titles.push_back(file->data.title);
             require(titles.size()==std::size_t(objective.fileCount),"Generated ALL data is missing");
             std::vector<FileData> downloaded;
-            if (mainframe) {
+            if (batchDownload) {
                 const auto &systems = state.findComputer(mission.target)->security.systems;
                 const auto proxy = std::ranges::find(systems, 1, &SecuritySystemState::type);
                 require(proxy != systems.end() && proxy->enabled && !proxy->bypassed,
-                        "Mainframe theft changed the Proxy while disabling the Firewall");
+                        "Batch theft changed the source Proxy");
                 const auto original = *state.findHost(mission.target)->files;
                 for (const auto &title : titles) downloaded.push_back(t.copy(mission.target, title));
-                require(*state.findHost(mission.target)->files == original, "Mainframe download changed the source bank");
+                require(*state.findHost(mission.target)->files == original, "Download changed the source bank");
                 t.disconnect();
             }
             bool firstSourceVisit=true;
             for (std::size_t i = 0; i < titles.size(); ++i) {
                 const auto &title = titles[i];
-                if (!mainframe) t.hack(mission.target,true,Tour::Route::Long);
+                if (!batchDownload) t.hack(mission.target,true,Tour::Route::Long);
                 if(protectedSource) {
                     const auto &systems=state.findComputer(mission.target)->security.systems;
                     const auto firewall=std::ranges::find(systems,2,&SecuritySystemState::type);
@@ -1926,8 +2022,8 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
                     }
                     firstSourceVisit=false;
                 }
-                auto data = mainframe ? downloaded[i] : t.copy(mission.target, title);
-                if (!mainframe) t.disconnect();
+                auto data = batchDownload ? downloaded[i] : t.copy(mission.target, title);
+                if (!batchDownload) t.disconnect();
                 if(data.encrypted)data=t.decrypt(data,false,7);
                 t.connect(objective.delivery);t.click("useridscreen_code 0");t.wait(40);t.click("useridscreen_proceed");t.wait(12);
                 require(session.permitsRemote(RemoteOperation::ListFiles),"Granted ALL delivery code did not authorize files");
@@ -1974,7 +2070,7 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
     const auto reply=std::ranges::find_if(state.messages,[&](const auto &m){return m.sender==mission.contact&&formatSessionText(*shared->content,"en",m.subject)=="Mission completed";});
     require(reply!=state.messages.end(),"Paid ALL job has no completion mail");
     Json views{{"balance",state.account.balance},{"reward",mission.payment},{"contact",mission.contact},{"reply_id",reply->id},
-        {"rank_name","Skilled"},
+        {"rank_name",lan?"Experienced":"Skilled"},
         {"neuro_name","Neutral"}};
     t.views(views,restart?"restored-paid-":"paid-");
     Json result{{"paid",theftState(state,*shared->content)}};

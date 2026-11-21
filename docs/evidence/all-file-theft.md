@@ -627,3 +627,25 @@ Player investigation and two more generation boundaries. Fresh processes agree
 with the uninterrupted world and leave their input saves intact. The test holds
 the game clock during file and authentication work and advances it for claims
 and the recurring scheduler.
+
+### Paid generated LAN ALL theft
+
+The same pinned reference at revision `1792877132011:57ded7a6:3` confirms
+`Generate_StealFile` at `0x0813ed20` includes TYPE 0x40 through mask 0x46.
+`Generate_StealAllFiles` at `0x0813dc10` adds two to difficulty for that type
+and identifies the LAN in the public brief. `IsMissionComplete_StealAllFiles`
+at `0x08131cb0` uses the same delivery-bank query. Source authority follows the
+[LAN main-server route](ordinary-missions.md#lan-main-server), with private files
+behind the parent grant.
+
+`all-theft-lan-journey-contract` uses an original generated level-zero topology
+with one eligible source at rank 7. It compares the offer payment and RNG with
+the independent fixture, then uses Desktop acceptance, LAN Scan, LAN Probe,
+the password child and parent grant to collect the actual files. An upgraded
+gateway can transfer the bounded batch while pursuit runs on the UI clock.
+The fixture starts with a satisfied voice challenge. The
+[LAN access check](ordinary-missions.md#lan-main-server) covers voice playback.
+The Player decrypts and delivers the files with the issued UserID code. Both
+rulesets save before claiming payment. A fresh process compares the paid state,
+theft news, the Player investigation and two further generation boundaries.
+Paid deletion and other LAN routes have separate acceptance scope.

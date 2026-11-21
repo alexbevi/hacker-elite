@@ -35,7 +35,9 @@ and [test-selection policy](TESTING.md).
   checks private access, real file removal, pending-news restart and payment under
   default and replacement rules. The [paid mainframe theft journey](evidence/all-file-theft.md#paid-mainframe-all-theft)
   checks private access, batch copies and decryption, earned delivery and saved
-  payment under both rulesets. [Captured external LAN routers](content/authentication.md#external-lan-router)
+  payment under both rulesets. [Paid generated LAN theft](evidence/all-file-theft.md#paid-generated-lan-all-theft)
+  checks the same claim and recurrence through LAN discovery and main-server file access.
+  [Captured external LAN routers](content/authentication.md#external-lan-router)
   open through normal dialling and retain their layout across saved restart.
   LAN View can stage and traverse captured unprotected hub paths. [LAN Scan](content/tasks.md#lan-scan)
   publishes saved node discoveries on captured topologies. [LAN Probe](content/tasks.md#lan-probe)

@@ -27,6 +27,8 @@ def prepare(root,base):
     for name, color in [('accessdenied', [140, 0, 0]), ('accessgranted', [0, 140, 0])]:
         (root / f'graphics/{name}.tif').write_bytes(tiff(100, 20, 3, bytes(color) * 2000))
     (root/'data/wordlist.txt').write_text('alpha beta gamma\n')
+    (root/'graphics/passwordscreen.tif').write_bytes(tiff(220, 110, 3, bytes([40, 20, 60]) * 220 * 110))
+    (root/'graphics/software/lan.tif').write_bytes(tiff(20, 15, 3, bytes([30, 140, 180]) * 20 * 15))
     model=json.loads((base/'manifest.json').read_text());original=(base/'scripts/mission_generation.lua').read_text()
     def rule(folder,target,feature,source):
         manifest=gameplay_pack(folder);manifest['id']='org.example.'+folder.name
@@ -58,7 +60,8 @@ def model(seed,before,birth,custom=False,deletion=False):
             index=random.draw(0,len(companies)-1)
             if companies[index]['type']!=0 and companies[index]['name'] not in EXCLUDED:return index
     employer=company();family=random.draw(0,1)
-    if not ((15<=kind<30 if deletion else kind<15) and family==1):return None
+    theft_weight = {6: 15, 7: 10}[before['ratings']['uplink']]
+    if not ((15<=kind<30 if deletion else kind<theft_weight) and family==1):return None
     occupied=[(h['x'],h['y']) for h in before['hosts']]
     if birth:
         owner=company()
@@ -106,23 +109,25 @@ if __name__=='__main__':
         scenarios=['all-theft-captured-default','all-theft-captured-custom','all-theft-birth-default','all-theft-birth-custom']
         if '--protected' in sys.argv:scenarios=['all-theft-protected-birth-default','all-theft-protected-birth-custom']
         if '--mainframe' in sys.argv:scenarios=['all-theft-mainframe-default','all-theft-mainframe-custom']
+        if '--lan' in sys.argv:scenarios=['all-theft-lan-default','all-theft-lan-custom']
         if '--scenario' in sys.argv:scenarios=[sys.argv[sys.argv.index('--scenario')+1]]
         for scenario in scenarios:
             birth='-birth-' in scenario;custom=scenario.endswith('custom');protected='-protected-' in scenario;case=root/(scenario+'.json')
             mainframe = '-mainframe-' in scenario
-            setup = dict(birth=birth, protected=protected, mainframe=mainframe)
+            lan = '-lan-' in scenario
+            setup = dict(birth=birth, protected=protected, mainframe=mainframe, lan=lan)
             command=list(map(str,[binary,root,data,base,font,scenario]))
             shutil.rmtree(root/(scenario+'-profiles'),ignore_errors=True)
             write_json(case,setup);run(command,'probe',root)
             before=json.loads((root/(scenario+'-before.json')).read_text())
             memory = before['gateway']['files']['memory']
             free = memory.count(-1)
-            max_files = 9 if mainframe else 7
+            max_files = 6 if lan else 9 if mainframe else 7
             for seed in range(1,20000):
                 value=model(seed,before,birth)
-                if (value and 5 <= value['count'] <= max_files and value['accept'] <= 6 and
+                if (value and 5 <= value['count'] <= max_files and value['accept'] <= (7 if lan else 6) and
                         max(f['size'] for f in value['files']) <= (14 if protected else 15) and
-                        (not mainframe or value['total'] <= free)):
+                        (not (mainframe or lan) or value['total'] <= free)):
                     break
             else:raise AssertionError('No bounded native ALL vector')
             value=model(seed,before,birth,custom)

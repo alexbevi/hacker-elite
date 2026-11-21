@@ -252,8 +252,10 @@ route through UserID and support live transfers.
 compose this child for captured and empty-pool targets. The
 [paid Desktop journey](../evidence/all-file-theft.md#paid-desktop-continuation)
 covers captured/newborn ordinary targets and native-generated protected Internal
-Services sources through the Firewall tool. Mainframe/LAN journeys remain outside
-that check.
+Services sources through the Firewall tool. See the
+[paid mainframe](../evidence/all-file-theft.md#paid-mainframe-all-theft) and
+[generated LAN](../evidence/all-file-theft.md#paid-generated-lan-all-theft) journeys
+for the other two eligible source types.
 
 ### ALL deletion generation candidates
 
@@ -433,9 +435,11 @@ cover private generation and publication. The separate
 ordinary low-security targets and generated Monitor/Proxy/Firewall sources,
 including refused file targeting, live Firewall work, transfers, rewards and two
 saved recurring boundaries. The [mainframe theft journey](../evidence/all-file-theft.md#paid-mainframe-all-theft)
-checks the private grant, Firewall work with Proxy retained, scrolling gateway
-Memory, delivery and the same saved claim and generation boundaries. These are
-synthetic macOS checks. [Native mapping](../evidence/all-file-theft.md#live-generation-selection-and-publication).
+checks the private grant, Firewall work with Proxy retained and scrolling gateway
+Memory. The [generated LAN journey](../evidence/all-file-theft.md#paid-generated-lan-all-theft)
+checks the LAN-specific offer, staged discovery and main-server file grant. Both
+use real Desktop delivery, saved claims and two generation boundaries with
+synthetic macOS fixtures. [Native mapping](../evidence/all-file-theft.md#live-generation-selection-and-publication).
 
 ### Selected fine generation
 
