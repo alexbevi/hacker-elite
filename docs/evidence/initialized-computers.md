@@ -209,6 +209,36 @@ Actor preparation places Government and the four later fixed mailboxes
 before Player, preserving their captured site addresses. Dedicated pages and
 stock transactions remain open. [Standalone contract](../content/world.md#fixed-services-during-session-opening)
 
+#### Stock market browsing
+
+`WorldGenerator::GenerateStockMarket` `0x0815c020` creates a welcome at
+page 0, an entry menu at page 1 and a UserID challenge at page 4 with difficulty
+120. Authentication opens page 5. Its shares option admits security level 10
+and goes to page 7. Its administration option requires level 1 and goes to
+page 8. The stock list uses mode 1, returns to page 5 and opens the selected
+company's detail at page 11. Account registration takes the separate page 2
+route through `ScriptLibrary::Script12` `0x08061e00`. Successful registration
+adds an account record and gives the player its access code and link.
+
+`SharesListScreenInterface::Create` `0x080b0f30` reads the world's company
+tree. `RecursiveConvertToDArray` `0x080b23b0` visits root, left and right.
+The list keeps company types 1 through 3 in that order and supplies 14 rows.
+`ApplyFilter` `0x080b0c00` lowercases the company name and search text and
+keeps substring matches in list order. `ShareDraw` `0x080b1980` reads the
+current share price and monthly percentage change. It consults the player's
+holdings at security levels below 10.
+
+`Company::GetSharePrice` `0x08102830` uses the recorded month at `+0x34`
+when its argument is -1. `GetShareChange` `0x08102790` compares that price
+with the previous month's quote, wrapping January to December. A zero
+previous quote gives zero percent. Otherwise it subtracts the signed
+32-bit quotes, scales the difference by 100, divides by the previous quote
+and truncates toward zero using the x87 control word. `ShareClick`
+`0x080b1eb0` opens the detail route and passes the selected company to
+`SharesViewScreenInterface::SetCompanyName` `0x080b2fd0`, which reads twelve
+monthly quotes for that company. Verified in Linux x86 revision
+`1792877132011:57ded7a6:3`. Standalone browsing and trading are open.
+
 ## Mapping into the next implementation
 
 The following are required integration decisions, not active APIs or saved fields:
