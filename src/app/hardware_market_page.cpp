@@ -13,14 +13,19 @@
 namespace HackerElite {
 namespace {
 constexpr SDL_Rect titleBounds{26, 88, 480, 32};
-constexpr SDL_Rect nameHeader{26, 132, 385, 24};
-constexpr SDL_Rect costHeader{411, 132, 135, 24};
-constexpr SDL_Rect detailsBounds{26, 465, 520, 104};
-constexpr SDL_Rect orderBounds{396, 586, 150, 26};
-constexpr SDL_Rect listBackBounds{26, 586, 150, 26};
 constexpr int rowCount = 12;
-constexpr int firstRowY = 162;
-constexpr int rowHeight = 22;
+constexpr int firstRowY = 50;
+constexpr int rowPitch = 20;
+constexpr int rowHeight = 17;
+constexpr SDL_Rect nameHeader{20, 30, 330, 15};
+constexpr SDL_Rect costHeader{354, 30, 72, 15};
+constexpr int listWidth = costHeader.x + costHeader.w - nameHeader.x;
+constexpr SDL_Rect detailsBounds{nameHeader.x, firstRowY + rowCount * rowPitch, nameHeader.w, 110};
+constexpr SDL_Rect orderBounds{360, detailsBounds.y, 88, 18};
+constexpr SDL_Rect listBackBounds{orderBounds.x, detailsBounds.y + detailsBounds.h - orderBounds.h, 88, 18};
+constexpr SDL_Rect upBounds{430, firstRowY, 18, 16};
+constexpr SDL_Rect downBounds{upBounds.x, detailsBounds.y - 21, upBounds.w, upBounds.h};
+constexpr SDL_Rect scrollTrack{upBounds.x, firstRowY + 18, upBounds.w, downBounds.y - firstRowY - 20};
 constexpr std::uint32_t detailsDuration = 2000;
 constexpr std::string_view prefix = "org.hackerelite.base:hardware.market.";
 
@@ -75,6 +80,7 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     };
     struct Sales {
         std::array<RemoteText, 2> headers;
+        std::shared_ptr<Button> up, down;
         std::shared_ptr<Button> detailsControl;
         std::unique_ptr<Rows> rows;
         std::vector<HardwareOrder> offers;
@@ -92,15 +98,14 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     struct View {
         PublicServerControls controls;
         const Category *category;
-        RemoteText title;
+        std::optional<RemoteText> title;
         std::vector<Control> buttons;
         std::unique_ptr<Sales> sales;
 
-        View(const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages, const Category *category,
-             RemoteText title)
+        View(const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages, const Category *category)
             : controls(shared.data, shared.content->catalogs(), shared.assets->fonts, shared.locale, shared.localized,
                        {&buttons, &messages}),
-              category(category), title(std::move(title)) {}
+              category(category) {}
     };
     SDL_Renderer &renderer;
     const CatalogLoginData &shared;
@@ -174,9 +179,7 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     void replace(const Category *category) {
         const auto old = registrations();
         ButtonManager::Replacement replacement(buttons, old);
-        const auto heading = caption(category ? "ui." + std::string(category->id) : "ui.title");
-        auto next = std::make_unique<View>(shared, buttons, messages, category,
-            text(heading, RemoteTextStyle::Title, titleBounds));
+        auto next = std::make_unique<View>(shared, buttons, messages, category);
         if (!category) {
             prepareSelector(*next);
         } else {
@@ -189,6 +192,7 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     }
 
     void prepareSelector(View &next) {
+        next.title = text(caption("ui.title"), RemoteTextStyle::Title, titleBounds);
         for (const auto &category : categories) {
             const std::string id(category.id);
             control(next, "hardware_market_category_" + id, caption("ui." + id), category.tile,
@@ -220,14 +224,14 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
             const auto offer = sales.offers[i + offset];
             const auto item = caption(category, {{"amount", std::int64_t(offer.amount)}});
             const auto cost = caption("ui.price", {{"price", std::int64_t(offer.price)}});
-            const int y = firstRowY + i * rowHeight;
+            const int y = firstRowY + i * rowPitch;
             auto button = rows->controls.add("hardware_market_" + std::string(category) + "_" +
-                                             std::to_string(offer.amount), {26, y, 520, rowHeight - 2});
+                                             std::to_string(offer.amount), {nameHeader.x, y, listWidth, rowHeight});
             button->caption = item.message.text + "  " + cost.message.text;
             onClick(*button, [offer](State &state) { state.select(offer); });
             rows->visible.push_back({std::move(button), offer,
-                text(item, RemoteTextStyle::Text, {36, y, 365, rowHeight - 2}),
-                text(cost, RemoteTextStyle::Text, {421, y, 115, rowHeight - 2})});
+                text(item, RemoteTextStyle::ClippedText, {nameHeader.x, y, nameHeader.w, rowHeight}),
+                text(cost, RemoteTextStyle::ClippedText, {costHeader.x - 5, y, costHeader.w + 5, rowHeight})});
         }
         return rows;
     }
@@ -237,6 +241,14 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
             text(caption("ui.name"), RemoteTextStyle::Button, nameHeader),
             text(caption("ui.cost"), RemoteTextStyle::Button, costHeader)});
         auto &sales = *next.sales;
+        sales.up = next.controls.add("hardware_market_scroll_up", upBounds);
+        sales.down = next.controls.add("hardware_market_scroll_down", downBounds);
+        sales.up->tooltip = caption("ui.scroll.up").message.text;
+        sales.down->tooltip = caption("ui.scroll.down").message.text;
+        buttons.validateTooltip(sales.up->tooltip);
+        buttons.validateTooltip(sales.down->tooltip);
+        onClick(*sales.up, [](State &state) { state.scroll(-1); });
+        onClick(*sales.down, [](State &state) { state.scroll(1); });
         sales.detailsControl = next.controls.add("hardware_market_details", detailsBounds);
         if (!category.kind) {
             showDetails(sales, caption("ui.security.unavailable"));
@@ -250,12 +262,6 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
         }
         refreshBalance(sales);
         sales.rows = makeRows(sales, category.id, 0);
-        if (sales.offers.size() > rowCount) {
-            control(next, "hardware_market_scroll_up", caption("ui.scroll.up"), {370, 430, 82, 24},
-                    [](State &state) { state.scroll(-1); });
-            control(next, "hardware_market_scroll_down", caption("ui.scroll.down"), {464, 430, 82, 24},
-                    [](State &state) { state.scroll(1); });
-        }
         control(next, "hardware_market_order", caption("ui.order"), orderBounds,
                 [](State &state) { state.order(); });
     }
@@ -345,6 +351,13 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
         backgrounds.button(bounds, state);
     }
 
+    void border(SDL_Rect bounds, std::string_view key) {
+        const auto color = shared.assets->theme.color(key).rgb();
+        const SDL_FRect area{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+        if (!SDL_SetRenderDrawColor(&renderer, color.r, color.g, color.b, 255) || !SDL_RenderRect(&renderer, &area))
+            throw std::runtime_error(SDL_GetError());
+    }
+
     void drawTile(const Control &tile, ButtonState state) {
         const auto bounds = tile.button->bounds;
         if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
@@ -352,10 +365,7 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
             backgrounds.panel(bounds);
         else
             backgrounds.button(bounds, state);
-        const auto color = shared.assets->theme.color(state == ButtonState::Normal ? "PanelBorder" : "PanelHighlightBorder").rgb();
-        const SDL_FRect border{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-        if (!SDL_SetRenderDrawColor(&renderer, color.r, color.g, color.b, 255) || !SDL_RenderRect(&renderer, &border))
-            throw std::runtime_error(SDL_GetError());
+        border(bounds, state == ButtonState::Normal ? "PanelBorder" : "PanelHighlightBorder");
         const float x = bounds.x + 13.f;
         const float y = bounds.y + (bounds.h - 22) / 2.f;
         for (std::size_t i = 1; i < tile.symbol.size(); ++i) {
@@ -364,6 +374,18 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
             if (!SDL_RenderLine(&renderer, x + fromX, y + fromY, x + toX, y + toY))
                 throw std::runtime_error(SDL_GetError());
         }
+    }
+
+    void drawArrow(const std::shared_ptr<Button> &arrow, bool up) {
+        const auto bounds = arrow->bounds;
+        background(bounds, buttons.state(arrow));
+        const auto color = shared.assets->theme.color("PanelBorder").rgb();
+        const float x = bounds.x + bounds.w / 2.f;
+        const float y = bounds.y + bounds.h / 2.f;
+        const float rise = up ? 3.f : -3.f;
+        const SDL_FPoint chevron[]{{x - 4.f, y + rise}, {x, y - rise}, {x + 4.f, y + rise}};
+        if (!SDL_SetRenderDrawColor(&renderer, color.r, color.g, color.b, 255) || !SDL_RenderLines(&renderer, chevron, 3))
+            throw std::runtime_error(SDL_GetError());
     }
 
     void drawMarket(const Sales &sales) {
@@ -381,7 +403,12 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
         }
         if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
         backgrounds.panel(detailsBounds);
+        border(detailsBounds, "PanelBorder");
         if (sales.details) painter.draw(*sales.details);
+        drawArrow(sales.up, true);
+        backgrounds.panel(scrollTrack);
+        border(scrollTrack, "PanelBorder");
+        drawArrow(sales.down, false);
     }
 
 };
@@ -405,7 +432,7 @@ void HardwareMarketPage::update(std::uint32_t now) {
 void HardwareMarketPage::draw() {
     auto &s = *_state;
     const auto &view = *s.view;
-    s.painter.draw(view.title);
+    if (view.title) s.painter.draw(*view.title);
     if (view.sales) s.drawMarket(*view.sales);
     for (const auto &control : view.buttons) {
         const auto state = s.buttons.state(control.button);
@@ -413,7 +440,7 @@ void HardwareMarketPage::draw() {
             s.background(control.button->bounds, state);
         else
             s.drawTile(control, state);
-        s.painter.draw(control.label, control.button->id() == "hardware_market_order" && !view.sales->selected ? 128 : 255);
+        s.painter.draw(control.label);
     }
 }
 bool HardwareMarketPage::animating() const { return _state->view->sales && _state->view->sales->reveal.active(); }

@@ -23,14 +23,31 @@ Ghidra revision `1792877132011:57ded7a6:3`.
 | `Gateway::GiveCPU` | `0x08114000` | Appends if a slot is free. Otherwise replaces the first CPU with the lowest speed, including when the newly ordered CPU is slower. |
 | `Gateway::IncrementProximity`, `Gateway::DecrementProximity` | `0x081135e0`, `0x081135f0` | 32-bit addition and subtraction. Subtraction floors a negative result at zero. |
 
+## Market layout
+
+`CreateSalesMenu` registers Name at `(20, 30, 328, 15)`, Cost at
+`(350, 30, 60, 15)` and a header pad at `(412, 30, 15, 15)`. The twelve row
+slots are `(20, 50 + 20*i, 390, 17)`. `DrawHWButton` puts the name at x=25 and
+the cost at x=350, both at row y+10. The details panel is `(20, 290, 330, 110)`.
+Purchase and Exit Market are in a column beside the panel at `(355, 290, 72, 15)`
+and `(355, 387, 72, 15)`. The up arrow, track and down arrow are always
+registered at x=412, each 15 pixels wide, at y=50, 67 and 270 respectively.
+Only the arrows have input callbacks.
+
+`BBSScreenInterface::Create` (`0x0808b000`) uses the same header and first-row
+anchors, row pitch and details/side-action arrangement. The
+[mission board](mission-board.md#native-reference) sizes its list from screen
+height and uses a scroll box. The hardware view has a fixed twelve-row list.
+
 The default pack preserves the supported numeric sale order, balance check,
 capacity checks and scheduled mutations. The C++ market follows the two-level
 navigation with a two-column selector and a category market. The selector keeps
 the native grouping and return placement. Each Hacker Elite tile combines an
-original symbol and its localized label into one clickable area. The market
-reveals its authored descriptions over two seconds, shares the panel with order
-feedback and shows scroll controls when more than twelve offers are available.
-Back and Escape share the return path.
+original symbol and its localized label into one clickable area. The category
+market uses the header, row and panel anchors above with Hacker Elite's arrow
+glyphs, control widths and captions. The scroll rail stays visible for short
+lists. The details panel reveals authored descriptions over two seconds and
+shows order feedback. Back and Escape share the return path.
 Security opens an availability notice because the order contract covers
 processors, memory and modems. An order stores a category, quantity and paid
 price in two scheduled events. Delivery uses the active rule and current
@@ -40,9 +57,9 @@ devices have separate effects, including driver placement, and remain open.
 
 The [hardware-market page check](../../tests/hardware_market_page.cpp) exercises
 the authenticated selector's grid, rendered symbols and captions, tile clicks,
-offer dimming, filtered lists, timed details, bounded scrolling, both return
-levels, cleared selection, retired controls, declined orders, the charge and
-paired deadlines,
+market header and row alignment, the scroll rail, details and side actions,
+offer dimming, timed details, bounded scrolling, both return levels, cleared
+selection, retired controls, declined orders, the charge and paired deadlines,
 warning and delivery after reopening, memory contention/refund, preserved file
 identity and CPU/modem changes. A synthetic provider extends the CPU list past
 twelve rows and changes the CPU price and both deadlines. See the

@@ -120,9 +120,11 @@ The Internal Services menu opens [HardwareMarketPage](../../src/app/hardware_mar
 under the current PurchaseHardware grant. The selector puts Processors and
 Modems on the left, Memory and Security on the right, and Back to services
 below the right column. Clicking either the symbol or the caption opens its
-category. Each supported category opens a market with Name and Cost columns,
-up to twelve visible offers and no initial selection. Scroll controls move one
-row at a time and retain the selected offer. The current
+category. Each supported category opens a market with Name and Cost headers
+under the HUD and up to twelve visible offers. The details panel sits below
+the list with Place order and All categories to its right. The right-hand
+arrow rail stays visible. Its arrows move one row at a time and retain the
+selected offer. Each market opens with no initial selection. The current
 Player balance dims unaffordable offers. Selecting any offer reveals its
 localized details over two seconds. The purchase action checks the current
 order terms and shows its outcome in the details panel. Security displays an

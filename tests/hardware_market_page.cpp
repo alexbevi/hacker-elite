@@ -206,9 +206,36 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         const auto expensive = desktop.buttons().get("hardware_market_cpu_200");
         require(inexpensive && expensive && expensive->caption.find("12000c") != std::string::npos,
                 "CPU market did not expose its price column");
+        const auto up = boundsOf("hardware_market_scroll_up");
+        const auto down = boundsOf("hardware_market_scroll_down");
+        const auto orderButton = boundsOf("hardware_market_order");
+        const auto backButton = boundsOf("hardware_market_back");
+        const auto body = details->bounds;
+        require(inexpensive->bounds.x == 20 && inexpensive->bounds.y == 50 && inexpensive->bounds.h == 17 &&
+                    expensive->bounds.y - inexpensive->bounds.y == 6 * 20 && up.y == inexpensive->bounds.y &&
+                    up.x == down.x && up.x >= inexpensive->bounds.x + inexpensive->bounds.w &&
+                    down.y + down.h < body.y && body.x == inexpensive->bounds.x && body.y == 290 &&
+                    body.h == 110 && orderButton.x >= body.x + body.w && orderButton.y == body.y &&
+                    backButton.x == orderButton.x && backButton.y + backButton.h == body.y + body.h,
+                "Hardware market controls do not follow the table, rail, details and side actions layout");
         const auto marketFrame = readFrame();
+        require(textPixels(*marketFrame, {20, 30, 330, 15}) > 8 &&
+                    textPixels(*marketFrame, {354, 30, 72, 15}) > 8,
+                "Hardware market did not render both column headers above its first row");
+        for (const auto arrow : {up, down}) {
+            require(matchingPixels(*marketFrame, {arrow.x + 2, arrow.y + 2, arrow.w - 4, arrow.h - 4}, symbolColor) > 5,
+                    "A hardware market scroll arrow did not render");
+        }
+        require(matchingPixels(*marketFrame, {up.x, up.y + up.h + 2, 1, down.y - up.y - up.h - 4}, symbolColor) > 30 &&
+                    matchingPixels(*marketFrame, {body.x, body.y, body.w, 1}, symbolColor) > 100,
+                "Hardware market did not render the right rail or the details border");
         require(textPixels(*marketFrame, inexpensive->bounds) > 8 && textPixels(*marketFrame, expensive->bounds) == 0,
                 "Hardware prices did not dim the unaffordable row");
+        if (!custom) {
+            click("hardware_market_scroll_down");
+            require(desktop.buttons().contains(inexpensive) && details->caption.empty(),
+                    "A short hardware list scrolled beyond its available offers");
+        }
         click("hardware_market_cpu_200");
         require(details->caption.empty(), "Selecting an item skipped the details reveal");
         advance(1000);
