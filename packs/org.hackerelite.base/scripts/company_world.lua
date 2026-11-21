@@ -189,10 +189,12 @@ end
 local function lan_computer(company)
     local size = host.company_size()
     local level = size < 41 and size // 10 or 4
-    if level ~= 0 then return "" end
+    if level > 1 then return "" end
 
     local address, x, y = location()
-    local choice = host.random(0, 6)
+    local choice = host.random(0, level == 0 and 6 or 5)
+    -- Level-one radio layouts and the hidden modem note have separate prerequisites.
+    if level == 1 and choice >= 3 then return "" end
 
     host.computer(address, company .. " Local Area Network", company,
         prefix .. "computer.lan", prefix .. "company.name", x, y, false, 1, true,
@@ -222,72 +224,149 @@ local function lan_computer(company)
         links[#links + 1] = {from, to}
     end
 
-    local input, output, auth, lock, second_lock, bridge, modem, dial_up, valid_subnets
-    if choice ~= 6 then
-        input = node("hub", (choice == 1 or choice == 3 or choice == 5) and 110 or 10, 100, 1)
+    local function auth_gate(id, lock, subnets)
+        local system = nodes[id + 1]
+        system.auth_lock = lock
+        system.valid_subnets = subnets
     end
-    if choice == 0 then
-        local terminals = {}
-        for i = 0, 3 do
-            terminals[i + 1] = node("terminal", 10 + 50 * i, 200, 1, easy_password())
-        end
-        for _, terminal in ipairs(terminals) do link(input, terminal) end
-        output = terminals[host.random(1, #terminals)]
-    elseif choice == 1 then
-        lock = node("lock", 50, 200, 2)
-        auth = node("authentication", 150, 200, 2, regular_password())
-        link(input, lock)
-        link(input, auth)
-    elseif choice == 2 then
-        lock = node("lock", 190, 260, 2)
-        auth = node("authentication", 10, 240, 2, regular_password())
-        link(input, lock)
-        link(lock, auth)
-        link(input, auth)
-    elseif choice == 3 then
-        lock = node("lock", 190, 200, 1)
-        second_lock = node("lock", 110, 280, 2)
-        bridge = node("isolation-bridge", 197, 273, 2)
-        local terminal = node("terminal", 10, 200, 1, easy_password())
-        link(input, lock)
-        link(lock, bridge)
-        link(input, terminal)
-        link(terminal, second_lock)
-        link(second_lock, bridge)
-        output = second_lock
-    elseif choice == 4 then
-        auth = node("authentication", 110, 100, 2, regular_password())
-        lock = node("lock", 190, 100, 2)
-        local terminal = node("terminal", 10, 260, 1, easy_password())
-        link(input, auth)
-        link(auth, lock)
-        link(input, terminal)
-    elseif choice == 5 then
-        valid_subnets = {}
-        for i = 1, 3 do
-            valid_subnets[i] = node("terminal", 10, 100 + 66 * i, 1, easy_password())
-        end
-        output = node("terminal", 170, 200, 1, easy_password())
-        for _, terminal in ipairs(valid_subnets) do link(input, terminal) end
-        link(input, output)
-    else
-        lock = node("lock", 10, 100, 1)
-        bridge = node("isolation-bridge", 10, 200, 2)
-        second_lock = node("lock", 190, 200, 2)
-        local dial_x, dial_y = map_position()
-        local digits = {}
-        -- Native builds the number from right to left.
-        for i = 10, 1, -1 do digits[i] = tostring(host.random(0, 9)) end
-        local number = "0" .. table.concat(digits, "", 1, 4) .. "-" .. table.concat(digits, "", 5)
-        modem = node("modem", 110, 260, 2, regular_password())
-        dial_up = {number = number, x = dial_x, y = dial_y}
-        link(lock, bridge)
-        link(bridge, second_lock)
-        link(bridge, modem)
-        input, output = lock, second_lock
+    local function isolation_bridge(id, first, second)
+        nodes[id + 1].bridge_locks = {first, second}
     end
-    output = output or lock
+    local function open_lock(id)
+        nodes[id + 1].open = true
+    end
 
+    local function level_zero()
+        local input, output, lock
+        if choice ~= 6 then
+            input = node("hub", (choice == 1 or choice == 3 or choice == 5) and 110 or 10, 100, 1)
+        end
+        if choice == 0 then
+            local terminals = {}
+            for i = 0, 3 do
+                terminals[i + 1] = node("terminal", 10 + 50 * i, 200, 1, easy_password())
+            end
+            for _, terminal in ipairs(terminals) do link(input, terminal) end
+            output = terminals[host.random(1, #terminals)]
+        elseif choice == 1 then
+            lock = node("lock", 50, 200, 2)
+            local auth = node("authentication", 150, 200, 2, regular_password())
+            auth_gate(auth, lock)
+            link(input, lock)
+            link(input, auth)
+        elseif choice == 2 then
+            lock = node("lock", 190, 260, 2)
+            local auth = node("authentication", 10, 240, 2, regular_password())
+            auth_gate(auth, lock)
+            link(input, lock)
+            link(lock, auth)
+            link(input, auth)
+        elseif choice == 3 then
+            lock = node("lock", 190, 200, 1)
+            local second_lock = node("lock", 110, 280, 2)
+            local bridge = node("isolation-bridge", 197, 273, 2)
+            local terminal = node("terminal", 10, 200, 1, easy_password())
+            open_lock(lock)
+            isolation_bridge(bridge, lock, second_lock)
+            link(input, lock)
+            link(lock, bridge)
+            link(input, terminal)
+            link(terminal, second_lock)
+            link(second_lock, bridge)
+            output = second_lock
+        elseif choice == 4 then
+            local auth = node("authentication", 110, 100, 2, regular_password())
+            lock = node("lock", 190, 100, 2)
+            local terminal = node("terminal", 10, 260, 1, easy_password())
+            auth_gate(auth, lock)
+            link(input, auth)
+            link(auth, lock)
+            link(input, terminal)
+        elseif choice == 5 then
+            local valid_subnets = {}
+            for i = 1, 3 do
+                valid_subnets[i] = node("terminal", 10, 100 + 66 * i, 1, easy_password())
+            end
+            output = node("terminal", 170, 200, 1, easy_password())
+            nodes[output + 1].valid_subnets = valid_subnets
+            for _, terminal in ipairs(valid_subnets) do link(input, terminal) end
+            link(input, output)
+        else
+            lock = node("lock", 10, 100, 1)
+            local bridge = node("isolation-bridge", 10, 200, 2)
+            local second_lock = node("lock", 190, 200, 2)
+            local dial_x, dial_y = map_position()
+            local digits = {}
+            -- Native builds the number from right to left.
+            for i = 10, 1, -1 do digits[i] = tostring(host.random(0, 9)) end
+            local number = "0" .. table.concat(digits, "", 1, 4) .. "-" .. table.concat(digits, "", 5)
+            local modem = node("modem", 110, 260, 2, regular_password())
+            nodes[modem + 1].dial_up = {number = number, x = dial_x, y = dial_y}
+            open_lock(lock)
+            isolation_bridge(bridge, lock, second_lock)
+            link(lock, bridge)
+            link(bridge, second_lock)
+            link(bridge, modem)
+            input, output = lock, second_lock
+        end
+        return input, output or lock
+    end
+
+    local function level_one()
+        if choice == 0 then
+            local input = node("hub", 146, 100, 1)
+            local hub = node("hub", 10, 236, 1)
+            local auth = node("authentication", 146, 315, 2, regular_password())
+            local lock = node("lock", 265, 315, 2)
+            local terminals = {}
+            for _, ny in ipairs({166, 216, 266}) do
+                terminals[#terminals + 1] = node("terminal", 146, ny, 1, easy_password())
+            end
+            auth_gate(auth, lock, terminals)
+            link(input, hub)
+            link(hub, auth)
+            link(input, lock)
+            link(lock, auth)
+            for _, terminal in ipairs(terminals) do link(hub, terminal) end
+            return input, lock
+        elseif choice == 1 then
+            local input = node("hub", 146, 100, 1)
+            local first = node("lock", 10, 236, 1)
+            local auth = node("authentication", 146, 236, 2, regular_password())
+            local second = node("lock", 265, 335, 1)
+            local bridge = node("isolation-bridge", 146, 335, 2)
+            auth_gate(auth, first)
+            isolation_bridge(bridge, first, second)
+            link(input, first)
+            link(input, auth)
+            link(first, bridge)
+            link(input, second)
+            link(second, bridge)
+            return input, second
+        end
+
+        local input = node("hub", 10, 168, 1)
+        local first_auth = node("authentication", 78, 168, 1, easy_password())
+        local first_lock = node("lock", 146, 168, 1)
+        local subnet = node("terminal", 214, 168, 1, easy_password())
+        local terminal = node("terminal", 146, 100, 1, easy_password())
+        local second_auth = node("authentication", 146, 236, 2, regular_password())
+        local second_lock = node("lock", 146, 304, 2)
+        local exit_terminal = node("terminal", 78, 304, 2, regular_password())
+        auth_gate(first_auth, first_lock)
+        auth_gate(second_auth, second_lock, {subnet})
+        link(input, first_auth)
+        link(first_auth, first_lock)
+        link(first_lock, subnet)
+        link(first_lock, terminal)
+        link(first_lock, second_auth)
+        link(second_auth, second_lock)
+        link(second_lock, exit_terminal)
+        return input, second_lock
+    end
+
+    local generate = level == 0 and level_zero or level_one
+    local input, output = generate()
     local input_node, output_node = nodes[input + 1], nodes[output + 1]
     local router = node("router", input_node.x - 70, input_node.y - 100, 1, nil, 2)
     link(router, input)
@@ -298,25 +377,32 @@ local function lan_computer(company)
     local main = node("main-server", output_node.x + 70, output_node.y + 120, 1)
     link(output, main)
     local turns = host.random(0, 3)
+    local pivot_x, pivot_y = level == 0 and 110 or 147, level == 0 and 200 or 237
 
     host.lan(address)
     for _, system in ipairs(nodes) do
-        for _ = 1, turns do system.x, system.y = 110 - (system.y - 200), 200 + (system.x - 110) end
+        for _ = 1, turns do
+            system.x, system.y = pivot_x - (system.y - pivot_y), pivot_y + (system.x - pivot_x)
+        end
         local node_password = (system.kind == "terminal" or system.kind == "modem") and system.password or ""
         host.lan_node(address, system.kind, system.x, system.y, system.visibility, system.threshold,
                       system.difficulty, node_password)
     end
-    if bridge then
-        host.lan_lock_state(address, lock, false, false)
-        host.lan_lock_state(address, second_lock, true, false)
-        host.lan_isolation_bridge(address, bridge, lock, second_lock)
-    elseif auth then
-        host.lan_lock_state(address, lock, true, false)
-        host.lan_authentication(address, auth, nodes[auth + 1].password, 10, 10, lock, -1, -1)
-    end
-    if dial_up then host.lan_dial_up(address, modem, dial_up.number, dial_up.x, dial_up.y) end
-    if valid_subnets then
-        for _, subnet in ipairs(valid_subnets) do host.lan_valid_subnet(address, output, subnet) end
+    for index, system in ipairs(nodes) do
+        local id = index - 1
+        if system.kind == "lock" then
+            host.lan_lock_state(address, id, not system.open, false)
+        elseif system.auth_lock then
+            host.lan_authentication(address, id, system.password, 10, 10, system.auth_lock, -1, -1)
+        elseif system.bridge_locks then
+            host.lan_isolation_bridge(address, id, system.bridge_locks[1], system.bridge_locks[2])
+        elseif system.dial_up then
+            local dial_up = system.dial_up
+            host.lan_dial_up(address, id, dial_up.number, dial_up.x, dial_up.y)
+        end
+        if system.valid_subnets then
+            for _, subnet in ipairs(system.valid_subnets) do host.lan_valid_subnet(address, id, subnet) end
+        end
     end
     for _, edge in ipairs(links) do host.lan_link(address, edge[1], edge[2], 0, host.random(0, 1023), 1) end
     background_files(address, company, 4.0)

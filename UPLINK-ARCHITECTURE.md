@@ -108,6 +108,8 @@ maps CPU work and captured thresholds to node visibility.
 maps node targeting and incident-link work to saved endpoint visibility.
 [LAN Spoof and subnet access](docs/evidence/ordinary-missions.md#lan-spoof-and-subnet-access)
 maps choice 5, transient impersonation and subnet checks for traversal and probing.
+[Level-one guarded LAN layouts](docs/evidence/ordinary-missions.md#level-one-guarded-lan-layouts)
+maps the first three level-one choices and their guard associations.
 
 [Internal Services creation](docs/evidence/all-file-theft.md#empty-pool-native-target-birth)
 maps GenerateInternalServicesMachine to selected world.internal-services, including

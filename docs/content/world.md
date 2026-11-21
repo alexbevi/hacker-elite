@@ -528,8 +528,10 @@ The default supports all seven level-zero choices. Choice 0 uses four
 terminals, choices 1, 2 and 4 use an authentication server and a lock, and
 choice 3 uses an isolation bridge with opposing locks. Choice 5 adds a
 subnet-restricted terminal. Choice 6 adds dial-up entry to a bridge layout.
-For higher levels the empty result
-leaves the RNG before the first placement draw. Empty results may only return
+Level one supports choices 0, 1 and 2. The provider returns an empty address
+for level-one choices 3 through 5, keeping the placement and layout draws.
+For levels 2 through 4 it returns before the first placement draw.
+Empty results may only return
 an unmodified world apart from RNG. Malformed emission, provider failures and
 cancellation reject the entire candidate. A custom provider may return any
 valid topology using the supported node kinds.
@@ -542,6 +544,7 @@ isolation bridge and subnet facts. The native mappings cover
 [choice 0 and the shared merge order](../evidence/ordinary-missions.md#four-terminal-lan-creation),
 [the authentication layouts](../evidence/ordinary-missions.md#level-zero-lan-lock-layouts),
 [the isolation bridge layout](../evidence/ordinary-missions.md#lan-isolation-bridge),
-[the subnet layout](../evidence/ordinary-missions.md#lan-spoof-and-subnet-access)
-and [the modem layout](../evidence/ordinary-missions.md#generated-lan-modem).
+[the subnet layout](../evidence/ordinary-missions.md#lan-spoof-and-subnet-access),
+[the modem layout](../evidence/ordinary-missions.md#generated-lan-modem)
+and [level-one guarded layouts](../evidence/ordinary-missions.md#level-one-guarded-lan-layouts).
 Production opening does not call this candidate factory yet.

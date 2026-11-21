@@ -2097,7 +2097,8 @@ second lock. Rotation, merge and file/log construction follow choice 0.
 fresh-process inspection. `lan-bridge-contract` discovers the live graph,
 changes the locks in both directions, takes the alternate route, rejects a
 stale path and checks selected replacement, failed publication and restart.
-Higher levels and production composition remain open.
+[Higher-level generation](#level-one-guarded-lan-layouts) uses the same bridge
+and lock associations.
 
 #### Generated LAN modem
 
@@ -2159,6 +2160,42 @@ identity and enforces the captured references. Body 73 stores the lists.
 `lan-factory-contract` checks all four rotations and the draw order for all
 seven choices. `lan-subnet-contract` checks an unmatched spoof, matched
 traversal and probing, reset and a replacement that refuses the spoof.
+
+#### Level-one guarded LAN layouts
+
+Read-only inspection of the pinned Linux x86 program at saved revision
+`1792877132011:57ded7a6:3` maps the first three choices in
+`GenerateLAN_Level1Cluster` `0x081289c0`. `GenerateLANCluster` `0x0812d2f0`
+passes the origin (10, 100) and a 275 by 275 region, giving a rotation pivot
+of (147, 237). The layout takes one draw from six choices. Table IDs give
+creation order before the router and main server are appended.
+
+| Choice | Nodes in creation order | Directed links in creation order |
+| --- | --- | --- |
+| 0 | Hub (146, 100), hub (10, 236), authentication (146, 315), lock (265, 315), terminals (146, 166), (146, 216), (146, 266) | 0→1, 1→2, 0→3, 3→2, 1→4, 1→5, 1→6 |
+| 1 | Hub (146, 100), lock (10, 236), authentication (146, 236), lock (265, 335), isolation bridge (146, 335) | 0→1, 0→2, 1→4, 0→3, 3→4 |
+| 2 | Hub (10, 168), authentication (78, 168), lock (146, 168), terminal (214, 168), terminal (146, 100), authentication (146, 236), lock (146, 304), terminal (78, 304) | 0→1, 1→2, 2→3, 2→4, 2→5, 5→6, 6→7 |
+
+The router links to node 0 and the output locks are 3, 3 and 6 respectively.
+All locks initially block traversal. Choice 0's authentication server controls
+lock 3 and allows spoofed terminal IDs 4, 5 and 6. Choice 1's authentication
+server controls lock 1 and the bridge switches locks 1 and 3. Choice 2's first
+server controls lock 2. Its second server controls lock 6 and accepts only
+terminal ID 3 as a spoofed subnet.
+
+Node IDs with difficulty 2 are 2 and 3 for choice 0, 2 and 4 for choice 1,
+and 5, 6 and 7 for choice 2. Other nodes and all links use difficulty 1.
+`GenerateAuthentication` `0x081284f0` and `GenerateTerminal` `0x08127c90`
+draw easy or regular passwords before node thresholds for difficulties 1 or 2.
+The router and main-server constructors still receive difficulty 1. The
+shared merge and computer contents follow the level-zero sequence.
+
+`lan-factory-contract` checks these choices with four rotations each,
+the unchanged level-zero layouts, and a fresh-process restore of choice 2.
+`lan-generated-entry-contract` probes choice 0, encounters its subnet guard,
+matches the allowed subnet with LAN Spoof, satisfies the password and cypher
+requirements and enters the unlocked output. Choices 3 and 5 need radio
+nodes. Choice 4 needs a modem number hidden in terminal data.
 
 ### Same-name mainframe fallback
 

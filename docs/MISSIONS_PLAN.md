@@ -30,7 +30,9 @@ identifies the seven level-zero choices and the guard and subnet prerequisites.
 The [selected factory](content/world.md#selected-lan-creation) stages all seven
 level-zero layouts with their computer contents. [LAN Spoof](content/tasks.md#lan-spoof)
 can admit staged traversal and probing at choice 5's subnet-restricted terminal.
-Levels 1–4 and production population composition remain open.
+The factory also stages [three level-one layouts](evidence/ordinary-missions.md#level-one-guarded-lan-layouts).
+The other three level-one layouts require terminal data and radio nodes.
+Levels 2–4 and production population composition remain open.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 
 Positive Revelation disinfection still depends on native plot-list and ending

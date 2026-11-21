@@ -55,8 +55,10 @@ and [test-selection policy](TESTING.md).
   [The selected LAN factory](content/world.md#selected-lan-creation) stages the
   all seven level-zero layouts. [LAN Spoof](content/tasks.md#lan-spoof) admits
   new paths and probe work when its live identity matches the restricted
-  node's allowed list. Higher levels, production population composition and
-  other guarded nodes remain open.
+  node's allowed list. The [first three level-one layouts](evidence/ordinary-missions.md#level-one-guarded-lan-layouts)
+  combine authentication, subnet restrictions and bridge controls. The three
+  other level-one layouts, levels 2–4 and production population composition
+  remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).
