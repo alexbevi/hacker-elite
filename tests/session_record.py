@@ -1026,6 +1026,28 @@ class SessionRecord(unittest.TestCase):
         target["lan_topology"]["nodes"].append(dict(router, id=3, kind="session-key-server", authored_note=note))
         self.restore(body=body, error="invalid-fields")
 
+    def test_untunable_lan_receivers_require_body_88(self):
+        body = world_capacity_body(self.body, 4)
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        router = {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2}
+        receiver = {"id": 3, "kind": "radio-receiver", "x": 40, "y": 60, "visibility": 2,
+                    "authored_note": "Reports arrive on the wired feed."}
+        topology = {"nodes": [router, receiver], "links": [{"from": 2, "to": 3, "visibility": 3}]}
+        target["lan_topology"] = topology
+        body["version"] = 88
+        self.restore(body=body)
+        body["version"] = 87
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 88
+        receiver["receiver_frequency"] = 1810
+        self.restore(body=body, error="invalid-fields")
+        del receiver["receiver_frequency"]
+        topology["nodes"].append({"id": 4, "kind": "terminal", "x": 0, "y": 20, "visibility": 2,
+                                  "terminal_password": {"password": "fixture", "difficulty": 75}, "terminal_radio": 3})
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]

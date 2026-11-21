@@ -716,6 +716,13 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     if (field == "x") return std::int64_t(row.x);
                     if (field == "y") return std::int64_t(row.y);
                     if (field == "security") return std::int64_t(row.security);
+                    if (field == "frequency") {
+                        require(row.kind == "RADIORECEIVER", "Authored frequency requires a receiver");
+                        const auto whole = row.assignments[0], tenths = row.assignments[1];
+                        if (whole < lanRadioMinFrequency / 10 || whole > lanRadioMaxFrequency / 10 || tenths < 0 || tenths > 9)
+                            return std::int64_t{-1};
+                        return std::int64_t(whole) * 10 + tenths;
+                    }
                     require(field == "first" || field == "second" || field == "third", "Unknown authored node value");
                     return std::int64_t(row.assignments[field == "first" ? 0 : field == "second" ? 1 : 2]);
                 }});
@@ -1314,8 +1321,13 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 if (internal) require(server->security.type == 2, "Internal factory requires one new type-2 computer");
                 if (publicBank) require(server->security.type == 8 && server->highSecurity && server->passwordChallenge &&
                     candidate.findFinancialBank(serverAddress), "Public bank factory omitted its bank or administration facts");
-                if (lan) require(server->security.type == 0x40 && server->layout == ComputerLayout::LanRouter &&
-                    server->lanTopology && server->logs, "LAN factory omitted its topology or log bank");
+                if (lan) {
+                    require(server->security.type == 0x40 && server->layout == ComputerLayout::LanRouter &&
+                            server->lanTopology && server->logs, "LAN factory omitted its topology or log bank");
+                    require(std::ranges::none_of(server->lanTopology->nodes, [](const auto &node) {
+                        return node.kind == LanNodeKind::RadioReceiver && !node.receiverFrequency;
+                    }), "LAN factory omitted a receiver frequency");
+                }
             }
         } else if (factory) {
             const std::array<ScriptValue, 1> factoryArguments{std::string(personKind == PersonKind::Agent ? "agent" : "person")};
@@ -1390,10 +1402,6 @@ bool playableLanDefinition(LanDefinition &definition, const SessionState &state)
     if (std::ranges::count(definition.nodes, "ROUTER", &LanDefinitionNode::kind) != 1 ||
         std::ranges::count(definition.nodes, "MAINSERVER", &LanDefinitionNode::kind) > 1 ||
         std::ranges::any_of(definition.nodes, [&](const auto &node) {
-            if (node.kind == "RADIORECEIVER") {
-                const auto whole = node.assignments[0], tenths = node.assignments[1];
-                return whole < lanRadioMinFrequency / 10 || whole > lanRadioMaxFrequency / 10 || tenths < 0 || tenths > 9;
-            }
             if (node.kind != "AUTHENTICATION" && node.kind != "ISOLATIONBRIDGE" && node.kind != "MAINSERVER") return false;
             const auto locks = std::span(node.assignments).first(node.kind == "ISOLATIONBRIDGE" ? 2 : 3);
             return std::ranges::any_of(locks, [&](auto slot) {

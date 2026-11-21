@@ -672,16 +672,17 @@ Wired modem and terminal notes require their node password. Notes preserve
 valid UTF-8 or convert legacy bytes to the corresponding Unicode code points.
 The [save contract](sessions.md#saves-and-compatibility) defines their body versions.
 The router starts discovered. The receiver's `first` and `second` assignments
-hold whole GHz and tenths. The default preserves the declared frequency and
-consumes no frequency draw.
+hold whole GHz and tenths. On a receiver, `authored_node_value(slot, "frequency")`
+returns its frequency in tenths of a GHz or `-1` if either component is out
+of range. The default consumes no frequency draw. It retains an untunable
+receiver's node, links and note and leaves its frequency absent from the save.
 
 The opening skips malformed or unsupported members and occupied addresses,
 company names or computer names. It skips invalid or duplicate link rows within
 an otherwise usable member. The supported graph has one router and at most one
 main server. It includes the retail sample's node kinds, plus isolation bridges,
-log servers, fax printers, session key servers and radios with tunable receivers.
-Untunable authored receivers remain open. If the selected provider fails,
-startup discards its candidate.
+log servers, fax printers, session key servers and radio nodes. If the selected
+provider fails, startup discards its candidate.
 [Native format and order](../evidence/ordinary-missions.md#mounted-lan-definitions)
 
 ### Selected LAN creation

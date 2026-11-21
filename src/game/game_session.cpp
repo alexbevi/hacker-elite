@@ -558,7 +558,7 @@ bool GameSession::connectLanRadio(const ContentSet &content) {
     const auto ordinal = std::get<std::int64_t>(rule->invoke("select_receiver", args));
     if (ordinal == -1) return false;
     if (ordinal < 0 || std::uint64_t(ordinal) >= nodes.size() || !nodes[ordinal].receiverFrequency)
-        throw std::logic_error("LAN radio rule selected a non-receiver");
+        throw std::logic_error("LAN radio rule selected an invalid receiver");
 
     const auto id = nodes[ordinal].id;
     const auto path = lanPath();

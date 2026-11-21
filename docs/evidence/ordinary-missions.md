@@ -2091,9 +2091,11 @@ rules and applies declared slot relationships to the saved graph. The first
 save retains the modem alias, declared radio frequency and notes on the seven
 node kinds with a secondary message. The startup fixture uses original content
 to exercise the initial save, router and modem entry without the source file,
-and explicit provider selection. The desktop journeys cover router, hub, lock
-and receiver status, plus direct and password-gated modem entry. Untunable
-authored receivers and full startup draw parity remain open.
+and explicit provider selection. The fixture also enters an untunable receiver
+over a wired link and checks that `(159, 10)` does not match `160.0` on the
+transmitter. The save keeps the node and note with the frequency absent. The
+desktop journeys cover router, hub, lock and receiver status, plus direct and
+password-gated modem entry. Full startup RNG draw parity remains open.
 The standalone displays the router, hub, lock, receiver and modem status
 bodies immediately, including any note.
 

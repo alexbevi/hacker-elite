@@ -363,6 +363,8 @@ def write_packs(root, base):
         "partial": computer + router + 'return ""',
         "existing": 'return "10.20.30.41"',
         "bad-link": computer + router + 'host.lan_link("77.8.9.10", 0, 1, 3, 3, 1); return "77.8.9.10"',
+        "no-radio-frequency": computer + router +
+        'host.lan_node("77.8.9.10", "radio-receiver", 20, 30, 0, 43, 1, ""); ' + returned,
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
@@ -398,7 +400,8 @@ if __name__ == "__main__":
         cases.append(dict(reject=True, cancelled=True))
         cases.extend(dict(provider=name, reject=True)
                      for name in ["error", "partial", "existing", "bad-link", "bad-lock-slot", "no-auth-state",
-                                  "no-dial-up", "duplicate-dial-up", "bad-dial-up-node", "bad-terminal-note"])
+                                  "no-dial-up", "duplicate-dial-up", "bad-dial-up-node", "bad-terminal-note",
+                                  "no-radio-frequency"])
         write_json(root / "cases.json", cases)
         result = subprocess.run([str(binary), str(data), str(base), str(root), "--lan"],
                                 text=True, capture_output=True, timeout=240)

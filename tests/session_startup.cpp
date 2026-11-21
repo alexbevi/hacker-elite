@@ -67,7 +67,7 @@ void verifyAuthoredLan(const SessionState &state, int speed) {
     require(!accounts.empty() && accounts.front().name == "admin", "Authored LAN omitted its administrator login");
     const auto &topology = *server->lanTopology;
     const auto *dial = state.findHost("01234-567890");
-    require(topology.nodes.size() == 9 && topology.links.size() == 8 && topology.entry().id == 0 &&
+    require(topology.nodes.size() == 10 && topology.links.size() == 9 && topology.entry().id == 0 &&
                 topology.entry().visibility == 2 &&
                 topology.nodes[1].authoredNote == "Dial the dispatch modem from the annex." &&
                 topology.nodes[3].authentication && topology.nodes[3].authentication->locks[0] == 2 &&
@@ -80,7 +80,9 @@ void verifyAuthoredLan(const SessionState &state, int speed) {
                 topology.nodes[2].authoredNote == "The annex shutter is checked at closing time." &&
                 !topology.nodes[3].authoredNote && topology.nodes[4].authoredNote == "The night shift uses this modem." &&
                 topology.nodes[7].authoredNote == "Shift reports arrive on this relay." &&
-                topology.nodes[8].authoredNote == "Watch for parcels on the east port.",
+                topology.nodes[8].authoredNote == "Watch for parcels on the east port." &&
+                topology.nodes[9].kind == LanNodeKind::RadioReceiver && !topology.nodes[9].receiverFrequency &&
+                topology.nodes[9].authoredNote == "Dispatch wired this relay to the old feed.",
             "Authored notes were omitted or attached to a node without a secondary message");
     const auto mailbox = state.actorFacts(MailboxActor{"Copper Lab"});
     require(mailbox && mailbox->localHost == company->publicHost && mailbox->status == 0,
@@ -276,6 +278,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         resumed.commitConnection(connection);
         require(resumed.currentLanNode() && resumed.currentLanNode()->id == 0,
                 "Saved authored LAN did not reopen at its router");
+        auto &computers = resumed.state()->companyWorld->computers;
+        auto &network = *std::ranges::find(computers, authoredAddress, &SessionComputer::address)->lanTopology;
+        // Begin after wired discovery so the test can exercise both entry modes.
+        network.find(6)->visibility = 2;
+        network.find(9)->visibility = 2;
+        for (auto &link : network.links)
+            if (link.from == 0 && (link.to == 6 || link.to == 9)) link.visibility = 3;
+        require(resumed.enterLanNode(std::array<std::uint32_t, 2>{0, 6}) && resumed.lanRadioFrequency() == 1600 &&
+                    !resumed.connectLanRadio(*shared->content) && resumed.currentLanNode()->id == 6,
+                "Untunable receiver's two declared fields combined into a false wireless match");
+        require(resumed.resetLanPath() && resumed.enterLanNode(std::array<std::uint32_t, 2>{0, 9}) &&
+                    resumed.currentLanNode()->id == 9,
+                "Untunable receiver could not be reached over its wired link");
         auto modem = resumed.prepareConnection({"127.0.0.1", "01234-567890"}, true, *shared->content);
         require(modem.outcome() == ConnectionOutcome::Allowed, "Saved authored LAN refused its declared dial-up number");
         resumed.commitConnection(modem);

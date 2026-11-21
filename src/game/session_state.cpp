@@ -111,15 +111,14 @@ void LanTopology::validate() const {
             const auto *target = find(*node.terminalDialUp);
             require(terminal && target && target->kind == LanNodeKind::Modem);
         }
-        require(receiver == node.receiverFrequency.has_value());
-        if (receiver) require(*node.receiverFrequency >= lanRadioMinFrequency &&
-                              *node.receiverFrequency <= lanRadioMaxFrequency);
+        if (node.receiverFrequency) require(receiver && *node.receiverFrequency >= lanRadioMinFrequency &&
+                                            *node.receiverFrequency <= lanRadioMaxFrequency);
         if (!node.terminalRadios.empty()) {
             require(terminal && node.terminalRadios.size() <= LanNode::maxTerminalReceivers);
             std::set<std::uint32_t> noted;
             for (const auto id : node.terminalRadios) {
                 const auto *target = find(id);
-                require(target && target->kind == LanNodeKind::RadioReceiver && noted.insert(id).second);
+                require(target && target->receiverFrequency && noted.insert(id).second);
             }
         }
     }

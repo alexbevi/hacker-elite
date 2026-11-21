@@ -1001,8 +1001,9 @@ receiver_frequency(ordinal: integer) -> integer
 
 Frequencies are tenths of a GHz. Ordinals are zero-based and cover the current
 LAN's ordered nodes. The read-only host returns `-1` for a node without a
-frequency. The default provider picks the first matching receiver and returns
-`-1` on a miss. The session validates the result before changing the path and
+frequency, including untunable authored receivers. A wired path can still reach
+those receivers. The default picks the first matching receiver and returns `-1`
+on a miss. The session validates the result before changing the path and
 rejects an invalid receiver without falling back to another provider.
 
 A hit discovers and enters the receiver and opens LAN View. The path can

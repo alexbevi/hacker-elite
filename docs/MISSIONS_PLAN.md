@@ -83,9 +83,9 @@ associated password, account or bank draws. The [mounted LAN decoder](content/wo
 preserves the declared layout, link anchors, subnet references and notes.
 The [LAN view](content/authentication.md#external-lan-router) draws saved
 authored anchors. [Mounted LAN startup](content/world.md#mounted-lan-definitions)
-creates the owning company and supported authored networks, including tuned
-radio receivers and notes on eligible status pages. Untunable authored receivers
-and complete native draw parity remain open.
+creates the owning company and supported authored networks, including radio
+receivers, wired access to untunable nodes and notes on eligible status pages.
+Complete native RNG draw parity remains open.
 The opening attempts 20 missions before
 assigning ordinary company officials. Its [warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
 processes the supported scheduler and recipient updates, then the daily time

@@ -794,7 +794,8 @@ local function authored_lan(company, address, name, x, y)
         elseif kind == "isolation-bridge" then
             host.lan_isolation_bridge(address, id, first, second)
         elseif kind == "radio-receiver" then
-            host.lan_radio_frequency(address, id, first * 10 + second)
+            local frequency = value(id, "frequency")
+            if frequency >= 0 then host.lan_radio_frequency(address, id, frequency) end
         elseif kind == "main-server" and (first >= 0 or second >= 0 or third >= 0) then
             guards = {id, first, second, third}
         end

@@ -946,7 +946,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 87. Authored notes on routers, hubs, locks,
+conversion accepts bodies 1 through 88. An untunable radio receiver requires
+body 88. Authored notes on routers, hubs, locks,
 modems or receivers require body 87. Terminal and fax notes use at least body
 86. Authored link anchors use at least body 85. A queue with
 [monthly company growth](world.md#monthly-company-growth) or a negative
@@ -977,6 +978,9 @@ orders otherwise use body 64. A captured
 layout requires exact TYPE `0x40`. An omitted layout stays unknown, including on
 older TYPE `0x40` computers. Bodies 9 and 10 require a nonzero uint32
 `loan_interest_next`. Earlier bodies retain unknown until preparation.
+Body 88 allows `radio-receiver` nodes to omit `receiver_frequency` when they
+cannot be tuned. Their links, visibility and status notes still use their saved
+fields. Frequency clues on terminals require a receiver with a tunable frequency.
 Body 86 adds optional `authored_note` text to terminals and fax printers. It
 holds nonempty UTF-8 up to 4,096 bytes. Terminal notes appear after the node's
 password gate. Fax notes appear on the node's status page.
@@ -1008,9 +1012,9 @@ Body 76 adds the optional `main_server_guards` field on main servers.
 It holds three ordered nullable lock IDs in the same topology. The lock
 flags keep their existing schema. Older bodies omit the field, giving the
 main server no guard references.
-Body 75 adds the `radio-transmitter` and `radio-receiver` kinds. Receivers
-require `receiver_frequency`, an integer in tenths of a GHz. A terminal can
-carry `terminal_radio`, the ID of a receiver in the same LAN. Node visibility
+Body 75 adds the `radio-transmitter` and `radio-receiver` kinds. Bodies 75–87
+require `receiver_frequency` on every receiver. It is an integer in tenths of a
+GHz. A terminal can carry `terminal_radio`, the ID of a receiver in the same LAN. Node visibility
 uses the existing saved field. The tuned frequency, pending test and
 extended path are transient.
 Body 74 adds a terminal node's `terminal_dial_up` field. It names a modem

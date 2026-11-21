@@ -12,6 +12,7 @@ YPOS 19
 7 RADIOTRANSMITTER 50 15 1 -1 -1 -1
 8 RADIORECEIVER 180 24 1 153 7 -1
 9 HUB 95 15 1 -1 -1 -1
+10 RADIORECEIVER 30 55 1 159 10 -1
 .
 LINK 0 1 0.25 1 0 0.75 1
 LINK 1 1 0.5 2 0 0.5 1
@@ -21,6 +22,7 @@ LINK 2 1 0.5 5 0 0.5 2
 LINK 0 1 0 6 0 0 1
 LINK 7 0.5 1 5 0.5 0 1
 LINK 1 0.5 0 8 0.5 1 1
+LINK 0 0.5 1 9 0.5 0 1
 .
 VALIDSUBNET 5 1
 .
@@ -31,4 +33,5 @@ DATA 3 This authentication server has no secondary message.
 DATA 4 The night shift uses this modem.
 DATA 7 Shift reports arrive on this relay.
 DATA 8 Watch for parcels on the east port.
+DATA 9 Dispatch wired this relay to the old feed.
 .
