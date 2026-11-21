@@ -60,6 +60,34 @@ return nil end}''')
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
 
+    early_record = '''return {generate=function(_,id,initial)
+assert(initial and host.person_count()==id and host.person_id(id-1)==id)
+host.world()
+host.financial_account("lua-opening-bank",id,99+id,"lua-opening-secret",3,700,100)
+host.financial_person(id,13,0)
+return nil end}'''
+    start = custom.index('for i=0,host.person_count()')
+    end = custom.index('host.random(7,7);return nil')
+    early_banks = custom[:start] + 'assert(initial and host.person_count()==0)\n' + custom[end:]
+    for name, records in {
+        'custom-early': early_record,
+        'early-record-error': early_record.replace('host.world()',
+            'host.world();if id==3 then error("financial-opening-private-marker") end'),
+    }.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['requires'] += ['financial-world-v1', 'financial-opening-v1', 'financial-record-v1']
+        manifest['behaviors'], manifest['replacements'] = {}, {}
+        for target, script, body in [('world.financial', 'banks', early_banks),
+                                     ('records.financial', 'records', records)]:
+            behavior = copy.deepcopy(model['behaviors'][target])
+            behavior['script'] = f'scripts/{script}.lua'
+            manifest['behaviors'][script] = behavior
+            manifest['replacements']['org.hackerelite.base:' + target] = script
+            (folder / behavior['script']).write_text(body)
+        write_json(folder / 'manifest.json', manifest)
+
     folder = root / 'admin-error'; manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
     manifest['requires'].append('company-administrators-v2')

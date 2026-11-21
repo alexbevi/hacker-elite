@@ -360,9 +360,9 @@ creation hosts. They do not receive the v2 financial_record host.
 candidate. It activates the selected provider only for unknown financial facts;
 known empty or populated facts skip providers, resources and RNG. Missing
 preparation requires known company, population and initialized-role domains.
-The caller supplies initial explicitly. Normal session opening invokes it after
-criminal preparation and before challenge facts, mail and initial offers. It
-grants no connection, UI or account authority.
+The caller supplies initial explicitly. The [financial opening contract](#financial-session-opening)
+defines when the population is empty and records are prepared during person
+creation. The initializer grants no connection, UI or account authority.
 
 Call world once before declarations, then return explicit nil. Common company-world
 resource, numeric, RNG, placement and new-object hosts retain their bounds. The
@@ -977,19 +977,36 @@ establish native pixel parity, physical input, audible output or native executio
 
 ### Financial session opening
 
-With an explicit world source, prepareSession runs financial preparation after
-company/population/social/initialized/criminal facts and before high-security
-facts, mail, initial offers and schedules. SessionOrigin::Created supplies initial=true;
-restored unknown facts use false. Missing-state preparation therefore starts history
-at the saved date. Known financial domains, including prepared empty, skip the
-selected initializer and all its source/RNG access. A source-free structural
-opening retains unknown facts; decode never creates a world phase.
+With an explicit world source, a new session can compose financial preparation
+inside the selected population initializer. Both `world.population` and
+`world.financial` must declare `financial-opening-v1`. The population provider
+calls `open_financial_world() -> boolean` once before declaring the first
+person. This host prepares the initialized computer roles and invokes the
+selected financial initializer with `initial=true` and zero people. It returns
+true when there are prepared banks.
 
-The default supported full world now has 120 companies, 252 canonical computers,
-eight declared banks including the existing player bank, and financial facts for
-all 80 generated people. New bank-company internal servers participate in existing
-supported target selection. The extra phase changes subsequent initial offers and
-RNG; earlier saved offers remain authoritative rather than being regenerated.
+When banks are present, the population provider calls
+`opening_financial_record(person_id: integer) -> nil` for its latest person
+before declaring the next one. This uses the selected `records.financial`
+provider with `initial=true` and carries forward its RNG and account history.
+The default calls it after the person's academic record. An empty financial
+domain has no per-person calls. Both hosts belong to the stateless population
+initializer. In other preparation paths `open_financial_world` returns false
+and `opening_financial_record` rejects. Runtime v307 adds these hosts. The
+provider export signatures and save fields are unchanged.
+
+Providers that use the older opening contract receive the completed population
+in the financial initializer after criminal preparation. That path also
+prepares missing financial facts on restore with `initial=false`, so history
+begins at the saved date. Known financial domains skip the initializer and its
+sources and RNG. A source-free opening retains unknown facts. Decode never
+creates a world phase.
+
+The default creates seven bank companies before generating its 50 people and
+30 agents, with eight financial banks including the existing Player bank.
+Bank-company internal servers participate in supported target selection. The
+earlier bank phase and interleaved financial history change the RNG used for
+new people and offers. Existing saves keep their recorded offers and RNG.
 Customer account views use the authenticated read contract above. Initial/live
 Balance/Loan offers use the selected generator. Known additional accounts open live; complete type-7 gameplay remains unavailable.
 
@@ -1000,6 +1017,6 @@ provider/source failure discards the whole opening. Explicit saves persist the n
 phase using the existing body-23 contract. Restore starts disconnected with no
 transient tasks or account grant. Active provider selection owns later rules, while
 known saved banks, money, credentials, history and RNG retain their canonical values.
-The [opening check](../../tests/financial_opening.py) covers default/custom/empty worlds,
-new/legacy origin, failed first-save retry and changed-provider fresh-process records.
-The VM, provider signature and record schema are unchanged by this integration.
+The [opening check](../../tests/financial_opening.py) covers default and custom
+early banks, older and empty providers, failures after nested record preparation,
+first-save retry, and fresh-process restore under a changed provider.

@@ -142,12 +142,17 @@ This separate phase has explicit standalone adaptations:
   person's data3 on both sides. Native all-zero date steps remain possible within
   the selected invocation budget.
 
-These differences and omitted factory draws prevent a full native startup/RNG
-parity claim. [Normal opening](../content/financial-world.md#financial-session-opening)
-uses this phase after criminal preparation and before initial offers. Known financial
-facts skip selected activation and sources. Unknown facts publish only as a fully
-validated candidate; errors/cancellation retain the caller and RNG. No financial
-mission, transfer or log-edit mechanism is enabled by this initializer.
+The [financial opening contract](../content/financial-world.md#financial-session-opening)
+now supports bank creation before person generation. In the pinned Linux x86
+program at revision `1792877132011:57ded7a6:3`, `GenerateRandomWorld`
+`0x0815abb0` runs seven bank companies before the people and agent loops.
+`GeneratePerson` `0x08156cc0` and `GenerateAgent` `0x08156780` both call
+`GenerateRecords` `0x081549f0` after inserting their person. The record generator
+calls social, criminal, academic and financial in sequence before the next birth.
+The standalone starts each person's financial record after academic preparation
+and before the next birth. Social and criminal records still run in later
+phases. See the [full startup sequence](session-start-date.md#native-world-warm-up)
+for remaining opening and RNG differences.
 
 [The preparation check](../../tests/financial_world.py) uses an independent exact
 rational normal/store implementation and pointer trees to compare complete
@@ -157,15 +162,11 @@ paths, failures, cancellation, the 80-person cohort and fresh-process known/empt
 restoration under an erroring replacement. Storage bytes/mtimes are read-only on
 restart. This is synthetic macOS contract coverage, not retail gameplay or UI parity.
 
-[Opening integration](../../tests/financial_opening.py) checks the complete supported
-cohort, existing player money, Lua literal banks/terms, explicit initial versus
-legacy history policy, first-save retry and late-provider failure. Fresh-process
-opening uses an erroring replacement and forbidden sources to verify known
-populated/empty worlds retain complete saved records without writes. The extra
-bank-company targets and RNG consumption intentionally change newly generated
-offers. Existing saved offers are not reseeded. Native financial generation still
-precedes people/records in the full native setup, so this separate standalone
-ordering remains a documented adaptation rather than full seeded-world parity.
+[Opening integration](../../tests/financial_opening.py) checks the supported
+cohort, existing Player money, custom early bank and per-person record callbacks,
+explicit legacy history policy, first-save retry and late-provider failure.
+Fresh-process opening uses an erroring replacement and forbidden sources to
+verify known populated and empty worlds retain their records without writes.
 Frontend startup and default/custom ordinary paid UI journeys pass with the enlarged
 world and changed initial offers. Fresh-process journeys compare the complete
 saved canonical record, including financial facts, then exercise recurring offers

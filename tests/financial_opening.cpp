@@ -104,7 +104,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         [](auto) -> std::vector<std::uint8_t> { throw std::runtime_error("Known opening read a resource"); }};
     if (restart) {
         const auto changed = selected("module-error");
-        for (const auto name : {"default", "custom", "empty", "legacy-default", "legacy-custom", "live-transfer", "legacy-admin", "repaired-admin", "custom-repair"}) {
+        for (const auto name : {"default", "custom", "custom-early", "empty", "legacy-default", "legacy-custom",
+                                "live-transfer", "legacy-admin", "repaired-admin", "custom-repair"}) {
             stage = std::string(name) + ": restart";
             const SessionStorage storage(root / (std::string("saved-") + name));
             const auto stored = storage.load(profile, changed);
@@ -125,7 +126,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     auto seed = createSession(defaults, profile, mask(), SessionRandom(12345), {},
                               SessionCreationFacts::PendingWorld);
     const auto original = seed;
-    for (const auto name : {"default", "custom", "empty"}) {
+    for (const auto name : {"default", "custom", "custom-early", "empty"}) {
         stage = std::string(name) + ": new preparation";
         const auto rules = selected(name);
         const auto home = root / (std::string("saved-") + name);
@@ -146,8 +147,15 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             require(prepared.financial && prepared.financial->banks.empty() &&
                         prepared.financial->people.empty() && !prepared.financial->playerAccounts,
                     "Selected empty financial provider was ignored");
-        else
-            verify(prepared, std::string_view(name) == "custom", true);
+        else {
+            verify(prepared, std::string_view(name) != "default", true);
+            const auto &companies = prepared.companyWorld->companies;
+            const auto firstBankCompany = std::ranges::find(companies, 3, &SessionCompany::type);
+            const auto firstPerson = std::ranges::find(companies, prepared.population->people.front().name, &SessionCompany::name);
+            require(firstBankCompany != companies.end() && firstPerson != companies.end() &&
+                        (firstBankCompany < firstPerson) == (std::string_view(name) != "custom"),
+                    "Opening placed bank companies on the wrong side of population generation");
+        }
         require(prepared.missionBoard && prepared.worldSchedule && prepared.worldSchedule->events.size() > 0,
                 "Financial phase prevented initial offers or recurring schedule preparation");
         GameSession game;
@@ -328,18 +336,19 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         require(typed && encodeSessionRecord(state, bad) == before && liveStorage.load(profile, bad)->record == stored,
                 "Scheduled financial failure lost its safe category or leaked state/storage effects");
     }
-    for (const auto name : {"late-error", "admin-error"}) {
+    for (const auto name : {"late-error", "early-record-error", "admin-error"}) {
         stage = std::string("failed opening: ") + name;
         const auto failing = selected(name); const auto home = root / (std::string("failed-") + name);
-        checkpoint(home, profile); const auto before = legacy; bool failed = false;
+        const auto &input = std::string_view(name) == "early-record-error" ? seed : legacy;
+        checkpoint(home, profile); const auto before = input; bool failed = false;
         try {
-            prepareSession(SessionStorage(home), failing, profile, [&](auto) { return legacy; }, {}, &source);
+            prepareSession(SessionStorage(home), failing, profile, [&](auto) { return input; }, {}, &source);
         } catch (const std::exception &e) {
             require(std::string_view(e.what()).find("financial-opening-private-marker") == std::string_view::npos,
                     "Private provider payload escaped");
             failed = true;
         }
-        require(failed && legacy.sameWorld(before) && legacy.generation == 0 &&
+        require(failed && input.sameWorld(before) && input.generation == 0 &&
                     !fs::exists(home / "Agent.state0") && !fs::exists(home / "Agent.state1"),
                 "Failed opening published partial state, RNG or storage");
     }

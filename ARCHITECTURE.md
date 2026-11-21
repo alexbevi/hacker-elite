@@ -762,10 +762,12 @@ borrowing and withdrawal remain unavailable.
 [Policy contract](docs/content/financial-world.md#selected-player-links-and-balance).
 [The storage contract](docs/content/financial-world.md#financial-world-storage) defines its
 references and bounds. [Selected preparation](docs/content/financial-world.md#selected-financial-world-preparation)
-lets Lua choose banks, account terms and history in one checked candidate. Opening
-prepares unknown financial facts before offers, preserving known worlds and using
-an explicit history policy for new versus restored sessions. It delegates account
-and history generation to selected records.financial through a private candidate.
+lets Lua choose banks, account terms and history in one checked candidate. The
+[default opening](docs/content/financial-world.md#financial-session-opening)
+composes bank creation before people and uses the selected per-person financial
+rule during population. C++ validates the candidate and its record ownership
+before publication. Missing restored financial facts use the saved date and
+known financial worlds retain their records.
 The same [per-person entry](docs/content/financial-world.md#selected-per-person-financial-records)
 can populate one uncaptured person's financial facts against existing banks without
 creating another world. Its scoped hosts preserve the player's current account.

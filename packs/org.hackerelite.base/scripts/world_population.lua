@@ -143,8 +143,14 @@ local function initialize(registered_name)
     host.account(academic, "readonly", password(), 4)
     host.academic(academic)
 
-    for _ = 1, 50 do host.academic_record(spawn(name, alias, devices, false)) end
-    for _ = 1, 30 do host.academic_record(spawn(name, alias, devices, true)) end
+    local has_opening_banks = host.open_financial_world and host.open_financial_world()
+    local function generate_person(agent)
+        local id = spawn(name, alias, devices, agent)
+        host.academic_record(id)
+        if has_opening_banks then host.opening_financial_record(id) end
+    end
+    for _ = 1, 50 do generate_person(false) end
+    for _ = 1, 30 do generate_person(true) end
     host.registered_record()
     capture()
     return nil

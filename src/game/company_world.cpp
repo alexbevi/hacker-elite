@@ -7,6 +7,7 @@
 #include "game/academic_record.h"
 #include "game/social_security_record.h"
 #include "game/criminal_record.h"
+#include "game/initialized_computers.h"
 #include "game/game_date.h"
 #include "resources/detail.h"
 #include <algorithm>
@@ -96,6 +97,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                         factory ? personFactoryTarget : financialRecord ? financialRecordTarget : financial ? financialWorldTarget : worldPopulationTarget;
     const auto selected = content.behavior(target);
     const bool financialV2 = selected.requirements.contains("financial-world-v2");
+    const bool openingFinancialHost = !factory && people && selected.requirements.contains("financial-opening-v1");
+    const bool earlyFinancial = openingFinancialHost && initial;
     const bool populationFeature = selected.requirements.contains("world-population-v2") ||
                                    selected.requirements.contains("world-population-v3");
     const bool naming = factory || (domain == PopulationDomain::People && selected.requirements.contains("world-population-v3"));
@@ -142,7 +145,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     auto &world = *candidate.companyWorld;
     SessionRandom random(state.randomSeed);
     ScriptExtendedMath math;
-    bool invoking = false, declared = computerFactory, namesCaptured = false;
+    bool invoking = false, declared = computerFactory, namesCaptured = false, openingFinancialDeclared = false;
     std::string serverAddress;
     // The outer VM reports a rejected host callback as a runtime failure.
     std::optional<ScriptFailure> childFailure;
@@ -200,6 +203,17 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         const auto bytes = source.read(key);
         require(bytes.size() <= 65536, "Company-world resource exceeds 65536 bytes");
         return resources.emplace(key, std::string(bytes.begin(), bytes.end())).first->second;
+    };
+    const auto prepareRecord = [&](PersonId id, bool opening) {
+        const CompanyWorldSource cachedSource{{}, [&](std::string_view key) {
+            active(); const auto &bytes = readResource(key);
+            return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
+        }};
+        try {
+            candidate.randomSeed = random.state();
+            candidate = prepareFinancialRecord(content, candidate, cachedSource, id, opening, cancellation);
+            random = SessionRandom(candidate.randomSeed);
+        } catch (const ScriptError &error) { childFailure = error.reason; throw; }
     };
     auto hosts = math.bindings();
     hosts.push_back(math.binary32StoreBinding());
@@ -631,6 +645,9 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             ScriptKind::Integer, [&](std::span<const ScriptValue> a) -> ScriptValue {
                 writing();
                 auto &population = *candidate.population;
+                require(!earlyFinancial || (openingFinancialDeclared && (candidate.financial->banks.empty() ||
+                            candidate.financial->people.size() == population.people.size())),
+                        "Opening requires banks and financial records for previous people");
                 require(!factory || !createdPerson, "Person creation already declared a person");
                 require(population.people.size() < 256 && population.nextPersonId != UINT32_MAX,
                         "Population person limit or counter exhausted");
@@ -660,6 +677,36 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             [&, person, record](std::span<const ScriptValue> a) -> ScriptValue { record(person(a[0]).id); return {}; }});
         declarations.push_back({"registered_record", {}, ScriptKind::Nil,
             [&, record](std::span<const ScriptValue>) -> ScriptValue { record({}); return {}; }});
+        if (openingFinancialHost) {
+            declarations.push_back({"open_financial_world", {}, ScriptKind::Boolean,
+                [&](std::span<const ScriptValue>) -> ScriptValue {
+                    writing();
+                    if (!earlyFinancial) return false;
+                    require(!openingFinancialDeclared && candidate.population->people.empty() && !candidate.financial,
+                            "Opening banks must be prepared once before the first person");
+                    const CompanyWorldSource cachedSource{[&] { return map(); }, [&](std::string_view key) {
+                        active(); const auto &bytes = readResource(key);
+                        return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
+                    }};
+                    candidate.randomSeed = random.state();
+                    try {
+                        candidate = prepareInitializedComputers(content, candidate, cachedSource.read, true, cancellation);
+                        candidate = prepareFinancialWorld(content, candidate, cachedSource, true, cancellation);
+                    } catch (const ScriptError &error) { childFailure = error.reason; throw; }
+                    random = SessionRandom(candidate.randomSeed);
+                    openingFinancialDeclared = true;
+                    return !candidate.financial->banks.empty();
+                }});
+            declarations.push_back({"opening_financial_record", {ScriptKind::Integer}, ScriptKind::Nil,
+                [&, person](std::span<const ScriptValue> a) -> ScriptValue {
+                    const auto id = person(a[0]).id;
+                    require(earlyFinancial && openingFinancialDeclared && !candidate.financial->banks.empty() &&
+                                candidate.population->people.back().id == id,
+                            "Opening financial record requires the current person and prepared banks");
+                    prepareRecord(id, true);
+                    return {};
+                }});
+        }
         if (factory) {
             std::erase_if(declarations, [](const auto &host) { return host.name == "academic" || host.name == "registered_record"; });
             declarations.push_back({"company_administrator", {ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
@@ -703,14 +750,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             }
             declarations.push_back({"financial_record", {ScriptKind::Integer}, ScriptKind::Nil,
                 [&, person](std::span<const ScriptValue> a) -> ScriptValue {
-                    const auto id = person(a[0]).id;
-                    const CompanyWorldSource cachedSource{{}, [&](std::string_view key) {
-                        active(); const auto &bytes = readResource(key);
-                        return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
-                    }};
-                    auto pending = candidate; pending.randomSeed = random.state();
-                    candidate = prepareFinancialRecord(content, pending, cachedSource, id, false, cancellation);
-                    random = SessionRandom(candidate.randomSeed); return {};
+                    prepareRecord(person(a[0]).id, false);
+                    return {};
                 }});
         }
     }
@@ -1050,6 +1091,9 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         stopped();
         require(declared, "Company-world initializer omitted world declaration");
         require(!naming || namesCaptured, "Population initializer omitted naming pools");
+        require(!earlyFinancial || (openingFinancialDeclared && (candidate.financial->banks.empty() ||
+                    candidate.financial->people.size() == candidate.population->people.size())),
+                "Opening initializer omitted banks or a financial record");
         if (financialRecord) require(financialPeople.size() == 1 && financialPeople.contains(*financialPerson),
                                      "Financial record generator omitted person terms");
         else if (financial) for (const auto &person : candidate.financial->people)
@@ -1094,6 +1138,15 @@ SessionState prepareCompanyWorld(const ContentSet &content, const SessionState &
 SessionState preparePopulation(const ContentSet &content, const SessionState &state,
                                const CompanyWorldSource &source, ScriptCancellation cancellation) {
     return prepareGeneratedWorld(PopulationDomain::People, content, state, source, std::move(cancellation)).state;
+}
+SessionState prepareOpeningPopulation(const ContentSet &content, const SessionState &state,
+                                      const CompanyWorldSource &source, ScriptCancellation cancellation) {
+    const auto supportsOpening = [&](std::string_view target) {
+        return content.behavior(target).requirements.contains("financial-opening-v1");
+    };
+    const bool earlyFinancial = !state.population && !state.financial && supportsOpening(worldPopulationTarget) &&
+                                supportsOpening(financialWorldTarget);
+    return prepareGeneratedWorld(PopulationDomain::People, content, state, source, std::move(cancellation), earlyFinancial).state;
 }
 SessionState prepareSocialSecurity(const ContentSet &content, const SessionState &state,
                                    const CompanyWorldSource &source, ScriptCancellation cancellation) {
