@@ -27,8 +27,9 @@ struct Fixture {
     std::string address, name;
     std::uint32_t now = 0;
     bool custom;
+    bool lan() const { return name.starts_with("lan-"); }
     Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
-            std::string mode, bool restore = false) : home(root / (mode + "-profiles")), name(mode), custom(mode == "custom") {
+            std::string mode, bool restore = false) : home(root / (mode + "-profiles")), name(mode), custom(mode == "custom" || mode == "lan-custom") {
         stage = mode; fs::create_directory(home);
         std::vector<std::string> args{"test","--login","macos",root.string(),data.string(),base.string(),
             "--profiles",home.string(),"--fallback",font.string()};
@@ -55,6 +56,18 @@ struct Fixture {
             state = std::move(created.state); address = std::move(created.address);
             auto &target = *std::ranges::find(state.companyWorld->computers,address,&SessionComputer::address);
             if (mode == "unknown") target.highSecurity.reset();
+            if (lan()) {
+                target.security.type = 0x40;
+                target.externallyOpen = true;
+                target.layout = ComputerLayout::LanRouter;
+                target.passwordChallenge = SessionPasswordChallenge{"lan-fixture-password", 500};
+                target.lanTopology = LanTopology{{
+                    {3, LanNodeKind::Router, 0, 0, 2},
+                    {7, LanNodeKind::Hub, 100, 0, 2},
+                    {15, LanNodeKind::MainServer, 200, 0, 2}
+                }, {{3, 7, 3}, {7, 15, 3}}};
+                state.gateway.upgrades.push_back("HUD_LANView");
+            }
             // Gate journeys start after system disabling; the entry guard retains Monitor.
             for (auto &system : target.security.systems) system.enabled = mode == "partial" && system.type == 4;
             target.records.append({{"Name","reader"},{"Password","read-code"},{"Security","3"}});
@@ -75,7 +88,7 @@ struct Fixture {
         auto opening=prepareSession(*shared->sessions,*shared->content,profile,make,{},nullptr,shared->resources->reader());
         session.publish(opening,*shared->content); session.state()->bootComplete=true; session.state()->speed=0;
         if (address.empty()) for (const auto &target:session.state()->companyWorld->computers)
-            if (target.security.type==4) address=target.address;
+            if (lan() ? target.layout == ComputerLayout::LanRouter : target.security.type == 4) address = target.address;
         require(!address.empty() && (mode == "unknown" ? !session.state()->findComputer(address)->highSecurity :
             session.state()->findComputer(address)->highSecurity && session.state()->findComputer(address)->highSecurity->size()==2),"Mainframe birth/restore missing");
     }
@@ -112,17 +125,18 @@ struct Tour {
             desktop.event(event,++f.now);
         }
     }
-    void connect() {
+    void dial(std::string_view firstControl) {
         f.session.state()->speed=1;
         f.session.state()->route={"127.0.0.1",Test::companyPublic,f.address};
         click("worldmap_smallmap");
         click("worldmap_connect");
-        for(unsigned i=0;i<100 && !desktop.buttons().get("highsecurity_proceed");++i) {
+        for(unsigned i=0;i<100 && !desktop.buttons().get(firstControl);++i) {
             frame();
         }
-        require(bool(desktop.buttons().get("highsecurity_proceed")),"Dial did not enter parent directly");
+        require(bool(desktop.buttons().get(firstControl)), "Dial did not show its entry screen");
         f.session.state()->speed=0;frames(10);
     }
+    void connect() { dial("highsecurity_proceed"); }
     void row(SecurityChallengeKind kind) {
         const auto &rows=*f.session.state()->findComputer(f.address)->highSecurity;
         click("highsecurity_systemtitle "+std::to_string(std::ranges::find(rows,kind,&SessionSecurityChallenge::kind)-rows.begin()));frames(10);
@@ -135,16 +149,21 @@ struct Tour {
         click("useridscreen_proceed");frames(10);
         require(desktop.buttons().get("highsecurity_proceed") && !f.session.remotePrincipal() && f.level(SecurityChallengeKind::Password)==(user=="admin"?1:3),"Password skipped parent scope");
     }
-    TaskHandle launch() {
-        click("hud_software");frames(6);click("hud_swmenu 10");frames(6);
-        std::string id; for(const auto &row:desktop.buttons().drawing())
-            if(row.button->id().starts_with("hud_software ")&&row.button->caption.starts_with("Voice_Analyser"))id=row.button->id();
-        require(!id.empty(),"Voice Analyser missing");click(id);frames(2);
-        const auto task=f.session.tasks()->first("Voice_Analyser");require(bool(task),"Voice Analyser did not launch");return task;
+    TaskHandle launch(std::string_view title, unsigned category) {
+        click("hud_software"); frames(6); click("hud_swmenu " + std::to_string(category)); frames(6);
+        std::string id;
+        for (const auto &row : desktop.buttons().drawing())
+            if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with(title))
+                id = row.button->id();
+        require(!id.empty(), "Software not found in launcher");
+        click(id); frames(2);
+        const auto task = f.session.tasks()->first(title);
+        require(bool(task), "Software did not launch");
+        return task;
     }
     void voice() {
         f.session.state()->speed=1;
-        const auto task=launch();const auto suffix=" "+std::to_string(task.instance);
+        const auto task=launch("Voice_Analyser", 10);const auto suffix=" "+std::to_string(task.instance);
         click("hud_memory");frames(6);click("analyser_title"+suffix);
         const auto &bank=f.session.state()->gateway.files;int slot=-1;
         for(std::size_t i=0;i<bank.entries().size();++i)if(bank.entries()[i]&&bank.entries()[i]->data.title==std::string(phone)+" sample")slot=bank.memoryIndex(i);
@@ -152,7 +171,7 @@ struct Tour {
         for(unsigned i=0;i<500&&f.session.voiceAnalyser(task)->phase!=VoiceAnalyserPhase::Ready;++i)frame();
         require(f.session.voiceAnalyser(task)->phase==VoiceAnalyserPhase::Ready,"Sample did not load");
         click("memory_title");frames(12);row(SecurityChallengeKind::Voice);
-        require(button("voicescreen_maintitle")->caption=="Fixture Company","Voice title differs");
+        require(button("voicescreen_maintitle")->caption == (f.lan() ? "Main Server" : "Fixture Company"),"Voice title differs");
         click("analyser_play"+suffix);const auto limit=SDL_GetTicks()+10000;
         while(f.session.voiceAnalyser(task)->phase==VoiceAnalyserPhase::Playing&&SDL_GetTicks()<limit){SDL_Delay(10);frame();}
         require(button("voicescreen_access")->caption=="Access granted","Voice playback rejected captured administrator");
@@ -211,6 +230,124 @@ void journey(Fixture &f,SDL_Renderer &renderer,bool restore) {
     require(!f.session.remotePrincipal()&&!f.session.state()->connected,"Disconnect kept authority");
     if(!restore)std::cout<<f.name<<" mainframe gate/menu/files/logs/console/save passed\n";
 }
+void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool restore) {
+    Tour t(f, renderer);
+    auto &game = f.session;
+    const auto capture = [&](std::string_view name) {
+        if (restore || f.custom) return;
+        t.desktop.draw();
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr),
+            SDL_DestroySurface);
+        require(pixels && SDL_SaveBMP(pixels.get(), (root / name).string().c_str()), "LAN capture failed");
+    };
+    const auto dial = [&] {
+        t.dial("hud_lanview");
+        game.state()->speed = 1;
+        require(game.currentLanNode() && game.currentLanNode()->id == 3 && !game.remoteIdentity() &&
+                !t.desktop.buttons().get("highsecurity_proceed"), "Public dial bypassed the router");
+    };
+    const auto enter = [&] {
+        t.click("hud_lanview");
+        t.click("lansystem 15");
+        t.click("lan_connect");
+        require(!game.atLanMainServer() && !t.button("lan_main_server_ok")->bounds.w,
+                "A discovered node skipped the staged links");
+        t.click("lansystem 7");
+        t.click("lansystem 15");
+        t.click("lan_connect");
+        require(game.atLanMainServer() && t.button("lan_main_server_ok")->bounds.w > 0 &&
+                !game.remotePrincipal() && !t.desktop.buttons().get("highsecurity_proceed"),
+                "Path did not show the unauthenticated LAN welcome");
+        capture("lan-main-server-entry.bmp");
+        t.click("lan_main_server_ok");
+        require(t.button("highsecurity_maintitle")->caption == "Authentication Server" &&
+                t.button("highsecurity_systemtitle 0")->caption == "UserID / password verification" &&
+                t.button("highsecurity_systemtitle 1")->caption == "Voice Print Analysis",
+                "LAN parent or its challenge order differs");
+    };
+    dial();
+    const auto physical = game.lanConnectionEpoch();
+    require(!game.enterLanNode(std::array<std::uint32_t, 2>{3, 15}), "Unlinked path changed LAN authority");
+    rejects([&] { game.preparePasswordAuthentication("lan-fixture-password", {}); });
+    enter();
+    capture("lan-main-server-parent.bmp");
+    t.click("highsecurity_proceed");
+    require(!game.remoteIdentity(), "An incomplete LAN parent granted access");
+    t.row(SecurityChallengeKind::Password);
+    require(t.button("passwordscreen_maintitle")->caption == "Main Server" &&
+            !t.desktop.buttons().get("useridscreen_name"), "LAN password used a UserID screen");
+    const auto oldField = t.button("passwordscreen_password");
+    const auto breaker = t.launch("Password_Breaker", 4);
+    t.click("passwordbreaker " + std::to_string(breaker.instance));
+    t.click("passwordscreen_password");
+    const auto *task = game.passwordBreaker(breaker);
+    require(task && task->targeted && task->progress.nominal == 500 && !game.remoteIdentity(),
+            "LAN Password Breaker did not bind the captured PasswordScreen");
+    t.click("hud_lanview");
+    t.click("lan_cancel");
+    require(game.currentLanNode()->id == 3 && game.lanConnectionEpoch() == physical &&
+            !t.desktop.buttons().contains(oldField) && !game.remoteIdentity(), "Leaving the node retained its PasswordScreen");
+    t.frames(6);
+    require(!game.passwordBreaker(breaker), "Leaving the node retained its Password Breaker target");
+    enter();
+    t.row(SecurityChallengeKind::Password);
+    t.button("passwordscreen_password")->caption = "wrong";
+    t.frames(2);
+    require(t.desktop.buttons().get("passwordscreen_password") && !game.remoteIdentity(),
+            "Wrong LAN password retired the child or granted access");
+    t.button("passwordscreen_password")->caption = "lan-fixture-password";
+    t.frames(5);
+    require(t.desktop.buttons().get("highsecurity_proceed") && f.level(SecurityChallengeKind::Password) == 1 &&
+            !game.remotePrincipal() && !game.permitsRemote(RemoteOperation::ListFiles),
+            "LAN password bypassed the parent");
+    t.click("highsecurity_proceed");
+    require(!game.remotePrincipal(), "Password alone unlocked the LAN main server");
+    t.voice();
+    const auto score = game.state()->highSecurityHacks.value();
+    t.click("highsecurity_proceed");
+    t.frames(10);
+    require(game.remotePrincipal() && game.remotePrincipal()->name == "Valid" &&
+            game.remotePrincipal()->security == (f.custom ? 2 : 1) && game.state()->highSecurityHacks == score + 1 &&
+            f.level(SecurityChallengeKind::Password) == 10 && f.level(SecurityChallengeKind::Voice) == 10 &&
+            t.button("menuscreen_subtitle")->caption == "Main Menu", "LAN parent did not commit its native grant and reset");
+    require(game.permitsRemote(RemoteOperation::ListFiles) && !game.permitsRemote(RemoteOperation::ReadRecords) &&
+            game.permitsRemote(RemoteOperation::ReadLogs) == !f.custom &&
+            game.permitsRemote(RemoteOperation::OpenConsole) == !f.custom, "LAN menu thresholds differ");
+    capture("lan-main-server-menu.bmp");
+    t.click(t.menu(0)); t.frames(10);
+    require(t.button("fileserverscreen_maintitle")->caption == "Main Server" &&
+            t.button("fileserverscreen_subtitle")->caption == "File server", "LAN file authority did not open Files");
+    t.click("fileserverscreen_click 3 " + f.address); t.frames(10);
+    require(t.desktop.buttons().get(t.menu(0)) != nullptr, "LAN Files did not return to the main server menu");
+    if (f.custom) {
+        t.click(t.menu(1)); t.frames(2);
+        require(!t.desktop.buttons().get("logscreen_maintitle"), "Read-only LAN access opened Logs");
+        t.click("hud_lanview");
+        t.click("lansystem 7"); t.click("lan_connect");
+        require(game.currentLanNode()->id == 7 && game.lanConnectionEpoch() == physical && !game.remoteIdentity() &&
+                !t.desktop.buttons().get(t.menu(0)) && !game.permitsRemote(RemoteOperation::ListFiles),
+                "A hub inherited the main-server menu or authority");
+        t.click("worldmap_connect"); t.frames(10);
+    } else {
+        t.click(t.menu(1)); t.frames(10);
+        require(t.button("logscreen_maintitle")->caption == "Log Server" &&
+                t.button("logscreen_subtitle")->caption == "Access Logs", "LAN administrator could not open Logs");
+        t.click("logscreen_close"); t.frames(10);
+        t.click(t.menu(2)); t.frames(10);
+        t.command("exit", 10);
+        require(t.desktop.buttons().get(t.menu(2)) != nullptr, "LAN Console did not return to the main-server menu");
+        t.click(t.menu(2)); t.frames(10);
+        t.command("cd sys", 10); t.command("delete"); t.command("shutdown");
+        require(game.state()->findComputer(f.address)->running, "LAN kernel failure destroyed the physical computer");
+    }
+    require(!game.state()->connected && !game.remoteIdentity() && !game.currentLanNode() &&
+            !t.desktop.buttons().get("hud_lanview"), "LAN disconnect retained node or page authority");
+    if (!restore) {
+        game.save(*f.shared->sessions, *f.shared->content);
+        std::cout << f.name << " staged entry, password/voice scope, menu permissions and disconnect passed\n";
+    }
+}
+
 void entryGuards(Fixture &f) {
     auto &game=f.session;const auto before=f.record();
     auto direct=game.prepareMainframeConnection({"127.0.0.1",f.address},*f.shared->content);
@@ -254,6 +391,14 @@ int main(int argc,char **argv) {
         std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Mainframe",1024,768,SDL_WINDOW_HIDDEN),SDL_DestroyWindow);
         require(bool(window),"Window missing");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
         require(bool(renderer),"Renderer missing");const bool restore=std::string_view(argv[5])=="restore";
+        const std::string_view mode = argv[5];
+        if (mode.starts_with("lan")) {
+            for (const auto name : {"lan-default", "lan-custom"}) {
+                Fixture f(argv[3], argv[1], argv[2], argv[4], name, mode == "lan-restore");
+                lanJourney(f, *renderer, argv[3], mode == "lan-restore");
+            }
+            return 0;
+        }
         if(restore){Fixture f(argv[3],argv[1],argv[2],argv[4],"default",true);require(!f.session.remoteIdentity(),"Restore retained authority");journey(f,*renderer,true);return 0;}
         for(const auto name:{"default","custom","reader"}){Fixture f(argv[3],argv[1],argv[2],argv[4],name);journey(f,*renderer,false);}
         {Fixture f(argv[3],argv[1],argv[2],argv[4],"partial");entryGuards(f);}

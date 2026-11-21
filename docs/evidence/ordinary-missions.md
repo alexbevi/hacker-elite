@@ -1805,6 +1805,39 @@ The fixture covers default and replacement rules, both partial endpoint values,
 unknown far-node display, resumed probing, and newly reachable hub traversal.
 Generated and guarded topologies remain open.
 
+#### LAN main server
+
+In the pinned Linux x86 reference above, `LanGenerator::GenerateMainServer`
+`0x08127f30` attaches a company-titled Local Area Network welcome and OK to a
+kind-5 node. The welcome leads to Authentication Server / Authorisation required.
+Its ordered rows are UserID / password verification and Voice Print Analysis.
+The first opens PasswordScreen (difficulty 500), with easy, regular or complex
+password generation chosen by the captured security argument. The second opens
+the voice screen (type `0x1b`). Both return to the same parent.
+[PasswordScreen Update and NextPage](password-administration.md#live-bank-administration)
+`0x080a98e0` and `0x080a9780` compare the caption, set Admin/1 on success,
+write the accepted-password log and run that next page.
+`HighSecurityScreenInterface::ProceedClick` `0x0809bf40` takes the maximum child
+level starting at 1. Below 10 it grants Valid, runs the menu, resets the child
+levels to 10 and increments the high-security hack count. The menu routes File
+Server (3), Log Server (1, target 0) and Console (1) back to Main Menu.
+
+`LanInterface::ConnectClick` `0x08076590` accepts a different node on the
+staged path. `LanMonitor::SetCurrentSystem` `0x0811a030` resets authority to
+Guest/10. The route and its physical log bank stay in place.
+`ConsoleScreenInterface::RunCommand_SHUTDOWN` `0x08090390` first rejects a
+running Proxy. After deleted system files, the kernel failure still ends the
+connection, but the virtual class-15 branch skips `Computer::SetIsRunning(false)`.
+`LanMonitor::Update` `0x081194f0` wakes administrator activity at node kinds 5,
+7 and 16. That pursuit is open.
+
+The [captured main-server contract](../content/authentication.md#captured-lan-main-server)
+uses a persisted kind and the shared password/voice, menu and console rules.
+It uses original English welcome copy and requires known challenge facts.
+Topology and password generation are open. `lan-main-server-contract` covers
+default and replacement voice playback, staged entry, child retirement, the
+permission split, missing-kernel disconnect and a fresh-process reopen.
+
 ### Same-name mainframe fallback
 
 Read-only follow-up in `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`, reused

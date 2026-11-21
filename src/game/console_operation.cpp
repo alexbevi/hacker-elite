@@ -73,8 +73,11 @@ ConsoleResult ConsoleRule::prepare(const ConsoleInput &input, ConsoleRequest req
                     (*logs)[slot].visible = AccessLog{input.date,std::get<std::string>(a[1]),std::get<std::string>(a[2]),integer(a[3]),integer(a[4]),{}};
                     return {};
                 }},
+            {"stoppable",{},ScriptKind::Boolean,[&](auto)->ScriptValue {
+                running(); require(request.action == ConsoleAction::Shutdown); return input.stoppable;
+            }},
             {"stop",{},ScriptKind::Nil,[&](auto)->ScriptValue {
-                running(); require(request.action == ConsoleAction::Shutdown && !candidate.stopped); candidate.stopped = true; return {};
+                running(); require(request.action == ConsoleAction::Shutdown && input.stoppable && !candidate.stopped); candidate.stopped = true; return {};
             }}
         },_cancellation);
         active = true;
@@ -95,7 +98,7 @@ ConsoleResult ConsoleRule::prepare(const ConsoleInput &input, ConsoleRequest req
             } else {
                 if (result == "proxy") { require(!candidate.stopped); candidate.outcome = ConsoleOutcome::Proxy; }
                 else if (result == "reboot") { require(!candidate.stopped); candidate.outcome = ConsoleOutcome::Reboot; }
-                else { require(result == "kernel-missing" && candidate.stopped); candidate.outcome = ConsoleOutcome::KernelMissing; }
+                else { require(result == "kernel-missing" && candidate.stopped == input.stoppable); candidate.outcome = ConsoleOutcome::KernelMissing; }
             }
         }
         active = false; require(checkActive());

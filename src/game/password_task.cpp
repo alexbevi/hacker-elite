@@ -244,7 +244,7 @@ bool GameSession::currentPasswordTarget(const std::shared_ptr<PasswordTargetStat
     if (target->kind == PasswordTargetKind::PasswordScreen) {
         const auto *computer = _state->findComputer(target->route.back());
         if (!computer || !computer->passwordChallenge) return false;
-        if (hasBankAdministration(*_state, computer->address)) {
+        if (hasBankAdministration(*_state, computer->address) || atLanMainServer()) {
             const auto source = target->child ? target->child->lock() : nullptr;
             if (!source || !source->active() || !source->belongsTo(*this) || source->challenge()!=SecurityChallengeKind::Password ||
                 std::ranges::none_of(*computer->highSecurity,[](const auto &v){return v.kind==SecurityChallengeKind::Password;})) return false;

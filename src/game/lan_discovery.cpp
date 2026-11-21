@@ -55,10 +55,10 @@ public:
         if (!view || !view->active() || !system || (system->visibility == 0 && node != lan->entry().id)) return false;
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
-        const auto access = _session._accessEpoch;
+        const auto access = _session.lanConnectionEpoch();
         const LanDiscoveryState next{LanDiscoveryPhase::Targeted, required(LanDiscoveryPhase::Scanning), 0};
         const auto presentation = view->prepare(next, 0, placement);
-        require(presentation && current() && view->active() && _view.lock() == view && _session._accessEpoch == access);
+        require(presentation && current() && view->active() && _view.lock() == view && _session.lanConnectionEpoch() == access);
         _node = node;
         _state = next;
         _access = access;
@@ -204,14 +204,14 @@ private:
         if (!current()) return;
         const auto view = _view.lock();
         if (!view || !view->active() || (!start && !working())) return;
-        if (!start && _session._accessEpoch != _access) {
+        if (!start && _session.lanConnectionEpoch() != _access) {
             require(_session._tasks->remove(_handle));
             return;
         }
         require(!_busy && units >= 0);
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
-        const auto access = _session._accessEpoch;
+        const auto access = _session.lanConnectionEpoch();
         auto *target = topology();
         auto next = _state;
         std::optional<LanTopology> before, after;
@@ -240,7 +240,7 @@ private:
             }
         }
         const auto presentation = view->prepare(next, cues, {});
-        require(presentation && current() && view->active() && _view.lock() == view && _session._accessEpoch == access);
+        require(presentation && current() && view->active() && _view.lock() == view && _session.lanConnectionEpoch() == access);
         if (before) {
             target = topology();
             require(target && *target == *before);
@@ -259,7 +259,8 @@ private:
     std::weak_ptr<TaskRegistry> _registry;
     std::weak_ptr<LanDiscoveryPresentation> _view;
     std::shared_ptr<std::atomic_bool> _cancel = std::make_shared<std::atomic_bool>(false);
-    std::uint64_t _revision, _access = 0;
+    std::uint64_t _revision;
+    std::optional<std::uint64_t> _access;
     float _version;
     std::string_view _behavior;
     std::uint32_t _node = 0;

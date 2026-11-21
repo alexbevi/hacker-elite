@@ -81,6 +81,8 @@ shared checked controllers and selected permissions.
 [External LAN router entry](docs/evidence/ordinary-missions.md#external-lan-router-entry)
 maps ordinary dialling to the first router. [Staged LAN paths](docs/evidence/ordinary-missions.md#staged-lan-paths)
 map discovered links, selection and connection to captured router and hub screens.
+[LAN main-server entry](docs/evidence/ordinary-missions.md#lan-main-server)
+maps the password/voice parent, menu permissions and class-specific shutdown.
 [LAN Scan discovery](docs/evidence/ordinary-missions.md#lan-scan-discovery)
 maps CPU work and captured thresholds to node visibility.
 [LAN Probe discovery](docs/evidence/ordinary-missions.md#lan-probe-discovery)

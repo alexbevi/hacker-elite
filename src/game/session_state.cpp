@@ -46,10 +46,11 @@ void LanTopology::validate() const {
     require(nodes.size() <= maxNodes && links.size() <= maxLinks &&
             std::ranges::is_sorted(nodes, {}, &LanNode::id) &&
             std::ranges::adjacent_find(nodes, {}, &LanNode::id) == nodes.end() &&
-            std::ranges::any_of(nodes, [](const LanNode &node) { return node.kind == LanNodeKind::Router; }));
+            std::ranges::any_of(nodes, [](const LanNode &node) { return node.kind == LanNodeKind::Router; }) &&
+            std::ranges::count(nodes, LanNodeKind::MainServer, &LanNode::kind) <= 1);
     for (const auto &node : nodes)
         require(node.visibility <= 2 && (!node.scan || node.scan->threshold < 1024) &&
-                (node.kind == LanNodeKind::Router || node.kind == LanNodeKind::Hub));
+                (node.kind == LanNodeKind::Router || node.kind == LanNodeKind::Hub || node.kind == LanNodeKind::MainServer));
     std::set<std::pair<std::uint32_t, std::uint32_t>> edges;
     for (const auto &link : links)
         require(link.visibility <= 3 && (!link.probe || link.probe->threshold < 1024) &&
@@ -340,6 +341,13 @@ void SessionState::validate(const ContentSet &content) const {
             if (computer.lanTopology) {
                 require(computer.layout == ComputerLayout::LanRouter);
                 computer.lanTopology->validate();
+                if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::MainServer, &LanNode::kind) !=
+                    computer.lanTopology->nodes.end()) {
+                    require(computer.passwordChallenge && computer.passwordChallenge->difficulty == 500 &&
+                            computer.highSecurity && computer.highSecurity->size() == 2 &&
+                            (*computer.highSecurity)[0].kind == SecurityChallengeKind::Password &&
+                            (*computer.highSecurity)[1].kind == SecurityChallengeKind::Voice);
+                }
             }
             require(!computer.revelationVersion || (std::isfinite(*computer.revelationVersion) &&
                     *computer.revelationVersion >= 0 && *computer.revelationVersion <= 1000));

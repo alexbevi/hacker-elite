@@ -3,6 +3,7 @@
 import copy
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -34,7 +35,7 @@ def replacement(root, base, name, sources):
 
 
 if __name__ == '__main__':
-    binary, data, base = [Path(value).resolve() for value in sys.argv[1:]]
+    binary, data, base = [Path(value).resolve() for value in sys.argv[1:4]]
     with tempfile.TemporaryDirectory(prefix='he mainframe access é ') as directory:
         root = Path(directory)
         prepare(root, base)
@@ -63,6 +64,39 @@ if __name__ == '__main__':
         for suffix in ['', '_h', '_c']:
             (root / f'graphics/software/play{suffix}.tif').write_bytes(tiff(15, 15, 3, bytes([50, 120, 130]) * 225))
         font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
+        if '--lan' in sys.argv:
+            replacement(root, base, 'lan-custom', [
+                ('world.voice-identification', 'voice-identification-v1',
+                 'return {authenticate=function(name) if name=="Speaker" then host.grant("Lua voice",2) else host.deny() end;return nil end}'),
+            ])
+            def run(mode):
+                result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
+                                        text=True, capture_output=True, timeout=180)
+                assert result.returncode == 0, result.stderr
+                assert 'lan-fixture-password' not in result.stdout + result.stderr
+                print(result.stdout, end='')
+            run('lan')
+            saved = {}
+            for name in ('lan-default', 'lan-custom'):
+                profiles = root / (name + '-profiles')
+                wire = max((json.loads(path.read_bytes()[8:-4]) for path in profiles.glob('Agent.state[01]')),
+                           key=lambda record: record['state']['generation'])
+                assert wire['version'] == 68
+                server = next(computer for computer in wire['state']['company_world']['computers']
+                              if computer.get('layout') == 'lan-router')
+                assert server['lan_topology']['nodes'][-1]['kind'] == 'main-server'
+                assert server['password_challenge']['difficulty'] == 500 and server['running']
+                saved.update({path: (path.read_bytes(), path.stat().st_mtime_ns)
+                              for path in profiles.iterdir() if path.is_file()})
+            run('lan-restore')
+            assert {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in saved} == saved
+            if '--capture' in sys.argv:
+                captures = Path(sys.argv[sys.argv.index('--capture') + 1]).resolve()
+                captures.mkdir(parents=True, exist_ok=True)
+                for source in root.glob('lan-main-server-*.bmp'):
+                    shutil.copy2(source, captures / source.name)
+            sys.exit(0)
+
         for mode in ['prepare', 'restore']:
             result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                 text=True, capture_output=True, timeout=180)

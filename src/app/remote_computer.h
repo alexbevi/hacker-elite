@@ -13,6 +13,7 @@ enum class RemoteComputerKind {
     TestMachine,
     CompanyInternal,
     Mainframe,
+    LanMainServer,
     FileServer,
     Academic,
     SocialSecurity,
@@ -20,6 +21,7 @@ enum class RemoteComputerKind {
     Bank
 };
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address);
+std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession &session, const SessionState &state);
 std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind);
 std::span<const RemoteOperation> remoteAdministrationOperations(RemoteComputerKind kind);
 struct RemoteMenuAccess {

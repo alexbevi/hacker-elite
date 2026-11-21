@@ -77,9 +77,10 @@ struct FileServerPage::State {
             state->route.size() < 2 ||
             !(pending ? game.permitsRemote(*pending, RemoteOperation::ListFiles) : game.permitsRemote(RemoteOperation::ListFiles)))
             throw std::logic_error("File server requires current remote access");
-        const auto selected = remoteComputerKind(*state, state->route.back());
+        const auto selected = connectedRemoteComputerKind(game, *state);
         if (!selected || (*selected != RemoteComputerKind::TestMachine && *selected != RemoteComputerKind::CompanyInternal &&
-            *selected != RemoteComputerKind::FileServer && *selected != RemoteComputerKind::Mainframe))
+            *selected != RemoteComputerKind::FileServer && *selected != RemoteComputerKind::Mainframe &&
+            *selected != RemoteComputerKind::LanMainServer))
             throw std::logic_error("Remote computer has no supported file-server screen");
         kind = *selected;
         if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::FileServer || kind == RemoteComputerKind::Mainframe)
@@ -358,7 +359,10 @@ FileServerPage::FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &s
     constexpr std::array titleBounds{SDL_Rect{80, 60, 350, 25}, SDL_Rect{80, 80, 350, 20}};
     for (unsigned i = 0; i < 2; ++i) {
         auto control = s.controls.add(titleIds[i], titleBounds[i]);
-        const auto label = s.kind == RemoteComputerKind::CompanyInternal || s.kind == RemoteComputerKind::FileServer || s.kind == RemoteComputerKind::Mainframe
+        const auto label = s.kind == RemoteComputerKind::LanMainServer
+            ? shared.content->catalogs().lookup(shared.locale,
+                i ? "org.hackerelite.base:remote.company.files.subtitle" : "org.hackerelite.base:remote.lan-main-server.title")
+            : s.kind == RemoteComputerKind::CompanyInternal || s.kind == RemoteComputerKind::FileServer || s.kind == RemoteComputerKind::Mainframe
             ? (i ? shared.content->catalogs().lookup(shared.locale, s.kind == RemoteComputerKind::FileServer ?
                     "org.hackerelite.base:remote.files.subtitle" : "org.hackerelite.base:remote.company.files.subtitle")
                  : shared.content->catalogs().format(shared.locale, "org.hackerelite.base:remote.company.title", {{"company", s.company}}))
@@ -383,7 +387,8 @@ FileServerPage::FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &s
         s.action(control, {});
     }
     s.close = s.controls.add("fileserverscreen_click " +
-        std::to_string(s.kind == RemoteComputerKind::FileServer ? -1 : s.kind == RemoteComputerKind::Mainframe ? 3 :
+        std::to_string(s.kind == RemoteComputerKind::FileServer ? -1 :
+            (s.kind == RemoteComputerKind::Mainframe || s.kind == RemoteComputerKind::LanMainServer) ? 3 :
             s.kind == RemoteComputerKind::CompanyInternal ? 1 : 2) + " " + s.route.back(), {421, 121, 13, 13});
     s.close->tooltip = s.catalog("close.tooltip").message.text;
     buttons.validateTooltip(s.close->tooltip);

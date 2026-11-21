@@ -69,10 +69,11 @@ struct PublicServicePage::State {
         LanTopology topology;
         std::uint32_t root, current, selected;
         std::vector<std::uint32_t> path;
-        bool open = false;
+        bool open = false, parked = false;
         std::vector<NodeControl> nodes;
         std::vector<std::pair<RemoteText, std::shared_ptr<Button>>> commands;
-        std::vector<RemoteText> hub;
+        std::vector<RemoteText> hub, mainServer;
+        std::shared_ptr<Button> overlay, acknowledge;
         unsigned visibility(const LanNode &node) const { return node.id == root ? 2 : node.visibility; }
         bool inPath(std::uint32_t id) const { return std::ranges::find(path, id) != path.end(); }
         void select(const LanNode &node) {
@@ -107,6 +108,7 @@ struct PublicServicePage::State {
     std::vector<std::string> route;
     std::optional<SessionInitializedWorld> roles;
     std::uint64_t revision,access=0;
+    std::optional<std::uint64_t> lanEpoch;
     std::uint32_t now,startedAt;
     PublicServiceKind kind=PublicServiceKind::InterNic;
     bool started = false, failed = false, welcome = false, reference, customer = false;
@@ -160,7 +162,8 @@ struct PublicServicePage::State {
     bool current() const {
         const auto *state=session.state();
         if (!(state && state->bootComplete && session.revision() == revision && state->connected &&
-               session.remoteAccessEpoch() == access && state->route == route &&
+               (lan ? lanEpoch && session.lanConnectionEpoch() == lanEpoch : session.remoteAccessEpoch() == access) &&
+               state->route == route &&
                state->initializedWorld == roles && publicServiceKind(*state, route.back()) == kind)) return false;
         if (!administration) return true;
         const auto *principal=session.remotePrincipal();
@@ -264,17 +267,29 @@ struct PublicServicePage::State {
             }
         });
     }
+    bool atMainServer() const {
+        return lan && lan->topology.find(lan->current)->kind == LanNodeKind::MainServer;
+    }
     void setLanControls() {
         constexpr SDL_Rect hidden{-100, -100, 0, 0};
+        constexpr std::array names{"messagescreen_maintitle", "messagescreen_subtitle", "messagescreen_message"};
+        for (std::size_t i = 0; i < names.size(); ++i)
+            buttons.get(names[i])->bounds = lan->parked ? hidden : text[i].bounds;
+        if (lan->acknowledge)
+            lan->acknowledge->bounds = !lan->open && !lan->parked && atMainServer() ? lan->mainServer.back().bounds : hidden;
+        lan->overlay->bounds = lan->open ? SDL_Rect{48, 75, 415, 354} : hidden;
+        if (lan->open) buttons.bringToFront(lan->overlay->id());
         for (const auto &node : lan->nodes) {
             const auto visibility = lan->visibility(*node.node);
             node.button->bounds = lan->open && visibility ? node.known.bounds : hidden;
+            if (lan->open && visibility) buttons.bringToFront(node.button->id());
         }
         for (unsigned i = 0; i < lan->commands.size(); ++i) {
             const auto &[caption, button] = lan->commands[i];
             const bool available = i == 0 || (i < 3 && lan->path.size() > 1) ||
                                    (i == 3 && lan->selected != lan->current);
             button->bounds = lan->open && available ? caption.bounds : hidden;
+            if (lan->open && available) buttons.bringToFront(button->id());
         }
     }
     void refreshLan() {
@@ -298,11 +313,19 @@ struct PublicServicePage::State {
     }
     void setLanNode(bool reset) {
         if (!reset && !lan->canConnect()) return;
-        const bool hub = !reset && lan->topology.find(lan->selected)->kind == LanNodeKind::Hub;
-        auto subtitle = hub ? lan->hub[0].text : text[1].text;
-        auto body = hub ? lan->hub[1].text : text[2].text;
+        const auto target = reset ? lan->root : lan->selected;
+        const auto kind = lan->topology.find(target)->kind;
+        const auto &captions = kind == LanNodeKind::MainServer ? lan->mainServer : lan->hub;
+        auto subtitle = kind == LanNodeKind::Router ? text[1].text : captions[0].text;
+        auto body = kind == LanNodeKind::Router ? text[2].text : captions[1].text;
+        const auto end = std::ranges::find(lan->path, target) + 1;
+        if (target != lan->current && !session.enterLanNode({lan->path.begin(), end})) return;
         if (reset) lan->reset();
         else lan->connect();
+        if (lan->parked && kind != LanNodeKind::MainServer) {
+            lan->open = false;
+            request = PublicServiceRequest::LanResume;
+        }
         buttons.get("messagescreen_subtitle")->caption.swap(subtitle);
         buttons.get("messagescreen_message")->caption.swap(body);
         setLanControls();
@@ -310,6 +333,19 @@ struct PublicServicePage::State {
     void presentLan() {
         lan->hub.push_back(prepare("hub.subtitle", RemoteTextStyle::Subtitle, text[1].bounds));
         lan->hub.push_back(prepare("hub.body", RemoteTextStyle::Body, text[2].bounds));
+        if (std::ranges::find(lan->topology.nodes, LanNodeKind::MainServer, &LanNode::kind) !=
+            lan->topology.nodes.end()) {
+            lan->mainServer.push_back(prepare("main-server.subtitle", RemoteTextStyle::Subtitle, text[1].bounds));
+            lan->mainServer.push_back(prepare("main-server.body", RemoteTextStyle::Body, text[2].bounds));
+            lan->mainServer.push_back(prepare("main-server.ok", RemoteTextStyle::Button, {300, 370, 45, 24}));
+            const auto &ack = lan->mainServer.back();
+            lan->acknowledge = controls.add("lan_main_server_ok", ack.bounds);
+            lan->acknowledge->caption = ack.text;
+            lanAction(lan->acknowledge, [](State &s) { s.request = PublicServiceRequest::LanAuthenticate; });
+        }
+        lan->overlay = controls.add("lan_overlay", {48, 75, 415, 354});
+        for (const auto action : {PointerAction::Down, PointerAction::Move, PointerAction::Up})
+            lan->overlay->on(action, {});
         lanUpgrade = prepare("view.toggle", RemoteTextStyle::Button, {195, 726, 32, 24});
         auto toggle = controls.add("hud_lanview", lanUpgrade->bounds);
         toggle->caption = lanUpgrade->text;
@@ -349,7 +385,8 @@ struct PublicServicePage::State {
         for (auto &node : eligible) {
             const SDL_Rect bounds{position(node.x, minX.x, maxX.x, 61, 303),
                                   position(node.y, minY.y, maxY.y, 125, 211), 85, 27};
-            const auto key = node.kind == LanNodeKind::Router ? "view.router" : "view.hub";
+            const auto key = node.kind == LanNodeKind::MainServer ? "view.main-server" :
+                             node.kind == LanNodeKind::Hub ? "view.hub" : "view.router";
             auto known = prepare(key, RemoteTextStyle::Button, bounds);
             auto unknown = prepare("view.unknown", RemoteTextStyle::Button, bounds);
             auto button = controls.add("lansystem " + std::to_string(node.id), bounds);
@@ -437,17 +474,35 @@ PublicServicePage::PublicServicePage(SDL_Renderer &r,const CatalogLoginData &s,B
 PublicServicePage::~PublicServicePage() { _state->started=false; }
 void PublicServicePage::start() noexcept {
     if(_state->started)return;
-    _state->access=_state->session.remoteAccessEpoch();_state->started=true;
+    _state->access=_state->session.remoteAccessEpoch();
+    if (_state->lan) _state->lanEpoch = _state->session.lanConnectionEpoch();
+    _state->started=true;
 }
 PublicServiceKind PublicServicePage::kind() const { return _state->kind; }
-std::optional<std::uint32_t> PublicServicePage::activeLanNode() const {
-    return _state->lan && _state->live() ? std::optional(_state->lan->current) : std::nullopt;
+bool PublicServicePage::currentLan() const {
+    return _state->lan && _state->current();
+}
+void PublicServicePage::parkLan() {
+    auto &s = *_state;
+    s.lan->open = false;
+    s.lan->parked = true;
+    s.setLanControls();
+}
+void PublicServicePage::resumeLan() {
+    _state->lan->parked = false;
+    _state->setLanControls();
 }
 bool PublicServicePage::isWelcome() const { return _state->welcome; }
 bool PublicServicePage::isAdministration() const { return _state->administration; }
 std::shared_ptr<HighSecurityPresentation> PublicServicePage::presentation() const {return _state->source;}
 bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     auto &s=*_state;s.now=now;
+    if (s.live() && s.atMainServer() && !s.lan->parked && !s.lan->open && !s.controls.messages().visible() &&
+        event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) &&
+        (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
+        s.request = PublicServiceRequest::LanAuthenticate;
+        return true;
+    }
     if (s.live() && s.welcome && s.kind != PublicServiceKind::LanRouter && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
         event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) && (event.key.key==SDLK_RETURN || event.key.key==SDLK_KP_ENTER)) {
         s.request=s.kind==PublicServiceKind::Company?PublicServiceRequest::About:PublicServiceRequest::Menu;return true;
@@ -496,10 +551,17 @@ void PublicServicePage::draw() {
     const bool clipped=SDL_RenderClipEnabled(&s.renderer);SDL_Rect old{};check(SDL_GetRenderClipRect(&s.renderer,&old));
     struct Restore {SDL_Renderer &r;bool clipped;SDL_Rect old;~Restore(){SDL_SetRenderClipRect(&r,clipped?&old:nullptr);}} restore{s.renderer,clipped,old};
     if (s.started) s.refreshLan();
-    if (s.lan && s.lan->open) { s.drawLan(); return; }
+    if (s.lan && (s.lan->open || s.lan->parked)) { s.drawLan(); return; }
     s.painter.draw(s.text[0]);
     if (s.kind == PublicServiceKind::LanRouter) {
-        if (s.lan && s.lan->topology.find(s.lan->current)->kind == LanNodeKind::Hub) {
+        if (s.atMainServer()) {
+            s.painter.draw(s.lan->mainServer[0]);
+            s.painter.draw(s.lan->mainServer[1]);
+            const auto &ack = s.lan->mainServer.back();
+            check(SDL_SetRenderClipRect(&s.renderer, &ack.bounds));
+            s.backgrounds.button(ack.bounds, s.buttons.state(s.lan->acknowledge));
+            s.painter.draw(ack);
+        } else if (s.lan && s.lan->topology.find(s.lan->current)->kind == LanNodeKind::Hub) {
             s.painter.draw(s.lan->hub[0]);
             s.painter.draw(s.lan->hub[1]);
         } else {

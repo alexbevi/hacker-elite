@@ -22,6 +22,7 @@ struct ConsoleInput {
     const FileBank *files;
     const AccessLogBank *logs;
     std::uint32_t date;
+    bool stoppable = true;
 };
 struct ConsoleResult {
     ConsoleOutcome outcome;

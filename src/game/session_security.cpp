@@ -786,13 +786,14 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
         !_security->_logs.checkActive() || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
         throw std::logic_error("Password authentication requires a live remote connection");
     const auto *computer = _state->findComputer(_state->route.back());
-    const bool bank = computer && hasBankAdministration(*_state, computer->address);
+    const bool protectedChild = computer && (hasBankAdministration(*_state, computer->address) || atLanMainServer());
     if (!computer || !computer->passwordChallenge)
         throw std::logic_error("Password authentication requires known challenge facts");
-    if (bank) {
-        if (!child || !child->active() || !child->belongsTo(*this) || child->challenge()!=SecurityChallengeKind::Password ||
+    if (protectedChild) {
+        if (!child || !child->active() || !child->belongsTo(*this) ||
+            child->challenge() != SecurityChallengeKind::Password || !computer->highSecurity ||
             std::ranges::none_of(*computer->highSecurity,[](const auto &v){return v.kind==SecurityChallengeKind::Password;}))
-            throw std::logic_error("Bank password authentication requires its current child");
+            throw std::logic_error("Password authentication requires its current protected child");
     } else if (child || !_state->initializedWorld ||
         _state->initializedWorld->role(computer->address) != InitializedComputerRole::InterNic || highSecurityRequired())
         throw std::logic_error("Password authentication requires a supported standalone screen");
@@ -811,7 +812,7 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
     data->prepareLogs(AccessLogEvent::Password);
     auto logs = std::unique_ptr<SessionSecurityChange>(new SessionSecurityChange(std::move(data)));
     SessionAuthentication result(this, revision, epoch, _state->profile.registration, _state->route, std::move(*principal));
-    if (bank) {
+    if (protectedChild) {
         result._access = SessionAuthentication::Access::PasswordChild;
         result._passwordSource = std::move(child);
     }
@@ -823,7 +824,8 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
 std::optional<SessionAuthentication> GameSession::prepareVoiceAuthentication(std::string_view sampleName,
         std::shared_ptr<HighSecurityPresentation> source) {
     if (!security() || !_state->bootComplete || !_authentication->checkActive() || _accessEpoch == UINT64_MAX ||
-        !source || !source->active() || !source->belongsTo(*this) || source->challenge() != SecurityChallengeKind::Voice)
+        !highSecurityRequired() || !source || !source->active() || !source->belongsTo(*this) ||
+        source->challenge() != SecurityChallengeKind::Voice)
         throw std::logic_error("Voice authentication requires its current child page");
     const auto address = _state->route.back();
     const auto *computer = _state->findComputer(address);
@@ -971,7 +973,7 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
     const bool test = _state->initializedWorld &&
         _state->initializedWorld->role(address) == InitializedComputerRole::UplinkTest;
     if (!computer || !host || !host->files || !computer->logs || !description ||
-        (computer->security.type != 2 && !(computer->security.type == 4 && computer->highSecurity) && !test))
+        (computer->security.type != 2 && !(computer->security.type == 4 && computer->highSecurity) && !test && !atLanMainServer()))
         throw std::logic_error("Console target is unsupported or incomplete");
     auto data = std::make_unique<SessionSecurityChange::Data>();
     data->session = this; data->owner = _security; data->revision = _revision;
@@ -984,7 +986,8 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
     auto outcome = ConsoleOutcome::Opened;
     if (request.action == ConsoleAction::Enter) data->prepareLogs(AccessLogEvent::Console);
     else {
-        auto result = _security->_console.prepare({description->systems, &*host->files, &*computer->logs, _state->date}, request);
+        auto result = _security->_console.prepare(
+            {description->systems, &*host->files, &*computer->logs, _state->date, !atLanMainServer()}, request);
         outcome = result.outcome;
         auto &after = *data->after;
         auto &target = *std::ranges::find(after.companyWorld->computers, address, &SessionComputer::address);

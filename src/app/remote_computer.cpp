@@ -68,12 +68,17 @@ std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, 
     }
     return {};
 }
+std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession &session, const SessionState &state) {
+    if (state.connected && session.atLanMainServer() && state.route == session.state()->route)
+        return RemoteComputerKind::LanMainServer;
+    return remoteComputerKind(state, state.route.empty() ? "" : state.route.back());
+}
 std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind) {
     static constexpr std::array fileOperations{RemoteOperation::ListFiles};
     if (kind == RemoteComputerKind::FileServer) return fileOperations;
     if (kind == RemoteComputerKind::Uplink) return internalOperations;
     if (kind == RemoteComputerKind::TestMachine) return testOperations;
-    if (kind == RemoteComputerKind::Mainframe) return testOperations;
+    if (kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) return testOperations;
     if (kind == RemoteComputerKind::CompanyInternal) return companyOperations;
     if (kind == RemoteComputerKind::Criminal) return criminalOperations;
     if (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) return recordOperations;
@@ -140,12 +145,13 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme), route(snapshot.route),
           revision(game.revision()), now(time), startedAt(time), reference(!s.localized && s.locale == "en"),
-          kind(remoteComputerKind(snapshot, route.empty() ? "" : route.back()).value_or(RemoteComputerKind::Uplink)),
+          kind(connectedRemoteComputerKind(game, snapshot).value_or(RemoteComputerKind::Uplink)),
           welcome(entry == Entry::Welcome),
           administration(entry == Entry::Administration),
           accessEpoch(administration ? std::optional(menu && menu->grantEpoch ? *menu->grantEpoch : game.remoteAccessEpoch()) : std::nullopt),
           access(std::move(menu)) {
-        if (!snapshot.connected || route.size() < 2 || !remoteComputerKind(snapshot, route.back()) ||
+        if (!snapshot.connected || route.size() < 2 || !connectedRemoteComputerKind(game, snapshot) ||
+            (kind == RemoteComputerKind::LanMainServer && !access) ||
             (welcome && ((kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic && kind != RemoteComputerKind::SocialSecurity && kind != RemoteComputerKind::Criminal) || access)))
             throw std::logic_error("Remote page requires its prepared connection and screen");
         if (administration && ((kind != RemoteComputerKind::CompanyInternal && kind != RemoteComputerKind::Uplink) || !access))
@@ -170,7 +176,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     bool current() const {
         const auto *state = session->state();
         return state && state->bootComplete && revision == session->revision() && state->connected &&
-               state->route == route && (!accessEpoch || session->remoteAccessEpoch() == *accessEpoch);
+               state->route == route && (!accessEpoch || session->remoteAccessEpoch() == *accessEpoch) &&
+               (kind != RemoteComputerKind::LanMainServer || session->atLanMainServer());
     }
     bool live() const {
         if (!started || failed || !registered() || !current()) return false;
@@ -210,6 +217,13 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         return shared->content->catalogs().lookup(shared->locale, std::string(prefix) + std::string(key));
     }
     CatalogSelection siteLookup(std::string_view key) const {
+        if (kind == RemoteComputerKind::LanMainServer) {
+            const auto &catalogs = shared->content->catalogs();
+            if (key == "title" || key == "menu.subtitle" || key == "menu.files.label" ||
+                key == "menu.logs.label" || key == "menu.logs.tooltip")
+                return catalogs.lookup(shared->locale, "org.hackerelite.base:remote.lan-main-server." + std::string(key));
+            return catalogs.lookup(shared->locale, std::string(mainframePrefix) + std::string(key));
+        }
         if (kind == RemoteComputerKind::Mainframe) {
             if (key == "title") return shared->content->catalogs().format(shared->locale,
                 "org.hackerelite.base:remote.company.title", {{"company", company}});
@@ -410,7 +424,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             const bool exit = administration && i == requests.size();
             const bool permitted = menuPermitted(i);
             const auto page = administration ? (kind == RemoteComputerKind::Uplink ? std::array{14,9,10,1}[i] : std::array{3,5,8,1}[i]) :
-                              kind == RemoteComputerKind::Mainframe ? std::array{4,5,6}[i] :
+                              (kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) ? std::array{4,5,6}[i] :
                               kind==RemoteComputerKind::Criminal ? std::array{7,6,9}[i] :
                               (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) ? std::array{5,4}[i] :
                               kind == RemoteComputerKind::CompanyInternal ? std::array{2, 4, 6, 7}[i] :
@@ -422,7 +436,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                 "menu." + (kind==RemoteComputerKind::Criminal ? std::string(std::array{"records","logs","security"}[i]) :
                                        (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) ? std::string(std::array{"records", "logs"}[i]) :
                                        kind == RemoteComputerKind::CompanyInternal ? std::string(std::array{"files", "records", "links", "admin"}[i]) :
-                                       (kind == RemoteComputerKind::TestMachine || kind == RemoteComputerKind::Mainframe) ? std::string(std::array{"files", "logs", "console"}[i])
+                                       (kind == RemoteComputerKind::TestMachine || kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) ? std::string(std::array{"files", "logs", "console"}[i])
                                                     : std::string(menuKeys[i]));
             auto icon = controls.add("menuscreenimage " + suffix, {-350, 120 + 30 * static_cast<int>(i), 16, 16});
             auto row =

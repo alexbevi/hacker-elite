@@ -74,10 +74,10 @@ struct LogScreenPage::State {
             auto snapshot = game.remoteComputerLogs();
             if (!snapshot) throw std::logic_error("Logs require an authenticated computer bank");
             address = std::move(snapshot->address); title = std::move(snapshot->title);
-            if (remoteComputerKind(*game.state(), address) == RemoteComputerKind::CompanyInternal ||
-                remoteComputerKind(*game.state(), address) == RemoteComputerKind::Mainframe)
+            const auto kind = connectedRemoteComputerKind(game, *game.state());
+            if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::Mainframe)
                 title = game.state()->findComputer(address)->company;
-            else if (remoteComputerKind(*game.state(), address) == RemoteComputerKind::Uplink)
+            else if (kind == RemoteComputerKind::Uplink)
                 title = s.content->catalogs().lookup(s.locale, "org.hackerelite.base:remote.internal.title").message.text;
             initialLogs = std::move(snapshot->logs);
         }
@@ -301,7 +301,9 @@ LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &sha
     constexpr std::array boxes{SDL_Rect{80,60,350,25},SDL_Rect{80,80,350,20}};
     for (unsigned i=0; i<2; ++i) {
         auto control=s.controls.add(ids[i],boxes[i]);
-        const auto label=i?(interNic?shared.content->catalogs().lookup(shared.locale,
+        const auto label = !i && !s.account && session.atLanMainServer()
+            ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-main-server.logs.title")
+            : i?(interNic?shared.content->catalogs().lookup(shared.locale,
             "org.hackerelite.base:public-service.internic.logs.subtitle"):s.catalog(s.account?"statement.subtitle":"subtitle")):
             s.catalog("title",{{"name",s.title}});
         control->caption=label.message.text;

@@ -19,7 +19,7 @@ end
 local function shutdown(system_files_deleted)
     if host.system_running(1) then return "proxy" end
     if not system_files_deleted then return "reboot" end
-    host.stop()
+    if host.stoppable() then host.stop() end
     return "kernel-missing"
 end
 return {delete=delete, erase=erase, shutdown=shutdown}

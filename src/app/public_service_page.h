@@ -7,7 +7,7 @@
 namespace HackerElite {
 enum class PublicServiceKind { InterNic, Bank, Company, LanRouter };
 std::optional<PublicServiceKind> publicServiceKind(const SessionState &state, std::string_view address);
-enum class PublicServiceRequest { Menu, Browse, About, Manage, Password, Logs, Records, Unavailable, Administration };
+enum class PublicServiceRequest { Menu, Browse, About, Manage, Password, Logs, Records, Unavailable, Administration, LanAuthenticate, LanResume };
 class PublicServicePage {
 public:
     enum class Entry { Initial, Menu, Administration };
@@ -22,7 +22,9 @@ public:
     PublicServicePage &operator=(const PublicServicePage &) = delete;
     void start() noexcept;
     PublicServiceKind kind() const;
-    std::optional<std::uint32_t> activeLanNode() const;
+    bool currentLan() const;
+    void parkLan();
+    void resumeLan();
     bool isWelcome() const;
     bool isAdministration() const;
     std::shared_ptr<HighSecurityPresentation> presentation() const;

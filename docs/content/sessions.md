@@ -886,14 +886,19 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 67. A topology with captured `probe`
-parameters uses body 67. A topology with only `scan` parameters uses body 66.
+conversion accepts bodies 1 through 68. A topology with a captured main server
+uses body 68. A topology with captured `probe` parameters uses at least body 67.
+A topology with only `scan` parameters uses body 66.
 Other saved topologies use body 65. Pending hardware
 orders otherwise use body 64. A captured
 `lan-router` layout alone uses body 63, and other saves use body 62. The router
 layout requires exact TYPE `0x40`. An omitted layout stays unknown, including on
 older TYPE `0x40` computers. Bodies 9 and 10 require a nonzero uint32
 `loan_interest_next`. Earlier bodies retain unknown until preparation.
+Body 68 adds the `main-server` node kind. One main server can be captured per
+LAN computer, using that computer's separate password challenge at difficulty
+500 and its ordered password/voice requirements and levels. Older bodies reject
+the node kind. Active node, path and authentication are transient.
 Body 67 preserves each available link `probe` record with an unsigned threshold
 from 0 through 1023 and signed 32-bit difficulty. Older links retain unknown
 probe parameters. Discovered endpoints use the existing link visibility field.

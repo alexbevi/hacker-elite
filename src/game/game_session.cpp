@@ -92,6 +92,7 @@ void GameSession::reset() {
     _tasks.reset();
     _taskObservation = {};
     _remoteAccess.reset(); _authentication.reset(); _accessEpoch = 0;
+    _lanConnectionEpoch = 0; _lanNode.reset();
     _board.reset(); _market.reset(); _linkPolicy.reset(); _autosave.reset(); _clock.reset(); _state.reset();
     _gameplayFingerprint.clear();
     ++_revision;
@@ -251,6 +252,8 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     _market = std::move(opening._market);
     _board = std::move(opening._board);
     _accessEpoch = 0;
+    _lanConnectionEpoch = 0;
+    _lanNode.reset();
     _taskObservation = {};
     ++_revision;
     HE_DEBUG(1, Debug::Component::Mission, "Mission state published assigned=%zu offers=%zu",
@@ -328,6 +331,8 @@ void GameSession::commitConnection(SessionConnectionChange &change) {
     _state->connected = change._connectedAfter;
     change._owner = nullptr;
     revokeAuthentication();
+    _lanNode.reset();
+    _lanConnectionEpoch = connectedLan() ? _accessEpoch : 0;
     if (change._bank) {
         auto &login = *change._bank;
         auto accepted = SessionAuthentication(this, _revision, _accessEpoch, std::move(login.registration),
@@ -337,6 +342,45 @@ void GameSession::commitConnection(SessionConnectionChange &change) {
     HE_DEBUG(1, Debug::Component::Connections, "Route committed connected=%u hops=%zu target=%s",
              static_cast<unsigned>(_state->connected), _state->route.size(),
              _state->route.empty() ? "none" : _state->route.back().c_str());
+}
+const LanTopology *GameSession::connectedLan() const noexcept {
+    if (!_state || !_state->connected || _state->route.size() < 2 || _state->obituary) return nullptr;
+    const auto *computer = _state->findComputer(_state->route.back());
+    return computer && computer->layout == ComputerLayout::LanRouter && computer->lanTopology
+        ? &*computer->lanTopology : nullptr;
+}
+std::optional<std::uint64_t> GameSession::lanConnectionEpoch() const noexcept {
+    if (!_lanConnectionEpoch || !connectedLan()) return {};
+    return _lanConnectionEpoch;
+}
+const LanNode *GameSession::currentLanNode() const noexcept {
+    const auto *lan = connectedLan();
+    if (!_lanConnectionEpoch || !lan) return nullptr;
+    return _lanNode ? lan->find(*_lanNode) : &lan->entry();
+}
+bool GameSession::atLanMainServer() const noexcept {
+    const auto *node = currentLanNode();
+    return node && node->kind == LanNodeKind::MainServer;
+}
+bool GameSession::enterLanNode(std::span<const std::uint32_t> path) {
+    const auto *lan = connectedLan();
+    const auto *current = currentLanNode();
+    if (!lan || !current || path.empty() || path.size() > lan->nodes.size() ||
+        path.front() != lan->entry().id || path.back() == current->id || _accessEpoch == UINT64_MAX)
+        return false;
+    for (std::size_t i = 1; i < path.size(); ++i) {
+        const auto *node = lan->find(path[i]);
+        const auto prior = path.first(i);
+        if (!node || node->visibility != 2 || std::ranges::find(prior, node->id) != prior.end() ||
+            std::ranges::none_of(lan->links, [&](const LanLink &link) {
+                return link.visibility == 3 &&
+                    ((link.from == path[i - 1] && link.to == node->id) ||
+                     (link.to == path[i - 1] && link.from == node->id));
+            })) return false;
+    }
+    _lanNode = path.back();
+    revokeAuthentication();
+    return true;
 }
 void GameSession::revokeAuthentication() noexcept {
     interruptMissionContact();
@@ -368,6 +412,9 @@ std::optional<SessionAuthentication> GameSession::prepareAuthentication(std::str
         _accessEpoch == std::numeric_limits<std::uint64_t>::max())
         throw std::logic_error("Authentication requires a live remote connection");
     const auto revision = _revision, epoch = _accessEpoch;
+    if (const auto *computer = _state->findComputer(_state->route.back());
+        computer && computer->layout == ComputerLayout::LanRouter)
+        throw std::logic_error("LAN main servers use a separate PasswordScreen challenge");
     const bool configured = highSecurityRequired();
     const auto role = _state->initializedWorld ? _state->initializedWorld->role(_state->route.back()) : std::nullopt;
     const bool customer = _state->findFinancialBank(_state->route.back()) || role == InitializedComputerRole::PlayerBank;
@@ -438,11 +485,11 @@ const RemotePrincipal *GameSession::remotePrincipal() {
 bool GameSession::permitsRemote(RemoteOperation operation) {
     (void)remoteOperationName(operation);
     const auto *principal = remotePrincipal();
-    if (!principal) return false;
+    if (!principal || (connectedLan() && !atLanMainServer())) return false;
     if(bankAdministrationOperation(*_state,operation) && _remoteAccess->_access!=SessionAuthentication::Access::BankAdministration)
         return false;
     try {
-        return _authentication->permits(_state->route.back(), *principal, operation);
+        return _authentication->permits(_state->route.back(), *principal, operation, atLanMainServer());
     } catch (...) {
         if (!_authentication->checkActive()) revokeAuthentication();
         throw;
@@ -452,12 +499,13 @@ bool GameSession::permitsRemote(const SessionAuthentication &authentication, Rem
     (void)remoteOperationName(operation);
     if (!currentAuthentication(authentication) || !_authentication || !_authentication->checkActive())
         throw std::logic_error("Permission preview requires a current authentication preparation");
-    if (authentication._access != SessionAuthentication::Access::Full &&
-        authentication._access != SessionAuthentication::Access::BankAdministration) return false;
+    if ((authentication._access != SessionAuthentication::Access::Full &&
+         authentication._access != SessionAuthentication::Access::BankAdministration) ||
+        (connectedLan() && !atLanMainServer())) return false;
     if(bankAdministrationOperation(*_state,operation) && authentication._access!=SessionAuthentication::Access::BankAdministration)
         return false;
     try {
-        return _authentication->permits(authentication._route.back(), authentication._principal, operation);
+        return _authentication->permits(authentication._route.back(), authentication._principal, operation, atLanMainServer());
     } catch (...) {
         if (!_authentication->checkActive()) revokeAuthentication();
         throw;

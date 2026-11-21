@@ -567,6 +567,11 @@ public:
     void commitBankRecords(SessionBankRecords &change, const ContentSet &content);
     std::optional<RemoteComputerLogs> remoteComputerLogs();
     std::uint64_t remoteAccessEpoch() const noexcept { return _accessEpoch; }
+    std::optional<std::uint64_t> lanConnectionEpoch() const noexcept;
+    const LanNode *currentLanNode() const noexcept;
+    bool atLanMainServer() const noexcept;
+    // The path ends at the requested node and starts at the physical connection's router.
+    bool enterLanNode(std::span<const std::uint32_t> path);
     // Presentation preflight for an unpublished grant; never authorizes an operation.
     bool permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation);
     AcademicAccess academicEditAccess(const ContentSet &content, AcademicAction action,
@@ -686,6 +691,7 @@ private:
     void prepareHighSecurityCapture(SessionHighSecurityChange &change, std::optional<SecurityChallengeKind> returnedChild,
         std::int32_t security, ScriptCancellation cancellation);
     bool highSecurityRequired() const;
+    const LanTopology *connectedLan() const noexcept;
     bool currentCypherTarget(const std::shared_ptr<CypherTargetState> &target) const;
     bool currentCypherAuthentication(const SessionAuthentication &authentication) const;
     bool currentSecurity(const SessionSecurityChange &change) const;
@@ -714,6 +720,8 @@ private:
     std::shared_ptr<SessionSecurity> _security;
     std::optional<SessionAuthentication> _remoteAccess;
     std::uint64_t _accessEpoch = 0;
+    std::uint64_t _lanConnectionEpoch = 0;
+    std::optional<std::uint32_t> _lanNode;
     TutorialObservation _taskObservation;
     // Borrowed only during synchronous dispatch; observer tasks share its clock.
     const TaskClock *_taskDispatchClock = nullptr;

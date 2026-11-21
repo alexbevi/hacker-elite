@@ -65,7 +65,8 @@ class WorldAuthentication {
     // A selected child identity. The session binds the count to a live C++ grid.
     std::optional<RemotePrincipal> cypher(std::string_view address, unsigned unlocked);
     std::optional<RemotePrincipal> password(std::string_view address, std::string_view code);
-    bool permits(std::string_view address, const RemotePrincipal &principal, RemoteOperation operation);
+    bool permits(std::string_view address, const RemotePrincipal &principal, RemoteOperation operation,
+                 bool lanMainServer = false);
     ConnectionOutcome connection(std::string_view address, std::string_view sourceAddress);
     bool checkActive();
     // Capture account/security authority, including the full TYPE-8 record bank.

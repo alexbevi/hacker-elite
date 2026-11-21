@@ -264,7 +264,7 @@ private:
     std::unique_ptr<PublicPage> _public;
     std::unique_ptr<RemoteComputerPage> _computer;
     std::unique_ptr<HighSecurityPage> _highSecurity;
-    std::unique_ptr<PublicServicePage> _service;
+    std::unique_ptr<PublicServicePage> _service, _lanNavigation;
     std::unique_ptr<PasswordScreenPage> _passwordScreen;
     std::unique_ptr<SoftwareMarketPage> _market;
     std::unique_ptr<HardwareMarketPage> _hardwareMarket;

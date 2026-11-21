@@ -60,7 +60,7 @@ struct SessionPasswordChallenge {
     bool operator==(const SessionPasswordChallenge &) const = default;
 };
 enum class ComputerLayout { FileServer, LanRouter };
-enum class LanNodeKind { Router, Hub };
+enum class LanNodeKind { Router, Hub, MainServer };
 struct LanDiscoveryParameters {
     std::uint32_t threshold;
     std::int32_t difficulty;
@@ -106,7 +106,7 @@ struct SessionComputer {
     std::optional<ComputerLayout> layout{};
     // Missing is uncaptured history; an observed zero is a clean computer.
     std::optional<float> revelationVersion{};
-    // Captured router and hub layout, including which nodes and links were discovered.
+    // Captured LAN layout, including which nodes and links were discovered.
     std::optional<LanTopology> lanTopology{};
     void validateHighSecurity() const;
     // A typed observation of Password-bearing records, never a second owner.

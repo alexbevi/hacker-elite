@@ -801,7 +801,7 @@ file access or Console access. Disconnect retires the router page. The
 [native entry mapping](../evidence/ordinary-missions.md#external-lan-router-entry)
 covers the external entry point.
 
-With a captured unprotected router/hub topology and the `HUD_LANView` upgrade,
+With a captured topology and the `HUD_LANView` upgrade,
 the connected router page offers LAN View. It opens at the active node. The
 first router is known on entry. Unknown nodes are visible at level 1 and can
 be selected for navigation at level 2. A known node extends the staged path
@@ -814,8 +814,32 @@ path. The catalog text uses the router prefix under `.hub` and `.view`. The
 covers this subset. [LAN Scan](tasks.md#lan-scan) can reveal nodes with captured
 scan parameters while this view is open or closed. [LAN Probe](tasks.md#lan-probe)
 targets a visible node and can reveal its incident links. The view uses committed
-node and link visibility for the next selection. Guarded access, main servers and
-generation remain open.
+node and link visibility for the next selection. Guarded access, alternative
+entry and generation remain open.
+
+### Captured LAN main server
+
+A saved `main-server` node requires known PasswordScreen difficulty 500 and an
+ordered password/voice parent. The ordinary dial still opens the first router.
+A fully discovered staged path opens the main server's welcome. OK enters the
+parent. The first row uses the separate password field, including the checked
+Password Breaker target. The voice row uses the captured company administrator
+and the shared Voice Analyser. Both child returns publish only their scoped
+result. Proceed calls the selected high-security rule, which aggregates the
+default child levels, grants `Valid` on success, resets the rows and increments
+the count when captured.
+
+The selected authentication provider receives `computer_role() == "lan-main-server"`
+during permission queries for the active main-server node. The default grants
+Files at level 3 or lower, Logs and Console at level 1 or lower. Those pages
+return to the main menu. The LAN View stays attached to the physical connection
+through all these screens. Moving to another node clears the principal and
+retires the previous screen. Disconnect retires the graph and current node.
+Child scopes and transactions use the access epoch. Discovery tasks use the
+physical connection epoch.
+
+The [native mapping](../evidence/ordinary-missions.md#lan-main-server) covers the
+entry, challenge gates, menu and [shutdown behavior](security.md#selected-console-operations).
 
 ### InterNIC directory
 
@@ -1026,7 +1050,7 @@ lists, are explicit data. They do not trigger an initializer fallback.
 | Authentication host | Scope and result |
 | --- | --- |
 | computer_type() -> integer | All four exports; stored target type, or -1 when no canonical computer was supplied for this address. |
-| initialized_known() -> boolean; computer_role() -> string | All four exports; captured initialized preparation and target role. Empty role means unknown or known absence, distinguished by initialized_known. Role strings use the six stored identities. No account or mutation capability. |
+| initialized_known() -> boolean; computer_role() -> string | All four exports; captured initialized preparation and target role. Empty role means unknown or known absence, distinguished by initialized_known. Role strings include the stored identities and runtime roles. The live main-server permission query reports `lan-main-server`. No account or mutation capability. |
 | account_count() -> integer | authenticate or credential; count of canonical accounts, zero for an absent record. |
 | account_name(index), account_code(index: integer) -> string | authenticate or credential; raw name/password at a zero-based checked index. |
 | account_security(index: integer) -> integer | authenticate or credential; that account's nonnegative security level. |

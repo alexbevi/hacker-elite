@@ -414,7 +414,7 @@ std::optional<RemoteCredential> WorldAuthentication::credential(std::string_view
     }
 }
 bool WorldAuthentication::permits(std::string_view address, const RemotePrincipal &principal,
-                                  RemoteOperation operation) {
+                                  RemoteOperation operation, bool lanMainServer) {
     const auto name = remoteOperationName(operation);
     if (address.empty() || !text(address, 23) || principal.name.empty() || !text(principal.name, 127) ||
         principal.security < 0)
@@ -422,6 +422,11 @@ bool WorldAuthentication::permits(std::string_view address, const RemotePrincipa
     if (!checkActive()) throw std::runtime_error("Authentication policy is inactive");
     try {
         selectComputer(address);
+        if (lanMainServer) {
+            if (!_computer || _computer->layout != ComputerLayout::LanRouter)
+                throw std::logic_error("LAN main-server permission requires a LAN computer");
+            _role = "lan-main-server";
+        }
         const std::array<ScriptValue, 4> arguments{std::string(address), principal.name,
                                                    std::int64_t(principal.security), std::string(name)};
         _phase = Phase::Permits;

@@ -924,6 +924,32 @@ class SessionRecord(unittest.TestCase):
         del link["probe"]
         self.restore(body=body)
 
+    def test_lan_main_server_requires_body_68_and_scoped_challenges(self):
+        body = world_capacity_body(self.body, 4)
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        target["password_challenge"] = {"password": "captured", "difficulty": 500}
+        target["high_security"] = [{"kind": "password", "security": 10}, {"kind": "voice", "security": 10}]
+        nodes = [
+            {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2},
+            {"id": 7, "kind": "main-server", "x": 80, "y": 0, "visibility": 2},
+        ]
+        target["lan_topology"] = {"nodes": nodes, "links": [{"from": 2, "to": 7, "visibility": 3}]}
+        body["version"] = 68
+        self.restore(body=body)
+        body["version"] = 67
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 68
+        target["password_challenge"]["difficulty"] = 499
+        self.restore(body=body, error="invalid-fields")
+        target["password_challenge"]["difficulty"] = 500
+        target["high_security"].reverse()
+        self.restore(body=body, error="invalid-fields")
+        target["high_security"].reverse()
+        nodes.append(dict(nodes[-1], id=9))
+        self.restore(body=body, error="invalid-fields")
+
     def test_revelation_versions_and_body60_boundary(self):
         body = password_challenge_body(self.body)
         body["version"] = 60
@@ -1274,7 +1300,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 68, "version"),
+            ("version", 69, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),

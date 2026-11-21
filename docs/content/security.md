@@ -1514,18 +1514,20 @@ The stateless target `org.hackerelite.base:world.console` requires
 `shutdown(system_files_deleted: boolean) -> string`. Each invocation activates
 the selected provider through ContentSet. The default uses no clock increments
 or RNG. Base budgets are 1 MiB heap, one million instructions and 32768 host calls,
-including a complete 4096-slot bank traversal. The runtime execution contract is v276; the base pack remains 0.1.0.
+including a complete 4096-slot bank traversal. The `stoppable` host is available from runtime execution contract v286.
 
 Directories are protocol values `/`, `pub`, `usr`, `log`, `rec` and `sys`.
 `delete` returns `ready`, `ready-format`, `proxy`, `firewall` or `inaccessible`.
 `ready-format` is valid only for SYS with a captured file bank. It requests the
 extra USR finalizer after SYS messages. `erase` reports applied or declined and
 cannot decline after staging a write. `shutdown` returns `proxy`, `reboot` or
-`kernel-missing`; the last requires exactly one `stop` request and the others
-forbid it. SYS deletion is interface-local, resets on a new console and has no
+`kernel-missing`. The last requires one `stop` for a stoppable computer and
+zero for a protected LAN computer. The other outcomes forbid a `stop`. SYS
+deletion is interface-local, resets on a new console and has no
 save field. C++ owns the command parser, directory navigation, messages, delays
 and callback lifetime. The embedded [ConsolePage](../../src/app/console_page.cpp)
-opens from ordinary company Administration and Uplink Test menus. It uses the
+opens from ordinary company Administration, Uplink Test, captured mainframe
+and active LAN main-server menus. It uses the
 shared field input owner and the remote OpenConsole permission.
 
 | Invocation host | Scope |
@@ -1535,18 +1537,22 @@ shared field input owner and the remote OpenConsole permission.
 | `format_files()` | USR erase only, once; stage FileBank::format without changing the borrowed bank. |
 | `log_count(); log_present(slot)` | Known sparse visible-bank extent and presence at a valid zero-based index. |
 | `replace_log(slot, source, owner, type, suspicious)` | LOG erase only, once per populated slot; stage a visible replacement at the current game date with null data fields, retaining the original copy. Raw log bounds apply. |
-| `stop()` | Shutdown only, once; stage running=false. |
+| `stoppable()` | Shutdown only. Reports whether the target supports a permanent running-state change. |
+| `stop()` | Shutdown only, once on a stoppable target; stage running=false. |
 
 The default checks Proxy before every deletion request, Firewall for USR only,
 and neither gate again in the erase callback. SYS queues its extra format only
 when no populated files exist at request time. LOG replaces each populated
 visible slot with source `Unknown`, owner one space, type -1 and suspicion 0.
 An intact SYS reboot leaves running unchanged. Missing-kernel shutdown stops
-ordinary computers. The native LAN class exception remains outside the current
-supported target set, independently of the security TYPE mask.
+ordinary computers. The [native LAN class exception](../evidence/ordinary-missions.md#lan-main-server)
+still queues the missing-kernel output and delayed disconnect while leaving the
+physical computer running. The live main-server node and captured layout select
+this behavior.
 
 GameSession requires current OpenConsole permission, a captured file/log bank
-and an ordinary type-2, captured type-4 mainframe or initialized TestMachine target. Entry uses
+and an ordinary type-2, captured type-4 mainframe, initialized TestMachine or
+active captured LAN main-server target. Entry uses
 the selected access-log writer's console event. Effects stage a complete private
 candidate and retain connection/security/access scope. Commit checks the world,
 authority and cancellation again, preserves live FileBank addresses, and publishes

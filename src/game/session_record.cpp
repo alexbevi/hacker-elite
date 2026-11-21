@@ -540,7 +540,9 @@ LanDiscoveryParameters lanDiscoveryParametersValue(const Json &value) {
 Json lanTopologyJson(const LanTopology &topology) {
     auto nodes = Json::array(), links = Json::array();
     for (const auto &node : topology.nodes) {
-        Json value{{"id", node.id}, {"kind", node.kind == LanNodeKind::Router ? "router" : "hub"},
+        const char *kind = node.kind == LanNodeKind::MainServer ? "main-server" :
+                           node.kind == LanNodeKind::Hub ? "hub" : "router";
+        Json value{{"id", node.id}, {"kind", kind},
                    {"x", node.x}, {"y", node.y}, {"visibility", node.visibility}};
         if (node.scan) value["scan"] = lanDiscoveryParametersJson(*node.scan);
         nodes.push_back(std::move(value));
@@ -559,8 +561,10 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
             const bool hasScan = version >= 66 && node.contains("scan");
             fields(node, {"id", "kind", "x", "y", "visibility"}, hasScan ? "scan" : nullptr);
             const auto kind = string(node.at("kind"));
-            require(kind == "router" || kind == "hub");
-            LanNode result{unsigned32(node.at("id")), kind == "router" ? LanNodeKind::Router : LanNodeKind::Hub,
+            require(kind == "router" || kind == "hub" || (version >= 68 && kind == "main-server"));
+            const auto type = kind == "main-server" ? LanNodeKind::MainServer :
+                              kind == "hub" ? LanNodeKind::Hub : LanNodeKind::Router;
+            LanNode result{unsigned32(node.at("id")), type,
                            signed32(node.at("x")), signed32(node.at("y")), unsigned32(node.at("visibility"))};
             if (hasScan) result.scan = lanDiscoveryParametersValue(node.at("scan"));
             return result;
@@ -1315,12 +1319,15 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.companyWorld) {
             for (const auto &computer : value.companyWorld->computers) {
                 if (computer.lanTopology) {
-                    if (std::ranges::any_of(computer.lanTopology->links, [](const auto &link) { return link.probe.has_value(); })) {
-                        version = 67;
+                    if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::MainServer, &LanNode::kind) !=
+                        computer.lanTopology->nodes.end()) {
+                        version = 68;
                         break;
                     }
-                    if (std::ranges::any_of(computer.lanTopology->nodes, [](const auto &node) { return node.scan.has_value(); }))
-                        version = 66;
+                    if (std::ranges::any_of(computer.lanTopology->links, [](const auto &link) { return link.probe.has_value(); }))
+                        version = std::max(version, 67U);
+                    else if (std::ranges::any_of(computer.lanTopology->nodes, [](const auto &node) { return node.scan.has_value(); }))
+                        version = std::max(version, 66U);
                     else version = std::max(version, 65U);
                 }
                 if (version == 62 && computer.layout == ComputerLayout::LanRouter) version = 63;
@@ -1348,7 +1355,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 67))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 68))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());
