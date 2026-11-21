@@ -7,11 +7,13 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Type-5 framing.** Exercise FINANCIAL and DESTROYALL claims under default
-   and replacement rules across saved recurrence. Verify the same-site news
-   producers and fill any gaps exposed by those journeys. The
-   [HACKING journey](evidence/ordinary-missions.md#earned-hacking-framing)
-   follows edited evidence through NPC attribution, arrest and payment.
+1. **Type-5 framing.** Exercise FINANCIAL claims under default and replacement
+   rules across saved recurrence. Verify the same-site bank breach news producer
+   and fill any gaps exposed by the journey.
+   [HACKING](evidence/ordinary-missions.md#earned-hacking-framing) and
+   [DESTROYALL](evidence/ordinary-missions.md#earned-destroyall-framing) follow
+   edited evidence through NPC attribution, arrest and payment. DESTROYALL also
+   checks the retained wrong-crime claim and the later deletion story.
    [Generated offers](content/missions.md#frame-user-generation)
    use Accept and Contact for all three variants. [Saved claims](content/mail.md#frame-user-completion-mail)
    distinguish a retry, a wrong-crime penalty and completed evidence.

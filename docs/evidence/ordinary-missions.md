@@ -1441,7 +1441,7 @@ name into the mission before invoking consequences. The status-zero guard at
 `0x08123be0` and the target's action bit 8 lead to the existing warning, arrest
 and news path. The HACKING claim uses that arrest independently of its address.
 
-The [Desktop journey](../../tests/frame_hacking_journey.py) starts with a fixed
+The [Desktop journey](../../tests/frame_user_journey.py) starts with a fixed
 rank-10 world, a populated bank, a pending NPC deletion and an ordinary log at
 the intended person's residence. The first recurring draw creates the HACKING
 offer. The initial Reply/Send receives the insufficient-evidence reply. The
@@ -1460,7 +1460,31 @@ The default uses Accept, 50-unit edits and a 21,900-credit offer. The
 replacement uses Contact, two-unit edits and 777 credits. Fresh processes
 resume the edited, arrest-pending, queued and paid checkpoints without writing
 the input saves and compare the complete recorded state through two more HACKING
-offers. FINANCIAL and DESTROYALL still need earned site-specific corroboration.
+offers.
+
+### Earned DESTROYALL framing
+
+In the same Linux x86 reference, `Agent::AttemptMission_DeleteFile` at
+`0x081009e0` calls `DataBank::Format` at `0x08112ca0` for an ALL assignment.
+`Computer::CheckForSecurityBreaches` at `0x0810aec0` later consumes the file-bank
+flag, draws R(4) for the category and calls `NewsGenerator::AllFilesDeleted` at
+`0x08141aa0`. The resulting type-3 story stores the computer address in `data1`
+and leaves `data2` empty. See the [deletion producer](file-deleter.md#all-generation-and-destruction-news).
+
+The [Desktop journey](../../tests/frame_user_journey.py) draws a DESTROYALL
+offer for the Internal Services system whose files the NPC erases. The fixture
+schedules the security sweep after the NPC investigation and arrest. Reply/Send
+after the same-site arrest applies the twice-difficulty Uplink penalty, shows
+the employer's failure mail and retains the assignment. The sweep publishes
+the deletion story for that address and clears the bank flag. The next claim
+pays, adds the difficulty to Uplink, subtracts 20 from Neuromancer and increments
+both lives ruined and systems destroyed.
+
+The default uses Accept, 50-unit edits and a 28,559-credit reward. The replacement
+uses Contact, two-unit edits and 932 credits. Fresh processes replay the edited,
+arrest-pending, wrong-crime, queued and paid saves and compare the state through
+two further visible DESTROYALL offers. FINANCIAL still needs an earned same-site
+bank breach journey.
 
 ## Remove-user generation and completion
 

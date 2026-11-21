@@ -120,7 +120,9 @@ and [test-selection policy](TESTING.md).
   [HACKING framing journey](evidence/ordinary-missions.md#earned-hacking-framing)
   earns a different person's arrest through edited logs and NPC attribution,
   then verifies payment and recurrence through four save checkpoints.
-  Financial and destruction corroboration remain open.
+  The [DESTROYALL journey](evidence/ordinary-missions.md#earned-destroyall-framing)
+  verifies the wrong-crime reply, same-site deletion news, paid claims and
+  recurring offers through five checkpoints. Financial corroboration remains open.
   Full career/startup population, LAN and positive Revelation plot effects remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily

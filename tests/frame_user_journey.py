@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Earn a HACKING framing claim and replay each saved stage."""
+"""Earn framing claims through NPC attribution and replay each saved stage."""
 import argparse
 import tempfile
 from functools import partial
@@ -27,7 +27,7 @@ def fixtures(root, base):
     generation = generation[:first] + family.replace(quote, "    local quoted = 777") + generation[last:]
     modifier = (base / "scripts/log_modifier.lua").read_text()
     assert modifier.count("return 50") == 1
-    pack(root, base, "frame-hacking-custom", [
+    pack(root, base, "frame-journey-custom", [
         ("missions.generate", "mission-generation-v21", generation),
         ("tasks.log-modifier", "log-modifier-v1", modifier.replace("return 50", "return 2")),
     ])
@@ -38,6 +38,7 @@ if __name__ == "__main__":
     parser.add_argument("binary", type=Path)
     parser.add_argument("data", type=Path)
     parser.add_argument("base", type=Path)
+    parser.add_argument("--crime", choices=["hacking", "destruction"], default="hacking")
     parser.add_argument("--scenario", choices=["default", "custom"])
     parser.add_argument("--play-only", action="store_true")
     args = parser.parse_args()
@@ -46,9 +47,12 @@ if __name__ == "__main__":
         root = Path(directory)
         fixtures(root, base)
         for variant in [args.scenario] if args.scenario else ["default", "custom"]:
-            scenario = f"frame-hacking-{variant}"
+            scenario = f"frame-{args.crime}-{variant}"
             expected = run(binary, data, base, root, scenario, "journey")
             if not args.play_only:
-                for mode in ["edited", "arrest-pending", "queued", "paid"]:
+                modes = ["edited", "arrest-pending", "queued", "paid"]
+                if args.crime == "destruction":
+                    modes.insert(2, "wrong-crime")
+                for mode in modes:
                     restored = run(binary, data, base, root, scenario, mode)
                     assert expected == restored, (scenario, mode, difference(expected, restored))
