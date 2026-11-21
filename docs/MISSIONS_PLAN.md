@@ -22,6 +22,9 @@ shutdown exception. [Administrator pursuit](content/authentication.md#lan-admini
 follows the staged path and can send a saved trace-user investigation to an NPC.
 [Captured dial-up numbers](content/authentication.md#lan-dial-up-entry) enter
 at the modem. Modems reached from LAN View use a separate password challenge.
+[Captured terminals](content/authentication.md#captured-lan-terminals) support
+their status page and node-local password. The [native layout dispatch](evidence/ordinary-missions.md#generated-lan-layout-dispatch)
+identifies the seven level-zero choices and the guard and subnet prerequisites.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 
 Positive Revelation disinfection still depends on native plot-list and ending

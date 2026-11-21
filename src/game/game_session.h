@@ -261,7 +261,7 @@ private:
     std::vector<std::string> _route;
     RemotePrincipal _principal;
     std::unique_ptr<SessionSecurityChange> _security;
-    enum class Access { Full, BankAdministration, PasswordChild, CypherChild, VoiceChild, Modem };
+    enum class Access { Full, BankAdministration, PasswordChild, CypherChild, VoiceChild, LanNode };
     Access _access = Access::Full;
     std::optional<std::weak_ptr<HighSecurityPresentation>> _passwordSource{};
     std::optional<std::weak_ptr<HighSecurityPresentation>> _voiceSource{};
@@ -571,7 +571,7 @@ public:
     std::optional<std::uint64_t> lanConnectionEpoch() const noexcept;
     const LanNode *lanEntryNode() const noexcept;
     const LanNode *currentLanNode() const noexcept;
-    bool modemRequiresPassword() const noexcept;
+    const LanNode *lanPasswordNode() const noexcept;
     const SessionPasswordChallenge *passwordScreenChallenge() const;
     std::string_view passwordScreenKey() const;
     bool atLanMainServer() const noexcept;
@@ -733,7 +733,7 @@ private:
     std::uint64_t _accessEpoch = 0;
     std::uint64_t _lanConnectionEpoch = 0;
     std::optional<std::uint32_t> _lanNode;
-    bool _modemGuard = false;
+    bool _lanPasswordPending = false;
     std::vector<std::uint32_t> _lanPath;
     LanPursuit _lanPursuit;
     TutorialObservation _taskObservation;

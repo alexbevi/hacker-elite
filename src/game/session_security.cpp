@@ -799,14 +799,14 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
         throw std::logic_error("Password authentication requires a live remote connection");
     const auto *computer = _state->computerAt(_state->route.back());
     const bool protectedChild = computer && (hasBankAdministration(*_state, computer->address) || atLanMainServer());
-    const bool modem = modemRequiresPassword();
+    const bool lanPassword = lanPasswordNode() != nullptr;
     const auto *challenge = passwordScreenChallenge();
     if (!computer || !challenge)
         throw std::logic_error("Password authentication requires known challenge facts");
-    if (protectedChild || modem) {
+    if (protectedChild || lanPassword) {
         if (!child || !child->active() || !child->belongsTo(*this) ||
             child->challenge() != SecurityChallengeKind::Password ||
-            (!modem && (!computer->highSecurity ||
+            (!lanPassword && (!computer->highSecurity ||
              std::ranges::none_of(*computer->highSecurity,[](const auto &v){return v.kind==SecurityChallengeKind::Password;}))))
             throw std::logic_error("Password authentication requires its current protected child");
     } else if (child || !_state->initializedWorld ||
@@ -827,8 +827,8 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
     data->prepareLogs(AccessLogEvent::Password);
     auto logs = std::unique_ptr<SessionSecurityChange>(new SessionSecurityChange(std::move(data)));
     SessionAuthentication result(this, revision, epoch, _state->profile.registration, _state->route, std::move(*principal));
-    if (protectedChild || modem) {
-        result._access = modem ? SessionAuthentication::Access::Modem : SessionAuthentication::Access::PasswordChild;
+    if (protectedChild || lanPassword) {
+        result._access = lanPassword ? SessionAuthentication::Access::LanNode : SessionAuthentication::Access::PasswordChild;
         result._passwordSource = std::move(child);
     }
     if (!currentAuthentication(result) || !currentSecurity(*logs))
@@ -903,7 +903,7 @@ SessionHighSecurityChange GameSession::prepareHighSecurityReturn(std::shared_ptr
         SessionAuthentication authentication, ScriptCancellation cancellation) {
     if (!currentAuthentication(authentication) || authentication._access == SessionAuthentication::Access::Full ||
         authentication._access == SessionAuthentication::Access::BankAdministration ||
-        authentication._access == SessionAuthentication::Access::Modem)
+        authentication._access == SessionAuthentication::Access::LanNode)
         throw std::logic_error("High-security return requires a current child authentication");
     const auto child = authentication._access == SessionAuthentication::Access::PasswordChild
         ? SecurityChallengeKind::Password : authentication._access == SessionAuthentication::Access::VoiceChild

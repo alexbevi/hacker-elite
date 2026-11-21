@@ -886,8 +886,10 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 69. A world with a captured LAN dial-up
-location uses body 69. A topology with a captured main server uses at least body 68. A topology with captured `probe` parameters uses at least body 67.
+conversion accepts bodies 1 through 70. A captured LAN terminal uses body 70.
+A world with a captured LAN dial-up location uses at least body 69. A topology
+with a captured main server uses at least body 68. A topology with captured
+`probe` parameters uses at least body 67.
 A topology with only `scan` parameters uses body 66.
 Other saved topologies use body 65. Pending hardware
 orders otherwise use body 64. A captured
@@ -895,6 +897,9 @@ orders otherwise use body 64. A captured
 layout requires exact TYPE `0x40`. An omitted layout stays unknown, including on
 older TYPE `0x40` computers. Bodies 9 and 10 require a nonzero uint32
 `loan_interest_next`. Earlier bodies retain unknown until preparation.
+Body 70 adds the `terminal` node kind with its own `terminal_password` at
+difficulty 75. Earlier bodies reject the terminal kind. Terminal status and
+granted authority are transient.
 Body 69 adds the `modem` node kind with a separate `modem_password` at difficulty
 200. Each modem has one unlisted host with `lan_dial_up` naming the owning LAN
 computer and the sparse node ID. The location has no independent file bank,

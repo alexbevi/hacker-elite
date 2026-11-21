@@ -1911,6 +1911,53 @@ the modem's remembered code. The modem and phone-number factories remain open.
 admission, both password screens through the shared computer, physical logs,
 and a saved reopen. A trace fixture covers resolving a dial-up source.
 
+#### LAN terminal entry
+
+Read-only decompilation in the pinned Linux x86 reference used saved revision
+`1792877132011:57ded7a6:3`. `LanGenerator::GenerateTerminal` `0x08127c90` adds
+kind 4 with a company-titled welcome screen, a PasswordScreen and an
+access-granted screen. The welcome points to the password screen. The password
+screen stores difficulty 75 and chooses the easy, regular or complex password
+source as the security argument is 1, 2 or another value. On acceptance its next
+page is the company-titled success screen. `LanMonitor::Update` `0x081194f0`
+does not include kind 4 in the active-node wake conditions.
+
+`MessageScreenInterface::Create` `0x080a5400` reveals the message over 2000 ms.
+`ReturnKeyPressed` `0x080a5890` and `Click` `0x080a59e0` follow the same next
+page. [PasswordScreen acceptance](password-administration.md#live-bank-administration)
+sets Admin/1 and appends the password evidence. On work completion,
+`PasswordBreaker::Tick` `0x080d64e0` gives the CODE to the Player under the
+remote location set by `Connection::Connect` `0x08120520`.
+
+The [standalone terminal](../content/authentication.md#captured-lan-terminals)
+uses the shared selected password and log rules with an original English
+welcome and success message. `lan-terminal-contract` checks the caption
+reveal, click and Return, node-local passwords, Admin/1 scope, the physical
+log and fresh-process restore. Native generation and valid-subnet restrictions
+remain open.
+
+#### Generated LAN layout dispatch
+
+`WorldGenerator::GenerateLAN` `0x08155110` resolves the company and caps its
+security-derived level at four. An unknown company returns null. The caller
+paths include ordinary company/computer generation and the ARC, Arunmor and
+Darwin initializers. `LanGenerator::GenerateLAN` `0x0812d5c0` creates an
+unlisted TYPE 0x40 computer, adds Proxy and Monitor at level five, and registers
+the computer before generating the topology. File capacity and Data, background
+logs and the admin record follow topology generation.
+
+`LanGenerator::GenerateLANCluster` `0x0812d2f0` dispatches levels zero through
+four. It links a router to the cluster input and, for levels zero and one,
+links a main server to its output. It draws one of four rotations before merging
+into the computer. `GenerateLAN_Level0Cluster` `0x0812a3b0` chooses one of seven
+layouts with a single initial draw. Choice zero builds a hub and four terminals,
+then chooses the output terminal. Other choices include authentication and
+locks, isolation bridges, a modem, or a terminal with valid-subnet references.
+`LanMonitor::IsAccessable` `0x08119ad0` requires the current spoof ID to match
+one of the saved subnet references when a node has them. The absence of the
+matching ID blocks both path extension and link probing. The next generation
+slice needs to preserve the initial draw and keep unsupported choices explicit.
+
 ### Same-name mainframe fallback
 
 Read-only follow-up in `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`, reused

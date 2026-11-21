@@ -48,7 +48,9 @@ and [test-selection policy](TESTING.md).
   Player and schedule a saved NPC investigation.
   [Captured dial-up entry](content/authentication.md#lan-dial-up-entry) uses the
   modem node and the owning computer's logs. LAN View and Reset use its
-  separate password challenge. Topology generation and other guarded nodes remain open.
+  separate password challenge. [Captured terminals](content/authentication.md#captured-lan-terminals)
+  open their own password field and return to a scoped success page. Topology
+  generation, subnet restrictions and other guarded nodes remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

@@ -133,7 +133,7 @@ private:
         CompanyContacts,
         CompanyPhoneAdd,
         PasswordScreen,
-        LanModemStatus,
+        LanNodeStatus,
         PublicAdministration,
         Local,
         Bank,

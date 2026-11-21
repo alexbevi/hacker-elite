@@ -87,6 +87,10 @@ maps the password/voice parent, menu permissions and class-specific shutdown.
 maps the elapsed-time countdown, path following and scheduled investigation.
 [Modem dial-up entry](docs/evidence/ordinary-missions.md#lan-modem-dial-up)
 maps the alternate location, guarded internal screen and physical log bank.
+[LAN terminal entry](docs/evidence/ordinary-missions.md#lan-terminal-entry)
+maps the node-local password and two status screens to LAN View.
+[LAN layout dispatch](docs/evidence/ordinary-missions.md#generated-lan-layout-dispatch)
+identifies the company caller, level dispatch, and level-zero prerequisites.
 [LAN Scan discovery](docs/evidence/ordinary-missions.md#lan-scan-discovery)
 maps CPU work and captured thresholds to node visibility.
 [LAN Probe discovery](docs/evidence/ordinary-missions.md#lan-probe-discovery)

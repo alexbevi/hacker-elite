@@ -897,6 +897,26 @@ the native exact comparison of the recorded next destination.
 See [native evidence](../evidence/ordinary-missions.md#lan-modem-dial-up) and
 [save storage](sessions.md#saves-and-compatibility).
 
+### Captured LAN terminals
+
+A terminal node carries its own difficulty-75 password challenge. Selecting a
+known terminal over a discovered path opens its company status page. OK and
+Return open the password field during or after the two-second caption reveal.
+Password Breaker targets that live field and remembers its raw CODE under the
+dialled address. The selected `world.authentication` password operation checks
+the captured node challenge through the existing password API.
+
+Acceptance publishes the paired password log to the owning LAN computer and
+opens the terminal's access-granted page. Its Admin/1 identity is scoped to the
+current node. Moving or resetting the path retires the field and its authority.
+Main-server services require that server's separate authentication.
+
+Body 70 holds the [captured terminal facts](sessions.md#saves-and-compatibility).
+The [native evidence](../evidence/ordinary-missions.md#lan-terminal-entry) maps
+the screens, password, and log. The currently supported graph includes
+terminals with unrestricted subnet access. Subnet selection and spoofing remain
+open.
+
 ### InterNIC directory
 
 [Links](../../src/ui/links.h) uses Source::Directory for InterNIC Browse/Search

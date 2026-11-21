@@ -986,6 +986,30 @@ class SessionRecord(unittest.TestCase):
         state["hosts"].pop()
         self.restore(body=body, error="invalid-fields")
 
+    def test_lan_terminal_requires_body_70_and_its_challenge(self):
+        body = world_capacity_body(self.body, 4)
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        challenge = {"password": "captured-terminal", "difficulty": 75}
+        terminal = {"id": 9, "kind": "terminal", "x": 80, "y": 0, "visibility": 2,
+                    "terminal_password": challenge}
+        target["lan_topology"] = {"nodes": [
+            {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2}, terminal,
+        ], "links": [{"from": 2, "to": 9, "visibility": 3}]}
+        body["version"] = 70
+        self.restore(body=body)
+        body["version"] = 69
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 70
+        challenge["difficulty"] = 200
+        self.restore(body=body, error="invalid-fields")
+        challenge["difficulty"] = 75
+        terminal["modem_password"] = terminal.pop("terminal_password")
+        self.restore(body=body, error="invalid-fields")
+        terminal.pop("modem_password")
+        self.restore(body=body, error="invalid-fields")
+
     def test_revelation_versions_and_body60_boundary(self):
         body = password_challenge_body(self.body)
         body["version"] = 60
@@ -1336,7 +1360,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 70, "version"),
+            ("version", 71, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),

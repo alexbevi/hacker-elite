@@ -48,11 +48,16 @@ void LanTopology::validate() const {
             std::ranges::adjacent_find(nodes, {}, &LanNode::id) == nodes.end() &&
             std::ranges::any_of(nodes, [](const LanNode &node) { return node.kind == LanNodeKind::Router; }) &&
             std::ranges::count(nodes, LanNodeKind::MainServer, &LanNode::kind) <= 1);
-    for (const auto &node : nodes)
+    for (const auto &node : nodes) {
+        const bool modem = node.kind == LanNodeKind::Modem;
+        const bool terminal = node.kind == LanNodeKind::Terminal;
         require(node.visibility <= 2 && (!node.scan || node.scan->threshold < 1024) &&
                 (node.kind == LanNodeKind::Router || node.kind == LanNodeKind::Hub || node.kind == LanNodeKind::MainServer ||
-                 node.kind == LanNodeKind::Modem) && (node.kind == LanNodeKind::Modem) == node.modemPassword.has_value() &&
-                (!node.modemPassword || (text(node.modemPassword->password, 63) && node.modemPassword->difficulty == 200)));
+                 modem || terminal) && (modem || terminal) == node.passwordChallenge.has_value());
+        if (node.passwordChallenge)
+            require(text(node.passwordChallenge->password, 63) &&
+                    node.passwordChallenge->difficulty == (modem ? 200 : 75));
+    }
     std::set<std::pair<std::uint32_t, std::uint32_t>> edges;
     for (const auto &link : links)
         require(link.visibility <= 3 && (!link.probe || link.probe->threshold < 1024) &&

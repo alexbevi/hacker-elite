@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <ranges>
 #include <utility>
 
@@ -73,7 +74,13 @@ struct PublicServicePage::State {
         std::vector<NodeControl> nodes;
         std::vector<std::pair<RemoteText, std::shared_ptr<Button>>> commands;
         std::vector<RemoteText> hub, mainServer;
-        std::shared_ptr<Button> overlay, acknowledge, modemGate;
+        std::shared_ptr<Button> overlay, acknowledge, modemGate, terminalGate;
+        struct TerminalPage {
+            CatalogSelection entry, accepted;
+            RemoteText acceptedSubtitle, acknowledge, visibleBody;
+            std::optional<CaptionReveal> reveal;
+        };
+        std::optional<TerminalPage> terminal;
         std::map<std::uint32_t, RemoteText> modems;
         std::optional<RemoteText> guarded, openPassword;
         unsigned visibility(const LanNode &node) const { return node.id == root ? 2 : node.visibility; }
@@ -291,8 +298,11 @@ struct PublicServicePage::State {
         for (std::size_t i = 0; i < names.size(); ++i)
             buttons.get(names[i])->bounds = lan->parked ? hidden : text[i].bounds;
         if (lan->modemGate)
-            lan->modemGate->bounds = !lan->open && !lan->parked && started && session.modemRequiresPassword()
+            lan->modemGate->bounds = !lan->open && !lan->parked && modemPasswordPending()
                 ? lan->openPassword->bounds : hidden;
+        if (lan->terminalGate)
+            lan->terminalGate->bounds = !lan->open && !lan->parked && terminalPasswordPending()
+                ? lan->terminal->acknowledge.bounds : hidden;
         if (lan->acknowledge)
             lan->acknowledge->bounds = !lan->open && !lan->parked && atMainServer() ? lan->mainServer.back().bounds : hidden;
         lan->overlay->bounds = lan->open ? SDL_Rect{48, 75, 415, 354} : hidden;
@@ -329,23 +339,55 @@ struct PublicServicePage::State {
         }
         if (changed) setLanControls();
     }
+    bool modemPasswordPending() const {
+        const auto *node = started ? session.lanPasswordNode() : nullptr;
+        return node && node->kind == LanNodeKind::Modem;
+    }
+    bool terminalPasswordPending() const {
+        const auto *node = started ? session.lanPasswordNode() : nullptr;
+        return node && node->kind == LanNodeKind::Terminal;
+    }
     const RemoteText &lanSubtitle() const {
         const auto kind = lan->topology.find(lan->current)->kind;
+        if (kind == LanNodeKind::Terminal)
+            return terminalPasswordPending() ? lan->mainServer[0] : lan->terminal->acceptedSubtitle;
         if (kind == LanNodeKind::MainServer || kind == LanNodeKind::Modem) return lan->mainServer[0];
         return kind == LanNodeKind::Hub ? lan->hub[0] : text[1];
     }
     const RemoteText &lanBody() const {
         switch (lan->topology.find(lan->current)->kind) {
+        case LanNodeKind::Terminal: return lan->terminal->visibleBody;
         case LanNodeKind::Modem:
-            return started && session.modemRequiresPassword() ? *lan->guarded : lan->modems.at(lan->current);
+            return modemPasswordPending() ? *lan->guarded : lan->modems.at(lan->current);
         case LanNodeKind::MainServer: return lan->mainServer[1];
         case LanNodeKind::Hub: return lan->hub[1];
         case LanNodeKind::Router: return text[2];
         }
         throw std::logic_error("Unknown LAN node");
     }
+    RemoteText terminalText(const CatalogSelection &selection) const {
+        return prepareRemoteText(shared.data, shared.assets->fonts, selection, RemoteTextStyle::Body,
+                                 {54, 163, 395, 200}, reference);
+    }
+    void updateTerminalBody() {
+        auto &page = *lan->terminal;
+        auto value = terminalPasswordPending() ? page.entry : page.accepted;
+        value.message.text = page.reveal->text();
+        page.visibleBody = terminalText(value);
+        buttons.get("messagescreen_message")->caption = page.visibleBody.text;
+    }
     void syncLanPage() {
         buttons.get("messagescreen_subtitle")->caption = lanSubtitle().text;
+        if (lan->terminal) {
+            auto &page = *lan->terminal;
+            page.reveal.reset();
+            if (!lan->parked && lan->topology.find(lan->current)->kind == LanNodeKind::Terminal) {
+                page.reveal.emplace(shared.data);
+                page.reveal->start(terminalPasswordPending() ? page.entry.message.text : page.accepted.message.text,
+                                   now, 2000);
+                updateTerminalBody();
+            }
+        }
         buttons.get("messagescreen_message")->caption = lanBody().text;
         setLanControls();
     }
@@ -359,8 +401,8 @@ struct PublicServicePage::State {
             if (!session.enterLanNode({lan->path.begin(), last})) return;
             lan->connect();
         }
-        if (session.modemRequiresPassword()) {
-            request = PublicServiceRequest::LanModemPassword;
+        if (modemPasswordPending()) {
+            request = PublicServiceRequest::LanNodePassword;
         } else if (lan->parked) {
             lan->open = false;
             request = PublicServiceRequest::LanResume;
@@ -389,7 +431,21 @@ struct PublicServicePage::State {
             lan->openPassword = prepare("modem.open", RemoteTextStyle::Button, {296, 370, 96, 24});
             lan->modemGate = controls.add("lan_modem_password", lan->openPassword->bounds);
             lan->modemGate->caption = lan->openPassword->text;
-            lanAction(lan->modemGate, [](State &s) { s.request = PublicServiceRequest::LanModemPassword; });
+            lanAction(lan->modemGate, [](State &s) { s.request = PublicServiceRequest::LanNodePassword; });
+        }
+        if (std::ranges::find(lan->topology.nodes, LanNodeKind::Terminal, &LanNode::kind) != lan->topology.nodes.end()) {
+            auto entry = lookup("terminal.body");
+            auto accepted = lookup("terminal.accepted.body");
+            (void)terminalText(entry);
+            (void)terminalText(accepted);
+            lan->terminal.emplace(LanView::TerminalPage{
+                std::move(entry), std::move(accepted),
+                prepare("terminal.accepted.subtitle", RemoteTextStyle::Subtitle, text[1].bounds),
+                prepare("terminal.ok", RemoteTextStyle::Button, {300, 370, 45, 24}), {}, {} });
+            const auto &ack = lan->terminal->acknowledge;
+            lan->terminalGate = controls.add("lan_terminal_ok", ack.bounds);
+            lan->terminalGate->caption = ack.text;
+            lanAction(lan->terminalGate, [](State &s) { s.request = PublicServiceRequest::LanNodePassword; });
         }
         lan->overlay = controls.add("lan_overlay", {48, 75, 415, 354});
         for (const auto action : {PointerAction::Down, PointerAction::Move, PointerAction::Up})
@@ -434,7 +490,8 @@ struct PublicServicePage::State {
         for (auto &node : eligible) {
             const SDL_Rect bounds{position(node.x, minX.x, maxX.x, 61, 303),
                                   position(node.y, minY.y, maxY.y, 125, 211), 85, 27};
-            const auto key = node.kind == LanNodeKind::Modem ? "view.modem" :
+            const auto key = node.kind == LanNodeKind::Terminal ? "view.terminal" :
+                             node.kind == LanNodeKind::Modem ? "view.modem" :
                              node.kind == LanNodeKind::MainServer ? "view.main-server" :
                              node.kind == LanNodeKind::Hub ? "view.hub" : "view.router";
             auto known = prepare(key, RemoteTextStyle::Button, bounds);
@@ -565,10 +622,11 @@ bool PublicServicePage::isAdministration() const { return _state->administration
 std::shared_ptr<HighSecurityPresentation> PublicServicePage::presentation() const {return _state->source;}
 bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     auto &s=*_state;s.now=now;
-    if (s.live() && s.atMainServer() && !s.lan->parked && !s.lan->open && !s.controls.messages().visible() &&
+    if (s.live() && s.lan && (s.atMainServer() || s.terminalPasswordPending()) &&
+        !s.lan->parked && !s.lan->open && !s.controls.messages().visible() &&
         event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) &&
         (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
-        s.request = PublicServiceRequest::LanAuthenticate;
+        s.request = s.atMainServer() ? PublicServiceRequest::LanAuthenticate : PublicServiceRequest::LanNodePassword;
         return true;
     }
     if (s.live() && s.welcome && s.kind != PublicServiceKind::LanRouter && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
@@ -581,6 +639,11 @@ void PublicServicePage::update(std::uint32_t now) {
     auto &s=*_state;s.now=now;if(!s.live())return;
     try {
         s.refreshLan();
+        if (s.lan && s.lan->terminal && s.lan->terminal->reveal && s.lan->terminal->reveal->active()) {
+            auto &reveal = *s.lan->terminal->reveal;
+            reveal.update(now);
+            s.updateTerminalBody();
+        }
         if (s.reveal && s.reveal->active()) {
             s.reveal->update(now);auto value=s.body;value.message.text=s.reveal->text();
             auto text=prepareRemoteText(s.shared.data,s.shared.assets->fonts,value,RemoteTextStyle::Body,{50,120,400,245},s.reference);
@@ -598,7 +661,10 @@ void PublicServicePage::update(std::uint32_t now) {
     } catch (...) {s.failed=true;s.error="Public service presentation failed";}
 }
 bool PublicServicePage::animating() const {
-    const auto &s=*_state;return s.live() && ((s.reveal && s.reveal->active()) || (!s.rows.empty() && s.now-s.startedAt<1000));
+    const auto &s=*_state;
+    const auto *terminal = s.lan && s.lan->terminal ? &*s.lan->terminal : nullptr;
+    return s.live() && ((s.reveal && s.reveal->active()) ||
+        (terminal && terminal->reveal && terminal->reveal->active()) || (!s.rows.empty() && s.now-s.startedAt<1000));
 }
 std::optional<PublicServiceRequest> PublicServicePage::takeRequest() {
     const auto request=std::exchange(_state->request,{});return _state->live()?request:std::nullopt;
@@ -630,6 +696,8 @@ void PublicServicePage::draw() {
             s.painter.draw(caption);
         };
         if (s.atMainServer()) drawAction(s.lan->mainServer.back(), s.lan->acknowledge);
+        else if (s.lan && s.lan->terminalGate && s.lan->terminalGate->bounds.w)
+            drawAction(s.lan->terminal->acknowledge, s.lan->terminalGate);
         else if (s.lan && s.lan->modemGate && s.lan->modemGate->bounds.w)
             drawAction(*s.lan->openPassword, s.lan->modemGate);
         if (s.lan) s.drawLan();

@@ -363,21 +363,22 @@ const LanNode *GameSession::currentLanNode() const noexcept {
     const auto *lan = connectedLan();
     return lan && _lanConnectionEpoch ? lan->find(*_lanNode) : nullptr;
 }
-bool GameSession::modemRequiresPassword() const noexcept {
-    const auto *node = currentLanNode();
-    return _modemGuard && node && node->kind == LanNodeKind::Modem;
+const LanNode *GameSession::lanPasswordNode() const noexcept {
+    const auto *node = _lanPasswordPending ? currentLanNode() : nullptr;
+    return node && node->passwordChallenge ? node : nullptr;
 }
 const SessionPasswordChallenge *GameSession::passwordScreenChallenge() const {
     if (!_state || !_state->connected || _state->route.size() < 2) return nullptr;
-    if (modemRequiresPassword()) return &*currentLanNode()->modemPassword;
+    if (const auto *node = lanPasswordNode()) return &*node->passwordChallenge;
     const auto *computer = _state->computerAt(_state->route.back());
     return computer && computer->passwordChallenge ? &*computer->passwordChallenge : nullptr;
 }
 std::string_view GameSession::passwordScreenKey() const {
     if (!_state || !_state->connected || _state->route.size() < 2) return {};
     const auto computer = _state->computerAddressAt(_state->route.back());
-    if (modemRequiresPassword()) {
-        const auto id = currentLanNode()->id;
+    if (const auto *node = lanPasswordNode()) {
+        if (node->kind == LanNodeKind::Terminal) return _state->route.back();
+        const auto id = node->id;
         const auto entry = std::ranges::find_if(_state->hosts, [&](const auto &host) {
             return host.lanDialUp && host.lanDialUp->computer == computer && host.lanDialUp->node == id;
         });
@@ -393,7 +394,7 @@ bool GameSession::atLanMainServer() const noexcept {
 void GameSession::resetLanTraversal() noexcept {
     _lanConnectionEpoch = 0;
     _lanNode.reset();
-    _modemGuard = false;
+    _lanPasswordPending = false;
     _lanPath.clear();
     _lanPursuit = {};
 }
@@ -433,7 +434,7 @@ bool GameSession::enterLanNode(std::span<const std::uint32_t> path) {
     const auto target = path.back();
     if (!stageLanPath(path)) return false;
     _lanNode = target;
-    _modemGuard = currentLanNode()->kind == LanNodeKind::Modem;
+    _lanPasswordPending = currentLanNode()->passwordChallenge.has_value();
     revokeAuthentication();
     return true;
 }
@@ -443,7 +444,7 @@ bool GameSession::resetLanPath() {
     _lanNode.reset();
     _lanPath.clear();
     _lanPursuit = {};
-    _modemGuard = entry->kind == LanNodeKind::Modem;
+    _lanPasswordPending = entry->passwordChallenge.has_value();
     revokeAuthentication();
     return true;
 }
@@ -522,7 +523,7 @@ void GameSession::commitAuthentication(SessionAuthentication &value) {
         _accessEpoch == std::numeric_limits<std::uint64_t>::max())
         throw std::logic_error("Authentication preparation is stale, consumed or inactive");
     if (value._security) commitSecurity(*value._security);
-    if (value._access == SessionAuthentication::Access::Modem) _modemGuard = false;
+    if (value._access == SessionAuthentication::Access::LanNode) _lanPasswordPending = false;
     publishAuthentication(value);
 }
 void GameSession::publishAuthentication(SessionAuthentication &value) noexcept {

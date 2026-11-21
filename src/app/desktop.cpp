@@ -509,7 +509,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             _effect=Effect::Directory;
         else if (action=="password" && !_service->isWelcome() && !_service->isAdministration() &&
                  _service->kind()==PublicServiceKind::InterNic) _effect=Effect::PasswordScreen;
-        else if (action == "lan-modem-password" && _service->currentLan() && _session->modemRequiresPassword())
+        else if (action == "lan-node-password" && _service->currentLan() && _session->lanPasswordNode())
             _effect = Effect::PasswordScreen;
         else if (action == "lan-authenticate" && _service->kind() == PublicServiceKind::LanRouter &&
                  _service->currentLan() && _session->atLanMainServer()) {
@@ -542,8 +542,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                                                                      : "desktop.destination.unavailable");
         else throw std::logic_error("Unsupported public service navigation");
     } else if (source == "lan-view") {
-        if (!_lanNavigation || action != "password" || !_lanNavigation->currentLan() || !_session->modemRequiresPassword())
-            throw std::logic_error("LAN modem password requires its current node");
+        if (!_lanNavigation || action != "password" || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
+            throw std::logic_error("LAN node password requires its current node");
         _effect = Effect::PasswordScreen;
     } else if (source == "directory") {
         if (!_links || _links->source()!=Links::Source::Directory || action!="close")
@@ -561,9 +561,9 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         if (!_passwordScreen || !_passwordScreen->current() || action!="authenticate" || !_passwordAttempt)
             throw std::logic_error("Password publication requires its current field");
         if (auto authentication=_session->preparePasswordAuthentication(*_passwordAttempt,_passwordScreen->presentation())) {
-            if (_session->modemRequiresPassword()) {
+            if (_session->lanPasswordNode()) {
                 _nextAuthentication.emplace(std::move(*authentication));
-                _effect = Effect::LanModemStatus;
+                _effect = Effect::LanNodeStatus;
             } else if (destination() == "bank-public" || _session->atLanMainServer()) {
                 _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_passwordScreen->presentation(),std::move(*authentication)));
                 _effect=Effect::HighParent;
@@ -1416,12 +1416,12 @@ PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(con
 void Desktop::installPasswordScreen(std::uint32_t now) {
     const bool protectedChild = _highSecurity && _highSecurity->kind() == HighSecurityPage::Kind::Parent &&
         (destination() == "bank-public" || _session->atLanMainServer());
-    const bool modem = _session->modemRequiresPassword() &&
+    const bool lanPassword = _session->lanPasswordNode() &&
         ((_service && _service->currentLan()) || (_lanNavigation && _lanNavigation->currentLan()));
-    if (!live() || (!protectedChild && !modem && (!_service || _service->kind()!=PublicServiceKind::InterNic ||
+    if (!live() || (!protectedChild && !lanPassword && (!_service || _service->kind()!=PublicServiceKind::InterNic ||
         _service->isWelcome() || _service->isAdministration())))
         throw std::logic_error("Password entry requires its current menu or authentication parent");
-    auto removed=modem && _service ? std::vector<std::shared_ptr<Button>>{} : remoteRegistrations();
+    auto removed=lanPassword && _service ? std::vector<std::shared_ptr<Button>>{} : remoteRegistrations();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
     if (_expandedActive) {
         const auto map=_expanded->registrations();removed.insert(removed.end(),map.begin(),map.end());
@@ -1432,7 +1432,7 @@ void Desktop::installPasswordScreen(std::uint32_t now) {
     next->draw();
     if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
     _expandedActive=false;
-    if (modem) {
+    if (lanPassword) {
         if (_service) _lanNavigation = std::move(_service);
         _lanNavigation->parkLan(true);
     }
@@ -2299,9 +2299,9 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::CompanyContacts) {installCompanyContacts(now);return;}
     if (_effect == Effect::CompanyPhoneAdd) {installCompanyContacts(now,_nextCompanyPhone);return;}
     if (_effect == Effect::PasswordScreen) {installPasswordScreen(now);return;}
-    if (_effect == Effect::LanModemStatus) {
-        if (!_lanNavigation || !_lanNavigation->currentLan() || !_nextAuthentication || !_session->modemRequiresPassword())
-            throw std::logic_error("LAN modem status requires its accepted password");
+    if (_effect == Effect::LanNodeStatus) {
+        if (!_lanNavigation || !_lanNavigation->currentLan() || !_nextAuthentication || !_session->lanPasswordNode())
+            throw std::logic_error("LAN node status requires its accepted password");
         _session->commitAuthentication(*_nextAuthentication);
         clearRemote();
         _service = std::move(_lanNavigation);
@@ -2587,13 +2587,13 @@ void Desktop::consume(std::uint32_t now) {
                           : *request == PublicServiceRequest::Records ? "records"
                           : *request == PublicServiceRequest::Administration ? "administration"
                           : *request == PublicServiceRequest::LanAuthenticate ? "lan-authenticate"
-                          : *request == PublicServiceRequest::LanModemPassword ? "lan-modem-password" : "unavailable",
+                          : *request == PublicServiceRequest::LanNodePassword ? "lan-node-password" : "unavailable",
                           now);
     }
     if (_lanNavigation) {
         if (auto error = _lanNavigation->takeError()) record("desktop.lan-view", *error);
         const auto action = _lanNavigation->takeRequest();
-        if (action == PublicServiceRequest::LanModemPassword)
+        if (action == PublicServiceRequest::LanNodePassword)
             request("lan-view", "password", now);
         else if (action == PublicServiceRequest::LanResume) {
             clearRemote();
