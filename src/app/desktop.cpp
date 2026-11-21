@@ -180,6 +180,7 @@ Desktop::~Desktop() {
     _board.reset();
     _contact.reset();
     _market.reset();
+    _hardwareMarket.reset();
     _computer.reset();
     _highSecurity.reset();
     _companyContacts.reset();
@@ -624,6 +625,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             const bool permitted=_session->permitsRemote(*_remoteOperation);
             if (permitted && *_remoteOperation==RemoteOperation::PurchaseSoftware && destination()=="internal-services")
                 _effect=Effect::Market;
+            else if (permitted && *_remoteOperation == RemoteOperation::PurchaseHardware && destination() == "internal-services")
+                _effect = Effect::HardwareMarket;
             else if (permitted && *_remoteOperation == RemoteOperation::ListMissions && destination() == "internal-services")
                 _effect = Effect::Board;
             else if (permitted && *_remoteOperation == RemoteOperation::ReadHelp && destination() == "internal-services")
@@ -699,7 +702,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             throw std::runtime_error("Bank records return requires its current connection");
         _nextServiceAccess=serviceAdministrationAccess();
         _effect=Effect::PublicAdministration;
-    } else if ((source == "software-market" || source == "file-server" || source == "logs" || source == "console" || source == "mission-board" ||
+    } else if ((source == "hardware-market" || source == "software-market" || source == "file-server" || source == "logs" || source == "console" || source == "mission-board" ||
                 source == "help" || source == "gateway-catalogue" || source == "academic" || source == "social-security" || source == "criminal") &&
                action == "menu") {
         if (!_session->state()->connected ||
@@ -710,6 +713,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
              : source == "help"            ? (!_help || destination() != "internal-services")
              : source == "mission-board"   ? (!_board || destination() != "internal-services")
              : source == "software-market" ? (!_market || destination() != "internal-services")
+             : source == "hardware-market" ? (!_hardwareMarket || destination() != "internal-services")
                                            : (!_files || (destination() != "test-machine" && destination() != "company-internal" && destination() != "mainframe"))))
             throw std::runtime_error("Remote menu return requires its current connection");
         if (source=="logs" && (destination()=="internic" || destination()=="bank-public")) {
@@ -1304,6 +1308,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_contact) return _contact->registrations();
     if (_help) return _help->registrations();
     if (_gateways) return _gateways->registrations();
+    if (_hardwareMarket) return _hardwareMarket->registrations();
     if (_bank)
         return _bank->registrations();
     if (_account)
@@ -1328,6 +1333,7 @@ void Desktop::clearRemote() {
     _help.reset();
     _board.reset();
     _market.reset();
+    _hardwareMarket.reset();
     _computer.reset();
     _highSecurity.reset();
     _accountView.reset();
@@ -1475,7 +1481,7 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
         _service && _service->kind() == PublicServiceKind::Bank && entry == RemoteComputerPage::Entry::UserId;
     const bool fromMenu = _computer && !_computer->isUserId() && !_computer->isWelcome() && _nextRemoteAccess;
     if (!live() || (!connection && !_highSecurity && !fromWelcome && !fromBank && !fromMenu && !_market && !_files && !_logs && !_console &&
-                    !_records && !_criminalRecords && !_board && !_contact && !_help && !_gateways &&
+                    !_records && !_criminalRecords && !_board && !_contact && !_help && !_gateways && !_hardwareMarket &&
                     (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
     auto removed=remoteRegistrations();
@@ -1559,6 +1565,34 @@ void Desktop::installMarket(std::uint32_t now) {
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
     clearRemote(); _market=std::move(next); _market->start();
+    replacement.commit();
+}
+void Desktop::installHardwareMarket() {
+    auto removed = remoteRegistrations();
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    if (_expandedActive) {
+        const auto map = _expanded->registrations();
+        removed.insert(removed.end(), map.begin(), map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons, removed);
+    if (_expandedActive) {
+        replacement.attach(_map->registrations());
+        _mapView->draw(*_map);
+    }
+    auto next = std::make_unique<HardwareMarketPage>(*_renderer, *_shared, _buttons, _messages, *_session,
+        [this](SessionHardwarePurchase &purchase) {
+            auto notifications = prepareWorldPresentation(purchase.state());
+            _session->commitHardwarePurchase(purchase, *_shared->content);
+            if (notifications) _notifications->publishChange(*notifications);
+        });
+    next->draw();
+    if (_expandedActive) {
+        _map->setAnimation(animation);
+        _expanded->clearStatus();
+    }
+    _expandedActive = false;
+    clearRemote();
+    _hardwareMarket = std::move(next);
     replacement.commit();
 }
 void Desktop::installFiles(std::uint32_t now) {
@@ -2251,6 +2285,7 @@ void Desktop::installEffect(std::uint32_t now) {
         _session->commitHighSecurity(*_nextHighSecurity);_highSecurity->publishStatus(std::move(status));return;
     }
     if (_effect == Effect::Market) { installMarket(now); return; }
+    if (_effect == Effect::HardwareMarket) { installHardwareMarket(); return; }
     if (_effect == Effect::Help) { installHelp(now); return; }
     if (_effect == Effect::Gateways) {
         installGateways(now);
@@ -2514,6 +2549,13 @@ void Desktop::consume(std::uint32_t now) {
                           : *request == PublicServiceRequest::Records ? "records"
                           : *request == PublicServiceRequest::Administration ? "administration" : "unavailable",
                           now);
+    }
+    if (_hardwareMarket) {
+        if (auto error = _hardwareMarket->takeError()) {
+            record("desktop.hardware-market", *error);
+            _marketFailure = true;
+        }
+        if (_hardwareMarket->takeMenuRequest()) request("hardware-market", "menu", now);
     }
     if (_gateways) {
         if (auto error = _gateways->takeError()) {
@@ -2819,6 +2861,11 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         return;
     }
     if (_help && _help->event(event,now)) { consume(now); serviceErrors(now); return; }
+    if (_hardwareMarket && _hardwareMarket->event(event)) {
+        consume(now);
+        serviceErrors(now);
+        return;
+    }
     if (_gateways && _gateways->event(event, now)) {
         consume(now);
         serviceErrors(now);
@@ -3213,6 +3260,8 @@ void Desktop::draw() {
         _help->draw();
     else if (_gateways)
         _gateways->draw();
+    else if (_hardwareMarket)
+        _hardwareMarket->draw();
     else if (_board)
         _board->draw();
     else if (_contact)

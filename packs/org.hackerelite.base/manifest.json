@@ -26,6 +26,7 @@
     "world-mail-v17",
     "mission-board-v6",
     "gateway-catalogue-v1",
+    "hardware-market-v1",
     "bank-loan-interest-v3",
     "debug-log-v1",
     "company-world-v1",
@@ -748,6 +749,50 @@
       "limits": {
         "instructions": 200000,
         "host_calls": 4096,
+        "heap_bytes": 1048576
+      }
+    },
+    "hardware.market": {
+      "script": "scripts/hardware_market.lua",
+      "exports": {
+        "catalogue": {
+          "function": "catalogue",
+          "arguments": [],
+          "result": "nil"
+        },
+        "order": {
+          "function": "order",
+          "arguments": [
+            "string",
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "integer"
+          ],
+          "result": "string"
+        },
+        "deliver": {
+          "function": "deliver",
+          "arguments": [
+            "string",
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "boolean",
+            "integer"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "instructions": 200000,
+        "host_calls": 512,
         "heap_bytes": 1048576
       }
     },

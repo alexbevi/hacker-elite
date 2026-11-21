@@ -440,6 +440,37 @@ class SessionRecord(unittest.TestCase):
             invalid["state"]["world_schedule"]["events"][-1][key] = None
             self.restore(body=invalid, error="invalid-fields")
 
+    def test_hardware_schedule_requires_a_valid_body_64_payload(self):
+        body = account_change_body(self.body)
+        body["version"] = 64
+        state = body["state"]
+        state["loan_interest_next"] = None
+        hardware = dict(category="memory", amount=8, price=3000)
+        warning = dict(kind="hardware-warning", date=state["date"] + 10, sequence=1, hardware=hardware.copy())
+        install = dict(kind="hardware-install", date=state["date"] + 20, sequence=2, hardware=hardware.copy())
+        interest = dict(kind="loan-interest", date=state["date"] + 100, sequence=3)
+        state["world_schedule"] = dict(next_sequence=4, events=[warning, install, interest])
+        loaded = self.restore(body=body)
+        self.assertEqual(loaded["date"], state["date"])
+        combined = world_capacity_body(self.body, 4)
+        combined["version"] = 64
+        router = combined["state"]["company_world"]["computers"][-1]
+        router["security"]["type"] = 0x40
+        router["layout"] = "lan-router"
+        combined["state"]["loan_interest_next"] = None
+        combined["state"]["world_schedule"] = copy.deepcopy(state["world_schedule"])
+        self.restore(body=combined)
+
+        old = copy.deepcopy(body)
+        old["version"] = 63
+        self.restore(body=old, error="invalid-fields")
+        for key, value in [("category", "invalid"), ("amount", 0), ("amount", 65537), ("price", -1), ("price", 1.0)]:
+            invalid = copy.deepcopy(body)
+            invalid["state"]["world_schedule"]["events"][0]["hardware"][key] = value
+            self.restore(body=invalid, error="invalid-fields")
+        del warning["hardware"]
+        self.restore(body=body, error="invalid-fields")
+
     def test_all_file_theft_wire_retains_unknown_and_raw_objectives(self):
         body = all_file_theft_body(self.body)
         loaded = self.restore(body=body)
@@ -1175,7 +1206,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 64, "version"),
+            ("version", 65, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),

@@ -51,6 +51,7 @@
 #include "app/mission_board_page.h"
 #include "app/mission_contact_page.h"
 #include "app/gateway_catalogue_page.h"
+#include "app/hardware_market_page.h"
 #include "app/help_page.h"
 #include "app/person_record_page.h"
 #include "app/criminal_record_page.h"
@@ -116,6 +117,7 @@ private:
         AdministrationCypher,
         HighDenied,
         Market,
+        HardwareMarket,
         Board,
         Help,
         Gateways,
@@ -196,6 +198,7 @@ private:
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, Connection *connection = nullptr);
     void installVoiceAnalysis(std::uint32_t now);
     void installMarket(std::uint32_t now);
+    void installHardwareMarket();
     void installFiles(std::uint32_t now);
     void installLogs(std::uint32_t now);
     void installConsole(std::uint32_t now);
@@ -264,6 +267,7 @@ private:
     std::unique_ptr<PublicServicePage> _service;
     std::unique_ptr<PasswordScreenPage> _passwordScreen;
     std::unique_ptr<SoftwareMarketPage> _market;
+    std::unique_ptr<HardwareMarketPage> _hardwareMarket;
     std::unique_ptr<FileServerPage> _files;
     std::unique_ptr<LogScreenPage> _logs;
     std::unique_ptr<ConsolePage> _console;

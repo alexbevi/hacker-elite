@@ -886,11 +886,17 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 63. Saves emit body 63 when they include a
-captured `lan-router` computer layout and body 62 otherwise. The router layout
-requires exact TYPE `0x40`. An omitted layout stays unknown, including on older
-TYPE `0x40` computers. Bodies 9/10 require
+conversion accepts bodies 1 through 64. Saves with pending hardware orders
+use body 64. With no pending hardware orders, a captured `lan-router` computer
+layout uses body 63 and other saves use body 62. The router layout requires exact
+TYPE `0x40`. An omitted layout stays unknown, including on older TYPE `0x40`
+computers. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 64 adds `hardware-warning` and `hardware-install` world events with a required
+`hardware` object containing category, amount and paid price. The event date and
+sequence retain each stage's position. Older bodies reject these event kinds.
+Decoding does not deliver or reprice orders. See the
+[hardware upgrades contract](services.md#hardware-upgrades).
 Body 62 preserves [frame-user objectives](#saved-frame-user-objectives).
 Body 61 preserves [remove-user objectives](#saved-remove-user-objectives).
 Body 60 preserves [optional Revelation observations](#saved-revelation-observations),

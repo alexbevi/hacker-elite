@@ -224,6 +224,7 @@ label_test_domain(mail
     mail-reader-contract)
 
 label_test_domain(market
+    hardware-market-page-contract
     software-market-page-contract
     software-market-contract
     software-launcher-contract)

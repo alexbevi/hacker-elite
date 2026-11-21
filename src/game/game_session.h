@@ -12,6 +12,7 @@
 #include "game/world_authentication.h"
 #include "game/cypher_target.h"
 #include "game/software_market.h"
+#include "game/hardware_market.h"
 #include "game/mission_board.h"
 #include "game/mission_contact.h"
 #include "game/session_clock.h"
@@ -358,6 +359,27 @@ private:
     SoftwarePurchaseOutcome _outcome;
     std::optional<FileId> _file;
 };
+// The preview is owned until checked publication against the same access and world.
+class SessionHardwarePurchase {
+public:
+    SessionHardwarePurchase(const SessionHardwarePurchase &) = delete;
+    SessionHardwarePurchase &operator=(const SessionHardwarePurchase &) = delete;
+    SessionHardwarePurchase(SessionHardwarePurchase &&other) noexcept
+        : _owner(std::exchange(other._owner, nullptr)), _revision(other._revision), _epoch(other._epoch),
+          _before(std::move(other._before)), _after(std::move(other._after)), _outcome(other._outcome) {}
+    const SessionState &state() const { return *_after; }
+    HardwarePurchaseOutcome outcome() const { return _outcome; }
+private:
+    friend class GameSession;
+    SessionHardwarePurchase(const GameSession *owner, std::uint64_t revision, std::uint64_t epoch,
+        std::unique_ptr<SessionState> before, std::unique_ptr<SessionState> after, HardwarePurchaseOutcome outcome)
+        : _owner(owner), _revision(revision), _epoch(epoch), _before(std::move(before)),
+          _after(std::move(after)), _outcome(outcome) {}
+    const GameSession *_owner;
+    std::uint64_t _revision, _epoch;
+    std::unique_ptr<SessionState> _before, _after;
+    HardwarePurchaseOutcome _outcome;
+};
 class GameSession {
 public:
     GameSession() = default;
@@ -571,6 +593,11 @@ public:
     bool missionContactActive() { return _missionContact && _missionContact->rule->checkActive(); }
     std::int32_t softwarePrice(const SoftwareProduct &product, const SoftwareVersion &version,
                                const SessionState &preview, const ContentSet &content) const;
+    bool hasHardwareMarketAccess(const ContentSet &content);
+    SessionHardwarePurchase prepareHardwarePurchase(HardwareKind category, std::uint32_t amount,
+        const ContentSet &content, ScriptCancellation cancellation = {});
+    void commitHardwarePurchase(SessionHardwarePurchase &purchase, const ContentSet &content,
+        ScriptCancellation cancellation = {});
     SessionSoftwarePurchase prepareSoftwarePurchase(std::string_view offer, std::int32_t version,
         const ContentSet &content, ScriptCancellation cancellation = {});
     void commitSoftwarePurchase(SessionSoftwarePurchase &purchase, const ContentSet &content,

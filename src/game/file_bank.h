@@ -47,6 +47,7 @@ class FileBank {
     // Metadata publication preserves identity, placement and all other fields.
     bool setEncryption(FileId id, std::int32_t encrypted);
     void format();
+    void grow(std::size_t capacity);
     void validate() const;
     bool operator==(const FileBank &) const = default;
 

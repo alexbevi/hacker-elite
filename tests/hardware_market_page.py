@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Exercise hardware orders with authored gateway limits and disposable saves."""
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import write_json
+from desktop import fixtures
+from gameplay_pack_fixture import gameplay_pack
+from tiff_probe import tiff
+
+
+def fixture(root, base):
+    fixtures(root, base)
+    (root / "data/gatewaydefs.txt").write_text(
+        "Authored hardware limits\n"
+        "numgateways 1\n"
+        "Gateway ALPHA       \n"
+        "3000 1 4 0 0 2 200 140 Hardware fixture\n"
+        "cpu 1 2\n"
+        "mem 1 2 1 2 1 2 1 2\n"
+        "modem 1 2\n"
+        "power 1 2\n"
+    )
+    for name, width, height in (
+        ("userid", 220, 120),
+        ("proceed", 80, 15),
+        ("proceed_h", 80, 15),
+        ("proceed_c", 80, 15),
+    ):
+        (root / f"graphics/{name}.tif").write_bytes(
+            tiff(width, height, 3, bytes([30, 60, 90]) * width * height)
+        )
+    custom = root / "custom"
+    manifest = gameplay_pack(custom)
+    manifest["id"] = "org.example.hardware-market"
+    manifest["requires"].append("hardware-market-v1")
+    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    base_manifest = json.loads((base / "manifest.json").read_text())
+    manifest["behaviors"] = {"market": base_manifest["behaviors"]["hardware.market"]}
+    manifest["replacements"] = {"org.hackerelite.base:hardware.market": "market"}
+    write_json(custom / "manifest.json", manifest)
+    script = (base / "scripts/hardware_market.lua").read_text()
+    script = script.replace("{60, 1000}", "{60, 777}")
+    script = script.replace("date + 810 * 60, date + 840 * 60", "date + 60, date + 90")
+    (custom / "scripts/hardware_market.lua").write_text(script)
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(arg).resolve() for arg in sys.argv[1:4])
+    font = Path(__file__).resolve().parent / "fixtures/calendar-fallback.ttf"
+    with tempfile.TemporaryDirectory(prefix="he hardware market ") as directory:
+        root = Path(directory)
+        fixture(root, base)
+        subprocess.run([binary, root, data, base, font], cwd=root, check=True, timeout=120)

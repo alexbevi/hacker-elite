@@ -60,6 +60,12 @@ owned world result. New-session news capture is selected policy; known history
 skips initialization. The due-event dispatcher publishes complete legal candidates
 with queue removal.
 
+Hardware orders use the selected `hardware.market` policy for offers, eligibility,
+warning and installation. C++ retains the Internal Services grant and publishes
+the charge and queue together. World dispatch applies checked hardware and mail
+changes with queue consumption. Body 64 retains the paid price and hardware
+value. [Contract](docs/content/services.md#hardware-upgrades).
+
 Selected `missions.frame-user` reads ordered news metadata for the saved type-5
 objective. `world.mail` owns retry, score penalty and payment decisions. C++
 scopes the query and counters to the captured assignment and validates their

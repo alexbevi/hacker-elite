@@ -23,6 +23,9 @@ and [test-selection policy](TESTING.md).
 
 ## Further game development
 
+- Internal Services orders CPUs, memory and modems. Installation and refunds can
+  continue from a saved order. Security-device drivers and gateway exchange
+  remain open. [Hardware upgrades](content/services.md#hardware-upgrades).
 - Follow the [mission plan](MISSIONS_PLAN.md) for incomplete mission families.
   The [tracing plan](TRACING_PLAN.md) maps implemented diagnostics and acceptance.
   Default ALL-deletion parent generation, selected source/file factories and

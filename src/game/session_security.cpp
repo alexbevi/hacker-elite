@@ -502,6 +502,8 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     if (resolved.outcome == BankRobberyOutcome::Unsupported)
                         throw std::runtime_error("Bank robbery outcome is unavailable");
                     after = std::move(resolved.state);
+                } else if (event.hardware) {
+                    deliverHardware(*_content, after, event, _resources, _cancellation);
                 } else if (event.legal) {
                     after = preparePersonLegal(*_content, after, source, event.kind, *event.legal, _cancellation);
                     effects.legal = true;
@@ -1528,6 +1530,13 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         static_assert(std::is_nothrow_swappable_v<std::optional<std::vector<SessionNews>>>);
         _state->news.swap(d.after->news);
         _state->gateway.proximity = d.after->gateway.proximity;
+        if (_state->gateway.cpus != d.after->gateway.cpus)
+            _state->gateway.cpus.swap(d.after->gateway.cpus);
+        _state->gateway.modem = d.after->gateway.modem;
+        if (_state->gateway.memory != d.after->gateway.memory) {
+            _state->gateway.memory = d.after->gateway.memory;
+            swap(_state->gateway.files, d.after->gateway.files);
+        }
         _state->speed = d.after->speed;
         _state->messages.swap(d.after->messages);
         _state->missions.swap(d.after->missions);

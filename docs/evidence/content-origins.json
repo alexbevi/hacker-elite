@@ -9,6 +9,19 @@
     "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d"
   },
   "records": {
+    "hardware-market": {
+      "evidence": "docs/evidence/hardware-market.md",
+      "native": {
+        "WorldGenerator::GenerateCompanyUplink": "0x081622c0",
+        "HWSalesScreenInterface::AcceptClick": "0x0809d520",
+        "InstallHardwareEvent::RunWarning": "0x0816a800",
+        "InstallHardwareEvent::Run": "0x0816a9b0"
+      },
+      "catalogs": {
+        "hardware.market.*": {"source": "Authored labels, credit descriptions and notices for supported hardware orders."}
+      },
+      "mapping": "Selected hardware.market owns CPU, memory and modem decisions. C++ stages debit, warning and installation in the active session. Body 64 retains paid amounts and delivery dates."
+    },
     "log-modifier": {
       "evidence": "docs/evidence/access-log-tracing.md#log-modifier-commit",
       "native": {

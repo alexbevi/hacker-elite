@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/hardware_market.h"
+#include "game/game_session.h"
+#include "game/incoming_mail.h"
+#include "game/player_balance_change.h"
+#include "game/player_financial.h"
+#include "game/session_state.h"
+#include "resources/gateway_definitions.h"
+#include <algorithm>
+#include <array>
+#include "debug/log.h"
+
+namespace HackerElite {
+namespace {
+using Kind = ScriptKind;
+void require(bool valid) {
+    if (!valid) throw std::runtime_error("Invalid hardware market contract or candidate");
+}
+void checkCancellation(const ScriptCancellation &cancellation) {
+    if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Hardware market cancelled");
+}
+ScriptValue invoke(const ContentSet &content, std::string_view operation, std::span<const ScriptValue> args,
+                   const ScriptCancellation &cancellation, bool &running, std::vector<ScriptHostFunction> hosts) {
+    checkCancellation(cancellation);
+    const auto selected = content.behavior(hardwareMarketTarget);
+    require(selected.requirements.contains("hardware-market-v1") && !selected.declaration.stateSchema &&
+            selected.declaration.exports.size() == 3);
+    const auto exportIs = [&](std::string_view name, std::vector<Kind> arguments, Kind result) {
+        const auto found = selected.declaration.exports.find(name);
+        return found != selected.declaration.exports.end() && found->second.arguments == arguments &&
+            found->second.result == result;
+    };
+    require(exportIs("catalogue", {}, Kind::Nil) &&
+        exportIs("order", {Kind::String, Kind::Integer, Kind::Integer, Kind::Integer,
+            Kind::Integer, Kind::Integer, Kind::Integer, Kind::Integer}, Kind::String) &&
+        exportIs("deliver", {Kind::String, Kind::Integer, Kind::Integer, Kind::Integer,
+            Kind::Integer, Kind::Integer, Kind::Boolean, Kind::Integer}, Kind::Nil));
+    auto instance = content.activate(hardwareMarketTarget, std::move(hosts), cancellation);
+    running = true;
+    auto value = instance->invoke(operation, args, cancellation);
+    running = false;
+    checkCancellation(cancellation);
+    return value;
+}
+std::uint32_t natural(const ScriptValue &value) {
+    const auto n = std::get<std::int64_t>(value);
+    require(n >= 0 && n <= UINT32_MAX);
+    return static_cast<std::uint32_t>(n);
+}
+struct Capacity {
+    std::size_t cpus, memory;
+    int bandwidth;
+};
+Capacity capacity(const Resources::Reader &resources, std::string_view name) {
+    const auto bytes = resources.read("data/gatewaydefs.txt");
+    if (bytes.empty()) throw std::runtime_error("Gateway definitions are unavailable for hardware sales");
+    GatewayDefinitions definitions;
+    definitions.load(bytes);
+    const auto *definition = definitions.find(name);
+    if (!definition || definition->cpus.empty() || definition->cpus.size() > 32 ||
+        definition->memory.size() > FileBank::maxCapacity / 8 || definition->bandwidth < 0)
+        throw std::runtime_error("Current gateway has no usable hardware limits");
+    return {definition->cpus.size(), definition->memory.size() * 8, definition->bandwidth};
+}
+SessionText marketText(std::string_view key) {
+    return {std::string(hardwareMarketTarget), "org.hackerelite.base:hardware.market." + std::string(key), {}};
+}
+} // namespace
+
+std::vector<HardwareOrder> hardwareOffers(const ContentSet &content, ScriptCancellation cancellation) {
+    std::vector<HardwareOrder> offers;
+    bool running = false;
+    std::vector<ScriptHostFunction> hosts{
+        {"offer", {Kind::String, Kind::Integer, Kind::Integer}, Kind::Nil, [&](auto args) -> ScriptValue {
+            require(running);
+            const auto kind = parseHardwareKind(std::get<std::string>(args[0]));
+            const auto price = natural(args[2]);
+            require(price <= INT32_MAX);
+            HardwareOrder offer{kind, natural(args[1]), static_cast<std::int32_t>(price)};
+            offer.validate();
+            require(std::size_t(std::ranges::count(offers, kind, &HardwareOrder::kind)) < maxHardwareOffersPerCategory);
+            require(std::ranges::none_of(offers, [&](const auto &existing) {
+                return existing.kind == kind && existing.amount == offer.amount;
+            }));
+            offers.push_back(offer);
+            return {};
+        }}
+    };
+    (void)invoke(content, "catalogue", {}, cancellation, running, std::move(hosts));
+    return offers;
+}
+
+HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionState &candidate,
+    const HardwareOrder &order, const Resources::Reader &resources, ScriptCancellation cancellation) {
+    order.validate();
+    require(candidate.worldSchedule && candidate.mail);
+    const auto limits = capacity(resources, candidate.gateway.definition);
+    const auto balance = candidate.financial ? playerBalance(content, candidate, cancellation) : candidate.account.balance;
+    bool running = false;
+    std::optional<std::pair<std::uint32_t, std::uint32_t>> dates;
+    std::vector<ScriptHostFunction> hosts{
+        {"schedule", {Kind::Integer, Kind::Integer}, Kind::Nil, [&](auto args) -> ScriptValue {
+            require(running && !dates);
+            const auto warning = natural(args[0]);
+            const auto install = natural(args[1]);
+            require(candidate.date < warning && warning < install);
+            dates.emplace(warning, install);
+            return {};
+        }}
+    };
+    const std::array<ScriptValue, 8> args{std::string(hardwareKindName(order.kind)), std::int64_t(order.amount),
+        std::int64_t(order.price), std::int64_t(balance), std::int64_t(candidate.gateway.memory),
+        std::int64_t(limits.memory), std::int64_t(limits.bandwidth), std::int64_t(candidate.date)};
+    const auto outcome = std::get<std::string>(invoke(content, "order", args, cancellation, running, std::move(hosts)));
+    require((outcome == "ordered") == dates.has_value());
+    if (outcome == "credits") return HardwarePurchaseOutcome::Credits;
+    if (outcome == "capacity") return HardwarePurchaseOutcome::Capacity;
+    if (outcome == "denied") return HardwarePurchaseOutcome::Denied;
+    require(dates.has_value());
+    candidate = preparePlayerBalanceChange(content, candidate, -order.price, marketText("charge"), cancellation);
+    auto &schedule = *candidate.worldSchedule;
+    schedule.insertHardware(WorldEventKind::HardwareWarning, dates->first, order);
+    schedule.insertHardware(WorldEventKind::HardwareInstall, dates->second, order);
+    candidate.validate(content);
+    return HardwarePurchaseOutcome::Ordered;
+}
+
+void deliverHardware(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
+                     const Resources::Reader &resources, ScriptCancellation cancellation) {
+    const auto &order = event.hardware.value();
+    const bool warning = event.kind == WorldEventKind::HardwareWarning;
+    const auto limits = warning ? Capacity{} : capacity(resources, candidate.gateway.definition);
+    bool running = false;
+    struct Delivery {
+        std::string action;
+        std::uint32_t index;
+        std::int32_t proximity;
+    };
+    std::optional<Delivery> delivery;
+    std::vector<ScriptHostFunction> hosts{
+        {"cpu_speed", {Kind::Integer}, Kind::Integer, [&](auto args) -> ScriptValue {
+            require(running && !warning && order.kind == HardwareKind::Cpu);
+            const auto index = natural(args[0]);
+            require(index > 0 && index <= candidate.gateway.cpus.size());
+            return std::int64_t(candidate.gateway.cpus[index - 1]);
+        }},
+        {"complete", {Kind::String, Kind::Integer, Kind::Integer}, Kind::Nil, [&](auto args) -> ScriptValue {
+            require(running && !delivery);
+            const auto proximity = std::get<std::int64_t>(args[2]);
+            require(proximity >= INT32_MIN && proximity <= INT32_MAX);
+            delivery = Delivery{std::get<std::string>(args[0]), natural(args[1]), static_cast<std::int32_t>(proximity)};
+            return {};
+        }}
+    };
+    const std::array<ScriptValue, 8> args{std::string(hardwareKindName(order.kind)), std::int64_t(order.amount),
+        std::int64_t(candidate.gateway.cpus.size()), std::int64_t(limits.cpus), std::int64_t(candidate.gateway.memory),
+        std::int64_t(limits.memory), warning, std::int64_t(candidate.gateway.proximity.value_or(0))};
+    (void)invoke(content, "deliver", args, cancellation, running, std::move(hosts));
+    require(delivery.has_value());
+    const auto &[action, index, proximity] = *delivery;
+    auto &gateway = candidate.gateway;
+    require((action == "warning") == warning && (action == "cpu" || index == 0));
+    if (action == "cpu") {
+        require(order.kind == HardwareKind::Cpu && index > 0 && index <= gateway.cpus.size() + 1);
+        if (index <= gateway.cpus.size()) gateway.cpus[index - 1] = order.amount;
+        else {
+            require(gateway.cpus.size() < limits.cpus);
+            gateway.cpus.push_back(order.amount);
+        }
+    } else if (action == "memory") {
+        require(order.kind == HardwareKind::Memory && std::uint64_t(gateway.memory) + order.amount <= limits.memory);
+        gateway.files.grow(gateway.memory + order.amount);
+        gateway.memory += order.amount;
+    } else if (action == "modem") {
+        require(order.kind == HardwareKind::Modem);
+        gateway.modem = order.amount;
+    } else if (action == "refund") {
+        candidate = preparePlayerBalanceChange(content, candidate, order.price, marketText("refund"), cancellation);
+    } else {
+        require(warning);
+    }
+    if (gateway.proximity) gateway.proximity = proximity;
+    const std::string_view notice = warning ? "warning" : action == "refund" ? "refunded" : "installed";
+    auto body = marketText(std::string(notice) + ".body");
+    auto item = marketText(hardwareKindName(order.kind));
+    item.arguments.emplace("amount", std::int64_t(order.amount));
+    body.references.emplace("item", std::move(item));
+    candidate = prepareActorNotice(content, candidate, PlayerActor{},
+        {"Uplink Corporation", marketText("sender"), marketText(std::string(notice) + ".subject"), std::move(body)},
+        cancellation);
+}
+
+bool GameSession::hasHardwareMarketAccess(const ContentSet &content) {
+    return _state && _state->bootComplete && _state->connected && _state->route.size() >= 2 && _security &&
+        usesGameplay(content) && _state->isInternalServices(_state->route.back()) &&
+        permitsRemote(RemoteOperation::PurchaseHardware);
+}
+
+SessionHardwarePurchase GameSession::prepareHardwarePurchase(HardwareKind category, std::uint32_t amount,
+    const ContentSet &content, ScriptCancellation cancellation) {
+    if (!hasHardwareMarketAccess(content)) throw std::logic_error("Hardware order requires current Internal Services access");
+    const auto offers = hardwareOffers(content, cancellation);
+    const auto selected = std::ranges::find_if(offers, [&](const auto &offer) {
+        return offer.kind == category && offer.amount == amount;
+    });
+    if (selected == offers.end()) throw std::invalid_argument("Hardware offer is unavailable");
+    auto before = std::make_unique<SessionState>(*_state);
+    auto after = std::make_unique<SessionState>(*before);
+    const auto outcome = prepareHardwareOrder(content, *after, *selected, _security->_resources, cancellation);
+    checkCancellation(cancellation);
+    return {this, _revision, _accessEpoch, std::move(before), std::move(after), outcome};
+}
+
+void GameSession::commitHardwarePurchase(SessionHardwarePurchase &purchase, const ContentSet &content,
+                                        ScriptCancellation cancellation) {
+    const auto owner = std::exchange(purchase._owner, nullptr);
+    checkCancellation(cancellation);
+    if (owner != this || purchase._revision != _revision || purchase._epoch != _accessEpoch ||
+        !hasHardwareMarketAccess(content) || !purchase._before || !purchase._after ||
+        !purchase._before->sameWorld(*_state))
+        throw std::runtime_error("Hardware order preparation is stale, consumed or unauthorized");
+    if (purchase._outcome != HardwarePurchaseOutcome::Ordered) return;
+    purchase._after->validate(content);
+    checkCancellation(cancellation);
+    auto &after = *purchase._after;
+    using std::swap;
+    static_assert(std::is_nothrow_swappable_v<SessionAccount> && std::is_nothrow_swappable_v<WorldSchedule>);
+    swap(_state->account, after.account);
+    _state->missions.swap(after.missions);
+    _state->missionBoard.swap(after.missionBoard);
+    _state->worldSchedule.swap(after.worldSchedule);
+    _state->randomSeed = after.randomSeed;
+    HE_DEBUG(1, Debug::Component::World, "Hardware order published previous-balance=%d balance=%d",
+             after.account.balance, _state->account.balance);
+}
+} // namespace HackerElite

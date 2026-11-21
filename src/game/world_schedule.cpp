@@ -17,7 +17,14 @@ void validateText(std::string_view value, std::size_t maximum) {
 }
 void validateEvent(const WorldEvent &event) {
     require((event.kind == WorldEventKind::BankRobbery) == event.robbery.has_value());
+    require((event.kind == WorldEventKind::HardwareWarning || event.kind == WorldEventKind::HardwareInstall) ==
+            event.hardware.has_value());
     switch (event.kind) {
+    case WorldEventKind::HardwareWarning:
+    case WorldEventKind::HardwareInstall:
+        require(!event.agent && !event.seizure && !event.legal);
+        event.hardware->validate();
+        break;
     case WorldEventKind::BankRobbery:
         require(!event.agent && !event.seizure && !event.legal && event.robbery->attemptDate);
         event.robbery->transfer.validate();
@@ -72,8 +79,26 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::ShotByFeds: return "shot-by-feds";
     case WorldEventKind::ShotByFedsWarning: return "shot-by-feds-warning";
     case WorldEventKind::BankRobbery: return "bank-robbery";
+    case WorldEventKind::HardwareWarning: return "hardware-warning";
+    case WorldEventKind::HardwareInstall: return "hardware-install";
     }
     return {};
+}
+std::string_view hardwareKindName(HardwareKind kind) {
+    switch (kind) {
+    case HardwareKind::Cpu: return "cpu";
+    case HardwareKind::Memory: return "memory";
+    case HardwareKind::Modem: return "modem";
+    }
+    return {};
+}
+HardwareKind parseHardwareKind(std::string_view name) {
+    for (const auto kind : {HardwareKind::Cpu, HardwareKind::Memory, HardwareKind::Modem})
+        if (hardwareKindName(kind) == name) return kind;
+    throw std::runtime_error("Unknown hardware category");
+}
+void HardwareOrder::validate() const {
+    require(!hardwareKindName(kind).empty() && amount > 0 && amount <= 65536 && price >= 0);
 }
 void WorldSchedule::insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent) {
     insert(WorldEvent{kind, date, nextSequence, std::move(agent)});
@@ -86,6 +111,10 @@ void WorldSchedule::insertLegal(WorldEventKind kind, std::uint32_t date, PersonL
 }
 void WorldSchedule::insertBankRobbery(std::uint32_t date, BankRobberyEventData data) {
     insert(WorldEvent{WorldEventKind::BankRobbery, date, nextSequence, {}, {}, {}, std::move(data)});
+}
+void WorldSchedule::insertHardware(WorldEventKind kind, std::uint32_t date, HardwareOrder order) {
+    require(kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall);
+    insert(WorldEvent{kind, date, nextSequence, {}, {}, {}, {}, order});
 }
 void WorldSchedule::insert(WorldEvent event) {
     require(event.date && events.size() < 256 && nextSequence && nextSequence != UINT64_MAX);

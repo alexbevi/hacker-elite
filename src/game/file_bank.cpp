@@ -110,6 +110,10 @@ void FileBank::format() {
     std::ranges::fill(_memory, -1);
     _formatted = true;
 }
+void FileBank::grow(std::size_t capacity) {
+    require(capacity >= _memory.size() && capacity <= maxCapacity);
+    _memory.resize(capacity, -1);
+}
 void FileBank::validate() const {
     require(_memory.size() <= maxCapacity && _files.size() <= maxFiles && _nextId != 0);
     std::set<FileId> ids;

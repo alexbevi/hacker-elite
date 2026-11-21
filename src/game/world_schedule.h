@@ -11,7 +11,7 @@
 namespace HackerElite {
 enum class WorldEventKind { MissionGeneration, MissionDueCheck, OfferExpiry, LoanInterest, SecurityReset,
                             NpcMissionDispatch, NpcMissionAttempt, GatewaySeizure, GatewaySeizureWarning,
-                            Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, BankRobbery };
+                            Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, BankRobbery, HardwareWarning, HardwareInstall };
 std::string_view worldEventKindName(WorldEventKind kind);
 struct GatewaySeizureEventData {
     std::string name;
@@ -34,6 +34,16 @@ struct BankRobberyEventData {
     std::uint32_t attemptDate;
     bool operator==(const BankRobberyEventData &) const = default;
 };
+enum class HardwareKind { Cpu, Memory, Modem };
+std::string_view hardwareKindName(HardwareKind kind);
+HardwareKind parseHardwareKind(std::string_view name);
+struct HardwareOrder {
+    HardwareKind kind;
+    std::uint32_t amount;
+    std::int32_t price;
+    void validate() const;
+    bool operator==(const HardwareOrder &) const = default;
+};
 struct WorldEvent {
     WorldEventKind kind;
     std::uint32_t date;
@@ -42,6 +52,7 @@ struct WorldEvent {
     std::optional<GatewaySeizureEventData> seizure{};
     std::optional<PersonLegalEventData> legal{};
     std::optional<BankRobberyEventData> robbery{};
+    std::optional<HardwareOrder> hardware{};
     bool operator==(const WorldEvent &) const = default;
 };
 // Sequence identifies an insertion, including equal-date successors. The native
@@ -55,6 +66,7 @@ struct WorldSchedule {
     void insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data);
     void insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data);
     void insertBankRobbery(std::uint32_t date, BankRobberyEventData data);
+    void insertHardware(WorldEventKind kind, std::uint32_t date, HardwareOrder order);
     std::vector<WorldEvent> detachDue(std::uint32_t now);
     void validate() const;
     bool operator==(const WorldSchedule &) const = default;

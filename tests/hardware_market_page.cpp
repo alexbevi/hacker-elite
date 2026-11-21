@@ -1,0 +1,264 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/desktop.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include <SDL3/SDL_main.h>
+#include <algorithm>
+#include <iostream>
+#include <ranges>
+
+using namespace HackerElite;
+namespace {
+void require(bool valid, const char *reason) {
+    if (!valid) throw std::runtime_error(reason);
+}
+void sdl(bool valid) { require(valid, SDL_GetError()); }
+std::string utf8(const std::filesystem::path &path) {
+    const auto text = path.u8string();
+    return {text.begin(), text.end()};
+}
+std::vector<WorldEvent> hardwareEvents(const SessionState &state) {
+    std::vector<WorldEvent> found;
+    for (const auto &event : state.worldSchedule->events)
+        if (event.hardware) found.push_back(event);
+    return found;
+}
+void deferOtherEvents(SessionState &state, std::uint32_t until) {
+    for (auto &event : state.worldSchedule->events) {
+        if (event.hardware) continue;
+        event.date = until;
+        if (event.kind == WorldEventKind::LoanInterest) state.loanInterestNext = until;
+    }
+    std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
+        return std::pair{event.date, event.sequence};
+    });
+}
+void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::path &root,
+             const std::filesystem::path &icu, const std::filesystem::path &base,
+             const std::filesystem::path &font, bool custom) {
+    const auto profiles = root / (custom ? "custom-profiles" : "default-profiles");
+    std::filesystem::create_directory(profiles);
+    std::vector<std::string> arguments{"test", "--login", "macos", utf8(root), utf8(icu), utf8(base),
+                                       "--profiles", utf8(profiles), "--fallback", utf8(font), "--locale", "en"};
+    if (custom) arguments.insert(arguments.end(), {"--pack", utf8(root / "custom")});
+    std::vector<char *> argv;
+    for (auto &value : arguments) argv.push_back(value.data());
+    auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
+    const auto &content = *shared->content;
+    OnboardingProfile profile{{"Hardware Agent", "private-hardware-test-key"}, {3, true},
+        OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(content)};
+    require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
+            "Could not complete authored profile");
+    profile.stage = OnboardingProfile::Stage::GatewayConnected;
+    auto initial = createSession(content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                                 SessionRandom(12345));
+    initial.bootComplete = true;
+    initial.speed = 1;
+    initial.account.balance = 10000;
+    initial.gateway.proximity = 0;
+    const auto file = initial.gateway.files.insert({"Hardware test data", 1, 2});
+    require(file.has_value(), "Test data could not be installed");
+    const auto bank = initial.gateway.files;
+    shared->sessions->save(initial, content);
+    const auto restore = [&](GameSession &session) {
+        auto opening = prepareSession(*shared->sessions, content, profile, {}, {}, nullptr, shared->resources->reader());
+        session.publish(opening, content);
+    };
+    std::vector<WorldEvent> pending;
+    auto expected = 10000;
+    std::uint32_t date = 0;
+    const auto warningDelay = custom ? 60u : 48600u;
+    const auto installDelay = custom ? 90u : 50400u;
+    {
+        GameSession session;
+        restore(session);
+        auto &state = *session.state();
+        date = state.date;
+        deferOtherEvents(state, date + 172800);
+        Desktop desktop(renderer, *shared, session, state, 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        std::uint32_t now = 1000;
+        const auto advance = [&](unsigned elapsed) {
+            desktop.update(now += elapsed);
+            desktop.draw();
+            sdl(SDL_RenderPresent(&renderer));
+        };
+        const auto click = [&](std::string_view id) {
+            auto button = desktop.buttons().get(id);
+            if (!button) throw std::runtime_error("Missing " + std::string(id) + ": " + desktop.takeError().value_or("no controller error"));
+            float x, y;
+            sdl(SDL_RenderCoordinatesToWindow(&renderer, button->bounds.x + 2.f, button->bounds.y + 2.f, &x, &y));
+            SDL_Event event{};
+            event.type = SDL_EVENT_MOUSE_MOTION;
+            event.motion.windowID = SDL_GetWindowID(&window);
+            event.motion.x = x;
+            event.motion.y = y;
+            desktop.event(event, ++now);
+            event = {};
+            event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+            event.button.windowID = SDL_GetWindowID(&window);
+            event.button.button = SDL_BUTTON_LEFT;
+            event.button.x = x;
+            event.button.y = y;
+            desktop.event(event, ++now);
+            event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+            desktop.event(event, ++now);
+        };
+        require(!session.hasHardwareMarketAccess(content), "Disconnected session has hardware authority");
+        click("okbutton 0 0 127.0.0.1");
+        advance(1000);
+        const auto link = std::ranges::find(state.links, "128.185.0.8");
+        require(link != state.links.end(), "Missing Internal Services link");
+        click("linksscreen_link " + std::to_string(link - state.links.begin()));
+        for (unsigned i = 0; i < 15 && desktop.buttons().get("dialler.number"); ++i)
+            advance(110);
+        click("useridscreen_code 0");
+        advance(5000);
+        click("useridscreen_proceed");
+        advance(1500);
+        require(session.hasHardwareMarketAccess(content), "Internal Services did not grant hardware authority");
+        click("menuscreentext 3 7 128.185.0.8");
+        advance(1);
+        require(desktop.buttons().get("hardware_market_cpu_60") != nullptr, "Hardware option did not open the market");
+        const auto start = encodeSessionRecord(state, content);
+        click("hardware_market_order");
+        require(encodeSessionRecord(state, content) == start, "Order without selection changed the world");
+        click("hardware_market_modem_4");
+        click("hardware_market_order");
+        require(encodeSessionRecord(state, content) == start, "Over-capacity modem changed the world");
+        const auto order = [&](std::string_view id, int price) {
+            const auto count = hardwareEvents(state).size();
+            click(id);
+            click("hardware_market_order");
+            expected -= price;
+            require(state.account.balance == expected && hardwareEvents(state).size() == count + 2,
+                    "Order failed to charge exactly once and enqueue both stages");
+        };
+        const auto oldCpus = state.gateway.cpus;
+        order("hardware_market_cpu_60", custom ? 777 : 1000);
+        if (!custom) {
+            auto stale = session.prepareHardwarePurchase(HardwareKind::Cpu, 80, content);
+            order("hardware_market_memory_8", 3000);
+            const auto memoryOrdered = encodeSessionRecord(state, content);
+            bool rejected = false;
+            try {
+                session.commitHardwarePurchase(stale, content);
+            } catch (const std::runtime_error &) {
+                rejected = true;
+            }
+            require(rejected && encodeSessionRecord(state, content) == memoryOrdered,
+                    "Stale order replaced a competing purchase");
+            order("hardware_market_memory_8", 3000);
+            order("hardware_market_modem_2", 2000);
+            const auto before = encodeSessionRecord(state, content);
+            click("hardware_market_cpu_200");
+            click("hardware_market_order");
+            require(encodeSessionRecord(state, content) == before, "Insufficient credits changed the world");
+        }
+        require(state.gateway.cpus == oldCpus && state.gateway.files == bank && state.gateway.modem == 1,
+                "Ordering installed hardware prematurely");
+        pending = hardwareEvents(state);
+        const auto count = pending.size() / 2;
+        for (std::size_t i = 0; i < count; ++i) {
+            require(pending[i].kind == WorldEventKind::HardwareWarning && pending[i].date == date + warningDelay &&
+                        pending[i + count].kind == WorldEventKind::HardwareInstall && pending[i + count].date == date + installDelay &&
+                        pending[i].hardware == pending[i + count].hardware,
+                    "Captured warning, delivery or purchase values differ from the contract");
+        }
+        click("hardware_market_menu");
+        require(desktop.buttons().get("menuscreentext 3 7 128.185.0.8") && !desktop.buttons().get("hardware_market_order"),
+                "Leaving the market retained its controls");
+        require(!desktop.takeError(), "Hardware market reported a controller error");
+        session.save(*shared->sessions, content);
+    }
+    const auto count = pending.size() / 2;
+    {
+        GameSession session;
+        restore(session);
+        auto &state = *session.state();
+        require(!state.connected && hardwareEvents(state) == pending && state.account.balance == expected,
+                "Reopening changed pending work or its payment");
+        const auto mailCount = state.messages.size();
+        Desktop desktop(renderer, *shared, session, state, 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        const auto sweep = [&](std::uint32_t time, std::uint32_t uiTime) {
+            state.date = time;
+            state.worldNextUpdate = 0;
+            desktop.update(uiTime);
+            desktop.draw();
+            sdl(SDL_RenderPresent(&renderer));
+        };
+        sweep(date + warningDelay, 1000);
+        require(state.messages.size() == mailCount && hardwareEvents(state) == pending, "Warning arrived at equality");
+        sweep(date + warningDelay + 1, 1100);
+        require(state.messages.size() == mailCount + count && state.gateway.proximity == int(count) &&
+                    state.gateway.files == bank && hardwareEvents(state).size() == count &&
+                    state.messages.back().subject.key.ends_with("warning.subject"),
+                "Warning did not publish its mail and technician proximity");
+        require(desktop.buttons().get("hud_message " + std::to_string(mailCount)) && !desktop.takeError(),
+                "Warning did not publish a live mail notification");
+        session.save(*shared->sessions, content);
+    }
+    {
+        GameSession session;
+        restore(session);
+        auto &state = *session.state();
+        require(state.gateway.proximity == int(count) && hardwareEvents(state).size() == count &&
+                    state.messages.back().subject.key.ends_with("warning.subject"), "Warning checkpoint was not saved");
+        const auto mailCount = state.messages.size();
+        const auto sweep = [&](std::uint32_t time) {
+            state.date = time;
+            state.worldNextUpdate = 0;
+            auto next = session.prepareWorldUpdate();
+            session.commitSecurity(next);
+        };
+        sweep(date + installDelay);
+        require(hardwareEvents(state).size() == count && state.messages.size() == mailCount, "Delivery occurred at equality");
+        sweep(date + installDelay + 1);
+        require(hardwareEvents(state).empty() && state.gateway.cpus == std::vector<std::uint32_t>{60} &&
+                    state.gateway.proximity == 0 && state.messages.size() == mailCount + count,
+                "Delivery did not replace the CPU, retire events and restore proximity");
+        if (!custom) {
+            require(state.gateway.memory == 32 && state.gateway.files.memory().size() == 32 && state.gateway.modem == 2 &&
+                        state.gateway.files.find(*file) && state.gateway.files.nextId() == bank.nextId() &&
+                        std::ranges::equal(bank.memory(), state.gateway.files.memory() | std::views::take(bank.memory().size())) &&
+                        state.account.balance == expected + 3000 &&
+                        state.messages[mailCount + 2].subject.key.ends_with("refunded.subject"),
+                    "Memory race/refund, file identity or modem delivery changed");
+        } else {
+            require(state.account.balance == expected && state.gateway.files == bank,
+                    "Custom price or unrelated hardware changed at delivery");
+        }
+        sweep(date + installDelay + 2);
+        require(state.messages.size() == mailCount + count, "A delivered order replayed");
+        require(decodeSessionRecord(encodeSessionRecord(state, content), profile, content).sameWorld(state),
+                "Installed hardware and notices did not round trip");
+    }
+}
+} // namespace
+
+#ifdef _WIN32
+int wmain(int argc, wchar_t *argv[]) {
+#else
+int main(int argc, char *argv[]) {
+#endif
+    try {
+        if (argc != 5) return 2;
+        sdl(SDL_Init(SDL_INIT_VIDEO));
+        struct Quit { ~Quit() { SDL_Quit(); } } quit;
+        std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
+            SDL_CreateWindow("Hardware market", 1024, 768, 0), SDL_DestroyWindow);
+        sdl(bool(window));
+        std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr),
+            SDL_DestroyRenderer);
+        sdl(bool(renderer));
+        sdl(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+        for (const auto custom : {false, true})
+            journey(*window, *renderer, argv[1], argv[2], argv[3], argv[4], custom);
+        std::cout << "Authenticated hardware orders, warning and installation across saved checkpoints passed\n";
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

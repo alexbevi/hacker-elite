@@ -114,6 +114,57 @@ providers and body 8 are unchanged, so scriptRuntimeContract remains v118. No ne
 state field or compatibility conversion is needed. See
 [receipt provenance](../evidence/internal-services-help.md).
 
+## Hardware upgrades
+
+The Internal Services menu opens [HardwareMarketPage](../../src/app/hardware_market_page.h)
+under the current PurchaseHardware grant. C++ owns selection, order and return
+controls and catalog formatting. It prepares feedback and the resulting
+notifications before publishing an authorized order. Session revision, access
+epoch and the captured world bind the order candidate. Stale, consumed or
+unauthorized candidates cannot charge or queue work.
+
+### Selected hardware market
+
+`org.hackerelite.base:hardware.market` is a stateless `hardware-market-v1`
+behavior. It runs through `ContentSet::activate` for the base and replacements.
+Invocations accept these arguments in order.
+
+| Export | Arguments | Result |
+| --- | --- | --- |
+| `catalogue` | None | Nil. Calls `offer(category, amount, price)` in display order within each category. |
+| `order` | Category, amount, price, Player balance, installed memory, memory capacity, bandwidth capacity, current date | `ordered`, `credits`, `capacity` or `denied`. An accepted order calls `schedule(warningDate, installDate)` once. |
+| `deliver` | Category, amount, installed CPU count, CPU capacity, installed memory, memory capacity, warning flag, proximity | Nil. Calls `complete(action, cpuSlot, proximity)` once. May read existing CPU speeds via `cpu_speed(slot)` for a CPU install. |
+
+Categories `cpu`, `memory` and `modem` take a positive integer speed, Gq
+increment or bandwidth respectively, bounded at 65,536. Offer prices are
+nonnegative signed 32-bit credits. Each category accepts up to 16 unique
+amounts. Dates are absolute game seconds with current < warning < install.
+CPU slots are one-based. CPU completion supplies an existing slot or the next
+free slot. Other actions use slot zero. The warning phase requires `warning`.
+Installation accepts a category-matching `cpu`, `memory` or `modem` action,
+or `refund`. A memory expansion must fit the current definition. Proximity is
+a signed 32-bit result. An older unknown observation stays unknown.
+
+The default rejects insufficient credit before capacity. It charges immediately
+and schedules a warning at +810 minutes and installation at +840 minutes.
+The warning adds one proximity and sends mail. Installation removes one
+proximity with a zero floor and sends the outcome. CPU installation appends a
+processor if room is available, or replaces the first slowest processor. Memory
+installation checks capacity again and refunds the paid price if it no longer
+fits. Successful memory growth retains file IDs, placements and the next ID.
+Modem installation replaces bandwidth after the order-time check. Capacity comes
+from the retained resource mount and the gateway's exact definition name.
+
+[Body 64](sessions.md#saves-and-compatibility) captures the order price, kind and
+amount in both queue stages. Reopening does not reprice or reschedule old orders.
+C++ applies checked account, file, hardware, proximity, mail and queue mutations
+in the existing world transaction. Active behavior selection supplies future
+delivery outcomes. Invalid, failing or cancelled providers abort preparation.
+`hardware.market.*` English keys own item, credit, status and mail text. Base
+remains 0.1.0. See [native evidence](../evidence/hardware-market.md).
+
+Security-device installation and full gateway exchange remain open.
+
 ## Gateway catalogue recovery
 
 T12a3a's [native contract](../evidence/gateway-catalogue.md) and
