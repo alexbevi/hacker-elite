@@ -193,8 +193,8 @@ local function lan_computer(company)
 
     local address, x, y = location()
     local choice = host.random(0, level == 0 and 6 or 5)
-    -- Level-one radio layouts and the hidden modem note have separate prerequisites.
-    if level == 1 and choice >= 3 then return "" end
+    -- Level-one choices 3 and 4 require radio nodes.
+    if level == 1 and (choice == 3 or choice == 4) then return "" end
 
     host.computer(address, company .. " Local Area Network", company,
         prefix .. "computer.lan", prefix .. "company.name", x, y, false, 1, true,
@@ -234,6 +234,17 @@ local function lan_computer(company)
     end
     local function open_lock(id)
         nodes[id + 1].open = true
+    end
+    local function dial_up_modem(nx, ny, difficulty)
+        local dial_x, dial_y = map_position()
+        local digits = {}
+        -- Native builds the number from right to left.
+        for i = 10, 1, -1 do digits[i] = tostring(host.random(0, 9)) end
+        local number = "0" .. table.concat(digits, "", 1, 4) .. "-" .. table.concat(digits, "", 5)
+        local password = difficulty == 2 and regular_password() or complex_password()
+        local modem = node("modem", nx, ny, difficulty, password)
+        nodes[modem + 1].dial_up = {number = number, x = dial_x, y = dial_y}
+        return modem
     end
 
     local function level_zero()
@@ -295,13 +306,7 @@ local function lan_computer(company)
             lock = node("lock", 10, 100, 1)
             local bridge = node("isolation-bridge", 10, 200, 2)
             local second_lock = node("lock", 190, 200, 2)
-            local dial_x, dial_y = map_position()
-            local digits = {}
-            -- Native builds the number from right to left.
-            for i = 10, 1, -1 do digits[i] = tostring(host.random(0, 9)) end
-            local number = "0" .. table.concat(digits, "", 1, 4) .. "-" .. table.concat(digits, "", 5)
-            local modem = node("modem", 110, 260, 2, regular_password())
-            nodes[modem + 1].dial_up = {number = number, x = dial_x, y = dial_y}
+            local modem = dial_up_modem(110, 260, 2)
             open_lock(lock)
             isolation_bridge(bridge, lock, second_lock)
             link(lock, bridge)
@@ -343,6 +348,20 @@ local function lan_computer(company)
             link(input, second)
             link(second, bridge)
             return input, second
+        elseif choice == 5 then
+            local input = node("hub", 10, 100, 1)
+            local subnet = node("terminal", 10, 304, 1, easy_password())
+            local auth = node("authentication", 146, 100, 2, regular_password())
+            local lock = node("lock", 146, 236, 2)
+            local terminal = node("terminal", 146, 304, 2, regular_password())
+            local modem = dial_up_modem(214, 100, 3)
+            nodes[terminal + 1].terminal_dial_up = modem
+            auth_gate(auth, lock, {subnet})
+            link(input, subnet)
+            link(input, auth)
+            link(input, lock)
+            link(lock, terminal)
+            return input, modem
         end
 
         local input = node("hub", 10, 168, 1)
@@ -403,6 +422,7 @@ local function lan_computer(company)
         if system.valid_subnets then
             for _, subnet in ipairs(system.valid_subnets) do host.lan_valid_subnet(address, id, subnet) end
         end
+        if system.terminal_dial_up then host.lan_terminal_dial_up(address, id, system.terminal_dial_up) end
     end
     for _, edge in ipairs(links) do host.lan_link(address, edge[1], edge[2], 0, host.random(0, 1023), 1) end
     background_files(address, company, 4.0)

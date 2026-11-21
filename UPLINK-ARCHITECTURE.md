@@ -110,6 +110,8 @@ maps node targeting and incident-link work to saved endpoint visibility.
 maps choice 5, transient impersonation and subnet checks for traversal and probing.
 [Level-one guarded LAN layouts](docs/evidence/ordinary-missions.md#level-one-guarded-lan-layouts)
 maps the first three level-one choices and their guard associations.
+[Level-one terminal dial-up note](docs/evidence/ordinary-missions.md#level-one-terminal-dial-up-note)
+maps choice 5 and the modem number shown after terminal authentication.
 
 [Internal Services creation](docs/evidence/all-file-theft.md#empty-pool-native-target-birth)
 maps GenerateInternalServicesMachine to selected world.internal-services, including

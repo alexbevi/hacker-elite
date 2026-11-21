@@ -886,7 +886,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 73. Restricted LAN nodes use body 73.
+conversion accepts bodies 1 through 74. LAN terminal dial-up notes use body 74.
+Restricted LAN nodes use at least body 73.
 LAN isolation bridges use at least body 72.
 LAN authentication servers and locks use at least body 71. A LAN terminal uses
 at least body 70.
@@ -900,6 +901,9 @@ orders otherwise use body 64. A captured
 layout requires exact TYPE `0x40`. An omitted layout stays unknown, including on
 older TYPE `0x40` computers. Bodies 9 and 10 require a nonzero uint32
 `loan_interest_next`. Earlier bodies retain unknown until preparation.
+Body 74 adds a terminal node's `terminal_dial_up` field. It names a modem
+node ID on the same LAN. Its number comes from that modem's dial-up location.
+Password acceptance and the status caption remain transient.
 Body 73 adds a node's ordered `valid_subnets` array. Every entry is a
 node ID in the same topology. An empty or omitted array allows any subnet.
 The active LAN spoof ID is transient.

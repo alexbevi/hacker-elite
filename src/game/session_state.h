@@ -99,6 +99,7 @@ struct LanNode {
     std::optional<LanLock> lock{};
     std::optional<LanIsolationBridge> isolationBridge{};
     std::vector<std::uint32_t> validSubnets{};
+    std::optional<std::uint32_t> terminalDialUp{};
     bool operator==(const LanNode &) const = default;
 };
 struct LanLink {

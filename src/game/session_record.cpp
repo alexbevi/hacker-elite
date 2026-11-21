@@ -569,6 +569,7 @@ Json lanTopologyJson(const LanTopology &topology) {
             value["isolation_locks"] = std::move(locks);
         }
         if (!node.validSubnets.empty()) value["valid_subnets"] = node.validSubnets;
+        if (node.terminalDialUp) value["terminal_dial_up"] = *node.terminalDialUp;
         nodes.push_back(std::move(value));
     }
     for (const auto &link : topology.links) {
@@ -593,7 +594,8 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
             fields(node, {"id", "kind", "x", "y", "visibility"}, hasScan ? "scan" : nullptr,
                    hasPassword ? passwordKey : nullptr, kind == "authentication" ? "authentication" : nullptr,
                    kind == "lock" ? "lock_state" : nullptr, kind == "isolation-bridge" ? "isolation_locks" : nullptr,
-                   version >= 73 && node.contains("valid_subnets") ? "valid_subnets" : nullptr);
+                   version >= 73 && node.contains("valid_subnets") ? "valid_subnets" : nullptr,
+                   version >= 74 && node.contains("terminal_dial_up") ? "terminal_dial_up" : nullptr);
             const auto type = kind == "isolation-bridge" ? LanNodeKind::IsolationBridge :
                               kind == "authentication" ? LanNodeKind::Authentication : kind == "lock" ? LanNodeKind::Lock :
                               kind == "terminal" ? LanNodeKind::Terminal : kind == "modem" ? LanNodeKind::Modem :
@@ -635,6 +637,7 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
             }
             if (node.contains("valid_subnets"))
                 result.validSubnets = array(node.at("valid_subnets"), unsigned32, LanTopology::maxNodes);
+            if (node.contains("terminal_dial_up")) result.terminalDialUp = unsigned32(node.at("terminal_dial_up"));
             return result;
         }, LanTopology::maxNodes),
         array(value.at("links"), [version](const Json &link) {
@@ -1397,12 +1400,14 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
             for (const auto &computer : value.companyWorld->computers) {
                 if (computer.lanTopology) {
                     const auto &nodes = computer.lanTopology->nodes;
-                    if (std::ranges::any_of(nodes, [](const auto &node) { return !node.validSubnets.empty(); })) {
-                        version = 73;
+                    if (std::ranges::any_of(nodes, [](const auto &node) { return node.terminalDialUp.has_value(); })) {
+                        version = 74;
                         break;
                     }
-                    if (std::ranges::find(nodes, LanNodeKind::IsolationBridge, &LanNode::kind) != nodes.end()) {
-                        version = 72;
+                    if (std::ranges::any_of(nodes, [](const auto &node) { return !node.validSubnets.empty(); })) {
+                        version = 73;
+                    } else if (std::ranges::find(nodes, LanNodeKind::IsolationBridge, &LanNode::kind) != nodes.end()) {
+                        version = std::max(version, 72U);
                     } else if (std::ranges::any_of(nodes, [](const auto &node) {
                         return node.kind == LanNodeKind::Lock || node.kind == LanNodeKind::Authentication;
                     })) {
@@ -1445,7 +1450,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 73))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 74))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

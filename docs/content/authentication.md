@@ -919,6 +919,12 @@ The [native evidence](../evidence/ordinary-missions.md#lan-terminal-entry) maps
 the screens, password, and log. A new route to a [subnet-restricted terminal](tasks.md#lan-spoof)
 also needs a matching live spoof.
 
+A terminal with a dial-up note appends the referenced modem's number to its
+access-granted message. The number appears during the normal caption reveal
+after password acceptance. The player can use that number to dial the modem.
+The note is text on the terminal and leaves saved Links as they were.
+[Native mapping](../evidence/ordinary-missions.md#level-one-terminal-dial-up-note)
+
 ### Captured LAN authentication servers and locks
 
 A known authentication server opens a status page. OK or Return opens its

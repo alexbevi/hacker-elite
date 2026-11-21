@@ -56,8 +56,9 @@ and [test-selection policy](TESTING.md).
   all seven level-zero layouts. [LAN Spoof](content/tasks.md#lan-spoof) admits
   new paths and probe work when its live identity matches the restricted
   node's allowed list. The [first three level-one layouts](evidence/ordinary-missions.md#level-one-guarded-lan-layouts)
-  combine authentication, subnet restrictions and bridge controls. The three
-  other level-one layouts, levels 2–4 and production population composition
+  combine authentication, subnet restrictions and bridge controls. A fourth
+  [reveals its modem number after terminal authentication](evidence/ordinary-missions.md#level-one-terminal-dial-up-note).
+  Level-one choices 3 and 4, levels 2–4 and production population composition
   remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor

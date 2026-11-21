@@ -2194,8 +2194,34 @@ shared merge and computer contents follow the level-zero sequence.
 the unchanged level-zero layouts, and a fresh-process restore of choice 2.
 `lan-generated-entry-contract` probes choice 0, encounters its subnet guard,
 matches the allowed subnet with LAN Spoof, satisfies the password and cypher
-requirements and enters the unlocked output. Choices 3 and 5 need radio
-nodes. Choice 4 needs a modem number hidden in terminal data.
+requirements and enters the unlocked output. Choices 3 and 4 need radio
+nodes. [Choice 5](#level-one-terminal-dial-up-note) uses the same authentication
+and lock rules.
+
+#### Level-one terminal dial-up note
+
+In the pinned Linux x86 program at saved revision `1792877132011:57ded7a6:3`,
+choice 5 of `GenerateLAN_Level1Cluster` `0x081289c0` emits a hub (10, 100),
+terminal (10, 304), authentication server (146, 100), lock (146, 236),
+terminal (146, 304), and modem (214, 100). Scan difficulties are 1, 1, 2, 2,
+2 and 3. Directed links run 0→1, 0→2, 0→3 and 3→4 in order. Node 0 is the
+input and modem 5 is the output. The authentication server controls lock 3
+and allows terminal 1's spoofed identity.
+
+`GenerateModem` `0x08127150` fills the caller's number buffer after drawing
+its map position and ten digits. The difficulty-3 modem draws a complex
+password before its scan threshold. `HideData` `0x08126660` resolves the
+node's secondary screen at offset 0x20, requires a MessageScreen, and appends
+two newlines and the note. For terminal 4, `GenerateTerminal` `0x08127c90` has
+already set this screen as the password destination. Choice 5 passes the
+modem number as the note. This operation consumes no random draws.
+
+The selected factory stores terminal 4's modem reference in body 74. Desktop
+formats the number from the same dial-up location as direct entry and appends
+it to the accepted terminal caption. `lan-factory-contract` checks the
+topology, alias, complex-password draw and fresh-process inspection.
+`lan-generated-entry-contract` follows the guarded path, checks the terminal
+password gate and dials the number it reads from the status page.
 
 ### Same-name mainframe fallback
 

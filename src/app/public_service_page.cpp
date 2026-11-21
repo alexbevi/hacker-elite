@@ -81,6 +81,7 @@ struct PublicServicePage::State {
             std::optional<CaptionReveal> reveal;
         };
         std::optional<NodeStatusPage> terminal, authentication;
+        std::map<std::uint32_t, CatalogSelection> terminalDialUpBodies;
         std::shared_ptr<Button> authenticationGate;
         using LockCommands = std::array<std::pair<RemoteText, std::shared_ptr<Button>>, 2>;
         LockCommands lockCommands;
@@ -416,8 +417,13 @@ struct PublicServicePage::State {
     bool nodeStatusAccepted() const {
         return atAuthentication() ? lockControlsAvailable() : !terminalPasswordPending();
     }
+    const CatalogSelection &nodeStatusBody(const LanView::NodeStatusPage &page) const {
+        if (!nodeStatusAccepted()) return page.entry;
+        const auto note = lan->terminalDialUpBodies.find(lan->current);
+        return note == lan->terminalDialUpBodies.end() ? page.accepted : note->second;
+    }
     void updateStatusBody(LanView::NodeStatusPage &page) {
-        auto value = nodeStatusAccepted() ? page.accepted : page.entry;
+        auto value = nodeStatusBody(page);
         if (page.reveal) value.message.text = page.reveal->text();
         page.visibleBody = statusText(value);
         buttons.get("messagescreen_message")->caption = page.visibleBody.text;
@@ -429,7 +435,7 @@ struct PublicServicePage::State {
             const bool accepted = nodeStatusAccepted();
             if (!atAuthentication() || !accepted) {
                 page->reveal.emplace(shared.data);
-                page->reveal->start(accepted ? page->accepted.message.text : page->entry.message.text, now, 2000);
+                page->reveal->start(nodeStatusBody(*page).message.text, now, 2000);
             }
             updateStatusBody(*page);
         }
@@ -492,6 +498,21 @@ struct PublicServicePage::State {
         };
         if (hasNode(LanNodeKind::Terminal)) {
             lan->terminal.emplace(status("terminal"));
+            const auto owner = snapshot.computerAddressAt(route.back());
+            for (const auto &node : lan->topology.nodes) {
+                if (!node.terminalDialUp) continue;
+                const auto location = std::ranges::find_if(snapshot.hosts, [&](const auto &host) {
+                    return host.lanDialUp && host.lanDialUp->computer == owner && host.lanDialUp->node == *node.terminalDialUp;
+                });
+                if (location == snapshot.hosts.end()) throw std::logic_error("Terminal note has no dial-up location");
+                const auto note = shared.content->catalogs().format(shared.locale,
+                    "org.hackerelite.base:public-service.lan-router.terminal.dial-up", {{"number", location->address}});
+                auto body = lan->terminal->accepted;
+                body.message.text += "\n\n" + note.message.text;
+                if (note.provider != "org.hackerelite.base") body.provider = note.provider;
+                (void)statusText(body);
+                lan->terminalDialUpBodies.emplace(node.id, std::move(body));
+            }
             const auto &ack = lan->terminal->acknowledge;
             lan->terminalGate = controls.add("lan_terminal_ok", ack.bounds);
             lan->terminalGate->caption = ack.text;

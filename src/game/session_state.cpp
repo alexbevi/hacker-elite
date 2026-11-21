@@ -84,6 +84,10 @@ void LanTopology::validate() const {
         if (node.isolationBridge) validateLocks(node.isolationBridge->locks);
         require(node.validSubnets.size() <= maxNodes &&
                 std::ranges::all_of(node.validSubnets, [&](auto id) { return find(id) != nullptr; }));
+        if (node.terminalDialUp) {
+            const auto *target = find(*node.terminalDialUp);
+            require(terminal && target && target->kind == LanNodeKind::Modem);
+        }
     }
     std::set<std::pair<std::uint32_t, std::uint32_t>> edges;
     for (const auto &link : links)

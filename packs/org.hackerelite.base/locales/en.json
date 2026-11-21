@@ -2314,6 +2314,11 @@
     "public-service.lan-router.terminal.ok": "OK",
     "public-service.lan-router.terminal.accepted.subtitle": "Access granted",
     "public-service.lan-router.terminal.accepted.body": "You may use this terminal. Report suspected misuse to the system administrator.",
+    "public-service.lan-router.terminal.dial-up": {
+      "format": "icu-mf1",
+      "text": "Local dial-up number: {number}",
+      "arguments": {"number": "string"}
+    },
     "public-service.lan-router.main-server.subtitle": "Local Area Network",
     "public-service.lan-router.main-server.body": "Connected to the LAN main server. Verify your identity to access its services.",
     "public-service.lan-router.main-server.ok": "OK",

@@ -34,10 +34,12 @@ LEVEL_ONE_LAYOUTS = {
     2: ([(10, 168, "hub"), (78, 168, "authentication"), (146, 168, "lock"), (214, 168, "terminal"),
          (146, 100, "terminal"), (146, 236, "authentication"), (146, 304, "lock"), (78, 304, "terminal")],
         [(0, 1), (1, 2), (2, 3), (2, 4), (2, 5), (5, 6), (6, 7)], 6),
+    5: ([(10, 100, "hub"), (10, 304, "terminal"), (146, 100, "authentication"), (146, 236, "lock"),
+         (146, 304, "terminal"), (214, 100, "modem")], [(0, 1), (0, 2), (0, 3), (3, 4)], 5),
 }
-LEVEL_ONE_AUTH_LOCKS = {0: {2: 3}, 1: {2: 1}, 2: {1: 2, 5: 6}}
-LEVEL_ONE_DIFFICULT_NODES = {0: {2, 3}, 1: {2, 4}, 2: {5, 6, 7}}
-LEVEL_ONE_ALLOWED_SUBNETS = {(0, 2): [4, 5, 6], (2, 5): [3]}
+LEVEL_ONE_AUTH_LOCKS = {0: {2: 3}, 1: {2: 1}, 2: {1: 2, 5: 6}, 5: {2: 3}}
+LEVEL_ONE_DIFFICULT_NODES = {0: {2, 3}, 1: {2, 4}, 2: {5, 6, 7}, 5: {2, 3, 4}}
+LEVEL_ONE_ALLOWED_SUBNETS = {(0, 2): [4, 5, 6], (2, 5): [3], (5, 2): [1]}
 
 
 def expected(case, before):
@@ -61,6 +63,13 @@ def expected(case, before):
         return dict(address="", choice=choice, level=level, seed=random.state)
     easy = ["god", "admin", "password", "love", "secure"]
     words = [b"alpha", b"beta", b"gamma"]
+    def complex_password():
+        draw(0, 2)
+        password = bytearray(words[draw(0, 2)].ljust(8, b"\0"))
+        for _ in range(draw(0, 4)):
+            index = draw(0, 7)
+            password[index] = 97 + draw(0, 25)
+        return bytes(password).split(b"\0", 1)[0].decode()
     if level == 1:
         layout, edges, output = LEVEL_ONE_LAYOUTS[choice]
     elif choice == 0:
@@ -81,7 +90,9 @@ def expected(case, before):
         if kind == "terminal":
             password = words[draw(0, 2)].decode() if difficult else easy[draw(0, 4)]
             node["terminal_password"] = dict(password=password, difficulty=75)
-        if choice == 5 and index == 4:
+            if level == 1 and choice == 5 and index == 4:
+                node["terminal_dial_up"] = 5
+        if level == 0 and choice == 5 and index == 4:
             node["valid_subnets"] = [1, 2, 3]
         if kind == "authentication":
             target = LEVEL_ONE_AUTH_LOCKS[choice][index] if level == 1 else output
@@ -97,8 +108,10 @@ def expected(case, before):
             digits = "".join(str(draw(0, 9)) for _ in range(10))[::-1]
             alias = dict(address=f"0{digits[:4]}-{digits[4:]}", x=mx, y=my,
                          lan_dial_up=dict(computer=address, node=index))
-            node["modem_password"] = dict(password=words[draw(0, 2)].decode(), difficulty=200)
-        node["scan"] = dict(threshold=draw(0, 1023), difficulty=2 if difficult else 1)
+            password = complex_password() if level == 1 else words[draw(0, 2)].decode()
+            node["modem_password"] = dict(password=password, difficulty=200)
+        difficulty = 3 if level == 1 and kind == "modem" else 2 if difficult else 1
+        node["scan"] = dict(threshold=draw(0, 1023), difficulty=difficulty)
         nodes.append(node)
     for _ in edges:
         draw(0, 1023)
@@ -141,14 +154,10 @@ def expected(case, before):
     if alias:
         locations.append(alias["address"])
     sources = [locations[draw(0, len(locations) - 1)] for _ in range(draw(0, 9))]
-    draw(0, 2)
-    admin = bytearray(words[draw(0, 2)].ljust(8, b"\0"))
-    for _ in range(draw(0, 4)):
-        index = draw(0, 7)
-        admin[index] = 97 + draw(0, 25)
+    admin = complex_password()
     return dict(address=address, x=x, y=y, seed=random.state, topology=dict(nodes=nodes, links=links), choice=choice,
                 rotation=rotation, output=output, level=level, main_password=main_password, capacity=capacity, files=files,
-                sources=sources, alias=alias, admin=bytes(admin).split(b"\0", 1)[0].decode())
+                sources=sources, alias=alias, admin=admin)
 
 
 def verify(case, item):
@@ -223,6 +232,7 @@ def write_packs(root, base):
     '''
     modem = 'host.lan_node("77.8.9.10", "modem", 30, 40, 0, 62, 2, "custom-modem")\n'
     dial_up = 'host.lan_dial_up("77.8.9.10", 1, "09876-543210", 20, 25)\n'
+    terminal = 'host.lan_node("77.8.9.10", "terminal", 50, 40, 0, 80, 1, "custom-terminal")\n'
     returned = 'return "77.8.9.10"'
     for name, body in {
         "custom": computer + router + returned,
@@ -230,6 +240,8 @@ def write_packs(root, base):
         "no-dial-up": computer + router + modem + returned,
         "duplicate-dial-up": computer + router + modem + dial_up + dial_up + returned,
         "bad-dial-up-node": computer + router + dial_up.replace('", 1,', '", 0,') + returned,
+        "bad-terminal-note": computer + router + modem + dial_up + terminal +
+        'host.lan_terminal_dial_up("77.8.9.10", 2, 0); ' + returned,
         "custom-locks": computer + router + auth +
         'host.lan_authentication("77.8.9.10", 1, "custom-gate", 2, 4, -1, -1, 2); return "77.8.9.10"',
         "bad-lock-slot": computer + router + auth +
@@ -260,14 +272,14 @@ if __name__ == "__main__":
         write_packs(root, base)
         cases = [dict(seed=seed) for seed in range(1, 121)]
         level_one = [dict(seed=seed, size=10 if seed % 2 else 19) for seed in range(1, 97)]
-        # Save the two-authentication layout for inspection in a fresh process.
+        # Save the terminal note and its modem for inspection in a fresh process.
         for case in level_one:
             random = ConstructorRandom(case["seed"])
             for _ in range(2):
                 random.draw(0, 592)
             for _ in range(4):
                 random.draw(0, 999)
-            if random.draw(0, 5) == 2:
+            if random.draw(0, 5) == 5:
                 case["save"] = True
                 break
         cases.extend(level_one)
@@ -276,7 +288,7 @@ if __name__ == "__main__":
         cases.append(dict(reject=True, cancelled=True))
         cases.extend(dict(provider=name, reject=True)
                      for name in ["error", "partial", "existing", "bad-link", "bad-lock-slot", "no-auth-state",
-                                  "no-dial-up", "duplicate-dial-up", "bad-dial-up-node"])
+                                  "no-dial-up", "duplicate-dial-up", "bad-dial-up-node", "bad-terminal-note"])
         write_json(root / "cases.json", cases)
         result = subprocess.run([str(binary), str(data), str(base), str(root), "--lan"],
                                 text=True, capture_output=True, timeout=240)
@@ -285,15 +297,15 @@ if __name__ == "__main__":
         modeled = [verify(case, item) for case, item in zip(cases, observed, strict=True)]
         generated = [vector for vector in modeled if vector and vector["address"]]
         assert {(v["level"], v["choice"], v["rotation"]) for v in generated} == {
-            (level, choice, rotation) for level, choices in [(0, range(7)), (1, range(3))]
+            (level, choice, rotation) for level, choices in [(0, range(7)), (1, LEVEL_ONE_LAYOUTS)]
             for choice in choices for rotation in range(4)}
-        assert {v["choice"] for v in modeled if v and v.get("level") == 1 and not v["address"]} == {3, 4, 5}
+        assert {v["choice"] for v in modeled if v and v.get("level") == 1 and not v["address"]} == {3, 4}
         assert {v["output"] for v in generated if (v["level"], v["choice"]) == (0, 0)} == set(range(1, 5))
         save = next(item["actual"]["after"] for case, item in zip(cases, observed, strict=True) if case.get("save"))
         assert save["company_world"]["computers"][-1]["layout"] == "lan-router"
         assert [node["kind"] for node in save["company_world"]["computers"][-1]["lan_topology"]["nodes"]] == [
-            "hub", "authentication", "lock", "terminal", "terminal", "authentication", "lock", "terminal", "router", "main-server"]
-        assert save["company_world"]["computers"][-1]["lan_topology"]["nodes"][5]["valid_subnets"] == [3]
+            "hub", "terminal", "authentication", "lock", "terminal", "modem", "router", "main-server"]
+        assert save["company_world"]["computers"][-1]["lan_topology"]["nodes"][4]["terminal_dial_up"] == 5
         restored = subprocess.run([str(binary), str(data), str(base), str(root), "--lan-inspect"],
                                   text=True, capture_output=True, timeout=30)
         assert restored.returncode == 0, restored.stderr

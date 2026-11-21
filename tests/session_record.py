@@ -1082,6 +1082,31 @@ class SessionRecord(unittest.TestCase):
                 guarded["valid_subnets"] = slots
                 self.restore(body=body, error="invalid-fields")
 
+    def test_lan_terminal_dial_up_note_requires_body_74_and_its_own_modem(self):
+        body = world_capacity_body(self.body, 4)
+        state = body["state"]
+        target = state["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        terminal = {"id": 5, "kind": "terminal", "x": 80, "y": 80, "visibility": 2,
+                    "terminal_password": {"password": "captured-terminal", "difficulty": 75}, "terminal_dial_up": 9}
+        target["lan_topology"] = {"nodes": [
+            {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2}, terminal,
+            {"id": 9, "kind": "modem", "x": 80, "y": 0, "visibility": 2,
+             "modem_password": {"password": "captured-modem", "difficulty": 200}},
+        ], "links": [{"from": 2, "to": 5, "visibility": 3}]}
+        state["hosts"].append(dict(state["hosts"][-1], address="01234-567890", listed=False, files=None,
+                                   targetable=False, lan_dial_up={"computer": target["address"], "node": 9}))
+        body["version"] = 74
+        self.restore(body=body)
+        body["version"] = 73
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 74
+        for invalid in (2, 5, 99, -1, None):
+            with self.subTest(note=invalid):
+                terminal["terminal_dial_up"] = invalid
+                self.restore(body=body, error="invalid-fields")
+
     def test_revelation_versions_and_body60_boundary(self):
         body = password_challenge_body(self.body)
         body["version"] = 60

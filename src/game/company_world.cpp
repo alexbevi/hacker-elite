@@ -462,6 +462,16 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 node->validSubnets.push_back(subnet);
                 return {};
             }});
+        declarations.push_back({"lan_terminal_dial_up", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
+            ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &network = topology(a[0]);
+                auto *terminal = network.find(integer(a[1], 0));
+                const auto *modem = network.find(integer(a[2], 0));
+                require(terminal && terminal->kind == LanNodeKind::Terminal && !terminal->terminalDialUp &&
+                        modem && modem->kind == LanNodeKind::Modem, "Invalid generated LAN terminal dial-up note");
+                terminal->terminalDialUp = modem->id;
+                return {};
+            }});
         declarations.push_back({"lan_dial_up", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String,
                 ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil, [&, topology](std::span<const ScriptValue> a) -> ScriptValue {
                 const auto &address = string(a[0]);

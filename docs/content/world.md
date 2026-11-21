@@ -501,6 +501,7 @@ lan_authentication(address: string, node: integer, password: string, password_le
                    first_lock, second_lock, third_lock: integer) -> nil
 lan_isolation_bridge(address: string, node, first_lock, second_lock: integer) -> nil
 lan_valid_subnet(address: string, node, subnet: integer) -> nil
+lan_terminal_dial_up(address: string, terminal, modem: integer) -> nil
 lan_dial_up(address: string, modem: integer, number: string, x, y: integer) -> nil
 lan_link(address: string, from, to, visibility, threshold, difficulty: integer) -> nil
 ```
@@ -518,6 +519,8 @@ its state operation once. Links keep their endpoint order. The topology validato
 checks node state, visibility, slot and endpoint references, and duplicate
 edges. `lan_valid_subnet` appends an allowed node ID to the target's subnet
 list after both nodes have been emitted. An empty list allows any subnet.
+One call to `lan_terminal_dial_up` attaches a modem reference to a terminal's
+post-password status message. Both nodes must belong to the generated graph.
 Each modem needs one unlisted dial-up location. Its address starts
 with 0, is unique across hosts, and resolves to its owning LAN. The location
 inherits the physical host's display identity. A complete candidate has one
@@ -528,8 +531,9 @@ The default supports all seven level-zero choices. Choice 0 uses four
 terminals, choices 1, 2 and 4 use an authentication server and a lock, and
 choice 3 uses an isolation bridge with opposing locks. Choice 5 adds a
 subnet-restricted terminal. Choice 6 adds dial-up entry to a bridge layout.
-Level one supports choices 0, 1 and 2. The provider returns an empty address
-for level-one choices 3 through 5, keeping the placement and layout draws.
+Level one supports choices 0, 1, 2 and 5. Choice 5 hides the modem number on
+an authenticated terminal. For choices 3 and 4 the provider returns an empty
+address and keeps the placement and layout draws.
 For levels 2 through 4 it returns before the first placement draw.
 Empty results may only return
 an unmodified world apart from RNG. Malformed emission, provider failures and
@@ -539,12 +543,13 @@ valid topology using the supported node kinds.
 The default constructs the computer, discovers no internal nodes or links,
 and retains the node and final link thresholds, private file-bank details,
 background logs and administrator record. Body 69 covers the modem and dial-up
-relationships. Bodies 70 through 73 cover terminal, authentication and lock,
-isolation bridge and subnet facts. The native mappings cover
+relationships. Bodies 70 through 74 cover terminal, authentication and lock,
+isolation bridge, subnet and terminal dial-up note facts. The native mappings cover
 [choice 0 and the shared merge order](../evidence/ordinary-missions.md#four-terminal-lan-creation),
 [the authentication layouts](../evidence/ordinary-missions.md#level-zero-lan-lock-layouts),
 [the isolation bridge layout](../evidence/ordinary-missions.md#lan-isolation-bridge),
 [the subnet layout](../evidence/ordinary-missions.md#lan-spoof-and-subnet-access),
-[the modem layout](../evidence/ordinary-missions.md#generated-lan-modem)
-and [level-one guarded layouts](../evidence/ordinary-missions.md#level-one-guarded-lan-layouts).
+[the modem layout](../evidence/ordinary-missions.md#generated-lan-modem),
+[level-one guarded layouts](../evidence/ordinary-missions.md#level-one-guarded-lan-layouts)
+and [the level-one terminal note](../evidence/ordinary-missions.md#level-one-terminal-dial-up-note).
 Production opening does not call this candidate factory yet.

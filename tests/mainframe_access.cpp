@@ -63,10 +63,11 @@ struct Fixture {
             const bool generatedLocks = mode == "lan-generated-locks";
             const bool generatedModem = mode.starts_with("lan-generated-modem");
             const bool generatedSubnet = mode.starts_with("lan-generated-subnet");
-            const bool generatedLevelOne = mode == "lan-generated-level-one";
+            const bool generatedTerminalNote = mode == "lan-generated-terminal-note";
+            const bool generatedLevelOne = mode == "lan-generated-level-one" || generatedTerminalNote;
             if (generatedLevelOne) state.companyWorld->companies[0].size = 10;
             if (generated) state.randomSeed = generatedBridge ? 24 : generatedLocks ? 12 : generatedModem ? 2 :
-                generatedSubnet ? 8 : generatedLevelOne ? 3 : 1;
+                generatedSubnet ? 8 : generatedTerminalNote ? 10 : generatedLevelOne ? 3 : 1;
             auto created = generated ? prepareLanComputer(*shared->content, state, "Fixture Company", source, token) :
                 prepareCentralMainframe(*shared->content, state, "Fixture Company", source, token);
             state = std::move(created.state); address = std::move(created.address);
@@ -721,15 +722,16 @@ void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
     const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
     const auto router = network().entry().id;
-    const auto output = network().links.back().from;
+    const bool terminalNote = f.name == "lan-generated-terminal-note";
+    const auto output = terminalNote ? network().links[2].to : network().links.back().from;
     const auto routerLink = network().links.size() - 2;
     const auto hub = network().links[routerLink].to;
     const bool levelOne = f.name == "lan-generated-level-one";
-    const bool guarded = levelOne || f.name == "lan-generated-locks";
+    const bool guarded = levelOne || terminalNote || f.name == "lan-generated-locks";
     const auto secondaryHub = levelOne ? network().links[0].to : hub;
     const auto auth = guarded ? network().links[1].to : 0;
-    require(network().nodes.size() == (levelOne ? 9u : guarded ? 5u : 7u) &&
-            network().links.size() == (levelOne ? 9u : guarded ? 4u : 6u) &&
+    require(network().nodes.size() == (levelOne ? 9u : terminalNote ? 8u : guarded ? 5u : 7u) &&
+            network().links.size() == (levelOne ? 9u : terminalNote ? 6u : guarded ? 4u : 6u) &&
             network().find(output)->visibility == 0 && network().links[routerLink].visibility == 0,
             "Factory supplied the wrong layout or an already discovered topology");
 
@@ -749,7 +751,7 @@ void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
     require(network().find(output)->visibility == (guarded ? 1u : 2u) && network().links[routerLink].visibility == 0,
             "Generated scan did not identify nodes independently of links");
     t.click("lanscan_close " + std::to_string(scanner.instance));
-    const auto probe = t.launch("LAN_Probe", 6);
+    auto probe = t.launch("LAN_Probe", 6);
     t.click("hud_lanview");
     const auto clickNode = [&](unsigned node) {
         // The level-one terminal above the server overlaps the top of its button.
@@ -765,7 +767,7 @@ void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
     probeNode(router);
     probeNode(hub);
     if (levelOne) probeNode(secondaryHub);
-    const auto outputLink = levelOne ? 2 : guarded ? 0 : output - 1;
+    const auto outputLink = levelOne || terminalNote ? 2 : guarded ? 0 : output - 1;
     require(network().links[routerLink].visibility == 3 && network().links[outputLink].visibility == 3,
             "Generated probe did not reveal the links from the hub");
     if (guarded) {
@@ -786,7 +788,7 @@ void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
         require(game.lanPath().back() == hub,
                 "Generated lock admitted traversal before authentication");
         require(network().find(auth)->authentication->locks[0] == output, "Generated lock assignment differs");
-        if (levelOne) {
+        if (levelOne || terminalNote) {
             clickNode(secondaryHub);
             require(game.lanPath().back() == secondaryHub && network().find(auth)->visibility == 2,
                     "Generated secondary hub or identified authentication server is missing");
@@ -794,7 +796,7 @@ void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
             require(game.lanPath().back() == secondaryHub,
                     "Restricted authentication server admitted an unmatched subnet");
             const auto &subnets = network().find(auth)->validSubnets;
-            require(subnets.size() == 3, "Generated authentication server omitted its allowed subnets");
+            require(subnets.size() == (levelOne ? 3u : 1u), "Generated authentication server omitted its allowed subnets");
             const auto spoof = t.launch("LAN_Spoof", 6);
             const auto suffix = " " + std::to_string(spoof.instance);
             t.click("lanspoof_border" + suffix);
@@ -832,6 +834,49 @@ void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
         t.click("lan_connect");
         require(game.currentLanNode()->id == output && !game.canOperateLanLocks(),
                 "Generated lock entry retained authentication-server authority");
+        if (terminalNote) {
+            const auto terminal = network().links[3].to;
+            const auto modem = network().find(terminal)->terminalDialUp.value();
+            const auto alias = std::ranges::find_if(game.state()->hosts, [&](const auto &host) {
+                return host.lanDialUp == LanDialUp{f.address, modem};
+            });
+            require(alias != game.state()->hosts.end(), "Generated terminal note has no dial-up location");
+            const auto expectedNumber = alias->address;
+            probe = t.launch("LAN_Probe", 6);
+            t.click("hud_lanview");
+            probeNode(output);
+            probeNode(terminal);
+            t.click("lanprobe_close " + std::to_string(probe.instance));
+            t.frame();
+            clickNode(terminal);
+            t.click("lan_connect");
+            t.frames(21);
+            require(game.lanPasswordNode() && game.lanPasswordNode()->id == terminal &&
+                    t.button("messagescreen_message")->caption.find(expectedNumber) == std::string::npos,
+                    "Terminal disclosed the dial-up note before accepting the password");
+            t.click("lan_terminal_ok");
+            t.button("passwordscreen_password")->caption = "wrong-terminal-password";
+            t.frames(4);
+            require(game.lanPasswordNode() && !game.remoteIdentity(), "Invalid terminal password granted access");
+            t.button("passwordscreen_password")->caption = network().find(terminal)->passwordChallenge->password;
+            t.frames(24);
+            const auto caption = t.button("messagescreen_message")->caption;
+            const std::string_view marker = "Local dial-up number: ";
+            const auto start = caption.find(marker);
+            require(game.remoteIdentity() && !game.remotePrincipal() && start != caption.npos,
+                    "Accepted terminal password did not reveal the dial-up note");
+            const auto number = caption.substr(start + marker.size());
+            require(number == expectedNumber, "Terminal note did not resolve its actual modem");
+            require(std::ranges::find(game.state()->links, number) == game.state()->links.end(),
+                    "Reading the terminal note changed saved Links");
+            t.click("worldmap_connect");
+            t.frames(10);
+            require(!game.state()->connected, "Could not disconnect before dialling the note");
+            t.dial("messagescreen_message", number);
+            require(game.currentLanNode()->id == modem && game.state()->route.back() == number &&
+                    !game.remoteIdentity() && t.button("messagescreen_message")->caption.find(number) != std::string::npos,
+                    "Number from terminal note did not reach its modem");
+        }
         return;
     }
     require(game.lanPath().back() == output, "LAN View did not stage the generated terminal");
@@ -1358,7 +1403,8 @@ int main(int argc,char **argv) {
             return 0;
         }
         if (mode == "lan-generated") {
-            for (const auto name : {"lan-generated", "lan-generated-locks", "lan-generated-level-one"}) {
+            for (const auto name : {"lan-generated", "lan-generated-locks", "lan-generated-level-one",
+                                    "lan-generated-terminal-note"}) {
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name);
                 generatedLanJourney(f, *renderer);
             }
