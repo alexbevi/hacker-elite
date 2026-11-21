@@ -12,7 +12,7 @@ recovering their objectives, permissions and consequences. NPC activity must
 produce actual world effects. Preserve the contracts for NPC trace, ALL-file,
 bank-transfer and shutdown attempts.
 
-Recover LAN topology generation, remaining internal nodes and guarded access.
+Finish the remaining LAN node, tool and guarded-access behavior.
 [External router and hub entry](content/authentication.md#external-lan-router)
 work for captured layouts. [LAN Scan](content/tasks.md#lan-scan) discovers nodes and
 [LAN Probe](content/tasks.md#lan-probe) identifies nodes and discovers links on
@@ -38,8 +38,9 @@ The four level-two choices combine original wired and wireless routes.
 [Levels 3 and 4](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
 share four original layouts with dial-up, bridge and multi-receiver routes.
 [New ordinary companies](evidence/ordinary-missions.md#ordinary-company-lan-population)
-each start with a generated LAN. Bank-company LANs remain part of startup
-population work. Plot-company LANs belong with storyline setup.
+each start with a generated mainframe and LAN. Ordinary access terminals and
+the remaining bank-company computers are startup population work. Plot-company
+computers belong with storyline setup.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 
 Positive Revelation disinfection still depends on native plot-list and ending

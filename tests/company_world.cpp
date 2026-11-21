@@ -45,9 +45,9 @@ void retail(const fs::path &dataPath, const fs::path &base, const fs::path &data
         OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
     const auto state = createSession(content, profile, map, SessionRandom(12345));
     const auto generated = prepareCompanyWorld(content, state, source);
-    require(generated.companyWorld->companies.size() == 30 && generated.companyWorld->computers.size() == 90,
+    require(generated.companyWorld->companies.size() == 30 && generated.companyWorld->computers.size() == 120,
             "Mounted retail resources did not produce the supported population");
-    std::cout << "Mounted retail resources produced 30 companies and 90 validated public/internal/LAN computers\n";
+    std::cout << "Mounted retail resources produced 30 companies and 120 validated public/internal/mainframe/LAN computers\n";
 }
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &example, const fs::path &root, bool restart) {
     IcuData data(dataPath);
@@ -98,7 +98,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     const auto generated = prepareCompanyWorld(content, legacy, source);
     const auto dialUps = std::ranges::count_if(generated.hosts, [](const auto &host) { return host.lanDialUp.has_value(); });
     require(generated.companyWorld && generated.companyWorld->companies.size() == 30 &&
-                generated.companyWorld->computers.size() == 90 && generated.hosts.size() == legacy.hosts.size() + 90 + dialUps &&
+                generated.companyWorld->computers.size() == 120 && generated.hosts.size() == legacy.hosts.size() + 120 + dialUps &&
                 generated.randomSeed != legacy.randomSeed && masks == 1 && reads.size() == 3 &&
                 encodeSessionRecord(legacy, content) == original,
             "Default generation omitted population/RNG, repeated resource reads or mutated its caller");
@@ -111,12 +111,13 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     std::set<std::string> used;
     for (std::size_t index = 0; index < generated.companyWorld->companies.size(); ++index) {
         const auto &company = generated.companyWorld->companies[index];
-        const auto offset = 3 * index;
+        const auto offset = 4 * index;
         const auto &computers = generated.companyWorld->computers;
         require(computers[offset].company == company.name && computers[offset].security.type == 1 &&
                     computers[offset + 1].company == company.name && computers[offset + 1].security.type == 2 &&
-                    computers[offset + 2].company == company.name && computers[offset + 2].security.type == 0x40,
-                "Each company's LAN must follow its public and internal computers");
+                    computers[offset + 2].company == company.name && computers[offset + 2].security.type == 4 &&
+                    computers[offset + 3].company == company.name && computers[offset + 3].security.type == 0x40,
+                "Each company must generate public and internal services, mainframe and LAN in order");
         require(company.name.starts_with("Prefix") && company.name.find("FinalToken") == company.name.npos &&
                     used.emplace(company.name.substr(0, company.name.find(' '))).second &&
                     company.size >= 0 && company.size <= 40 && company.growth >= -10 && company.growth <= 30 &&
@@ -126,13 +127,18 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     for (const auto &computer : generated.companyWorld->computers) {
         const auto *host = generated.findHost(computer.address);
         const bool lan = computer.security.type == 0x40;
-        require(host && host->targetable && host->listed == !lan && host->display == 1 &&
-                    computer.running && computer.externallyOpen && computer.revelationVersion == 0.0f &&
+        const bool mainframe = computer.security.type == 4;
+        require(host && host->targetable && host->listed == !(lan || mainframe) && host->display == 1 &&
+                    computer.running && computer.externallyOpen == !mainframe && computer.revelationVersion == 0.0f &&
                     formatSessionText(content, "en", host->name) == computer.name &&
                     formatSessionText(content, "en", host->owner) == computer.company,
                 "Generated names depend on captions or failed catalog presentation");
         if (lan) require(computer.layout == ComputerLayout::LanRouter && computer.lanTopology && computer.logs && host->files,
                          "Starting LAN omitted its topology, logs or files");
+        if (mainframe) require(computer.highSecurity == std::vector<SessionSecurityChallenge>{
+                                  {SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Voice, 10}} &&
+                                  computer.logs && host->files && computer.accounts().size() == 1,
+                              "Starting mainframe omitted its access requirements, logs, files or account");
         if (computer.security.type == 2) {
             const auto &owner = *std::ranges::find(generated.companyWorld->companies, computer.company, &SessionCompany::name);
             require(computer.accounts().size() == 1 && computer.accounts()[0].name == "admin" && computer.accounts()[0].security == 1 &&
@@ -174,16 +180,25 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     const auto declined = prepareCompanyWorld(declining, legacy, source);
     const auto reference = prepareCompanyWorld(variant("lan-rng-reference"), legacy, source);
     require(declined.companyWorld == reference.companyWorld && declined.hosts == reference.hosts &&
-                declined.randomSeed == reference.randomSeed && declined.companyWorld->computers.size() == 60,
+                declined.randomSeed == reference.randomSeed && declined.companyWorld->computers.size() == 90,
             "Selected LAN decline did not carry its RNG immediately into the next company");
-    const auto authored = ContentSet::load({base, root / "first-lan", root / "lan-custom"}, &data);
+    const auto first = prepareCompanyWorld(variant("first-company"), legacy, source);
+    const auto plain = prepareCompanyWorld(variant("first-plain-company"), legacy, source);
+    const auto &company = plain.companyWorld->companies.front().name;
+    const auto frame = prepareCentralMainframe(content, plain, company, source);
+    const auto lan = prepareLanComputer(content, frame.state, company, source);
+    require(first.sameWorld(lan.state), "Startup factories did not share the ordered hosts and RNG");
+    const auto authored = ContentSet::load({base, root / "first-company", root / "mainframe-custom", root / "lan-custom"}, &data);
     const auto selected = prepareCompanyWorld(authored, legacy, source);
+    const auto *mainframe = selected.findComputer("77.8.9.20");
     const auto *router = selected.findComputer("77.8.9.10");
     const auto *alias = selected.findHost("09876-543210");
-    require(selected.companyWorld->computers.size() == 3 && router && router->name == "Fixture LAN" &&
+    require(selected.companyWorld->computers.size() == 4 && mainframe && mainframe->name == "Fixture Mainframe" &&
+                mainframe->highSecurity == std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Voice, 7}} &&
+                router && router->name == "Fixture LAN" &&
                 router->lanTopology && router->lanTopology->nodes.size() == 2 &&
                 alias && alias->lanDialUp == LanDialUp{router->address, 1},
-            "Company creation ignored the selected LAN and its dial-up alias");
+            "Company creation ignored a selected mainframe, LAN or dial-up alias");
     const auto lateFailure = ContentSet::load({base, root / "lan-custom"}, &data);
     rejects([&] { prepareCompanyWorld(lateFailure, legacy, source); });
     require(encodeSessionRecord(legacy, content) == original, "A later LAN failure published an earlier company or LAN");
@@ -235,7 +250,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     rejects([&] { prepareCompanyWorld(content, legacy, source, cancelled); });
     for (const auto name : {"missing-world", "double-world", "module-host", "bad-owner", "missing-mailbox", "missing-public", "bad-public", "bad-password",
         "bad-text", "bad-system", "bad-key", "outside-key", "big-resource", "late-error", "budget", "bad-signature",
-        "no-feature", "module-error", "lan-no-feature", "lan-duplicate", "revelation-negative", "revelation-overflow", "revelation-inexact",
+        "no-feature", "module-error", "mainframe-no-feature", "lan-no-feature", "lan-duplicate", "revelation-negative", "revelation-overflow", "revelation-inexact",
         "revelation-duplicate", "revelation-foreign", "revelation-no-feature"}) {
         const auto readCount = reads.size();
         rejects([&] { prepareCompanyWorld(variant(name), legacy, source); });

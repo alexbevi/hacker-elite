@@ -91,6 +91,7 @@ local function initialize()
         host.bank(internal, capacity)
         host.account(internal, "admin", passwords[host.random(1, #passwords)], 1)
         host.company(company, "internal@" .. company .. ".net", public, 2, size, growth, alignment, false)
+        host.create_mainframe(company)
         host.create_lan(company)
     end
     return nil

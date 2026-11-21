@@ -127,12 +127,12 @@ authoring semantics independently of native object layout. The three world
 catalog IDs own company/public/internal display recipes; raw identifiers remain
 separate from their formatted captions.
 
-The company phase creates 30 ordinary companies with one public host, one
-internal host and one [LAN](#ordinary-company-lan-population) each. The LAN
-has its own files and logs. Internal banks start empty for mission Data
-placement. Startup mainframes, access terminals, stock history and native
-warm-up remain outside this phase. There is no recurring company-generation
-callback or saved name-pool VM state.
+The company phase creates 30 ordinary companies. Each has one public host,
+one internal host, one [mainframe](#central-mainframe-construction) and one
+[LAN](#ordinary-company-lan-population). The mainframe and LAN have their own
+files and logs. Internal banks start empty for mission Data placement. Access
+terminals, stock history and native warm-up remain outside this phase. There is
+no recurring company-generation callback or saved name-pool VM state.
 
 The [independent vectors](../../tests/fixtures/company-world-vectors.json) use
 synthetic name pools, rational arithmetic/binary32 stores and the standalone
@@ -2394,17 +2394,19 @@ through the same company constructor before creating its public bank server.
 The generic mask-taking computer overload
 at `0x0815a050` can call it for mask bit `0x40` after checking lower bits.
 
-The default `world.companies` invokes selected `world.lan` after Internal
-Services and company registration, then carries the resulting RNG and hosts
-into the next company. The starting subset omits the intervening mainframe,
-later access terminals, and LAN calls for bank and plot companies. These omissions and the
-standalone host order change later draws. The opening keeps the kind-8 target
-mask at 4. [`company-world-contract`](../../tests/company_world.py)
-checks interleaved creation, selected replacement and decline, late child
-rollback, and restore. [`session-startup-contract`](../../tests/session_startup.py)
-checks the ordinary Frontend path through the first saved population. A mounted
-retail-data check on macOS produced 30 companies and 90 computers, including
-30 LANs, through the default factory.
+The default `world.companies` invokes selected `world.central-mainframe` after
+Internal Services and company registration. Selected `world.lan` observes
+that mainframe and the resulting RNG before the next company's draws. The
+starting subset omits access terminals and these factory calls for bank and
+plot companies. These omissions and the standalone host order change later
+draws. The opening keeps the kind-8 target mask at 4.
+[`company-world-contract`](../../tests/company_world.py) compares the shared
+host order and RNG with explicit factory calls. It also checks replacements,
+LAN decline, late child rollback and restore.
+[`session-startup-contract`](../../tests/session_startup.py) checks the
+ordinary Frontend path through the first saved population. The mounted
+retail-data check on macOS generated 30 companies and 120 computers,
+including 30 mainframes and 30 LANs.
 
 ### Same-name mainframe fallback
 
@@ -2633,7 +2635,9 @@ custom requirements and save/reselection checks are separate from live gameplay.
 Mask-4 mission birth/admission is implemented. The
 [paid Desktop continuation](#paid-remove-computer-continuation) composes these
 facts with live access and shutdown. Full native startup ordering and population
-are outside this constructor.
+remain open. The [ordinary company constructor](#ordinary-company-lan-population)
+now uses the same selected factory before the LAN, including the mainframe in
+later placement and log-source draws.
 
 
 ## Central-mainframe access

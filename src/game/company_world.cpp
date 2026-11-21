@@ -282,26 +282,31 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 value.files.emplace(integer(a[1], 0, FileBank::maxCapacity)); return {};
             }}
     };
-    std::set<std::string> lanRequests;
-    if (companies && selected.requirements.contains("company-lan-creation-v1")) {
-        declarations.push_back({"create_lan", {ScriptKind::String}, ScriptKind::String,
-            [&](std::span<const ScriptValue> a) -> ScriptValue {
+    const auto bindCompanyFactory = [&](const char *name, auto create) {
+        declarations.push_back({name, {ScriptKind::String}, ScriptKind::String,
+            [&, create, requested = std::set<std::string>{}](std::span<const ScriptValue> a) mutable -> ScriptValue {
                 writing();
                 const auto &company = string(a[0]);
                 require(std::ranges::find(world.companies, company, &SessionCompany::name) != world.companies.end() &&
-                            lanRequests.emplace(company).second, "LAN creation requires one request per declared company");
+                            requested.emplace(company).second, "Company factory requires one request per declared company");
                 const CompanyWorldSource cachedSource{[&] { return map(); }, [&](std::string_view key) {
                     const auto &bytes = readResource(key);
                     return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
                 }};
                 try {
                     candidate.randomSeed = random.state();
-                    auto result = prepareLanComputer(content, candidate, company, cachedSource, cancellation);
+                    auto result = create(content, candidate, company, cachedSource, cancellation);
                     candidate = std::move(result.state);
                     random = SessionRandom(candidate.randomSeed);
                     return std::move(result.address);
                 } catch (const ScriptError &error) { childFailure = error.reason; throw; }
             }});
+    };
+    if (companies) {
+        if (selected.requirements.contains("company-mainframe-creation-v1"))
+            bindCompanyFactory("create_mainframe", prepareCentralMainframe);
+        if (selected.requirements.contains("company-lan-creation-v1"))
+            bindCompanyFactory("create_lan", prepareLanComputer);
     }
     if (financialRecord) std::erase_if(declarations, [](const auto &host) {
         return host.name != "world" && host.name != "resource" && host.name != "random" && host.name != "random31";

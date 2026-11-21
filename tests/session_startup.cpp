@@ -180,8 +180,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Boot preceded the first saved session");
         require(state.companyWorld && std::ranges::count_if(state.companyWorld->computers, [](const auto &computer) {
                     return computer.layout == ComputerLayout::LanRouter && computer.lanTopology.has_value();
+                }) == 30 && std::ranges::count_if(state.companyWorld->computers, [](const auto &computer) {
+                    return computer.security.type == 4 && computer.highSecurity.has_value();
                 }) == 30 && written->state.companyWorld == state.companyWorld && written->state.hosts == state.hosts,
-                "Normal startup did not publish and save the starting LAN population");
+                "Normal startup did not publish and save the starting mainframe and LAN populations");
         const auto mapImage = root / "graphics/worldmapsmall_defcon.tif", parkedMap = root / "parked-small-map.tif";
         fs::rename(mapImage, parkedMap);
         for (std::uint32_t now = 2000; now < 20000; now += 101)

@@ -41,7 +41,8 @@ def fixtures(root, base):
         manifest['replacements'] = {'org.hackerelite.base:missions.generate': 'generate'}
         source = native
         if name == 'remove-custom':
-            first, last = source.index('local function remove_computer('), source.index('\nlocal function attempts(')
+            first = source.index('local function remove_computer(')
+            last = source.index('\nlocal function ', first + 1)
             body = source[first:last]
             marker = '    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100'
             assert body.count(marker) == 1

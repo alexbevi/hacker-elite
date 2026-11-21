@@ -48,13 +48,18 @@ return nil end}''')
         shutil.copyfile(Path(__file__).resolve().parent / "fixtures/company-world-vectors.json", root / "vectors.json")
         original = (example / "scripts/companies.lua").read_text()
         default = (base / "scripts/company_world.lua").read_text()
+        mainframe = 'host.create_mainframe(company)'
         lan = 'host.create_lan(company)'
-        assert default.count(lan) == 1
+        assert default.count(mainframe) == default.count(lan) == 1
+        first = default.replace("for _ = 1, 30 do", "for _ = 1, 1 do")
+        without_factories = default.replace(mainframe, '').replace(lan, '')
         variants = {
-            "numeric": default.replace("for _ = 1, 30 do", "for _ = 1, 2 do").replace(lan, ''),
+            "numeric": without_factories.replace("for _ = 1, 30 do", "for _ = 1, 2 do"),
             "paths": default.replace("data/companya.txt", "data/custom-a.txt").replace("data/companyb.txt", "data/custom-b.txt"),
             "reload-pool": default.replace("for _ = 1, 30 do", "for _ = 1, 3 do"),
-            "first-lan": default.replace("for _ = 1, 30 do", "for _ = 1, 1 do"),
+            "first-company": first,
+            "first-plain-company": first.replace(mainframe, '').replace(lan, ''),
+            "mainframe-no-feature": first,
             "lan-rng-reference": default.replace(lan, 'host.random(17, 17)'),
             "lan-no-feature": default,
             "lan-duplicate": default.replace(lan, lan + '; ' + lan),
@@ -96,6 +101,8 @@ return nil end}''')
             manifest = json.loads((folder / "manifest.json").read_text())
             if name != "revelation-no-feature": manifest["requires"].append("computer-revelation-v1")
             if lan in script and name != "lan-no-feature": manifest["requires"].append("company-lan-creation-v1")
+            if mainframe in script and name != "mainframe-no-feature":
+                manifest["requires"].append("company-mainframe-creation-v1")
             if name == "bad-signature":
                 manifest["behaviors"]["companies"]["exports"]["initialize"]["arguments"] = ["integer"]
             if name == "no-feature":
@@ -115,17 +122,31 @@ host.lan_node(address, "modem", 60, 80, 0, 62, 2, "fixture-modem")
 host.lan_dial_up(address, 1, "09876-543210", 20, 25)
 return address
 '''
-        for name, body in {'lan-custom': custom_lan, 'lan-decline': 'host.random(17, 17); return ""'}.items():
+        custom_mainframe = '''
+local address = "77.8.9.20"
+host.computer(address, "Fixture Mainframe", company, "org.hackerelite.base:world.computer.mainframe",
+    "org.hackerelite.base:world.company.name", 10, 20, false, 1, true, 4, 5, 9, 0, true, false)
+host.bank(address, 10)
+host.challenges(address)
+host.challenge(address, "voice", 7)
+return address
+'''
+        for name, target, feature, entry, body in (
+            ('lan-custom', 'world.lan', 'lan-factory-v1', 'lan_computer', custom_lan),
+            ('lan-decline', 'world.lan', 'lan-factory-v1', 'lan_computer', 'host.random(17, 17); return ""'),
+            ('mainframe-custom', 'world.central-mainframe', 'central-mainframe-v1', 'central_mainframe', custom_mainframe),
+        ):
             folder = root / name
             manifest = gameplay_pack(folder)
-            manifest['requires'].append('lan-factory-v1')
+            manifest['id'] = 'org.example.' + name
+            manifest['requires'].append(feature)
             manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-            declaration = copy.deepcopy(model['behaviors']['world.lan'])
+            declaration = copy.deepcopy(model['behaviors'][target])
             declaration['script'] = 'scripts/flow.lua'
-            manifest['behaviors'] = {'lan': declaration}
-            manifest['replacements'] = {'org.hackerelite.base:world.lan': 'lan'}
+            manifest['behaviors'] = {'factory': declaration}
+            manifest['replacements'] = {'org.hackerelite.base:' + target: 'factory'}
             write_json(folder / 'manifest.json', manifest)
-            (folder / 'scripts/flow.lua').write_text('return {lan_computer=function(company)\n' + body + '\nend}')
+            (folder / 'scripts/flow.lua').write_text(f'return {{{entry}=function(company)\n' + body + '\nend}')
         command = [str(binary), str(data), str(base), str(example), str(root)]
         subprocess.run(command, check=True, timeout=120)
         before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / "state").iterdir()}

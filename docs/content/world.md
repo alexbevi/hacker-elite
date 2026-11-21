@@ -247,26 +247,28 @@ can change only computers created by this invocation; bank creates one empty
 FileBank with capacity 0..65536. Company/computer integrity limits apply, including
 the [512-host storage contract](sessions.md#saved-world-capacity).
 
-With `company-lan-creation-v1`, `create_lan(company: string) -> string` requests
-the initial LAN once for a company already declared in the candidate. It runs
-the selected [LAN factory](#selected-lan-creation) with the current RNG, map
-and resource cache. The factory's address or empty result returns to Lua, and
-its RNG advances the enclosing initializer before the next draw. The factory's
-computer, topology, files, logs and any dial-up locations stay private until
-the enclosing world validates. A failure rejects the whole opening. Providers
-using `company-world-v1` alone retain their existing host set. Runtime v300
-exposes the new host. Pack version and save body stay at 0.1.0 and 77.
+`company-mainframe-creation-v1` exposes `create_mainframe(company: string) -> string`
+for the selected [mainframe factory](#selected-central-mainframe-creation).
+`company-lan-creation-v1` exposes `create_lan(company: string) -> string` for
+the selected [LAN factory](#selected-lan-creation). Each host accepts one
+request per company already declared in the candidate. A factory sees the
+current RNG, hosts, map and resource cache. It returns its address to Lua,
+or an empty string for a LAN decline. Its RNG advances the enclosing
+initializer before the next draw. The computer and all its contents stay
+private until the enclosing world validates. A failure rejects the whole
+opening. Providers opt in to each host separately. Runtime v301 adds the
+mainframe host. Pack version and save body stay at 0.1.0 and 77.
 
 The default Lua provider creates 30 ordinary type-2 companies, each with a
-public/type-1 host, an internal/type-2 host and one unlisted TYPE 0x40 LAN.
-It requests the LAN after the public and internal computers and before drawing
-the next company. It chooses `data/companya.txt`,
+public/type-1 host, an internal/type-2 host, a private unlisted type-4 mainframe
+and an unlisted TYPE 0x40 LAN, in that order. It completes all four before
+drawing the next company. It chooses `data/companya.txt`,
 `data/companyb.txt` and `data/wordlist.txt`, consumes the first composed name and
 keeps the second, retains the recovered token-pool/normal-number/security rules,
 and emits one admin record per internal host. Internal banks begin empty for
-later mission placement. Startup mainframes, access terminals, plot companies,
-and the native warm-up remain open. Those omitted draws affect later company
-and mission generation.
+later mission placement. Access terminals, the remaining bank-company and
+plot-company computers, and the native warm-up remain open. Those omitted
+draws affect later company and mission generation.
 The [evidence](../evidence/ordinary-missions.md#selected-company-population)
 records these differences and the independent arithmetic/name-order vectors.
 
@@ -481,9 +483,9 @@ failure/budgets and cancellation discard the complete candidate without fallback
 The default budget is 8 MiB, one million instructions and 65536 host calls.
 [Focused checks](../../tests/central_mainframe_factory.py) compare independent
 native draw/numeric vectors, custom rows, rollback and fresh-process saved
-inspection. [Live kind-8 generation](missions.md#remove-computer-generation) now
-composes this candidate with its offer and authority. Full default startup remains
-separate. [Captured target access](authentication.md#captured-mainframe-access)
+inspection. [Live kind-8 generation](missions.md#remove-computer-generation)
+composes this candidate with its offer and authority. [Company generation](#selected-company-generation)
+creates the initial ordinary-company mainframe before its LAN. [Captured target access](authentication.md#captured-mainframe-access)
 uses the shared checked parent, connection and remote controllers.
 
 
