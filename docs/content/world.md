@@ -500,6 +500,7 @@ lan_lock_state(address: string, node: integer, enabled, auxiliary: boolean) -> n
 lan_authentication(address: string, node: integer, password: string, password_level, cypher_level,
                    first_lock, second_lock, third_lock: integer) -> nil
 lan_isolation_bridge(address: string, node, first_lock, second_lock: integer) -> nil
+lan_main_server_guards(address: string, server, first_lock, second_lock, third_lock: integer) -> nil
 lan_valid_subnet(address: string, node, subnet: integer) -> nil
 lan_terminal_dial_up(address: string, terminal, modem: integer) -> nil
 lan_radio_frequency(address: string, receiver, frequency: integer) -> nil
@@ -530,6 +531,11 @@ inherits the physical host's display identity. A complete candidate has one
 new TYPE 0x40 computer with a topology, file bank, paired-log bank and its
 associated modem locations.
 
+One call to `lan_main_server_guards` attaches three ordered slots to the
+main server. Each slot takes an emitted lock node ID from the same LAN or
+`-1` for an empty slot. An enabled lock [gates the server](authentication.md#main-server-guard-locks)
+regardless of its position in the network.
+
 Each radio receiver needs one `lan_radio_frequency` call with a frequency in
 tenths of a GHz between 1400 and 1809 inclusive. One `lan_terminal_radio` call
 can attach a same-graph receiver reference to a terminal's post-password
@@ -555,7 +561,8 @@ and retains the node and final link thresholds, private file-bank details,
 background logs and administrator record. Body 69 covers the modem and dial-up
 relationships. Bodies 70 through 74 cover terminal, authentication and lock,
 isolation bridge, subnet and terminal dial-up note facts. Body 75 adds radio
-nodes, receiver frequencies and terminal references. The native mappings cover
+nodes, receiver frequencies and terminal references. Body 76 adds the main
+server's guard references. The native mappings cover
 [choice 0 and the shared merge order](../evidence/ordinary-missions.md#four-terminal-lan-creation),
 [the authentication layouts](../evidence/ordinary-missions.md#level-zero-lan-lock-layouts),
 [the isolation bridge layout](../evidence/ordinary-missions.md#lan-isolation-bridge),

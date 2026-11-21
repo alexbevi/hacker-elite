@@ -62,6 +62,7 @@ label_test_domain(missions
     lan-factory-contract
     mainframe-access-contract
     lan-main-server-contract
+    lan-main-server-guard-contract
     lan-pursuit-contract
     lan-modem-contract
     lan-terminal-contract

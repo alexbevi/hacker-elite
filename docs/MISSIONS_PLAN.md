@@ -32,6 +32,8 @@ level-zero layouts with their computer contents. [LAN Spoof](content/tasks.md#la
 can admit staged traversal and probing at choice 5's subnet-restricted terminal.
 All six level-one choices generate playable layouts. The two [radio choices](evidence/ordinary-missions.md#default-radio-layouts)
 use original routes with password-gated frequency clues.
+[Main-server guard locks](content/authentication.md#main-server-guard-locks)
+work in authored topologies.
 Levels 2–4 and production population composition remain open.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 

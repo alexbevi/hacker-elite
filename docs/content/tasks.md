@@ -248,7 +248,9 @@ The selected `org.hackerelite.base:tasks.lan-probe` requires `lan-probe-v1`,
 Stages are `system` and `links`. The final two arguments are zero-based node
 ordinals. A missing current node uses `-1`. The work arguments use the same
 bounds as LAN Scan. `node_value(index, "visibility")` reads node visibility.
-`node_value(index, "locked")` reports 1 for an enabled LAN lock and 0 otherwise.
+`node_value(index, "locked")` reports 1 for an enabled LAN lock or a main
+server with an [enabled guard lock](authentication.md#main-server-guard-locks).
+It returns 0 otherwise.
 `node_value(index, "subnet_allowed")` reports 1 for an unrestricted node or a
 matching live spoof. Link discovery requires both checks to pass. The system
 stage can identify a restricted node regardless of those checks.

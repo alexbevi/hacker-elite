@@ -1834,9 +1834,34 @@ starting with the active main-server node.
 The [captured main-server contract](../content/authentication.md#captured-lan-main-server)
 uses a persisted kind and the shared password/voice, menu and console rules.
 It uses original English welcome copy and requires known challenge facts.
-Topology and password generation are open. `lan-main-server-contract` covers
+The [selected LAN factory](../content/world.md#selected-lan-creation) supplies
+these facts for generated layouts. `lan-main-server-contract` covers
 default and replacement voice playback, staged entry, child retirement, the
 permission split, missing-kernel disconnect and a fresh-process reopen.
+
+#### Main-server guard locks
+
+On the pinned Linux x86 revision `1792877132011:57ded7a6:3`,
+`LanGenerator::GenerateLAN_Level2Cluster` `0x0812cad0` choices 2 and 3
+assign three lock node IDs to the main server at offsets 0x24, 0x28 and 0x2c.
+`LanMonitor::IsAccessable` `0x08119ad0` checks those slots for kind 5. It
+skips empty indices and refuses access if any referenced lock's primary
+field at offset 0x24 is 1. The server itself carries the references.
+`LanMonitor::ExtendConnection` `0x08119ec0` and the link stage of
+`LanProbe::Tick` `0x080c9910` use that predicate.
+`LanInterface::SelectSystem` `0x08077fe0` highlights the guard nodes
+when the main server is selected.
+
+The [standalone contract](../content/authentication.md#main-server-guard-locks)
+stores the three slots in body 76 and exposes them through the selected LAN
+factory. The route validator and the checked Probe host share the lock
+predicate. LAN View outlines identified guards. The existing authentication
+server or bridge controls each guard's lock state.
+
+`lan-main-server-guard-contract` exercises an authored topology. It checks the
+partial unlock, Probe, outlines, ordered save fields and the main server's own
+entry gate. The session-record check rejects malformed slots and references
+outside the LAN or to a different kind of node.
 
 #### LAN administrator pursuit
 

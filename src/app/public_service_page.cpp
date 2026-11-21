@@ -776,6 +776,7 @@ struct PublicServicePage::State {
             check(SDL_SetRenderDrawColor(&renderer, path ? 92 : 123, path ? 211 : 148, path ? 174 : 159, 255));
             check(SDL_RenderLine(&renderer, a.x, a.y, b.x, b.y));
         }
+        const auto &guards = lan->topology.find(lan->selected)->mainServerGuards;
         for (const auto &node : nodes) {
             const auto visibility = lan->visibility(*node.node);
             if (!visibility) continue;
@@ -785,8 +786,11 @@ struct PublicServicePage::State {
             check(SDL_SetRenderClipRect(&renderer, &caption.bounds));
             backgrounds.button(caption.bounds, style);
             painter.draw(caption);
-            if (pursuit.administrator == node.node->id) {
-                check(SDL_SetRenderDrawColor(&renderer, 225, 75, 59, 255));
+            const bool administrator = pursuit.administrator == node.node->id;
+            const bool guard = visibility == 2 && guards && std::ranges::find(*guards, node.node->id) != guards->end();
+            if (administrator || guard) {
+                if (administrator) check(SDL_SetRenderDrawColor(&renderer, 225, 75, 59, 255));
+                else check(SDL_SetRenderDrawColor(&renderer, 245, 177, 66, 255));
                 const SDL_FRect marker{float(caption.bounds.x), float(caption.bounds.y), float(caption.bounds.w),
                                        float(caption.bounds.h)};
                 check(SDL_RenderRect(&renderer, &marker));

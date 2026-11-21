@@ -104,6 +104,7 @@ struct LanNode {
     std::optional<std::uint32_t> terminalDialUp{};
     std::optional<int> receiverFrequency{}; // Tenths of a GHz.
     std::optional<std::uint32_t> terminalRadio{};
+    std::optional<std::array<std::optional<std::uint32_t>, 3>> mainServerGuards{};
     bool operator==(const LanNode &) const = default;
 };
 struct LanLink {
@@ -118,6 +119,7 @@ struct LanTopology {
     const LanNode *find(std::uint32_t id) const;
     LanNode *find(std::uint32_t id);
     const LanNode &entry() const;
+    bool isLocked(const LanNode &node) const;
     void validate() const;
     bool operator==(const LanTopology &) const = default;
 };

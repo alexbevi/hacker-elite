@@ -453,6 +453,22 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 }
                 return {};
             }});
+        declarations.push_back({"lan_main_server_guards", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
+                ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &network = topology(a[0]);
+                auto *server = network.find(integer(a[1], 0));
+                require(server && server->kind == LanNodeKind::MainServer && !server->mainServerGuards,
+                        "Invalid generated guarded main server");
+                auto &guards = server->mainServerGuards.emplace();
+                for (std::size_t i = 0; i < guards.size(); ++i) {
+                    const auto lock = integer(a[i + 2], -1);
+                    if (lock == -1) continue;
+                    const auto *guard = network.find(lock);
+                    require(guard && guard->kind == LanNodeKind::Lock, "Invalid generated main-server guard");
+                    guards[i] = std::uint32_t(lock);
+                }
+                return {};
+            }});
         declarations.push_back({"lan_valid_subnet", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
             ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
                 auto &network = topology(a[0]);

@@ -40,6 +40,48 @@ if __name__ == '__main__':
         root = Path(directory)
         prepare(root, base)
         font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
+        if '--lan-main-server-guard' in sys.argv:
+            name = 'lan-main-server-guard'
+            (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([20, 120, 200]) * 300))
+            replacement(root, base, name, [('world.lan', 'lan-factory-v1', """
+                return {lan_computer=function(company)
+                    local address = "77.8.9.10"
+                    host.computer(address, company .. " Guard Lab", company,
+                        "org.hackerelite.base:world.computer.lan", "org.hackerelite.base:world.company.name",
+                        10, 20, false, 1, true, 64, 5, 9, 0, true, true)
+                    host.bank(address, 10)
+                    host.password_challenge(address, "server-code", 500)
+                    host.challenges(address)
+                    host.challenge(address, "password", 10)
+                    host.challenge(address, "voice", 10)
+                    host.lan(address)
+                    host.lan_node(address, "router", 0, 0, 2, 0, 1, "")
+                    host.lan_node(address, "hub", 165, 0, 2, 0, 1, "")
+                    host.lan_node(address, "main-server", 330, 0, 1, 0, 1, "")
+                    host.lan_node(address, "authentication", 0, 135, 2, 0, 1, "")
+                    host.lan_node(address, "lock", 0, 270, 2, 0, 1, "")
+                    host.lan_node(address, "authentication", 165, 135, 2, 0, 1, "")
+                    host.lan_node(address, "lock", 165, 270, 2, 0, 1, "")
+                    host.lan_node(address, "terminal", 330, 270, 0, 0, 1, "lab-file")
+                    host.lan_lock_state(address, 4, true, false)
+                    host.lan_lock_state(address, 6, true, true)
+                    host.lan_authentication(address, 3, "first-code", 10, 10, 4, -1, -1)
+                    host.lan_authentication(address, 5, "second-code", 10, 10, 6, -1, -1)
+                    host.lan_main_server_guards(address, 2, 4, -1, 6)
+                    host.lan_link(address, 0, 1, 3, 0, 1)
+                    host.lan_link(address, 1, 2, 3, 0, 1)
+                    host.lan_link(address, 1, 3, 3, 0, 1)
+                    host.lan_link(address, 1, 5, 3, 0, 1)
+                    host.lan_link(address, 3, 4, 3, 0, 1)
+                    host.lan_link(address, 5, 6, 3, 0, 1)
+                    host.lan_link(address, 2, 7, 0, 0, 1)
+                    return address
+                end}
+            """)])
+            result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), name],
+                                    text=True, capture_output=True, timeout=120)
+            assert result.returncode == 0, result.stderr
+            sys.exit(0)
         if '--lan-radio' in sys.argv:
             factory = """
                 return {lan_computer=function(company)

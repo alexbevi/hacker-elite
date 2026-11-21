@@ -1140,6 +1140,31 @@ class SessionRecord(unittest.TestCase):
         transmitter["receiver_frequency"] = 1612
         self.restore(body=body, error="invalid-fields")
 
+    def test_lan_main_server_guards_require_body_76_and_same_lan_locks(self):
+        body = world_capacity_body(self.body, 4)
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        target["password_challenge"] = {"password": "fixture-server", "difficulty": 500}
+        target["high_security"] = [{"kind": "password", "security": 10}, {"kind": "voice", "security": 10}]
+        router = {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2}
+        server = {"id": 5, "kind": "main-server", "x": 80, "y": 0, "visibility": 2, "main_server_guards": [7, None, 9]}
+        lock = {"id": 7, "kind": "lock", "x": 0, "y": 90, "visibility": 2,
+                "lock_state": {"enabled": True, "auxiliary": False}}
+        target["lan_topology"] = {"nodes": [router, server, lock, dict(lock, id=9)],
+                                  "links": [{"from": 2, "to": 5, "visibility": 3}]}
+        body["version"] = 76
+        self.restore(body=body)
+        body["version"] = 75
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 76
+        for invalid in (None, [], [7, 9], [7, None, 9, None], [2, None, 9], [5, None, 9], [7, None, 99], [7, -1, 9]):
+            with self.subTest(guards=invalid):
+                server["main_server_guards"] = invalid
+                self.restore(body=body, error="invalid-fields")
+        router["main_server_guards"] = server["main_server_guards"] = [7, None, 9]
+        self.restore(body=body, error="invalid-fields")
+
     def test_revelation_versions_and_body60_boundary(self):
         body = password_challenge_body(self.body)
         body["version"] = 60

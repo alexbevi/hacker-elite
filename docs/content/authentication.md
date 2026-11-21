@@ -842,6 +842,18 @@ physical connection epoch.
 The [native mapping](../evidence/ordinary-missions.md#lan-main-server) covers the
 entry, challenge gates, menu and [shutdown behavior](security.md#selected-console-operations).
 
+#### Main-server guard locks
+
+A main server can reference up to three locks in the same topology. If any
+referenced lock has its primary flag enabled, LAN View refuses to extend the
+path to the server. A probe targeting the server can identify it and leaves
+link visibility as it was. Selecting the identified server outlines its
+identified guard locks, which can sit on separate branches of the network.
+
+Once every guard is open, the usual discovery, path and password/voice
+checks apply. The guard references and lock state survive saving.
+[Native mapping](../evidence/ordinary-missions.md#main-server-guard-locks)
+
 ### LAN administrator pursuit
 
 The physical LAN connection retains the staged path while the current screen

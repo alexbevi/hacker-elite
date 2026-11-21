@@ -445,7 +445,7 @@ bool GameSession::validLanPath(const LanTopology &lan, std::span<const std::uint
         const auto *node = lan.find(path[i]);
         const auto prior = path.first(i);
         if (!node || node->visibility != 2 || std::ranges::find(prior, node->id) != prior.end() ||
-            (i >= static_cast<std::size_t>(retained) && ((node->lock && node->lock->enabled) || !lanSubnetAllowed(*node))))
+            (i >= static_cast<std::size_t>(retained) && (lan.isLocked(*node) || !lanSubnetAllowed(*node))))
             return false;
         // Only the radio operation can establish an unwired step in the retained prefix.
         if (!(i < static_cast<std::size_t>(retained) && node->kind == LanNodeKind::RadioReceiver) &&

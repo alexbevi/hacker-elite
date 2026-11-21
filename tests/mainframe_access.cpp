@@ -59,7 +59,9 @@ struct Fixture {
                 [](std::string_view key) { require(key=="data/wordlist.txt","Unexpected factory resource");
                     const std::string words="alpha beta gamma"; return std::vector<std::uint8_t>(words.begin(),words.end()); }};
             const bool generatedBridge = mode.starts_with("lan-bridge-");
-            const bool generated = mode.starts_with("lan-generated") || generatedBridge || mode.starts_with("lan-radio-");
+            const bool guardedMainServer = mode == "lan-main-server-guard";
+            const bool generated = mode.starts_with("lan-generated") || generatedBridge ||
+                mode.starts_with("lan-radio-") || guardedMainServer;
             const bool generatedLocks = mode == "lan-generated-locks";
             const bool generatedModem = mode.starts_with("lan-generated-modem");
             const bool generatedSubnet = mode.starts_with("lan-generated-subnet");
@@ -142,7 +144,7 @@ struct Fixture {
                 require(state.gateway.files.insert({"LAN_Scan", 2, 2, 0, 0, 3, 6}).has_value() &&
                         state.gateway.files.insert({"LAN_Probe", 2, 3, 0, 0, 3, 6}).has_value(),
                         "Cannot install generated LAN discovery tools");
-                if (generatedLocks || generatedLevelOne)
+                if (generatedLocks || generatedLevelOne || guardedMainServer)
                     require(state.gateway.files.insert({"Decypher", 2, 2, 0, 0, 3, 4}).has_value(),
                             "Cannot install generated LAN Decypher");
                 if (generatedSubnet || generatedLevelOne)
@@ -868,6 +870,67 @@ void disableGeneratedLanLock(Tour &t, unsigned lock) {
     const auto *computer = game.state()->findComputer(t.f.address);
     require(!computer->lanTopology->find(lock)->lock->enabled, "Generated control did not disable its assigned lock");
     t.click("msgbox_close");
+}
+void guardedMainServerJourney(Fixture &f, SDL_Renderer &renderer) {
+    Tour t(f, renderer);
+    auto &game = f.session;
+    const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
+    constexpr unsigned hub = 1, main = 2, firstAuth = 3, firstLock = 4, secondAuth = 5, secondLock = 6;
+    const auto lock = [&](unsigned id) { return *network().find(id)->lock; };
+    const std::array<std::optional<std::uint32_t>, 3> guards{firstLock, std::nullopt, secondLock};
+    require(network().find(main)->mainServerGuards == guards, "Authored server lost its guard slots");
+    t.dial("hud_lanview");
+    game.state()->speed = 1;
+    const auto node = [&](unsigned id) { t.click("lansystem " + std::to_string(id), 13, 42); };
+    const auto probeMain = [&](bool mayEnter) {
+        const auto probe = t.launch("LAN_Probe", 6);
+        if (t.button("lan_overlay")->bounds.w == 0) t.click("hud_lanview");
+        t.click("lanprobe_border " + std::to_string(probe.instance));
+        node(main);
+        require(game.lanPath().back() == (mayEnter ? main : hub), "Main-server staging ignored the guard state");
+        for (unsigned i = 0; i < 80 && game.lanDiscovery(probe) &&
+             game.lanDiscovery(probe)->phase != LanDiscoveryPhase::Finished; ++i) t.frame();
+        require(game.lanDiscovery(probe) && game.lanDiscovery(probe)->phase == LanDiscoveryPhase::Finished &&
+                network().find(main)->visibility == 2 &&
+                network().links.back().visibility == (mayEnter ? 3u : 0u), "Probe ignored the main-server guard state");
+        t.click("lanprobe_close " + std::to_string(probe.instance));
+        t.frame();
+    };
+    const auto unlock = [&](unsigned auth, unsigned guard) {
+        node(auth);
+        t.click("lan_connect");
+        disableGeneratedLanLock(t, guard);
+        t.click("hud_lanview");
+        t.click("lan_back");
+        require(game.lanPath().back() == hub, "Returning from authentication lost the LAN junction");
+    };
+    t.click("hud_lanview");
+    node(hub);
+    probeMain(false);
+    node(main);
+    require(game.lanPath().back() == hub, "Identifying the guarded server admitted traversal");
+    t.desktop.draw();
+    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+    for (const auto guard : {firstLock, secondLock}) {
+        const auto bounds = t.button("lansystem " + std::to_string(guard))->bounds;
+        SDL_Color color{};
+        require(pixels && SDL_ReadSurfacePixel(pixels.get(), bounds.x, bounds.y + 10, &color.r, &color.g, &color.b, nullptr) &&
+                color.r == 245 && color.g == 177 && color.b == 66, "Main-server selection did not mark its visible guards");
+    }
+    unlock(firstAuth, firstLock);
+    require(!lock(firstLock).enabled && lock(secondLock).enabled, "First unlock changed the other guard");
+    probeMain(false);
+    unlock(secondAuth, secondLock);
+    require(!lock(secondLock).enabled && lock(secondLock).auxiliary, "Second unlock modified its auxiliary lock state");
+    probeMain(true);
+    t.click("lan_connect");
+    require(game.atLanMainServer() && !game.remoteIdentity() && t.button("lan_main_server_ok")->bounds.w,
+            "Open guards did not admit the main-server password/voice gate");
+    game.save(*f.shared->sessions, *f.shared->content);
+    OnboardingProfile profile;
+    require(f.shared->onboarding->load("Agent", profile).succeeded(), "Guard fixture profile is missing");
+    const auto saved = f.shared->sessions->load(profile, *f.shared->content);
+    require(saved && saved->state.findComputer(f.address)->lanTopology == network(), "Guard slots or lock state failed to round trip");
 }
 void generatedRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
@@ -1621,6 +1684,11 @@ int main(int argc,char **argv) {
         require(bool(window),"Window missing");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
         require(bool(renderer),"Renderer missing");const bool restore=std::string_view(argv[5])=="restore";
         const std::string_view mode = argv[5];
+        if (mode == "lan-main-server-guard") {
+            Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
+            guardedMainServerJourney(f, *renderer);
+            return 0;
+        }
         if (mode.starts_with("lan-radio-")) {
             Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
             lanRadioJourney(f, *renderer);

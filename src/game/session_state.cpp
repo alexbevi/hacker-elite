@@ -46,6 +46,10 @@ const LanNode &LanTopology::entry() const {
     if (router == nodes.end()) throw std::logic_error("LAN topology requires a router");
     return *router;
 }
+bool LanTopology::isLocked(const LanNode &node) const {
+    return (node.lock && node.lock->enabled) || (node.mainServerGuards &&
+        std::ranges::any_of(*node.mainServerGuards, [&](auto id) { return id && find(*id)->lock->enabled; }));
+}
 void LanTopology::validate() const {
     require(nodes.size() <= maxNodes && links.size() <= maxLinks &&
             std::ranges::is_sorted(nodes, {}, &LanNode::id) &&
@@ -84,6 +88,10 @@ void LanTopology::validate() const {
             validateLocks(auth.locks);
         }
         if (node.isolationBridge) validateLocks(node.isolationBridge->locks);
+        if (node.mainServerGuards) {
+            require(node.kind == LanNodeKind::MainServer);
+            validateLocks(*node.mainServerGuards);
+        }
         require(node.validSubnets.size() <= maxNodes &&
                 std::ranges::all_of(node.validSubnets, [&](auto id) { return find(id) != nullptr; }));
         if (node.terminalDialUp) {
