@@ -10,10 +10,12 @@
     "hardware.market.ui.modem.tooltip": "Browse modem upgrades",
     "hardware.market.ui.security": "Security",
     "hardware.market.ui.security.tooltip": "Browse security upgrades",
-    "hardware.market.ui.categories": "All categories",
+    "hardware.market.ui.categories": "Exit Market",
+    "hardware.market.ui.categories.tooltip": "Return to the hardware menu",
     "hardware.market.ui.empty": "No hardware is available in this category.",
     "hardware.market.ui.security.unavailable": "Security devices are currently unavailable for order.",
-    "hardware.market.ui.order": "Place order",
+    "hardware.market.ui.order": "Purchase",
+    "hardware.market.ui.order.tooltip": "Purchase the selected hardware",
     "hardware.market.ui.menu": "Exit",
     "hardware.market.ui.menu.tooltip": "Return to Internal Services",
     "hardware.market.ui.ordered": "Order placed. Check your mail for installation updates.",
@@ -34,9 +36,22 @@
     "hardware.market.ui.scroll.up": "Scroll up",
     "hardware.market.ui.scroll.down": "Scroll down",
     "hardware.market.ui.price": {"format": "icu-mf1", "text": "{price,number,::precision-integer group-off}c", "arguments": {"price": "integer"}},
-    "hardware.market.ui.details.cpu": {"format": "icu-mf1", "text": "{item}\nAdds a processor if a slot is free. If all slots are occupied, this replaces the slowest processor.", "arguments": {"item": "string"}},
-    "hardware.market.ui.details.memory": {"format": "icu-mf1", "text": "{item}\nExpands available storage while keeping installed files in place. The module must fit your gateway.", "arguments": {"item": "string"}},
-    "hardware.market.ui.details.modem": {"format": "icu-mf1", "text": "{item}\nReplaces your current modem. Your gateway must support the new connection bandwidth.", "arguments": {"item": "string"}},
+    "hardware.market.ui.details.tooltip": "View item details",
+    "hardware.market.ui.details.cpu": {
+      "format": "icu-mf1",
+      "text": "{item}\n\n{model, select, 20{A basic processor intended for parallel computing.} 60{The standard processor in an agent gateway.} 80{An inexpensive processor suited to light workloads.} 100{A midrange processor for a first upgrade.} 120{Onboard MPU handling speeds up instruction execution.} 150{A fast processor for CPU-intensive work.} 200{An accelerated processor for time-critical workloads.} other{Fits a free slot or replaces the slowest installed processor.}}",
+      "arguments": {"item": "string", "model": "string"}
+    },
+    "hardware.market.ui.details.memory": {
+      "format": "icu-mf1",
+      "text": "{item}\n\nAdds {amount,number,::precision-integer group-off} Gigaquads of storage.",
+      "arguments": {"item": "string", "amount": "integer"}
+    },
+    "hardware.market.ui.details.modem": {
+      "format": "icu-mf1",
+      "text": "{item}\n\n{model, select, 1{A basic modem supplied with new gateways.} 2{An entry-level modem for small transfers.} 4{A midrange modem with a modest price.} 6{A high-speed modem for most transfer needs.} 8{A fast modem for frequent large transfers.} 10{The fastest modem in the standard catalogue.} other{Replaces your current modem if your gateway supports the bandwidth.}}",
+      "arguments": {"item": "string", "model": "string"}
+    },
     "hardware.market.warning.body": {"format": "icu-mf1", "text": "Your technician is preparing to install {item}.", "arguments": {"item": "string"}},
     "hardware.market.installed.body": {"format": "icu-mf1", "text": "Your gateway now has the ordered hardware: {item}.", "arguments": {"item": "string"}},
     "hardware.market.refunded.body": {"format": "icu-mf1", "text": "We could not fit {item} in your gateway. We credited the cost back to your account.", "arguments": {"item": "string"}},

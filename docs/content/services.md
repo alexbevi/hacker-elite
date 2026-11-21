@@ -206,8 +206,12 @@ amount in both queue stages. Reopening does not reprice or reschedule old orders
 C++ applies checked account, file, hardware, proximity, mail and queue mutations
 in the existing world transaction. Active behavior selection supplies future
 delivery outcomes. Invalid, failing or cancelled providers abort preparation.
-`hardware.market.*` English keys own item, credit, status and mail text. Base
-remains 0.1.0. See [native evidence](../evidence/hardware-market.md).
+`hardware.market.*` English keys own item, credit, status and mail text.
+`HardwareMarketPage` reveals the selected offer's heading and description
+in two seconds. The `ui.details.cpu` and `ui.details.modem` keys take the
+displayed `item` and a string `model` derived from the numeric offer amount.
+The `ui.details.memory` key takes the displayed `item` and integer `amount`.
+Base remains 0.1.0. See [native evidence](../evidence/hardware-market.md).
 
 Security-device installation and full gateway exchange remain open.
 

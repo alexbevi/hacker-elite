@@ -15,6 +15,8 @@ Ghidra revision `1792877132011:57ded7a6:3`.
 | `HWSalesScreenInterface::CreateSalesMenu` | `0x0809cdf0` | Filters sales by category. Registers Name and Cost headers, twelve rows, a details panel, purchase, exit and scroll arrows. The track has no drag callback. Starts at offset zero with no selection. |
 | `HWSalesScreenInterface::DrawHWButton` | `0x0809df90` | Draws the name and cost of version 1 in separate columns. Highlights the selected offer and dims rows when the player's balance is below the price. |
 | `HWSalesScreenInterface::ClickHWButton` | `0x0809e300` | Selects the offer at the list offset plus row index and reveals the version's description with a 2,000 ms caption change. Dimmed rows retain this callback. |
+| `HWSalesScreenInterface::HighlightHWButton` | `0x0809dd70` | Calls the shared tooltip handler for populated rows, independent of selection. |
+| `HWSalesScreenInterface::DrawDetails` | `0x0809deb0` | Draws the panel background, border and current caption. |
 | `HWSalesScreenInterface::ScrollDownClick`, `ScrollUpClick` | `0x0809d320`, `0x0809d460` | Move one row within the valid offsets and redraw the rows while retaining the selection and description. |
 | `HWSalesScreenInterface::ExitClick` | `0x0809db50` | A category exit clears its controls, resets the type to -1 and reopens the selector. Selector exit runs the screen's stored return page. |
 | `HWSalesScreenInterface::AcceptClick` | `0x0809d520` | Reads version 1 of the selected sale. Checks credits first, then memory in Gq against eight times the gateway slot count, or modem value against bandwidth. CPU purchase has no full-slot rejection. Shows feedback in the details panel. Debits at order time and queues warning then install with the selected sale/version. |
@@ -57,6 +59,13 @@ and `(355, 387, 72, 15)`. The up arrow, track and down arrow are always
 registered at x=412, each 15 pixels wide, at y=50, 67 and 270 respectively.
 Only the arrows have input callbacks.
 
+The sixth word of each hardware entry at `0x081903e0` points to the description
+passed to `Sale::AddVersion` for version 1. `ClickHWButton` passes that whole
+caption to the details panel. The processor, modem and memory captions start
+with the model on its own line, leave a blank line and give a description
+specific to the model. The memory entries state their storage capacity. Hover
+over a populated row requests the separate item-details tooltip.
+
 `BBSScreenInterface::Create` (`0x0808b000`) uses the same header and first-row
 anchors, row pitch and details/side-action arrangement. The
 [mission board](mission-board.md#native-reference) sizes its list from screen
@@ -66,9 +75,11 @@ The default pack preserves the supported numeric sale order, balance check,
 capacity checks and scheduled mutations. The C++ market follows the two-level
 navigation with a two-column selector and a category market. The category
 market uses the header, row and panel anchors above with Hacker Elite's arrow
-glyphs, control widths and captions. The scroll rail stays visible for short
-lists. The details panel reveals authored descriptions over two seconds and
-shows order feedback. Back and Escape share the return path.
+glyphs and control widths. The side actions are labelled Purchase and Exit
+Market. The scroll rail stays visible for short lists. The details panel
+reveals the selected model and its authored description over two seconds and
+shows order feedback. CPU and modem models without a dedicated description
+get category text. Exit Market and Escape share the return path.
 Security opens an availability notice because the order contract covers
 processors, memory and modems. An order stores a category, quantity and paid
 price in two scheduled events. Delivery uses the active rule and current
@@ -79,8 +90,8 @@ devices have separate effects, including driver placement, and remain open.
 The [hardware-market page check](../../tests/hardware_market_page.cpp) exercises
 the authenticated selector's grid, three bitmap states and passive captions,
 icon clicks, tooltip requests and the rendered bottom tooltip, market header
-and row alignment, the scroll rail, details and side actions,
-offer dimming, timed details, bounded scrolling, both return levels, cleared
+and row alignment, the scroll rail, side action labels and offer tooltips,
+offer dimming, timed model descriptions, bounded scrolling, both return levels, cleared
 selection, retired controls, declined orders, the charge and paired deadlines,
 warning and delivery after reopening, memory contention/refund, preserved file
 identity and CPU/modem changes. A synthetic provider extends the CPU list past

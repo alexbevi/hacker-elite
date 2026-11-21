@@ -168,11 +168,25 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
         });
     }
 
-    void control(View &next, std::string id, const CatalogSelection &label, SDL_Rect bounds,
+    void onHover(Button &button) {
+        button.on(PointerAction::Move, [weak = weak_from_this()](Button &button) {
+            if (auto state = weak.lock(); state && state->current()) {
+                auto active = state->buttons.get(button.id());
+                if (active.get() == &button) state->buttons.hover(active, state->now);
+            }
+        });
+    }
+
+    void control(View &next, std::string id, std::string_view key, SDL_Rect bounds,
                  std::function<void(State &)> click) {
+        const auto label = caption(key);
         auto prepared = text(label, RemoteTextStyle::Button, bounds);
+        auto tooltip = caption(std::string(key) + ".tooltip").message.text;
+        buttons.validateTooltip(tooltip);
         auto button = next.controls.add(std::move(id), bounds);
         button->caption = label.message.text;
+        button->tooltip = std::move(tooltip);
+        onHover(*button);
         onClick(*button, std::move(click));
         next.buttons.push_back({std::move(button), std::move(prepared)});
     }
@@ -195,7 +209,7 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
             prepareSelector(*next);
         } else {
             prepareMarket(*next, *category);
-            control(*next, "hardware_market_back", caption("ui.categories"), listBackBounds,
+            control(*next, "hardware_market_back", "ui.categories", listBackBounds,
                     [](State &state) { state.back(); });
         }
         view = std::move(next);
@@ -215,12 +229,7 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
         icon->tooltip = caption(key + ".tooltip").message.text;
         buttons.validateTooltip(icon->tooltip);
         onClick(*icon, std::move(click));
-        icon->on(PointerAction::Move, [weak = weak_from_this()](Button &button) {
-            if (auto state = weak.lock(); state && state->current()) {
-                auto active = state->buttons.get(button.id());
-                if (active.get() == &button) state->buttons.hover(active, state->now);
-            }
-        });
+        onHover(*icon);
         next.options.push_back({std::move(icon), std::move(label), images});
     }
 
@@ -253,6 +262,8 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
 
     std::unique_ptr<Rows> makeRows(const Sales &sales, std::string_view category, int offset) {
         auto rows = std::make_unique<Rows>(shared, buttons, messages);
+        const auto tooltip = caption("ui.details.tooltip").message.text;
+        buttons.validateTooltip(tooltip);
         for (int i = 0; i < rowCount && i + offset < static_cast<int>(sales.offers.size()); ++i) {
             const auto offer = sales.offers[i + offset];
             const auto item = caption(category, {{"amount", std::int64_t(offer.amount)}});
@@ -261,6 +272,8 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
             auto button = rows->controls.add("hardware_market_" + std::string(category) + "_" +
                                              std::to_string(offer.amount), {nameHeader.x, y, listWidth, rowHeight});
             button->caption = item.message.text + "  " + cost.message.text;
+            button->tooltip = tooltip;
+            onHover(*button);
             onClick(*button, [offer](State &state) { state.select(offer); });
             rows->visible.push_back({std::move(button), offer,
                 text(item, RemoteTextStyle::ClippedText, {nameHeader.x, y, nameHeader.w, rowHeight}),
@@ -295,7 +308,7 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
         }
         refreshBalance(sales);
         sales.rows = makeRows(sales, category.id, 0);
-        control(next, "hardware_market_order", caption("ui.order"), orderBounds,
+        control(next, "hardware_market_order", "ui.order", orderBounds,
                 [](State &state) { state.order(); });
     }
 
@@ -318,8 +331,14 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
         auto &sales = *view->sales;
         try {
             const auto category = view->category->id;
-            auto item = caption(category, {{"amount", std::int64_t(offer.amount)}});
-            auto details = caption("ui.details." + std::string(category), {{"item", std::move(item.message.text)}});
+            const auto amount = std::int64_t(offer.amount);
+            auto item = caption(category, {{"amount", amount}});
+            MessageArguments arguments{{"item", std::move(item.message.text)}};
+            if (offer.kind == HardwareKind::Memory)
+                arguments.emplace("amount", amount);
+            else
+                arguments.emplace("model", std::to_string(amount));
+            auto details = caption("ui.details." + std::string(category), arguments);
             (void)text(details, RemoteTextStyle::Body, detailsBounds);
             CaptionReveal reveal(shared.data, sales.details ? sales.details->text : "");
             reveal.start(details.message.text, now, detailsDuration);

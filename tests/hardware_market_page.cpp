@@ -232,6 +232,9 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         click("hardware_market_order");
         require(encodeSessionRecord(state, content) == start, "Order without selection changed the world");
         click("hardware_market_modem_4");
+        advance(2000);
+        require(desktop.buttons().get("hardware_market_details")->caption.ends_with("A midrange modem with a modest price."),
+                "The selected modem did not reveal its model description");
         click("hardware_market_order");
         require(encodeSessionRecord(state, content) == start, "Over-capacity modem changed the world");
         const auto retiredOffer = desktop.buttons().get("hardware_market_modem_4");
@@ -255,6 +258,9 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         const auto down = boundsOf("hardware_market_scroll_down");
         const auto orderButton = boundsOf("hardware_market_order");
         const auto backButton = boundsOf("hardware_market_back");
+        require(desktop.buttons().get("hardware_market_order")->caption == "Purchase" &&
+                    desktop.buttons().get("hardware_market_back")->caption == "Exit Market",
+                "Hardware market action labels do not match the native labels");
         const auto body = details->bounds;
         require(inexpensive->bounds.x == 20 && inexpensive->bounds.y == 50 && inexpensive->bounds.h == 17 &&
                     expensive->bounds.y - inexpensive->bounds.y == 6 * 20 && up.y == inexpensive->bounds.y &&
@@ -281,6 +287,12 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             require(desktop.buttons().contains(inexpensive) && details->caption.empty(),
                     "A short hardware list scrolled beyond its available offers");
         }
+        moveTo(expensive->bounds.x + 2.f, expensive->bounds.y + 2.f);
+        require(desktop.buttons().tooltip() == "View item details", "A dimmed offer did not request its tooltip");
+        advance(1500);
+        const auto offerTooltip = desktop.buttons().get("tooltip");
+        require(offerTooltip && offerTooltip->caption == "View item details" && details->caption.empty(),
+                "A dimmed offer did not show its tooltip without selecting the row");
         click("hardware_market_cpu_200");
         require(details->caption.empty(), "Selecting an item skipped the details reveal");
         advance(1000);
@@ -288,8 +300,10 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         require(partial.find("200 GHz CPU") != std::string::npos, "Unaffordable rows cannot reveal details");
         advance(1000);
         require(details->caption.starts_with(partial) && details->caption.size() > partial.size() &&
-                    details->caption.ends_with("slowest processor."),
-                "Hardware details did not finish their two-second reveal");
+                    details->caption == "200 GHz CPU\n\nAn accelerated processor for time-critical workloads.",
+                "The selected CPU did not reveal its heading and model description in two seconds");
+        require(textPixels(*readFrame(), {body.x, body.y + 22, body.w, body.h - 22}) > 8,
+                "The selected offer description did not render below its heading");
         require(encodeSessionRecord(state, content) == start, "Browsing hardware changed the world");
 
         if (custom) {
@@ -301,8 +315,23 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             require(!desktop.buttons().contains(inexpensive) && !desktop.buttons().get("hardware_market_cpu_20") &&
                         desktop.buttons().get("hardware_market_cpu_309") && details->caption == selectedBeforeScroll,
                     "Scrolling did not clamp or preserve the selected offer");
+            click("hardware_market_cpu_309");
+            advance(2000);
+            require(details->caption == "309 GHz CPU\n\nFits a free slot or replaces the slowest installed processor.",
+                    "A replacement catalogue model had no description fallback");
             click("hardware_market_scroll_up");
             require(!desktop.buttons().get("hardware_market_cpu_309"), "Scrolling up did not move one row");
+        }
+        click("hardware_market_back");
+        selector();
+        click("hardware_market_category_memory");
+        const auto memoryDetails = desktop.buttons().get("hardware_market_details");
+        for (const int amount : {8, 16}) {
+            const auto capacity = std::to_string(amount);
+            click("hardware_market_memory_" + capacity);
+            advance(2000);
+            require(memoryDetails->caption == capacity + " Gq memory\n\nAdds " + capacity + " Gigaquads of storage.",
+                    "The selected memory offer did not reveal its own storage capacity");
         }
         click("hardware_market_back");
         selector();
