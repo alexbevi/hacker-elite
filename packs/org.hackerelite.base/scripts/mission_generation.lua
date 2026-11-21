@@ -417,6 +417,15 @@ local function remove_computer(date, employer, target, initial)
     end
 end
 
+local function pick_person(count)
+    local people = {}
+    for i = 1, count do
+        if host.person_targetable(i) and host.person_status(i) == 0 then people[#people + 1] = i end
+    end
+    if #people == 0 then return host.create_person() end
+    return host.person_name(people[host.random(1, #people)])
+end
+
 local function remove_user(date, employer, initial, count)
     local difficulty = truncate(normal(8.0, 2.0))
     local mean, variation = 15200.0, 4560.0
@@ -427,13 +436,7 @@ local function remove_user(date, employer, initial, count)
     end
     local payment = stored(normal(mean, variation))
     local acceptance = math.min(10, difficulty + host.random(0, 2))
-    local people = {}
-    for i = 1, count do
-        if host.person_targetable(i) and host.person_status(i) == 0 then people[#people + 1] = i end
-    end
-    local person
-    if #people == 0 then person = host.create_person()
-    else person = host.person_name(people[host.random(1, #people)]) end
+    local person = pick_person(count)
     if person == "PLAYER" then return end
 
     payment = truncate(number(payment))
@@ -456,9 +459,10 @@ local function remove_user(date, employer, initial, count)
     end
 end
 
-local function computer_pool(mask)
+local function computer_pool(mask, index)
     local candidates, first_named = {}, {}
-    for i = 1, host.computer_count() do
+    for position = 1, host.computer_count() do
+        local i = index and index(position) or position
         local name = host.computer_text(i, "name")
         local target = first_named[name] or i
         first_named[name] = target
@@ -469,6 +473,44 @@ local function computer_pool(mask)
         end
     end
     return candidates
+end
+
+local function frame_user(date, employer, person, choose_site)
+    local difficulty = math.max(9, math.min(10, truncate(normal(9.0, 2.0))))
+    local mean = difficulty * 2200
+    local deviation = difficulty == 9 and 5940.0 or stored(mul(integer(mean), number(0.3)))
+    local payment = stored(normal(stored(integer(mean)), deviation))
+    local acceptance = math.min(10, difficulty + host.random(0, 2))
+    payment = truncate(number(payment))
+    local quoted = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
+    local branch = host.random(0, 2)
+    local crime = ({"HACKING", "FINANCIAL", "DESTROYALL"})[branch + 1]
+    local variant = ({"hacking", "financial", "destruction"})[branch + 1]
+    local site = branch == 0 and 0 or choose_site(branch == 1 and 8 or 2)
+    payment = site == 0 and quoted or truncate(mul(integer(quoted), number(1.2)))
+    -- The native factory discards the local backdate before publishing.
+    host.random(0, 95)
+    host.random(0, 59)
+    local prefix = "org.hackerelite.base:missions.frame-user."
+    local id = host.frame_user_offer(employer, person, crime, site, difficulty, payment, difficulty, acceptance, date,
+        "org.hackerelite.base:world.company.name", prefix .. variant .. ".description", prefix .. "public",
+        prefix .. variant .. ".details")
+    local security = branch < 2 and prefix .. variant .. ".security" or ""
+    host.offer_contact(id, truncate(mul(integer(payment), number(1.1))), prefix .. "money", prefix .. "target", security)
+    host.offer_text(id, "employer", "company", host.company_name(employer))
+    host.offer_integer(id, "public-details", "payment", quoted)
+    host.offer_integer(id, "public-details", "difficulty", difficulty)
+    host.offer_reference(id, "public-details", "rank",
+        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+    host.offer_text(id, "details", "person", person)
+    host.offer_text(id, "details", "residence", host.person_local_host(person))
+    if site ~= 0 then
+        host.offer_text(id, "details", "site", host.computer_text(site, "name"))
+        host.offer_text(id, "details", "address", host.computer_text(site, "address"))
+    end
+    for position = 1, host.offer_count() do
+        if host.offer_date(position) < date then host.offer_move(id, position); break end
+    end
 end
 
 local function attempts(date, rank, count, initial, connected)
@@ -498,6 +540,16 @@ local function attempts(date, rank, count, initial, connected)
                 any_target = any_target or eligible[i]
             end
         end
+    end
+    local function choose_framing_site(mask)
+        if host.computer_count() == 0 then error("Framing requires a populated computer index") end
+        local pool = computer_pool(mask, host.computer_index)
+        if #pool > 0 then return pool[host.random(1, #pool)] end
+        refresh_companies()
+        local owner
+        repeat owner = host.random(1, #companies) until companies[owner]
+        if mask == 8 then return host.public_bank(owner) end
+        return host.internal_services(owner)
     end
     refresh_companies()
     if not any_company then return nil end
@@ -548,6 +600,9 @@ local function attempts(date, rank, count, initial, connected)
         elseif kind == 10 and host.person_count then
             local count = host.person_count()
             if count > 0 then remove_user(date, employer, initial, count) end
+        elseif kind == 5 and host.frame_user_offer then
+            local count = host.person_count()
+            if count > 0 then frame_user(date, employer, pick_person(count), choose_framing_site) end
         elseif kind == 4 then
             local family = host.random(0, 2)
             if family == 0 then academic(date, employer, initial)

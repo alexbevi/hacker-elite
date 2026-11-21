@@ -285,6 +285,7 @@ struct AllFileTheftObjective {
 };
 enum class FrameUserCrime { Hacking, Financial, Destruction };
 std::string_view frameUserCrimeName(FrameUserCrime crime);
+std::optional<FrameUserCrime> parseFrameUserCrime(std::string_view name);
 
 struct SessionMission {
     std::uint32_t id = 0, type = 0, difficulty = 0;

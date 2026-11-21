@@ -108,8 +108,10 @@ and [test-selection policy](TESTING.md).
   Desktop views and further offers after four saved checkpoints.
   [Saved type-5 framing](content/mail.md#frame-user-completion-mail) can settle
   from ordered arrest and corroborating news. Wrong-crime claims apply the
-  native rating penalty and retain the assignment. Generation, evidence tools
-  and played framing journeys remain open.
+  native rating penalty and retain the assignment. [Generated type-5 offers](content/missions.md#frame-user-generation)
+  support Accept and Contact for all three variants, including fresh Internal
+  Services and public-bank targets. Evidence tools and played framing journeys
+  remain open.
   Full career/startup population, LAN and positive Revelation plot effects remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily

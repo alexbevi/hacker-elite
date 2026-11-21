@@ -1842,6 +1842,7 @@
       }
     },
     "world.computer.mainframe": {"format": "icu-mf1", "text": "{company} Central Mainframe", "arguments": {"company": "string"}},
+    "world.computer.bank": {"format": "icu-mf1", "text": "{company} International Bank", "arguments": {"company": "string"}},
     "world.computer.internal": {
       "text": "{company} Internal Services Machine",
       "format": "icu-mf1",
@@ -3388,6 +3389,33 @@
     "remote.mainframe.unavailable.title": "Unavailable",
     "remote.mainframe.unavailable.body": "This operation is not available yet.",
     "missions.remove-user.description": "Experienced agent wanted for a removal job",
+    "missions.frame-user.hacking.description": "Agent wanted for a false hacking charge",
+    "missions.frame-user.financial.description": "Agent wanted to plant evidence of bank fraud",
+    "missions.frame-user.destruction.description": "Agent wanted to pin data destruction on a rival",
+    "missions.frame-user.public": {
+      "format": "icu-mf1",
+      "text": "Quoted payment: {payment,number,::precision-integer group-off} credits\nDifficulty: {difficulty,number,::precision-integer group-off}\nAutomatic acceptance at {rank} or higher.",
+      "arguments": {"payment": "integer", "difficulty": "integer", "rank": "string"}
+    },
+    "missions.frame-user.hacking.details": {
+      "format": "icu-mf1",
+      "text": "Arrange for {person} to be arrested for a computer intrusion. Their local system is at {residence}. Once the arrest appears in the news, report it to {contact}.",
+      "arguments": {"person": "string", "residence": "string", "contact": "string"}
+    },
+    "missions.frame-user.financial.details": {
+      "format": "icu-mf1",
+      "text": "Implicate {person} in an intrusion at {site} ({address}). Their local system is at {residence}. The arrest and the bank incident must both appear in the news before you report to {contact}.",
+      "arguments": {"person": "string", "residence": "string", "site": "string", "address": "string", "contact": "string"}
+    },
+    "missions.frame-user.destruction.details": {
+      "format": "icu-mf1",
+      "text": "Erase the data at {site} ({address}) and implicate {person}, whose local system is at {residence}. Once the destruction and arrest are both reported, contact {contact}.",
+      "arguments": {"person": "string", "residence": "string", "site": "string", "address": "string", "contact": "string"}
+    },
+    "missions.frame-user.money": "The target may have allies who can interfere with the job.",
+    "missions.frame-user.target": "The full briefing identifies the person.",
+    "missions.frame-user.hacking.security": "The security depends on which system you choose.",
+    "missions.frame-user.financial.security": "Expect strong security at the bank.",
     "missions.remove-user.public": {
       "format": "icu-mf1",
       "text": "Payment: {payment,number,::precision-integer group-off} credits\nDifficulty: {difficulty,number,::precision-integer group-off}\nAutomatic acceptance at {rank} or higher.",

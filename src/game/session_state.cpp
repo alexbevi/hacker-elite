@@ -49,6 +49,11 @@ std::string_view frameUserCrimeName(FrameUserCrime crime) {
     }
     return {};
 }
+std::optional<FrameUserCrime> parseFrameUserCrime(std::string_view name) {
+    for (const auto crime : {FrameUserCrime::Hacking, FrameUserCrime::Financial, FrameUserCrime::Destruction})
+        if (name == frameUserCrimeName(crime)) return crime;
+    return {};
+}
 void SessionFinancialQuery::validate() const {
     require(!financialQueryModeName(mode).empty());
     if (mode == FinancialQueryMode::TraceTransfer)
@@ -476,7 +481,11 @@ void SessionState::validate(const ContentSet &content) const {
         display(mission.employer);
         display(mission.description);
         display(mission.details);
-        addresses(mission.links);
+        // A framing site can also be the person's home. Native offers grant
+        // both entries, and admission reveals the shared address only once.
+        const bool sharedFramingSite = mission.type == 5 && mission.links.size() == 2 &&
+            mission.links.front() == mission.target && mission.links.back() == mission.target;
+        addresses(std::span(mission.links).first(sharedFramingSite ? 1 : mission.links.size()));
         accessCodes(mission.codes, false);
         if (mission.contactTerms)
             for (const auto *answer : {&mission.contactTerms->moneyReason, &mission.contactTerms->targetInformation,

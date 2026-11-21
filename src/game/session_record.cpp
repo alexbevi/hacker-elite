@@ -383,9 +383,7 @@ SessionMission missionValue(const Json &item, unsigned version) {
         result.financialQuery->validate();
     }
     if (kind == 5) {
-        const auto crime = string(item.at("frame_user_crime"));
-        for (const auto candidate : {FrameUserCrime::Hacking, FrameUserCrime::Financial, FrameUserCrime::Destruction})
-            if (crime == frameUserCrimeName(candidate)) result.frameUserCrime = candidate;
+        result.frameUserCrime = parseFrameUserCrime(string(item.at("frame_user_crime")));
         require(result.frameUserCrime.has_value());
     }
     if (kind == 6) result.traceHacker = string(item.at("trace_hacker"));

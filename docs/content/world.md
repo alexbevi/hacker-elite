@@ -392,6 +392,29 @@ rewards and saved recurrence. Protected-source/mainframe/LAN journeys and native
 runtime parity remain open.
 
 
+### Selected public-bank creation
+
+Selected `org.hackerelite.base:world.public-bank` requires `public-bank-v1`.
+Its stateless `create(company: string) -> string` export returns the address of
+one new type-8 computer for the exact captured company. The host requires a known
+financial world. Its computer, location, resource and RNG bindings are scoped
+to this operation. The three high-security bindings are shared with the
+[mainframe factory](#selected-central-mainframe-creation).
+
+| Host | Contract |
+| --- | --- |
+| `financial_bank(address: string, previous: integer) -> nil` | Append an empty canonical financial bank for the new type-8 computer with the supplied account-number cursor. |
+| `password_challenge(address, password: string, difficulty: integer) -> nil` | Capture one administration password and its nonnegative difficulty for the new computer. |
+
+The default uses the existing location and complex-password helpers. It draws
+the account cursor between those operations. It captures the customer login,
+administration password, voice and cypher requirements, Monitor and Proxy,
+empty paired logs and known clean Revelation state. The new bank adds no
+customer, credit, cash or current-bank selection. The parent
+[framing attempt](missions.md#frame-user-generation) publishes the computer,
+bank authority, offer and RNG together. The same declared factory is used for
+replacement packs. [Native evidence](../evidence/ordinary-missions.md#frame-user-offer-factory).
+
 ### Selected central-mainframe creation
 
 `org.hackerelite.base:world.central-mainframe` requires `central-mainframe-v1`.

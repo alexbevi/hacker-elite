@@ -189,15 +189,25 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,std::st
         "Type-8 Contact assignment lost upfront payment or completion fields");
     auto leave=game.prepareConnection({"127.0.0.1"},false,content);game.commitConnection(leave);game.save(storage,content);
 }
-void removeUser(const fs::path &data, const fs::path &base, const fs::path &root, std::string_view mode) {
+void personMission(const fs::path &data, const fs::path &base, const fs::path &root, std::string_view mode) {
     phase = mode;
-    const bool birth = mode == "--user-birth" || mode == "--user-custom";
-    const bool custom = mode == "--user-custom";
-    const bool restore = mode == "--user-restore";
+    const bool framing = mode.starts_with("--frame-");
+    const bool restore = mode.ends_with("-restore");
+    const bool customPerson = mode == "--user-custom" || mode == "--frame-person";
+    const bool badFactory = mode == "--frame-bad";
+    const auto caseName = std::string(mode.substr(2));
+    Json config;
+    if (!restore) std::ifstream(root / ((framing ? caseName : std::string("user")) + ".json")) >> config;
+    const bool birth = mode == "--user-birth" || customPerson;
+    const auto emptyMask = config.is_object() ? config.value("empty_mask", 0) : 0;
     IcuData icu(data);
-    const auto content = restore ? ContentSet::load({base, root / "poison"}, &icu) :
-        custom ? ContentSet::load({base, root / "user-factory"}, &icu) : ContentSet::load({base}, &icu);
-    const auto home = root / (restore ? "user-profiles" : std::string(mode.substr(2)) + "-profiles");
+    std::vector<fs::path> packs{base};
+    if (restore) packs.push_back(root / "poison");
+    if (customPerson) packs.push_back(root / "user-factory");
+    if (mode == "--frame-bank-custom" || badFactory)
+        packs.push_back(root / (badFactory ? "frame-bad-factory" : "frame-bank-factory"));
+    const auto content = ContentSet::load(packs, &icu);
+    const auto home = root / ((restore ? (framing ? std::string("frame-bank-birth") : std::string("user")) : caseName) + "-profiles");
     OnboardingProfiles profiles(home);
     SessionStorage storage(home);
     OnboardingProfile profile{{"Agent", "remove-generation-private"}, {3, true},
@@ -209,8 +219,8 @@ void removeUser(const fs::path &data, const fs::path &base, const fs::path &root
         const auto saved = storage.load(profile, content);
         require(bool(saved), "Missing saved Remove User assignments");
         const auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, resources.reader());
-        require(opening.state()->sameWorld(saved->state) && opening.state()->missions.back().type == 10,
-                "Reopening changed the Remove User assignment or its schedule");
+        require(opening.state()->sameWorld(saved->state) && opening.state()->missions.back().type == (framing ? 5u : 10u),
+                "Reopening changed the person assignment or its schedule");
         return;
     }
     fs::create_directory(home);
@@ -221,6 +231,14 @@ void removeUser(const fs::path &data, const fs::path &base, const fs::path &root
     captured.missionBoard->offers.clear();
     for (auto &npc : captured.npcWorld->people) { npc.missions.clear(); npc.status = birth ? 1 : 0; }
     for (auto &person : captured.population->people) person.targetable = person.name != "Ada";
+    if (emptyMask != 0) for (auto &computer : captured.companyWorld->computers)
+        if (computer.security.type & emptyMask) computer.running = false;
+    if (mode == "--frame-shared-site") {
+        const auto home = Test::npcTraceTarget;
+        for (auto &person : captured.population->people) person.localHost = home;
+        for (auto &computer : captured.companyWorld->computers)
+            if ((computer.security.type & 2) && computer.address != home) computer.running = false;
+    }
     captured.generation = 0;
     captured.gateway.definitionValue = 0;
     SessionComputer market{"128.185.0.8", "Fixture market", "Fixture Company", {0, 5, 9, {}}, 300, true, true, {}};
@@ -248,19 +266,32 @@ void removeUser(const fs::path &data, const fs::path &base, const fs::path &root
         state.worldSchedule->insert(kind, *state.loanInterestNext);
     state.date = due + 1;
     state.worldNextUpdate = due - 1;
-    Json config;
-    std::ifstream(root / "user.json") >> config;
     state.randomSeed = config.at("seed").get<std::uint32_t>();
 
     const auto before = state;
+    if (badFactory) {
+        bool failed = false;
+        try { (void)game.prepareWorldUpdate(); }
+        catch (const std::exception &error) {
+            failed = std::string_view(error.what()).find("frame-factory-private") == std::string_view::npos;
+        }
+        require(failed && state.sameWorld(before), "Failed framing factory published a partial candidate");
+        return;
+    }
     auto prepared = game.prepareWorldUpdate();
     require(state.sameWorld(before), "Remove User preparation changed the live world");
     require(prepared.state().missionBoard->offers.size() == 1, "Remove User offer was not generated");
     const auto offer = prepared.state().missionBoard->offers.front();
     const auto &mission = offer.mission;
-    require(mission.type == 10 && mission.target.empty() && mission.links.empty() && mission.codes.empty() && mission.contactTerms &&
-            mission.contactTerms->securityInformation && !mission.contactTerms->targetInformation,
-            "Removal objective or Contact facts differ");
+    require(mission.codes.empty() && mission.contactTerms.has_value(), "Person offer lost Contact terms or invented codes");
+    if (framing) {
+        require(mission.type == 5 && mission.frameUserCrime && !mission.links.empty() && mission.contactTerms->targetInformation,
+                "Framing objective or Contact facts differ");
+    } else {
+        require(mission.type == 10 && mission.target.empty() && mission.links.empty() &&
+                mission.contactTerms->securityInformation && !mission.contactTerms->targetInformation,
+                "Removal objective or Contact facts differ");
+    }
     const auto expected = prepared.state();
     ++state.age;
     bool rejected = false;
@@ -278,20 +309,26 @@ void removeUser(const fs::path &data, const fs::path &base, const fs::path &root
     for (const auto &reference : before.actorWorld->order) {
         const auto facts = *before.actorFacts(reference);
         const auto *person = std::get_if<PersonActor>(&reference);
-        actors.push_back({{"name", facts.name}, {"eligible", person && before.findPerson(person->person)->targetable && facts.status == 0}});
+        actors.push_back({{"name", facts.name}, {"local", facts.localHost.value_or("")},
+                          {"eligible", person && before.findPerson(person->person)->targetable && facts.status == 0}});
     }
     const Json observed{{"before", wire(before,content)}, {"after", wire(state,content)}, {"actors", std::move(actors)}};
-    std::ofstream(root / (std::string(mode.substr(2)) + "-observed.json")) << observed.dump();
+    std::ofstream(root / (caseName + "-observed.json")) << observed.dump();
     auto route = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
     game.commitConnection(route);
     auto login = game.prepareAuthentication(profile.registration.name, profile.registration.password);
     require(bool(login), "Cannot authenticate to Internal Services");
     game.commitAuthentication(*login);
     const auto links = state.links;
+    const auto codes = state.codes;
     auto admission = game.prepareMissionAdmission(mission.id, content);
     require(admission.outcome() == MissionAdmissionOutcome::Accepted, "Automatic Remove User admission failed");
     game.commitMissionAdmission(admission);
-    require(state.missions.back() == mission && state.links == links, "Remove User admission invented grants or changed the objective");
+    auto expectedLinks = links;
+    for (const auto &address : mission.links)
+        if (std::ranges::find(expectedLinks, address) == expectedLinks.end()) expectedLinks.insert(expectedLinks.begin(), address);
+    require(state.missions.back() == mission && state.links == expectedLinks && state.codes == codes,
+            "Person offer admission lost the captured grants or changed the objective");
     auto contact = offer;
     contact.mission.id = state.missionBoard->nextMissionId++;
     contact.acceptRating = -1;
@@ -302,7 +339,8 @@ void removeUser(const fs::path &data, const fs::path &base, const fs::path &root
     auto agreement = game.prepareMissionContactQuestion(MissionContactQuestion::Agree);
     require(agreement.outcome() == MissionContactOutcome::Agreed, "Remove User Contact agreement failed");
     game.commitMissionContact(agreement);
-    require(state.missions.back() == contact.mission && state.missionBoard->offers.empty(), "Contact lost the captured person");
+    require(state.missions.back() == contact.mission && state.missionBoard->offers.empty() &&
+            state.links == expectedLinks && state.codes == codes, "Contact lost the captured person or grants");
     auto leave = game.prepareConnection({"127.0.0.1"},false,content);
     game.commitConnection(leave);
     if (!birth) {
@@ -327,7 +365,8 @@ void removeUser(const fs::path &data, const fs::path &base, const fs::path &root
 } // namespace
 int main(int argc,char **argv){
     try{if(argc<4||argc>5)return 2;if(argc==4)matrix(argv[1],argv[2],argv[3]);
-        else if(std::string_view(argv[4]).starts_with("--user"))removeUser(argv[1],argv[2],argv[3],argv[4]);
+        else if(std::string_view(argv[4]).starts_with("--user") || std::string_view(argv[4]).starts_with("--frame-"))
+            personMission(argv[1],argv[2],argv[3],argv[4]);
         else live(argv[1],argv[2],argv[3],argv[4]);return 0;}
     catch(const std::exception &error){std::cerr<<phase<<": "<<error.what()<<'\n';return 1;}
 }

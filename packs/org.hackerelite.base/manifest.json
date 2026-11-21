@@ -32,7 +32,8 @@
     "computer-revelation-v1",
     "internal-services-v1",
     "file-server-v1",
-    "mission-generation-v20",
+    "mission-generation-v21",
+    "public-bank-v1",
     "mission-expiry-v1",
     "mission-contact-facts-v1",
     "mission-contact-v2",
@@ -126,6 +127,22 @@
   "dependencies": {},
   "replacements": {},
   "behaviors": {
+    "world.public-bank": {
+      "script": "scripts/company_world.lua",
+      "exports": {
+        "create": {
+          "function": "public_bank",
+          "arguments": ["string"],
+          "result": "string"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 65536
+      }
+    },
     "world.internal-services": {
       "script": "scripts/company_world.lua",
       "exports": {

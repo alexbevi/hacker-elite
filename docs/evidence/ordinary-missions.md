@@ -1398,6 +1398,19 @@ then the specified crime location when present. It grants no access code.
 Contact has money and target answers for every subtype and a security answer
 for hacking and financial.
 
+`GetRandomComputer` `0x0815a0d0` resolves each entry in the global computer-name
+preorder before testing type bits, targetable and running. It excludes Government.
+`GenerateComputer` `0x0815a050` dispatches an empty mask-2 pool to Internal
+Services and an empty mask-8 pool to `GeneratePublicBankServer` `0x08157500`.
+That bank draws its location, then the R(999999) account cursor from
+`BankComputer::BankComputer` `0x081096f0`, then the administrator password
+through `GenerateComplexPassword` `0x0813fe10`. The bank starts with no customer
+accounts and uses trace speed 5 and action 9. Its enabled system types 1 and 4
+both have level 5. Customer login difficulty is 100. The separate administration
+password and cypher use difficulty 300, and the bank captures password, voice
+and cypher challenges. The native routine registers the new computer with
+`World::CreateComputer` and makes no change to the company's public host.
+
 ### Standalone framing claim boundary
 
 [Body 62](../content/sessions.md#saved-frame-user-objectives) retains the
@@ -1408,7 +1421,16 @@ publication. The English retry and failure captions are authored. Focused
 [mail vectors](../../tests/fixtures/remove-computer-mail.json) use captured
 news and verify first-arrest ordering, the wrong-crime penalty, retained claims,
 counter ordering, provider replacement, rollback and reopening. Evidence tool
-and generation work remain in the [mission plan](../MISSIONS_PLAN.md).
+work remains in the [mission plan](../MISSIONS_PLAN.md).
+
+The [standalone offer rule](../content/missions.md#frame-user-generation) uses
+the stored computer cohort as the insertion order for the framing index.
+It composes the selected person, bank and Internal Services factories.
+Public-bank birth captures its administration facts and empty financial bank
+along with the computer, leaving saved current-bank ownership in place.
+[Offer vectors](../../tests/frame_user_generation.py) cover the three variants,
+native payment and RNG stores, bank and Internal Services births, custom
+factories, Accept, Contact and restore. Played evidence production remains open.
 
 ## Remove-user generation and completion
 

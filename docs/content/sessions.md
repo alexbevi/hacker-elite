@@ -601,7 +601,8 @@ Body 62 admits type 5 in assigned, offered and NPC-queued missions. `data`
 retains the exact person name up to 63 UTF-8 bytes. Empty names and `PLAYER`
 reject. `frame_user_crime` holds `HACKING`, `FINANCIAL` or `DESTROYALL`. For
 `HACKING`, `target` is empty. The other crimes require a canonical computer
-address in `target` and the corresponding entry in `links`. Display file and
+address in `target` and the corresponding entry in `links`. When the local
+address is also the requested site, both entries are retained. Display file and
 codes are empty. The name can outlive the person. Earlier bodies reject type 5
 and all other kinds reject the new crime field. Encoding and loading preserve
 the objective without evaluating the [deferred claim](mail.md#frame-user-completion-mail).

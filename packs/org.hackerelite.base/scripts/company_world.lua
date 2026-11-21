@@ -138,6 +138,41 @@ local function internal_services(company)
     host.account(address, "admin", passwords[host.random(1, #passwords)], 1)
     return address
 end
+local function complex_password()
+    local passwords = tokens("data/wordlist.txt", false)
+    if #passwords[host.random(1, #passwords)] > 8 then error("Discarded password exceeds native capacity") end
+    local word, buffer = passwords[host.random(1, #passwords)], {}
+    for i = 1, 8 do buffer[i] = string.byte(word, i) or 0 end
+    for _ = 1, host.random(0, 4) do
+        local index = host.random(1, 8)
+        buffer[index] = 97 + host.random(0, 25)
+    end
+    local password = {}
+    for i = 1, 8 do
+        if buffer[i] == 0 then break end
+        password[#password + 1] = string.char(buffer[i])
+    end
+    return table.concat(password)
+end
+
+local function public_bank(company)
+    local address, x, y = location()
+    local previous = host.random(0, 999998)
+    host.computer(address, company .. " International Bank", company,
+        prefix .. "computer.bank", prefix .. "company.name", x, y, true, 1, true, 8, 5, 9, 100, true, true)
+    host.revelation_version(address, 0.0)
+    host.system(address, 1, 5, true)
+    host.system(address, 4, 5, true)
+    host.financial_bank(address, previous)
+    host.password_challenge(address, complex_password(), 300)
+    host.challenges(address)
+    host.cypher(address, 300)
+    host.challenge(address, "password", 10)
+    host.challenge(address, "voice", 10)
+    host.challenge(address, "cypher", 10)
+    return address
+end
+
 local function central_mainframe(company)
     local address, x, y = location()
     local speed = truncate(normal(5.0, 0.5))
@@ -171,20 +206,7 @@ local function central_mainframe(company)
         host.log(address, host.world_date(), source, " ", 1, 0,
             "org.hackerelite.base:access-log.file-access")
     end
-    local passwords = tokens("data/wordlist.txt", false)
-    if #passwords[host.random(1, #passwords)] > 8 then error("Discarded password exceeds native capacity") end
-    local word, buffer = passwords[host.random(1, #passwords)], {}
-    for i = 1, 8 do buffer[i] = string.byte(word, i) or 0 end
-    for _ = 1, host.random(0, 4) do
-        local index = host.random(1, 8)
-        buffer[index] = 97 + host.random(0, 25)
-    end
-    local password = {}
-    for i = 1, 8 do
-        if buffer[i] == 0 then break end
-        password[#password + 1] = string.char(buffer[i])
-    end
-    host.account(address, "admin", table.concat(password), 1)
+    host.account(address, "admin", complex_password(), 1)
     return address
 end
-return {central_mainframe=central_mainframe, initialize=initialize, file_server=file_server, internal_services=internal_services}
+return {central_mainframe=central_mainframe, initialize=initialize, file_server=file_server, internal_services=internal_services, public_bank=public_bank}

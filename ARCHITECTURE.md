@@ -65,6 +65,12 @@ objective. `world.mail` owns retry, score penalty and payment decisions. C++
 scopes the query and counters to the captured assignment and validates their
 publication with the reply and pending-mail removal. [Claim contract](docs/content/mail.md#frame-user-completion-mail).
 
+Framing generation composes selected person, Internal Services and public-bank
+birth in the existing mission update. The public-bank factory stages the new
+computer, administration requirements and empty account bank. The world
+publication commits those facts with the offer, RNG and next deadline.
+[Generation contract](docs/content/missions.md#frame-user-generation).
+
 Running security sweeps compose pending file-deletion news after log admission
 and before credential rotation. Lua owns the category draw and selected news
 query; C++ stages the captured bank flag, news and RNG in the same guarded world.

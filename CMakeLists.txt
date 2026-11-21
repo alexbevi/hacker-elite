@@ -467,6 +467,9 @@ if(BUILD_TESTING)
     add_test(NAME remove-user-generation-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/remove_user_generation.py"
         "$<TARGET_FILE:remove-computer-generation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(remove-user-generation-contract PROPERTIES TIMEOUT 360)
+    add_test(NAME frame-user-generation-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/frame_user_generation.py"
+        "$<TARGET_FILE:remove-computer-generation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(frame-user-generation-contract PROPERTIES TIMEOUT 360)
     add_executable(account-change-generation-contract tests/account_change_generation.cpp)
     target_link_libraries(account-change-generation-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets account-change-generation-contract)

@@ -14,16 +14,21 @@
       "native": {
         "MissionGenerator::Generate_FrameUser(Company*)": "0x08135ab0",
         "MissionGenerator::Generate_FrameUser(Company*, Person*)": "0x08134e00",
+        "WorldGenerator::GetRandomComputer(int)": "0x0815a0d0",
+        "WorldGenerator::GeneratePublicBankServer": "0x08157500",
+        "BankComputer::BankComputer": "0x081096f0",
         "MissionGenerator::IsMissionComplete_FrameUser": "0x08130b20",
         "MissionGenerator::MissionFailed": "0x0812f100",
         "Person::Update": "0x08163a20",
         "NEUROMANCERCHANGE[5]": "0x0818fbd4"
       },
       "catalogs": {
+        "missions.frame-user.*": {"source": "Authored offer and Contact text for the type-5 branches from 0x08134e00"},
+        "world.computer.bank": {"source": "International bank name format from NameGenerator::GenerateInternationalBankName 0x0813f7e0"},
         "mail.incomplete.frame-user": {"source": "Authored arrest-evidence retry for the branch at 0x08130b20"},
         "mail.failed.frame-user": {"source": "Authored wrong-crime reply for the MissionFailed call at 0x08130b20"}
       },
-      "mapping": "Body 62 retains the type-5 person, crime and conditional address. Selected missions.frame-user reads ordered news with both raw fields. Selected world.mail v17 composes retry, retained wrong-crime penalty or success counters and common rewards through checked publication."
+      "mapping": "Selected missions.generate v21 stages type-5 offers and preserves person, site, payment and RNG order. Selected world.public-bank stages one new bank's administration and empty account facts for a mask-8 fallback. Body 62 retains the type-5 person, crime and conditional address. Selected missions.frame-user reads ordered news with both raw fields. Selected world.mail v17 composes retry, retained wrong-crime penalty or success counters and common rewards through checked publication."
     },
     "remove-user-missions": {
       "evidence": "docs/evidence/ordinary-missions.md#remove-user-generation-and-completion",

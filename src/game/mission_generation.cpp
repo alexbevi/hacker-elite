@@ -48,14 +48,13 @@ FileBank bankWith(const FileBank &bank, std::vector<std::optional<FileInstance>>
 
 // The retail name index visits a node before either child. Insertion order
 // matters because random positions use that traversal, including skipped actors.
-std::vector<std::size_t> actorPreorder(const SessionState &state) {
+template <typename NameAt>
+std::vector<std::size_t> namePreorder(std::size_t end, NameAt nameAt) {
     struct Node { std::string_view name; std::size_t left, right; };
-    const auto &actors = state.actorWorld->order;
-    const auto end = actors.size();
     std::vector<Node> nodes;
     nodes.reserve(end);
-    for (const auto &actor : actors) {
-        const auto name = state.actorFacts(actor)->name;
+    for (std::size_t i = 0; i < end; ++i) {
+        const auto name = nameAt(i);
         if (!nodes.empty()) {
             auto *child = &nodes.front();
             while (true) {
@@ -106,7 +105,8 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     require(candidate.missionBoard.has_value(), "Mission generation requires a prepared board");
     const auto selected = content.behavior(missionGenerationTarget);
     const auto operation = selected.declaration.exports.find("initialize");
-    const bool removeUser = selected.requirements.contains("mission-generation-v20");
+    const bool frameUser = selected.requirements.contains("mission-generation-v21");
+    const bool removeUser = frameUser || selected.requirements.contains("mission-generation-v20");
     const bool removeComputer = removeUser || selected.requirements.contains("mission-generation-v19");
     const bool accountChange = removeComputer || selected.requirements.contains("mission-generation-v18");
     const bool allDeletion = accountChange || selected.requirements.contains("mission-generation-v17");
@@ -115,7 +115,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                 selected.declaration.exports.size() == 6 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
                 operation->second.result == ScriptKind::Nil,
-            "Mission generation requires mission-generation-v15 through v20 and stateless commands");
+            "Mission generation requires mission-generation-v15 through v21 and stateless commands");
     TraceAdmissionResult admission;
     auto &board = *candidate.missionBoard;
     const auto firstGeneratedId = board.nextMissionId;
@@ -124,7 +124,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     bool invoking = false;
     std::optional<SessionNews> news;
     std::exception_ptr childFailure;
-    std::vector<std::size_t> people;
+    std::vector<std::size_t> people, computerOrder;
     const auto active = [&] {
         stopped();
         require(invoking, "Mission generation hosts require an active attempt");
@@ -840,6 +840,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                 auto result = create(content, captured, owner, *request.worldSource, cancellation);
                 candidate.hosts = std::move(result.state.hosts);
                 candidate.companyWorld = std::move(result.state.companyWorld);
+                candidate.financial = std::move(result.state.financial);
                 random = SessionRandom(result.state.randomSeed);
                 const auto &computers = candidate.companyWorld->computers;
                 const auto found = std::ranges::find(computers, result.address, &SessionComputer::address);
@@ -884,7 +885,9 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
             [&](std::span<const ScriptValue>) -> ScriptValue {
                 active();
                 if (candidate.actorWorld && candidate.npcWorld && people.size() != candidate.actorWorld->order.size())
-                    people = actorPreorder(candidate);
+                    people = namePreorder(candidate.actorWorld->order.size(), [&](std::size_t index) {
+                        return candidate.actorFacts(candidate.actorWorld->order[index])->name;
+                    });
                 return std::int64_t(people.size());
             }});
         domain.push_back({"person_name", {ScriptKind::Integer}, ScriptKind::String,
@@ -940,6 +943,64 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                     text(a[7]), text(a[8]), std::move(details), employer.mailbox, {}, person, {}, {}, 0, {}};
                 board.offers.push_back({std::move(mission), static_cast<std::uint32_t>(date), text(a[9]),
                     integer(a[4], 0, 65535), integer(a[5], -1, 65535)});
+                ++board.nextMissionId;
+                return std::int64_t(id);
+            }});
+    }
+    if (!incident && frameUser) {
+        factory("public_bank", preparePublicBank);
+        domain.push_back({"computer_index", {ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                active();
+                require(candidate.companyWorld.has_value(), "Unknown computer index");
+                const auto &computers = candidate.companyWorld->computers;
+                if (computerOrder.size() != computers.size())
+                    computerOrder = namePreorder(computers.size(), [&](std::size_t index) -> std::string_view {
+                        return computers[index].name;
+                    });
+                return std::int64_t(computerOrder[integer(a[0], 1, std::int32_t(computerOrder.size())) - 1] + 1);
+            }});
+        const auto residence = [&](const ScriptValue &name) -> std::string {
+            active();
+            const auto &person = string(name);
+            const auto actor = candidate.findActor(person);
+            require(person != "PLAYER" && person.size() <= 63 && actor, "Invalid framing target");
+            const auto local = candidate.actorFacts(*actor)->localHost;
+            require(local && !local->empty() && candidate.findHost(*local), "Framing target has no captured local computer");
+            return std::string(*local);
+        };
+        domain.push_back({"person_local_host", {ScriptKind::String}, ScriptKind::String,
+            [residence](std::span<const ScriptValue> a) -> ScriptValue { return residence(a[0]); }});
+        domain.push_back({"frame_user_offer",
+            {ScriptKind::Integer, ScriptKind::String, ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
+             ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String,
+             ScriptKind::String, ScriptKind::String, ScriptKind::String}, ScriptKind::Integer,
+            [&,residence](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &employer = company(a[0]);
+                auto local = residence(a[1]);
+                const auto crime = parseFrameUserCrime(string(a[2]));
+                const bool noSite = integer(a[3], 0) == 0;
+                require(crime && (noSite == (*crime == FrameUserCrime::Hacking)), "Invalid framing crime or site");
+                std::string site;
+                if (!noSite) {
+                    const auto &host = computer(a[3]);
+                    const auto mask = *crime == FrameUserCrime::Financial ? 8 : 2;
+                    require((host.security.type & mask) != 0, "Invalid framing computer type");
+                    site = host.address;
+                }
+                require(board.offers.size() < 256 && board.nextMissionId <= UINT32_MAX,
+                        "Generated offer capacity or identity exhausted");
+                const auto date = std::get<std::int64_t>(a[8]);
+                require(date > 0 && date <= UINT32_MAX, "Generated offer date is out of range");
+                const auto id = static_cast<std::uint32_t>(board.nextMissionId);
+                auto details = text(a[12]);
+                details.arguments.emplace("contact", employer.mailbox);
+                SessionMission mission{id, 5, static_cast<std::uint32_t>(integer(a[4], 0, 65535)), integer(a[5]),
+                    text(a[9]), text(a[10]), std::move(details), employer.mailbox, site, string(a[1]), {}, {std::move(local)}, 0, {}};
+                if (!site.empty()) mission.links.push_back(std::move(site));
+                mission.frameUserCrime = crime;
+                board.offers.push_back({std::move(mission), static_cast<std::uint32_t>(date), text(a[11]),
+                    integer(a[6], 0, 65535), integer(a[7], -1, 65535)});
                 ++board.nextMissionId;
                 return std::int64_t(id);
             }});
@@ -1074,14 +1135,14 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
         const auto found = exports.find(key);
         return found != exports.end() && found->second.arguments == args && found->second.result == result;
     };
-    require((selected.requirements.contains("mission-generation-v15") || selected.requirements.contains("mission-generation-v16") || selected.requirements.contains("mission-generation-v17") || selected.requirements.contains("mission-generation-v18") || selected.requirements.contains("mission-generation-v19") || selected.requirements.contains("mission-generation-v20")) && !selected.declaration.stateSchema &&
+    require((selected.requirements.contains("mission-generation-v15") || selected.requirements.contains("mission-generation-v16") || selected.requirements.contains("mission-generation-v17") || selected.requirements.contains("mission-generation-v18") || selected.requirements.contains("mission-generation-v19") || selected.requirements.contains("mission-generation-v20") || selected.requirements.contains("mission-generation-v21")) && !selected.declaration.stateSchema &&
             exports.size() == 6 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
             matches("generate", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil) &&
             matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer) &&
             matches("computer_hacked", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::String) &&
             matches("money_transferred", {ScriptKind::Integer, ScriptKind::String, ScriptKind::Boolean}, ScriptKind::String) &&
             matches("file_completed", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::String),
-            "Invalid mission-generation-v15 through v20 provider");
+            "Invalid mission-generation-v15 through v21 provider");
 }
 bool MissionGeneration::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();

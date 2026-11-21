@@ -224,7 +224,7 @@ SessionContactChange GameSession::prepareMissionContact(std::uint32_t id, const 
     const auto found = std::ranges::find(offers,id,[](const auto &offer) { return offer.mission.id; });
     require(found != offers.end(), "Contact offer is no longer available");
     auto rule = std::make_unique<MissionContactRule>(content,std::move(cancellation));
-    const char *unsupported = found->mission.data == "ALL" && found->mission.type != 2 && found->mission.type != 10 &&
+    const char *unsupported = found->mission.data == "ALL" && found->mission.type != 2 && found->mission.type != 5 && found->mission.type != 10 &&
                               !found->mission.allFileTheft ? "all-files" :
                               found->mission.type == 20 ? "fine" : nullptr;
     auto eligibility = unsupported ? MissionContactOutcome::Unsupported :

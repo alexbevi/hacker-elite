@@ -4,7 +4,7 @@
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v20,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v21,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
@@ -25,6 +25,37 @@ prepares private missions and [caught response](security.md#caught-warning-and-c
 composes private Player assignment. [Queued confirmation](mail.md#fine-confirmation-mail)
 composes payment queries with replies/removal. Unpaid-fine legal requests are
 described below; daily due processing and live callers remain unimplemented.
+
+### Frame-user generation
+
+mission-generation-v21 retains the v20 bindings and adds four operations to
+initial and recurring attempts.
+
+| Host | Result |
+| --- | --- |
+| `person_local_host(person: string) -> string` | Resolve the exact known actor name to its saved local computer address. |
+| `computer_index(position: integer) -> integer` | Map a one-based position in the computer-name preorder to a canonical computer index. Reconstruct the name tree from saved insertion order, including repeated names. |
+| `public_bank(company: integer) -> integer` | Stage a new [public bank](world.md#selected-public-bank-creation) for the indexed company and return its computer index. |
+| `frame_user_offer(employer, person, crime, site, difficulty, payment, minimum, accept, date, employer_key, description_key, public_key, details_key) -> integer` | Stage a type-5 offer. The crime takes the [saved token](sessions.md#saved-frame-user-objectives). Site is a one-based computer index for financial or destruction, or zero for hacking. Capture the local address and optional site link in that order. Return the allocated offer ID. |
+
+Lua draws the person before the difficulty and payment, then draws acceptance
+and the crime subtype. The person pool and ordinary fallback factory are shared
+with Remove User. Missing actor or NPC history defers the branch without another
+family draw. Financial and destruction draw from the name index with mask 8 or
+2 and use the selected public-bank or Internal Services factory when empty.
+The default filters targetable, running computers outside Government and
+preserves multiple occurrences of the first computer associated with a name.
+An empty pool draws a company before the child factory. The employer can also
+own the chosen site.
+
+The authored English board text shows the rounded quote. Site-specific offers
+store the amount times 1.2 and negotiate against that adjusted value. The two
+discarded date draws precede publication at the current world date. Accept and
+Contact preserve the typed objective and payment terms, reveal its links and
+grant no codes. If both links point to the same address, the assignment keeps
+both entries and the shared address is revealed once. Offer, birth, RNG and
+successor use one checked world publication. The body 62 claim shape remains
+the same. [Native recovery](../evidence/ordinary-missions.md#frame-user-offer-factory).
 
 ### Remove-user generation
 
