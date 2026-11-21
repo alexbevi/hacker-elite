@@ -74,6 +74,16 @@ RemoteTextPainter::RemoteTextPainter(SDL_Renderer &renderer, const FontSet &font
       _small(renderer, fonts.cascade(FontRole::Small)), _medium(renderer, fonts.cascade(FontRole::Medium)),
       _large(renderer, fonts.cascade(FontRole::Large)) {}
 void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity) {
+    const bool clipped = SDL_RenderClipEnabled(_renderer);
+    SDL_Rect previous{};
+    if (clipped)
+        check(SDL_GetRenderClipRect(_renderer, &previous));
+    struct RestoreClip {
+        SDL_Renderer *renderer;
+        const SDL_Rect *previous;
+        ~RestoreClip() { SDL_SetRenderClipRect(renderer, previous); }
+    } restore{_renderer, clipped ? &previous : nullptr};
+
     auto &text = part.role == FontRole::Large ? _large : part.role == FontRole::Medium ? _medium : _small;
     const auto color = part.style == Style::DimmedMenuOption ? _dimmedText : part.style == Style::MiniTitle ? _titleText
                        : (part.style == Style::Location || part.style == Style::OverlayTitle ||
@@ -81,13 +91,13 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity) {
                            ? Rgb{255, 255, 255}
                        : part.style == Style::Title || part.style == Style::ClippedTitle || part.style == Style::MenuOption ? _menuText
                                                                                        : _foreground;
-    check(SDL_SetRenderClipRect(_renderer, part.style == Style::MenuOption || part.style == Style::DimmedMenuOption || part.style == Style::MiniTitle ||
-                                                   part.style == Style::OverlayTitle ||
-                                                   part.style == Style::MemoryIndex || part.style == Style::MemoryLabel || part.style == Style::SoftwareLabel
-                                               ? nullptr
-                                               : &part.bounds));
     const bool inset = part.style == Style::ConsoleText || part.style == Style::Body || part.style == Style::LocalText || part.style == Style::ClippedText || part.style == Style::ClippedBody || part.style == Style::MiniTitle;
     if (part.legacy) {
+        const bool unclipped = part.style == Style::MenuOption || part.style == Style::DimmedMenuOption ||
+                               part.style == Style::MiniTitle || part.style == Style::OverlayTitle ||
+                               part.style == Style::MemoryIndex || part.style == Style::MemoryLabel ||
+                               part.style == Style::SoftwareLabel;
+        check(SDL_SetRenderClipRect(_renderer, unclipped ? nullptr : &part.bounds));
         int baseline = part.style == Style::MemoryIndex   ? part.bounds.y + 9
                        : part.style == Style::SoftwareLabel ? part.bounds.y + 3 + part.bounds.h / 2
                        : part.style == Style::MemoryLabel ? part.bounds.y + 8

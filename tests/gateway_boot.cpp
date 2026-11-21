@@ -26,7 +26,8 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
     const auto defaults = ContentSet::load({base}, &data);
     Theme theme;
     theme.load(
-        "NAME: Synthetic\nAUTHOR: Tests\nCOMMENT: Original fixture\nBackground 0.1 0.2 0.3\nDefaultText 0 1 0.5\n");
+        "NAME: Synthetic\nAUTHOR: Tests\nCOMMENT: Original fixture\nBackground 0.1 0.2 0.3\nDefaultText 0 1 0.5\n"
+        "ButtonNormalA 0 0 1\nButtonNormalB 0 0 1\n");
     const SdlLifetime sdl;
     check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
@@ -63,6 +64,15 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
             require(visible(bar->bounds), "Download bar drew no pixels");
         if (const auto row = screen.buttons.get("syscheckUOS_0"))
             require(visible(row->bounds), "Check text drew no pixels");
+        if (const auto back = screen.buttons.get("onboarding_return")) {
+            const SDL_Rect sample{back->bounds.x + 2, back->bounds.y + 2, 1, 1};
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+                SDL_RenderReadPixels(renderer.get(), &sample), SDL_DestroySurface);
+            check(bool(pixels));
+            Uint8 r, g, b, a;
+            check(SDL_ReadSurfacePixel(pixels.get(), 0, 0, &r, &g, &b, &a));
+            require(r == 0 && g == 0 && b == 255, "Gateway boot Return lost its button background");
+        }
         check(SDL_RenderPresent(renderer.get()));
     };
     {

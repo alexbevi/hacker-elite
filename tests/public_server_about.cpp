@@ -114,7 +114,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         if(std::string_view(variant)=="missing-base")paths[0]=root/variant;
         auto resources=std::make_unique<Resources>();resources->load(root,ResourceVariant::MacOS);
         auto assets=std::make_unique<LoginAssets>(*resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(*resources);
-        CatalogLoginData candidate{startup->data,std::make_unique<const ContentSet>(ContentSet::load(paths,&startup->data)),std::move(assets),"en",false,{},{},{},{},std::move(resources),ResourceVariant::MacOS};
+        CatalogLoginData candidate{startup->data, std::make_unique<const ContentSet>(ContentSet::load(paths, &startup->data)),
+                                   std::move(assets), "en", false, {}, {}, {}, std::move(resources), ResourceVariant::MacOS};
         Frontend menu(*window,*renderer,candidate,Test::initialTime(0));
         release(menu,menu.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(100));
         require(menu.loading() && !menu.about(),"Handoff replaced screen inside the action callback");

@@ -21,6 +21,11 @@ it. For fixture-only moves, compare retained bytes, validate manifests and run a
 representative loader or replacement check. Recheck custom providers when the
 slice changes an extension point.
 
+`remote-text-rendering` checks that caption drawing restores the caller's clip
+and leaves the next button drawable. The gateway boot and hardware checks sample
+the Return and Show Gateway backgrounds. The mission and mail reader checks
+sample normal, hovered and pressed footer backgrounds.
+
 Use a named scenario or unittest method when it covers the changed outcome.
 Build the executable that check needs with `cmake --build --preset dev --target
 TARGET`. A full Dev build, install, retail journey, sanitizer run or complete

@@ -45,7 +45,7 @@ caption and disables the clip. The passive mission headers use
 `textbox_draw` (`0x080551e0`), which also draws its background in its own clip.
 
 MissionPane paints the header and footer backgrounds before drawing any
-caption. This keeps each background clear of the clip left by text drawing.
+caption. The shared text painter restores its caller's clip after each draw.
 
 ## Ownership and content mapping
 

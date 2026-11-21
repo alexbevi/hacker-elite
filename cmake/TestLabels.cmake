@@ -407,6 +407,7 @@ label_test_domain(catalog
 label_test_domain(text
     font-contract
     text-rendering
+    remote-text-rendering
     message-contract
     message-probe
     text-buffer-contract

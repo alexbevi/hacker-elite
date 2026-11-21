@@ -313,7 +313,6 @@ void MissionPane::draw() {
     const SDL_FRect frame{float(panel.x), float(panel.y), float(panel.w), float(panel.h)};
     check(SDL_RenderRect(s.renderer, &frame));
     s.backgrounds.button(title, s.buttons->state(s.controls[1]));
-    // Caption drawing leaves its clip active. Paint the backgrounds first.
     for (unsigned i = 0; i < 3; ++i) {
         s.backgrounds.button(headerBounds[i], s.buttons->state(s.controls[i + 2]));
         s.backgrounds.button(footerBounds[i], s.buttons->state(s.controls[i + 5]));

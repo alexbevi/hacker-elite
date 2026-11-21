@@ -44,6 +44,7 @@ class RemoteTextPainter {
 public:
     // Renderer and fonts outlive these glyph caches.
     RemoteTextPainter(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme);
+    // Apply the caption's clip for this draw and restore the caller's clip.
     void draw(const RemoteText &part, std::uint8_t opacity = 255);
 
 private:

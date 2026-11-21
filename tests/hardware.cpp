@@ -129,6 +129,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     };
     {
         auto shared = sharedData();
+        shared->assets->theme.load(
+            "NAME: Hardware buttons\nAUTHOR: Tests\nCOMMENT: Solid button state\n"
+            "ButtonNormalA 0 0 1\nButtonNormalB 0 0 1\n");
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
@@ -176,6 +179,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Hardware aggregation, cap or labels changed");
         auto after = frame(desktop);
         require(color(before.get(), 20, 200) == color(after.get(), 20, 200), "Hardware painted outside its panel");
+        const auto layout = desktop.buttons().get("hw_showgateway")->bounds;
+        require(color(after.get(), layout.x + 2, layout.y + 2) == std::array<Uint8, 3>{0, 0, 255},
+                "Hardware Show Gateway lost its button background");
         click(desktop, "hw_showgateway", 6002);
         require(desktop.buttons().get("gateway_background") && !desktop.buttons().get("hw_title") &&
                     !desktop.buttons().get("worldmap_smallmap") && !desktop.messages().visible(),
