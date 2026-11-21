@@ -1340,6 +1340,51 @@ identities, storage and atomic cross-owner publication. The broader MS8/MS9 rows
 remain open.
 
 
+## Remove-user generation and completion
+
+Read-only analysis in `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`, used the
+Linux x86 hash pinned above and saved revision `1792877132011:57ded7a6:3`.
+
+`MissionGenerator::GenerateMission(int, Company*)` `0x0813ee60` dispatches
+type 10 to `Generate_RemoveUser` `0x08132780`. This is a separate family from
+type 5, which draws a person and dispatches to `Generate_FrameUser`.
+The ordinary type-6 generator `0x0812f060` returns null without drawing. The
+investigation-specific type-6 factories use their own callers and contracts.
+
+The type-10 generator truncates the extended `Normal(8,2)` difficulty directly
+at `0x081327b6..0x081327c2` and clamps it to at least 8. For the clamped-low
+branch the payment mean and deviation are binary32 15200 and 4560. Otherwise
+the mean is difficulty × 1900, with a separate binary32 conversion for each
+argument and a binary64 0.3 multiplier for the deviation at
+`0x08132cdd..0x08132cfe`. The payment result stores to binary32 at `0x0813280e`.
+The `RandomNumber(3)` rank increment precedes the person draw. Truncate
+payment toward zero, then round to a hundred by signed division and
+multiplication. Maximum Contact payment truncates the extended product with
+binary64 1.1 at `0x08132b43..0x08132b72`. Both rating thresholds cap at 10.
+
+`WorldGenerator::GetRandomPerson` `0x08156ed0` traverses the person-name index,
+resolves each name, and filters for targetable, status-zero people. It draws
+once from the filtered pool or calls `GeneratePerson` if the pool is empty.
+The type-10 caller rejects the Player pointer without rerolling or consuming
+the date draws. Otherwise it captures the target's raw name within 63 bytes
+as its sole completion field. It supplies no location link or code. Contact
+is `internal@<employer>.net`. Draw R(96) hours then R(60) minutes for the offer
+date. Live creation consumes both draws and uses the current date.
+
+`IsMissionComplete_RemoveUser` `0x08130550` scans Uplink's ordered news for
+type 2 with data1 equal to that raw name. Any match counts, with no date,
+computer or reason check. Missing evidence sends the insufficient-damage
+retry. A matching Player submission adds one to lives ruined before common
+settlement, which uses moral delta -60 from `NEUROMANCERCHANGE[10]`
+at `0x0818fbe8`. `Agent::AttemptMission` `0x08100b10` has no type-10 branch
+and still removes the head. Player claims can use the existing
+[arrest-news producer](caught-legal-events.md#arrest-news-and-rng).
+
+Implementation is open. Lua should own draws, terms and the claim predicate.
+C++ should retain the raw target, selected person birth, ordered news and
+guarded mail/offer publication. The type-10 objective needs distinct saved
+validation and rendered terms. See the [mission plan](../MISSIONS_PLAN.md).
+
 ## Remove-computer generation and completion
 
 Read-only inspection on 2026-11-20 reused `/Users/alex/Uplink.gpr`, exact

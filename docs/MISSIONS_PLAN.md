@@ -7,7 +7,10 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Remaining mission families.** Add remaining file, record, finance,
+1. **Remove-user missions.** Implement the [type-10 offer and arrest-news claim](evidence/ordinary-missions.md#remove-user-generation-and-completion).
+   Exercise an earned arrest and paid claim under default and replacement
+   rules across saved recurrence. Preserve native NPC head consumption.
+2. **Remaining mission families.** Add type-5 framing and the remaining file, record, finance,
    destruction and story families after recovering their objective, permissions
    and consequences. NPC activity must produce actual world effects. The
    supported NPC trace, ALL-file, bank-transfer and shutdown attempts retain
