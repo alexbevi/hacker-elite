@@ -890,8 +890,10 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 83. A company with
-[captured stock history](world.md#company-stock-initialization) uses body 83.
+conversion accepts bodies 1 through 84. A queue with
+[monthly company growth](world.md#monthly-company-growth) or a negative
+company size uses body 84. A company with
+[captured stock history](world.md#company-stock-initialization) uses at least body 83.
 A queue with a [monthly membership fee](financial-world.md#monthly-membership-fee)
 uses at least body 82.
 A queue with a [recent-hack event](security.md#scheduled-recent-hack-updates)

@@ -275,6 +275,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 require(!companies || (!string(a[1]).empty() && !string(a[2]).empty()), "Company-world services must be declared");
                 world.companies.push_back({string(a[0]), string(a[1]), string(a[2]), integer(a[3], 0),
                     integer(a[4], 0), integer(a[5]), integer(a[6]), std::get<bool>(a[7])});
+                world.companies.back().stock.emplace();
                 return {};
             }},
         {"computer", {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::String,
@@ -347,11 +348,11 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             bindCompanyFactory("create_lan", prepareLanComputer);
         if (selected.requirements.contains("company-stock-v1")) {
             declarations.push_back({"initialize_stock", {ScriptKind::String}, ScriptKind::Nil,
-                [&](std::span<const ScriptValue> a) -> ScriptValue {
+                [&, initialized = std::set<std::string>{}](std::span<const ScriptValue> a) mutable -> ScriptValue {
                     writing();
                     const auto newborn = std::span(world.companies).subspan(previousCompanies);
                     const auto company = std::ranges::find(newborn, string(a[0]), &SessionCompany::name);
-                    require(company != newborn.end() && !company->stock,
+                    require(company != newborn.end() && initialized.insert(company->name).second,
                             "Stock initialization requires a company born in this invocation");
                     try {
                         growCompanyStock(content, *company, candidate.date, 0, random, cancellation);

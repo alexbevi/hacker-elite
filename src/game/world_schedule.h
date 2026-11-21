@@ -12,7 +12,7 @@ namespace HackerElite {
 enum class WorldEventKind { MissionGeneration, MissionDueCheck, OfferExpiry, LoanInterest, SecurityReset,
                             NpcMissionDispatch, NpcMissionAttempt, GatewaySeizure, GatewaySeizureWarning,
                             Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, BankRobbery, HardwareWarning, HardwareInstall,
-                            RecentHackCheck, MembershipFee };
+                            RecentHackCheck, MembershipFee, CompanyGrowth };
 std::string_view worldEventKindName(WorldEventKind kind);
 struct GatewaySeizureEventData {
     std::string name;

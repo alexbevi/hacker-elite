@@ -90,6 +90,8 @@ and [test-selection policy](TESTING.md).
   The [monthly membership fee](content/financial-world.md#monthly-membership-fee)
   debits selected accounts and delivers notices through the saved scheduler.
   Ordinary and bank company births [initialize their stock histories](content/world.md#company-stock-initialization).
+  [Monthly growth](content/world.md#monthly-company-growth) updates captured
+  company sizes, prices and growth rates through the saved scheduler.
   Plot-company computers and the full opening warm-up are open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor

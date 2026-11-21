@@ -57,6 +57,7 @@ label_test_domain(missions
     high-security-contract
     high-security-authority-contract
     company-world-contract
+    monthly-company-growth-contract
     file-server-factory-contract
     central-mainframe-factory-contract
     lan-factory-contract

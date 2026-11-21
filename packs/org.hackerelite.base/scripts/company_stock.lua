@@ -41,4 +41,16 @@ local function grow(month, days, size, growth)
     return next_size
 end
 
-return {grow = grow}
+local function advance(growth)
+    host.grow_company(30)
+    return variance(growth, 20)
+end
+
+local function next_deadline(date, initial)
+    if initial then return date end
+    local day = 86400
+    local month = 30 * day
+    return date - (date % month // day) * day + month
+end
+
+return {grow = grow, advance = advance, next_deadline = next_deadline}

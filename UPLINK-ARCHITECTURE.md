@@ -82,6 +82,8 @@ maps type 5 to the saved schedule and per-computer rollover and decay.
 map type 7 to account debits, overdrafts and recipient notices.
 [Company stock initialization](docs/evidence/ordinary-missions.md#company-stock-initialization)
 maps the initial quotes and draw order for ordinary and bank companies.
+[Monthly company growth](docs/evidence/session-start-date.md#monthly-company-growth)
+maps type 1 to saved quotes, size, growth-rate variation and successor timing.
 [Plot-company opening](docs/evidence/ordinary-missions.md#plot-company-opening)
 maps the four initializers and the first scheduled story scene.
 

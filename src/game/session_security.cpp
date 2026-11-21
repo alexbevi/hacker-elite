@@ -15,6 +15,7 @@
 #include "game/caught_immediate.h"
 #include "game/caught_legal.h"
 #include "game/company_world.h"
+#include "game/company_stock.h"
 #include "game/game_date.h"
 #include "game/game_date_text.h"
 #include "game/session_creation.h"
@@ -164,6 +165,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     const auto has = [&](WorldEventKind kind) {
         return std::ranges::any_of(result.worldSchedule->events, [&](const auto &event) { return event.kind == kind; });
     };
+    if (!has(WorldEventKind::CompanyGrowth) && companyGrowthFactsKnown(state))
+        result.worldSchedule->insert(WorldEventKind::CompanyGrowth, companyGrowthDeadline(content, state.date, newWorld, cancellation));
     if (state.companyWorld && !has(WorldEventKind::MissionGeneration)) {
         MissionGeneration generation(content, cancellation);
         result.worldSchedule->insert(WorldEventKind::MissionGeneration, generation.nextDeadline(state.date, newWorld));
@@ -253,6 +256,7 @@ struct SessionSecurityChange::Data {
     std::unique_ptr<SessionSecurity::Connection> connection;
     std::vector<std::int32_t> accounts;
     bool world = false, dispatchAllowed = false, caught = false, legal = false;
+    bool companyGrowth = false;
     bool generated = false, passiveDisconnect = false, npcBorn = false;
     bool console = false;
     std::uint32_t completed = 0;
@@ -649,6 +653,10 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                 } else if (event.kind == WorldEventKind::RecentHackCheck) {
                     updateRecentHacks(*_content, after, _cancellation);
                     schedule.insert(event.kind, recentHackDeadline(*_content, event.date, false, _cancellation));
+                } else if (event.kind == WorldEventKind::CompanyGrowth) {
+                    applyMonthlyCompanyGrowth(*_content, after, _cancellation);
+                    schedule.insert(event.kind, companyGrowthDeadline(*_content, event.date, false, _cancellation));
+                    effects.companyGrowth = true;
                 } else if (event.kind == WorldEventKind::MembershipFee) {
                     after = prepareMembershipFee(*_content, after, _cancellation);
                     schedule.insert(event.kind, membershipFeeDeadline(*_content, event.date, false, _cancellation));
@@ -1514,6 +1522,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         scheduled = owner->prepareEvents(*data->after,data->breaches,disconnectPlayer);
         data->legal = scheduled.legal;
         data->generated = data->generated || scheduled.generated;
+        data->companyGrowth = scheduled.companyGrowth;
         data->npcBorn = data->npcBorn || scheduled.npcBorn;
         data->npcAttempts = std::move(scheduled.npcAttempts);
         data->npcDispatches = std::move(scheduled.npcDispatches);
@@ -1528,7 +1537,9 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         SessionSecurityChange change(std::move(data));
         const bool npcCompletion=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.completed;});
         const bool npcShutdown=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.runningBefore.has_value();});
-        if (scheduled.reset || scheduled.legal || change._data->generated || scheduled.npcCaught || npcCompletion || npcShutdown || change._data->caught || lost || !change._data->fileInvestigations.empty() || change._data->traceConsequences) {
+        if (scheduled.reset || scheduled.legal || scheduled.companyGrowth || change._data->generated ||
+            scheduled.npcCaught || npcCompletion || npcShutdown || change._data->caught || lost ||
+            !change._data->fileInvestigations.empty() || change._data->traceConsequences) {
             prepareComputerPublication(change,{},scheduled.reset || lost.has_value());
             if (lost) change._data->computers->lostLogins = std::move(*lost);
         }
@@ -1816,13 +1827,24 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                 person.missions.swap(after.missions);
                 if (!d.npcDispatches.empty()) {person.links.swap(after.links);person.codes.swap(after.codes);}
             }
-        if ((d.legal || d.generated) && _state->companyWorld) {
+        if ((d.legal || d.generated || d.companyGrowth) && _state->companyWorld) {
             auto &world = *_state->companyWorld;
             auto &after = *d.after->companyWorld;
+            if (d.companyGrowth) {
+                for (std::size_t i = 0; i < world.companies.size(); ++i) {
+                    auto &company = world.companies[i];
+                    const auto &updated = after.companies[i];
+                    company.size = updated.size;
+                    company.growth = updated.growth;
+                    company.stock = updated.stock;
+                }
+            }
             if (d.legal) for (std::size_t i = 0; i < world.companies.size(); ++i)
                 world.companies[i].administrator.swap(after.companies[i].administrator);
-            appendOwners(world.companies, after.companies);
-            appendOwners(world.computers, after.computers);
+            if (d.legal || d.generated) {
+                appendOwners(world.companies, after.companies);
+                appendOwners(world.computers, after.computers);
+            }
         }
         if (d.legal || d.npcBorn) {
             if (_state->population) {

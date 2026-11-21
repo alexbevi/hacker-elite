@@ -6,7 +6,8 @@ local function respond(action, player, now, size)
     end
     if action & 4 ~= 0 then
         if player then
-            local amount = (((size // 10 + 1) * 1000 + 0x80000000) & 0xffffffff) - 0x80000000
+            local tens = size < 0 and -((-size) // 10) or size // 10
+            local amount = (((tens + 1) * 1000 + 0x80000000) & 0xffffffff) - 0x80000000
             local due = ((now + 10080 * 60) // 86400) * 86400
             host.fine(amount, due, "org.hackerelite.base:caught.fine.offence")
         end

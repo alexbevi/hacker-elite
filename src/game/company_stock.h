@@ -8,4 +8,9 @@ namespace HackerElite {
 // Apply one selected Grow operation. Publish company fields and RNG together.
 void growCompanyStock(const ContentSet &content, SessionCompany &company, std::uint32_t date,
                       std::int32_t days, SessionRandom &random, ScriptCancellation cancellation = {});
+bool companyGrowthFactsKnown(const SessionState &state);
+std::uint32_t companyGrowthDeadline(const ContentSet &content, std::uint32_t date, bool initial,
+                                    ScriptCancellation cancellation = {});
+void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidate,
+                               ScriptCancellation cancellation = {});
 }

@@ -45,7 +45,7 @@ class SessionSecurity {
     void prepareInterest(SessionState &after);
     struct EventEffects {
         bool reset = false, legal = false;
-        bool generated = false, npcCaught = false, npcBorn = false;
+        bool generated = false, npcCaught = false, npcBorn = false, companyGrowth = false;
         std::vector<NpcAttemptObservation> npcAttempts;
         std::vector<NpcDispatchObservation> npcDispatches;
         std::vector<std::uint32_t> expiredFines;

@@ -63,6 +63,7 @@
     "recent-hacks-v1",
     "membership-fee-v1",
     "company-stock-v1",
+    "company-growth-v1",
     "initialized-computers-v3",
     "criminal-record-v1",
     "criminal-world-v1",
@@ -1307,6 +1308,14 @@
       "script": "scripts/company_stock.lua",
       "exports": {
         "grow": {"function": "grow", "arguments": ["integer", "integer", "integer", "integer"], "result": "integer"}
+      },
+      "state_schema": null
+    },
+    "world.company-growth": {
+      "script": "scripts/company_stock.lua",
+      "exports": {
+        "next_deadline": {"function": "next_deadline", "arguments": ["integer", "boolean"], "result": "integer"},
+        "advance": {"function": "advance", "arguments": ["integer"], "result": "integer"}
       },
       "state_schema": null
     },

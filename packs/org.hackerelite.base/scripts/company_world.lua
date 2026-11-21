@@ -250,7 +250,9 @@ local upper_lan_layouts = {
 }
 
 local function lan_computer(company)
-    local level = math.min(host.company_size() // 10, 4)
+    local size = host.company_size()
+    local level = math.min(size < 0 and -((-size) // 10) or size // 10, 4)
+    if level < 0 then error("Company size has no native LAN level") end
 
     local address, x, y = location()
     local choice = host.random(0, ({6, 5, 3, 3, 3})[level + 1])
@@ -700,7 +702,8 @@ local function central_mainframe(company)
     host.revelation_version(address, 0.0)
     local size = host.company_size()
     for _, system in ipairs({{1, 4}, {8, 1}, {10, 2}}) do
-        host.system(address, system[2], math.max(1, math.min(5, (size - system[1]) // 3)), true)
+        local delta = ((size - system[1] + 0x80000000) & 0xffffffff) - 0x80000000
+        host.system(address, system[2], math.max(1, math.min(5, delta // 3)), true)
     end
     host.challenges(address)
     host.challenge(address, "password", 10)

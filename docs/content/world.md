@@ -295,22 +295,51 @@ The C++ host invokes `grow(month, days, size, growth) -> integer` with zero
 days at birth. The month is zero-based and taken from the candidate's date.
 `host.price(index)` reads a staged signed quote. `host.quote(index, value)`
 can write each of the twelve slots once and must write the current slot.
-The result is the new nonnegative size. Hosts also supply the session's
+The result is the new signed 32-bit size. Hosts also supply the session's
 `random31` and the existing extended arithmetic and binary32 stores.
 
 The default leaves size unchanged at zero days. It draws the current month's
 quote with 30-percent variance and a minimum of one. It then walks backward
 through the zero slots, wrapping at January and stopping at the first
 nonzero quote. The old quote draw at size zero returns -1 and consumes a draw.
-New company history starts with twelve zeros. The selected result and RNG
+New company history starts with twelve zeros and month index zero, including
+constructors that leave the initial quotes empty. The selected result and RNG
 advance together with the private world candidate.
 
 Body 83 optionally saves the month index and twelve signed prices in the
 company's `stock` object. Records without that object keep stock history
 unknown. Opening retains saved quotes and their RNG position. The current
-opening uses its date-only warm-up result for the birth month. Other company
-constructors and the monthly callback remain outside this path.
+opening uses its date-only warm-up result for the birth month. The remaining
+fixed-service and plot constructors still need their own birth sequence.
 [Native mapping](../evidence/ordinary-missions.md#company-stock-initialization).
+
+### Monthly company growth
+
+`org.hackerelite.base:world.company-growth` requires `company-growth-v1`
+and declares no provider state. `next_deadline(date, initial) -> integer`
+receives the opening date for a missing event and the recorded deadline on
+recurrence. The default uses the opening date for new worlds. A restored
+world with known history and no event starts on day one of the next month
+at the same time of day, the same cadence used for recurrence. A restored
+world with any unknown company history leaves the event unseeded.
+
+C++ visits the reconstructed company name tree root first, then left, then
+right. It calls `advance(growth) -> integer` for each company using one
+activation per event. The provider must call `host.grow_company(days)` once
+per company. This invokes the selected stock rule with the actual dispatch
+month and the staged session RNG. `advance` returns the signed new growth
+rate. The default grows for 30 days, then varies the prior growth rate by
+20 percent through the same extended arithmetic and draw sequence as the
+stock variance.
+
+Body 84 stores the payload-free `company-growth` event and supports signed
+company sizes for known stock histories. Size, growth rate, history and the
+successor are staged with the RNG and other due work. A failed or stale
+batch leaves the accepted world intact. The caught fine rule uses the
+resulting size and signed division toward zero. [Native mapping](../evidence/session-start-date.md#monthly-company-growth).
+The [growth contract check](../../tests/monthly_company_growth.py) compares
+two due periods and a fresh-process restart under default and replacement
+rules, then opens the saved size-based fine in the Mission pane.
 
 ### Fixed services during session opening
 

@@ -507,9 +507,9 @@ recipe/delivery mechanisms. No default policy is reapplied after replacement.
 All edits remain in one private candidate, including a late nested notice error.
 
 The API is a standalone boundary, not a recovered native scripting interface.
-Saved company size remains nonnegative and security action remains 0..31. The
-native signed comparison/division is preserved within that supported domain;
-this slice does not widen storage. Existing canonical Convictions bytes retain
+The original check covered nonnegative company sizes and security action
+0..31. [Monthly growth](../content/world.md#monthly-company-growth) now
+supports signed sizes. Existing canonical Convictions bytes retain
 the case-sensitive None test and trailing newline without catalog substitution.
 No save shape changes. Full connection/warning/fine/code/legal branches and live
 caught/NPC/type-7 publication remain separate. [Authoring contract](../content/security.md#immediate-caught-effect-candidates),

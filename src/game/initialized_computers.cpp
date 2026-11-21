@@ -115,7 +115,9 @@ SessionState prepareInitializedComputers(const ContentSet &content, const Sessio
                 require(values.size() < 256 && std::ranges::none_of(values, [&](const auto &value) { return value.name == string(a[0]); }),
                         "Duplicate company or company limit exceeded");
                 values.push_back({string(a[0]), string(a[1]), string(a[2]), integer(a[3], 0), integer(a[4], 0),
-                    integer(a[5]), integer(a[6]), std::get<bool>(a[7])}); return {};
+                    integer(a[5]), integer(a[6]), std::get<bool>(a[7])});
+                values.back().stock.emplace();
+                return {};
             }},
         {"computer", {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::Integer,
             ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Boolean,

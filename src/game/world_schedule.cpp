@@ -8,10 +8,11 @@
 namespace HackerElite {
 namespace {
 constexpr std::size_t maxOtherEvents = 256;
-constexpr std::size_t reservedSlots = 2;
+constexpr std::size_t reservedSlots = 3;
 
 bool usesReservedSlot(WorldEventKind kind) {
-    return kind == WorldEventKind::RecentHackCheck || kind == WorldEventKind::MembershipFee;
+    return kind == WorldEventKind::RecentHackCheck || kind == WorldEventKind::MembershipFee ||
+        kind == WorldEventKind::CompanyGrowth;
 }
 
 void require(bool value) {
@@ -40,6 +41,7 @@ void validateEvent(const WorldEvent &event) {
     case WorldEventKind::MissionDueCheck:
     case WorldEventKind::RecentHackCheck:
     case WorldEventKind::MembershipFee:
+    case WorldEventKind::CompanyGrowth:
     case WorldEventKind::OfferExpiry:
     case WorldEventKind::LoanInterest:
     case WorldEventKind::SecurityReset:
@@ -79,6 +81,7 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::MissionDueCheck: return "mission-due-check";
     case WorldEventKind::RecentHackCheck: return "recent-hack-check";
     case WorldEventKind::MembershipFee: return "membership-fee";
+    case WorldEventKind::CompanyGrowth: return "company-growth";
     case WorldEventKind::OfferExpiry: return "offer-expiry";
     case WorldEventKind::SecurityReset: return "security-reset";
     case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";

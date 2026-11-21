@@ -1061,7 +1061,7 @@ if(BUILD_TESTING)
     set_tests_properties(desktop-npc-trace-contract PROPERTIES TIMEOUT 210
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(recurring-interest-contract tests/recurring_interest.cpp)
-    target_link_libraries(recurring-interest-contract PRIVATE hacker-elite-frontend)
+    target_link_libraries(recurring-interest-contract PRIVATE hacker-elite-frontend nlohmann_json::nlohmann_json)
     list(APPEND project_targets recurring-interest-contract)
     add_test(NAME recurring-interest-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/recurring_interest.py"
         "$<TARGET_FILE:recurring-interest-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
@@ -1070,6 +1070,10 @@ if(BUILD_TESTING)
     add_test(NAME membership-fee-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/membership_fee.py"
         "$<TARGET_FILE:recurring-interest-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(membership-fee-contract PROPERTIES TIMEOUT 240
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_test(NAME monthly-company-growth-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/monthly_company_growth.py"
+        "$<TARGET_FILE:recurring-interest-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(monthly-company-growth-contract PROPERTIES TIMEOUT 300
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(world-mail-contract tests/world_mail.cpp)
     target_link_libraries(world-mail-contract PRIVATE hacker-elite-session)

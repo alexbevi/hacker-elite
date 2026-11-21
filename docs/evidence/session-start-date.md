@@ -80,6 +80,24 @@ weeks. The full path needs to start at the native world date and carry one
 candidate's world, schedule and RNG through the last iteration before the
 opening is published. Saved worlds keep their recorded date and queue.
 
+### Monthly company growth
+
+In the pinned Linux x86 program, `ScheduleStartingEvents` at `0x0816b5a0`
+inserts type 1 at the opening date, before the rank-weighted type 2 event.
+`NotificationEvent::ApplyMonthlyGrowth` at `0x0816d050` walks the company
+index in root-left-right order via `0x080b2430` and `0x080b23b0`. At each
+company it calls [`Grow(30)`](ordinary-missions.md#company-stock-initialization)
+and then `Company::VaryGrowth` at `0x08102d10`. The latter applies
+`ApplyVariance(growth, 20)` at `0x08143e10` to the signed growth field
+at +0x180. The stock rule takes the month from the actual world date.
+The successor uses the previous deadline's time of day and day one of
+its following month. Revision `1792877132011:57ded7a6:3`.
+
+The [selected recurrence](../content/world.md#monthly-company-growth)
+uses saved histories and the session's RNG. Native fixed-service and
+plot birth work is still needed to reproduce the entire company cohort
+and RNG position before the first warm-up event.
+
 ### Recent-hack notification
 
 In `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`

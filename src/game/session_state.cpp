@@ -3,6 +3,7 @@
 #include "game/world_limits.h"
 #include "game/session_state.h"
 #include "game/access_codes.h"
+#include "game/company_stock.h"
 #include "content/content_set.h"
 #include "i18n/utf8.h"
 #include <algorithm>
@@ -295,6 +296,8 @@ void SessionState::validate(const ContentSet &content) const {
                 require(companyWorld.has_value());
             } else if (event.kind == WorldEventKind::MembershipFee) {
                 require(actorWorld && financial && mail);
+            } else if (event.kind == WorldEventKind::CompanyGrowth) {
+                require(companyGrowthFactsKnown(*this));
             } else if (event.kind == WorldEventKind::OfferExpiry) {
                 require(missionBoard.has_value());
                 ++expiry;
@@ -402,7 +405,7 @@ void SessionState::validate(const ContentSet &content) const {
                     text(company.mailbox, 127) &&
                     (company.mailbox.empty() ? !company.mailboxTargetable : mailboxes.emplace(company.mailbox).second) &&
                     company.mailbox != "PLAYER" && company.mailbox != profile.registration.name &&
-                    company.type >= 0 && company.size >= 0 && text(company.publicHost, 23) &&
+                    company.type >= 0 && (company.size >= 0 || company.stock) && text(company.publicHost, 23) &&
                     (company.publicHost.empty() || findHost(company.publicHost)) &&
                     (!company.administrator || text(*company.administrator, 127)) &&
                     (!company.managingDirector || text(*company.managingDirector, 127)) &&

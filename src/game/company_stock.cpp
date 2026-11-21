@@ -1,15 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/company_stock.h"
 #include "game/game_date.h"
+#include "game/world_name_index.h"
 #include "scripts/extended_math.h"
+#include <algorithm>
 #include <array>
 
 namespace HackerElite {
 namespace {
 constexpr std::string_view target = "org.hackerelite.base:world.company-stock";
+constexpr std::string_view growthTarget = "org.hackerelite.base:world.company-growth";
 
 void require(bool condition) {
     if (!condition) throw std::runtime_error("Invalid company stock operation");
+}
+
+std::unique_ptr<BehaviorInstance> activateGrowth(const ContentSet &content, std::vector<ScriptHostFunction> hosts,
+                                                  ScriptCancellation cancellation) {
+    const auto selected = content.behavior(growthTarget);
+    const auto &exports = selected.declaration.exports;
+    using enum ScriptKind;
+    require(selected.requirements.contains("company-growth-v1") && !selected.declaration.stateSchema &&
+        exports.size() == 2 && exports.contains("next_deadline") && exports.contains("advance") &&
+        exports.at("next_deadline").arguments == std::vector{Integer, Boolean} &&
+        exports.at("next_deadline").result == Integer &&
+        exports.at("advance").arguments == std::vector{Integer} && exports.at("advance").result == Integer);
+    return content.activate(growthTarget, std::move(hosts), cancellation);
 }
 }
 
@@ -57,10 +73,63 @@ void growCompanyStock(const ContentSet &content, SessionCompany &company, std::u
     invoking = true;
     math.begin();
     const auto size = std::get<std::int64_t>(rule->invoke("grow", args, cancellation));
-    require(written[month] && size >= 0 && size <= INT32_MAX);
+    invoking = false;
+    math.end();
+    require(written[month] && size >= INT32_MIN && size <= INT32_MAX);
     stock.month = month;
     company.size = static_cast<std::int32_t>(size);
     company.stock = std::move(stock);
     random = draws;
+}
+
+bool companyGrowthFactsKnown(const SessionState &state) {
+    return state.companyWorld && !state.companyWorld->companies.empty() &&
+        std::ranges::all_of(state.companyWorld->companies, [](const auto &company) { return company.stock.has_value(); });
+}
+
+std::uint32_t companyGrowthDeadline(const ContentSet &content, std::uint32_t date, bool initial,
+                                    ScriptCancellation cancellation) {
+    auto rule = activateGrowth(content, {}, cancellation);
+    const std::array<ScriptValue, 2> args{std::int64_t(date), initial};
+    const auto next = std::get<std::int64_t>(rule->invoke("next_deadline", args, cancellation));
+    require(next > 0 && next <= UINT32_MAX && (initial ? next >= date : next > date));
+    return static_cast<std::uint32_t>(next);
+}
+
+void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
+    require(companyGrowthFactsKnown(candidate));
+    auto &companies = candidate.companyWorld->companies;
+    const auto order = namePreorder(companies.size(), [&](auto i) { return std::string_view(companies[i].name); });
+    SessionRandom random(candidate.randomSeed);
+    ScriptExtendedMath math;
+    auto hosts = math.bindings();
+    hosts.push_back(math.binary32StoreBinding());
+    SessionCompany *current = nullptr;
+    bool grown = false;
+    hosts.push_back({"grow_company", {ScriptKind::Integer}, ScriptKind::Nil, [&](auto args) -> ScriptValue {
+        const auto days = std::get<std::int64_t>(args[0]);
+        require(current && !grown && days >= 0 && days <= INT32_MAX);
+        growCompanyStock(content, *current, candidate.date, static_cast<std::int32_t>(days), random, cancellation);
+        grown = true;
+        return {};
+    }});
+    hosts.push_back({"random31", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
+        require(current);
+        return std::int64_t(random.draw(0, INT32_MAX));
+    }});
+
+    auto rule = activateGrowth(content, std::move(hosts), cancellation);
+    for (const auto i : order) {
+        current = &companies[i];
+        grown = false;
+        math.begin();
+        const std::array<ScriptValue, 1> args{std::int64_t(current->growth)};
+        const auto growth = std::get<std::int64_t>(rule->invoke("advance", args, cancellation));
+        math.end();
+        require(grown && growth >= INT32_MIN && growth <= INT32_MAX);
+        current->growth = static_cast<std::int32_t>(growth);
+        current = nullptr;
+    }
+    candidate.randomSeed = random.state();
 }
 }

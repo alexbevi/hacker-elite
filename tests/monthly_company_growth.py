@@ -1,0 +1,123 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Calculate successive company growth events and verify saved continuation."""
+
+from fractions import Fraction
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import write_json
+from desktop_connection import fixtures
+from financial_world import rounded
+from gameplay_pack_fixture import gameplay_pack
+from links import scroll_images
+
+
+DAY = 86400
+MONTH = 30 * DAY
+
+
+def reference(custom):
+    seed = 12345
+
+    def draw():
+        nonlocal seed
+        seed ^= seed >> 13
+        seed ^= (seed << 21) & 0xffffffff
+        seed ^= seed >> 11
+        return (seed * 0xdeadbf03) & 0x7fffffff
+
+    def ext(value):
+        return rounded(Fraction(value), 64)
+
+    def variance(base, spread):
+        accumulator = Fraction(0)
+        for _ in range(12):
+            last = ext(accumulator + Fraction(draw(), 2**31))
+            accumulator = rounded(last, 24, -126)
+        magnitude = ext(ext(Fraction(spread, 3)) * ext(last - 6))
+        percent = max(-spread, min(spread, magnitude))
+        return int(ext(base * ext(ext(percent + 100) / 100)))
+
+    companies = [
+        dict(name="Fixture Company", size=19, growth=30, prices=[0, 0, 0, *range(11, 20)]),
+        dict(name="Alpha", size=14, growth=11, prices=[0] * 12),
+        dict(name="Zulu", size=19, growth=-350, prices=[0] * 12),
+    ]
+    deadline = ((2010 - 1970) * 12 + 2) * MONTH + 3962 + (21 if custom else 0)
+    result = []
+    for _ in range(2):
+        month = ((deadline + 1) // MONTH) % 12
+        for company in companies:
+            growth = company["growth"]
+            scale = ext(ext(ext(ext(Fraction(180 if custom else 30, 90)) * growth) + 100) / 100)
+            size = company["size"] = int(ext(scale * company["size"]))
+            prices = company["prices"]
+            prices[month] = max(1, variance(size, 30))
+            for offset in range(1, 12):
+                slot = (month - offset) % 12
+                if prices[slot]:
+                    break
+                sample = draw()
+                prices[slot] = size - 1 if size <= 0 else (sample * size) // 2**31
+            company["growth"] = growth + 5 if custom else variance(growth, 20)
+            company["month"] = month
+        successor = deadline - (deadline % MONTH // DAY) * DAY + MONTH + (21 if custom else 0)
+        result.append(dict(deadline=deadline, next=successor, seed=seed,
+                           companies=[dict(c, prices=c["prices"][:]) for c in companies],
+                           fine=(companies[0]["size"] // 10 + 1) * 1000))
+        deadline = successor
+    return result
+
+
+def growth_pack(root, model, script):
+    manifest = gameplay_pack(root)
+    manifest["requires"].append("company-growth-v1")
+    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["behaviors"] = {
+        "growth": dict(model["behaviors"]["world.company-growth"], script="scripts/flow.lua")
+    }
+    manifest["replacements"] = {"org.hackerelite.base:world.company-growth": "growth"}
+    write_json(root / "manifest.json", manifest)
+    (root / "scripts/flow.lua").write_text(script, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    binary, icu, base = (Path(arg).resolve() for arg in sys.argv[1:])
+    font = Path(__file__).resolve().parent / "fixtures/calendar-fallback.ttf"
+    with tempfile.TemporaryDirectory(prefix="he monthly growth é ") as directory:
+        root = Path(directory)
+        fixtures(root, base)
+        scroll_images(root)
+        model = json.loads((base / "manifest.json").read_text())
+        cadence = """function(d,initial)
+    if initial then return d end
+    return d - (d % 2592000 // 86400) * 86400 + 2592000 + 21
+end"""
+        growth_pack(root / "growth-custom", model, """return {
+next_deadline = """ + cadence + """,
+advance = function(growth) host.grow_company(180); return growth + 5 end}""")
+        growth_pack(root / "growth-error", model, """return {
+next_deadline = """ + cadence + """,
+advance = function(growth)
+    host.grow_company(30)
+    if growth < 0 then error("private company growth fixture failure") end
+    return growth
+end}""")
+        write_json(root / "growth.json", {"default": reference(False), "custom": reference(True)})
+        command = [str(binary), str(root), str(icu), str(base), str(font), "--company-growth"]
+        for phase in ("live", "resume"):
+            run = subprocess.run([*command, phase], capture_output=True, text=True, timeout=120)
+            assert "private company growth fixture failure" not in run.stdout + run.stderr
+            if run.returncode:
+                raise RuntimeError(f"{phase}: {run.stderr}")
+        for name in ("default", "custom"):
+            records = [json.loads(path.read_bytes()[8:-4])
+                       for path in (root / f"growth-{name}-profiles").glob("Agent.state[01]")]
+            body = max(records, key=lambda record: record["state"]["generation"])
+            assert body["version"] == 84
+            assert sum(event["kind"] == "company-growth"
+                       for event in body["state"]["world_schedule"]["events"]) == 1
+        print("Monthly company growth, native draw order, signed size, rollback and saved fine UI passed")
