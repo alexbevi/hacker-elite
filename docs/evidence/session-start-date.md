@@ -88,9 +88,6 @@ only on a later tick. The initial and recurring offers and fee events see the
 opening rank. Opening interest evaluates the existing loan rule against an
 empty Player account list. Before saving the prepared session the standalone
 installs the rank supplied by the initializer for the registered agent.
-The standalone still prepares the account and welcome mail with its initializer.
-Native account-number draws and welcome delivery belong to the remaining
-registration sequence.
 
 The initial 20 offers still precede ordinary officials. Fixed-service and plot
 births, the remaining object updates and plot callbacks are open. Their
@@ -98,6 +95,30 @@ missing effects alter the cohort and RNG seen by the warm-up. A starter with
 no possible distinct low-security pair yields no offer in the standalone;
 the native loop can fail to terminate with that pool. The saved date, queue,
 files, offers and RNG describe the supported opening and restore without replay.
+
+### Registration delivery
+
+In the pinned Linux program at revision `1792877132011:57ded7a6:3`,
+`ScriptLibrary::Script33` at `0x08060ea0` validates registration, sets the
+Player handle, looks up the existing Uplink bank and creates the account.
+It adds the linked Internal Services record and the Player records and sets
+Uplink rank one. It then sends the welcome message with its Internal Services
+link and access code, and assigns the test mission with its separate test
+machine link. `Message::Send` at `0x08163620` stamps the current world date
+before delivery. Menu navigation follows through the native interface.
+
+The [selected delivery phase](../content/sessions.md#opening-delivery) runs after
+the standalone warm-up, using its final date, RNG and any earlier mail and
+offers. It retains the existing catalog entries and credential mechanism.
+The standalone still prepares the account and registration records earlier.
+`BankComputer::BankComputer` at `0x081096f0` seeds the numeric cursor once.
+The registration call at `0x08061268` passes zero cash and a 3000 loan.
+Player vtable slot `+0x24` resolves to `Agent::CreateNewAccount` at
+`0x08101950`. It delegates to `Person::CreateNewAccount` at `0x08164460`,
+which adds those values for the balance. `BankComputer::GenerateUniqueAccountNumber`
+at `0x081091b0` advances the cursor by a draw below 999999, repeating on a
+collision. On return the Agent keeps the account code. Moving the allocation
+draw and record creation to registration remains open.
 
 ### Monthly company growth
 

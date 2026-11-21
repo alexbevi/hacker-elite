@@ -523,11 +523,36 @@ if __name__ == "__main__":
             root = Path(temporary)
             custom = root / "custom"
             failing = root / "failing"
-            pack(custom, custom_values=True)
-            pack(
+            custom_manifest = pack(custom, custom_values=True)
+            custom_manifest["requires"].append("opening-delivery-v1")
+            write_json(custom / "manifest.json", custom_manifest)
+            script = custom / "scripts/flow.lua"
+            script.write_text(script.read_text().replace(
+                "deliver = function()",
+                "deliver = function()\n    host.random(0, 59)",
+            ))
+            failing_manifest = pack(
                 failing,
-                source='return {initialize=function() host.random(0,59);error("after draw") end,deliver=function()end,initialize_files=function()end,message_sender=function()return "" end,computer_name=function()return "" end}',
+                source="""
+return {
+  initialize = function()
+    host.random(0, 59)
+    error("after draw")
+  end,
+  deliver = function()
+    local prefix = "org.hackerelite.base:session.mail.welcome."
+    host.message(1, "PLAYER", prefix .. "from", prefix .. "subject", prefix .. "body")
+    host.random(0, 59)
+    error("after deferred delivery")
+  end,
+  initialize_files = function() return nil end,
+  message_sender = function() return "" end,
+  computer_name = function() return "" end
+}
+""",
             )
+            failing_manifest["requires"].append("opening-delivery-v1")
+            write_json(failing / "manifest.json", failing_manifest)
             subprocess.run(
                 [str(binary), str(DATA), str(BASE), str(custom), str(failing)],
                 check=True,

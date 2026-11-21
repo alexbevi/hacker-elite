@@ -71,11 +71,11 @@ its current variant and the shared resolver. Existing start/activate exports and
 location/presentation hosts are unchanged. The default map script queries this
 operation rather than duplicating coordinate tables.
 
-`org.hackerelite.base:session.initialize` exports exactly initialize/deliver() -> nil.
-The sequence is initialize, the selected opening or date-only policy, then
-deliver. Initialize and deliver share one VM and generator. The date rule uses
-its own instance. Returned values
-are fully checked before publication to the caller; no live state or files change.
+`org.hackerelite.base:session.initialize` owns both `initialize()` and
+`deliver()`. Date-only session creation calls them in the same VM with the
+selected date policy between them. The full opening can use the
+[separate delivery phase](#opening-delivery). The engine validates the candidate
+before returning it to the caller.
 The engine resets initial connection to localhost and retains boot-incomplete,
 generation-zero and empty-draft lifecycle values. Rules supply all player/hardware/
 account defaults explicitly. Limits/ranges/counts are engine integrity constraints,
@@ -127,11 +127,32 @@ state or change RNG. User draft text, mailbox PLAYER, resource/data IDs and opaq
 codes remain values. No arbitrary persisted Lua state, mission execution, tutorial,
 mail sending or full-world simulation is introduced by this creation API.
 
-For custom starting content, replace session.initialize with the same two exports
-and declare session-initialize-v1 plus an exact base dependency. Use owned keys or
-direct dependency namespaces; declare matching formatter signatures. Replace the
-shared coordinate/date behaviors separately when changing those rules. A failed
-custom provider never invokes a default initializer or publishes a partial model.
+For custom starting content, replace `session.initialize` with matching
+exports and declare `session-initialize-v6` and the base dependency. Use owned
+keys or direct dependency namespaces with matching formatter signatures.
+Coordinate and date policies are separate replacements.
+
+### Opening delivery
+
+An initializer that declares `opening-delivery-v1` runs `deliver()` in a
+fresh VM after the full world warm-up and registered rank assignment. Delivery
+uses the final game date, the candidate RNG and prepared access codes.
+Initialization locals are unavailable in this VM. Date-only openings and
+earlier initializer providers retain their shared initialize/deliver VM.
+
+In the deferred phase, the IDs passed to the delivery hosts are local to that
+invocation. A link, code attachment, record objective or Contact term can
+refer only to a message or mission just created there. C++ assigns saved IDs
+in emission order using the candidate's mail and board counters. The sender
+query sees the saved message ID. Existing mail, offers and assignments keep
+their positions and IDs. Duplicate local IDs, exhausted counters, a failed
+provider or invalid content discards the candidate.
+
+The default sends the welcome message and then assigns the test mission.
+The [registration evidence](../evidence/session-start-date.md#registration-delivery)
+establishes the order and message timestamp. First-save retry retains both
+deliveries and their resulting RNG. Restore reads them from storage. VM contract
+v319 records the changed invocation and ID semantics.
 
 ## Implemented M9b1 session records
 

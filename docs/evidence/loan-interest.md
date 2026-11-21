@@ -38,7 +38,7 @@ Gregorian date arithmetic or thirty days from the processing/login time.
 
 GenerateAll at 0x08162650 calls GeneratePlayer at 0x08155e70 before warm-up.
 That player has no bank account. Registration Script33 at 0x08060ea0 creates the
-3000-cash/3000-loan account later. The February event therefore runs without that
+account later with a balance and loan of 3000. The February event runs without that
 account. A March event can also be consumed before registration; an unconditional
 first paid date cannot be inferred from the account's creation or current date.
 The actual pending event is the authority. This recovery does not establish the

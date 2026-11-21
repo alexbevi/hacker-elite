@@ -101,7 +101,9 @@ and [test-selection policy](TESTING.md).
   company sizes, prices and growth rates through the saved scheduler.
   The [opening warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
   runs supported scheduled updates and both starter gates before the first
-  save. Plot-company births and the remaining object/plot updates are open.
+  save. The [welcome message and test mission](content/sessions.md#opening-delivery)
+  use the warmed candidate. Plot-company births, registration allocation and
+  remaining object/plot updates are open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

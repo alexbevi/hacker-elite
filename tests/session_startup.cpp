@@ -162,8 +162,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             fs::remove(root / "active" / (std::string(name) + suffix));
     };
     const auto deliveredStarter = [](const SessionState &state) {
-        return std::ranges::count(state.messages, 1, &SessionMessage::id) == 1 &&
-            std::ranges::count(state.missions, 1, &SessionMission::id) == 1;
+        return std::ranges::count_if(state.messages, [&](const auto &message) {
+            return message.subject.key == "org.hackerelite.base:session.mail.welcome.subject" &&
+                message.date == state.date && message.codes.size() == 1;
+        }) == 1 && std::ranges::count_if(state.missions, [](const auto &mission) {
+            return mission.description.key == "org.hackerelite.base:session.mission.test.description" &&
+                mission.contactTerms.has_value();
+        }) == 1;
     };
     const auto mask = root / "graphics/worldmaplarge_mask_defcon.tif", parked = root / "parked-mask.tif";
     const auto original = snapshot(root / "active");

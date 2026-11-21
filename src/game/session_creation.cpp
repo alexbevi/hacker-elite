@@ -15,8 +15,11 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <functional>
+#include <iterator>
 #include <limits>
 #include <random>
+#include <set>
 #include <stdexcept>
 
 namespace HackerElite {
@@ -44,6 +47,66 @@ template<class T> T &byId(std::vector<T> &values, std::int64_t id) {
     const auto found = std::find_if(values.begin(), values.end(), [&](const auto &value) { return value.id == id; });
     if (found == values.end()) throw std::runtime_error("Unknown session content ID");
     return *found;
+}
+
+SessionText makeText(const ScriptValue &value) { return {behavior, string(value), {}}; }
+
+bool defersOpeningDelivery(const ContentSet &content) {
+    return content.behavior(behavior).requirements.contains("opening-delivery-v1");
+}
+
+std::vector<ScriptHostFunction> deliveryHosts(const SessionState &state, std::vector<SessionMessage> &messages,
+                                             std::vector<SessionMission> &missions, std::function<void()> check) {
+    return {
+        {"world_date",{},ScriptKind::Integer,[&, check](std::span<const ScriptValue>)->ScriptValue {check();return std::int64_t(state.date);}},
+        {"message",{ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,[&, check](std::span<const ScriptValue> a)->ScriptValue {
+            check();append(messages,SessionMessage{positive(a[0],4294967295u),state.date,string(a[1]),makeText(a[2]),makeText(a[3]),makeText(a[4]),{}, {}});return {};
+        }},
+        {"message_link",{ScriptKind::Integer,ScriptKind::String,ScriptKind::Boolean},ScriptKind::Nil,[&, check](std::span<const ScriptValue> a)->ScriptValue {
+            check();auto &message=byId(messages,number(a[0]));append(message.links,string(a[1]));
+            if(std::get<bool>(a[2])) {
+                const auto found=std::find_if(state.codes.begin(),state.codes.end(),[&](const auto &code){return code.address==string(a[1]);});
+                if(found==state.codes.end())throw std::runtime_error("Message attachment requires known credentials");
+                append(message.codes,*found);
+            }
+            return {};
+        }},
+        {"mission",{ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
+            [&, check](std::span<const ScriptValue> a)->ScriptValue {
+                check();
+                const auto kind=positive(a[1],4);
+                if(kind!=1 && kind!=2 && kind!=4)throw std::runtime_error("Unsupported initial mission type");
+                SessionText details{behavior,string(a[7]),{{"contact",string(a[5])}}};
+                if(kind!=4)details.arguments.emplace("target_file",string(a[10]));
+                append(missions,SessionMission{positive(a[0],4294967295u),kind,positive(a[2],65535,true),integer(a[3]),
+                    makeText(a[4]),makeText(a[6]),std::move(details),string(a[5]),string(a[8]),string(a[9]),string(a[10]),{}});return {};
+            }},
+        {"mission_record",{ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
+            [&, check](std::span<const ScriptValue> a)->ScriptValue {
+                check();auto &mission=byId(missions,number(a[0]));
+                if(mission.type!=4 || mission.recordChange)throw std::runtime_error("Invalid or duplicate initial record objective");
+                mission.recordChange=SessionRecordChange{string(a[1]),string(a[2]),string(a[3]),string(a[4])};return {};
+            }},
+        {"mission_detail_text",{ScriptKind::Integer,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
+            [&, check](std::span<const ScriptValue> a)->ScriptValue {
+                check();auto &details=byId(missions,number(a[0])).details;const auto &key=string(a[1]);
+                if(key.empty() || key.size()>64 || details.arguments.size()+details.references.size()>=64 ||
+                    details.arguments.contains(key) || details.references.contains(key))throw std::runtime_error("Invalid or duplicate mission detail argument");
+                details.arguments.emplace(key,string(a[2]));return {};
+            }},
+        {"mission_contact",{ScriptKind::Integer,ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
+            [&, check](std::span<const ScriptValue> a)->ScriptValue {
+                check();auto &mission=byId(missions,number(a[0]));
+                if(mission.contactTerms)throw std::runtime_error("Initial Contact terms were already declared");
+                const auto answer=[&](const ScriptValue &value)->std::optional<SessionText> {
+                    return string(value).empty()?std::nullopt:std::optional(makeText(value));
+                };
+                mission.contactTerms=SessionMissionContact{integer(a[1]),answer(a[2]),answer(a[3]),answer(a[4])};return {};
+            }},
+        {"mission_link",{ScriptKind::Integer,ScriptKind::String},ScriptKind::Nil,[&, check](std::span<const ScriptValue> a)->ScriptValue {
+            check();append(byId(missions,number(a[0])).links,string(a[1]));return {};
+        }}
+    };
 }
 }
 
@@ -152,7 +215,6 @@ static SessionState createSessionCandidate(const ContentSet &content, const Onbo
         stopped();
         if (phase != expected) throw std::runtime_error("Session host used in the wrong initialization phase");
     };
-    const auto makeText = [](const ScriptValue &value) { return SessionText{behavior, string(value), {}}; };
     std::vector<ScriptHostFunction> hosts{
         {"random", {ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Integer,[&](std::span<const ScriptValue> a)->ScriptValue {
             stopped(); if (phase==Phase::None) throw std::runtime_error("Random draws require an initialization invocation");
@@ -225,55 +287,10 @@ static SessionState createSessionCandidate(const ContentSet &content, const Onbo
             const auto name=role=="agent"?profile.registration.name:std::to_string(state.account.number);
             append(state.codes,SessionCode{string(a[0]),userIdAccessCode(name,profile.registration.password)});return {};
         }},
-        {"link",{ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue { require(Phase::Initialize);append(state.links,string(a[0]));return {}; }},
-        {"world_date",{},ScriptKind::Integer,[&](std::span<const ScriptValue>)->ScriptValue {require(Phase::Deliver);return std::int64_t(state.date);}},
-        {"message",{ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
-            require(Phase::Deliver);append(state.messages,SessionMessage{positive(a[0],4294967295u),state.date,string(a[1]),makeText(a[2]),makeText(a[3]),makeText(a[4]),{}, {}});return {};
-        }},
-        {"message_link",{ScriptKind::Integer,ScriptKind::String,ScriptKind::Boolean},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
-            require(Phase::Deliver);auto &message=byId(state.messages,number(a[0]));append(message.links,string(a[1]));
-            if(std::get<bool>(a[2])) {
-                const auto found=std::find_if(state.codes.begin(),state.codes.end(),[&](const auto &code){return code.address==string(a[1]);});
-                if(found==state.codes.end())throw std::runtime_error("Message attachment requires known credentials");append(message.codes,*found);
-            }
-            return {};
-        }},
-        {"mission",{ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
-            [&](std::span<const ScriptValue> a)->ScriptValue {
-                require(Phase::Deliver);
-                const auto kind=positive(a[1],4);
-                if(kind!=1 && kind!=2 && kind!=4)throw std::runtime_error("Unsupported initial mission type");
-                SessionText details{behavior,string(a[7]),{{"contact",string(a[5])}}};
-                if(kind!=4)details.arguments.emplace("target_file",string(a[10]));
-                append(state.missions,SessionMission{positive(a[0],4294967295u),kind,positive(a[2],65535,true),integer(a[3]),
-                    makeText(a[4]),makeText(a[6]),std::move(details),string(a[5]),string(a[8]),string(a[9]),string(a[10]),{}});return {};
-            }},
-        {"mission_record",{ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
-            [&](std::span<const ScriptValue> a)->ScriptValue {
-                require(Phase::Deliver);auto &mission=byId(state.missions,number(a[0]));
-                if(mission.type!=4 || mission.recordChange)throw std::runtime_error("Invalid or duplicate initial record objective");
-                mission.recordChange=SessionRecordChange{string(a[1]),string(a[2]),string(a[3]),string(a[4])};return {};
-            }},
-        {"mission_detail_text",{ScriptKind::Integer,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
-            [&](std::span<const ScriptValue> a)->ScriptValue {
-                require(Phase::Deliver);auto &details=byId(state.missions,number(a[0])).details;const auto &key=string(a[1]);
-                if(key.empty() || key.size()>64 || details.arguments.size()+details.references.size()>=64 ||
-                    details.arguments.contains(key) || details.references.contains(key))throw std::runtime_error("Invalid or duplicate mission detail argument");
-                details.arguments.emplace(key,string(a[2]));return {};
-            }},
-        {"mission_contact",{ScriptKind::Integer,ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
-            [&](std::span<const ScriptValue> a)->ScriptValue {
-                require(Phase::Deliver);auto &mission=byId(state.missions,number(a[0]));
-                if(mission.contactTerms)throw std::runtime_error("Initial Contact terms were already declared");
-                const auto answer=[&](const ScriptValue &value)->std::optional<SessionText> {
-                    return string(value).empty()?std::nullopt:std::optional(makeText(value));
-                };
-                mission.contactTerms=SessionMissionContact{integer(a[1]),answer(a[2]),answer(a[3]),answer(a[4])};return {};
-            }},
-        {"mission_link",{ScriptKind::Integer,ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
-            require(Phase::Deliver);append(byId(state.missions,number(a[0])).links,string(a[1]));return {};
-        }}
+        {"link",{ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue { require(Phase::Initialize);append(state.links,string(a[0]));return {}; }}
     };
+    auto delivery = deliveryHosts(state, state.messages, state.missions, [&] { require(Phase::Deliver); });
+    hosts.insert(hosts.end(), std::make_move_iterator(delivery.begin()), std::make_move_iterator(delivery.end()));
     auto instance=content.activate(behavior,std::move(hosts),cancellation);
     const auto invoke=[&](const char *name,Phase next) {
         struct Invocation {
@@ -296,7 +313,7 @@ static SessionState createSessionCandidate(const ContentSet &content, const Onbo
         state.date = date.date.seconds();
         random = date.random;
     }
-    invoke("deliver",Phase::Deliver);
+    if (!openingDate || !defersOpeningDelivery(content)) invoke("deliver", Phase::Deliver);
     stopped();state.randomSeed=random.state();state.route={"127.0.0.1"};state.validate(content);stopped();
     auto candidate = prepareMissionBoard(content, prepareMailState(content, prepareRemoteFiles(content, state, cancellation), cancellation), cancellation);
     candidate = prepareLoanInterestSchedule(content, candidate, cancellation);
@@ -316,5 +333,52 @@ NewSessionCandidate createOpeningSession(const ContentSet &content, const Onboar
     const auto opening = openingWorldFacts(content, cancellation);
     return {createSessionCandidate(content, profile, mask, random, std::move(cancellation),
                                   SessionCreationFacts::PendingWorld, opening.date), opening.playerRank};
+}
+
+SessionState prepareOpeningDelivery(const ContentSet &content, const SessionState &state,
+                                    ScriptCancellation cancellation) {
+    if (!defersOpeningDelivery(content)) return state;
+    if (state.generation || state.bootComplete || state.connected || !state.mail || !state.missionBoard)
+        throw std::logic_error("Opening delivery requires a private new session with prepared mail and board");
+    validateSessionInitializer(content);
+
+    SessionRandom random(state.randomSeed);
+    std::vector<SessionMessage> messages;
+    std::vector<SessionMission> missions;
+    bool invoking = false;
+    const auto active = [&] {
+        if (cancellation && cancellation->load())
+            throw ScriptError(ScriptFailure::Cancelled, "Opening delivery cancelled");
+        if (!invoking) throw std::runtime_error("Opening delivery hosts require deliver");
+    };
+    auto hosts = deliveryHosts(state, messages, missions, active);
+    hosts.push_back({"random", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Integer,
+        [&](auto args) -> ScriptValue {
+            active();
+            return std::int64_t(random.draw(integer(args[0]), integer(args[1])));
+        }});
+    auto instance = content.activate(behavior, std::move(hosts), cancellation);
+    invoking = true;
+    instance->invoke("deliver", {}, cancellation);
+    active();
+    invoking = false;
+
+    auto candidate = state;
+    std::set<std::uint32_t> localIds;
+    for (auto &message : messages) {
+        if (!localIds.emplace(message.id).second || candidate.mail->nextMessageId == UINT32_MAX)
+            throw std::runtime_error("Duplicate or exhausted opening message identity");
+        message.id = candidate.mail->nextMessageId++;
+        append(candidate.messages, std::move(message));
+    }
+    localIds.clear();
+    for (auto &mission : missions) {
+        if (!localIds.emplace(mission.id).second || candidate.missionBoard->nextMissionId > UINT32_MAX)
+            throw std::runtime_error("Duplicate or exhausted opening mission identity");
+        mission.id = static_cast<std::uint32_t>(candidate.missionBoard->nextMissionId++);
+        append(candidate.missions, std::move(mission));
+    }
+    candidate.randomSeed = random.state();
+    return prepareMissionContactFacts(content, prepareMessageSenders(content, candidate, cancellation), cancellation);
 }
 }

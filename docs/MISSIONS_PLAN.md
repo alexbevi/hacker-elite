@@ -90,7 +90,9 @@ logs, saved news and available offers in the same scheduled update.
 Government, ordinary and bank company births
 [initialize their stock histories](content/world.md#company-stock-initialization).
 Remaining opening work includes computer/person update branches, plot
-dispatch and post-warm-up account creation and welcome delivery. The
+dispatch and post-warm-up account creation and registration records. The
+[welcome message and test assignment](content/sessions.md#opening-delivery)
+are added after warm-up and saved with the same candidate. The
 [Internal Services news reader](content/services.md#internal-services-news-reader)
 displays the saved deletion reports under default and replacement recent-hack
 rules.

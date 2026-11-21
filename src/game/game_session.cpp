@@ -208,6 +208,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         SessionSecurity openingSecurity(content, *state, cancellation, runtimeResources);
         openingSecurity.warmUp(*state, *worldSource);
         state->uplinkRating = *registeredRank;
+        *state = prepareOpeningDelivery(content, *state, cancellation);
     }
     state->validate(content);
     reserveWorldOwners(*state);

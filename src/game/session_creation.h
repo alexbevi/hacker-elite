@@ -40,4 +40,6 @@ struct NewSessionCandidate {
 };
 NewSessionCandidate createOpeningSession(const ContentSet &content, const OnboardingProfile &profile,
                                          const Image &mask, SessionRandom random, ScriptCancellation cancellation);
+SessionState prepareOpeningDelivery(const ContentSet &content, const SessionState &state,
+                                    ScriptCancellation cancellation);
 }

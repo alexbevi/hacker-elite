@@ -7,14 +7,15 @@
 #include <algorithm>
 #include <iostream>
 #include <limits>
+#include <source_location>
 #include <stdexcept>
 
 using namespace HackerElite;
 namespace {
 void require(bool value,const char *message) {if(!value)throw std::runtime_error(message);}
-template<class F> void rejects(F operation) {
+template<class F> void rejects(F operation, std::source_location source = std::source_location::current()) {
     try {operation();}catch(const std::exception &){return;}
-    throw std::runtime_error("Expected session rejection");
+    throw std::runtime_error("Expected session rejection at line " + std::to_string(source.line()));
 }
 OnboardingProfile profile(const ContentSet &content) {
     return {{"Agent","M9-private-secret"},{3,true},OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(content)};
@@ -71,7 +72,7 @@ void run(const ContentSet &content,const ContentSet &custom,const ContentSet &fa
             case 2:invalid.codes[0].address="absent";break;
             case 3:invalid.gateway.memory=25;break;
             case 4:invalid.draft.attachment=invalid.gateway.files.at(0)->data;invalid.draft.attachment->version=std::numeric_limits<float>::quiet_NaN();break;
-            case 5:invalid.account.loan=-1;break;
+            case 5:invalid.account.bank="absent";break;
             case 6:invalid.messages.push_back(invalid.messages[0]);break;
             case 7:invalid.missions[0].target="absent";break;
             case 8:invalid.missions[0].details.arguments.erase("target_file");break;
@@ -82,7 +83,12 @@ void run(const ContentSet &content,const ContentSet &custom,const ContentSet &fa
             case 13:invalid.missions[0].displayFile="Different file";break;
             case 14:invalid.messages[0].subject.behavior="org.other:mission";break;
         }
-        rejects([&]{invalid.validate(content);});
+        try {
+            invalid.validate(content);
+        } catch (const std::exception &) {
+            continue;
+        }
+        throw std::runtime_error("Expected validation rejection for case " + std::to_string(fault));
     }
     const auto altered=createSession(custom,profile(custom),mask,input);
     require(altered.messages[0].sender=="practice@example","Custom initializer sender data was ignored");
@@ -92,6 +98,38 @@ void run(const ContentSet &content,const ContentSet &custom,const ContentSet &fa
     require(altered.date==GameDate::fromFields({2011,2,30,1,2,3})->seconds(),"Custom starting-date rule was ignored");
     require(formatSessionText(custom,"fr",altered.messages[0].subject)=="Contrat personnalisé","Custom text provider was ignored");
     require(state.messages[0].subject.key=="org.hackerelite.base:session.mail.welcome.subject","State materialized English text");
+
+    const auto prepared = createOpeningSession(content, agent, mask, input, {});
+    require(prepared.openingRank && prepared.state.messages.empty() && prepared.state.missions.empty(),
+            "Full opening delivered mail or an assignment before warm-up");
+    auto before = altered;
+    before.date += 86400;
+    before.mail->nextMessageId = 17;
+    before.missionBoard->nextMissionId = 29;
+    const auto snapshot = before;
+    auto expectedRandom = SessionRandom(before.randomSeed);
+    expectedRandom.draw(0, 59);
+    const auto delivered = prepareOpeningDelivery(custom, before, {});
+    require(before.sameWorld(snapshot) && delivered.randomSeed == expectedRandom.state() &&
+                delivered.messages.size() == 2 && delivered.missions.size() == 2 &&
+                delivered.messages.front() == before.messages.front() &&
+                delivered.missions.front() == before.missions.front() &&
+                delivered.mail->nextMessageId == 18 && delivered.missionBoard->nextMissionId == 30,
+            "Deferred delivery replaced existing IDs, mail, missions or RNG");
+    require(delivered.messages.back().id == 17 && delivered.messages.back().date == before.date &&
+                delivered.messages.back().sender == "practice@example" &&
+                delivered.messages.back().codes == altered.messages.front().codes &&
+                delivered.missions.back().id == 29 && delivered.missions.back().contactTerms &&
+                formatSessionText(custom, "fr", delivered.messages.back().subject) == "Contrat personnalisé",
+            "Deferred initializer lost selected text, links, final date or Contact facts");
+    bool failedAfterDelivery = false;
+    try {
+        (void)prepareOpeningDelivery(failing, before, {});
+    } catch (const ScriptError &error) {
+        failedAfterDelivery = std::string_view(error.what()).find("after deferred delivery") != std::string_view::npos;
+    }
+    require(failedAfterDelivery, "Expected the selected provider to fail after staging delivery");
+    require(before.sameWorld(snapshot), "Failed deferred delivery changed the candidate");
 }
 }
 #ifdef _WIN32
