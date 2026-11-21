@@ -873,14 +873,12 @@ SessionAuthentication GameSession::prepareVoiceReturn(const SessionAuthenticatio
     result._voiceSource = identity._voiceSource;
     return result;
 }
-SessionHighSecurityChange GameSession::prepareHighSecurityChange(std::shared_ptr<HighSecurityPresentation> view,
+SessionHighSecurityChange GameSession::prepareSecurityPageChange(std::shared_ptr<HighSecurityPresentation> view,
         ScriptCancellation cancellation, std::unique_ptr<SessionSecurityChange> seed) {
     if (!view || !view->active() || (cancellation && cancellation->load()) || !security() || !_state->bootComplete ||
-        !_authentication->checkActive() || !_security->_rule.checkActive() || !highSecurityRequired() ||
+        !_authentication->checkActive() || !_security->_rule.checkActive() ||
         _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
-        throw std::logic_error("High-security preparation requires a current configured page");
-    if (!highSecurityRequirements(*_state))
-        throw std::logic_error("High-security requirements are unknown");
+        throw std::logic_error("Security preparation requires a current configured page");
     if (seed) {
         if (!currentSecurity(*seed) || !seed->_data->before || !_state->sameWorld(*seed->_data->before))
             throw std::logic_error("Child security preparation is stale or consumed");
@@ -896,6 +894,12 @@ SessionHighSecurityChange GameSession::prepareHighSecurityChange(std::shared_ptr
     data->connection = std::make_unique<SessionSecurity::Connection>(*_security->_connection);
     auto change = std::unique_ptr<SessionSecurityChange>(new SessionSecurityChange(std::move(data)));
     return SessionHighSecurityChange(std::move(change), std::move(view));
+}
+SessionHighSecurityChange GameSession::prepareHighSecurityChange(std::shared_ptr<HighSecurityPresentation> view,
+        ScriptCancellation cancellation, std::unique_ptr<SessionSecurityChange> seed) {
+    if (!_state || !highSecurityRequired() || !highSecurityRequirements(*_state))
+        throw std::logic_error("High-security requirements are unknown");
+    return prepareSecurityPageChange(std::move(view), std::move(cancellation), std::move(seed));
 }
 SessionHighSecurityChange GameSession::prepareHighSecurityReview(std::shared_ptr<HighSecurityPresentation> view,
         std::optional<SecurityChallengeKind> returnedChild, ScriptCancellation cancellation) {
@@ -976,21 +980,27 @@ bool GameSession::canOperateLanLocks() {
     return atLanAuthentication() && remoteIdentity() && _remoteAccess->_access == SessionAuthentication::Access::LanNode;
 }
 SessionHighSecurityChange GameSession::prepareLanLocks(std::shared_ptr<HighSecurityPresentation> view, bool enable) {
-    if (!canOperateLanLocks()) throw std::logic_error("LAN lock control requires an authenticated server");
-    auto result = prepareHighSecurityChange(std::move(view), _security->_cancellation);
+    const auto *node = currentLanNode();
+    const bool bridge = node && node->isolationBridge.has_value();
+    if (!bridge && !canOperateLanLocks())
+        throw std::logic_error("LAN lock control requires its bridge or an authenticated server");
+    auto result = bridge ? prepareSecurityPageChange(std::move(view), _security->_cancellation)
+                         : prepareHighSecurityChange(std::move(view), _security->_cancellation);
     auto &change = *result._change->_data;
     const auto path = lanPath();
     change.lanLockPath.emplace(path.begin(), path.end());
     const auto address = change.after->computerAddressAt(change.after->route.back());
     auto &topology = *std::ranges::find(change.after->companyWorld->computers, address, &SessionComputer::address)->lanTopology;
-    const auto slots = currentLanNode()->authentication->locks;
+    using LockSlots = std::span<const std::optional<std::uint32_t>>;
+    const auto slots = bridge ? LockSlots(node->isolationBridge->locks) : LockSlots(node->authentication->locks);
 
-    constexpr auto target = "org.hackerelite.base:world.lan-locks";
+    const auto target = bridge ? "org.hackerelite.base:world.lan-isolation" : "org.hackerelite.base:world.lan-locks";
+    const auto feature = bridge ? "lan-isolation-v1" : "lan-locks-v1";
     const auto &content = *_security->_content;
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto operation = exports.find("apply");
-    if (!selected.requirements.contains("lan-locks-v1") || selected.declaration.stateSchema ||
+    if (!selected.requirements.contains(feature) || selected.declaration.stateSchema ||
         exports.size() != 1 || operation == exports.end() ||
         operation->second.arguments != std::vector{ScriptKind::Boolean} || operation->second.result != ScriptKind::Boolean)
         throw std::logic_error("LAN locks require stateless apply(boolean) -> boolean");
@@ -1013,8 +1023,8 @@ SessionHighSecurityChange GameSession::prepareLanLocks(std::shared_ptr<HighSecur
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 const auto id = slot(a[0]);
                 const auto &field = std::get<std::string>(a[1]);
-                if (!id || (field != "enabled" && field != "auxiliary"))
-                    throw std::logic_error("LAN lock write is outside the server's controls");
+                if (!id || (field != "enabled" && (bridge || field != "auxiliary")))
+                    throw std::logic_error("LAN lock write is outside the current node's controls");
                 auto &lock = *topology.find(*id)->lock;
                 (field == "enabled" ? lock.enabled : lock.auxiliary) = std::get<bool>(a[2]);
                 return {};
@@ -1022,8 +1032,10 @@ SessionHighSecurityChange GameSession::prepareLanLocks(std::shared_ptr<HighSecur
     }, _security->_cancellation);
     const std::array<ScriptValue, 1> arguments{enable};
     invoking = true;
-    result._lanPathAffected = std::get<bool>(rule->invoke("apply", arguments, _security->_cancellation));
+    const auto affected = std::get<bool>(rule->invoke("apply", arguments, _security->_cancellation));
     invoking = false;
+    if (affected) result._lanNavigation = bridge ? SessionHighSecurityChange::LanNavigation::ResetToEntry
+                                                 : SessionHighSecurityChange::LanNavigation::OpenView;
     change.after->validate(content);
     prepareComputerPublication(*result._change, _security->_cancellation, false);
     if (!currentSecurity(*result._change)) throw std::runtime_error("LAN lock controls became stale");
@@ -1037,6 +1049,7 @@ void GameSession::commitHighSecurity(SessionHighSecurityChange &change) {
         throw std::logic_error("High-security preparation is stale, consumed or retired");
     commitSecurity(*change._change);
     if (change._authentication) publishAuthentication(*change._authentication);
+    if (change._lanNavigation == SessionHighSecurityChange::LanNavigation::ResetToEntry) resetLanPath();
     change._change.reset();
 }
 SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptCancellation cancellation) {

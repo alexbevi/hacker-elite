@@ -67,7 +67,7 @@ struct SessionPasswordChallenge {
     bool operator==(const SessionPasswordChallenge &) const = default;
 };
 enum class ComputerLayout { FileServer, LanRouter };
-enum class LanNodeKind { Router, Hub, MainServer, Modem, Terminal, Authentication, Lock };
+enum class LanNodeKind { Router, Hub, MainServer, Modem, Terminal, Authentication, Lock, IsolationBridge };
 struct LanDiscoveryParameters {
     std::uint32_t threshold;
     std::int32_t difficulty;
@@ -84,6 +84,10 @@ struct LanLock {
     bool enabled, auxiliary;
     bool operator==(const LanLock &) const = default;
 };
+struct LanIsolationBridge {
+    std::array<std::optional<std::uint32_t>, 2> locks{};
+    bool operator==(const LanIsolationBridge &) const = default;
+};
 struct LanNode {
     std::uint32_t id;
     LanNodeKind kind;
@@ -93,6 +97,7 @@ struct LanNode {
     std::optional<SessionPasswordChallenge> passwordChallenge{};
     std::optional<LanAuthentication> authentication{};
     std::optional<LanLock> lock{};
+    std::optional<LanIsolationBridge> isolationBridge{};
     bool operator==(const LanNode &) const = default;
 };
 struct LanLink {

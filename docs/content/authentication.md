@@ -957,6 +957,26 @@ covers the ordered requirements, open and closed paths, and the three slot
 writes. [Generated level-zero choices 1, 2 and 4](world.md#selected-lan-creation)
 use the same authentication and lock contracts.
 
+### LAN isolation bridge
+
+An entered bridge presents Enable and Disable without a credential challenge.
+The selected `org.hackerelite.base:world.lan-isolation` provider uses
+lan-isolation-v1, behaviors-v1, API 1 and null state_schema. Its `apply(enable)`
+operation shares the [lock hosts](#captured-lan-authentication-servers-and-locks).
+Only slots 0 and 1 are available, and the only writable field is `enabled`.
+Each slot is a nullable lock node reference on the same computer.
+
+The default Enable closes the first lock and opens the second. Disable opens
+the first and closes the second. The provider reports whether the staged path
+contains the newly closed lock. On that result C++ resets node, path and LAN
+administrator pursuit to the entry, revokes the old access, and reopens LAN View.
+If the path is unaffected, the page stays on the bridge. The command rejects
+stale world, node, page and path before publishing either lock change.
+
+[Body 72](sessions.md#saves-and-compatibility) retains the ordered assignments
+and the separately saved lock flags. The [native evidence](../evidence/ordinary-missions.md#lan-isolation-bridge)
+maps the command and the factory's level-zero choice 3.
+
 ### InterNIC directory
 
 [Links](../../src/ui/links.h) uses Source::Directory for InterNIC Browse/Search

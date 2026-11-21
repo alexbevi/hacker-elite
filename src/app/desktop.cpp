@@ -511,10 +511,16 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                  _service->kind()==PublicServiceKind::InterNic) _effect=Effect::PasswordScreen;
         else if (action == "lan-node-password" && _service->currentLan() && _session->lanPasswordNode())
             _effect = Effect::PasswordScreen;
-        else if ((action == "lan-enable-locks" || action == "lan-disable-locks") && _service->currentLan()) {
-            const bool enable = action == "lan-enable-locks";
+        else if ((action == "lan-enable-locks" || action == "lan-disable-locks" ||
+                  action == "lan-enable-bridge" || action == "lan-disable-bridge") && _service->currentLan()) {
+            const bool bridge = action == "lan-enable-bridge" || action == "lan-disable-bridge";
+            const auto *node = _session->currentLanNode();
+            if (!node || (node->kind == LanNodeKind::IsolationBridge) != bridge)
+                throw std::logic_error("LAN lock command requires its current node");
+            const bool enable = action == "lan-enable-locks" || action == "lan-enable-bridge";
             _nextHighSecurity.emplace(_session->prepareLanLocks(_service->presentation(), enable));
-            stageMessage(enable ? "desktop.lan-locks.enabled" : "desktop.lan-locks.disabled");
+            if (bridge) stageMessage(enable ? "desktop.lan-bridge.enabled" : "desktop.lan-bridge.disabled");
+            else stageMessage(enable ? "desktop.lan-locks.enabled" : "desktop.lan-locks.disabled");
             _effect = Effect::LanLocks;
         } else if (action == "lan-authenticate" && _service->kind() == PublicServiceKind::LanRouter &&
                    _service->currentLan() && (_session->atLanMainServer() || _session->atLanAuthentication())) {
@@ -2331,11 +2337,12 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::LanLocks) {
         if (!_service || !_nextHighSecurity || !_staged ||
             !_messages.show(_staged->first, _staged->second, now))
-            throw std::logic_error("LAN lock controls require the current authenticated page");
+            throw std::logic_error("LAN lock controls require their current page");
         try {
-            const bool pathAffected = _nextHighSecurity->lanPathAffected();
+            const auto navigation = _nextHighSecurity->lanNavigation();
             _session->commitHighSecurity(*_nextHighSecurity);
-            if (pathAffected) _service->openLanView();
+            if (navigation == SessionHighSecurityChange::LanNavigation::ResetToEntry) _service->resetLanView();
+            else if (navigation == SessionHighSecurityChange::LanNavigation::OpenView) _service->openLanView();
             _messages.raise();
         } catch (...) {
             _messages.close();
@@ -2623,7 +2630,9 @@ void Desktop::consume(std::uint32_t now) {
                           : *request == PublicServiceRequest::LanAuthenticate ? "lan-authenticate"
                           : *request == PublicServiceRequest::LanNodePassword ? "lan-node-password"
                           : *request == PublicServiceRequest::LanEnableLocks ? "lan-enable-locks"
-                          : *request == PublicServiceRequest::LanDisableLocks ? "lan-disable-locks" : "unavailable",
+                          : *request == PublicServiceRequest::LanDisableLocks ? "lan-disable-locks"
+                          : *request == PublicServiceRequest::LanEnableBridge ? "lan-enable-bridge"
+                          : *request == PublicServiceRequest::LanDisableBridge ? "lan-disable-bridge" : "unavailable",
                           now);
     }
     if (_lanNavigation) {

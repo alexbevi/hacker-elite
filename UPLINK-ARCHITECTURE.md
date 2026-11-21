@@ -98,6 +98,8 @@ maps the first complete layout, merge draws and computer contents to the
 selected factory.
 [Level-zero LAN lock layouts](docs/evidence/ordinary-missions.md#level-zero-lan-lock-layouts)
 maps choices 1, 2 and 4 and their authentication-server assignments.
+[LAN isolation bridge](docs/evidence/ordinary-missions.md#lan-isolation-bridge)
+maps choice 3, opposing lock states and the conditional path reset.
 [LAN Scan discovery](docs/evidence/ordinary-missions.md#lan-scan-discovery)
 maps CPU work and captured thresholds to node visibility.
 [LAN Probe discovery](docs/evidence/ordinary-missions.md#lan-probe-discovery)

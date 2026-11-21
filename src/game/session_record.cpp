@@ -540,7 +540,8 @@ LanDiscoveryParameters lanDiscoveryParametersValue(const Json &value) {
 Json lanTopologyJson(const LanTopology &topology) {
     auto nodes = Json::array(), links = Json::array();
     for (const auto &node : topology.nodes) {
-        const char *kind = node.kind == LanNodeKind::Authentication ? "authentication" :
+        const char *kind = node.kind == LanNodeKind::IsolationBridge ? "isolation-bridge" :
+                           node.kind == LanNodeKind::Authentication ? "authentication" :
                            node.kind == LanNodeKind::Lock ? "lock" :
                            node.kind == LanNodeKind::Terminal ? "terminal" :
                            node.kind == LanNodeKind::Modem ? "modem" :
@@ -562,6 +563,11 @@ Json lanTopologyJson(const LanTopology &topology) {
                 {"cypher_level", auth.requirements.at(1).security}, {"locks", std::move(locks)}};
         }
         if (node.lock) value["lock_state"] = {{"enabled", node.lock->enabled}, {"auxiliary", node.lock->auxiliary}};
+        if (node.isolationBridge) {
+            auto locks = Json::array();
+            for (const auto id : node.isolationBridge->locks) locks.push_back(id ? Json(*id) : Json(nullptr));
+            value["isolation_locks"] = std::move(locks);
+        }
         nodes.push_back(std::move(value));
     }
     for (const auto &link : topology.links) {
@@ -579,13 +585,15 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
             const auto kind = string(node.at("kind"));
             require(kind == "router" || kind == "hub" || (version >= 68 && kind == "main-server") ||
                     (version >= 69 && kind == "modem") || (version >= 70 && kind == "terminal") ||
-                    (version >= 71 && (kind == "lock" || kind == "authentication")));
+                    (version >= 71 && (kind == "lock" || kind == "authentication")) ||
+                    (version >= 72 && kind == "isolation-bridge"));
             const char *passwordKey = kind == "terminal" ? "terminal_password" : kind == "modem" ? "modem_password" : nullptr;
             const bool hasPassword = passwordKey && node.contains(passwordKey);
             fields(node, {"id", "kind", "x", "y", "visibility"}, hasScan ? "scan" : nullptr,
                    hasPassword ? passwordKey : nullptr, kind == "authentication" ? "authentication" : nullptr,
-                   kind == "lock" ? "lock_state" : nullptr);
-            const auto type = kind == "authentication" ? LanNodeKind::Authentication : kind == "lock" ? LanNodeKind::Lock :
+                   kind == "lock" ? "lock_state" : nullptr, kind == "isolation-bridge" ? "isolation_locks" : nullptr);
+            const auto type = kind == "isolation-bridge" ? LanNodeKind::IsolationBridge :
+                              kind == "authentication" ? LanNodeKind::Authentication : kind == "lock" ? LanNodeKind::Lock :
                               kind == "terminal" ? LanNodeKind::Terminal : kind == "modem" ? LanNodeKind::Modem :
                               kind == "main-server" ? LanNodeKind::MainServer :
                               kind == "hub" ? LanNodeKind::Hub : LanNodeKind::Router;
@@ -615,6 +623,13 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
                 const auto &lock = node.at("lock_state");
                 fields(lock, {"enabled", "auxiliary"});
                 result.lock = LanLock{boolean(lock.at("enabled")), boolean(lock.at("auxiliary"))};
+            }
+            if (type == LanNodeKind::IsolationBridge) {
+                const auto &locks = node.at("isolation_locks");
+                require(locks.is_array() && locks.size() == 2);
+                auto &bridge = result.isolationBridge.emplace();
+                for (unsigned i = 0; i < bridge.locks.size(); ++i)
+                    if (!locks[i].is_null()) bridge.locks[i] = unsigned32(locks[i]);
             }
             return result;
         }, LanTopology::maxNodes),
@@ -1377,15 +1392,18 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.companyWorld) {
             for (const auto &computer : value.companyWorld->computers) {
                 if (computer.lanTopology) {
+                    if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::IsolationBridge, &LanNode::kind) !=
+                        computer.lanTopology->nodes.end()) {
+                        version = 72;
+                        break;
+                    }
                     if (std::ranges::any_of(computer.lanTopology->nodes, [](const auto &node) {
                         return node.kind == LanNodeKind::Lock || node.kind == LanNodeKind::Authentication;
                     })) {
                         version = 71;
-                        break;
-                    }
-                    if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::Terminal, &LanNode::kind) !=
+                    } else if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::Terminal, &LanNode::kind) !=
                         computer.lanTopology->nodes.end()) {
-                        version = 70;
+                        version = std::max(version, 70U);
                     } else if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::MainServer, &LanNode::kind) !=
                         computer.lanTopology->nodes.end()) {
                         version = std::max(version, 68U);
@@ -1421,7 +1439,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 71))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 72))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

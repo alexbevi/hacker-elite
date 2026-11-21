@@ -1035,6 +1035,31 @@ class SessionRecord(unittest.TestCase):
         auth["cypher_difficulty"] = 179
         self.restore(body=body, error="invalid-fields")
 
+    def test_lan_isolation_bridge_requires_body_72_and_ordered_lock_targets(self):
+        body = world_capacity_body(self.body, 4)
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        bridge = {"id": 9, "kind": "isolation-bridge", "x": 0, "y": 80, "visibility": 1,
+                  "isolation_locks": [5, None]}
+        target["lan_topology"] = {"nodes": [
+            {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2},
+            {"id": 5, "kind": "lock", "x": 80, "y": 0, "visibility": 2,
+             "lock_state": {"enabled": False, "auxiliary": False}},
+            bridge,
+        ], "links": [{"from": 2, "to": 5, "visibility": 3}]}
+        body["version"] = 72
+        self.restore(body=body)
+        body["version"] = 71
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 72
+        for slots in ([5], [5, None, None], [2, None], [99, None], [None, -1]):
+            with self.subTest(slots=slots):
+                bridge["isolation_locks"] = slots
+                self.restore(body=body, error="invalid-fields")
+        bridge.pop("isolation_locks")
+        self.restore(body=body, error="invalid-fields")
+
     def test_revelation_versions_and_body60_boundary(self):
         body = password_challenge_body(self.body)
         body["version"] = 60

@@ -52,6 +52,7 @@
     "lan-probe-v1",
     "lan-pursuit-v1",
     "lan-locks-v1",
+    "lan-isolation-v1",
     "security-reset-v3",
     "initialized-computers-v3",
     "criminal-record-v1",
@@ -871,6 +872,17 @@
       "exports": {
         "apply": {
           "function": "apply",
+          "arguments": ["boolean"],
+          "result": "boolean"
+        }
+      },
+      "state_schema": null
+    },
+    "world.lan-isolation": {
+      "script": "scripts/lan_locks.lua",
+      "exports": {
+        "apply": {
+          "function": "isolate",
           "arguments": ["boolean"],
           "result": "boolean"
         }

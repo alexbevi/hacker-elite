@@ -403,7 +403,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 constexpr std::pair<std::string_view, LanNodeKind> kinds[] = {
                     {"router", LanNodeKind::Router}, {"hub", LanNodeKind::Hub}, {"terminal", LanNodeKind::Terminal},
                     {"main-server", LanNodeKind::MainServer}, {"authentication", LanNodeKind::Authentication},
-                    {"lock", LanNodeKind::Lock}
+                    {"lock", LanNodeKind::Lock}, {"isolation-bridge", LanNodeKind::IsolationBridge}
                 };
                 const auto type = std::ranges::find_if(kinds, [&](const auto &entry) { return entry.first == name; });
                 require(type != std::end(kinds), "Unknown generated LAN node kind");
@@ -436,6 +436,18 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     if (lock >= 0) authentication.locks[i] = std::uint32_t(lock);
                 }
                 node->authentication = std::move(authentication);
+                return {};
+            }});
+        declarations.push_back({"lan_isolation_bridge", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
+                ScriptKind::Integer}, ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+                auto *node = topology(a[0]).find(integer(a[1], 0));
+                require(node && node->kind == LanNodeKind::IsolationBridge && !node->isolationBridge,
+                        "Invalid generated LAN isolation bridge");
+                auto &bridge = node->isolationBridge.emplace();
+                for (std::size_t i = 0; i < bridge.locks.size(); ++i) {
+                    const auto lock = integer(a[2 + i], -1);
+                    if (lock >= 0) bridge.locks[i] = std::uint32_t(lock);
+                }
                 return {};
             }});
         declarations.push_back({"lan_link", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,

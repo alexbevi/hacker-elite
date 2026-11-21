@@ -499,24 +499,27 @@ lan_node(address, kind: string, x, y, visibility, threshold, difficulty: integer
 lan_lock_state(address: string, node: integer, enabled, auxiliary: boolean) -> nil
 lan_authentication(address: string, node: integer, password: string, password_level, cypher_level,
                    first_lock, second_lock, third_lock: integer) -> nil
+lan_isolation_bridge(address: string, node, first_lock, second_lock: integer) -> nil
 lan_link(address: string, from, to, visibility, threshold, difficulty: integer) -> nil
 ```
 
 Nodes receive zero-based IDs in emission order. Kinds are router, hub, terminal,
-main-server, authentication and lock. A terminal's password is local to its
+main-server, authentication, lock and isolation-bridge. A terminal's password is local to its
 node with difficulty 75. Other kinds pass an empty terminal password. The main
 server uses the computer's difficulty-500 password and ordered password/voice
 requirements. An authentication server uses a node-local difficulty-150 password
-and difficulty-180 cypher in that order. Its lock slots take lock node IDs or
-`-1` for an empty slot. Each lock and authentication node requires its state
-operation once. Links keep their endpoint order. The topology validator checks
+and difficulty-180 cypher in that order. Authentication servers have three lock
+slots and isolation bridges have two. Each slot takes a lock node ID or `-1`
+for an empty slot. Each lock, authentication server and isolation bridge needs
+its state operation once. Links keep their endpoint order. The topology validator checks
 node state, visibility, slot and endpoint references, and duplicate edges.
 A complete candidate adds one TYPE 0x40 computer with a topology, file bank and
 paired-log bank.
 
-The default supports level-zero choices 0, 1, 2 and 4. Choice 0 uses four
-terminals. The other three use an authentication server and an initially
-enabled lock. For choices 3, 5 and 6 the provider returns an empty address and
+The default supports level-zero choices 0 through 4. Choice 0 uses four
+terminals, choices 1, 2 and 4 use an authentication server and a lock, and
+choice 3 uses an isolation bridge with two opposing locks. For choices 5 and 6
+the provider returns an empty address and
 retains the location and layout RNG draws. For higher levels the empty result
 leaves the RNG before the first placement draw. Empty results may only return
 an unmodified world apart from RNG. Malformed emission, provider failures and
@@ -525,8 +528,9 @@ valid topology using the supported node kinds.
 
 The default constructs the computer, discovers no internal nodes or links,
 and retains the node and final link thresholds, private file-bank details,
-background logs and administrator record. Bodies 70 and 71 cover the terminal
-and authentication/lock facts. The native mappings cover
-[choice 0 and the shared merge order](../evidence/ordinary-missions.md#four-terminal-lan-creation)
-and [the three lock layouts](../evidence/ordinary-missions.md#level-zero-lan-lock-layouts).
+background logs and administrator record. Bodies 70 through 72 cover the terminal,
+authentication/lock and isolation bridge facts. The native mappings cover
+[choice 0 and the shared merge order](../evidence/ordinary-missions.md#four-terminal-lan-creation),
+[the authentication layouts](../evidence/ordinary-missions.md#level-zero-lan-lock-layouts)
+and [the isolation bridge layout](../evidence/ordinary-missions.md#lan-isolation-bridge).
 Production opening does not call this candidate factory yet.

@@ -16,6 +16,8 @@ from gameplay_pack_fixture import gameplay_pack
 LOCK_LAYOUTS = {
     1: ([(110, 100, "hub"), (50, 200, "lock"), (150, 200, "authentication")], [(0, 1), (0, 2)], 1),
     2: ([(10, 100, "hub"), (190, 260, "lock"), (10, 240, "authentication")], [(0, 1), (1, 2), (0, 2)], 1),
+    3: ([(110, 100, "hub"), (190, 200, "lock"), (110, 280, "lock"), (197, 273, "isolation-bridge"),
+         (10, 200, "terminal")], [(0, 1), (1, 3), (0, 4), (4, 2), (2, 3)], 2),
     4: ([(10, 100, "hub"), (110, 100, "authentication"), (190, 100, "lock"), (10, 260, "terminal")],
         [(0, 1), (1, 2), (0, 3)], 2),
 }
@@ -52,8 +54,11 @@ def expected(case, before):
             node["authentication"] = dict(password=words[draw(0, 2)].decode(), difficulty=150, cypher_difficulty=180,
                                           password_level=10, cypher_level=10, locks=[output, None, None])
         if kind == "lock":
-            node["lock_state"] = dict(enabled=True, auxiliary=False)
-        node["scan"] = dict(threshold=draw(0, 1023), difficulty=2 if kind in {"lock", "authentication"} else 1)
+            node["lock_state"] = dict(enabled=(choice, index) != (3, 1), auxiliary=False)
+        if kind == "isolation-bridge":
+            node["isolation_locks"] = [1, 2]
+        difficult = kind in {"authentication", "isolation-bridge"} or (kind == "lock" and (choice, index) != (3, 1))
+        node["scan"] = dict(threshold=draw(0, 1023), difficulty=2 if difficult else 1)
         nodes.append(node)
     for _ in edges:
         draw(0, 1023)
@@ -194,14 +199,14 @@ if __name__ == "__main__":
         root = Path(directory)
         write_packs(root, base)
         cases = [dict(seed=seed) for seed in range(1, 121)]
-        # Save a layout with scoped authentication and a lock for fresh-process inspection.
+        # Save a layout with an isolation bridge and both locks for fresh-process inspection.
         for case in cases:
             random = ConstructorRandom(case["seed"])
             for _ in range(2):
                 random.draw(0, 592)
             for _ in range(4):
                 random.draw(0, 999)
-            if random.draw(0, 6) == 4:
+            if random.draw(0, 6) == 3:
                 case["save"] = True
                 break
         cases.extend(dict(size=size, missing_mask=True) for size in [10, 20, 30, 40, 41, 2**31 - 1])
@@ -216,14 +221,14 @@ if __name__ == "__main__":
         observed = json.loads((root / "observed.json").read_text())
         modeled = [verify(case, item) for case, item in zip(cases, observed, strict=True)]
         generated = [vector for vector in modeled if vector and vector["address"]]
-        assert {v["choice"] for v in modeled if v and not v["address"] and "choice" in v} == {3, 5, 6}
+        assert {v["choice"] for v in modeled if v and not v["address"] and "choice" in v} == {5, 6}
         assert {(v["choice"], v["rotation"]) for v in generated} == {
             (choice, rotation) for choice in [0, *LOCK_LAYOUTS] for rotation in range(4)}
         assert {v["output"] for v in generated if v["choice"] == 0} == set(range(1, 5))
         save = next(item["actual"]["after"] for case, item in zip(cases, observed, strict=True) if case.get("save"))
         assert save["company_world"]["computers"][-1]["layout"] == "lan-router"
         assert [node["kind"] for node in save["company_world"]["computers"][-1]["lan_topology"]["nodes"]] == [
-            "hub", "authentication", "lock", "terminal", "router", "main-server"]
+            "hub", "lock", "lock", "isolation-bridge", "terminal", "router", "main-server"]
         restored = subprocess.run([str(binary), str(data), str(base), str(root), "--lan-inspect"],
                                   text=True, capture_output=True, timeout=30)
         assert restored.returncode == 0, restored.stderr

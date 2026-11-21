@@ -2061,8 +2061,43 @@ sets different security levels and a third-slot reference. The check rejects a
 non-lock reference and missing authentication state, and inspects a choice-4
 save in a fresh process. `lan-generated-entry-contract` uses a choice-1
 candidate to exercise discovery, blocked traversal, scoped password and
-cypher, and entry through the lock after disabling it. Level-zero choices 3,
-5 and 6, higher levels and production population composition remain open.
+cypher, and entry through the lock after disabling it.
+
+#### LAN isolation bridge
+
+Read-only reads of the pinned Linux x86 program at saved revision
+`1792877132011:57ded7a6:3` map `GenerateIsolationBridge` `0x081277b0` to
+kind 10 and a dialog with no credential gate. Its Enable and Disable buttons
+dispatch `Script82` `0x0805d410` and `Script83` `0x0805d070`.
+Both require the current node to be kind 10 on the active LAN. They read the
+first and second lock indices at offsets 0x24 and 0x28. Enable writes 1 to
+the first lock's primary flag and 0 to the second's. Disable writes 0 then 1.
+Invalid sparse indices are skipped. Each command tests the lock it closes via
+`LanMonitor::IsInConnection` `0x08119310`.
+
+On a match, `LanMonitor::BeginAttack` `0x0811a070` resets the path, current
+and selected node, spoof ID and administrator pursuit to initial connection
+state. The entry is the router or the dialled modem. The script opens the
+entry screen and LAN View, then shows its confirmation. On no match, it only
+shows the confirmation. The standalone [bridge rule and controller](../content/authentication.md#lan-isolation-bridge)
+use those lock writes and the path-dependent reset. Automatic password-page
+entry after a dial-up reset remains with generated modem composition. Spoof
+state remains open.
+
+In `GenerateLAN_Level0Cluster` `0x0812a3b0`, choice 3 emits the hub (110, 100),
+first lock (190, 200), second lock (110, 280), bridge (197, 273) and terminal
+(10, 200) before rotation. Their scan difficulties are 1, 1, 2, 2 and 1.
+The terminal draws an easy password before its threshold. The first lock
+starts open and the second starts closed. Links are hub to first lock, first
+lock to bridge, hub to terminal, terminal to second lock and second lock to
+bridge, in that order. The outer cluster enters at the hub and exits at the
+second lock. Rotation, merge and file/log construction follow choice 0.
+
+`lan-factory-contract` checks the graph, draw order, four rotations and
+fresh-process inspection. `lan-bridge-contract` discovers the live graph,
+changes the locks in both directions, takes the alternate route, rejects a
+stale path and checks selected replacement, failed publication and restart.
+Level-zero choices 5 and 6, higher levels and production composition remain open.
 
 ### Same-name mainframe fallback
 

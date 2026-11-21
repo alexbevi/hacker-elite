@@ -886,8 +886,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 71. Captured LAN authentication servers and
-locks use body 71. A captured LAN terminal uses at least body 70.
+conversion accepts bodies 1 through 72. LAN isolation bridges use body 72.
+LAN authentication servers and locks use at least body 71. A LAN terminal uses
+at least body 70.
 A world with a captured LAN dial-up location uses at least body 69. A topology
 with a captured main server uses at least body 68. A topology with captured
 `probe` parameters uses at least body 67.
@@ -898,6 +899,9 @@ orders otherwise use body 64. A captured
 layout requires exact TYPE `0x40`. An omitted layout stays unknown, including on
 older TYPE `0x40` computers. Bodies 9 and 10 require a nonzero uint32
 `loan_interest_next`. Earlier bodies retain unknown until preparation.
+Body 72 adds the `isolation-bridge` kind and its `isolation_locks` field. The
+field contains two ordered nullable lock IDs in the same topology. Older bodies
+reject the kind. The staged path, access and open page remain transient.
 Body 71 adds the `authentication` and `lock` node kinds. Each authentication
 node stores the password, password and cypher difficulties, both requirement
 levels and three nullable sparse lock IDs. Every assigned ID names a lock in

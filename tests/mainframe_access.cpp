@@ -58,9 +58,10 @@ struct Fixture {
             CompanyWorldSource source{[] { return Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}; },
                 [](std::string_view key) { require(key=="data/wordlist.txt","Unexpected factory resource");
                     const std::string words="alpha beta gamma"; return std::vector<std::uint8_t>(words.begin(),words.end()); }};
-            const bool generated = mode.starts_with("lan-generated");
+            const bool generatedBridge = mode.starts_with("lan-bridge-");
+            const bool generated = mode.starts_with("lan-generated") || generatedBridge;
             const bool generatedLocks = mode == "lan-generated-locks";
-            if (generated) state.randomSeed = generatedLocks ? 12 : 1;
+            if (generated) state.randomSeed = generatedBridge ? 24 : generatedLocks ? 12 : 1;
             auto created = generated ? prepareLanComputer(*shared->content, state, "Fixture Company", source, token) :
                 prepareCentralMainframe(*shared->content, state, "Fixture Company", source, token);
             state = std::move(created.state); address = std::move(created.address);
@@ -906,6 +907,99 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     game.save(*f.shared->sessions, *f.shared->content);
 }
 
+void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
+    auto &game = f.session;
+    const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
+    const auto nodeId = [&](LanNodeKind kind) { return std::ranges::find(network().nodes, kind, &LanNode::kind)->id; };
+    const auto router = network().entry().id, hub = nodeId(LanNodeKind::Hub);
+    const auto bridge = nodeId(LanNodeKind::IsolationBridge), terminal = nodeId(LanNodeKind::Terminal);
+    const auto slots = network().find(bridge)->isolationBridge->locks;
+    const auto first = slots[0].value(), second = slots[1].value();
+    const auto lockEnabled = [&](unsigned id) { return network().find(id)->lock->enabled; };
+    if (restore) {
+        require(lockEnabled(first) && !lockEnabled(second) && !game.currentLanNode(),
+                "Saved bridge locks or transient traversal differed");
+        return;
+    }
+    require(!lockEnabled(first) && lockEnabled(second), "Generated bridge began with reversed locks");
+    Tour t(f, renderer);
+    t.dial("messagescreen_message");
+    game.state()->speed = 1;
+    const auto scanner = t.launch("LAN_Scan", 6);
+    const auto finish = [&](TaskHandle task) {
+        for (unsigned i = 0; i < 80 && game.lanDiscovery(task) &&
+               game.lanDiscovery(task)->phase != LanDiscoveryPhase::Finished; ++i) t.frame();
+        require(game.lanDiscovery(task) && game.lanDiscovery(task)->phase == LanDiscoveryPhase::Finished,
+                "Bridge discovery did not finish");
+    };
+    t.click("lanscan_title " + std::to_string(scanner.instance));
+    finish(scanner);
+    t.click("lanscan_close " + std::to_string(scanner.instance));
+    const auto probe = t.launch("LAN_Probe", 6);
+    t.click("hud_lanview");
+    const auto clickNode = [&](unsigned id) { t.click("lansystem " + std::to_string(id)); };
+    for (const auto id : {router, hub, first, terminal, bridge, second}) {
+        t.click("lanprobe_border " + std::to_string(probe.instance));
+        clickNode(id);
+        require(game.lanDiscovery(probe) && game.lanDiscovery(probe)->phase == LanDiscoveryPhase::Targeted,
+                "Bridge probe could not target node " + std::to_string(id));
+        finish(probe);
+        require(network().find(id)->visibility == 2, "Bridge probe missed its node");
+    }
+    t.click("lanprobe_close " + std::to_string(probe.instance));
+    t.frame();
+    clickNode(hub);
+    clickNode(first);
+    clickNode(bridge);
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == bridge && !game.remoteIdentity() &&
+            t.button("lan_enable_bridge")->bounds.w > 0 && !game.canOperateLanLocks(),
+            "Bridge control required a remote identity or opened the wrong node");
+    const auto before = *game.state();
+    if (f.name == "lan-bridge-default") {
+        struct ActivePage final : HighSecurityPresentation { bool active() const noexcept override { return true; } };
+        const auto page = std::make_shared<ActivePage>();
+        auto stale = game.prepareLanLocks(page, true);
+        require(game.stageLanPath(std::array{router, hub, first}), "Could not change the staged bridge path");
+        rejects([&] { game.commitHighSecurity(stale); });
+        require(game.state()->sameWorld(before) && game.currentLanNode()->id == bridge,
+                "Stale bridge preparation published lock changes or reset the route");
+        require(game.stageLanPath(std::array{router, hub, first, bridge}), "Could not restore the staged bridge path");
+    }
+    t.click("lan_enable_bridge");
+    if (f.name == "lan-bridge-error") {
+        require(t.desktop.takeError() && game.state()->sameWorld(before) && game.currentLanNode()->id == bridge,
+                "Failing bridge provider changed the world or route");
+        return;
+    }
+    require(t.desktop.messages().visible() && !lockEnabled(second), "Bridge confirmation or second lock missing");
+    t.click("msgbox_close");
+    if (f.name == "lan-bridge-custom") {
+        require(!lockEnabled(first) && game.currentLanNode()->id == bridge,
+                "Bridge replacement was overwritten by default rules");
+        return;
+    }
+    require(lockEnabled(first) && game.currentLanNode()->id == router && game.lanPath().size() == 1 &&
+            t.button("lan_title")->bounds.w > 0, "Bridge did not reset traversal after closing the first lock");
+    game.save(*f.shared->sessions, *f.shared->content);
+    clickNode(hub);
+    clickNode(first);
+    require(game.lanPath().back() == hub, "Enabled bridge left the original approach open");
+    clickNode(terminal);
+    clickNode(second);
+    clickNode(bridge);
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == bridge, "Bridge did not admit the alternate route");
+    t.click("lan_enable_bridge");
+    require(t.desktop.messages().visible() && game.currentLanNode()->id == bridge &&
+            game.lanPath().back() == bridge, "Bridge reset a route that did not use the lock it closed");
+    t.click("msgbox_close");
+    t.click("lan_disable_bridge");
+    require(!lockEnabled(first) && lockEnabled(second) && game.currentLanNode()->id == router &&
+            game.lanPath().size() == 1 && t.button("lan_title")->bounds.w > 0,
+            "Disabling the bridge did not restore the locks and reset the second route");
+}
+
 void terminalJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const auto *computer = game.state()->findComputer(f.address);
@@ -1039,6 +1133,15 @@ int main(int argc,char **argv) {
                 if (resuming && std::string_view(name) != "lan-locks-default") continue;
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
                 lanLocksJourney(f, *renderer, resuming);
+            }
+            return 0;
+        }
+        if (mode.starts_with("lan-bridge")) {
+            const bool resuming = mode == "lan-bridge-restore";
+            for (const auto name : {"lan-bridge-default", "lan-bridge-custom", "lan-bridge-error"}) {
+                if (resuming && std::string_view(name) != "lan-bridge-default") continue;
+                Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
+                lanBridgeJourney(f, *renderer, resuming);
             }
             return 0;
         }

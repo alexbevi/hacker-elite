@@ -298,6 +298,7 @@ public:
 // A denied finish may still edit levels.
 class SessionHighSecurityChange {
 public:
+    enum class LanNavigation { Keep, OpenView, ResetToEntry };
     SessionHighSecurityChange(const SessionHighSecurityChange &) = delete;
     SessionHighSecurityChange &operator=(const SessionHighSecurityChange &) = delete;
     SessionHighSecurityChange(SessionHighSecurityChange &&) noexcept = default;
@@ -306,7 +307,7 @@ public:
         return _change->state();
     }
     const SessionAuthentication *authentication() const { return _change && _authentication ? &*_authentication : nullptr; }
-    bool lanPathAffected() const { return _lanPathAffected; }
+    LanNavigation lanNavigation() const { return _lanNavigation; }
 private:
     friend class GameSession;
     SessionHighSecurityChange(std::unique_ptr<SessionSecurityChange> change, std::weak_ptr<HighSecurityPresentation> view)
@@ -315,7 +316,7 @@ private:
     std::weak_ptr<HighSecurityPresentation> _view;
     std::optional<SessionAuthentication> _authentication;
     bool _retired = false;
-    bool _lanPathAffected = false;
+    LanNavigation _lanNavigation = LanNavigation::Keep;
 };
 // One prepared removal. The borrowed session outlives it; moves consume the old
 // handle. No live state changes until commit, and commit never reevaluates Lua.
@@ -702,6 +703,8 @@ private:
                             std::optional<std::string_view> name);
     bool currentAuthentication(const SessionAuthentication &authentication) const;
     void publishAuthentication(SessionAuthentication &authentication) noexcept;
+    SessionHighSecurityChange prepareSecurityPageChange(std::shared_ptr<HighSecurityPresentation> view,
+        ScriptCancellation cancellation, std::unique_ptr<SessionSecurityChange> seed = {});
     SessionHighSecurityChange prepareHighSecurityChange(std::shared_ptr<HighSecurityPresentation> view,
         ScriptCancellation cancellation, std::unique_ptr<SessionSecurityChange> seed = {});
     void prepareHighSecurityCapture(SessionHighSecurityChange &change, std::optional<SecurityChallengeKind> returnedChild,

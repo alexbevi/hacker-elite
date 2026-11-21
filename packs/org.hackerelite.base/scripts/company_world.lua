@@ -189,7 +189,7 @@ local function lan_computer(company)
     local address, x, y = location()
     -- Preserve the layout draw even when the selected branch is unavailable.
     local choice = host.random(0, 6)
-    if choice == 3 or choice >= 5 then return "" end
+    if choice >= 5 then return "" end
 
     host.computer(address, company .. " Local Area Network", company,
         prefix .. "computer.lan", prefix .. "company.name", x, y, false, 1, true,
@@ -219,8 +219,8 @@ local function lan_computer(company)
         links[#links + 1] = {from, to}
     end
 
-    local hub = node("hub", choice == 1 and 110 or 10, 100, 1)
-    local output, auth, lock
+    local hub = node("hub", (choice == 1 or choice == 3) and 110 or 10, 100, 1)
+    local output, auth, lock, second_lock, bridge
     if choice == 0 then
         local terminals = {}
         for i = 0, 3 do
@@ -239,6 +239,17 @@ local function lan_computer(company)
         link(hub, lock)
         link(lock, auth)
         link(hub, auth)
+    elseif choice == 3 then
+        lock = node("lock", 190, 200, 1)
+        second_lock = node("lock", 110, 280, 2)
+        bridge = node("isolation-bridge", 197, 273, 2)
+        local terminal = node("terminal", 10, 200, 1, easy_password())
+        link(hub, lock)
+        link(lock, bridge)
+        link(hub, terminal)
+        link(terminal, second_lock)
+        link(second_lock, bridge)
+        output = second_lock
     else
         auth = node("authentication", 110, 100, 2, authentication_password())
         lock = node("lock", 190, 100, 2)
@@ -267,7 +278,11 @@ local function lan_computer(company)
         host.lan_node(address, system.kind, system.x, system.y, system.visibility, system.threshold,
                       system.difficulty, terminal_password)
     end
-    if auth then
+    if bridge then
+        host.lan_lock_state(address, lock, false, false)
+        host.lan_lock_state(address, second_lock, true, false)
+        host.lan_isolation_bridge(address, bridge, lock, second_lock)
+    elseif auth then
         host.lan_lock_state(address, lock, true, false)
         host.lan_authentication(address, auth, nodes[auth + 1].password, 10, 10, lock, -1, -1)
     end

@@ -84,6 +84,18 @@ if __name__ == '__main__':
                                     text=True, capture_output=True, timeout=120)
             assert result.returncode == 0, result.stderr
             sys.exit(0)
+        if '--lan-bridge' in sys.argv:
+            for name, script in {
+                'lan-bridge-custom': 'return {isolate=function() host.set(1, "enabled", false); return false end}',
+                'lan-bridge-error': 'return {isolate=function() host.set(0, "enabled", true); error("fixture-bridge-private") end}',
+            }.items():
+                replacement(root, base, name, [('world.lan-isolation', 'lan-isolation-v1', script)])
+            for mode in ('lan-bridge', 'lan-bridge-restore'):
+                result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
+                                        text=True, capture_output=True, timeout=120)
+                assert result.returncode == 0, result.stderr
+                assert 'fixture-bridge-private' not in result.stdout + result.stderr
+            sys.exit(0)
         if '--lan-terminal' in sys.argv:
             def run(mode):
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
