@@ -15,6 +15,29 @@ from session_startup import fixtures as startup_fixtures
 def fixtures(root, base):
     startup_fixtures(root, base)
     model = json.loads((base / 'manifest.json').read_text())
+    for name, tail in {
+        "registration": "return nil",
+        "registration-error": "error('financial-opening-private-marker')",
+    }.items():
+        directory = root / name
+        manifest = gameplay_pack(directory)
+        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["requires"].append("opening-registration-v1")
+        declaration = copy.deepcopy(model["behaviors"]["session.registration"])
+        declaration["script"] = "scripts/flow.lua"
+        manifest["behaviors"] = {"registration": declaration}
+        manifest["replacements"] = {"org.hackerelite.base:session.registration": "registration"}
+        write_json(directory / "manifest.json", manifest)
+        (directory / "scripts/flow.lua").write_text(f"""
+return {{register = function()
+    host.open_account(42, 900, 700, 3)
+    host.register_services(5, "Fixture registration")
+    host.register_record("social")
+    host.register_record("criminal")
+    host.register_record("academic")
+    {tail}
+end}}
+""")
     custom = '''local function f(n,initial)
 host.world();host.reference_current()
 local t="org.hackerelite.base:world.population.identity"

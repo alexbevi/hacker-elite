@@ -195,6 +195,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     state.worldSchedule && state.loanInterestNext == cutoff && state.account.loan == 3000 &&
                     state.account.balance == 3000 && state.uplinkRating == 1,
                 "Opening dispatch did not keep membership and bank registration after the warm-up");
+        const auto *bank = state.findFinancialBank(state.account.bank);
+        require(!state.pendingPlayerBank && bank && bank->previousNumber() == state.account.number &&
+                    bank->entries().size() == 1 && std::holds_alternative<CurrentFinancialAccount>(bank->entries().front().value) &&
+                    state.financial->playerAccounts == std::vector<FinancialAccountReference>{{state.account.bank, state.account.number}} &&
+                    std::ranges::count(state.links, state.account.bank) == 1,
+                "The first save omitted the allocated bank cursor, current account or bank link");
         const auto &events = state.worldSchedule->events;
         const auto growth = std::ranges::find(events, WorldEventKind::CompanyGrowth, &WorldEvent::kind);
         require(growth != events.end() && growth->date > openingDate &&

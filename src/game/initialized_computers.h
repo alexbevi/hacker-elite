@@ -6,6 +6,7 @@
 namespace HackerElite {
 inline constexpr std::string_view initializedComputersTarget = "org.hackerelite.base:world.initialized-computers";
 inline constexpr std::string_view fixedGatewayOpeningFeature = "fixed-gateway-opening-v1";
+inline constexpr char openingRegistrationFeature[] = "opening-registration-v1";
 // Borrowed synchronous resource reader. Lua chooses keys within mounted data/.
 using InitializedComputerSource = std::function<std::vector<std::uint8_t>(std::string_view)>;
 SessionState prepareInitializedComputers(const ContentSet &content, const SessionState &state,
@@ -19,4 +20,6 @@ SessionState prepareAdministrationCypher(const ContentSet &content, const Sessio
                                          ScriptCancellation cancellation = {});
 SessionState preparePasswordChallenges(const ContentSet &content, const SessionState &state,
                                         const InitializedComputerSource &source, ScriptCancellation cancellation = {});
+SessionState prepareOpeningRegistration(const ContentSet &content, const SessionState &state,
+                                        ScriptCancellation cancellation);
 } // namespace HackerElite

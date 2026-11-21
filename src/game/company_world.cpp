@@ -1007,8 +1007,13 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             [&, current](std::span<const ScriptValue>) -> ScriptValue {
                 writing(); const auto address = current();
                 require(!address.empty() && !candidate.findFinancialBank(address), "Current financial bank is unavailable or already declared");
-                candidate.financial->banks.push_back({address, FinancialBank::restore({
-                    {std::int32_t(state.account.number), CurrentFinancialAccount{}}}, {})});
+                if (state.pendingPlayerBank) {
+                    require(state.pendingPlayerBank->seed.has_value(), "Opening Player bank has no allocation seed");
+                    candidate.financial->banks.push_back({address, FinancialBank(state.pendingPlayerBank->seed)});
+                } else {
+                    candidate.financial->banks.push_back({address, FinancialBank::restore({
+                        {std::int32_t(state.account.number), CurrentFinancialAccount{}}}, {})});
+                }
                 return {};
             }});
         declarations.push_back({"financial_bank", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
@@ -1146,6 +1151,11 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 value.revelationVersion = static_cast<float>(version); return {};
             }});
     }
+    if (state.pendingPlayerBank && ((people && !factory) || social || criminal))
+        declarations.push_back({"registration_pending", {}, ScriptKind::Boolean, [&](auto) -> ScriptValue {
+            active();
+            return true;
+        }});
     hosts.insert(hosts.end(), std::make_move_iterator(declarations.begin()), std::make_move_iterator(declarations.end()));
     try {
         auto instance = content.activate(target, std::move(hosts), cancellation);

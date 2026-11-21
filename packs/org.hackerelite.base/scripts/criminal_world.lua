@@ -56,9 +56,11 @@ local function initialize(registered_name)
     host.account(address, "readonly", pool[host.random(1, #pool)], 4)
     host.criminal(address)
     for i = 0, host.person_count() - 1 do host.criminal_record(host.person_id(i), "Name") end
-    local player = host.criminal_registered_record("Name")
-    if host.legacy_convictions_known() then
-        host.record_field(address, player, "Convictions", host.legacy_convictions())
+    if not host.registration_pending then
+        local player = host.criminal_registered_record("Name")
+        if host.legacy_convictions_known() then
+            host.record_field(address, player, "Convictions", host.legacy_convictions())
+        end
     end
     return nil
 end

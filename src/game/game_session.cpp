@@ -171,7 +171,8 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         *state = prepareFinancialWorld(content, *state, *worldSource, origin == SessionOrigin::Created, cancellation);
         *state = preparePasswordChallenges(content, *state, worldSource->read, cancellation);
     }
-    *state = preparePlayerFinancial(content, *state, origin == SessionOrigin::Created, cancellation);
+    if (!state->pendingPlayerBank)
+        *state = preparePlayerFinancial(content, *state, origin == SessionOrigin::Created, cancellation);
     *state = prepareAdministrationCypher(content, *state, cancellation);
     *state = prepareNpcWorld(content, *state, cancellation);
     *state = prepareActorWorld(content, *state, cancellation, {.newMailboxes = newMailboxes});
@@ -207,6 +208,10 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         if (!worldSource) throw std::logic_error("Opening warm-up requires world resources");
         SessionSecurity openingSecurity(content, *state, cancellation, runtimeResources);
         openingSecurity.warmUp(*state, *worldSource);
+        if (state->pendingPlayerBank) {
+            *state = prepareOpeningRegistration(content, *state, cancellation);
+            *state = preparePlayerFinancial(content, *state, true, cancellation);
+        }
         state->uplinkRating = *registeredRank;
         *state = prepareOpeningDelivery(content, *state, cancellation);
     }

@@ -20,7 +20,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
     const auto facts = [](const SessionState &s) {
         return std::tie(s.randomSeed, s.date, s.speed, s.age, s.uplinkRating, s.neuromancerRating,
                         s.creditRating, s.bootComplete, s.connected, s.remoteFilesInitialized,
-                        s.worldNextUpdate, s.loanInterestNext, s.profile, s.gateway, s.account,
+                        s.worldNextUpdate, s.loanInterestNext, s.profile, s.gateway, s.account, s.pendingPlayerBank,
                         s.hosts, s.links, s.route, s.savedRoute, s.codes, s.messages, s.missions,
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
@@ -501,6 +501,11 @@ void SessionState::validate(const ContentSet &content) const {
     gateway.files.validate();
     if (financial) financial->validate(*this);
     require(findHost(account.bank));
+    if (pendingPlayerBank) {
+        require(!generation && !bootComplete && !connected && account.number == 0 &&
+                account.balance == 0 && account.loan == 0 && account.logs.entries().empty() &&
+                std::ranges::none_of(codes, [&](const auto &code) { return code.address == account.bank; }));
+    }
     account.logs.validate();
     const auto accountText = [&](const SessionAccountLogBank &logs) {
         for (const auto &pair : logs.entries())

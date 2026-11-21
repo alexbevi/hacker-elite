@@ -472,6 +472,12 @@ struct SessionState {
     bool remoteFilesInitialized = false;
     SessionGateway gateway;
     SessionAccount account;
+    // During private opening, account.bank identifies the bank under construction.
+    struct PendingPlayerBank {
+        std::optional<std::int32_t> seed;
+        bool operator==(const PendingPlayerBank &) const = default;
+    };
+    std::optional<PendingPlayerBank> pendingPlayerBank;
     std::vector<SessionHost> hosts;
     std::vector<std::string> links, route, savedRoute;
     std::vector<SessionCode> codes;

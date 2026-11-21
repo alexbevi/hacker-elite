@@ -520,8 +520,9 @@ The Player debit uses the selected balance-change and overdraft path. A person
 with an account receives a signed wrapping debit on their selected account,
 with a paired type-1 log. The NPC account log stores the receipt from the
 owner's default catalog in its existing raw field, before translation overlays.
-A known empty account list or company mailbox
-receives the notice without a debit. Due callbacks use the actual world date
+A known empty account list or company mailbox receives the notice without a
+debit. A selected charge for the Player before registration likewise delivers
+its notice while the account is absent. Due callbacks use the actual world date
 for receipts and notices. The Player notice reaches the existing mail reader,
 and NPC notices enter the saved recipient queue.
 
@@ -1041,6 +1042,8 @@ creates a world phase.
 
 The default creates seven bank companies before generating its 50 people and
 30 agents, with eight financial banks including the existing Player bank.
+Full [Player registration](sessions.md#opening-player-registration) seeds an
+empty Player bank in this phase and allocates the account after warm-up.
 Bank-company internal servers participate in supported target selection. The
 earlier bank phase and interleaved financial history change the RNG used for
 new people and offers. Existing saves keep their recorded offers and RNG.

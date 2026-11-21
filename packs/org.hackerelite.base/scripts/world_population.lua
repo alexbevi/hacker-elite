@@ -163,7 +163,7 @@ local function initialize(registered_name)
     end
     for _ = 1, 50 do generate_person(false) end
     for _ = 1, 30 do generate_person(true) end
-    host.registered_record()
+    if not host.registration_pending then host.registered_record() end
     capture()
     return nil
 end
@@ -196,7 +196,7 @@ local function social_security(registered_name)
     end
     host.social(address)
     for i = 0, host.person_count() - 1 do host.social_record(host.person_id(i), "Social Security") end
-    host.social_registered_record("Name")
+    if not host.registration_pending then host.social_registered_record("Name") end
     return nil
 end
 return {initialize=initialize, social_security=social_security, create=create}

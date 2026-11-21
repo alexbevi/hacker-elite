@@ -108,9 +108,10 @@ SessionState prepareMembershipFee(const ContentSet &content, const SessionState 
             };
             const auto receipt = text(2);
             auto originalReceipt = content.lookupOwnerDefaultText(target, receipt.key);
-            if (std::holds_alternative<PlayerActor>(actor))
-                after = preparePlayerBalanceChange(content, after, debit, receipt, cancellation);
-            else if (const auto *person = std::get_if<PersonActor>(&actor))
+            if (std::holds_alternative<PlayerActor>(actor)) {
+                if (!after.pendingPlayerBank)
+                    after = preparePlayerBalanceChange(content, after, debit, receipt, cancellation);
+            } else if (const auto *person = std::get_if<PersonActor>(&actor))
                 debitPerson(after, person->person, debit, std::move(originalReceipt));
             auto body = text(5);
             body.arguments.emplace("fee", fee);

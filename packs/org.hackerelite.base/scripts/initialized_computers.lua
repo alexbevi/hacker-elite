@@ -75,10 +75,12 @@ local function initialize(new_world)
     if computer("uplink-internal", internal, "Uplink Internal Services System", "Uplink", 0, 5, 9, 300) then
         for _, kind in ipairs({1, 2, 4}) do host.system(internal, kind, 5, true) end
         host.account(internal, "admin", password(), 1)
-        local name = host.agent_name()
-        host.account(internal, name, host.agent_code(), 5)
-        host.account_field(internal, name, "Account Number", tostring(host.account_number()))
-        if new_world then host.account_field(internal, name, "Created", created()) end
+        if not host.seed_player_bank then
+            local name = host.agent_name()
+            host.account(internal, name, host.agent_code(), 5)
+            host.account_field(internal, name, "Account Number", tostring(host.account_number()))
+            if new_world then host.account_field(internal, name, "Created", created()) end
+        end
     end
     if computer("uplink-test", test, "Uplink Test Machine", "Uplink", 0, 30, 1, 30) then
         host.system(test, 4, 1, true)
@@ -87,10 +89,13 @@ local function initialize(new_world)
     local bank = host.bank_address()
     if computer("player-bank", bank, "Uplink International Bank", "Uplink", 8, 5, 9, 100) then
         for _, kind in ipairs({1, 4}) do host.system(bank, kind, 5, true) end
+        if host.seed_player_bank then host.seed_player_bank(host.random(0, 999998)) end
         if host.password_challenge then host.password_challenge(bank, challenge("bank")) end
-        local number = tostring(host.account_number())
-        host.account(bank, number, host.agent_code(), 3)
-        host.account_field(bank, number, "Account Number", number)
+        if not host.seed_player_bank then
+            local number = tostring(host.account_number())
+            host.account(bank, number, host.agent_code(), 3)
+            host.account_field(bank, number, "Account Number", number)
+        end
     end
     return nil
 end
@@ -100,4 +105,19 @@ local function password_challenges(count)
     end
     return nil
 end
-return {initialize=initialize, administration_cypher=function() return 300 end, password_challenges=password_challenges}
+
+local function register()
+    local number = host.bank_cursor()
+    repeat
+        number = ((number + host.random(0, 999998) + 0x80000000) & 0xffffffff) - 0x80000000
+    until not host.bank_has(number)
+    host.open_account(number, 3000, 3000, 3)
+    host.register_services(5, created())
+    for _, kind in ipairs({"social", "criminal", "academic"}) do
+        host.register_record(kind)
+    end
+    return nil
+end
+
+return {initialize=initialize, administration_cypher=function() return 300 end,
+    password_challenges=password_challenges, register=register}

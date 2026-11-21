@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/initialized_computers.h"
 #include "content/content_set.h"
+#include "game/access_codes.h"
+#include "game/academic_record.h"
+#include "game/criminal_record.h"
 #include "game/game_date.h"
 #include "game/session_random.h"
+#include "game/social_security_record.h"
 #include "resources/detail.h"
 #include <algorithm>
 #include <array>
@@ -17,6 +21,14 @@ std::int32_t integer(const ScriptValue &value, std::int32_t low = INT32_MIN, std
     const auto number = std::get<std::int64_t>(value);
     require(number >= low && number <= high, "Initialized-computer argument out of range");
     return static_cast<std::int32_t>(number);
+}
+std::int64_t datePart(std::uint32_t serial, const ScriptValue &part) {
+    const auto date = GameDate(serial).fields();
+    const std::map<std::string_view, int> fields{{"year", date.year}, {"month", date.month}, {"day", date.day},
+        {"hour", date.hour}, {"minute", date.minute}, {"second", date.second}};
+    const auto found = fields.find(string(part));
+    require(found != fields.end(), "Unknown date part");
+    return found->second;
 }
 const std::string &resource(const InitializedComputerSource &source, const ScriptValue &value,
                             std::map<std::string, std::string> &resources) {
@@ -100,11 +112,8 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
         {"bank_address", {}, ScriptKind::String, [&](auto) -> ScriptValue { active(); return state.account.bank; }},
         {"account_number", {}, ScriptKind::Integer, [&](auto) -> ScriptValue { active(); return std::int64_t(state.account.number); }},
         {"date_part", {ScriptKind::String}, ScriptKind::Integer, [&](std::span<const ScriptValue> a) -> ScriptValue {
-            active(); const auto date = GameDate(state.date).fields();
-            const std::map<std::string_view, int> fields{{"year", date.year}, {"month", date.month}, {"day", date.day},
-                {"hour", date.hour}, {"minute", date.minute}, {"second", date.second}};
-            const auto found = fields.find(string(a[0]));
-            require(found != fields.end(), "Unknown date part"); return std::int64_t(found->second);
+            active();
+            return datePart(state.date, a[0]);
         }},
         {"host_exists", {ScriptKind::String}, ScriptKind::Boolean, [&](std::span<const ScriptValue> a) -> ScriptValue {
             active(); return state.findHost(string(a[0])) != nullptr;
@@ -194,6 +203,18 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
                 return {};
             }});
     }
+    if (state.pendingPlayerBank) {
+        hosts.push_back({"seed_player_bank", {ScriptKind::Integer}, ScriptKind::Nil,
+            [&](auto args) -> ScriptValue {
+                const auto &bank = computer(ScriptValue(state.account.bank));
+                require(bank.security.type == 8 &&
+                        candidate.initializedWorld->role(bank.address) == InitializedComputerRole::PlayerBank &&
+                        !candidate.pendingPlayerBank->seed,
+                        "Bank seed requires a newly initialized Player bank");
+                candidate.pendingPlayerBank->seed = integer(args[0]);
+                return {};
+            }});
+    }
     if (selected.requirements.contains("computer-revelation-v1")) {
         hosts.push_back({"revelation_version", {ScriptKind::String, ScriptKind::Number}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
@@ -216,6 +237,8 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
                         candidate.companyWorld->computers.size() == 1,
                     "Opening gateway must declare only the local computer and its company");
         }
+        if (candidate.pendingPlayerBank && phase != FixedComputerOpeningPhase::Gateway)
+            require(candidate.pendingPlayerBank->seed.has_value(), "Opening Player bank is missing its seed");
         candidate.validate(content); stopped(); return candidate;
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Initialized-computer preparation failed: " + selected.provider);
@@ -233,6 +256,140 @@ SessionState prepareFixedComputerOpening(const ContentSet &content, const Sessio
                                          const InitializedComputerSource &source, FixedComputerOpeningPhase phase,
                                          ScriptCancellation cancellation) {
     return prepare(content, state, source, true, phase, std::move(cancellation));
+}
+
+SessionState prepareOpeningRegistration(const ContentSet &content, const SessionState &state,
+                                        ScriptCancellation cancellation) {
+    if (!state.pendingPlayerBank) return state;
+    state.validate(content);
+    require(state.initializedWorld && state.companyWorld && state.financial && state.population &&
+            state.socialSecurity && state.criminal && state.pendingPlayerBank->seed,
+            "Opening registration requires prepared services, records and banks");
+    constexpr std::string_view target = "org.hackerelite.base:session.registration";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto entry = exports.find("register");
+    require(selected.requirements.contains(openingRegistrationFeature) && !selected.declaration.stateSchema &&
+            exports.size() == 1 && entry != exports.end() && entry->second.arguments.empty() &&
+            entry->second.result == ScriptKind::Nil,
+            "Invalid opening-registration-v1 contract");
+
+    auto candidate = state;
+    const auto role = [&](InitializedComputerRole key) -> const std::string & {
+        const auto found = candidate.initializedWorld->roles.find(key);
+        require(found != candidate.initializedWorld->roles.end(), "Registration service is missing");
+        return found->second;
+    };
+    const auto &address = role(InitializedComputerRole::PlayerBank);
+    const auto &internal = role(InitializedComputerRole::UplinkInternal);
+    require(address == state.account.bank, "Registration bank does not match opening");
+    auto bank = std::ranges::find(candidate.financial->banks, address, &SessionFinancialBank::host);
+    require(bank != candidate.financial->banks.end() && bank->accounts.previousNumber(),
+            "Registration bank has no account cursor");
+    const auto computer = [&](const std::string &host) -> SessionComputer & {
+        const auto found = std::ranges::find(candidate.companyWorld->computers, host, &SessionComputer::address);
+        require(found != candidate.companyWorld->computers.end(), "Registration computer is missing");
+        return *found;
+    };
+    const auto &profile = state.profile.registration;
+    SessionRandom random(state.randomSeed);
+    bool invoking = false, accountCreated = false, servicesAdded = false;
+    std::set<std::string_view> records;
+    std::optional<ScriptFailure> recordFailure;
+    const auto active = [&] {
+        if (cancellation && cancellation->load())
+            throw ScriptError(ScriptFailure::Cancelled, "Opening registration cancelled");
+        require(invoking, "Registration hosts require register");
+    };
+    const auto addRecord = [&](std::string_view key, const std::optional<std::string> &host, PersonRecordRule &rule) {
+        require(host && records.emplace(key).second, "Missing or repeated registration record");
+        try {
+            auto result = rule.registered(profile.name, random.state());
+            computer(*host).records.insertSorted(std::move(result.fields), "Name");
+            random = SessionRandom(result.randomSeed);
+        } catch (const ScriptError &error) {
+            recordFailure = error.reason;
+            throw;
+        }
+    };
+    using enum ScriptKind;
+    std::vector<ScriptHostFunction> hosts{
+        {"random", {Integer, Integer}, Integer, [&](auto args) -> ScriptValue {
+            active();
+            return std::int64_t(random.draw(integer(args[0]), integer(args[1])));
+        }},
+        {"bank_cursor", {}, Integer, [&](auto) -> ScriptValue {
+            active();
+            return std::int64_t(*bank->accounts.previousNumber());
+        }},
+        {"bank_has", {Integer}, Boolean, [&](auto args) -> ScriptValue {
+            active();
+            return bank->accounts.find(integer(args[0])) != nullptr;
+        }},
+        {"date_part", {String}, Integer, [&](auto args) -> ScriptValue {
+            active();
+            return datePart(candidate.date, args[0]);
+        }},
+        {"open_account", {Integer, Integer, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+            active();
+            require(!accountCreated, "Opening account already created");
+            const auto number = integer(args[0]);
+            const auto name = std::to_string(number);
+            bank->accounts.insert({number, CurrentFinancialAccount{}});
+            computer(address).records.insertSorted({{"Name", name}, {"Account Number", name},
+                {"Password", profile.password}, {"Security", std::to_string(integer(args[3], 0))}}, "Name");
+            candidate.account = {address, number, integer(args[1]), integer(args[2]), {}};
+            candidate.codes.push_back({address, userIdAccessCode(name, profile.password)});
+            if (std::ranges::find(candidate.links, address) == candidate.links.end())
+                candidate.links.push_back(address);
+            accountCreated = true;
+            return {};
+        }},
+        {"register_services", {Integer, String}, Nil, [&](auto args) -> ScriptValue {
+            active();
+            require(accountCreated && !servicesAdded, "Internal Services requires the newly opened account");
+            auto &services = computer(internal);
+            services.addAccount({profile.name, profile.password, integer(args[0], 0)});
+            const auto member = services.records.entries().back().id;
+            require(services.records.setField(member, "Account Number", std::to_string(candidate.account.number)) &&
+                    services.records.setField(member, "Created", string(args[1])),
+                    "Internal Services registration record is missing");
+            candidate.codes.push_back({internal, userIdAccessCode(profile.name, profile.password)});
+            servicesAdded = true;
+            return {};
+        }},
+        {"register_record", {String}, Nil, [&](auto args) -> ScriptValue {
+            active();
+            require(servicesAdded, "Player records require the Internal Services registration");
+            const auto &kind = string(args[0]);
+            if (kind == "social") {
+                SocialSecurityRecordRule rule(content, cancellation);
+                addRecord("social", candidate.socialSecurity->host, rule);
+            } else if (kind == "criminal") {
+                CriminalRecordRule rule(content, cancellation);
+                addRecord("criminal", candidate.criminal->host, rule);
+            } else {
+                require(kind == "academic", "Unknown registration record kind");
+                AcademicRecordRule rule(content, cancellation);
+                addRecord("academic", candidate.population->academicHost, rule);
+            }
+            return {};
+        }}
+    };
+    try {
+        auto instance = content.activate(target, std::move(hosts), cancellation);
+        invoking = true;
+        instance->invoke("register", {}, cancellation);
+        active();
+        invoking = false;
+    } catch (const ScriptError &error) {
+        throw ScriptError(recordFailure.value_or(error.reason), "Opening registration failed: " + selected.provider);
+    }
+    require(accountCreated && servicesAdded && records.size() == 3, "Incomplete Player registration");
+    candidate.pendingPlayerBank.reset();
+    candidate.randomSeed = random.state();
+    candidate.validate(content);
+    return candidate;
 }
 
 SessionState prepareAdministrationCypher(const ContentSet &content, const SessionState &state,

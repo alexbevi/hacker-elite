@@ -11,6 +11,8 @@
 #include "game/session_start_date.h"
 #include "resources/resources.h"
 #include "game/bank_loan_interest.h"
+#include "game/initialized_computers.h"
+#include "game/world_population.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <array>
@@ -53,6 +55,13 @@ SessionText makeText(const ScriptValue &value) { return {behavior, string(value)
 
 bool defersOpeningDelivery(const ContentSet &content) {
     return content.behavior(behavior).requirements.contains("opening-delivery-v1");
+}
+bool defersOpeningRegistration(const ContentSet &content) {
+    return defersOpeningDelivery(content) && std::ranges::all_of(
+        std::array{std::string_view(behavior), initializedComputersTarget, worldPopulationTarget,
+         criminalWorldTarget, financialWorldTarget}, [&](auto target) {
+            return content.behavior(target).requirements.contains(openingRegistrationFeature);
+        });
 }
 
 std::vector<ScriptHostFunction> deliveryHosts(const SessionState &state, std::vector<SessionMessage> &messages,
@@ -209,6 +218,7 @@ static SessionState createSessionCandidate(const ContentSet &content, const Onbo
     SessionState state;
     state.highSecurityHacks = 0;
     state.profile = profile;
+    if (openingDate && defersOpeningRegistration(content)) state.pendingPlayerBank.emplace();
     Phase phase = Phase::None;
     bool hardware = false, statistics = false, account = false;
     const auto require = [&](Phase expected) {
@@ -277,7 +287,8 @@ static SessionState createSessionCandidate(const ContentSet &content, const Onbo
                     {static_cast<int>(positive(a[3],593,true)),static_cast<int>(positive(a[4],314,true))},positive(a[6],2,true),std::get<bool>(a[5]),{}});return {};
             }},
         {"account",{ScriptKind::String,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
-            require(Phase::Initialize);if(account)throw std::runtime_error("Bank account was already initialized");
+            require(Phase::Initialize);
+            if (account || state.pendingPlayerBank) throw std::runtime_error("Early Player account is unavailable");
             state.account={string(a[0]),static_cast<std::int32_t>(positive(a[1],2147483647,true)),integer(a[2]),static_cast<std::int32_t>(positive(a[3],2147483647,true)),{}};account=true;return {};
         }},
         {"code",{ScriptKind::String,ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
@@ -289,6 +300,16 @@ static SessionState createSessionCandidate(const ContentSet &content, const Onbo
         }},
         {"link",{ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue { require(Phase::Initialize);append(state.links,string(a[0]));return {}; }}
     };
+    if (state.pendingPlayerBank) {
+        hosts.push_back({"opening_bank", {ScriptKind::String}, ScriptKind::Nil, [&](auto args) -> ScriptValue {
+            require(Phase::Initialize);
+            const auto &address = string(args[0]);
+            if (account || !state.findHost(address)) throw std::runtime_error("Invalid opening Player bank");
+            state.account.bank = address;
+            account = true;
+            return {};
+        }});
+    }
     auto delivery = deliveryHosts(state, state.messages, state.missions, [&] { require(Phase::Deliver); });
     hosts.insert(hosts.end(), std::make_move_iterator(delivery.begin()), std::make_move_iterator(delivery.end()));
     auto instance=content.activate(behavior,std::move(hosts),cancellation);

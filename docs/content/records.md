@@ -4,22 +4,16 @@
 
 ### Criminal session opening
 
-Frontend creates a starter candidate with SessionCreationFacts::PendingWorld.
-This C++ factory mode defers Contact terms and compatibility history; it runs no
-second history initializer before the selected registered criminal rule. The
-standalone starter/probe mode retains its existing complete-starter behavior.
-A caller supplying already known compatibility history keeps that known fact.
+Full new-game preparation creates the criminal database early and adds the
+registered Name/Convictions record during [Player registration](sessions.md#opening-player-registration)
+after warm-up. Date-only openings and earlier provider sets prepare the
+registered record with the database. Both paths use the selected registered
+criminal record rule. Standalone starter/probe creation retains its own
+complete-starter behavior.
 
-With a world source, prepareSession prepares companies, population, social,
-initialized computers and criminal facts in that order. Financial preparation
-follows before missing high-security requirements, initial offer admission and Contact facts.
-The default criminal provider supplies its registered Name/Convictions record;
-a custom provider can change those fields through the same selected API.
 A present canonical role suppresses the legacy Contact convictions export.
 Known absence retains compatibility history preparation. Missing criminal facts
 on an older world preserve known legacy history through the migration check.
-This supported phase sequence does not reproduce the native full startup RNG
-interleaving.
 
 Known criminal roles, banks, challenge levels and scores skip initialization,
 including under changed world/record providers. Restored opening remains
@@ -30,8 +24,6 @@ fallback or partial publication. Live authentication consumes the canonical role
 password success alone remains a partial identity until both challenges finish.
 Criminal search/edit uses the controller below. Typed criminal offers use the
 existing selected generator and deferred mail path. Arrest remains unsupported.
-No script host, provider state, record schema or runtime identity is added by
-this opening integration.
 
 ### Canonical player criminal history
 
@@ -406,11 +398,14 @@ canonical fields, systems and accounts follow the recovered six-host table.
 The Internal admin uses the complex-password draws from the selected Lua
 wordlist. In the services phase, InterNIC draws its challenge before the Internal
 admin and the Player bank draws its challenge after the Internal admin. The
-distinct member uses the registered name/password,
-Security 5 and existing account number; new_world=true adds native long-date
-Created, while older unknown historical data remains absent. The bank customer
-uses decimal account number as Name and Account Number, registered Password and
-Security 3. No Guest/admin bank account is invented.
+full opening seeds the Player bank cursor before that challenge. The distinct
+member and bank customer records are added during
+[Player registration](sessions.md#opening-player-registration). The member
+uses the registered name/password, Security 5, account number and final
+long-date Created. The bank customer uses the decimal number as Name and
+Account Number, the registered password and Security 3. Earlier initializers
+add both records with the existing account. Older unknown creation dates
+remain absent.
 
 InterNIC and bank admin PasswordScreen secrets use the separate missing-challenge
 preparation above; they remain independent of these record-backed accounts. InterNIC has no customer
@@ -1262,9 +1257,10 @@ wordlist.txt under data/. Lua owns parsing, final-token removal, surname/alias
 consumption/reload, composed names and device suffixes. It declares a Government
 public/internal pair, the International Academic Database with three login
 accounts, 50 ordinary humans, 30 agents and two devices per human. It invokes
-selected qualifications per person and adds the registered handle record.
-The increment is 81 companies, 163 hosts/computers, 80 people and 84 academic
-bank records including accounts. Custom providers may choose other pools, paths,
+selected qualifications per person. The full opening defers the registered
+handle record to [Player registration](sessions.md#opening-player-registration).
+The original standalone population phase adds 81 companies, 163 hosts/computers,
+80 people and 84 academic bank records including accounts. Custom providers may choose other pools, paths,
 counts, attributes, owners and academic locations, or declare an empty population.
 C++ contains none of these names, paths or cohort constants.
 
@@ -1326,8 +1322,9 @@ or source reads. Otherwise it chooses data/wordlist.txt, a valid map position,
 the native social name/address, type 0, trace 15/action 5, login difficulty 120,
 enabled level-1 Proxy/Monitor and admin/readwrite/readonly accounts at 1/2/4.
 It adds each account's Social Security=-1 field, binds the protected role, generates
-each captured person in saved order with Social Security sorting, then inserts
-the registered record using Name. A default 80-person world adds one host/computer
+each captured person in saved order with Social Security sorting. The full
+opening defers the Name-sorted Player record to registration. A standalone
+80-person world adds one host/computer
 and 84 bank records, with no company/person/academic replacement.
 
 Custom replacements may choose other identities, sources, systems/accounts,

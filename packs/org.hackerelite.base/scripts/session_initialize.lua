@@ -39,12 +39,17 @@ return {
       bank = table.concat(octets, ".")
     until not host.has_host(bank)
     place(bank, "host.bank", "owner.uplink")
-    local first = host.random(0, 999998)
-    local second = host.random(0, 999998)
-    host.account(bank, first + second, 3000, 3000)
-    host.code(bank, "account")
-    host.code(internal, "agent")
-    for _, address in ipairs({test, internal, bank, internic, public}) do host.link(address) end
+    if host.opening_bank then
+      host.opening_bank(bank)
+      for _, address in ipairs({test, internal, internic, public}) do host.link(address) end
+    else
+      local first = host.random(0, 999998)
+      local second = host.random(0, 999998)
+      host.account(bank, first + second, 3000, 3000)
+      host.code(bank, "account")
+      host.code(internal, "agent")
+      for _, address in ipairs({test, internal, bank, internic, public}) do host.link(address) end
+    end
     return nil
   end,
   initialize_files = function()

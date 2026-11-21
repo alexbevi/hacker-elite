@@ -2,6 +2,7 @@
 #include "game/world_limits.h"
 #include "debug/log.h"
 #include "game/game_date.h"
+#include "game/game_date_text.h"
 #include "game/game_session.h"
 #include "scripts/program.h"
 #include "game/initialized_computers.h"
@@ -9,6 +10,7 @@
 #include "game/world_population.h"
 #include "profiles/onboarding_identity.h"
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <fstream>
 #include <iostream>
@@ -22,6 +24,88 @@ void require(bool value, const char *why) {
         throw std::runtime_error(why);
 }
 Image mask() { return {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; }
+SessionComputer &computer(SessionState &state, const std::string &address) {
+    auto &computers = state.companyWorld->computers;
+    return *std::ranges::find(computers, address, &SessionComputer::address);
+}
+bool hasRecord(const SessionState &state, const std::string &address, std::string_view name) {
+    return std::ranges::any_of(state.findComputer(address)->records.entries(), [&](const auto &row) {
+        const auto *field = row.field("Name");
+        return field && *field == name;
+    });
+}
+void verifyRegistration(const ContentSet &base, const ContentSet &custom, const ContentSet &failing,
+                        const OnboardingProfile &profile, const CompanyWorldSource &source) {
+    auto seed = createOpeningSession(base, profile, mask(), SessionRandom(12345), {});
+    require(seed.openingRank && seed.state.pendingPlayerBank && !seed.state.pendingPlayerBank->seed &&
+                seed.state.codes.empty() && seed.state.messages.empty() && seed.state.missions.empty(),
+            "Opening reserved a Player account or delivered registration before creating the bank");
+    auto before = prepareOpeningWorld(base, seed.state, source);
+    const auto &address = before.account.bank;
+    const auto &internal = before.initializedWorld->roles.at(InitializedComputerRole::UplinkInternal);
+    const auto *emptyBank = before.findFinancialBank(address);
+    const std::array recordHosts{*before.socialSecurity->host, *before.criminal->host,
+                                 *before.population->academicHost};
+    require(before.pendingPlayerBank && before.pendingPlayerBank->seed && emptyBank &&
+                emptyBank->previousNumber() == before.pendingPlayerBank->seed && emptyBank->entries().empty() &&
+                before.findComputer(address)->records.entries().empty() &&
+                !hasRecord(before, internal, profile.registration.name) &&
+                std::ranges::none_of(recordHosts, [&](const auto &host) {
+                    return hasRecord(before, host, profile.registration.name);
+                }), "World birth registered the Player early or omitted the bank's cursor");
+    before.date = GameDate::fromFields({2010, 3, 24, 18, 10, 0})->seconds();
+    const auto cursor = *emptyBank->previousNumber();
+    SessionRandom rng(before.randomSeed);
+    const auto first = cursor + rng.draw(0, 999998);
+    const auto second = first + rng.draw(0, 999998);
+    require(first != second, "Registration collision fixture has duplicate retry draws");
+    auto occupied = before;
+    auto &financial = *occupied.financial;
+    auto playerBank = std::ranges::find(financial.banks, address, &SessionFinancialBank::host);
+    auto &person = financial.people.front();
+    person.accounts.push_back({address, first});
+    playerBank->accounts = FinancialBank::restore({{first, OwnedFinancialAccount{person.person, 20, 0, {}}}}, cursor);
+    const auto number = std::to_string(first);
+    computer(occupied, address).records.insertSorted({{"Name", number}, {"Account Number", number},
+        {"Password", "fixture-password"}, {"Security", "3"}}, "Name");
+    const auto snapshot = occupied;
+    const auto registered = prepareOpeningRegistration(base, occupied, {});
+    require(occupied.sameWorld(snapshot) && !registered.pendingPlayerBank &&
+                registered.account.number == second && registered.randomSeed == rng.state() &&
+                registered.account.balance == 3000 && registered.account.loan == 3000 &&
+                registered.findFinancialBank(address)->previousNumber() == second &&
+                std::holds_alternative<OwnedFinancialAccount>(registered.findFinancialBank(address)->find(first)->value),
+            "Registration did not advance and retry the bank cursor privately");
+    const auto &rows = registered.findComputer(internal)->records.entries();
+    const auto *created = rows.back().field("Created");
+    const auto expected = formatGameDate(base.catalogs(), "en", GameDate(before.date)).longText.message.text;
+    require(created && *created == expected && rows.back().field("Account Number") &&
+                *rows.back().field("Account Number") == std::to_string(second) &&
+                std::ranges::all_of(recordHosts, [&](const auto &host) {
+                    return hasRecord(registered, host, profile.registration.name);
+                }), "Registration omitted a Player record or used the opening date");
+    const auto replacement = prepareOpeningRegistration(custom, before, {});
+    require(replacement.account.number == 42 && replacement.account.balance == 900 && replacement.account.loan == 700 &&
+                replacement.findFinancialBank(address)->previousNumber() == 42,
+            "Selected registration replacement was ignored");
+    bool failed = false;
+    try {
+        (void)prepareOpeningRegistration(failing, occupied, {});
+    } catch (const ScriptError &error) {
+        failed = std::string_view(error.what()).find("financial-opening-private-marker") == std::string_view::npos;
+    }
+    require(failed && occupied.sameWorld(snapshot), "Failed registration exposed its account or records");
+    auto duplicate = before;
+    computer(duplicate, internal).addAccount({profile.registration.name, "fixture-password", 5});
+    const auto duplicateSnapshot = duplicate;
+    failed = false;
+    try {
+        (void)prepareOpeningRegistration(base, duplicate, {});
+    } catch (const ScriptError &) {
+        failed = true;
+    }
+    require(failed && duplicate.sameWorld(duplicateSnapshot), "Registration accepted a duplicate services login");
+}
 void checkpoint(const fs::path &home, OnboardingProfile profile) {
     fs::create_directory(home);
     profile.stage = OnboardingProfile::Stage::GatewaySelected;
@@ -192,6 +276,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                      "replacement\n";
         return;
     }
+    stage = "Player registration";
+    verifyRegistration(defaults, selected("registration"), selected("registration-error"), profile, source);
     auto seed = createSession(defaults, profile, mask(), SessionRandom(12345), {},
                               SessionCreationFacts::PendingWorld);
     const auto original = seed;

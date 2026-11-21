@@ -110,15 +110,24 @@ before delivery. Menu navigation follows through the native interface.
 The [selected delivery phase](../content/sessions.md#opening-delivery) runs after
 the standalone warm-up, using its final date, RNG and any earlier mail and
 offers. It retains the existing catalog entries and credential mechanism.
-The standalone still prepares the account and registration records earlier.
 `BankComputer::BankComputer` at `0x081096f0` seeds the numeric cursor once.
 The registration call at `0x08061268` passes zero cash and a 3000 loan.
 Player vtable slot `+0x24` resolves to `Agent::CreateNewAccount` at
 `0x08101950`. It delegates to `Person::CreateNewAccount` at `0x08164460`,
 which adds those values for the balance. `BankComputer::GenerateUniqueAccountNumber`
 at `0x081091b0` advances the cursor by a draw below 999999, repeating on a
-collision. On return the Agent keeps the account code. Moving the allocation
-draw and record creation to registration remains open.
+collision. On return the Agent keeps the account code.
+`BankComputer::CreateBankAccount(BankAccount*)` at `0x08109300` inserts the
+numeric login record sorted by Name. `GenerateRecords_Player` at `0x08153720`
+inserts social, criminal and academic records in that order, sorted by Name.
+These registered-record constructors consume no RNG in the inspected binary.
+
+The standalone [registration rule](../content/sessions.md#opening-player-registration)
+seeds the cursor at Player-bank initialization and inserts the account after
+warm-up. Its allocation uses the portable generator. The default then adds
+the Internal Services record with the current date and calls the existing
+selected Player record constructors. Registration and welcome delivery publish
+through the first-save candidate.
 
 ### Monthly company growth
 

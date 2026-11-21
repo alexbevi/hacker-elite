@@ -32,7 +32,8 @@ one-in-five gate for theft and deletion. Both gates run on the last iteration.
 The scheduler, player notices and starter constructors share one candidate
 and portable RNG stream. The saved seed is the xorshift state before the
 wrapped multiply/modulo mapping. The loan-interest scheduler sees no registered
-Player accounts during these ticks. After warm-up, the Player takes the rank
+Player accounts during these ticks. After warm-up, the full opening
+[registers the Player](#opening-player-registration), then assigns the rank
 supplied by session initialization for the registered agent.
 The [evidence](../evidence/session-start-date.md#native-world-warm-up) records
 what remains of the native world, notification and plot updates.
@@ -131,6 +132,42 @@ For custom starting content, replace `session.initialize` with matching
 exports and declare `session-initialize-v6` and the base dependency. Use owned
 keys or direct dependency namespaces with matching formatter signatures.
 Coordinate and date policies are separate replacements.
+
+### Opening Player registration
+
+The full opening uses `opening-registration-v1` when the selected session
+initializer, fixed-computer initializer, population, criminal and financial
+providers declare it and the selected initializer defers delivery. Other
+selections retain the earlier account preparation. The private opening has
+a Player bank address and no Player account, links to that account or Player
+records during warm-up. The bank's creation seeds its cursor. The financial
+initializer carries that cursor into the empty bank's canonical account tree.
+In this mode, `opening_bank(address: string) -> nil` replaces the early account
+declaration, and `seed_player_bank(cursor: integer) -> nil` captures the newly
+created bank's signed cursor once. The population and database initializers see
+`registration_pending() -> boolean` and defer their Player records.
+
+The selected stateless `org.hackerelite.base:session.registration` calls
+`register() -> nil` once after warm-up and before the registered rank and
+initial delivery. It receives these hosts.
+
+| Host operation | Contract |
+| --- | --- |
+| `bank_cursor() -> integer`, `bank_has(number: integer) -> boolean` | Read the opening bank's signed cursor and check exact account occupancy. |
+| `random(minimum, maximum: integer) -> integer` | Draw from the candidate RNG. Bounds are inclusive signed int32. |
+| `open_account(number, balance, loan, security: integer) -> nil` | Once. Insert the current account and sorted numeric credential record, advance the cursor, and add the bank link and profile-derived access code. Security must be nonnegative. |
+| `date_part(part: string) -> integer` | Read year, month, day, hour, minute or second from the final warm-up date. |
+| `register_services(security: integer, created: string) -> nil` | Once after the account. Add the linked Internal Services record and its profile-derived code. |
+| `register_record(kind: string) -> nil` | Once per social, criminal and academic role after Internal Services. Run the selected registered-person rule, insert by Name and carry its RNG forward. |
+
+The default draws the bank's initial cursor from 0..999998 at bank birth. At
+registration the rule adds draws with signed 32-bit wrapping until it finds an
+unused number. The current account has a balance and loan of 3000. The default
+orders the registered records social, criminal, then academic. The selected
+Player financial policy links the new current account. First save includes the
+account, records, credentials, links and registration RNG. An incomplete
+registration stays private. VM contract v320 records the new host semantics.
+The save schema and base pack version stay at their current versions.
 
 ### Opening delivery
 

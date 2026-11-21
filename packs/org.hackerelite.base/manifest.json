@@ -10,6 +10,7 @@
     "gateway-locations-v1",
     "session-initialize-v6",
     "opening-delivery-v1",
+    "opening-registration-v1",
     "session-clock-v2",
     "bank-loan-terms-v1",
     "bank-transfer-v1",
@@ -235,6 +236,17 @@
             "string"
           ],
           "result": "integer"
+        }
+      },
+      "state_schema": null
+    },
+    "session.registration": {
+      "script": "scripts/initialized_computers.lua",
+      "exports": {
+        "register": {
+          "function": "register",
+          "arguments": [],
+          "result": "nil"
         }
       },
       "state_schema": null

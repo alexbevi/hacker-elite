@@ -42,7 +42,7 @@ SessionState::financialAccount(const FinancialAccountReference &reference) const
     return {};
 }
 void SessionFinancialWorld::validate(const SessionState &state) const {
-    require(banks.size() <= 256 && people.size() <= 256);
+    require(banks.size() <= 256 && people.size() <= 256 && (!state.pendingPlayerBank || !playerAccounts));
     std::map<std::string_view, const FinancialBank *, std::less<>> byHost;
     for (const auto &bank : banks) {
         const auto *computer = state.findComputer(bank.host);
@@ -63,7 +63,7 @@ void SessionFinancialWorld::validate(const SessionState &state) const {
         require(credentials.size() == bank.accounts.entries().size());
         for (const auto &entry : bank.accounts.entries()) {
             require(credentials.contains(std::to_string(entry.number)));
-            const bool current = bank.host == state.account.bank && entry.number == state.account.number;
+            const bool current = !state.pendingPlayerBank && bank.host == state.account.bank && entry.number == state.account.number;
             if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry.value)) {
                 require(!current && person(state, owned->person));
             } else if (std::holds_alternative<PlayerFinancialAccount>(entry.value)) {
@@ -73,7 +73,7 @@ void SessionFinancialWorld::validate(const SessionState &state) const {
                         state.initializedWorld->roles.contains(InitializedComputerRole::PlayerBank));
             }
         }
-        if (bank.host == state.account.bank) {
+        if (!state.pendingPlayerBank && bank.host == state.account.bank) {
             const auto *entry = bank.accounts.find(state.account.number);
             require(entry && std::holds_alternative<CurrentFinancialAccount>(entry->value));
         }
