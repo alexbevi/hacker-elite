@@ -49,11 +49,14 @@ def expected(case, date, initial_financial, coverage=None):
     banks = []
     if not any(case.get(flag) for flag in ["offline", "protected", "government", "player_only"]):
         owner = "Agent" if case.get("alias_player") else "agent" if case.get("lower_owner") else "Saved owner é"
-        banks.append(("10.20.30.41", "Lua Financial Store é", [(50, owner), (3, "Other owner"), (6, owner)]))
+        accounts = [] if case.get("no_accounts") else [(50, owner), (3, "Other owner"), (6, owner)]
+        banks.append(("10.20.30.41", "Lua Financial Store é", accounts))
     if case.get("player_only") or case.get("two_banks"):
         banks.append(("player", "Current customer bank", [(50, "Agent")]))
     if case.get("extra_bank"):
         banks.insert(0, ("10.20.30.40", "Second financial bank", [(11, "Other owner"), (88, owner)]))
+    if case.get("empty_extra_bank"):
+        banks.insert(0, ("10.20.30.40", "Second financial bank", []))
 
     def entry(address, number):
         return next(a for b in financial["banks"] if b["host"] == address for a in b["accounts"] if a["number"] == number)
@@ -84,8 +87,9 @@ def expected(case, date, initial_financial, coverage=None):
             difficulty = max(5, difficulty)
             acceptance = min(10, difficulty + draw(0, 1))
             payment = int(F(payment, 100)) * 100
-            if case.get("no_accounts") and address == "10.20.30.41":
-                return {"error": True}
+            if not accounts:
+                coverage.add("empty-source")
+                continue
             account, owner = accounts[draw(1, len(accounts)) - 1]
             if owner == "Agent":
                 coverage.add("source-player-name")
@@ -94,6 +98,9 @@ def expected(case, date, initial_financial, coverage=None):
             receiver = None
             if subtype == 2:
                 destination, _, destination_accounts = banks[draw(1, len(banks)) - 1]
+                if not destination_accounts:
+                    coverage.add("empty-receiver")
+                    continue
                 destination_account, receiver = destination_accounts[draw(1, len(destination_accounts)) - 1]
                 if (destination, destination_account) == (address, account):
                     coverage.add("same-reference")
@@ -248,8 +255,14 @@ if __name__ == "__main__":
                  for rank in [0, 1, 3, 7, 10] for live in [False, True]]
         # This standalone draw stream distinguishes direct truncation from a binary32 payment store.
         cases.extend({"seed": 2854037, "rank": 0, "live": live} for live in [False, True])
-        for flag in ["offline", "protected", "government", "closed", "player_only", "two_banks", "lower_owner", "no_accounts", "solvent", "extra_bank", "alias_player"]:
+        for flag in ["offline", "protected", "government", "closed", "player_only", "two_banks", "lower_owner", "solvent", "extra_bank", "alias_player"]:
             cases.extend({"seed": seed, "rank": 3, "live": False, flag: True} for seed in [1, 12345, 24680])
+        for flag in ["no_accounts", "empty_extra_bank"]:
+            cases.extend({"seed": seed, "rank": 3, "live": live, flag: True}
+                         for seed in [1, 12345, 24680] for live in [False, True])
+        # A populated source selects TraceTransfer and then draws the empty bank as its receiver.
+        cases.extend({"seed": 34, "rank": 3, "live": live, "empty_extra_bank": True}
+                     for live in [False, True])
         cases.extend({"seed": seed, "rank": 3, "live": live, "solvent": True, "extra_bank": True,
                       "alias_player": alias} for seed in [1, 3, 6, 12345, 24680, 0xffffffff]
                      for live in [False, True] for alias in [False, True])
@@ -272,8 +285,8 @@ if __name__ == "__main__":
         assert {o["account"] for o in offers} == {50, 3, 6, 11, 88}, {o["account"] for o in offers}
         assert not any(o["owner"] == "Agent" for o in offers)
         assert coverage >= {"same-reference", "player-reference", "npc-player-name", "credit-wrap", "transferred",
-                            "cross-bank", "same-person", "refused", "source-player-name"}, coverage
-        assert any(v["result"].get("error") for v in vectors)
+                            "cross-bank", "same-person", "refused", "source-player-name", "empty-source",
+                            "empty-receiver"}, coverage
         precise = next(v for c, v in zip(cases, vectors) if c["seed"] == 2854037 and c["live"])
         assert precise["result"]["offers"][0]["payment"] == 5400
         print(f"{len(cases)} independent financial numeric/RNG/order vectors, default/custom terms, filters, no rerolls and rollback passed")

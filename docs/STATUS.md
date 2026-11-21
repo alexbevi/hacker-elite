@@ -59,6 +59,10 @@ and [test-selection policy](TESTING.md).
   admission, selected advances/grants and source-account transfers through saved
   claims. Default generation now preserves native bank/account draws, amount/payment
   conversions and backdate RNG in typed saved offers.
+  [Empty-bank recurrence](evidence/account-change-missions.md#empty-public-banks)
+  advances the deadline and consumes draws for populated sides after a
+  financial framing bank reopens with no accounts. The type-3 generator
+  also declines an empty source or receiver at its account-selection boundary.
   [Generated paid account-change UI](evidence/account-change-missions.md#generated-paid-ui-continuation)
   now covers default/custom admission, actual transfers, both retries, rewards
   and investigations across three saved boundaries, recurring offers, catalog

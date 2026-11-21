@@ -23,9 +23,6 @@ and [financial missions](evidence/financial-missions.md).
    shutdown exception belong here; native TYPE 0x40 LANs are outside the kind-8
    mask-4 pool. Positive Revelation disinfection still depends on native plot-list
    and ending state; retain that work with the storyline effects.
-   The [empty public-bank interaction](evidence/account-change-missions.md#empty-public-banks)
-   can interrupt recurring generation when a type-7 draw follows a financial
-   framing fallback.
 
 ## Native fidelity gates
 

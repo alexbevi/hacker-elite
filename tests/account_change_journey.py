@@ -13,10 +13,13 @@ from all_theft_journey import prepare
 from catalog_fixture import write_json
 from catalog_selection_fixture import translation_fixture
 from gameplay_pack_fixture import gameplay_pack
+from tiff_probe import tiff
 
 
 def fixtures(root, base):
     prepare(root, base)
+    for suffix in ("new", "defcon"):
+        (root / f"graphics/worldmaplarge_mask_{suffix}.tif").write_bytes(tiff(1, 1, 3, bytes([255] * 3)))
     model = json.loads((base / 'manifest.json').read_text())
     source = (base / 'scripts/mission_generation.lua').read_text()
     marker = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
@@ -26,7 +29,7 @@ def fixtures(root, base):
         script = source
         if name == 'account-custom':
             start = script.index('local function account_change(')
-            end = script.index('\nlocal function attempts(', start)
+            end = script.index('\nlocal function ', start)
             body = script[start:end]
             line = '    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100'
             assert body.count(line) == 1
@@ -39,7 +42,7 @@ def fixtures(root, base):
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.' + name
         pack['dependencies'] = {'org.hackerelite.base': model['version']}
-        pack['requires'].append('mission-generation-v18')
+        pack['requires'].append('mission-generation-v21')
         declaration = copy.deepcopy(model['behaviors']['missions.generate'])
         declaration['script'] = 'scripts/flow.lua'
         pack['behaviors'] = {'generate': declaration}

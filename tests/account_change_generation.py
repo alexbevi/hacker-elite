@@ -36,12 +36,17 @@ def expected(case, date, coverage):
     draw, normal = random.draw, random.normal
     address, location = '10.20.30.41', 'Fixture Internal'
     owners = ['Agent' if case.get('alias') else 'agent' if case.get('lower') else 'Saved owner é', 'Other owner']
-    banks = [] if case.get('offline') or case.get('protected') else [(address, location, [(50, owners[0], case['balances'][0]), (3, owners[1], case['balances'][1]), (6, owners[0], case['balances'][2])])]
+    accounts = [(50, owners[0], case['balances'][0]), (3, owners[1], case['balances'][1]),
+                (6, owners[0], case['balances'][2])]
+    banks = [] if case.get('offline') or case.get('protected') else [
+        (address, location, [] if case.get('no_accounts') else accounts)]
     if case.get('player_bank'):
         # Only the owner matters: every use rejects before the amount draw.
         banks.append(('player', 'Current customer bank', [(50, 'Agent', 0)]))
     if case.get('extra_bank'):
         banks.insert(0, ('10.20.30.40', 'Second bank', [(11, owners[1], 123456), (88, owners[0], 98765)]))
+    if case.get('empty_extra_bank'):
+        banks.insert(0, ('10.20.30.40', 'Second bank', []))
     offers, next_id = [], 2
     for _ in range(1 if case['live'] else 20):
         kind = draw(0, 0x7fffffff) * 100 // (1 << 31)
@@ -66,10 +71,14 @@ def expected(case, date, coverage):
         payment = int(F(int(binary32(raw_payment)), 100)) * 100
         if payment != int(F(int(raw_payment), 100)) * 100: coverage.add('payment-store')
         acceptance = min(10, difficulty + draw(0, 2))
-        if case.get('no_accounts'):
-            return {'error': True}
-        number, owner, balance = source[2][draw(1, len(source[2])) - 1]
-        to, receiver, destination_balance = destination[2][draw(1, len(destination[2])) - 1]
+        source_account, destination_account = [
+            bank[2][draw(1, len(bank[2])) - 1] if bank[2] else None for bank in (source, destination)]
+        if source_account is None or destination_account is None:
+            coverage.add('both-empty' if source_account is destination_account else
+                         'empty-source' if source_account is None else 'empty-destination')
+            continue
+        number, owner, balance = source_account
+        to, receiver, destination_balance = destination_account
         if owner == 'Agent' or receiver == 'Agent':
             coverage.add('player-source' if owner == 'Agent' else 'player-destination')
             continue
@@ -162,9 +171,12 @@ if __name__ == '__main__':
                  for live in [False, True]
                  for balances in [[-200, 2147483647, -2147483648], [3000, 10001, 20000], [0, 499, 1],
                                   [16777217, 100000049, 2147483647]]]
-        for flag in ['alias', 'lower', 'player_bank', 'offline', 'protected', 'closed', 'no_accounts', 'extra_bank']:
+        for flag in ['alias', 'lower', 'player_bank', 'offline', 'protected', 'closed', 'extra_bank']:
             cases.extend(dict(seed=seed, live=False, balances=[3000, 10001, 20000], **{flag: True})
                          for seed in [1, 3, 12345])
+        for flag in ['no_accounts', 'empty_extra_bank']:
+            cases.extend(dict(seed=seed, live=live, balances=[3000, 10001, 20000], **{flag: True})
+                         for seed in [1, 3, 12345] for live in [False, True])
         for phase in ['unknown', 'empty']:
             cases.append(dict(seed=1, live=False, balances=[3000, 10001, 20000], phase=phase))
         write_json(root / 'cases.json', cases)
@@ -178,5 +190,6 @@ if __name__ == '__main__':
             wanted = expected(case, vector['date'], coverage)
             assert vector['result'] == wanted, (case, vector['result'], wanted)
         assert coverage >= {'clamped', 'player-source', 'player-destination', 'negative-balance', 'nonpositive',
-                            'same-account', 'cross-bank', 'case-sensitive-owner', 'payment-store', 'direct-amount'}, coverage
+                            'same-account', 'cross-bank', 'case-sensitive-owner', 'payment-store', 'direct-amount',
+                            'both-empty', 'empty-source', 'empty-destination'}, coverage
         print('Default type-7 numeric/RNG/text vectors, typed save/load and custom rollback passed:', sorted(coverage))

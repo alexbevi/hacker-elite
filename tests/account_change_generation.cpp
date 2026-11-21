@@ -74,20 +74,22 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         auto entries = state.financial->banks[0].accounts.entries();
         for (std::size_t i = 0; i < entries.size(); ++i)
             std::get<OwnedFinancialAccount>(entries[i].value).balance = test.at("balances")[i].get<std::int32_t>();
-        if (test.value("extra_bank", false)) {
+        if (test.value("extra_bank", false) || test.value("empty_extra_bank", false)) {
             auto &computer = state.companyWorld->computers[0];
             computer.security.type = 8;
             computer.name = "Second bank";
             computer.records = {};
-            for (const auto number : {"11", "88"})
-                computer.records.append({{"Name", number}, {"Password", "private-extra"},
-                    {"Security", "3"}, {"Account Number", number}});
             FinancialBank bank(99);
-            bank.insert({11, OwnedFinancialAccount{9, 123456, 7, {}}});
-            bank.insert({88, OwnedFinancialAccount{7, 98765, -9, {}}});
+            if (test.value("extra_bank", false)) {
+                for (const auto number : {"11", "88"})
+                    computer.records.append({{"Name", number}, {"Password", "private-extra"},
+                        {"Security", "3"}, {"Account Number", number}});
+                bank.insert({11, OwnedFinancialAccount{9, 123456, 7, {}}});
+                bank.insert({88, OwnedFinancialAccount{7, 98765, -9, {}}});
+                state.financial->people[0].accounts.push_back({computer.address, 88});
+                state.financial->people[1].accounts.push_back({computer.address, 11});
+            }
             state.financial->banks.push_back({computer.address, std::move(bank)});
-            state.financial->people[0].accounts.push_back({computer.address, 88});
-            state.financial->people[1].accounts.push_back({computer.address, 11});
         }
         if (test.value("no_accounts", false)) {
             entries.clear();
@@ -107,24 +109,16 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         if (test.value("phase", "") == "empty") state.financial.emplace();
         state.validate(content);
         const auto before = encodeSessionRecord(state, content);
-        std::optional<SessionState> result;
-        try {
-            result = MissionGeneration(content).generate(state, !test.at("live").get<bool>());
-        } catch (const std::exception &) {
-            require(test.value("no_accounts", false) && encodeSessionRecord(state, content) == before,
-                "Unexpected failure or partial generation publication");
-            std::cout << Json{{"date", state.date}, {"result", {{"error", true}}}} << '\n';
-            continue;
-        }
+        const auto result = MissionGeneration(content).generate(state, !test.at("live").get<bool>());
         require(encodeSessionRecord(state, content) == before, "Generation changed its caller");
-        auto normalized = *result;
+        auto normalized = result;
         normalized.randomSeed = state.randomSeed;
         normalized.missionBoard = state.missionBoard;
         require(normalized.sameWorld(state), "Account-change generation mutated non-offer world facts");
-        const auto saved = encodeSessionRecord(*result, content);
+        const auto saved = encodeSessionRecord(result, content);
         require(encodeSessionRecord(decodeSessionRecord(saved, state.profile, content), content) == saved,
             "Generated account-change offers changed on restore");
-        std::cout << Json{{"date", state.date}, {"result", summary(*result, content)}} << '\n';
+        std::cout << Json{{"date", state.date}, {"result", summary(result, content)}} << '\n';
     }
     const auto custom = ContentSet::load({base, root / "custom"}, &data);
     const auto changed = MissionGeneration(custom).generate(original, true);

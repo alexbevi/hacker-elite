@@ -1069,7 +1069,16 @@ credit and still creates the job. Missing/unsupported facts and provider failure
 reject; no C++ funds policy duplicates bank.transfer. The world supports only the
 current Player account, so broader native Player account-list behavior remains
 unsupported. Undeclared financial domains and empty candidate pools retain the
-explicit standalone adaptations above; empty declared account banks reject.
+explicit standalone adaptations above.
+
+Linux x86 revision `1792877132011:57ded7a6:3` confirms that the source and
+TraceTransfer receiver selectors at `0x0813a8b0` each assert on a null
+account. GetRandomAccount consumes no account draw for a known empty bank.
+The standalone default declines that attempt at the corresponding check and
+continues the batch, retaining all earlier draws. An empty receiver has no
+source credit, transfer or log effects. The independent vectors cover both
+empty-bank positions and subsequent attempts.
+[Related type-7 path](account-change-missions.md#empty-public-banks).
 
 Nine missions.financial.* IDs now own the three descriptions/briefs and shared
 public/Contact text. Trace wording preserves the native spelling and adjacent

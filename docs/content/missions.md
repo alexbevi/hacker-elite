@@ -168,11 +168,13 @@ The [save contract](sessions.md#saves-and-compatibility) owns the current body v
 Lua owns the native rank weights, independent bank/account draws, owner-name
 rejection, Normal arithmetic, payment/amount rounding, acceptance, backdate draws,
 Contact terms and stable newest-first insertion. It permits the same source and
-destination account. Missing known account lists fail without publication;
-unknown canonical banks leave the attempt unsupported. No rejected attempt is
-rerolled or reweighted. Generation does not transfer money or change loans,
-logs or passwords. C++ owns canonical lookup, objective capture, IDs, validation
-and the existing private publication boundary. Custom providers can change
+destination account. If a selected canonical bank has no accounts, the default
+keeps the terms draws and consumes an account draw on each populated side.
+It then declines that attempt and allows the scheduled batch to continue.
+Unknown canonical banks leave the attempt unsupported. Each decline keeps the
+original bank selections and rank weights. Generation does not transfer money
+or change loans, logs or passwords. C++ owns canonical lookup, objective capture,
+IDs, validation and the existing private publication boundary. Custom providers can change
 selection, amounts, terms, texts and cadence through these same operations.
 
 [Native arithmetic/order](../evidence/account-change-missions.md#generation-and-arithmetic)
@@ -1596,8 +1598,11 @@ Default attempts use the existing rank-weighted type draw and the TYPE-8 mask,
 running/targetable/Government filters. Externally open is not a filter. Saved
 computer order is the standalone
 adaptation of native computer-index traversal. An empty pool does not fabricate a
-bank; a selected undeclared financial bank stops that branch after its target draw.
-An empty declared account bank rejects the candidate.
+bank. A selected undeclared financial bank stops that branch after its target
+draw. A known empty source declines the attempt after the terms draws. An empty
+TraceTransfer receiver declines after its bank draw and before the transfer
+amount. Neither consumes an account draw for the empty bank, and subsequent
+attempts continue with the consumed RNG.
 
 With a declared bank, difficulty truncates normal(5,2). Below 5, payment truncates
 normal(6000,1800) and difficulty becomes 5. Otherwise payment truncates a normal

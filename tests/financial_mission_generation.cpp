@@ -69,20 +69,22 @@ SessionState configure(SessionState state, const Json &test) {
         for (auto &entry : entries) std::get<OwnedFinancialAccount>(entry.value).balance = 1000;
         bank = FinancialBank::restore(std::move(entries), bank.previousNumber());
     }
-    if (test.value("extra_bank", false)) {
+    if (test.value("extra_bank", false) || test.value("empty_extra_bank", false)) {
         auto &extra = state.companyWorld->computers[0];
         extra.security.type = 8;
         extra.name = "Second financial bank";
         extra.records = {};
-        for (const auto number : {"11", "88"})
-            extra.records.append({{"Name", number}, {"Password", "private-extra"},
-                                  {"Security", "3"}, {"Account Number", number}});
         FinancialBank bank(99);
-        bank.insert({11, OwnedFinancialAccount{9, 1000, 7, {}}});
-        bank.insert({88, OwnedFinancialAccount{7, 1000, -9, {}}});
+        if (test.value("extra_bank", false)) {
+            for (const auto number : {"11", "88"})
+                extra.records.append({{"Name", number}, {"Password", "private-extra"},
+                                      {"Security", "3"}, {"Account Number", number}});
+            bank.insert({11, OwnedFinancialAccount{9, 1000, 7, {}}});
+            bank.insert({88, OwnedFinancialAccount{7, 1000, -9, {}}});
+            state.financial->people[0].accounts.push_back({extra.address, 88});
+            state.financial->people[1].accounts.push_back({extra.address, 11});
+        }
         state.financial->banks.push_back({extra.address, std::move(bank)});
-        state.financial->people[0].accounts.push_back({extra.address, 88});
-        state.financial->people[1].accounts.push_back({extra.address, 11});
     }
     if (test.value("no_accounts", false)) {
         state.financial->banks[0].accounts = FinancialBank(999);
@@ -146,29 +148,21 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         auto state = configure(original, test);
         state.validate(content);
         const auto before = encodeSessionRecord(state, content);
-        std::optional<SessionState> generated;
-        try {
-            generated = test.at("live").get<bool>() ? MissionGeneration(content).generate(state)
-                                                    : prepareInitialMissionOffers(content, state);
-        } catch (const std::exception &) {
-            require(test.value("no_accounts", false) && encodeSessionRecord(state, content) == before,
-                    "Unexpected failure or partial financial publication");
-            std::cout << Json{{"date", state.date}, {"result", {{"error", true}}}} << '\n';
-            continue;
-        }
+        const auto generated = test.at("live").get<bool>() ? MissionGeneration(content).generate(state)
+                                                           : prepareInitialMissionOffers(content, state);
         require(encodeSessionRecord(state, content) == before, "Financial generator changed its caller");
-        auto normalized = *generated;
+        auto normalized = generated;
         normalized.randomSeed = state.randomSeed;
         normalized.missionBoard = state.missionBoard;
         normalized.financial = state.financial;
         require(normalized.sameWorld(state),
                 "Financial generation changed world facts outside offers, raw bank values and RNG");
-        const auto encoded = encodeSessionRecord(*generated, content);
+        const auto encoded = encodeSessionRecord(generated, content);
         require(encodeSessionRecord(decodeSessionRecord(encoded, state.profile, content), content) == encoded,
                 "Generated financial offers changed during save/load");
         const auto originalBody = Json::parse(before.begin() + 8, before.end() - 4);
         std::cout << Json{{"date", state.date}, {"initial_financial", originalBody["state"]["financial"]},
-                         {"result", summary(*generated, content)}} << '\n';
+                         {"result", summary(generated, content)}} << '\n';
     }
     stage = "custom";
     const auto custom = ContentSet::load({base, root / "custom"}, &data);

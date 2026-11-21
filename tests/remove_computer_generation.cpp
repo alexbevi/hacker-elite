@@ -189,38 +189,98 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,std::st
         "Type-8 Contact assignment lost upfront payment or completion fields");
     auto leave=game.prepareConnection({"127.0.0.1"},false,content);game.commitConnection(leave);game.save(storage,content);
 }
+void emptyBankRecurrence(GameSession &game, const fs::path &root) {
+    auto &world = *game.state();
+    const auto address = world.missions.back().target;
+    const auto bank = [&] { return world.findFinancialBank(address); };
+    require(bank() && bank()->entries().empty(), "Financial framing bank did not reopen empty");
+    const auto capturedBank = *bank();
+    const auto missions = world.missions;
+    Json draws;
+    std::ifstream(root / "frame-empty-bank-recurrence.json") >> draws;
+    world.bootComplete = true;
+    world.speed = 1;
+    world.randomSeed = draws.at("seed").get<std::uint32_t>();
+
+    const auto next = [&] {
+        const auto &events = world.worldSchedule->events;
+        const auto event = std::ranges::find(events, WorldEventKind::MissionGeneration, &WorldEvent::kind);
+        require(event != events.end(), "Missing generation successor");
+        return *event;
+    };
+    const auto advance = [&] {
+        const auto notification = next();
+        world.date = notification.date + 1;
+        world.worldNextUpdate = notification.date - 1;
+        const auto before = world;
+        auto prepared = game.prepareWorldUpdate();
+        require(world.sameWorld(before), "Scheduled generation published early");
+        game.commitSecurity(prepared);
+        require(next().date == notification.date + 43200 &&
+                    std::ranges::find(world.worldSchedule->events, notification.sequence, &WorldEvent::sequence) ==
+                        world.worldSchedule->events.end(),
+                "Scheduled generation did not publish its next deadline");
+        require(bank() && *bank() == capturedBank && world.missions == missions,
+                "Scheduled generation changed the empty bank or its assigned framing objectives");
+        return before;
+    };
+
+    auto skipped = advance();
+    skipped.worldSchedule = world.worldSchedule;
+    skipped.worldNextUpdate = world.worldNextUpdate;
+    skipped.randomSeed = draws.at("after_decline").get<std::uint32_t>();
+    require(world.sameWorld(skipped), "Empty-bank draw changed more than RNG and scheduling");
+
+    advance();
+    require(world.missionBoard->offers.size() == 1 &&
+                world.missionBoard->offers.front().mission.frameUserCrime == FrameUserCrime::Financial &&
+                world.missionBoard->offers.front().mission.target == address &&
+                world.randomSeed == draws.at("after_offer").get<std::uint32_t>(),
+            "Next generation did not reuse the same bank for a financial framing offer");
+}
+
 void personMission(const fs::path &data, const fs::path &base, const fs::path &root, std::string_view mode) {
     phase = mode;
     const bool framing = mode.starts_with("--frame-");
     const bool restore = mode.ends_with("-restore");
+    const bool recurrence = mode.ends_with("-recurrence");
+    const bool customBank = mode == "--frame-bank-custom" || mode == "--frame-bank-custom-recurrence";
     const bool customPerson = mode == "--user-custom" || mode == "--frame-person";
     const bool badFactory = mode == "--frame-bad";
     const auto caseName = std::string(mode.substr(2));
     Json config;
-    if (!restore) std::ifstream(root / ((framing ? caseName : std::string("user")) + ".json")) >> config;
+    if (!restore && !recurrence) std::ifstream(root / ((framing ? caseName : std::string("user")) + ".json")) >> config;
     const bool birth = mode == "--user-birth" || customPerson;
     const auto emptyMask = config.is_object() ? config.value("empty_mask", 0) : 0;
     IcuData icu(data);
     std::vector<fs::path> packs{base};
     if (restore) packs.push_back(root / "poison");
     if (customPerson) packs.push_back(root / "user-factory");
-    if (mode == "--frame-bank-custom" || badFactory)
+    if (customBank || badFactory)
         packs.push_back(root / (badFactory ? "frame-bad-factory" : "frame-bank-factory"));
     const auto content = ContentSet::load(packs, &icu);
-    const auto home = root / ((restore ? (framing ? std::string("frame-bank-birth") : std::string("user")) : caseName) + "-profiles");
+    auto savedCase = caseName;
+    if (restore) savedCase = framing ? "frame-bank-birth" : "user";
+    if (recurrence) savedCase = customBank ? "frame-bank-custom" : "frame-bank-birth";
+    const auto home = root / (savedCase + "-profiles");
     OnboardingProfiles profiles(home);
     SessionStorage storage(home);
     OnboardingProfile profile{{"Agent", "remove-generation-private"}, {3, true},
         OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(content)};
     Resources resources;
     resources.load(root / "resources", ResourceVariant::MacOS);
-    if (restore) {
-        require(profiles.load("Agent", profile).succeeded(), "Missing saved Remove User profile");
+    if (restore || recurrence) {
+        require(profiles.load("Agent", profile).succeeded(), "Missing saved person mission profile");
         const auto saved = storage.load(profile, content);
         require(bool(saved), "Missing saved Remove User assignments");
-        const auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, resources.reader());
+        auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, resources.reader());
         require(opening.state()->sameWorld(saved->state) && opening.state()->missions.back().type == (framing ? 5u : 10u),
                 "Reopening changed the person assignment or its schedule");
+        if (recurrence) {
+            GameSession game;
+            game.publish(opening, content);
+            emptyBankRecurrence(game, root);
+        }
         return;
     }
     fs::create_directory(home);

@@ -44,6 +44,33 @@ def seed(branch, actors, difficulty=None):
     raise AssertionError('Missing framing vector')
 
 
+def empty_bank_recurrence():
+    companies = [{'type': 2, 'name': 'Fixture Company'}] + [{'type': 0}] * 7
+    for candidate in range(1, 1000):
+        random = ConstructorRandom(candidate)
+        kind_draw = random.draw(0, 2**31 - 1) * 100 // 2**31
+        if not 30 <= kind_draw < 60:
+            continue
+        company(random, companies)
+        for _ in range(2):
+            random.draw(0, 0)  # The only running public bank, on both sides.
+        for _ in range(24):
+            random.draw(0, 2**31 - 1)  # Difficulty and payment normals.
+        random.draw(0, 2)  # Acceptance. No account draws for either side.
+        after_decline = random.state
+        if random.draw(0, 2**31 - 1) * 100 // 2**31 >= 30:
+            continue
+        company(random, companies)
+        random.draw(0, 2)  # The three eligible people are unchanged.
+        if terms(random)[-1] != 1:
+            continue
+        random.draw(0, 0)
+        random.draw(0, 95)
+        random.draw(0, 59)
+        return dict(seed=candidate, after_decline=after_decline, after_offer=random.state)
+    raise AssertionError('Missing empty-bank recurrence vector')
+
+
 def bank_birth(random, before):
     occupied = [(host['x'], host['y']) for host in before['hosts']]
     for _ in range(33):
@@ -169,4 +196,9 @@ if __name__ == '__main__':
         result = subprocess.run([str(binary), str(data), str(base), str(root), '--frame-restore'],
                                 capture_output=True, text=True, timeout=90)
         assert result.returncode == 0, result.stderr
-        print('Framing vectors, captured grants, scheduled factories, rollback and saved reopening passed')
+        write_json(root / 'frame-empty-bank-recurrence.json', empty_bank_recurrence())
+        for case in ['--frame-bank-recurrence', '--frame-bank-custom-recurrence']:
+            result = subprocess.run([str(binary), str(data), str(base), str(root), case],
+                                    capture_output=True, text=True, timeout=90)
+            assert result.returncode == 0, (case, result.stderr)
+        print('Framing vectors, scheduled factories, rollback and saved bank recurrence passed')

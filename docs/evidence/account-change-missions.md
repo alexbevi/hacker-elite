@@ -96,11 +96,18 @@ Read-only Linux x86 recovery at revision `1792877132011:57ded7a6:3` confirms
 `BankComputer::GetRandomAccount` `0x08109090` returns null for an empty array
 without drawing an account index. `Generate_ChangeAccount` `0x081335f0` calls both
 account selectors and then asserts on either null. A financial framing fallback
-can create an empty public bank. A later standalone type-7 draw selecting that
-bank rejects the scheduled world transaction. This was reproduced while playing
-the HACKING journey before its fixture supplied an eligible populated bank.
-The supported HACKING journey uses the populated bank. Compatible continuation
-for the empty-bank case remains open.
+can create an empty public bank, including on a saved world that continues to
+draw type-7 jobs. The standalone default preserves both bank draws, the terms
+draws and one account draw per populated side. It declines the attempt at the
+native null-check boundary and publishes the consumed RNG and successor
+deadline. The retail reference asserts at that boundary.
+
+The account-change vectors cover empty source, empty destination and both
+empty. The [framing generation check](../../tests/frame_user_generation.py)
+reopens an assigned financial framing mission with a default or replacement
+public bank. A scheduled type-7 draw advances RNG and the deadline while
+preserving the bank and the assignments. The following draw publishes a new
+financial framing offer for the same bank.
 
 ## Selected ordinary generation
 
@@ -124,8 +131,9 @@ balances, amount, payment, ratings, all English texts, Contact and stable dates.
 They distinguish the payment binary32 store and direct amount truncation, permit
 same-account offers, cover cross-bank and case-sensitive owner-name selection,
 reject both Player-name positions and preserve negative/nonpositive handling.
-Unknown/empty banks, missing accounts, provider/module/late failures, invalid
-arguments and legacy/cadence host isolation retain their explicit outcomes.
+Unknown banks, empty account lists, missing account references,
+provider/module/late failures, invalid arguments and legacy/cadence host
+isolation retain their explicit outcomes.
 Generated default/custom objectives survive byte-identical encode/decode while
 caller, money, loans, logs and credentials remain unchanged. Custom terms,
 negative amount and cadence prove selected policy without native-policy fallback.
