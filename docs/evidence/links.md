@@ -106,6 +106,26 @@ checks, not native pixel, audio or physical-input comparisons. The paid journey
 must still compose directory discovery with contacts, voice recording and the
 mission; the complete paid continuation remains open.
 
+## Company Internal Services Links
+
+Read-only Ghidra recovery on 2026-11-21 used the exact Linux program and hash
+above at saved revision `1792877132011:57ded7a6:3`.
+
+| Native anchor | Linux address | Observed behavior |
+| --- | --- | --- |
+| WorldGenerator::GenerateInternalServicesMachine | `0x08159230` | Type-2 company menu row 2 opens page 6 at security 10. The page uses a type-3 LinksScreen, company title, Links subtitle and next page 1. |
+| LinksScreenInterface::Create / ApplyFilter | `0x0809f8e0` / `0x0809f080` | Walk the global location index, skip object ID 9 and apply a case-insensitive raw location-name prefix from the source company. The zero-argument SetFullList captures that filtered result before later user input. Type 3 also uses prefix matching for user input. |
+| VLocationSpecial::GetOBJECTID | `0x0816f6f0` | Returns 9. The standard VLocation class returns 1 at `0x0816f6b0`. |
+| LinksScreenInterface::CreateScrollBarAndFilter / AddLinkClick / LinkClick / CloseClick | `0x0809eb90` / `0x080a08a0` / `0x080a1300` / `0x080a0150` | Shared address/name rows and remote Add, direct dial and Close behavior. Store skips an already owned address. |
+
+`Links::Source::Company` uses canonical computers in saved cohort order. This
+is the same ordering adaptation as the InterNIC directory. Standalone LAN modem
+locations are excluded because they are special aliases without a canonical
+computer at that address. Other location-only entries do not participate in the
+company list. Names used to select rows remain independent of translated captions
+and exact company ownership. The [current authentication contract](../content/authentication.md#ordinary-target-interface)
+owns permissions and checked link discovery.
+
 ## Standalone ownership and content
 
 [Links](../../src/ui/links.h) borrows stable GameSession and shared controls,

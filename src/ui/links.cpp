@@ -38,8 +38,8 @@ void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
 }
-std::string id(unsigned kind, std::size_t row, bool directory = false) {
-    return std::string(directory && kind == 1 ? "linksscreen_addlink " : prefixes[kind]) + std::to_string(row);
+std::string id(unsigned kind, std::size_t row, bool remote) {
+    return std::string(remote && kind == 1 ? "linksscreen_addlink " : prefixes[kind]) + std::to_string(row);
 }
 } // namespace
 struct Links::State : std::enable_shared_from_this<Links::State> {
@@ -104,6 +104,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         buttons->remove(close);
     }
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
+    bool remote() const { return source != Source::Saved; }
     SessionState *live() const {
         if (stopped() || !started)
             return nullptr;
@@ -118,9 +119,9 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         const auto *model = live();
         const auto *host = model ? model->findHost(entry.address) : nullptr;
         if (!model || !host || host->display > 2) return false;
-        const auto &addresses = source == Source::Directory ? full : model->links;
+        const auto &addresses = remote() ? full : model->links;
         return entry.index < addresses.size() && addresses[entry.index] == entry.address &&
-            (source == Source::Saved || host->listed);
+            (source != Source::Directory || host->listed);
     }
     void closeOwned() {
         if (auto title = ownedDialog.lock(); title && buttons->contains(title))
@@ -203,12 +204,16 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
                 address.find_first_of("\r\n\v\f") != address.npos || !host || host->display > 2 ||
                 !seen.insert(address).second)
                 throw std::runtime_error("Links requires bounded unique saved addresses and known hosts");
-            const auto name =
-                content->format(host->name.behavior, locale, host->name.key, host->name.arguments).message.text;
-            if (name.size() > 65536 || name.find_first_of("\r\n\v\f") != name.npos)
-                throw std::runtime_error("Link names must be bounded single lines");
-            if (matches(name, value))
-                result.push_back(address);
+            if (source == Source::Company) {
+                const auto *computer = model.findComputer(address);
+                if (!computer) throw std::runtime_error("Company link has lost its canonical computer");
+                if (matchesCompanyLinkName(computer->name, value)) result.push_back(address);
+            } else {
+                const auto name = content->format(host->name.behavior, locale, host->name.key, host->name.arguments).message.text;
+                if (name.size() > 65536 || name.find_first_of("\r\n\v\f") != name.npos)
+                    throw std::runtime_error("Link names must be bounded single lines");
+                if (matches(name, value)) result.push_back(address);
+            }
         }
         return result;
     }
@@ -220,7 +225,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             buttons->remove(b);
     }
     void ensureScroll(std::size_t count) {
-        if (source == Source::Directory && count < std::size_t(capacity)) {
+        if (remote() && count < std::size_t(capacity)) {
             if (extraControls[1]) return;
             const std::array bounds{SDL_Rect{15,125,135,15},SDL_Rect{155,125,width-107,15}};
             const std::array keys{"links.header.address","links.header.name"};
@@ -243,7 +248,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         const int bottom = capacity * 15 + 150;
         const std::array bounds{SDL_Rect{width + 50, 125, 15, 15}, SDL_Rect{15, 125, 135, 15},
                                 SDL_Rect{155, 125, width - 107, 15}, SDL_Rect{15, bottom, 135, 15},
-                                SDL_Rect{155, bottom, width - (source == Source::Directory ? 140 : 90), 15}};
+                                SDL_Rect{155, bottom, width - (remote() ? 140 : 90), 15}};
         const std::array keys{"links.header.address", "links.header.name", "links.filter"};
         std::array<RemoteText, 3> text;
         std::array<std::string, 4> tips;
@@ -335,7 +340,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             return;
         try {
             auto value = extraControls[4]->caption;
-            auto saved = source == Source::Directory ? full : live()->links;
+            auto saved = remote() ? full : live()->links;
             auto selected = select(*live(), saved, value);
             const int index = clampedIndex(selected.size(), thumbIndex);
             const int rowOffset = index != thumbIndex ? index : 0;
@@ -358,7 +363,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             return;
         }
         try {
-            auto prepared = prepareRows(*live(), filtered, value, source == Source::Directory ? full : live()->links);
+            auto prepared = prepareRows(*live(), filtered, value, remote() ? full : live()->links);
             installRows(std::move(prepared));
             offset = thumbIndex = value;
         } catch (const std::exception &why) {
@@ -409,10 +414,11 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             if (action == LinkAction::Connect)
                 pending = clicked;
             else if (action == LinkAction::Store) {
-                auto change = session->prepareDirectoryLink(clicked.address,*content);
+                auto change = source == Source::Company ? session->prepareCompanyLink(clicked.address,*content) :
+                                                           session->prepareDirectoryLink(clicked.address,*content);
                 auto prepared = prepareRows(change.state(),filtered,offset,full);
                 auto captions = prepareCaptions(prepared);
-                if (!current(clicked)) throw std::runtime_error("Directory source changed during link preparation");
+                if (!current(clicked)) throw std::runtime_error("Remote Links source changed during link preparation");
                 session->commitLinkDiscovery(change,*content);
                 installRows(std::move(prepared),std::move(captions));
             }
@@ -452,6 +458,8 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         const bool valid = index < rows.size() && current({rows[index].savedIndex, rows[index].address});
         if (kind == 0 && !valid)
             return;
+        if (remote() && kind == 1 && (!valid || rows[index].saved))
+            return;
         if (action == PointerAction::Down)
             buttons->press(controls[index][kind]);
         else if (action == PointerAction::Move) {
@@ -462,7 +470,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             controls[index][kind]->tooltip = tip;
             buttons->hover(controls[index][kind], now);
         } else
-            activate(index, source == Source::Directory && kind == 1 ? LinkAction::Store : actions[kind]);
+            activate(index, remote() && kind == 1 ? LinkAction::Store : actions[kind]);
     }
 };
 Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, const ContentSet &content,
@@ -477,29 +485,41 @@ Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, co
                                      messages, session, initial, height, force, std::move(cancellation), source);
     auto &state = *_state;
     const bool directory = source == Source::Directory;
+    const bool company = source == Source::Company;
+    const bool remote = state.remote();
     if (directory && (!initial.connected || initial.route.size()<2 ||
         (initial.initializedWorld ? initial.initializedWorld->role(initial.route.back())!=InitializedComputerRole::InterNic :
             initial.route.back()!="458.615.48.651")))
         throw std::runtime_error("Directory Links requires InterNIC");
+    if (company && (&initial != session.state() || !session.usesGameplay(content)))
+        throw std::runtime_error("Company Links requires the live host world");
     for (auto name : headingIds)
         if (buttons.get(name))
             throw std::runtime_error("Links heading is already registered");
     for (int i = 0; i < state.capacity; ++i)
         for (unsigned kind = 0; kind < 3; ++kind)
-            if (buttons.get(id(kind, i, directory)))
+            if (buttons.get(id(kind, i, remote)))
                 throw std::runtime_error("Links row is already registered");
-    const std::array headingKeys{directory?"public-service.internic.title":"links.title", directory?"links.directory.subtitle":"links.subtitle"};
-    for (unsigned i = 0; i < 2; ++i)
+    const std::array headingKeys{directory ? "public-service.internic.title" : "links.title",
+        company ? "remote.company.links.subtitle" : directory ? "links.directory.subtitle" : "links.subtitle"};
+    for (unsigned i = company ? 1 : 0; i < 2; ++i)
         state.headings[i] = prepareRemoteText(
             data, fonts, content.catalogs().lookup(state.locale, std::string("org.hackerelite.base:") + headingKeys[i]),
             i ? RemoteTextStyle::Subtitle : RemoteTextStyle::Title, headingBounds[i], state.reference);
+    if (company) {
+        state.full = session.remoteCompanyLinks();
+        state.headings[0] = prepareRemoteText(data, fonts,
+            content.catalogs().format(state.locale, "org.hackerelite.base:remote.company.title",
+                                      {{"company", initial.findComputer(initial.route.back())->company}}),
+            RemoteTextStyle::Title, headingBounds[0], state.reference);
+    }
     const auto text = [&](std::string_view key) {
         return content.catalogs()
             .lookup(state.locale, std::string("org.hackerelite.base:") + std::string(key))
             .message.text;
     };
     state.connectTip = text("links.connect.tooltip");
-    state.removeTip = text(directory?"links.store.tooltip":"links.remove.tooltip");
+    state.removeTip = text(remote ? "links.store.tooltip" : "links.remove.tooltip");
     const std::array tipKeys{"links.display.hidden.tooltip", "links.display.normal.tooltip",
                              "links.display.coloured.tooltip"};
     buttons.validateTooltip(state.connectTip);
@@ -518,7 +538,7 @@ Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, co
     const std::weak_ptr<State> weak = _state;
     if (directory) {
         for (const auto &host : initial.hosts) if (host.listed) state.full.push_back(host.address);
-    } else state.full = initial.links;
+    } else if (!company) state.full = initial.links;
     state.filtered = state.select(initial, state.full, "");
     state.rows = state.prepareRows(initial, state.filtered, 0, state.full);
     if (state.stopped())
@@ -536,8 +556,8 @@ Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, co
         const std::array bounds{SDL_Rect{30, y, state.width, 14}, SDL_Rect{15, y, 13, 13},
                                 SDL_Rect{state.width + 34, y, 13, 13}};
         for (unsigned kind = 0; kind < 3; ++kind) {
-            if (directory && kind == 2) continue;
-            auto b = buttons.add(id(kind, i, directory), bounds[kind]);
+            if (remote && kind == 2) continue;
+            auto b = buttons.add(id(kind, i, remote), bounds[kind]);
             state.controls[i][kind] = b;
             for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
                 b->on(action, [weak, i, kind, action](Button &) {
@@ -547,7 +567,7 @@ Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, co
         }
     }
     state.ensureScroll(state.full.size());
-    if (directory) {
+    if (remote) {
         state.closeText = prepareRemoteText(data,fonts,content.catalogs().lookup(state.locale,"org.hackerelite.base:links.close.label"),
             RemoteTextStyle::Button,{state.width+20,state.capacity*15+150,45,15},state.reference);
         state.close = buttons.add("linksscreen_close",state.closeText.bounds);
@@ -729,9 +749,9 @@ void LinksView::draw(const Links &links) {
                                            SDL_FRect{float(r.x + r.w - 1), float(r.y), 1, float(r.h)}};
                     check(SDL_RenderFillRects(_renderer, edges.data(), edges.size()));
                 }
-            } else if ((kind == 1 || row.display) && !(s.source == Links::Source::Directory && row.saved)) {
+            } else if ((kind == 1 || row.display) && !(s.remote() && row.saved)) {
                 check(SDL_SetRenderClipRect(_renderer, &b->bounds));
-                const unsigned image = s.source == Links::Source::Directory ? 2 : kind == 1 ? 0 : row.display == 1 ? 1 : 2;
+                const unsigned image = s.remote() ? 2 : kind == 1 ? 0 : row.display == 1 ? 1 : 2;
                 _icons[image][state == ButtonState::Pressed       ? 2
                               : state == ButtonState::Highlighted ? 1
                                                                   : 0]

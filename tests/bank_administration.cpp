@@ -348,18 +348,18 @@ void records(Tour &t, const fs::path &root, bool save) {
                 f.session.state()->findComputer(Test::companyInternal)->records == bank,
             "Record values became editable or inherited an unsupported Enter/Escape action");
     capture(t.renderer,t.desktop,root/(f.custom?"bank-records-custom.bmp":"bank-records.bmp"));
-    auto source = *f.session.remoteBankRecord(1);
+    auto source = *f.session.remoteHostRecord(1);
     Debug::configure({});
-    auto first = f.session.prepareBankRecordCommit(source,content);
+    auto first = f.session.prepareHostRecordCommit(source,content);
     Debug::configure({3,std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Tracing)});
-    auto traced = f.session.prepareBankRecordCommit(source,content);
+    auto traced = f.session.prepareHostRecordCommit(source,content);
     require(encodeSessionRecord(*first.state(),content) == encodeSessionRecord(*traced.state(),content),
             "Record diagnostics changed a prepared record/log world");
     auto cancelled = std::make_shared<std::atomic_bool>(false);
-    auto pending = f.session.prepareBankRecordCommit(source,content,cancelled);
+    auto pending = f.session.prepareHostRecordCommit(source,content,cancelled);
     cancelled->store(true);
     const auto before = f.record();
-    rejects([&] { f.session.commitBankRecords(pending,content); });
+    rejects([&] { f.session.commitHostRecords(pending,content); });
     require(f.record() == before, "Cancelled record candidate published part of its world");
     t.click("recordscreen_commit");
     if (f.custom) {
@@ -374,7 +374,7 @@ void records(Tour &t, const fs::path &root, bool save) {
                 "Commit did not retain the projected owner as the login Name");
         paired("Changed Record #1");
         const auto accepted = f.record();
-        rejects([&] { f.session.commitBankRecords(first,content); });
+        rejects([&] { f.session.commitHostRecords(first,content); });
         require(f.record() == accepted, "A stale record candidate published records or logs");
         t.click("recordscreen_commit");
         paired("Changed Record #1");
@@ -534,10 +534,10 @@ void guards(Fixture &f, SDL_Renderer &renderer) {
                 !f.accepted(),
             "Customer login captured administrator requirements or raw password evidence");
     require(!f.session.permitsRemote(RemoteOperation::ReadLogs) &&
-                !f.session.permitsRemote(RemoteOperation::ReadRecords) && !f.session.remoteBankRecord(0) &&
+                !f.session.permitsRemote(RemoteOperation::ReadRecords) && !f.session.remoteHostRecord(0) &&
                 !f.session.permitsRemote(RemoteOperation::AdministerHost) && !f.session.remoteComputerLogs(),
             "Customer identity bypassed the bank administration scope");
-    rejects([&] { f.session.prepareBankRecords(*f.shared->content); });
+    rejects([&] { f.session.prepareHostRecords(*f.shared->content); });
 }
 void denied(Fixture &f, SDL_Renderer &renderer) {
     Tour t(f, renderer);

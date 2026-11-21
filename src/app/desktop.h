@@ -43,7 +43,7 @@
 #include "app/remote_computer.h"
 #include "app/high_security_page.h"
 #include "app/public_service_page.h"
-#include "app/bank_record_page.h"
+#include "app/host_record_page.h"
 #include "app/password_screen_page.h"
 #include "app/software_market_page.h"
 #include "app/file_server_page.h"
@@ -133,7 +133,7 @@ private:
         Records,
         Public,
         PublicService,
-        Directory,
+        RemoteLinks,
         CompanyContacts,
         CompanyPhoneAdd,
         PasswordScreen,
@@ -195,7 +195,7 @@ private:
     void installPublic(std::string_view page, std::uint32_t now, Connection *connection = nullptr);
     void installPublicService(std::uint32_t now, Connection *connection = nullptr,
                               PublicServicePage::Entry entry = PublicServicePage::Entry::Menu);
-    void installDirectory();
+    void installRemoteLinks();
     void installVoicePhone(Connection &connection);
     void installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role = {});
     void installPasswordScreen(std::uint32_t now, SessionHighSecurityChange *lanReset = nullptr);
@@ -281,7 +281,7 @@ private:
     std::unique_ptr<ConsolePage> _console;
     std::unique_ptr<BankTransferPage> _transfer;
     std::unique_ptr<PersonRecordPage> _records;
-    std::unique_ptr<BankRecordPage> _bankRecords;
+    std::unique_ptr<HostRecordPage> _hostRecords;
     std::unique_ptr<CriminalRecordPage> _criminalRecords;
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
     std::unique_ptr<MissionBoardPage> _board;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/bank_record_page.h"
+#include "app/host_record_page.h"
 #include "ui/remote_text.h"
 #include <algorithm>
 #include <array>
@@ -19,7 +19,7 @@ struct DrawState {
     ~DrawState() { SDL_SetRenderClipRect(&renderer,clipped ? &clip : nullptr); }
 };
 } // namespace
-struct BankRecordPage::State {
+struct HostRecordPage::State {
     SDL_Renderer &renderer;
     const CatalogLoginData &shared;
     ButtonManager &buttons;
@@ -28,7 +28,7 @@ struct BankRecordPage::State {
     RemoteTextPainter painter;
     ButtonBackgrounds backgrounds;
     std::weak_ptr<State> self;
-    BankRecordView view;
+    HostRecordView view;
     std::vector<RemoteText> fixed, cells;
     std::vector<std::shared_ptr<Button>> fields;
     Rgb background, border;
@@ -40,7 +40,7 @@ struct BankRecordPage::State {
     std::optional<std::string> error;
 
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &g,
-          BankRecordView v, std::uint32_t time)
+          HostRecordView v, std::uint32_t time)
         : renderer(r), shared(s), buttons(b), session(g),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b,&m}),
           painter(r,s.assets->fonts,s.assets->theme), backgrounds(r,s.assets->theme), view(std::move(v)),
@@ -49,7 +49,7 @@ struct BankRecordPage::State {
         const auto *identity = g.remotePrincipal();
         if (!identity || !g.state() || !g.usesGameplay(*s.content) || !g.permitsRemote(RemoteOperation::ReadRecords) ||
             g.state()->route.back() != view.address())
-            throw std::logic_error("Bank record page requires current administration authority");
+            throw std::logic_error("Host record page requires current records permission");
         principal = *identity; route = g.state()->route;
     }
     ~State() { for (const auto &field : fields) buttons.remove(field); }
@@ -85,7 +85,7 @@ struct BankRecordPage::State {
     void label(std::string id, RemoteText value) {
         auto b = controls.add(std::move(id),value.bounds); b->caption = value.text; fixed.push_back(std::move(value));
     }
-    std::vector<RemoteText> prepare(const BankRecordView &next) const {
+    std::vector<RemoteText> prepare(const HostRecordView &next) const {
         std::vector<RemoteText> values;
         int y = 150;
         for (const auto &field : next.fields()) {
@@ -142,8 +142,8 @@ struct BankRecordPage::State {
         if (!interactive()) return;
         if (next ? view.ordinal()+1 >= view.count() : view.ordinal() == 0) return;
         try {
-            auto candidate = session.remoteBankRecord(next ? view.ordinal()+1 : view.ordinal()-1);
-            if (!candidate) throw std::runtime_error("Bank record browse authority changed");
+            auto candidate = session.remoteHostRecord(next ? view.ordinal()+1 : view.ordinal()-1);
+            if (!candidate) throw std::runtime_error("Host record browse authority changed");
             auto prepared = prepare(*candidate);
             ButtonManager::Replacement replacement(buttons,fields);
             auto rows = createFields(prepared); render(prepared,rows);
@@ -155,24 +155,29 @@ struct BankRecordPage::State {
     void commit() {
         if (!interactive()) return;
         try {
-            auto change = session.prepareBankRecordCommit(view,*shared.content);
+            auto change = session.prepareHostRecordCommit(view,*shared.content);
             if (change.outcome() != RecordEditAccess::Allowed) {
                 controls.showError(catalog("error.title"),catalog(change.outcome() == RecordEditAccess::ProxyDenied ?
                     "proxy.body" : "access.body"),now); return;
             }
             auto accepted = change.view(); render(cells,fields);
-            session.commitBankRecords(change,*shared.content); view = std::move(accepted);
+            session.commitHostRecords(change,*shared.content); view = std::move(accepted);
         } catch (const std::exception &why) { failure(why); }
     }
     void present() {
         label("recordscreen_maintitle",text(shared.content->catalogs().format(shared.locale,
-            "org.hackerelite.base:public-service.bank.title",{{"company",view.title()}}),RemoteTextStyle::Title,{80,60,350,25}));
-        label("recordscreen_subtitle",text(catalog("subtitle"),RemoteTextStyle::Subtitle,{80,80,350,20}));
+            view.isCompany() ? "org.hackerelite.base:remote.company.title" : "org.hackerelite.base:public-service.bank.title",
+            {{"company",view.title()}}),RemoteTextStyle::Title,{80,60,350,25}));
+        const auto subtitle = view.isCompany() ?
+            shared.content->catalogs().lookup(shared.locale,"org.hackerelite.base:remote.company.records.subtitle") :
+            catalog("subtitle");
+        label("recordscreen_subtitle",text(subtitle,RemoteTextStyle::Subtitle,{80,80,350,20}));
         const std::array names{"prev","next","commit","close"};
         const std::array ids{"recordscreen_scrollleft","recordscreen_scrollright","recordscreen_commit","recordscreen_click 16 "};
         const std::array<SDL_Rect,4> bounds{{{20,370,50,20},{75,370,50,20},{230,370,80,20},{320,370,80,20}}};
         for (std::size_t i=0; i<names.size(); ++i) {
-            const auto id = std::string(ids[i]) + (i==3 ? view.address() : "");
+            const auto id = i!=3 ? std::string(ids[i]) :
+                std::string(view.isCompany() ? "recordscreen_click 1 " : ids[i]) + view.address();
             label(id,text(catalog(names[i]),RemoteTextStyle::Button,bounds[i]));
             auto b = controls.registrations().back(); b->tooltip = catalog(std::string(names[i])+".tooltip").message.text;
             buttons.validateTooltip(b->tooltip);
@@ -188,20 +193,20 @@ struct BankRecordPage::State {
         for (const auto &b : controls.registrations()) buttons.bringToFront(b->id());
     }
 };
-BankRecordPage::BankRecordPage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
-                             GameSession &g,BankRecordView v,std::uint32_t now)
+HostRecordPage::HostRecordPage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
+                             GameSession &g,HostRecordView v,std::uint32_t now)
     : _state(std::make_shared<State>(r,s,b,m,g,std::move(v),now)) {
     _state->self = _state;
     ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
     _state->present(); replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
-BankRecordPage::~BankRecordPage() { _state->started = false; }
-void BankRecordPage::start() noexcept { _state->started = true; }
-void BankRecordPage::update(std::uint32_t now) { _state->now = now; }
-void BankRecordPage::draw() { if (_state->current()) _state->render(_state->cells,_state->fields); }
-bool BankRecordPage::takeMenuRequest() { return std::exchange(_state->returning,false); }
-std::optional<std::string> BankRecordPage::takeError() { return std::exchange(_state->error,{}); }
-std::vector<std::shared_ptr<Button>> BankRecordPage::registrations() const {
+HostRecordPage::~HostRecordPage() { _state->started = false; }
+void HostRecordPage::start() noexcept { _state->started = true; }
+void HostRecordPage::update(std::uint32_t now) { _state->now = now; }
+void HostRecordPage::draw() { if (_state->current()) _state->render(_state->cells,_state->fields); }
+bool HostRecordPage::takeMenuRequest() { return std::exchange(_state->returning,false); }
+std::optional<std::string> HostRecordPage::takeError() { return std::exchange(_state->error,{}); }
+std::vector<std::shared_ptr<Button>> HostRecordPage::registrations() const {
     auto values = _state->controls.registrations(); values.insert(values.end(),_state->fields.begin(),_state->fields.end());
     return values;
 }

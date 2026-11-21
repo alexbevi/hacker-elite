@@ -1956,6 +1956,8 @@
     "remote.company.menu.admin.label": "Admin",
     "remote.company.menu.admin.tooltip": "Enter administrative mode",
     "remote.company.files.subtitle": "File server",
+    "remote.company.records.subtitle": "Records",
+    "remote.company.links.subtitle": "Links",
     "remote.company.unavailable.title": "Page unavailable",
     "remote.company.unavailable.body": "This computer page is not implemented yet.",
     "remote.company.denied.title": "Access denied",

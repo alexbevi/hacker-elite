@@ -5,6 +5,19 @@
 #include <algorithm>
 
 namespace HackerElite {
+namespace {
+const SessionComputer *companyLinkSource(const SessionState &state) {
+    if (!state.bootComplete || state.obituary || !state.connected || state.route.size() < 2) return nullptr;
+    const auto *computer = state.findComputer(state.route.back());
+    return computer && computer->security.type == 2 ? computer : nullptr;
+}
+} // namespace
+
+bool matchesCompanyLinkName(std::string_view name, std::string_view prefix) {
+    const auto lower = [](unsigned char byte) { return byte >= 'A' && byte <= 'Z' ? byte + ('a' - 'A') : byte; };
+    return std::ranges::equal(name.substr(0,prefix.size()), prefix, {}, lower, lower);
+}
+
 CompanyContacts companyContacts(const SessionState &state, std::string_view address) {
     const auto *computer = state.findComputer(address);
     if (!computer || !state.companyWorld) throw std::runtime_error("Company contacts require a canonical computer");
@@ -39,6 +52,25 @@ SessionLinkDiscovery GameSession::prepareDirectoryLink(std::string_view address,
     if (!host || !host->listed) throw std::runtime_error("Directory target is not listed");
     const bool missing=std::ranges::find(_state->links,address)==_state->links.end();
     return prepareLinkDiscovery(missing?std::optional(std::string(address)):std::nullopt,content,LinkReveal::Normal);
+}
+std::vector<std::string> GameSession::remoteCompanyLinks() {
+    const auto *source = _state ? companyLinkSource(*_state) : nullptr;
+    if (!source || !permitsRemote(RemoteOperation::ListLinks))
+        throw std::logic_error("Company Links requires a current Internal Services connection and links permission");
+    std::vector<std::string> addresses;
+    for (const auto &computer : _state->companyWorld->computers)
+        if (matchesCompanyLinkName(computer.name,source->company)) addresses.push_back(computer.address);
+    return addresses;
+}
+SessionLinkDiscovery GameSession::prepareCompanyLink(std::string_view address, const ContentSet &content) {
+    const auto *source = _state ? companyLinkSource(*_state) : nullptr;
+    if (!source || !usesGameplay(content) || !permitsRemote(RemoteOperation::ListLinks))
+        throw std::logic_error("Store link requires a current Internal Services connection and links permission");
+    const auto *target = _state->findComputer(address);
+    if (!target || !matchesCompanyLinkName(target->name,source->company))
+        throw std::invalid_argument("Store link target is outside this company's Links page");
+    const bool missing = std::ranges::find(_state->links,address) == _state->links.end();
+    return prepareLinkDiscovery(missing ? std::optional(std::string(address)) : std::nullopt,content,LinkReveal::Normal);
 }
 SessionLinkDiscovery GameSession::prepareLinkDiscovery(std::optional<std::string> address, const ContentSet &content, LinkReveal reveal) {
     auto before = std::make_unique<SessionState>(*_state), after = std::make_unique<SessionState>(*_state);

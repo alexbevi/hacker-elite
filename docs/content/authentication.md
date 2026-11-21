@@ -1233,15 +1233,15 @@ owner remains authoritative. Password Breaker uses the same C++ field targeting,
 work and discovery flow. Successful login preflights a four-entry menu before
 publishing the grant. File Server, View records, View links and Admin retain native
 page identities 2/4/6/7 and 250/500/750/1000ms row arrivals. Selected denial dims
-an entry and removes its callbacks. Record/link pages remain unsupported and
-show explicit unavailable feedback when an allowed entry is used.
+an entry and removes its callbacks.
 
 Admin opens the company administration menu under the existing host.admin
 permission. It retains the company title, Admin menu subtitle and native ordered
 View logs/page 3, Security/page 5, Console/page 8 and Exit/page 1 identities.
 The first three rows use selected logs.read, host.admin and console.open
 permissions, respectively. Exit is C++ navigation to the authenticated main menu;
-it grants no operation. Security and Console retain explicit unavailable feedback.
+it grants no operation. Security shows unavailable feedback. Console uses the
+shared [command interface](../../src/app/console_page.h).
 RemoteComputerPage captures the grant epoch for this submenu, so replacement
 authentication with the same principal still retires its actions.
 
@@ -1263,8 +1263,21 @@ screen; an ordinary file with the same raw title keeps its own name. Return and
 disconnect preserve the existing grant/route/cancellation checks. Missing banks
 or failed text/renderer preparation retain the preceding page and world state.
 
+View records opens the [company record browser](records.md#company-host-records).
+View links uses the shared [Links controller](../../src/ui/links.h) under the
+selected `links.list` permission. It captures canonical computers whose raw
+location names start with the connected company name, using case-insensitive
+matching independently of listed or saved status. Any Filter input narrows
+that captured list by raw name prefix; the renderer uses the existing catalog
+names. Close returns to the authenticated company menu. Store prepends a missing
+link and reveals its location in normal color. A row click dials directly
+through the existing disconnect/dial flow. Opening, filtering and closing do
+not publish access logs or grant access to another computer.
+[Native evidence](../evidence/links.md#company-internal-services-links) covers
+the location index and the standalone ordering.
+
 C++ owns `remote.company.title` with a named company string, the UserID/menu/file
-subtitles, menu labels/tooltips and unavailable/denied messages in the English
+and Records/Links subtitles, menu labels/tooltips and feedback in the English
 catalog. Lua owns the raw company name and stored account/security facts. The
 [native and source mapping](../evidence/ordinary-missions.md#ordinary-target-interface)
 records delivered scope and the generated-target UI/copy check.

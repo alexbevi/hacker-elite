@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Check generated company access, password work and copying through Desktop."""
+"""Check generated company access, Links, Records and file work through Desktop."""
 import copy
 import json
 import os
@@ -68,9 +68,20 @@ return nil end}""")
         '        if operation == "files.list" then return false end\n        local threshold\n')
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text(source)
+    auth_manifest = manifest
+    folder = root / "host-pages-custom"
+    manifest = gameplay_pack(folder)
+    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["requires"].append("bank-record-access-v1")
+    declaration = copy.deepcopy(model["behaviors"]["records.company-access"])
+    declaration["script"] = "scripts/flow.lua"
+    manifest["behaviors"] = {"company-records": declaration}
+    manifest["replacements"] = {"org.hackerelite.base:records.company-access": "company-records"}
+    write_json(folder / "manifest.json", manifest)
+    (folder / "scripts/flow.lua").write_text('return {permits=function() return "access-denied" end}')
     for name, operation in (("admin-denied", "host.admin"), ("admin-logs-denied", "logs.read")):
         folder = root / name
-        selected = copy.deepcopy(manifest)
+        selected = copy.deepcopy(auth_manifest)
         selected["dependencies"]["org.hackerelite.base"] = json.loads((base / "manifest.json").read_text())["version"]
         gameplay_pack(folder)
         write_json(folder / "manifest.json", selected)
@@ -109,6 +120,7 @@ if __name__ == "__main__":
             str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
             cwd=root, env=environment, capture_output=True, text=True, timeout=240, check=False)
         print(result.stdout, end="")
-        assert all(secret not in result.stderr for secret in ("fixture-password", "ordinary-ui-agent-code", "read-code", "limited-code"))
+        assert all(secret not in result.stderr for secret in
+                   ("fixture-password", "ordinary-ui-agent-code", "read-code", "limited-code", "Uncommitted input"))
         if result.returncode:
             raise RuntimeError(result.stderr)

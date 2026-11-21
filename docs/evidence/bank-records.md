@@ -8,9 +8,9 @@ Read-only Ghidra inspection on 2026-11-19 used the verified Uplink project at
 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
 Function responses retained revision `1792877132011:770c9b27:4`, unsaved false.
 No database changes or native execution occurred. The bank-only standalone View
-All Accounts path now uses these findings. It is separate from customer
-Account/Statement and host Logs; generic record screens on other families remain
-unsupported. The [current contract](../content/records.md#bank-administration-records)
+All Accounts path uses these findings. It is separate from customer
+Account/Statement and host Logs. [Company Internal Services](#company-record-screen)
+uses the same native screen. The [current contract](../content/records.md#bank-administration-records)
 owns the authoring API and C++ publication boundary.
 
 | Qualified native function | Address | Responsibility |
@@ -147,19 +147,19 @@ entry/Commit writers, empty Commit, cancellation and stale publication preserve
 the accepted world. Prepared worlds agree with diagnostics disabled/enabled.
 
 [RecordFields](../../src/game/record_bank.h) retains no historical field-tree
-insertion order. BankRecordView therefore displays existing Name, Account Number,
+insertion order. HostRecordView therefore displays existing Name, Account Number,
 Password and Security fields first, then extra keys in map order. This matches
 default bank creation without inventing saved tree history. It preserves stored
 record order, IDs, unknown fields and raw financial facts. Known labels use
 catalogs independently of protocol keys, as required by the standalone boundary.
 
-C++ BankRecordPage owns navigation, noneditable values, catalog lookup,
+C++ HostRecordPage owns navigation, noneditable values, catalog lookup,
 scoped references, preflight, lifetime and checked publication. Selected rules
 own commit permission and access-log production. The bank-administration scope
 protects read and commit operations, including against a numerically permitted
 customer principal. Both semantic events use the existing access-log owner. Candidate
 record changes, logs and updated authentication facts publish together after
-view/authority/world guards through GameSession::commitBankRecords. No record
+view/authority/world guards through GameSession::commitHostRecords. No record
 values, passwords or owner text belong in debug diagnostics.
 
 The page has no polling update or saved UI state. Multiline raw height, no-op
@@ -171,3 +171,24 @@ The RecordScreen vtable at `0x081a02c8`, recovered through its destructor at
 `0x080adbd0`, resolves offsets +0x3c/+0x40 to the base Return/Escape handlers at
 `0x080af280`/`0x080af290`. Both return zero. This screen does not inherit
 AccountScreen's Escape-to-Close behavior.
+
+## Company record screen
+
+Read-only inspection on 2026-11-21 used the exact Linux reference program above,
+saved revision `1792877132011:57ded7a6:3`. No native execution occurred.
+`WorldGenerator::GenerateInternalServicesMachine` at `0x08159230` creates
+menu row 1 at security 10, generic type-11 page 4 with company and Records
+headings, and next page 1. The constructor inserts a canonical record with Name
+admin, the generated Password, and Security 1.
+
+`RecordScreenInterface::Create` (`0x080ad360`) opens ordinal zero and logs
+Accessed logs after constructing the controls. CreateRecord (`0x080acb20`)
+uses the connected computer's inherited RecordBank and registers value cells
+with press/hover callbacks and no release action or input registration.
+The Name projection depends on resolving an Account Number in a bank. The
+generated company record displays its original Name and other stored values.
+Native Prev/Next stop at the ends. Commit (`0x080ad750`) checks for a running
+Proxy, copies the displayed fields, and logs Changed Record # with the
+zero-based ordinal. Close (`0x080adae0`) returns to the host's captured next page.
+[The current company contract](../content/records.md#company-host-records)
+maps the shared controller, bank and Lua targets.

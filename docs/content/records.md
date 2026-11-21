@@ -868,7 +868,7 @@ separate purchased-Decypher check owns that tool's full entry workflow.
 
 ### Bank administration records
 
-The bank-administration menu opens C++ [BankRecordPage](../../src/app/bank_record_page.h).
+The bank-administration menu opens C++ [HostRecordPage](../../src/app/host_record_page.h).
 The existing selected world.authentication permission records.read defaults to
 security <=10 on banks. C++ additionally requires the complete bank-administration
 scope: customer logins and password/voice/cypher children cannot read or commit
@@ -887,7 +887,7 @@ features/signatures/results, errors, cancellation and budgets reject without
 fallback. A replacement can deny a native-allowed Commit or permit it through Proxy;
 it cannot make these controls editable or supply administration authority.
 
-[GameSession](../../src/game/bank_records.cpp) captures an owned BankRecordView
+[GameSession](../../src/game/host_records.cpp) captures an owned HostRecordView
 from the inherited RecordBank ordinal, separately from financial-account tree
 order and stable RecordId. Name displays the financial owner only when the same
 record's canonical Account Number resolves in the connected bank; otherwise the
@@ -906,14 +906,14 @@ Known labels and controls use remote.bank-records catalog IDs; protocol keys
 remain independent of those captions. Extra field keys display as literal data.
 This ordering is an explicit adaptation, not recovered historical tree state.
 
-prepareBankRecords composes the selected records access-log event before Desktop
-preflights the page. prepareBankRecordCommit accepts only a session-created display,
+prepareHostRecords composes the selected records access-log event before Desktop
+preflights the page. prepareHostRecordCommit accepts only a session-created display,
 queries the selected permission, verifies its ID/ordinal/original fields and copies
 the captured displayed values into one private record. It composes record_commit
 with that mutation. Missing records reject without a write; native asserts after
 its Proxy check. Both commands retain the complete world, gameplay selection,
 session/access/security epochs, task registry and cancellation for publication.
-commitBankRecords swaps validated record/log banks and the authentication capture
+commitHostRecords swaps validated record/log banks and the authentication capture
 together. Failure or stale authority preserves the accepted world and controls.
 An allowed no-op Commit still writes its evidence. Browse/Close do not log.
 
@@ -922,8 +922,29 @@ and their strings. No financial owner, balance, loan, account log, principal,
 security grant, RNG or clock is changed by Commit. Accepted Name rewrites and
 paired logs use the existing body-58 fields; pure restore creates no transient
 page or grant. Runtime v264 records the added Lua surface; base remains 0.1.0.
-[Native findings and checks](../evidence/bank-records.md) distinguish these
-mechanisms from the still-unsupported generic record views on other families.
+[Native findings and checks](../evidence/bank-records.md) describe the bank route.
+
+### Company host records
+
+The authenticated type-2 Internal Services menu opens the shared
+[HostRecordPage](../../src/app/host_record_page.h) through the selected
+`records.read` operation. The title uses `remote.company.title`, the subtitle
+uses `remote.company.records.subtitle`, and Close returns to company menu page
+1 with the same connection and grant. Prev/Next browse the connected host's
+canonical record bank. Company names and values come from the stored fields.
+The bank-only financial-owner projection does not apply.
+
+`org.hackerelite.base:records.company-access` uses the stateless
+`bank-record-access-v1` Commit API above with its own replacement target.
+The default denies Commit when the host Proxy is running. Record fields are
+noneditable, so an allowed default company Commit preserves their values
+and publishes the corresponding paired record log through the existing
+`world.access-logs` rule. Entering Records publishes its paired access event.
+Browse and Close have no record or access-log effect. Publication shares the
+bank browser's world, selection, access and security guards. No save fields
+or VM operations are added.
+[Native evidence](../evidence/bank-records.md#company-record-screen) covers page
+identity, field controls and access logs.
 
 ### Academic edit permissions and publication
 

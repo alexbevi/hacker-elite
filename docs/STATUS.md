@@ -246,8 +246,12 @@ and [test-selection policy](TESTING.md).
   UI checks. The bank Records view now browses inherited records, projects owners
   without editing, and publishes selected Proxy-gated Commit, paired evidence and
   authentication updates together. Default/custom refusal, failure rollback and
-  fresh-process accepted/denied continuation are checked; other generic record
-  screens remain unavailable.
+  fresh-process accepted/denied continuation are checked.
+  [Company Internal Services](content/authentication.md#ordinary-target-interface)
+  now opens its Records and Links pages from the authenticated menu. Records
+  browses the host bank and publishes selected Commit evidence. Links stores
+  and dials matching company locations. Both Close actions return to the same
+  authenticated menu.
   Use the
   [selected balance change](content/financial-world.md#selected-player-balance-changes)
   for current-account changes.

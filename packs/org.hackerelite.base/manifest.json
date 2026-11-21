@@ -2707,6 +2707,26 @@
       },
       "state_schema": null
     },
+    "records.company-access": {
+      "script": "scripts/bank_record_access.lua",
+      "exports": {
+        "permits": {
+          "function": "permits",
+          "arguments": [
+            "string",
+            "integer",
+            "boolean"
+          ],
+          "result": "string"
+        }
+      },
+      "limits": {
+        "heap_bytes": 262144,
+        "instructions": 4096,
+        "host_calls": 8
+      },
+      "state_schema": null
+    },
     "missions.remove-computer": {
       "script": "scripts/remove_computer_mission.lua",
       "state_schema": null,

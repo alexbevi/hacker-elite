@@ -15,4 +15,5 @@ struct CompanyContacts {
     bool operator==(const CompanyContacts &) const = default;
 };
 CompanyContacts companyContacts(const SessionState &state, std::string_view address);
+bool matchesCompanyLinkName(std::string_view name, std::string_view prefix);
 } // namespace HackerElite

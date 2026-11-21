@@ -6,7 +6,7 @@
 #include "game/session_creation.h"
 #include "game/academic_access.h"
 #include "game/bank_transfer_access.h"
-#include "game/bank_records.h"
+#include "game/host_records.h"
 #include "game/criminal_edit.h"
 #include "game/social_security_access.h"
 #include "game/world_link_policy.h"
@@ -567,11 +567,11 @@ public:
                                                   ScriptCancellation cancellation = {});
     void commitBankTransfer(SessionBankTransfer &transfer, const ContentSet &content);
     std::optional<RemoteBankStatement> remoteBankStatement();
-    std::optional<BankRecordView> remoteBankRecord(std::size_t ordinal);
-    SessionBankRecords prepareBankRecords(const ContentSet &content, ScriptCancellation cancellation = {});
-    SessionBankRecords prepareBankRecordCommit(const BankRecordView &view, const ContentSet &content,
+    std::optional<HostRecordView> remoteHostRecord(std::size_t ordinal);
+    SessionHostRecords prepareHostRecords(const ContentSet &content, ScriptCancellation cancellation = {});
+    SessionHostRecords prepareHostRecordCommit(const HostRecordView &view, const ContentSet &content,
                                                ScriptCancellation cancellation = {});
-    void commitBankRecords(SessionBankRecords &change, const ContentSet &content);
+    void commitHostRecords(SessionHostRecords &change, const ContentSet &content);
     std::optional<RemoteComputerLogs> remoteComputerLogs(const SessionAuthentication *pending = nullptr);
     std::uint64_t remoteAccessEpoch() const noexcept { return _accessEpoch; }
     std::optional<std::uint64_t> lanConnectionEpoch() const noexcept;
@@ -644,6 +644,8 @@ public:
     SessionLinkDiscovery prepareCompanyPhoneLink(const CompanyContacts &source, CompanyContactRole role,
                                                  const ContentSet &content);
     SessionLinkDiscovery prepareDirectoryLink(std::string_view address, const ContentSet &content);
+    std::vector<std::string> remoteCompanyLinks();
+    SessionLinkDiscovery prepareCompanyLink(std::string_view address, const ContentSet &content);
     void commitLinkDiscovery(SessionLinkDiscovery &change, const ContentSet &content);
     // Recheck restored state or save the prepared new state before replacing
     // live ownership. Failure retains both old live state and the preparation.
@@ -661,8 +663,8 @@ private:
     std::optional<RemoteBankAccount> readRemoteBankAccount(RemoteOperation operation);
     enum class LinkReveal { Normal, PreserveColour };
     SessionLinkDiscovery prepareLinkDiscovery(std::optional<std::string> address, const ContentSet &content, LinkReveal reveal);
-    BankRecordView captureBankRecord(const SessionState &state, std::size_t ordinal) const;
-    SessionBankRecords prepareBankRecordsChange(const BankRecordView *view, const ContentSet &content,
+    HostRecordView captureHostRecord(const SessionState &state, const SessionComputer &computer, std::size_t ordinal) const;
+    SessionHostRecords prepareHostRecordsChange(const HostRecordView *view, const ContentSet &content,
                                                 ScriptCancellation cancellation);
     class PasswordTask;
     TaskHandle addPasswordTask(const ContentSet &content, float version);

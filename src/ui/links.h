@@ -13,8 +13,8 @@ struct LinkRequest {
 };
 class Links {
 public:
-    enum class Source { Saved, Directory };
-    // Saved gateway Links or InterNIC's captured listed-host directory.
+    enum class Source { Saved, Directory, Company };
+    // Saved gateway Links, InterNIC's listed hosts or a company's name-scoped links.
     // Shared services and GameSession outlive this component and its view.
     Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, const ContentSet &content,
           std::string locale, const FontSet &fonts, ButtonManager &buttons, MessageBox &messages, GameSession &session,

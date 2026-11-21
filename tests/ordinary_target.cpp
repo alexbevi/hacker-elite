@@ -38,7 +38,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const std::string scenario : {"copy", "reader", "limited", "custom-denial", "private", "trusted",
                                        "offline", "bad-menu", "bad-files", "missing-bank", "admin", "admin-denied",
-                                       "admin-logs-denied", "admin-bad-menu", "admin-bad-logs", "admin-stale", "admin-deletion"}) {
+                                       "admin-logs-denied", "admin-bad-menu", "admin-bad-logs", "admin-stale", "admin-deletion",
+                                       "host-pages", "host-pages-custom"}) {
         std::cout << "Checking ordinary target " << scenario << std::endl;
         const auto home = root / (scenario + "-profiles");
         fs::create_directory(home);
@@ -48,7 +49,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             "--profiles", utf8(home), "--fallback", utf8(font), "--pack", utf8(root / population),
             "--pack", utf8(root / "ordinary-administrators")};
         if (scenario == "custom-denial" || scenario == "bad-menu" || scenario == "bad-files" || scenario == "reader" ||
-            scenario == "admin-denied" || scenario == "admin-logs-denied" || scenario == "admin-bad-menu" || scenario == "admin-bad-logs")
+            scenario == "admin-denied" || scenario == "admin-logs-denied" || scenario == "admin-bad-menu" ||
+            scenario == "admin-bad-logs" || scenario == "host-pages-custom")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         std::vector<char *> argv;
         for (auto &arg : args) argv.push_back(arg.data());
@@ -82,8 +84,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(bool(host.files->insert({"Uplink test data", 1, 1, 0, 0, 1.0f, 0}, 4)), "Cannot prepare raw-name collision");
         if (scenario == "missing-bank") host.files.reset();
         session.state()->links.push_back(target);
+        if (scenario.starts_with("host-pages")) {
+            auto &publicHost = *std::ranges::find(session.state()->hosts, std::string(relay), &SessionHost::address);
+            publicHost.listed = false;
+            publicHost.display = 0;
+        }
         if (scenario == "trusted") session.state()->links.push_back(relay);
         if (scenario == "copy") {
+            const auto &account = session.state()->account;
+            auto &financial = *session.state()->financial;
+            financial.banks.push_back({account.bank, FinancialBank::restore({{account.number, CurrentFinancialAccount{}}}, {})});
+            financial.playerAccounts = std::vector{FinancialAccountReference{account.bank, account.number}};
             auto connection = session.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, *shared->content);
             session.commitConnection(connection);
             auto auth = session.prepareAuthentication("Agent", profile.registration.password);
@@ -190,10 +201,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Password tool did not discover canonical credentials without granting access");
             if (session.passwordBreaker(task)) click("passwordbreaker_close " + std::to_string(task.instance));
         } else {
+            const bool reader = scenario == "reader" || scenario == "host-pages-custom";
             click("useridscreen_name");
-            type(scenario == "reader" ? "reader" : scenario == "limited" ? "limited" : "admin");
+            type(reader ? "reader" : scenario == "limited" ? "limited" : "admin");
             click("useridscreen_code");
-            type(scenario == "reader" ? "read-code" : scenario == "limited" ? "limited-code" : "fixture-password");
+            type(reader ? "read-code" : scenario == "limited" ? "limited-code" : "fixture-password");
         }
         click("useridscreen_proceed");
         if (scenario == "bad-menu") {
@@ -257,12 +269,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "An old admin view acted through a replacement grant with the same principal");
                 continue;
             }
-            for (int i = 1; i <= 2; ++i) {
-                click("menuscreentext " + std::to_string(i) + " " + std::to_string(adminPages[i]) + " " + target);
-                require(desktop->messages().visible() && desktop->buttons().get(logs->id()) == logs,
-                    "Unimplemented Security/Console claimed a successful page or left its menu");
-                click("msgbox_close");
-            }
+            click("menuscreentext 1 5 " + std::string(target));
+            require(desktop->messages().visible() && desktop->buttons().get(logs->id()) == logs,
+                "Unimplemented Security claimed a successful page or left its menu");
+            click("msgbox_close");
             click(logs->id());
             if (scenario == "admin-logs-denied" || scenario == "admin-bad-logs") {
                 require(desktop->buttons().get(logs->id()) == logs &&
@@ -309,21 +319,110 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             continue;
         }
         const auto filesRow = "menuscreentext 0 2 " + std::string(target);
+        const auto recordsRow = "menuscreentext 1 4 " + std::string(target);
+        const auto linksRow = "menuscreentext 2 6 " + std::string(target);
         if (scenario == "limited" || scenario == "custom-denial") {
             require(!session.permitsRemote(RemoteOperation::ListFiles), "Selected ordinary file denial was ignored");
             const auto row = button(filesRow);
             click(filesRow);
             require(desktop->buttons().get(filesRow) == row && !desktop->messages().visible() &&
                     !desktop->buttons().get("fileserverscreen_file 0"), "Denied ordinary row remained clickable");
+            if (scenario == "limited") {
+                click(recordsRow);
+                click(linksRow);
+                require(!desktop->messages().visible() && !desktop->buttons().get("recordscreen_subtitle") &&
+                        !desktop->buttons().get("linksscreen_close"), "Limited account opened Records or Links");
+            }
             continue;
         }
         if (scenario == "reader") {
             click("menuscreentext 3 7 " + std::string(target));
             require(!desktop->messages().visible(), "Ordinary reader's disabled Admin row retained callbacks");
         }
-        click("menuscreentext 1 4 " + std::string(target));
-        require(desktop->messages().visible(), "Unsupported ordinary record page invented a successful screen");
-        click("msgbox_close");
+        if (scenario.starts_with("host-pages")) {
+            const auto principal = *session.remotePrincipal();
+            const auto route = session.state()->route;
+            const auto &computer = *session.state()->findComputer(target);
+            const auto originalRecords = computer.records;
+            const auto logCount = computer.logs->entries().size();
+            const auto paired = [&](std::string_view entry) {
+                const auto &pair = computer.logs->entries().back();
+                return pair.visible && pair.visible == pair.original && pair.visible->type == 1 &&
+                    pair.visible->source == route.front() && pair.visible->data[0] == entry;
+            };
+            click(recordsRow);
+            require(button("recordscreen_maintitle")->caption == "Example {Labs}" &&
+                    button("recordscreen_subtitle")->caption == "Records" &&
+                    button("recordscreen_title 0")->caption == "Name" && button("recordscreen_value 0")->caption == "admin" &&
+                    button("recordscreen_title 1")->caption == "Password" &&
+                    button("recordscreen_value 1")->caption == "fixture-password" &&
+                    button("recordscreen_title 2")->caption == "Security" &&
+                    computer.logs->entries().size() == logCount + 1 && paired("Accessed logs"),
+                "Company Records did not open its own data with paired access evidence");
+            click("recordscreen_scrollleft");
+            require(button("recordscreen_value 0")->caption == "admin", "Company Records wrapped at the first record");
+            click("recordscreen_scrollright");
+            require(button("recordscreen_value 0")->caption == "reader" &&
+                    computer.logs->entries().size() == logCount + 1, "Company Records Next changed the bank or wrote evidence");
+            click("recordscreen_value 0");
+            type("Uncommitted input");
+            require(button("recordscreen_value 0")->caption == "reader", "Company record value became editable");
+            click("recordscreen_commit");
+            if (scenario == "host-pages-custom") {
+                require(desktop->messages().visible() && computer.logs->entries().size() == logCount + 1,
+                    "Selected company Commit denial published evidence");
+                click("msgbox_close");
+            } else {
+                require(!desktop->messages().visible() && computer.logs->entries().size() == logCount + 2 &&
+                        paired("Changed Record #1"), "Company Commit missed its selected record evidence");
+            }
+            require(computer.records == originalRecords, "Company Commit changed a noneditable record");
+            click(std::string("recordscreen_click 1 ") + target);
+            advance(1000);
+            require(!desktop->buttons().get("recordscreen_subtitle") && session.remotePrincipal() &&
+                    *session.remotePrincipal() == principal, "Company Records Close lost its authenticated menu");
+            const auto beforeLinks = *session.state();
+            click(linksRow);
+            require(button("linksscreen_maintitle")->caption == "Example {Labs}" &&
+                    button("linksscreen_subtitle")->caption == "Links" && button("linksscreen_comptitle")->caption == "Location name" &&
+                    !desktop->buttons().get("linksscreen_deletelink 0") && !desktop->buttons().get("linksscreen_showlink 0"),
+                "Company Links lost its title, headings or remote row controls");
+            require(session.state()->sameWorld(beforeLinks), "Company Links opening changed the saved world or route");
+            std::optional<unsigned> publicRow;
+            bool foundInternal = false;
+            for (unsigned row = 0; row < 33; ++row) {
+                const auto &address = button("linksscreen_link " + std::to_string(row))->caption;
+                if (address.empty()) break;
+                require(address != "192.1.1.2" && address != "192.2.1.2", "Company Links included another company's locations");
+                if (address == target) foundInternal = true;
+                if (address == relay) publicRow = row;
+            }
+            require(publicRow && foundInternal, "Company Links excluded its unlisted public host or current Internal Services host");
+            const auto addLink = "linksscreen_addlink " + std::to_string(*publicRow);
+            if (scenario == "host-pages") {
+                click(addLink);
+                require(session.state()->links.front() == relay && session.state()->findHost(relay)->display == 1 &&
+                        session.state()->route == route && session.remotePrincipal() && *session.remotePrincipal() == principal,
+                    "Company Links Add did not discover the selected location in place");
+                const auto added = session.state()->links;
+                click(addLink);
+                require(session.state()->links == added, "Company Links added a duplicate");
+            }
+            const auto storedLinks = session.state()->links;
+            click("linksscreen_close");
+            advance(1000);
+            require(button("menuscreen_subtitle")->caption == "Internal Services Main Menu" && session.remotePrincipal() &&
+                    *session.remotePrincipal() == principal && session.state()->route == route,
+                "Company Links Close lost its authenticated menu");
+            click(linksRow);
+            click("linksscreen_link " + std::to_string(*publicRow));
+            for (int i = 0; i < 15 && desktop->buttons().get("dialler.number"); ++i) advance(110);
+            advance(1000);
+            require(session.state()->route == std::vector<std::string>{"127.0.0.1", relay} &&
+                    session.state()->connected && !session.remotePrincipal() && session.state()->links == storedLinks &&
+                    !desktop->takeError(), "Company Links dial retained the old grant/route or changed stored links");
+            continue;
+        }
         click(filesRow);
         if (scenario == "bad-files" || scenario == "missing-bank") {
             require(desktop->messages().visible() && desktop->buttons().get(filesRow) &&
