@@ -7,10 +7,9 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Remove-user gameplay acceptance.** Exercise an earned arrest and paid claim
-   under default and replacement rules across saved recurrence. The [type-10 offer](content/missions.md#remove-user-generation)
-   and [arrest-news claim](content/mail.md#remove-user-completion-mail) are implemented.
-2. **Remaining mission families.** Add type-5 framing and the remaining file, record, finance,
+1. **Type-5 framing.** Recover the objective, supporting tools and evidence,
+   then implement admission, completion and the resulting world consequences.
+2. **Other mission families.** Add the remaining file, record, finance,
    destruction and story families after recovering their objective, permissions
    and consequences. NPC activity must produce actual world effects. The
    supported NPC trace, ALL-file, bank-transfer and shutdown attempts retain

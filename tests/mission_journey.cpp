@@ -20,6 +20,7 @@
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
+#include <ranges>
 
 namespace {
 using namespace HackerElite;
@@ -1901,10 +1902,204 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
 }
 
 
+constexpr std::uint32_t traceIncidentSeed = 4;
+constexpr PersonId traceCulpritId = 9;
+constexpr auto traceOrigin = "11.0.0.2";
+
+SessionState traceJourneyWorld(const ContentSet &content, const OnboardingProfile &profile,
+                               int caughtAction, std::uint32_t resetPeriod) {
+    constexpr auto target = Test::npcTraceTarget, origin = traceOrigin;
+    constexpr std::array relays{"11.0.0.1", "11.0.0.3", "11.0.0.4", "11.0.0.5"};
+    auto state = createSession(content, profile, {594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
+    Test::addNpcTraceWorld(state, caughtAction);
+    for (auto &person : state.npcWorld->people) { person.missions.clear(); person.status = person.person == traceCulpritId ? 0 : 17; }
+    auto &person = *state.findPerson(traceCulpritId);
+    person.ratings.uplink = 9; person.localHost = person.remoteHost = origin;
+    person.connection = SessionActorConnection{0, 0, {origin}};
+    const auto culprit = person.name;
+    state.companyWorld->companies.push_back({culprit, "", "", 0, 0, 0, 0, false});
+    for (auto &computer : state.companyWorld->computers) computer.logs.emplace();
+    auto model = *state.findComputer(target);
+    model.security = {2, 3600, caughtAction, {}}; model.records = {};
+    model.records.append({{"Name", "admin"}, {"Password", "qq"}, {"Security", "1"}});
+    *std::ranges::find(state.companyWorld->computers, target, &SessionComputer::address) = model;
+    for (const auto address : {relays[0], relays[1], relays[2], relays[3], origin}) {
+        auto computer = model; computer.address = address;
+        computer.name = address == origin ? culprit + " Personal Computer" : "Trace relay " + std::string(address);
+        if (address == origin) computer.company = culprit;
+        auto host = *state.findHost(target); host.address = address;
+        host.name = {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", computer.name}}};
+        host.owner = {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", computer.company}}};
+        host.files.reset(); state.hosts.push_back(std::move(host));
+        state.companyWorld->computers.push_back(std::move(computer));
+    }
+    SessionComputer market{"128.185.0.8", "Fixture market", "Fixture Company", {0,5,9,{}}, 300, true, true, {}};
+    market.records.append({{"Name", profile.registration.name}, {"Password", profile.registration.password}, {"Security", "5"}});
+    state.companyWorld->computers.push_back(std::move(market));
+    state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkInternal, "128.185.0.8");
+    auto criminal = std::ranges::find(state.companyWorld->computers, "criminal", &SessionComputer::address);
+    criminal->records.append({{"Name", profile.registration.name}, {"Convictions", "None"}});
+    for (auto &host : state.hosts) {
+        const bool relay = std::ranges::find(relays, host.address) != relays.end();
+        host.targetable = host.address == target || relay;
+        host.display = relay || host.address == origin ? 0 : 2;
+    }
+    auto &files = std::ranges::find(state.hosts, target, &SessionHost::address)->files;
+    files.emplace(20); require(files->insert({"NPC data",1,4,2}).has_value(), "Cannot prepare NPC incident data");
+    auto incident = state.missions.front(); incident.id = state.missionBoard->nextMissionId++;
+    incident.type = 2; incident.target = target; incident.links = {target}; incident.data = incident.displayFile = "ALL";
+    incident.details.arguments["target_file"] = std::string("ALL"); incident.allDeletionCategory = "CORPORATE";
+    incident.traceHacker.reset(); incident.traceReceiver.reset();
+    std::ranges::find(state.npcWorld->people, traceCulpritId, &SessionNpcPerson::person)->missions.push_back(std::move(incident));
+    state.missions.clear(); state.missionBoard->offers.clear(); state.news.emplace();
+    state.gateway.definitionValue = 0;
+    require(state.gateway.files.insert({"Password_Breaker",2,2,0,0,1,4}).has_value(), "Cannot install trace investigation tool");
+    require(state.gateway.files.insert({"Log_UnDeleter",2,1,0,0,1,3}).has_value(), "Cannot install log recovery tool");
+    require(state.gateway.files.insert({"IP_Lookup",2,1,0,0,1,10}).has_value(), "Cannot install address lookup tool");
+    state.uplinkRating = state.creditRating = 10; state.mail->uplinkScore = 220;
+    state.mail->neuromancerScore = 0; state.neuromancerRating = 5; state.progress = SessionProgress{};
+    state.worldSchedule = WorldSchedule{}; state.worldSchedule->missionDueEnabled = false;
+    state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, state.date + 60, culprit);
+    state.worldSchedule->insert(WorldEventKind::SecurityReset, state.date + resetPeriod);
+    state.loanInterestNext = state.date + 1000000;
+    for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
+                           WorldEventKind::OfferExpiry, WorldEventKind::NpcMissionDispatch})
+        state.worldSchedule->insert(kind, *state.loanInterestNext);
+    // Fixed vector selects four relays and admits the default investigation.
+    state.randomSeed = traceIncidentSeed; state.generation = 0;
+    return state;
+}
+
+std::string identifyTraceCulprit(Tour &t, const SessionMission &mission, int recoveryWork) {
+    auto &session = t.session;
+    auto &state = *session.state();
+    const auto &content = *t.shared.content;
+    const auto &target = mission.target;
+    const auto lookup = [&](const std::string &input, std::string_view address, bool found) {
+        const auto before = state;
+        const auto task = t.launch("IP_Lookup", 10);
+        const auto field = "iplookup_display " + std::to_string(task.instance);
+        const auto bounds = t.button(field)->bounds;
+        require(bounds.x == 325 && bounds.y == 444 && bounds.w == 185 && bounds.h == 14,
+                "Lookup display geometry differs from native");
+        t.click(field); t.key(SDLK_ESCAPE); t.text(input); t.key(SDLK_RETURN);
+        require(session.ipLookup(task)->phase == IpLookupPhase::Input,
+                "Enter submitted lookup instead of editing the display");
+        t.click("iplookup_go " + std::to_string(task.instance));
+        const auto caption = found ? formatSessionText(content, "en", state.findHost(address)->name)
+                                   : "IP Not found";
+        t.until([&] {
+            return session.ipLookup(task) && session.ipLookup(task)->phase == IpLookupPhase::Result &&
+                   t.button(field)->caption == caption;
+        }, "Address lookup did not publish its rendered result");
+        auto expectedState = before;
+        if (found) {
+            if (std::ranges::find(expectedState.links, address) == expectedState.links.end())
+                expectedState.links.insert(expectedState.links.begin(), std::string(address));
+            auto host = std::ranges::find(expectedState.hosts, address, &SessionHost::address);
+            if (!host->display) host->display = 1;
+        }
+        require(state.sameWorld(expectedState),
+                "Rendered lookup changed more than its saved link and visibility");
+        t.capture(found ? "lookup-found" : "lookup-missing");
+        t.click("iplookup_close " + std::to_string(task.instance));
+        require(!session.ipLookup(task), "Lookup Close retained its task");
+    };
+    t.connect(target);
+    const auto name = t.button("useridscreen_name")->caption;
+    lookup("missing-address", {}, false);
+    require(!session.remotePrincipal() && t.button("useridscreen_name")->caption == name,
+            "Lookup input submitted or edited the underlying login form");
+    t.click("useridscreen_code 0"); t.wait(40); t.click("useridscreen_proceed"); t.wait(12);
+    require(session.permitsRemote(RemoteOperation::ListFiles) && !session.permitsRemote(RemoteOperation::ReadLogs),
+            "Trace grant did not preserve native level-3 permissions");
+    t.disconnect();
+    const auto readLogs = [&](std::string_view address) {
+        t.connect(address);
+        const auto title = t.button("useridscreen_maintitle")->caption;
+        const auto task = t.launch("Password_Breaker", 4); t.click("useridscreen_image");
+        const auto password = state.findComputer(address)->accounts().front().password;
+        t.until([&] { return t.button("useridscreen_code")->caption == password; }, "Investigation admin crack failed");
+        if (session.passwordBreaker(task)) t.click("passwordbreaker_close " + std::to_string(task.instance));
+        t.click("useridscreen_proceed"); t.wait(12);
+        require(session.permitsRemote(RemoteOperation::ReadLogs), "Investigation admin did not grant Logs");
+        t.click("menuscreentext 3 7 " + std::string(address)); t.wait(12);
+        t.click("menuscreentext 0 3 " + std::string(address)); t.wait(12);
+        return title;
+    };
+    std::string address=target, downstream, culprit;
+    std::vector<std::string> trail;
+    unsigned recovered=0;
+    while (trail.size()<8) {
+        require(std::ranges::find(trail,address)==trail.end(),"Rendered trace trail repeated a host");
+        trail.push_back(address);
+        if (std::ranges::find(state.links, address) == state.links.end()) {
+            require(state.findHost(address)->display == 0, "Undiscovered trace host was already visible");
+            lookup(address, address, true);
+        }
+        const auto title=readLogs(address);
+        const auto predecessor=[&] {
+            for (unsigned row=0;row<15;++row) {
+                const auto &caption=t.button("logscreen_log "+std::to_string(row))->caption;
+                constexpr std::string_view established="Connection established from ", routed="Connection from ", to=" routed to ";
+                if (const auto at=caption.find(established);at!=caption.npos) {
+                    const auto source=caption.substr(at+established.size());
+                    if (source!="127.0.0.1") return source;
+                }
+                if (const auto at=caption.find(routed);at!=caption.npos) {
+                    const auto split=caption.find(to,at+routed.size());
+                    if (split!=caption.npos && caption.substr(split+to.size())==downstream)
+                        return caption.substr(at+routed.size(),split-at-routed.size());
+                }
+            }
+            return std::string{};
+        };
+        const auto outgoing=[&] {
+            for (unsigned row=0;row<15;++row)
+                if (t.button("logscreen_log "+std::to_string(row))->caption.ends_with("Connection opened to "+downstream)) return true;
+            return false;
+        };
+        auto previous=predecessor();
+        if (previous.empty() && !outgoing()) {
+            t.capture("altered-relay");
+            const auto task=t.launch("Log_UnDeleter",3);
+            for (unsigned row=0;row<15 && previous.empty() && !outgoing();++row) {
+                const auto control="logscreen_log "+std::to_string(row);
+                if (t.button(control)->caption.empty()) continue;
+                const auto before=state;
+                t.click(control);
+                const auto *work=session.logUndeleter(task);
+                require(work && work->slot>=0 && work->required==recoveryWork,"Rendered log selection did not admit selected recovery work");
+                const auto slot=work->slot;
+                t.until([&] {return session.logUndeleter(task) && session.logUndeleter(task)->slot==-1;},"Investigation log recovery did not finish");
+                auto expectedState=before;
+                auto pairs=expectedState.findComputer(address)->logs->entries();
+                require(pairs[slot].visible && pairs[slot].original,"Selected recovery lacks a paired visible row");
+                pairs[slot].visible=pairs[slot].original;
+                *findLogBank(expectedState,ComputerLogReference{address})=AccessLogBank::restore(std::move(pairs));
+                require(state.sameWorld(expectedState),"Investigation recovery changed more than its selected visible log");
+                if (state.findComputer(address)->logs!=before.findComputer(address)->logs) ++recovered;
+                previous=predecessor();
+            }
+            t.capture("recovered-relay");
+            t.click("logundeleter_close "+std::to_string(task.instance));
+        }
+        if (previous.empty()) {
+            require(outgoing(),"Rendered trail ended without an origin outgoing log");
+            culprit=title;t.capture("origin");t.disconnect();break;
+        }
+        require(previous!="127.0.0.1","Investigation followed its own login");
+        t.capture("trace-hop-"+std::to_string(trail.size()));t.disconnect();
+        downstream=address;address=std::move(previous);
+    }
+    require(trail.size()>=6 && recovered>0 && address==traceOrigin && culprit==*mission.traceHacker,
+        "Rendered investigation did not recover a forged relay and follow four relays to its culprit");
+    return culprit;
+}
+
 void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path &base,
                       const fs::path &font, const std::string &scenario, std::string_view mode) {
     const bool play = mode == "journey", custom = scenario.ends_with("custom");
-    constexpr std::uint32_t incidentSeed=4;
     require(play || mode == "assigned" || mode == "queued" || mode == "paid", "Unknown trace-user mode");
     check(SDL_Init(SDL_INIT_VIDEO)); struct Quit { ~Quit() { SDL_Quit(); } } quit;
     const auto home = root / (scenario + (play ? "" : "-" + std::string(mode)) + "-profiles");
@@ -1916,7 +2111,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
     std::vector<char *> argv; for (auto &arg : args) argv.push_back(arg.data());
     auto shared = loadCatalogLogin(int(argv.size()), argv.data(), 1);
     const auto &content = *shared->content;
-    constexpr auto target = Test::npcTraceTarget, origin = "11.0.0.2";
+    constexpr auto target = Test::npcTraceTarget, origin = traceOrigin;
     constexpr std::array relays{"11.0.0.1", "11.0.0.3", "11.0.0.4", "11.0.0.5"};
     OnboardingProfile profile;
     if (play) {
@@ -1925,63 +2120,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
         require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
                 "Cannot create trace-user profile");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        auto state = createSession(content, profile, {594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
-        Test::addNpcTraceWorld(state, 1);
-        for (auto &person : state.npcWorld->people) { person.missions.clear(); person.status = person.person == 9 ? 0 : 17; }
-        auto &person = *state.findPerson(9);
-        person.ratings.uplink = 9; person.localHost = person.remoteHost = origin;
-        person.connection = SessionActorConnection{0, 0, {origin}};
-        const auto culprit = person.name;
-        state.companyWorld->companies.push_back({culprit, "", "", 0, 0, 0, 0, false});
-        for (auto &computer : state.companyWorld->computers) computer.logs.emplace();
-        auto model = *state.findComputer(target);
-        model.security = {2, 3600, 1, {}}; model.records = {};
-        model.records.append({{"Name", "admin"}, {"Password", "qq"}, {"Security", "1"}});
-        *std::ranges::find(state.companyWorld->computers, target, &SessionComputer::address) = model;
-        for (const auto address : {relays[0], relays[1], relays[2], relays[3], origin}) {
-            auto computer = model; computer.address = address;
-            computer.name = address == origin ? culprit + " Personal Computer" : "Trace relay " + std::string(address);
-            if (address == origin) computer.company = culprit;
-            auto host = *state.findHost(target); host.address = address;
-            host.name = {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", computer.name}}};
-            host.owner = {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", computer.company}}};
-            host.files.reset(); state.hosts.push_back(std::move(host));
-            state.companyWorld->computers.push_back(std::move(computer));
-        }
-        SessionComputer market{"128.185.0.8", "Fixture market", "Fixture Company", {0,5,9,{}}, 300, true, true, {}};
-        market.records.append({{"Name", profile.registration.name}, {"Password", profile.registration.password}, {"Security", "5"}});
-        state.companyWorld->computers.push_back(std::move(market));
-        state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkInternal, "128.185.0.8");
-        auto criminal = std::ranges::find(state.companyWorld->computers, "criminal", &SessionComputer::address);
-        criminal->records.append({{"Name", profile.registration.name}, {"Convictions", "None"}});
-        for (auto &host : state.hosts) {
-            const bool relay = std::ranges::find(relays, host.address) != relays.end();
-            host.targetable = host.address == target || relay;
-            host.display = relay || host.address == origin ? 0 : 2;
-        }
-        auto &files = std::ranges::find(state.hosts, target, &SessionHost::address)->files;
-        files.emplace(20); require(files->insert({"NPC data",1,4,2}).has_value(), "Cannot prepare NPC incident data");
-        auto incident = state.missions.front(); incident.id = state.missionBoard->nextMissionId++;
-        incident.type = 2; incident.target = target; incident.links = {target}; incident.data = incident.displayFile = "ALL";
-        incident.details.arguments["target_file"] = std::string("ALL"); incident.allDeletionCategory = "CORPORATE";
-        incident.traceHacker.reset(); incident.traceReceiver.reset();
-        std::ranges::find(state.npcWorld->people, PersonId(9), &SessionNpcPerson::person)->missions.push_back(std::move(incident));
-        state.missions.clear(); state.missionBoard->offers.clear(); state.news.emplace();
-        state.gateway.definitionValue = 0;
-        require(state.gateway.files.insert({"Password_Breaker",2,2,0,0,1,4}).has_value(), "Cannot install trace investigation tool");
-        require(state.gateway.files.insert({"Log_UnDeleter",2,1,0,0,1,3}).has_value(), "Cannot install log recovery tool");
-        require(state.gateway.files.insert({"IP_Lookup",2,1,0,0,1,10}).has_value(), "Cannot install address lookup tool");
-        state.uplinkRating = state.creditRating = 10; state.mail->uplinkScore = 220;
-        state.mail->neuromancerScore = 0; state.neuromancerRating = 5; state.progress = SessionProgress{};
-        state.worldSchedule = WorldSchedule{}; state.worldSchedule->missionDueEnabled = false;
-        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, state.date + 60, culprit);
-        state.worldSchedule->insert(WorldEventKind::SecurityReset, state.date + (custom ? 1800 : 28800));
-        state.loanInterestNext = state.date + 1000000;
-        for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
-                               WorldEventKind::OfferExpiry, WorldEventKind::NpcMissionDispatch})
-            state.worldSchedule->insert(kind, *state.loanInterestNext);
-        // Fixed vector selects four relays and admits the default investigation.
-        state.randomSeed = incidentSeed; state.generation = 0;
+        auto state = traceJourneyWorld(content, profile, 1, custom ? 1800 : 28800);
         shared->sessions->save(state, content);
     } else require(shared->onboarding->load("Agent", profile).succeeded(), "Missing trace-user checkpoint profile");
     auto opening = prepareSession(*shared->sessions, content, profile, {}, {}, nullptr, shared->resources->reader());
@@ -2018,7 +2157,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
     };
     SessionMission mission;
     if (play) {
-        state.randomSeed = incidentSeed;
+        state.randomSeed = traceIncidentSeed;
         due(WorldEventKind::NpcMissionAttempt);
         require(state.findHost(target)->files->entries().empty() && state.npcWorld->people[1].missions.empty(),
                 "NPC incident did not delete its actual source and consume its job");
@@ -2055,125 +2194,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
     } else if (mode == "assigned") mission = state.missions.front();
     if (play || mode == "assigned") {
         t.assignedBrief(mission, "trace-brief");
-        const auto lookup = [&](const std::string &input, std::string_view address, bool found) {
-            const auto before = state;
-            const auto task = t.launch("IP_Lookup", 10);
-            const auto field = "iplookup_display " + std::to_string(task.instance);
-            const auto bounds = t.button(field)->bounds;
-            require(bounds.x == 325 && bounds.y == 444 && bounds.w == 185 && bounds.h == 14,
-                    "Lookup display geometry differs from native");
-            t.click(field); t.key(SDLK_ESCAPE); t.text(input); t.key(SDLK_RETURN);
-            require(session.ipLookup(task)->phase == IpLookupPhase::Input,
-                    "Enter submitted lookup instead of editing the display");
-            t.click("iplookup_go " + std::to_string(task.instance));
-            const auto caption = found ? formatSessionText(content, "en", state.findHost(address)->name)
-                                       : "IP Not found";
-            t.until([&] {
-                return session.ipLookup(task) && session.ipLookup(task)->phase == IpLookupPhase::Result &&
-                       t.button(field)->caption == caption;
-            }, "Address lookup did not publish its rendered result");
-            auto expectedState = before;
-            if (found) {
-                if (std::ranges::find(expectedState.links, address) == expectedState.links.end())
-                    expectedState.links.insert(expectedState.links.begin(), std::string(address));
-                auto host = std::ranges::find(expectedState.hosts, address, &SessionHost::address);
-                if (!host->display) host->display = 1;
-            }
-            require(state.sameWorld(expectedState),
-                    "Rendered lookup changed more than its saved link and visibility");
-            t.capture(found ? "lookup-found" : "lookup-missing");
-            t.click("iplookup_close " + std::to_string(task.instance));
-            require(!session.ipLookup(task), "Lookup Close retained its task");
-        };
-        t.connect(target);
-        const auto name = t.button("useridscreen_name")->caption;
-        lookup("missing-address", {}, false);
-        require(!session.remotePrincipal() && t.button("useridscreen_name")->caption == name,
-                "Lookup input submitted or edited the underlying login form");
-        t.click("useridscreen_code 0"); t.wait(40); t.click("useridscreen_proceed"); t.wait(12);
-        require(session.permitsRemote(RemoteOperation::ListFiles) && !session.permitsRemote(RemoteOperation::ReadLogs),
-                "Trace grant did not preserve native level-3 permissions");
-        t.disconnect();
-        const auto readLogs = [&](std::string_view address) {
-            t.connect(address);
-            const auto title = t.button("useridscreen_maintitle")->caption;
-            const auto task = t.launch("Password_Breaker", 4); t.click("useridscreen_image");
-            const auto password = state.findComputer(address)->accounts().front().password;
-            t.until([&] { return t.button("useridscreen_code")->caption == password; }, "Investigation admin crack failed");
-            if (session.passwordBreaker(task)) t.click("passwordbreaker_close " + std::to_string(task.instance));
-            t.click("useridscreen_proceed"); t.wait(12);
-            require(session.permitsRemote(RemoteOperation::ReadLogs), "Investigation admin did not grant Logs");
-            t.click("menuscreentext 3 7 " + std::string(address)); t.wait(12);
-            t.click("menuscreentext 0 3 " + std::string(address)); t.wait(12);
-            return title;
-        };
-        std::string address=target, downstream, culprit;
-        std::vector<std::string> trail;
-        unsigned recovered=0;
-        while (trail.size()<8) {
-            require(std::ranges::find(trail,address)==trail.end(),"Rendered trace trail repeated a host");
-            trail.push_back(address);
-            if (std::ranges::find(state.links, address) == state.links.end()) {
-                require(state.findHost(address)->display == 0, "Undiscovered trace host was already visible");
-                lookup(address, address, true);
-            }
-            const auto title=readLogs(address);
-            const auto predecessor=[&] {
-                for (unsigned row=0;row<15;++row) {
-                    const auto &caption=t.button("logscreen_log "+std::to_string(row))->caption;
-                    constexpr std::string_view established="Connection established from ", routed="Connection from ", to=" routed to ";
-                    if (const auto at=caption.find(established);at!=caption.npos) {
-                        const auto source=caption.substr(at+established.size());
-                        if (source!="127.0.0.1") return source;
-                    }
-                    if (const auto at=caption.find(routed);at!=caption.npos) {
-                        const auto split=caption.find(to,at+routed.size());
-                        if (split!=caption.npos && caption.substr(split+to.size())==downstream)
-                            return caption.substr(at+routed.size(),split-at-routed.size());
-                    }
-                }
-                return std::string{};
-            };
-            const auto outgoing=[&] {
-                for (unsigned row=0;row<15;++row)
-                    if (t.button("logscreen_log "+std::to_string(row))->caption.ends_with("Connection opened to "+downstream)) return true;
-                return false;
-            };
-            auto previous=predecessor();
-            if (previous.empty() && !outgoing()) {
-                t.capture("altered-relay");
-                const auto task=t.launch("Log_UnDeleter",3);
-                for (unsigned row=0;row<15 && previous.empty() && !outgoing();++row) {
-                    const auto control="logscreen_log "+std::to_string(row);
-                    if (t.button(control)->caption.empty()) continue;
-                    const auto before=state;
-                    t.click(control);
-                    const auto *work=session.logUndeleter(task);
-                    require(work && work->slot>=0 && work->required==(custom?2:60),"Rendered log selection did not admit selected recovery work");
-                    const auto slot=work->slot;
-                    t.until([&] {return session.logUndeleter(task) && session.logUndeleter(task)->slot==-1;},"Investigation log recovery did not finish");
-                    auto expectedState=before;
-                    auto pairs=expectedState.findComputer(address)->logs->entries();
-                    require(pairs[slot].visible && pairs[slot].original,"Selected recovery lacks a paired visible row");
-                    pairs[slot].visible=pairs[slot].original;
-                    *findLogBank(expectedState,ComputerLogReference{address})=AccessLogBank::restore(std::move(pairs));
-                    require(state.sameWorld(expectedState),"Investigation recovery changed more than its selected visible log");
-                    if (state.findComputer(address)->logs!=before.findComputer(address)->logs) ++recovered;
-                    previous=predecessor();
-                }
-                t.capture("recovered-relay");
-                t.click("logundeleter_close "+std::to_string(task.instance));
-            }
-            if (previous.empty()) {
-                require(outgoing(),"Rendered trail ended without an origin outgoing log");
-                culprit=title;t.capture("origin");t.disconnect();break;
-            }
-            require(previous!="127.0.0.1","Investigation followed its own login");
-            t.capture("trace-hop-"+std::to_string(trail.size()));t.disconnect();
-            downstream=address;address=std::move(previous);
-        }
-        require(trail.size()>=6 && recovered>0 && address==origin && culprit==*mission.traceHacker,
-            "Rendered investigation did not recover a forged relay and follow four relays to its culprit");
+        const auto culprit = identifyTraceCulprit(t, mission, custom ? 2 : 60);
         t.submit(mission.id, {}, Tour::Submission::Queued, "wrong person");
         state.worldNextUpdate = state.date - 1; t.frame(1001);
         t.until([&] { return state.mail->pending.empty(); }, "Trace retry was not delivered at its due world boundary");
@@ -2213,6 +2234,201 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
     }
     std::ofstream(root / (scenario + "-" + std::string(mode) + "-result.json")) << result;
     std::cout << scenario << ' ' << mode << " generated investigation, log UI, rewards and recurrence passed\n";
+}
+
+void removeUserJourney(const fs::path &root, const fs::path &data, const fs::path &base,
+                       const fs::path &font, const std::string &scenario, std::string_view mode) {
+    const bool play = mode == "journey", custom = scenario.ends_with("custom");
+    require(play || mode == "assigned" || mode == "arrest-pending" || mode == "queued" || mode == "paid",
+            "Unknown Remove User checkpoint");
+    check(SDL_Init(SDL_INIT_VIDEO));
+    struct Quit { ~Quit() { SDL_Quit(); } } quit;
+    const auto home = root / (scenario + (play ? "" : "-" + std::string(mode)) + "-profiles");
+    fs::create_directories(home);
+    std::vector<std::string> args{"test", "--login", "macos", utf8(root), utf8(data), utf8(base),
+        "--profiles", utf8(home), "--fallback", utf8(font)};
+    if (custom) args.insert(args.end(), {"--pack", utf8(root / "remove-user-custom")});
+    std::vector<char *> argv;
+    for (auto &arg : args) argv.push_back(arg.data());
+    auto shared = loadCatalogLogin(int(argv.size()), argv.data(), 1);
+    const auto &content = *shared->content;
+    OnboardingProfile profile;
+    if (play) {
+        profile = {{"Agent", "remove-user-journey-private-key"}, {3, true}, OnboardingProfile::Stage::GatewaySelected,
+            captureOnboardingIdentity(content)};
+        require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
+                "Cannot create Remove User profile");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto initial = traceJourneyWorld(content, profile, 8, 28800);
+        auto &events = initial.worldSchedule->events;
+        const auto generation = std::ranges::find(events, WorldEventKind::MissionGeneration, &WorldEvent::kind);
+        events.erase(generation);
+        initial.worldSchedule->insert(WorldEventKind::MissionGeneration, initial.date + 1);
+        std::ranges::find(initial.npcWorld->people, PersonId(7), &SessionNpcPerson::person)->status = 0;
+        // This rank-10 draw selects type 10 and the second eligible actor, the incident's culprit.
+        initial.randomSeed = 1;
+        shared->sessions->save(initial, content);
+    } else require(shared->onboarding->load("Agent", profile).succeeded(), "Missing Remove User checkpoint profile");
+    auto opening = prepareSession(*shared->sessions, content, profile, {}, {}, nullptr, shared->resources->reader());
+    GameSession session;
+    session.publish(opening, content);
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Remove User jobs", 1024, 768, 0), SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    const auto capture = std::getenv("HE_MISSION_CAPTURE");
+    Tour t{*renderer, *shared, session, capture ? fs::path(capture) / scenario / std::string(mode) : fs::path{}, false};
+    auto &state = *session.state();
+    const auto culprit = state.findPerson(traceCulpritId)->name;
+    const auto status = [&] { return state.actorFacts(PersonActor{traceCulpritId})->status; };
+    const auto next = [&](WorldEventKind kind) {
+        const auto event = std::ranges::find(state.worldSchedule->events, kind, &WorldEvent::kind);
+        require(event != state.worldSchedule->events.end(), "Missing Remove User boundary " + std::string(worldEventKindName(kind)));
+        return *event;
+    };
+    const auto dispatch = [&] {
+        state.worldNextUpdate = state.date - 1;
+        t.frame(1001);
+    };
+    const auto due = [&](WorldEventKind kind) {
+        const auto event = next(kind);
+        require(state.date <= event.date, "Remove User boundary passed before dispatch");
+        state.date = event.date + 1;
+        dispatch();
+        require(std::ranges::find(state.worldSchedule->events, event.sequence, &WorldEvent::sequence) == state.worldSchedule->events.end(),
+                "Remove User boundary did not dispatch");
+        return event;
+    };
+    std::optional<SessionStorage> replay;
+    const auto checkpoint = [&](std::string_view phase) {
+        t.desktop.storeState();
+        if (!play) {
+            if (!replay) {
+                const auto output = root / (scenario + "-" + std::string(mode) + "-output");
+                fs::copy(home, output, fs::copy_options::recursive);
+                replay.emplace(output);
+            }
+            session.save(*replay, content);
+            return;
+        }
+        session.save(*shared->sessions, content);
+        fs::copy(home, root / (scenario + "-" + std::string(phase) + "-profiles"), fs::copy_options::recursive);
+    };
+    const auto arrestCount = [&] {
+        return std::ranges::count_if(*state.news, [&](const auto &news) { return news.type == 2 && news.data1 == culprit; });
+    };
+    const auto assigned = [&] { return state.missions.size() == 1 && state.missions.front().type == 10 && state.missions.front().data == culprit; };
+    const auto payment = custom ? 777 : 14600;
+    const auto period = custom ? 21600u : 43200u;
+    if (play) {
+        const auto event = due(WorldEventKind::MissionGeneration);
+        require(next(WorldEventKind::MissionGeneration).date == event.date + period, "Remove User successor used a different period");
+        require(state.missionBoard->offers.size() == 1, "Scheduled generation lost the Remove User offer");
+        const auto offer = state.missionBoard->offers.front();
+        require(offer.mission.type == 10 && offer.mission.data == culprit && offer.mission.payment == payment &&
+                    offer.mission.difficulty == 8 && offer.mission.links.empty() && offer.mission.codes.empty() &&
+                    state.randomSeed == 862389932,
+                "First Remove User offer differs from the selected target, terms or RNG vector");
+        if (custom) {
+            const auto balance = state.account.balance;
+            t.showOffer(offer);
+            t.click("bbs_contact");
+            t.click("contact_question 6");
+            t.wait(12);
+            require(state.account.balance == balance, "Remove User Contact paid before a claim");
+            t.disconnect();
+        } else t.accept(offer);
+        require(assigned() && state.missions.front() == offer.mission, "Remove User admission changed the raw objective or terms");
+        // Start the independent NPC incident at the known four-relay vector before saving the assignment.
+        state.randomSeed = traceIncidentSeed;
+        checkpoint("assigned");
+    }
+    if (play || mode == "assigned") {
+        require(assigned() && status() == 0 && arrestCount() == 0, "Assigned Remove User checkpoint already has evidence");
+        const auto removal = state.missions.front();
+        t.assignedBrief(removal, "remove-user-assigned");
+        t.submit(removal.id, {}, Tour::Submission::Queued);
+        dispatch();
+        require(assigned() && state.mail->pending.empty() && state.progress->livesRuined == 0 &&
+                    state.messages.back().body.key == "org.hackerelite.base:mail.incomplete.remove-user",
+                "The early Remove User claim did not return the insufficient-evidence retry");
+        due(WorldEventKind::NpcMissionAttempt);
+        require(state.findHost(Test::npcTraceTarget)->files->entries().empty() && state.missionBoard->offers.size() == 1,
+                "NPC deletion did not generate an investigation from its real world effects");
+        const auto investigation = state.missionBoard->offers.front();
+        require(investigation.mission.type == 6 && investigation.mission.traceHacker == culprit && arrestCount() == 0,
+                "Investigation selected a different culprit or published an early arrest");
+        t.accept(investigation);
+        const auto found = identifyTraceCulprit(t, investigation.mission, 60);
+        const auto balance = state.account.balance;
+        t.submit(investigation.mission.id, {}, Tour::Submission::Queued, found);
+        dispatch();
+        require(assigned() && state.account.balance == balance + investigation.mission.payment &&
+                    state.progress->livesRuined == 1 && state.mail->neuromancerScore == -30 && status() == 0 && arrestCount() == 0,
+                "Correct trace report did not settle while leaving the arrest pending");
+        const auto arrest = next(WorldEventKind::Arrest);
+        const auto warning = next(WorldEventKind::ArrestWarning);
+        require(arrest.date == state.date + 180 * 60 && warning.date == arrest.date - 2 * 60 &&
+                    arrest.legal->name == culprit && arrest.legal->address == Test::npcTraceTarget &&
+                    warning.legal->wrappedDate == arrest.date && warning.legal->name == culprit,
+                "Trace report did not earn the native arrest and warning for the captured culprit");
+        checkpoint("arrest-pending");
+    }
+    if (play || mode == "assigned" || mode == "arrest-pending") {
+        require(assigned() && status() == 0 && arrestCount() == 0, "Pending arrest reopened as completed");
+        due(WorldEventKind::ArrestWarning);
+        require(status() == 0 && arrestCount() == 0, "NPC warning itself manufactured arrest evidence");
+        const auto arrest = due(WorldEventKind::Arrest);
+        require(status() == 1 && arrestCount() == 1 && state.news->front().data2 == Test::npcTraceTarget &&
+                    state.news->front().date == arrest.date + 1,
+                "Due arrest did not publish the culprit's status and ordered news together");
+        t.submit(state.missions.front().id, {}, Tour::Submission::Queued);
+        checkpoint("queued");
+    }
+    if (mode != "paid") {
+        require(assigned() && status() == 1 && arrestCount() == 1 && state.mail->pending.size() == 1,
+                "Saved Remove User submission lacks its earned arrest evidence");
+        const auto balance = state.account.balance;
+        const auto score = state.mail->uplinkScore;
+        dispatch();
+        require(state.missions.empty() && state.mail->pending.empty() && state.account.balance == balance + payment &&
+                    state.mail->uplinkScore == score + 8 && state.mail->neuromancerScore == -90 && state.progress->livesRuined == 2,
+                "Earned Remove User payment, ratings or tracking differ");
+        checkpoint("paid");
+    }
+    const auto newestFirst = state.messages | std::views::reverse;
+    const auto reply = std::ranges::find_if(newestFirst, [&](const auto &mail) {
+        return mail.subject.key == "org.hackerelite.base:mail.completed.subject" &&
+            formatSessionText(content, "en", mail.body).find(std::to_string(payment)) != std::string::npos;
+    });
+    require(reply != newestFirst.end(), "Remove User completion reply was not retained");
+    t.views({{"balance", state.account.balance}, {"reward", payment}, {"reply_id", reply->id}, {"contact", reply->sender},
+             {"rank_name", "Professional"}, {"neuro_name", "Indiscriminate"}}, "remove-user-paid-");
+    Json result{{"paid", theftState(state, content)}};
+    unsigned generated = 0;
+    for (unsigned count = 0; count < 20 && generated < 2; ++count) {
+        const auto first = state.missionBoard->nextMissionId;
+        const auto event = due(WorldEventKind::MissionGeneration);
+        require(next(WorldEventKind::MissionGeneration).date == event.date + period &&
+                    arrestCount() == 1 && status() == 1 && state.progress->livesRuined == 2,
+                "Recurring generation changed the legal or payment history");
+        const auto offer = std::ranges::find_if(state.missionBoard->offers, [&](const auto &value) {
+            return value.mission.id >= first && value.mission.type == 10;
+        });
+        if (offer != state.missionBoard->offers.end()) {
+            require(offer->mission.data == state.findPerson(7)->name && (!custom || offer->mission.payment == payment),
+                    "Recurring Remove User generation reused the arrested culprit or lost the selected payment");
+            t.showOffer(*offer);
+            t.capture("remove-user-recurring");
+            t.disconnect();
+            ++generated;
+        }
+        result["boundaries"].push_back(theftState(state, content));
+    }
+    require(generated == 2, "The saved world did not generate two further Remove User offers");
+    std::ofstream(root / (scenario + "-" + std::string(mode) + "-result.json")) << result;
+    std::cout << scenario << ' ' << mode << " earned arrest, paid UI and recurring Remove User offers passed\n";
 }
 
 void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::path &base,
@@ -3204,6 +3420,7 @@ int main(int argc, char **argv) {
         if(std::getenv("HE_MISSION_TASK_DEBUG"))Debug::configure({2,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tasks)});
         const auto mode=std::string_view(argv[6]);
         if(std::string_view(argv[5]).starts_with("remove-computer-")) {removeComputerJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
+        if(std::string_view(argv[5]).starts_with("remove-user-")) {removeUserJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("trace-user-")) {traceUserJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("account-change-")) {accountChangeJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("fine-")) {fineJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}

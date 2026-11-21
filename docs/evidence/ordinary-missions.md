@@ -1385,13 +1385,41 @@ and still removes the head. Player claims can use the existing
 The [selected mail path](../content/mail.md#remove-user-completion-mail) uses the
 raw name from [body 61](../content/sessions.md#saved-remove-user-objectives).
 Lua owns the predicate and reward decision. C++ retains the ordered news and
-publishes the counter, rewards, reply and queue changes together. A synthetic
-scheduled arrest drives the new default test. A replacement can require a
-different news type, and the tests reopen pending claims in fresh processes.
+publishes the counter, rewards, reply and queue changes together. The focused
+claim checks use a fixture arrest and verify a replacement predicate that can
+require a different news type. They reopen pending claims in fresh processes.
 The [generation rule](../content/missions.md#remove-user-generation) shares the
 selected ordinary person factory, retains the saved name and uses the existing
 board/Contact controllers. Authored English offers retain the native fields and
-negotiation topics. A played arrest path remains in the [mission plan](../MISSIONS_PLAN.md).
+negotiation topics.
+
+### Earned Remove User arrest and payment
+
+`ConsequenceGenerator::MissionCompleted_TraceUser` `0x08123be0` resolves the
+first mission link and the captured culprit. A culprit at status zero reaches
+`CaughtHacking` `0x08122ff0`. The computer's bit 8 schedules the NPC warning at
+178 minutes and the arrest at 180. `ArrestEvent::Run` `0x08167960` sets status 1
+before publishing type-2 news through `NewsGenerator::Arrested` `0x08140ac0`.
+The earlier warning shares the NPC base no-op. The Linux reference and saved
+revision above were rechecked for this chain.
+
+The [Desktop check](../../tests/remove_user_journey.py) starts with a generated
+Remove User offer and an NPC deletion assignment in a controlled world. The
+first Remove User reply earns no payment. The NPC executes the deletion and
+generates a Trace User investigation. The Player recovers the altered relay
+log, follows the rendered addresses, identifies the culprit and sends the
+report. That report queues the warning and arrest. Dispatching the arrest
+publishes the matching news, and a new Remove User reply earns payment, raises
+the lives-ruined counter and applies the type-10 moral change. Finance, Status
+and the employer reply display the committed outcome.
+
+The replacement generator changes type-10 payment to 777 and the offer interval
+to six hours. Default and replacement runs compare the complete saved world and
+RNG through payment and two further type-10 offers. Fresh processes resume from
+the assigned, arrest-pending, queued and paid checkpoints with the same results.
+Later offers exclude the arrested person. The fixture fixes the initial career
+rank, NPC objective and incident seed. The check uses synthetic assets and
+headless SDL Desktop input.
 
 ## Remove-computer generation and completion
 
