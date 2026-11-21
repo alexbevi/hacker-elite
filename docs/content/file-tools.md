@@ -223,11 +223,12 @@ no work or source-loss check; Close removes the task without deleting anything.
 
 An erase outcome prepares a validated bank clone and candidate world. The window
 prepares its next caption/progress/movement; Desktop preflights affected Memory
-and File Server pages before one checked publication. Current session/task/view,
-source, selection and complete record must still match, ignoring only an
-intervening storage generation. Publication swaps the bank while retaining its
-address, then publishes prepared task/view state. FileBank preserves capacity,
-other files and monotonic IDs, and records formatted when the last file is gone.
+and File Server pages before one checked publication. The task checks current
+session/task/view, source and selection, then compares the captured world
+directly, ignoring only an intervening storage generation. Publication swaps
+the bank while retaining its address, then publishes prepared task/view state.
+FileBank preserves capacity, other files and monotonic IDs, and records
+formatted when the last file is gone.
 Preparation/provider failure retires the task with no unpublished deletion;
 explicit relaunch can retry a presentation failure. There is no implicit save.
 
@@ -618,7 +619,8 @@ remote grants. Default remote disconnection checks remain in visible work, not
 an extra C++ target policy.
 
 Placement clones current source metadata at target preparation and exposes a
-read-only candidate bank for C++ presentation preflight. A slot replacement
+read-only candidate bank for C++ presentation preflight. Validation covers the
+changed bank and its gateway capacity, when applicable. A slot replacement
 accepted before this preparation therefore supplies the new Data; changes during
 preparation make the command stale. Commit rechecks the bank/task/source/view
 scope and swaps the prepared bank with its new bank-scoped FileId. No accepted

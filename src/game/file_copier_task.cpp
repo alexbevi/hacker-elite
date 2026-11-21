@@ -135,9 +135,10 @@ class GameSession::FileCopierTask final : public Task {
         if (result.action == FileCopierAction::Store) {
             after = std::make_shared<FileBank>(*destination);
             require(after->insert(source->data, start).has_value(), "File Copier destination is full");
-            auto candidate = *_session._state;
-            *fileBank(candidate, address) = *after;
-            candidate.validate(_content);
+            // Placement changes a bank's contents without changing its capacity or owner.
+            after->validate();
+            require(address || after->memory().size() == _session._state->gateway.memory,
+                    "File Copier destination capacity differs from the gateway");
         }
         auto nextSource = _source;
         if (result.action == FileCopierAction::BindSource) nextSource = Source{targetHost, memory};

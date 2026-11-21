@@ -66,8 +66,7 @@ class GameSession::FileDeleterTask final : public Task {
         const auto *file = sourceFile(); const auto before = file ? std::optional(*file) : std::nullopt;
         auto next = _state;
         bool retire = false, clear = false;
-        std::optional<SessionState> after;
-        std::vector<std::uint8_t> original;
+        std::optional<SessionState> original, after;
         if (_state.phase == FileDeleterPhase::Target) {
             if (_source) next.phase = FileDeleterPhase::Deleting;
         } else if (_state.phase == FileDeleterPhase::Finished) {
@@ -77,8 +76,8 @@ class GameSession::FileDeleterTask final : public Task {
             const auto progress = _rule->advance(_state.required, _state.completed, units);
             next.completed = progress.completed;
             if (progress.erase) {
-                original = encodeSessionRecord(*_session._state, _content);
-                after = *_session._state;
+                original = *_session._state;
+                after = *original;
                 auto *destination = bank(*after, _source->host ? std::optional<std::string_view>(*_source->host) : std::nullopt);
                 require(destination && destination->erase(_source->file), "File Deleter source disappeared");
                 after->validate(_content);
@@ -96,11 +95,8 @@ class GameSession::FileDeleterTask final : public Task {
                 _session._state->connected == connected && _view.lock() == view && view->active() &&
                 registry->selected() == selected && registry->isLastTarget(_handle) == eligible &&
                 (before ? now && *now == *before : !now), "File Deleter work preparation is stale");
-            if (after) {
-                auto observed = *_session._state;
-                observed.generation = after->generation;
-                require(encodeSessionRecord(observed, _content) == original, "File Deleter world preparation is stale");
-            }
+            if (original)
+                require(original->sameWorld(*_session._state), "File Deleter world preparation is stale");
             if (retire)
                 require(registry->remove(_handle, file ? TaskRetirement::Disconnected : TaskRetirement::SourceLost),
                         "File Deleter disappeared during retirement");
