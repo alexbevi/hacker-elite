@@ -22,6 +22,8 @@ def prepare(root,base):
     fixtures(root,base)
     for name,w,h in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15),('software/dec',20,15),('software/del',20,15),('software/go',20,15)]:
         (root/f'graphics/{name}.tif').write_bytes(tiff(w,h,3,bytes([30,60,90])*w*h))
+    for suffix in ('new', 'defcon'):
+        (root / f'graphics/worldmaplarge_mask_{suffix}.tif').write_bytes(tiff(1, 1, 3, bytes([255] * 3)))
     (root/'data/wordlist.txt').write_text('alpha beta gamma\n')
     model=json.loads((base/'manifest.json').read_text());original=(base/'scripts/mission_generation.lua').read_text()
     def rule(folder,target,feature,source):
@@ -32,7 +34,8 @@ def prepare(root,base):
         write_json(folder/'manifest.json',manifest);(folder/'scripts/flow.lua').write_text(source)
     marker='initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
     assert original.count(marker)==1
-    rule(root/'theft-parent','missions.generate','mission-generation-v17',original.replace(marker,'initialize=function() return nil end'))
+    generation_feature, = (feature for feature in model['requires'] if feature.startswith('mission-generation-v'))
+    rule(root/'theft-parent','missions.generate',generation_feature,original.replace(marker,'initialize=function() return nil end'))
     start=original.index('local function all_theft(')
     end=original.index('\nlocal function all_deletion(',start)
     prefix,body,suffix=original[:start],original[start:end],original[end:]
