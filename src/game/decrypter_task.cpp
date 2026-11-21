@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/decrypter_task.h"
 #include "game/game_session.h"
+#include "debug/log.h"
 #include <algorithm>
 #include <type_traits>
 
@@ -109,7 +110,7 @@ class GameSession::DecrypterTask final : public Task {
                 observed.generation = after->generation;
                 require(encodeSessionRecord(observed, _content) == original, "Decrypter world preparation is stale");
             }
-            if (retire) require(registry->remove(_handle), "Decrypter disappeared during retirement");
+            if (retire) require(registry->remove(_handle, TaskRetirement::Disconnected), "Decrypter disappeared during retirement");
             else if (pickup) registry->select(_handle);
             if (after) {
                 static_assert(std::is_nothrow_swappable_v<FileBank>);
@@ -118,6 +119,17 @@ class GameSession::DecrypterTask final : public Task {
             }
             _state = next; if (clear) _source.reset(); ++_serial;
             presentation->publish(); committed = true;
+            if (next.phase == DecrypterPhase::Finished) {
+                const auto reason = missing ? "source-missing" : next.outcome == DecryptionOutcome::Failed ? "rule-failed"
+                                             : before->data.encrypted ? "encryption-cleared" : "already-plain";
+                HE_DEBUG(1, Debug::Component::Tasks,
+                         "Decrypter finished owner=%llu instance=%llu bank=%s file-id=%llu memory-start=%d "
+                         "outcome=%s reason=%s work=%d/%d provider=%s",
+                         static_cast<unsigned long long>(_handle.owner), static_cast<unsigned long long>(_handle.instance),
+                         _source->host ? _source->host->c_str() : "gateway", static_cast<unsigned long long>(_source->file),
+                         _source->memory, next.outcome == DecryptionOutcome::Decrypted ? "decrypted" : "failed", reason,
+                         next.completed, next.required, _rule->provider().c_str());
+            }
         };
         if (after) view->publishWorld(*after, publish);
         else publish();
@@ -134,6 +146,9 @@ class GameSession::DecrypterTask final : public Task {
         auto next = _state; auto source = _source;
         auto rule = std::make_shared<std::unique_ptr<DecrypterRule>>();
         auto host = address ? std::optional(std::string(*address)) : std::nullopt;
+        const auto ignored = _state.phase == DecrypterPhase::Decrypting ? "work-in-progress"
+                             : _state.phase == DecrypterPhase::Finished ? "awaiting-reset"
+                             : !file ? "empty-memory" : nullptr;
         if (_state.phase == DecrypterPhase::Target && file) {
             *rule = std::make_unique<DecrypterRule>(_content, _token);
             next.required = (*rule)->required(file->data.size); next.completed = 0;
@@ -152,7 +167,7 @@ class GameSession::DecrypterTask final : public Task {
             *presentation = view->prepare({_state, next, position});
             require(bool(*presentation), "Missing Decrypter target presentation");
         }
-        return std::make_unique<TargetCommit>([this, entry = std::move(entry), original, host, serial, view, visible,
+        return std::make_unique<TargetCommit>([this, entry = std::move(entry), original, host, memory, ignored, serial, view, visible,
             next, source = std::move(source), rule, presentation]() mutable {
             require(current(), "Decrypter target owner is inactive");
             const auto *target = bank(*_session._state, host ? std::optional<std::string_view>(*host) : std::nullopt);
@@ -162,12 +177,25 @@ class GameSession::DecrypterTask final : public Task {
             _registry.lock()->completeTarget(_handle);
             _source.swap(source); _state = next; if (*rule) _rule.swap(*rule); ++_serial;
             if (*presentation) (*presentation)->publish();
+            const auto bankName = host ? host->c_str() : "gateway";
+            if (ignored) {
+                HE_DEBUG(2, Debug::Component::Tasks,
+                         "Decrypter target ignored owner=%llu instance=%llu bank=%s memory-start=%d reason=%s",
+                         static_cast<unsigned long long>(_handle.owner), static_cast<unsigned long long>(_handle.instance),
+                         bankName, memory, ignored);
+            } else {
+                HE_DEBUG(1, Debug::Component::Tasks,
+                         "Decrypter target bound owner=%llu instance=%llu bank=%s file-id=%llu memory-start=%d "
+                         "work-required=%d provider=%s",
+                         static_cast<unsigned long long>(_handle.owner), static_cast<unsigned long long>(_handle.instance),
+                         bankName, static_cast<unsigned long long>(_source->file), memory, next.required, _rule->provider().c_str());
+            }
         });
     }
     void retireAfterError() noexcept {
         if (auto registry = _registry.lock()) try {
             if (registry->record(_handle)) {
-                if (registry->active()) registry->remove(_handle); else registry->cancel();
+                if (registry->active()) registry->remove(_handle, TaskRetirement::Failed); else registry->cancel();
             }
         } catch (...) { registry->cancel(); }
     }

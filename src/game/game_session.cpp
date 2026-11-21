@@ -800,7 +800,7 @@ void GameSession::tutorialEvent(TaskHandle handle, TutorialEvent event, Tutorial
     if (!task) throw std::invalid_argument("Tutorial handle is stale or foreign");
     if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
     try { task->event(event, observation); }
-    catch (...) { if (_tasks->active()) _tasks->remove(handle); else task->cancel(); throw; }
+    catch (...) { if (_tasks->active()) _tasks->remove(handle, TaskRetirement::Failed); else task->cancel(); throw; }
 }
 void GameSession::updateTasks(const TaskClock &clock, TutorialObservation observation) {
     if (!_state || _state->obituary || !_state->bootComplete || !_tasks) return;

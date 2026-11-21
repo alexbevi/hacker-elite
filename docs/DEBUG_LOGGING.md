@@ -64,7 +64,7 @@ lookup. C++ logging accepts the enum rather than arbitrary component strings.
 | saveload | Profile discovery, record stages, generations and autosave. |
 | connections | In-game routes, authentication and disconnects. |
 | tracing | Active trace progress, access-log evidence and deletion outcomes as each mechanism exists. |
-| tasks | Task lifetime, priority changes, completed targets and failed work. Voice Analyser v2 logs committed phase/count transitions; v1 identifies a missing-source or disconnected download retirement. Waveform and caption reveal stay quiet. |
+| tasks | Task launch, CPU share, callback failures and retirement reasons. Decrypter reports bound targets and final results at v1, and ignored targets at v2. Voice Analyser v2 logs committed phase/count transitions. Waveform and caption reveal stay quiet. |
 | tutorial | Chapter/lesson transitions, objectives, replay and cleanup. |
 | world | Initialization, time changes, purchases, mail and recurring interest. |
 | mission | Admission, Contact negotiation, assignment, progress, outcomes and stats. |
@@ -262,6 +262,14 @@ refill. Log a blocked tutorial objective on a relevant action or changed state,
 not on every predicate poll. Report a failure at the owner that can explain it;
 do not repeat the same error at every layer.
 
+At every level, name the operation and include enough safe context to tell why
+the event occurred and distinguish it from another occurrence. Use verbosity to
+choose which events to emit. Keep each emitted record interpretable on its own.
+For task logs, the owner and instance identify one launch. The registry records
+resource allocation and retirement reasons. Task owners report target decisions
+and committed outcomes using safe identifiers. Releasing cursor selection alone
+does not report a completed operation.
+
 Output goes to stderr with each component padded to the width of the longest
 registered name. Verbosity controls which messages appear. C++ and Lua share
 the same stream, and disabled C++ messages avoid formatting.
@@ -320,10 +328,10 @@ failure separately. Diagnostics are not an alternate publication path.
 
 ## Adding diagnostics
 
-Use `HE_DEBUG(2, Debug::Component::Mission, "Mission selected id=%u", id)` in C++.
+Use `HE_DEBUG(2, Debug::Component::Mission, "Board offer selected mission-id=%u", id)` in C++.
 Register a new component in `src/debug/components.def`; do not add private string
-channels. Lua uses `host.debug("mission", 2, "candidate accepted")` and declares
-`debug-log-v1`. The common binding adds the selected provider and behavior IDs.
+channels. Lua uses `host.debug("mission", 2, "Offer candidate id=" .. id .. " type=" .. kind)`
+and declares `debug-log-v1`. The common binding adds the selected provider and behavior IDs.
 
 The standard-library implementation meets the current needs with bounded printf
 formatting, a mutex for complete records and atomic filters. A separate C++ or
@@ -332,7 +340,7 @@ the registry, CLI validation or sandbox binding. There is no runtime log file
 manager; use stderr redirection.
 
 Initial instrumentation covers existing mechanisms only. Sound has no starvation
-counter; task work and world ticks stay quiet. Mission logs cover supported
+counter. Routine task work and world ticks stay quiet. Mission logs cover supported
 offer preparation, admission, Contact and file claims/completions. Future
 campaign mechanics remain unimplemented. UI movement and further task phases
 can gain logs when a concrete diagnostic need appears. Levels 4 and 5 currently

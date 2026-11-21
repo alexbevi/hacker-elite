@@ -272,7 +272,7 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
     if (!active()) { s.retire(); return; }
     const bool close = std::exchange(s.closeRequested, false), select = std::exchange(s.selectRequested, false),
                play = std::exchange(s.playRequested, false);
-    if (!blocked && close) { s.session.tasks()->remove(s.handle); s.retire(); return; }
+    if (!blocked && close) { s.session.tasks()->remove(s.handle, TaskRetirement::Closed); s.retire(); return; }
     if (!blocked && select) s.session.selectVoiceAnalyser(s.handle);
     if (!blocked && play) s.session.playVoiceAnalyser(s.handle);
     if (s.movement) {

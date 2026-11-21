@@ -23,6 +23,9 @@ public:
     virtual void cancel() noexcept = 0;
 };
 using TaskClock = std::function<std::uint32_t()>;
+enum class TaskRetirement {
+    Requested, Closed, Failed, Finished, SourceLost, Disconnected, ConnectionChanged, TargetRejected, RuleRetired
+};
 // Thread-confined ownership and dispatch. Rules remain in TaskCpuPolicy.
 // The caller keeps this registry alive until update and its callbacks return.
 class TaskRegistry {
@@ -32,7 +35,7 @@ public:
     TaskRegistry(const TaskRegistry &) = delete;
     TaskRegistry &operator=(const TaskRegistry &) = delete;
     TaskHandle add(std::string title, float version, std::unique_ptr<Task> task);
-    bool remove(TaskHandle handle);
+    bool remove(TaskHandle handle, TaskRetirement reason = TaskRetirement::Requested);
     void changePriority(TaskHandle handle, TaskPriorityChange change);
     std::vector<TaskRecord> snapshot() const;
     std::optional<TaskRecord> record(TaskHandle handle) const;

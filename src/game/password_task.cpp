@@ -94,7 +94,7 @@ class GameSession::PasswordTask final : public Task {
                 window->prepare({_snapshot, PasswordBreakerStatus::Retired, 0, PasswordPresentationPhase::Target});
             prepared(windowCommit);
             check(revision, random, scope);
-            require(_registry.lock()->remove(_handle), "Password task disappeared during retirement");
+            require(_registry.lock()->remove(_handle, TaskRetirement::TargetRejected), "Password task disappeared during retirement");
             fieldCommit->publish();
             windowCommit->publish();
             return false;
@@ -131,7 +131,8 @@ class GameSession::PasswordTask final : public Task {
         check(revision, random, scope);
         require(!before || *before == _session._state->codes, "Remembered codes changed during password preparation");
         if (complete || result.status == PasswordBreakerStatus::Retired)
-            require(_registry.lock()->remove(_handle), "Password task disappeared during retirement");
+            require(_registry.lock()->remove(_handle, complete ? TaskRetirement::Finished : TaskRetirement::RuleRetired),
+                    "Password task disappeared during retirement");
         else if (_session._tasks->selected() == _handle) _session._tasks->completeTarget(_handle);
         if (security) _session.commitSecurity(*security);
         else _session._state->randomSeed = result.random.state();
@@ -152,7 +153,7 @@ class GameSession::PasswordTask final : public Task {
         if (!window || !window->active()) return;
         const auto scope = _target.lock();
         if (!_session.currentPasswordTarget(scope)) {
-            _registry.lock()->remove(_handle);
+            _registry.lock()->remove(_handle, TaskRetirement::SourceLost);
             return;
         }
         require(!_busy, "Password task cannot be reentered");
@@ -183,7 +184,8 @@ class GameSession::PasswordTask final : public Task {
         if (result.status == PasswordBreakerStatus::Complete || result.status == PasswordBreakerStatus::Retired) {
             // Removal can invoke the selected CPU policy. Do it before the
             // no-throw world/view publication; its bindings cannot mutate world data.
-            require(_registry.lock()->remove(_handle), "Password task disappeared during retirement");
+            const auto reason = result.status == PasswordBreakerStatus::Complete ? TaskRetirement::Finished : TaskRetirement::RuleRetired;
+            require(_registry.lock()->remove(_handle, reason), "Password task disappeared during retirement");
         }
         _snapshot = std::move(next);
         _session._state->randomSeed = result.random.state();
@@ -197,7 +199,7 @@ class GameSession::PasswordTask final : public Task {
         if (!registry) return;
         try {
             if (registry->record(_handle)) {
-                if (registry->active()) registry->remove(_handle);
+                if (registry->active()) registry->remove(_handle, TaskRetirement::Failed);
                 else registry->cancel();
             }
         } catch (...) {

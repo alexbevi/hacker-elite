@@ -204,7 +204,7 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
             try {
                 if (registry->record(_handle)) {
                     if (registry->active())
-                        registry->remove(_handle);
+                        registry->remove(_handle, TaskRetirement::Failed);
                     else
                         registry->cancel();
                 }
@@ -298,7 +298,8 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
             if (retired) {
                 report(1, "interrupted", bank ? "disconnected" : "source-unavailable");
                 _reportedRetirement = true;
-                require(registry->remove(_handle), "Log tool disappeared during retirement");
+                require(registry->remove(_handle, bank ? TaskRetirement::Disconnected : TaskRetirement::SourceLost),
+                        "Log tool disappeared during retirement");
             } else if (pickup)
                 registry->select(_handle);
             if (after) {
@@ -522,13 +523,13 @@ class GameSession::LogModifierTask final : public Task {
         if (!current() || !view || !view->active())
             return;
         if (_state.phase == LogModifierPhase::Finished) {
-            _registry.lock()->remove(_handle);
+            _registry.lock()->remove(_handle, TaskRetirement::Finished);
             return;
         }
         if (_state.phase != LogModifierPhase::Working)
             return;
         if (!canEdit()) {
-            _registry.lock()->remove(_handle);
+            _registry.lock()->remove(_handle, TaskRetirement::SourceLost);
             return;
         }
         const auto bank = captureLogBank(*_session._state, _target->source);
@@ -646,7 +647,7 @@ bool GameSession::commitLogModification(TaskHandle handle, LogModificationDraft 
         return task->commitDraft(std::move(draft));
     } catch (...) {
         if (_tasks && _tasks->active() && _tasks->record(handle))
-            _tasks->remove(handle);
+            _tasks->remove(handle, TaskRetirement::Failed);
         throw std::runtime_error("Log Modifier commit failed");
     }
 }

@@ -298,8 +298,10 @@ void sessionContracts(const ContentSet &content, const ContentSet &custom, const
                       const fs::path &base, const IcuData &data) {
     Fixture f(content, root / "session");
     auto &session = f.session;
+    require(session.state()->gateway.files.insert({"Unsupported_Test_Tool", 2, 1, 0, 0, 1.f, 1}).has_value(),
+            "Cannot install unsupported test tool");
     const auto world = encodeSessionRecord(*session.state(), content);
-    require(!session.runInstalledSoftware("File_Deleter", 1, content, "en") &&
+    require(!session.runInstalledSoftware("Unsupported_Test_Tool", 1, content, "en") &&
                 !session.runInstalledSoftware("Tutorial", 2, content, "en"),
             "Unsupported/uninstalled tool succeeded");
     const auto h = session.runInstalledSoftware("Tutorial", 1, content, "en");

@@ -294,7 +294,7 @@ void DecypherWindow::update(std::uint32_t now, bool blocked) {
         const bool close = std::exchange(s.closeRequested, false),
                    select = std::exchange(s.selectRequested, false);
         if (!blocked && close) {
-            s.session.tasks()->remove(s.handle);
+            s.session.tasks()->remove(s.handle, TaskRetirement::Closed);
             s.retire();
             return;
         }
@@ -335,7 +335,7 @@ void DecypherWindow::update(std::uint32_t now, bool blocked) {
         if (auto *tasks = s.session.tasks(); tasks && tasks->record(s.handle)) {
             try {
                 if (tasks->active())
-                    tasks->remove(s.handle);
+                    tasks->remove(s.handle, TaskRetirement::Failed);
                 else
                     tasks->cancel();
             } catch (...) {

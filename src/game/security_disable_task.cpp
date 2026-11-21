@@ -89,7 +89,10 @@ class GameSession::SecurityDisableTask final : public Task {
                 _session._state->route.back() == endpoint && _view.lock() == view && view->active() &&
                 (!computer || (description && *description == *computer)), "Security Disable preparation is stale");
             if (security) _session.commitSecurity(*security);
-            if (retire) require(registry->remove(_handle), "Security Disable disappeared during retirement");
+            if (retire) {
+                const auto reason = endpoint == _target ? TaskRetirement::Finished : TaskRetirement::ConnectionChanged;
+                require(registry->remove(_handle, reason), "Security Disable disappeared during retirement");
+            }
             _state = next; _target.swap(target); _deadline = deadline; _time = time; _sample = sample; ++_serial;
             presentation->publish(); committed = true;
         };
@@ -132,7 +135,7 @@ void GameSession::goSecurityDisable(TaskHandle handle) {
     require(task, "Security Disable handle is stale or foreign");
     try { task->go(); }
     catch (...) {
-        try { if (registry->active()) registry->remove(handle); else registry->cancel(); }
+        try { if (registry->active()) registry->remove(handle, TaskRetirement::Failed); else registry->cancel(); }
         catch (...) { registry->cancel(); }
         throw;
     }

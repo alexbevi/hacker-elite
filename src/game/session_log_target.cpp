@@ -139,7 +139,7 @@ SessionLogTarget GameSession::prepareRemoteLogTarget(const LogBankReference &ref
                 const auto address=logTargetAddress(reference);
                 HE_DEBUG(1,Debug::Component::Tracing,"Log targeting failed target=%.*s slot=%d stage=%s",
                     int(address.size()),address.data(),selection.slot,stage);
-                try { if (_tasks->record(d->selected)) { if (_tasks->active()) _tasks->remove(d->selected); else _tasks->cancel(); } }
+                try { if (_tasks->record(d->selected)) { if (_tasks->active()) _tasks->remove(d->selected, TaskRetirement::Failed); else _tasks->cancel(); } }
                 catch (...) { _tasks->cancel(); }
                 throw;
             }

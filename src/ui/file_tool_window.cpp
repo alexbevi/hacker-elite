@@ -521,7 +521,7 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
     try {
         const bool close = std::exchange(s.closeRequested, false), pickup = std::exchange(s.pickupRequested, false);
         if (!blocked && close) {
-            s.session.tasks()->remove(s.handle);
+            s.session.tasks()->remove(s.handle, TaskRetirement::Closed);
             s.retire();
             return;
         }
@@ -560,7 +560,7 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
         s.retire();
         if (auto *registry = s.session.tasks(); registry && registry->record(s.handle)) {
             try {
-                if (registry->active()) registry->remove(s.handle);
+                if (registry->active()) registry->remove(s.handle, TaskRetirement::Failed);
                 else registry->cancel();
             } catch (...) {
                 registry->cancel();

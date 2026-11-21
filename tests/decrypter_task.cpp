@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "debug/log.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -127,6 +128,13 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             std::string(name)+" binding differs: required="+std::to_string(s.decrypter(h)->required));
         view->visible=false;f.step();require(s.decrypter(h)->phase==DecrypterPhase::Target,"Hidden task advanced");
         view->visible=true;f.step();require(s.decrypter(h)->phase==DecrypterPhase::Decrypting && !s.decrypter(h)->completed,"First tick spent work");
+        if (std::string_view(name) == "default") {
+            const auto working = *s.decrypter(h);
+            s.tasks()->select(h);
+            auto repeated = f.target();
+            s.commitFileTarget(repeated);
+            require(*s.decrypter(h) == working, "Repeated target changed active decryption");
+        }
         if (std::string_view(name)=="other-route") {
             auto route=s.prepareConnection({"127.0.0.1","128.185.0.8"},true,*f.shared->content);s.commitConnection(route);
         }
@@ -257,6 +265,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
 }
 int main(int argc,char **argv) {
     try {require(argc==7 || argc==8,"Expected root, ICU, base, font, resources, layout and optional resume");
+        if (argc == 7) Debug::configure({2, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Tasks)});
         const auto p=[](const char *s){const std::string_view v(s);return fs::path(std::u8string(v.begin(),v.end()));};
         run(p(argv[1]),p(argv[2]),p(argv[3]),p(argv[4]),p(argv[5]),argv[6],argc==8?argv[7]:"");return 0;
     } catch(const std::exception &error){std::cerr<<error.what()<<'\n';return 1;}

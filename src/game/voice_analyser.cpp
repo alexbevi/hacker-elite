@@ -193,10 +193,8 @@ class GameSession::VoiceAnalyserTask final : public Task {
         case VoiceAnalyserPhase::Stored: next.phase = VoiceAnalyserPhase::Ready; break;
         }
         if (retire) {
-            require(_registry.lock()->remove(_handle), "Voice Analyser disappeared during retirement");
-            HE_DEBUG(1, Debug::Component::Tasks, "Voice Analyser download stopped instance=%llu reason=%s",
-                static_cast<unsigned long long>(_handle.instance),
-                _source && _source->address && !connected ? "disconnected" : "missing-source");
+            const auto reason = _source && _source->address && !connected ? TaskRetirement::Disconnected : TaskRetirement::SourceLost;
+            require(_registry.lock()->remove(_handle, reason), "Voice Analyser disappeared during retirement");
             return;
         }
         if (now > next.waveformTime + 75) {

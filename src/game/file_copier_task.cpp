@@ -99,7 +99,7 @@ class GameSession::FileCopierTask final : public Task {
                     (!view || view->active() == visible) && registry->selected() == selected &&
                     registry->isLastTarget(_handle) == eligible,
                 "File Copier work preparation is stale");
-        if (retire) require(registry->remove(_handle), "File Copier disappeared during retirement");
+        if (retire) require(registry->remove(_handle, TaskRetirement::RuleRetired), "File Copier disappeared during retirement");
         else if (pickup) registry->select(_handle);
         _state = result.state;
         if (result.action == FileCopierAction::ClearSource) _source.reset();
@@ -165,7 +165,7 @@ class GameSession::FileCopierTask final : public Task {
                         "File Copier target preparation is stale");
                 auto registry = _registry.lock();
                 if (result.action == FileCopierAction::Retire)
-                    require(registry->remove(_handle), "File Copier disappeared during target retirement");
+                    require(registry->remove(_handle, TaskRetirement::RuleRetired), "File Copier disappeared during target retirement");
                 else registry->completeTarget(_handle);
                 if (after) {
                     static_assert(std::is_nothrow_swappable_v<FileBank>);
@@ -184,7 +184,7 @@ class GameSession::FileCopierTask final : public Task {
         if (auto registry = _registry.lock()) {
             try {
                 if (registry->record(_handle)) {
-                    if (registry->active()) registry->remove(_handle);
+                    if (registry->active()) registry->remove(_handle, TaskRetirement::Failed);
                     else registry->cancel();
                 }
             } catch (...) {

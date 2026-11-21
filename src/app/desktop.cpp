@@ -3597,7 +3597,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         std::erase_if(_tutorials, [&](const auto &view) { return view->task() == handle; });
         if (tasks.active()) {
             try {
-                tasks.remove(handle);
+                tasks.remove(handle, TaskRetirement::Failed);
                 _cpu->synchronize(tasks.snapshot(), now);
             }
             catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
@@ -3834,7 +3834,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
             record("tutorial", *error);
             _taskFailure = true;
             if (_session->tasks() && _session->tasks()->active()) {
-                try { _session->tasks()->remove(view->task()); }
+                try { _session->tasks()->remove(view->task(), TaskRetirement::Failed); }
                 catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
             }
         }

@@ -111,9 +111,10 @@ class GameSession::DecypherTask final : public Task {
                     (!position || grid->anchor() == *position) && (!cells || cells->current()) &&
                     presentation->current() && (!security || _session.currentSecurity(*security)),
                 "Decypher publication is stale or cancelled");
-        if (retire)
-            require(registry->remove(_handle), "Decypher disappeared during retirement");
-        else if (targeting)
+        if (retire) {
+            const auto reason = _state.phase == DecypherPhase::Finished ? TaskRetirement::Finished : TaskRetirement::SourceLost;
+            require(registry->remove(_handle, reason), "Decypher disappeared during retirement");
+        } else if (targeting)
             registry->completeTarget(_handle);
         if (security)
             _session.commitSecurity(*security);
@@ -165,7 +166,7 @@ void GameSession::targetDecypher(TaskHandle handle) {
     } catch (...) {
         try {
             if (registry->active())
-                registry->remove(handle);
+                registry->remove(handle, TaskRetirement::Failed);
             else
                 registry->cancel();
         } catch (...) {

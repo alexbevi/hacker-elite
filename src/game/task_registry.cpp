@@ -17,6 +17,20 @@ std::uint64_t nextOwner() {
     } while (!next.compare_exchange_weak(value, value + 1));
     return value;
 }
+const char *retirementReason(TaskRetirement reason) {
+    switch (reason) {
+    case TaskRetirement::Closed: return "closed";
+    case TaskRetirement::Failed: return "failed";
+    case TaskRetirement::Finished: return "finished";
+    case TaskRetirement::SourceLost: return "source-lost";
+    case TaskRetirement::Disconnected: return "disconnected";
+    case TaskRetirement::ConnectionChanged: return "connection-changed";
+    case TaskRetirement::TargetRejected: return "target-rejected";
+    case TaskRetirement::RuleRetired: return "rule-retired";
+    case TaskRetirement::Requested: return "requested";
+    }
+    return "unknown";
+}
 }
 TaskRegistry::TaskRegistry(const ContentSet &content, ScriptCancellation cancellation)
     : _policy(content, std::move(cancellation)), _owner(nextOwner()) {
@@ -57,12 +71,13 @@ TaskHandle TaskRegistry::add(std::string title, float version, std::unique_ptr<T
     publish(states);
     ++_next;
     setSelected(handle);
-    HE_DEBUG(1, Debug::Component::Tasks, "Task added owner=%llu instance=%llu title=%s version=%.2f count=%zu",
+    HE_DEBUG(1, Debug::Component::Tasks,
+             "Task launched owner=%llu instance=%llu title=%s version=%.2f active-tasks=%zu cpu-share=%.6f selected=1",
              static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(handle.instance),
-             _entries.back()->record.title.c_str(), version, _entries.size());
+             _entries.back()->record.title.c_str(), version, _entries.size(), _entries.back()->record.cpu.priority);
     return handle;
 }
-bool TaskRegistry::remove(TaskHandle handle) {
+bool TaskRegistry::remove(TaskHandle handle, TaskRetirement reason) {
     const auto entry = find(handle);
     if (!entry) return false;
     requireActive();
@@ -75,9 +90,9 @@ bool TaskRegistry::remove(TaskHandle handle) {
         _lastTarget = {};
         _targetCompleted = false;
     }
-    HE_DEBUG(1, Debug::Component::Tasks, "Task removed owner=%llu instance=%llu title=%s remaining=%zu",
+    HE_DEBUG(1, Debug::Component::Tasks, "Task retired owner=%llu instance=%llu title=%s reason=%s active-tasks=%zu",
              static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(handle.instance),
-             entry->record.title.c_str(), _entries.size());
+             entry->record.title.c_str(), retirementReason(reason), _entries.size());
     entry->task->cancel();
     return true;
 }
@@ -86,10 +101,13 @@ void TaskRegistry::changePriority(TaskHandle handle, TaskPriorityChange change) 
     if (!entry) throw std::invalid_argument("Task handle is stale or foreign");
     requireActive();
     const auto index = static_cast<std::size_t>(std::ranges::find(_entries, entry) - _entries.begin());
+    const auto previous = entry->record.cpu.priority;
     publish(evaluate([&] { return _policy.change(inputs(), index, change); }));
-    HE_DEBUG(2, Debug::Component::Tasks, "Task priority committed owner=%llu instance=%llu direction=%u priority=%.6f",
+    HE_DEBUG(2, Debug::Component::Tasks,
+             "Task CPU share updated owner=%llu instance=%llu title=%s change=%s previous=%.6f current=%.6f policy=%s",
              static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(handle.instance),
-             static_cast<unsigned>(change), entry->record.cpu.priority);
+             entry->record.title.c_str(), change == TaskPriorityChange::Increase ? "increase" : "decrease",
+             previous, entry->record.cpu.priority, _policy.provider().c_str());
 }
 std::vector<TaskRecord> TaskRegistry::snapshot() const {
     std::vector<TaskRecord> result;
@@ -123,8 +141,6 @@ void TaskRegistry::completeTarget(TaskHandle handle) {
     _lastTarget = handle;
     _targetCompleted = true;
     _selected = {};
-    HE_DEBUG(2, Debug::Component::Tasks, "Task target completed owner=%llu instance=%llu",
-             static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(handle.instance));
 }
 bool TaskRegistry::isLastTarget(TaskHandle handle) {
     return active() && _targetCompleted && !_selected && _lastTarget == handle && bool(find(handle));
@@ -159,13 +175,14 @@ void TaskRegistry::update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskC
         if (!work.units) continue;
         try { entry->task->tick(work.units); }
         catch (...) {
-            HE_DEBUG(1, Debug::Component::Tasks, "Task work failed owner=%llu instance=%llu title=%s",
+            HE_DEBUG(1, Debug::Component::Tasks,
+                     "Task tick failed owner=%llu instance=%llu title=%s work-units=%d cycle-budget=%d speed=%u cpu-policy=%s",
                      static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(entry->record.handle.instance),
-                     entry->record.title.c_str());
+                     entry->record.title.c_str(), work.units, cycle.budget, gameSpeed, _policy.provider().c_str());
             failure = std::current_exception();
             try {
                 if (find(entry->record.handle)) {
-                    if (active()) remove(entry->record.handle);
+                    if (active()) remove(entry->record.handle, TaskRetirement::Failed);
                     else cancel();
                 }
             } catch (...) {
@@ -189,8 +206,8 @@ void TaskRegistry::cancel() noexcept {
     if (_stopped) return;
     _stopped = true;
     if (!_entries.empty())
-        HE_DEBUG(2, Debug::Component::Tasks, "Task registry cancelled owner=%llu count=%zu",
-                 static_cast<unsigned long long>(_owner), _entries.size());
+        HE_DEBUG(2, Debug::Component::Tasks, "Task owner stopped owner=%llu cancelled-tasks=%zu selected-instance=%llu",
+                 static_cast<unsigned long long>(_owner), _entries.size(), static_cast<unsigned long long>(_selected.instance));
     _selected = _lastTarget = {};
     _targetCompleted = false;
     for (const auto &entry : _entries) entry->task->cancel();

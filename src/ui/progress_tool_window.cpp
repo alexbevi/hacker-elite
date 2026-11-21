@@ -264,7 +264,7 @@ void ProgressToolWindow::update(std::uint32_t now, bool blocked) {
     const auto go = std::exchange(s.go, false), close = std::exchange(s.closeRequested, false);
     if (blocked) return;
     try {
-        if (close) { s.session.tasks()->remove(s.handle); s.retire(); return; }
+        if (close) { s.session.tasks()->remove(s.handle, TaskRetirement::Closed); s.retire(); return; }
         if (go) {
             if (s.targetsLanNode()) s.session.tasks()->select(s.handle);
             else if (s.lanScan) s.session.goLanScan(s.handle);
@@ -277,7 +277,7 @@ void ProgressToolWindow::update(std::uint32_t now, bool blocked) {
     } catch (...) {
         s.retire();
         if (auto *tasks = s.session.tasks(); tasks && tasks->record(s.handle)) {
-            try { if (tasks->active()) tasks->remove(s.handle); else tasks->cancel(); }
+            try { if (tasks->active()) tasks->remove(s.handle, TaskRetirement::Failed); else tasks->cancel(); }
             catch (...) { tasks->cancel(); }
         }
         throw;

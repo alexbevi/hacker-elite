@@ -101,7 +101,9 @@ class GameSession::FileDeleterTask final : public Task {
                 observed.generation = after->generation;
                 require(encodeSessionRecord(observed, _content) == original, "File Deleter world preparation is stale");
             }
-            if (retire) require(registry->remove(_handle), "File Deleter disappeared during retirement");
+            if (retire)
+                require(registry->remove(_handle, file ? TaskRetirement::Disconnected : TaskRetirement::SourceLost),
+                        "File Deleter disappeared during retirement");
             else if (pickup) registry->select(_handle);
             if (after) {
                 static_assert(std::is_nothrow_swappable_v<FileBank>);
@@ -159,7 +161,7 @@ class GameSession::FileDeleterTask final : public Task {
     void retireAfterError() noexcept {
         if (auto registry = _registry.lock()) try {
             if (registry->record(_handle)) {
-                if (registry->active()) registry->remove(_handle); else registry->cancel();
+                if (registry->active()) registry->remove(_handle, TaskRetirement::Failed); else registry->cancel();
             }
         } catch (...) { registry->cancel(); }
     }

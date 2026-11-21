@@ -217,7 +217,7 @@ void TraceTrackerWindow::update(std::uint32_t now, bool blocked) {
     if (blocked) return;
     if (close) {
         try {
-            s.session.tasks()->remove(s.handle);
+            s.session.tasks()->remove(s.handle, TaskRetirement::Closed);
         } catch (...) {
             if (!s.session.tasks()->active()) s.session.tasks()->cancel();
             throw;

@@ -440,7 +440,7 @@ void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) 
             s.session.tutorialEvent(s.handle, TutorialEvent::SelectFuture, observation);
             break;
         case Intent::Close:
-            s.session.tasks()->remove(s.handle);
+            s.session.tasks()->remove(s.handle, TaskRetirement::Closed);
             s.retire();
             return;
         case Intent::None:

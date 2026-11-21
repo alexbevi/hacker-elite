@@ -134,7 +134,7 @@ void IpLookupWindow::update(std::uint32_t now, bool blocked) {
     auto &s = *_state;
     s.now = now;
     if (s.closeRequested && s.active()) {
-        s.session.tasks()->remove(s.handle);
+        s.session.tasks()->remove(s.handle, TaskRetirement::Closed);
         s.retire();
         return;
     }

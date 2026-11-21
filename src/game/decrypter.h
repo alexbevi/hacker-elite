@@ -21,6 +21,7 @@ class DecrypterRule {
     DecryptionProgress advance(std::int32_t required, std::int32_t completed, std::int32_t units,
                                float version, std::int32_t encrypted);
     bool checkActive();
+    const std::string &provider() const { return _provider; }
 
   private:
     const ContentSet *_content;

@@ -271,7 +271,7 @@ private:
         const auto view = _view.lock();
         if (!view || !view->active()) return;
         if (!start && (working() || (_spoof && _access)) && _session.lanConnectionEpoch() != _access) {
-            require(_session._tasks->remove(_handle));
+            require(_session._tasks->remove(_handle, TaskRetirement::ConnectionChanged));
             return;
         }
         if (!start && !working() && !(_force && _state.phase == LanDiscoveryPhase::Finished)) return;
