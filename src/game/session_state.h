@@ -115,9 +115,18 @@ struct LanNode {
     std::optional<SessionText> faxNote{};
     bool operator==(const LanNode &) const = default;
 };
+struct LanLinkAnchors {
+    struct Offset {
+        float x, y;
+        bool operator==(const Offset &) const = default;
+    };
+    Offset from, to;
+    bool operator==(const LanLinkAnchors &) const = default;
+};
 struct LanLink {
     std::uint32_t from, to, visibility;
     std::optional<LanDiscoveryParameters> probe{};
+    std::optional<LanLinkAnchors> anchors{};
     bool operator==(const LanLink &) const = default;
 };
 struct LanTopology {

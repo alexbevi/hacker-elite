@@ -48,6 +48,7 @@ and [test-selection policy](TESTING.md).
   LAN View can stage and traverse captured unprotected hub paths. [LAN Scan](content/tasks.md#lan-scan)
   publishes saved node discoveries on captured topologies. [LAN Probe](content/tasks.md#lan-probe)
   identifies nodes and reveals partial and full links through the live LAN View.
+  Authored link anchors persist and draw at the discovered endpoints after reopening.
   [Captured LAN main servers](content/authentication.md#captured-lan-main-server)
   use a staged path, password/voice checks and scoped Files, Logs and Console.
   Missing-kernel shutdown disconnects while leaving the LAN running.

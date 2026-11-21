@@ -2027,7 +2027,12 @@ after random world creation. `LanGenerator::LoadLAN` `0x0812da90` reads the
 mounted `.txt` member through the DOS-to-Unix stream. The header supplies
 the computer name, company, address and integer map position. A matching
 existing location skips the file. A new location passes `VerifyVLocation`
-before the company or LAN is created.
+before the company or LAN is created. Its child checks at `0x0816fd90` and
+`0x0816f640` limit the address to 23 bytes and the map position to
+X 0–593, Y 0–314. The authored position consumes no placement draw.
+`GenerateCompany` `0x0815a770` creates the ordinary facilities, mailbox and
+stock history first. The loader then selects the boss and administrator and
+creates the separate authored type-0x40 computer at the declared address.
 
 The file then supplies four sections delimited by period lines. Node rows
 hold a printed label, a factory tag, integer diagram coordinates and four
@@ -2052,6 +2057,24 @@ endings, legacy note bytes, fractional anchors and malformed input. The GOG
 Linux sample decodes to 16 nodes, 17 links, two subnets and two notes. The
 [world contract](../content/world.md#mounted-lan-definitions) tracks the
 remaining import from declarations into live and saved gameplay.
+
+#### Authored LAN link anchors
+
+`LanCluster::VerifyLanLink` `0x081257b0` checks the two system slots, four
+fractions in the inclusive range 0 to 1, and nonnegative security. After merge,
+`LanInterface::LanBackgroundDraw` `0x08076ee0` multiplies the four binary32
+fractions at link offsets `+0x18` through `+0x24` by the corresponding node
+type's width and height. It adds the node origin and the view's offsets. Link
+visibility 1 shows the source marker, 2 shows the destination marker, and 3
+draws both markers and the connecting line. Verified in Linux x86 revision
+`1792877132011:57ded7a6:3`.
+
+The standalone applies those fractions to its own LAN button rectangles.
+[Save body 85](../content/sessions.md#saves-and-compatibility) retains the
+four fractions. The router-entry journey checks the rendered line and both
+one-sided marker cases before and after a fresh-process restore. The record
+probe checks wire validation and older-body rejection. Mounted definitions
+still need to be published into the World. [Import contract](../content/world.md#mounted-lan-definitions)
 
 #### LAN fax printers and session key servers
 

@@ -110,7 +110,8 @@ def lan_router_entry(command, root):
     run('lan')
     saved = {}
     for name, layout, has_topology in [('lan-router', 'lan-router', False), ('lan-untyped', None, False),
-                                       ('lan-hubs', 'lan-router', True), ('lan-no-upgrade', 'lan-router', True)]:
+                                       ('lan-hubs', 'lan-router', True), ('lan-anchors', 'lan-router', True),
+                                       ('lan-no-upgrade', 'lan-router', True)]:
         profiles = root / (name + '-profiles')
         records = [json.loads(p.read_bytes()[8:-4]) for p in profiles.iterdir() if p.suffix in ('.state0', '.state1')]
         wire = max(records, key=lambda record: record['state']['generation'])
@@ -120,6 +121,14 @@ def lan_router_entry(command, root):
         if has_topology:
             assert [node['id'] for node in router['lan_topology']['nodes']] == [3, 7, 17, 20, 31, 49]
             assert router['lan_topology']['nodes'][0]['visibility'] == 0
+            anchors = [edge.get('anchors') for edge in router['lan_topology']['links']]
+            if name == 'lan-anchors':
+                assert wire['version'] == 85
+                assert anchors == [{'from': [1.0, 0.0], 'to': [0.0, 0.0]},
+                                   {'from': [0.25, 1.0], 'to': [1.0, 0.0]}, None,
+                                   {'from': [1.0, 1.0], 'to': [1.0, 0.0]}, None]
+            else:
+                assert all(value is None for value in anchors)
         saved.update({p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir() if p.is_file()})
     run('lan-restore')
     assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Router restore wrote storage'

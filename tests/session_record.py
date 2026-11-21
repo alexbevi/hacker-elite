@@ -965,6 +965,29 @@ class SessionRecord(unittest.TestCase):
         del target["layout"]
         self.restore(body=body, error="invalid-fields")
 
+    def test_lan_link_anchors_require_body_85_and_normalized_binary32_offsets(self):
+        body = world_capacity_body(self.body, 4)
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        anchors = {"from": [0.75, 0.0], "to": [0.0, 1.0]}
+        link = {"from": 2, "to": 9, "visibility": 3, "anchors": anchors}
+        target["lan_topology"] = {"nodes": [
+            {"id": 2, "kind": "router", "x": -20, "y": 10, "visibility": 2},
+            {"id": 9, "kind": "hub", "x": 80, "y": 10, "visibility": 2},
+        ], "links": [link]}
+        body["version"] = 85
+        self.restore(body=body)
+        body["version"] = 84
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 85
+        for invalid in (None, {"from": [0, 1]}, dict(anchors, extra=0),
+                        dict(anchors, **{"from": [1.25, 0]}), dict(anchors, to=[1, -0.25]),
+                        dict(anchors, to=[0.1, 0]), dict(anchors, to=[0, 0, 0]), dict(anchors, to=[0, "1"])):
+            with self.subTest(anchors=invalid):
+                link["anchors"] = invalid
+                self.restore(body=body, error="invalid-fields")
+
     def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]

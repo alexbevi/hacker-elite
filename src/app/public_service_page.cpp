@@ -807,29 +807,46 @@ struct PublicServicePage::State {
                 });
             };
             const auto from = has(link.from), to = has(link.to);
-            const auto center = [](const LanView::NodeControl &node) {
+            const auto endpoint = [&](const LanView::NodeControl &node, bool first) {
                 const auto bounds = node.known.bounds;
+                if (link.anchors) {
+                    const auto &offset = first ? link.anchors->from : link.anchors->to;
+                    return SDL_FPoint{bounds.x + bounds.w * offset.x, bounds.y + bounds.h * offset.y};
+                }
                 return SDL_FPoint{float(bounds.x + bounds.w / 2), float(bounds.y + bounds.h / 2)};
             };
+            const auto marker = [&](SDL_FPoint point) {
+                const SDL_FRect square{point.x - 2, point.y - 2, 4, 4};
+                check(SDL_RenderFillRect(&renderer, &square));
+            };
             if (link.visibility < 3) {
-                const auto origin = link.visibility == 1 ? from : to;
+                const bool first = link.visibility == 1;
+                const auto origin = first ? from : to;
                 if (origin == nodes.end()) continue;
-                const auto &other = *lan->topology.find(link.visibility == 1 ? link.to : link.from);
+                const auto a = endpoint(*origin, first);
+                check(SDL_SetRenderDrawColor(&renderer, 116, 128, 138, 255));
+                if (link.anchors) {
+                    marker(a);
+                    continue;
+                }
+                const auto &other = *lan->topology.find(first ? link.to : link.from);
                 const double dx = double(other.x) - origin->node->x, dy = double(other.y) - origin->node->y;
                 const double length = std::hypot(dx, dy);
                 if (length == 0) continue;
-                const auto a = center(*origin);
-                check(SDL_SetRenderDrawColor(&renderer, 116, 128, 138, 255));
                 check(SDL_RenderLine(&renderer, a.x, a.y, std::clamp(a.x + float(55 * dx / length), 54.f, 457.f),
                                      std::clamp(a.y + float(55 * dy / length), 115.f, 369.f)));
                 continue;
             }
             if (from == nodes.end() || to == nodes.end()) continue;
-            const auto a = center(*from), b = center(*to);
+            const auto a = endpoint(*from, true), b = endpoint(*to, false);
             const bool path = std::ranges::adjacent_find(lan->path, [&](auto left, auto right) {
                 return (left == link.from && right == link.to) || (right == link.from && left == link.to);
             }) != lan->path.end();
             check(SDL_SetRenderDrawColor(&renderer, path ? 92 : 123, path ? 211 : 148, path ? 174 : 159, 255));
+            if (link.anchors) {
+                marker(a);
+                marker(b);
+            }
             check(SDL_RenderLine(&renderer, a.x, a.y, b.x, b.y));
         }
         const auto &guards = lan->topology.find(lan->selected)->mainServerGuards;

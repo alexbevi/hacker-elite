@@ -101,7 +101,8 @@ struct Fixture {
                 computer.running = name != "lan-offline";
                 computer.logs.emplace();
                 if (name != "lan-untyped") computer.layout = ComputerLayout::LanRouter;
-                if (name == "lan-hubs" || name == "lan-no-upgrade" || name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) {
+                if (name == "lan-hubs" || name == "lan-anchors" || name == "lan-no-upgrade" ||
+                    name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) {
                     computer.lanTopology = LanTopology{{
                         {3, LanNodeKind::Router, 0, 0, 0},
                         {7, LanNodeKind::Hub, 150, 0, 2},
@@ -110,6 +111,13 @@ struct Fixture {
                         {31, LanNodeKind::Hub, 150, 125, 1},
                         {49, LanNodeKind::Hub, 300, 125, 0}
                     }, {{3, 7, 3}, {3, 17, 1}, {7, 20, 3}, {7, 31, 3}, {20, 49, 0}}};
+                    if (name == "lan-anchors") {
+                        auto &links = computer.lanTopology->links;
+                        links[0].anchors = LanLinkAnchors{{1, 0}, {0, 0}};
+                        links[1].anchors = LanLinkAnchors{{0.25f, 1}, {1, 0}};
+                        links[3].visibility = 2;
+                        links[3].anchors = LanLinkAnchors{{1, 1}, {1, 0}};
+                    }
                     if (name != "lan-no-upgrade") state.gateway.upgrades.push_back("HUD_LANView");
                     if (name.starts_with("lan-scan-")) {
                         auto &nodes = computer.lanTopology->nodes;
@@ -405,9 +413,36 @@ void navigateLanHubs(Tour &t, const fs::path &capture) {
             "Reset did not return to the router with a fresh path on the same connection");
 }
 
+void verifyAnchoredLinks(Tour &tour) {
+    tour.click("hud_lanview");
+    const auto router = tour.button("lansystem 3")->bounds;
+    const auto hub = tour.button("lansystem 7")->bounds;
+    const auto unknown = tour.button("lansystem 31")->bounds;
+    require(router.y == hub.y && router.x + router.w < hub.x, "Anchored test link needs a visible gap");
+    tour.desktop.draw();
+    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+        SDL_RenderReadPixels(&tour.renderer, nullptr), SDL_DestroySurface);
+    check(bool(pixels));
+    const auto color = [&](int x, int y) {
+        std::array<std::uint8_t, 4> rgba;
+        check(SDL_ReadSurfacePixel(pixels.get(), x, y, &rgba[0], &rgba[1], &rgba[2], &rgba[3]));
+        return rgba;
+    };
+    const int gap = (router.x + router.w + hub.x) / 2;
+    constexpr std::array<std::uint8_t, 4> line{123, 148, 159, 255}, marker{116, 128, 138, 255};
+    require(color(gap, router.y) == line && color(gap, router.y + router.h / 2) != line,
+            "Discovered link did not use both authored anchors");
+    require(color(router.x + router.w / 4, router.y + router.h + 1) == marker &&
+                color(unknown.x + unknown.w, unknown.y - 1) == marker &&
+                color(router.x + router.w / 2, router.y + router.h + 16) != marker &&
+                color(hub.x + hub.w, hub.y + hub.h + 1) != marker,
+            "One-sided link did not reveal exactly its known endpoint marker");
+    check(SDL_RenderPresent(&tour.renderer));
+}
+
 void lanRouterJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                       const fs::path &base, const fs::path &font, bool restore) {
-    for (const auto name : {"lan-router", "lan-untyped", "lan-private", "lan-offline", "lan-hubs", "lan-no-upgrade"}) {
+    for (const auto name : {"lan-router", "lan-untyped", "lan-private", "lan-offline", "lan-hubs", "lan-anchors", "lan-no-upgrade"}) {
         const std::string_view scenario(name);
         const bool rejected = scenario == "lan-private" || scenario == "lan-offline";
         if (restore && rejected) continue;
@@ -441,6 +476,7 @@ void lanRouterJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pa
                         logs.back().visible->type == 2 && logs.back().visible->owner == "PLAYER",
                     "External router did not render read-only entry with paired connection evidence");
             if (scenario == "lan-hubs") navigateLanHubs(t, restore ? fs::path{} : root / "lan-entry-topology.bmp");
+            else if (scenario == "lan-anchors") verifyAnchoredLinks(t);
             else require(!t.desktop.buttons().get("hud_lanview"), "LAN view opened without captured topology and the HUD upgrade");
             t.home();
             require(!state.connected && !t.desktop.buttons().get("messagescreen_subtitle") &&

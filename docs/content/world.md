@@ -644,9 +644,10 @@ uses the shared checked parent, connection and remote controllers.
 `Resources::Reader` that discovers their keys. The C++ decoder returns owned
 headers, node rows, links, subnets and notes. It carries authored phone and
 note bytes through the resource boundary and keeps the fractional anchors
-from both ends of each link. Startup still needs to create the company,
-computer, node credentials, files and logs using the selected rules, then
-publish the resulting game state. [Native format](../evidence/ordinary-missions.md#mounted-lan-definitions)
+from both ends of each link. [LAN View](authentication.md#external-lan-router)
+can draw the anchors from the saved topology. Startup still needs to create
+the company, computer, node credentials, files and logs using the selected
+rules, then publish the resulting game state. [Native format](../evidence/ordinary-missions.md#mounted-lan-definitions)
 
 ### Selected LAN creation
 

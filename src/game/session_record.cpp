@@ -590,6 +590,10 @@ Json lanTopologyJson(const LanTopology &topology) {
     for (const auto &link : topology.links) {
         Json value{{"from", link.from}, {"to", link.to}, {"visibility", link.visibility}};
         if (link.probe) value["probe"] = lanDiscoveryParametersJson(*link.probe);
+        if (link.anchors) {
+            const auto &anchors = *link.anchors;
+            value["anchors"] = {{"from", {anchors.from.x, anchors.from.y}}, {"to", {anchors.to.x, anchors.to.y}}};
+        }
         links.push_back(std::move(value));
     }
     return {{"nodes", std::move(nodes)}, {"links", std::move(links)}};
@@ -687,9 +691,19 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
         }, LanTopology::maxNodes),
         array(value.at("links"), [version](const Json &link) {
             const bool hasProbe = version >= 67 && link.contains("probe");
-            fields(link, {"from", "to", "visibility"}, hasProbe ? "probe" : nullptr);
+            const bool hasAnchors = version >= 85 && link.contains("anchors");
+            fields(link, {"from", "to", "visibility"}, hasProbe ? "probe" : nullptr, hasAnchors ? "anchors" : nullptr);
             LanLink result{unsigned32(link.at("from")), unsigned32(link.at("to")), unsigned32(link.at("visibility"))};
             if (hasProbe) result.probe = lanDiscoveryParametersValue(link.at("probe"));
+            if (hasAnchors) {
+                const auto &anchors = link.at("anchors");
+                fields(anchors, {"from", "to"});
+                const auto offset = [](const Json &point) {
+                    require(point.is_array() && point.size() == 2);
+                    return LanLinkAnchors::Offset{binary32(point[0], 0.0f), binary32(point[1], 0.0f)};
+                };
+                result.anchors = LanLinkAnchors{offset(anchors.at("from")), offset(anchors.at("to"))};
+            }
             return result;
         }, LanTopology::maxLinks)
     };
@@ -1534,6 +1548,11 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 &WorldEvent::kind) != value.worldSchedule->events.end()) ||
             (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
                 [](const auto &company) { return company.size < 0; }))) version = 84;
+        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
+                return computer.lanTopology && std::ranges::any_of(computer.lanTopology->links, [](const auto &link) {
+                    return link.anchors.has_value();
+                });
+            })) version = 85;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1556,7 +1575,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 84))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 85))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

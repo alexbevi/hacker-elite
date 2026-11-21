@@ -81,6 +81,8 @@ between InterNIC and Uplink, with credits before the Player bank. The ordered
 opening places InterNIC and Uplink's sites at their constructors before the
 associated password, account or bank draws. The [mounted LAN decoder](content/world.md#mounted-lan-definitions)
 preserves the declared layout, link anchors, subnet references and notes.
+The [LAN view](content/authentication.md#external-lan-router) draws authored
+anchors retained by the save body.
 Creating the LANs and their company, credentials and contents during startup
 remains open.
 The opening attempts 20 missions before

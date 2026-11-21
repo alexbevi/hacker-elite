@@ -117,8 +117,12 @@ void LanTopology::validate() const {
         }
     }
     std::set<std::pair<std::uint32_t, std::uint32_t>> edges;
+    const auto anchor = [](const LanLinkAnchors::Offset &offset) {
+        return offset.x >= 0.0f && offset.x <= 1.0f && offset.y >= 0.0f && offset.y <= 1.0f;
+    };
     for (const auto &link : links)
         require(link.visibility <= 3 && (!link.probe || link.probe->threshold < 1024) &&
+                (!link.anchors || (anchor(link.anchors->from) && anchor(link.anchors->to))) &&
                 link.from != link.to && find(link.from) && find(link.to) &&
                 edges.emplace(std::minmax(link.from, link.to)).second);
 }

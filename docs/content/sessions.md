@@ -940,7 +940,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 84. A queue with
+conversion accepts bodies 1 through 85. A LAN with authored link anchors uses
+body 85. A queue with
 [monthly company growth](world.md#monthly-company-growth) or a negative
 company size uses body 84. A company with
 [captured stock history](world.md#company-stock-initialization) uses at least body 83.
@@ -969,6 +970,10 @@ orders otherwise use body 64. A captured
 layout requires exact TYPE `0x40`. An omitted layout stays unknown, including on
 older TYPE `0x40` computers. Bodies 9 and 10 require a nonzero uint32
 `loan_interest_next`. Earlier bodies retain unknown until preparation.
+Body 85 allows `anchors` on a LAN link. Its `from` and `to` arrays each hold an
+X/Y pair of binary32 fractions in the inclusive range 0 to 1. Saving keeps both
+endpoints with their ordered node references. A link without `anchors` uses the
+existing center-based presentation. [LAN View](authentication.md#external-lan-router)
 Body 80 adds `fax-printer` and `session-key-server` LAN nodes. A fax printer
 can carry a `fax_note` display recipe owned by the selected `world.lan` provider.
 The recipe takes no arguments or references and resolves against the live
