@@ -648,4 +648,5 @@ The fixture starts with a satisfied voice challenge. The
 The Player decrypts and delivers the files with the issued UserID code. Both
 rulesets save before claiming payment. A fresh process compares the paid state,
 theft news, the Player investigation and two further generation boundaries.
-Paid deletion and other LAN routes have separate acceptance scope.
+The [paid LAN deletion journey](file-deleter.md#paid-generated-lan-all-deletion)
+uses the same level-zero route.

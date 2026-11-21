@@ -90,6 +90,7 @@ label_test_domain(missions
     all-theft-lan-journey-contract
     all-deletion-journey-contract
     all-deletion-mainframe-journey-contract
+    all-deletion-lan-journey-contract
     trace-user-journey-contract
     remove-user-journey-contract
     frame-hacking-journey-contract
@@ -429,6 +430,7 @@ set_property(TEST
     all-theft-lan-journey-contract
     all-deletion-journey-contract
     all-deletion-mainframe-journey-contract
+    all-deletion-lan-journey-contract
     trace-user-journey-contract
     remove-user-journey-contract
     frame-hacking-journey-contract

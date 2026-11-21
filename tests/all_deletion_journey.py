@@ -44,20 +44,24 @@ if __name__ == '__main__':
                      'all-deletion-birth-default', 'all-deletion-birth-custom']
         if '--mainframe' in sys.argv:
             scenarios = ['all-deletion-mainframe-default', 'all-deletion-mainframe-custom']
+        if '--lan' in sys.argv:
+            scenarios = ['all-deletion-lan-default', 'all-deletion-lan-custom']
         if '--scenario' in sys.argv:
             scenarios = [sys.argv[sys.argv.index('--scenario') + 1]]
         for scenario in scenarios:
             birth, custom = '-birth-' in scenario, scenario.endswith('custom')
             mainframe = '-mainframe-' in scenario
-            setup = dict(birth=birth, mainframe=mainframe)
+            lan = '-lan-' in scenario
+            setup = dict(birth=birth, mainframe=mainframe, lan=lan)
             case = root / (scenario + '.json')
             command = list(map(str, [binary, root, data, base, font, scenario]))
             write_json(case, setup)
             run(command, 'probe', root)
             before = json.loads((root / (scenario + '-before.json')).read_text())
+            rank = before['ratings']['uplink']
             for seed in range(1, 20000):
                 value = model(seed, before, birth, deletion=True)
-                if value and value['accept'] <= 6 and 5 <= len(value['files']) <= 15:
+                if value and value['accept'] <= rank and 5 <= len(value['files']) <= 15:
                     break
             else:
                 raise AssertionError('No bounded native ALL deletion vector')

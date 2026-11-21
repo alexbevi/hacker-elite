@@ -299,7 +299,7 @@ struct Tour {
         require(!session.fileCopier(copier), "Copied-file window did not retire after its visible Close control");
         return data;
     }
-    FileData erase(std::string_view address, std::string_view title, bool custom) {
+    FileData eraseWith(TaskHandle task, std::string_view address, std::string_view title, bool custom) {
         const auto *host = session.state()->findHost(address);
         require(host && host->files && session.state()->route.back() == address,
                 "Deletion requires the actual connected target bank");
@@ -311,7 +311,6 @@ struct Tour {
         const auto player = session.state()->gateway.files;
         auto retained = bank;
         require(retained.erase(id), "Cannot prepare expected deletion bank");
-        const auto task = launch("File_Deleter", 1);
         std::string source;
         for (unsigned i = 0; i < 15; ++i)
             if (const auto row = desktop.buttons().get("fileserverscreen_file " + std::to_string(i));
@@ -324,12 +323,20 @@ struct Tour {
         require(bank == retained && session.state()->gateway.files == player,
                 "Paid deletion removed unrelated target data or changed player files");
         capture("deleted");
+        return data;
+    }
+    void closeDeleter(TaskHandle task) {
         SDL_Event drop{}; drop.type = SDL_EVENT_MOUSE_BUTTON_UP; drop.button.button = SDL_BUTTON_RIGHT;
         drop.button.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer)); drop.button.x = 200; drop.button.y = 600;
         desktop.event(drop, ++now);
         click("filedeleter_close " + std::to_string(task.instance));
         frame();
         require(!session.fileDeleter(task), "Paid deletion window did not retire through Close");
+    }
+    FileData erase(std::string_view address, std::string_view title, bool custom) {
+        const auto task = launch("File_Deleter", 1);
+        const auto data = eraseWith(task, address, title, custom);
+        closeDeleter(task);
         return data;
     }
     void clearLocal(std::string_view title) {
@@ -1717,7 +1724,7 @@ Json theftState(const SessionState &state, const ContentSet &content) {
     const auto bytes=encodeSessionRecord(state,content);
     return Json::parse(bytes.begin()+8,bytes.end()-4).at("state");
 }
-void enterTheftLanFiles(Tour &t, const std::string &address) {
+void enterMissionLanFiles(Tour &t, const std::string &address) {
     auto &game = t.session;
     const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(address)->lanTopology; };
     const auto router = network().entry().id;
@@ -1728,10 +1735,9 @@ void enterTheftLanFiles(Tour &t, const std::string &address) {
                 network().find(server)->kind == LanNodeKind::MainServer,
             "Wrong generated LAN endpoints for the paid fixture");
 
-    t.connect(address, Tour::Route::Long);
     require(game.currentLanNode() && game.currentLanNode()->id == router &&
                 !game.permitsRemote(RemoteOperation::ListFiles),
-            "The mission link bypassed the LAN router");
+            "The mission source did not open at its LAN router");
     const auto finish = [&](TaskHandle task) {
         t.until([&] { return game.lanDiscovery(task) && game.lanDiscovery(task)->phase == LanDiscoveryPhase::Finished; },
                 "Mission LAN discovery did not finish", 80);
@@ -1784,6 +1790,17 @@ void enterTheftLanFiles(Tour &t, const std::string &address) {
     t.capture("lan-files");
 }
 
+void disableMissionSystem(Tour &t, const char *tool, std::string_view component) {
+    const auto task = t.launch(tool, 3);
+    const auto id = " " + std::to_string(task.instance);
+    t.click(std::string(component) + "_title" + id);
+    t.until([&] {
+        const auto *work = t.session.securityDisable(task);
+        return work && work->phase == SecurityDisablePhase::Success;
+    }, "Mission security work did not finish");
+    t.click(std::string(component) + "_close" + id);
+}
+
 void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
                      const std::string &scenario,std::string_view mode) {
     require(mode=="probe"||mode=="journey"||mode=="restart","Unknown ALL journey mode");
@@ -1793,7 +1810,7 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
     const bool custom=scenario.ends_with("custom"),restart=mode=="restart",birth=test.at("birth").get<bool>(),protectedSource=test.value("protected",false);
     const bool mainframe=test.value("mainframe",false);
     const bool lan=test.value("lan",false);
-    const bool batchDownload = mainframe || lan;
+    const bool stagedSource = mainframe || lan;
     const auto home=root/(scenario+"-profiles");fs::create_directories(home);
     std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(home),
         "--fallback",utf8(font),"--pack",utf8(root/"theft-parent")};
@@ -1865,8 +1882,9 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
                 workspace.insert({"Decrypter",2,5,0,0,7,4}).has_value(),"Cannot install ALL fixture tools");
             if(protectedSource || mainframe)require(workspace.insert({"Firewall_Disable",2,1,0,0,1,3}).has_value(),
                 "Cannot install ALL Firewall tool");
-            if (mainframe && deletion) require(workspace.insert({"Proxy_Disable",2,1,0,0,1,3}).has_value(),
-                    "Cannot install mainframe Proxy tool");
+            if (stagedSource && deletion)
+                require(workspace.insert({"Proxy_Disable", 2, lan ? 3 : 1, 0, 0, lan ? 5.0f : 1.0f, 3}).has_value(),
+                        "Cannot install mission Proxy tool");
             if (lan) require(workspace.insert({"LAN_Scan", 2, 2, 0, 0, 3, 6}).has_value() &&
                                  workspace.insert({"LAN_Probe", 2, 3, 0, 0, 3, 6}).has_value(),
                              "Cannot install mission LAN tools");
@@ -1906,13 +1924,15 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
         require(state.randomSeed==test.at("rng"),"ALL generation RNG differs from the independent model");
         t.capture("generated-board");t.accept(job);t.assignedBrief(mission,"all-brief");
         t.submit(mission.id,{},Tour::Submission::Retry);
-        require(state.news->empty(),"Missing delivery published completion news");
+        require(state.news->empty(),"Premature claim published completion news");
         if (lan) {
             require(state.findComputer(mission.target)->security.type == 0x40 && mission.difficulty == 7 &&
                         job.publicDetails.key.ends_with(".lan"),
                     "The generated job lost the LAN target, brief or difficulty bonus");
             t.clockRuns = false;
-            enterTheftLanFiles(t, mission.target);
+            t.connect(mission.target, Tour::Route::Long);
+            if (deletion) disableMissionSystem(t, "Proxy_Disable", "proxydisable");
+            enterMissionLanFiles(t, mission.target);
         }
         if (mainframe) {
             require(state.findComputer(mission.target)->security.type == 4 && mission.difficulty == 6,
@@ -1938,29 +1958,34 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
             t.click("highsecurity_proceed"); t.wait(12);
             require(session.permitsRemote(RemoteOperation::ListFiles) && state.highSecurityHacks == 1,
                     "Mainframe administration did not grant File Server access");
-            for (const auto &[tool, component] : std::array{std::pair{"Proxy_Disable", "proxydisable"},
-                                                            std::pair{"Firewall_Disable", "firewalldisable"}}) {
-                if (!deletion && std::string_view(tool) == "Proxy_Disable") continue;
-                const auto task = t.launch(tool, 3);
-                const auto id = " " + std::to_string(task.instance);
-                t.click(std::string(component) + "_title" + id);
-                t.until([&] { return session.securityDisable(task) &&
-                    session.securityDisable(task)->phase == SecurityDisablePhase::Success; }, "Mainframe security work did not finish");
-                t.click(std::string(component) + "_close" + id);
-            }
+            if (deletion) disableMissionSystem(t, "Proxy_Disable", "proxydisable");
+            disableMissionSystem(t, "Firewall_Disable", "firewalldisable");
             t.click("menuscreentext 0 4 " + mission.target); t.wait(12);
             t.capture("mainframe-files");
         }
         if (deletion) {
             require(mission.codes.empty() && mission.links == std::vector<std::string>{mission.target},
                     "ALL deletion fabricated delivery authority");
-            if (!mainframe) t.hack(mission.target, true, Tour::Route::Long);
+            if (!stagedSource) t.hack(mission.target, true, Tour::Route::Long);
             std::vector<std::string> titles;
             for(const auto &file:state.findHost(mission.target)->files->entries())if(file)titles.push_back(file->data.title);
             require(!titles.empty(),"ALL deletion has no real source files");
-            for(const auto &title:titles)t.erase(mission.target,title,false);
+            if (lan) {
+                const auto deleter = t.launch("File_Deleter", 1);
+                // The tool opens below its last target row.
+                for (const auto &title : titles | std::views::reverse) {
+                    t.eraseWith(deleter, mission.target, title, false);
+                    t.until([&] {
+                        const auto *work = session.fileDeleter(deleter);
+                        return work && work->phase == FileDeleterPhase::Target && session.tasks()->selected() == deleter;
+                    }, "File Deleter did not return to target selection", 10);
+                }
+                t.closeDeleter(deleter);
+            } else {
+                for (const auto &title : titles) t.erase(mission.target, title, false);
+            }
             t.disconnect();
-            if (mainframe) t.clockRuns = true;
+            if (stagedSource) t.clockRuns = true;
             require(state.findHost(mission.target)->files->formatted()&&state.news->empty(),
                 "Deleting the final file did not retain pending destruction news");
             t.submit(mission.id,{},Tour::Submission::Retry);
@@ -1973,7 +1998,7 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
             for(const auto &file:state.findHost(mission.target)->files->entries())if(file&&file->data.title.starts_with(prefix))titles.push_back(file->data.title);
             require(titles.size()==std::size_t(objective.fileCount),"Generated ALL data is missing");
             std::vector<FileData> downloaded;
-            if (batchDownload) {
+            if (stagedSource) {
                 const auto &systems = state.findComputer(mission.target)->security.systems;
                 const auto proxy = std::ranges::find(systems, 1, &SecuritySystemState::type);
                 require(proxy != systems.end() && proxy->enabled && !proxy->bypassed,
@@ -1986,7 +2011,7 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
             bool firstSourceVisit=true;
             for (std::size_t i = 0; i < titles.size(); ++i) {
                 const auto &title = titles[i];
-                if (!batchDownload) t.hack(mission.target,true,Tour::Route::Long);
+                if (!stagedSource) t.hack(mission.target,true,Tour::Route::Long);
                 if(protectedSource) {
                     const auto &systems=state.findComputer(mission.target)->security.systems;
                     const auto firewall=std::ranges::find(systems,2,&SecuritySystemState::type);
@@ -2022,8 +2047,8 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
                     }
                     firstSourceVisit=false;
                 }
-                auto data = batchDownload ? downloaded[i] : t.copy(mission.target, title);
-                if (!batchDownload) t.disconnect();
+                auto data = stagedSource ? downloaded[i] : t.copy(mission.target, title);
+                if (!stagedSource) t.disconnect();
                 if(data.encrypted)data=t.decrypt(data,false,7);
                 t.connect(objective.delivery);t.click("useridscreen_code 0");t.wait(40);t.click("useridscreen_proceed");t.wait(12);
                 require(session.permitsRemote(RemoteOperation::ListFiles),"Granted ALL delivery code did not authorize files");
@@ -2046,12 +2071,19 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
             "Saved ALL deletion lost pending empty-bank facts");
         t.now+=2000;t.clockRuns=true;
         t.submit(mission.id,{},Tour::Submission::Retry);
+        const auto serverPassword = state.findComputer(mission.target)->passwordChallenge;
         const auto due=initializedResetEvent(state);
         state.date=due.date+1;t.frame(1001);
         require(!bank.formatted()&&state.news->size()==1&&state.news->front().type==3&&state.news->front().data1==mission.target,
             "Scheduled security sweep did not consume the flag and publish target destruction news");
-        require(state.findComputer(mission.target)->accounts().front().password!=expected.at("password").get<std::string>(),
-            "Deletion news did not rotate credentials");
+        const auto &target = *state.findComputer(mission.target);
+        const bool adminChanged = target.accounts().front().password != expected.at("password").get<std::string>();
+        if (lan) {
+            require(!adminChanged && serverPassword && target.passwordChallenge == serverPassword,
+                    "LAN sweep changed a saved password");
+            require(target.running && std::ranges::all_of(target.security.systems, &SecuritySystemState::enabled),
+                    "LAN sweep did not leave its running systems enabled");
+        } else require(adminChanged, "Deletion news did not rotate credentials");
         require(initializedResetEvent(state).date==due.date+28800,
             "Deletion news did not retain the selected recurring deadline");
         t.clockRuns=false;

@@ -44,8 +44,9 @@ each start with a generated mainframe and LAN. Larger companies also generate
 also generate a mainframe and LAN before their public bank. Plot-company
 computers belong with storyline setup.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
-The [paid ALL-theft journey](evidence/all-file-theft.md#paid-generated-lan-all-theft)
-covers a generated level-zero LAN. Paid ALL deletion through a LAN remains open.
+The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
+[ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys
+cover a generated level-zero LAN.
 
 Positive Revelation disinfection still depends on native plot-list and ending
 state and belongs with the storyline effects.

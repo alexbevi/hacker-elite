@@ -341,7 +341,7 @@ It does not infer completion from current bank contents.
 and [empty-pool source births](../../tests/all_deletion_birth.py) cover default
 and independently selected providers, same-company rejection, resource/capacity
 boundaries, rollback and logging equality. Mainframe and LAN generation retain
-their native type adjustments. LAN navigation remains open.
+their native type adjustments.
 The [paid deletion journey](../../tests/all_deletion_journey.py) checks default/custom
 captured and newborn ordinary type-2 sources through real Password Breaker and
 File Deleter tasks, retries before destruction news, saved pending flags, scheduled
@@ -352,9 +352,12 @@ The fixture suppresses initial offers and postpones competition/expiry/loan even
 it retains the selected recurring parent, source factory, file factory, security
 sweep and mail rules. The [mainframe deletion journey](../evidence/file-deleter.md#paid-mainframe-all-deletion)
 checks the private route, password and parent grant, Proxy/Firewall work and
-File Deleter against a generated type-4 bank. Both rulesets resume from pending
-destruction news through payment and two generation boundaries. These checks
-use synthetic assets and SDL input on macOS.
+File Deleter against a generated type-4 bank. The
+[generated LAN deletion journey](../evidence/file-deleter.md#paid-generated-lan-all-deletion)
+checks discovery, main-server file access, Proxy work and depletion of a
+generated type-64 bank. Both rulesets resume from pending destruction news
+through payment and two generation boundaries. These checks use synthetic
+assets and SDL input on macOS.
 
 ### Live ALL theft generation
 
@@ -393,7 +396,7 @@ no reroll or ALL-theft child activation for that match. A changed computer count
 refreshes the cached low-security/bank pools before later attempts, so newborns
 and selected delivery births are visible in the same invocation.
 Mainframe and LAN sources retain the child factory's native difficulty and
-LAN-text rules. LAN navigation remains open. The empty-pool factory keeps its
+LAN-text rules. The empty-pool factory keeps its
 explicit raw-name/address/UTF-8 integrity limits; rejected creation discards the
 whole candidate. The ALL deletion parent uses the same selection/birth mechanism
 through the separate child described above.

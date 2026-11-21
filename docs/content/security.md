@@ -947,7 +947,8 @@ disconnect cursor/half-route order without an active-trace gate. It enables all
 systems on each reset. Types 2/4 rotate admin; type 0 at the three native database
 addresses rotates admin, readwrite, readonly in that order. The academic and
 social-security roles also select those accounts at custom addresses, an explicit
-standalone extension. Missing required accounts reject. The offline branch below
+standalone extension. LAN resets preserve the admin and main-server passwords.
+Missing required accounts reject. The offline branch below
 skips this credential/system-reset path. Unknown or positive Revelation history
 still rejects instead of inventing recovery or omitting plot effects.
 

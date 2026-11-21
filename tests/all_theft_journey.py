@@ -60,8 +60,10 @@ def model(seed,before,birth,custom=False,deletion=False):
             index=random.draw(0,len(companies)-1)
             if companies[index]['type']!=0 and companies[index]['name'] not in EXCLUDED:return index
     employer=company();family=random.draw(0,1)
-    theft_weight = {6: 15, 7: 10}[before['ratings']['uplink']]
-    if not ((15<=kind<30 if deletion else kind<theft_weight) and family==1):return None
+    theft_weight, deletion_weight = {6: (15, 15), 7: (10, 5)}[before['ratings']['uplink']]
+    selected = theft_weight <= kind < theft_weight + deletion_weight if deletion else kind < theft_weight
+    if not selected or family != 1:
+        return None
     occupied=[(h['x'],h['y']) for h in before['hosts']]
     if birth:
         owner=company()

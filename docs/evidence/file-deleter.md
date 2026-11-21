@@ -118,7 +118,7 @@ above. No native execution or database change was performed.
 | MissionGenerator::Generate_DestroyFile | 0x0813dad0 | R(2) chooses single/ALL. ALL uses GetRandomComputer(0x46); an employer/target-owner match returns no mission without rerolling. |
 | MissionGenerator::Generate_DestroyAllFiles | 0x0813b820 | Populate target Data and publish a type-2 ALL offer; no delivery server or temporary account. |
 | DataBank::RemoveDataFile / Format | 0x08112940 / 0x08112ca0 | Removing the last Data sets byte +0x24; Format also sets it. |
-| Computer::CheckForSecurityBreaches | 0x0810aec0 | After the running computer's ordered log scan, consume that bank flag at Computer+0x114, draw R(4), publish deletion news, clear the flag and require code rotation. |
+| Computer::CheckForSecurityBreaches | 0x0810aec0 | After the running computer's ordered log scan, read the flag at Computer+0x114, draw R(4), publish deletion news, clear the flag and call ChangeSecurityCodes. |
 | NewsGenerator::AllFilesDeleted | 0x08141aa0 | Build type-3 news for the exact computer address, category and current recent-hack count; no RNG inside this function. |
 
 The target selector shares the [ALL theft pool/fallback](all-file-theft.md#empty-pool-native-target-birth).
@@ -304,6 +304,32 @@ the same address, acknowledges the bank flag and rotates the admin credential.
 Default and replacement file generation both reach payment and the Player
 investigation. A fresh process matches the uninterrupted paid state and two
 further generation boundaries without rewriting its input save.
+
+### Paid generated LAN ALL deletion
+
+The pinned Linux x86 reference at revision `1792877132011:57ded7a6:3` selects
+LANs through the `0x46` mask at `0x0813dad0`. `Generate_DestroyAllFiles`
+at `0x0813b820` adds two to difficulty for TYPE 0x40 and identifies the LAN in
+the public brief. `IsMissionComplete_DestroyFile` at `0x08131a40` checks
+matching news for the ALL objective. The running-computer sweep at
+`0x0810aec0` publishes the news after observing the bank's deletion flag.
+
+`all-deletion-lan-journey-contract` uses an original generated level-zero LAN
+as the sole eligible source. The independent oracle checks payment and RNG
+for the rank-seven offer. The fixture shares the upgraded gateway and
+pre-satisfied voice challenge with the
+[paid theft journey](all-file-theft.md#paid-generated-lan-all-theft). The
+Player disables the level-five Proxy from the router, then discovers the
+route and earns main-server file access. File Deleter returns to target
+selection after each file, so the Player clears the mission and background
+files in one visit.
+
+Default and replacement rules both retain the unpaid assignment and the
+flagged empty bank across a fresh-process reopen. The scheduled sweep reports
+type-3 news for the source and keeps the LAN running. The TYPE 0x40 path of
+`ChangeSecurityCodes` at `0x0810ac40` re-enables the systems and preserves the
+admin and main-server passwords. The continuations agree on the reward,
+Player investigation and full state after two more generation boundaries.
 
 ## Mission contract
 
