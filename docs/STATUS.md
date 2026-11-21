@@ -85,7 +85,9 @@ and [test-selection policy](TESTING.md).
   generate their mainframes and LANs before their public banks. [Default opening](content/financial-world.md#financial-session-opening)
   creates the bank companies before people and agents. The [record sequence](content/records.md#new-session-record-opening)
   prepares social, criminal, academic and financial records during each
-  person's creation. Plot-company computers are open.
+  person's creation. The [recent-hack notification](content/security.md#scheduled-recent-hack-updates)
+  now updates saved per-computer counters and retains its deadline on reload.
+  Plot-company computers and the full opening warm-up are open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

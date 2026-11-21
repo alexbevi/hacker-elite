@@ -202,6 +202,7 @@ label_test_domain(security
     firewall-disable-task-contract
     session-security-reset-contract
     security-reset-schedule-contract
+    recent-hacks-schedule-contract
     security-reset-journey-contract
     world-security-contract
     password-breaker-contract

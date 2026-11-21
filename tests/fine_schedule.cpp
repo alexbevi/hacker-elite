@@ -58,9 +58,11 @@ void phase(const ContentSet &content,PhaseOptions options={}) {
                 event->date==options.initialDate.value_or(seed.date+(fresh?0:86400)),"Default fine opening phase differs");
             if(fresh&&!options.initialDate) {
                 const std::vector<WorldEventKind> expected{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,
-                    WorldEventKind::MissionDueCheck,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest};
+                    WorldEventKind::MissionDueCheck,WorldEventKind::NpcMissionDispatch,
+                    WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest,
+                    WorldEventKind::RecentHackCheck};
                 std::vector<WorldEventKind> actual;for(const auto &e:after.worldSchedule->events)actual.push_back(e.kind);
-                require(actual==expected,"Opening type 2/3/4/8/9 order differs");
+                require(actual==expected,"Opening type 2/3/4/6/8/9 order or deferred type 5 differs");
             }
         }
         require(after.randomSeed==seed.randomSeed&&after.missions==seed.missions,"Phase preparation ran gameplay or RNG");
@@ -129,7 +131,7 @@ void dispatch(const ContentSet &content,const fs::path &root,bool fail,bool cust
     require(isolated.sameWorld(before),"Expiry applied generic ratings, mail, money, evidence or RNG");
     const auto event=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind);
     require(event!=state.worldSchedule->events.end()&&event->date==start+(custom?123:86400),"Daily cadence used processing time");
-    require(state.worldSchedule->events.size()==9,"Daily callback lost legal requests or successor");
+    require(state.worldSchedule->events.size()==before.worldSchedule->events.size()+4,"Daily callback lost legal requests or successor");
     // Escape exercises captured gateway IDs without entering terminal UI.
     state.gateway.instanceId=INT32_MIN+1;game.save(storage,content);
     if(custom)return;
@@ -137,7 +139,8 @@ void dispatch(const ContentSet &content,const fs::path &root,bool fail,bool cust
     require(std::ranges::count(state.worldSchedule->events,WorldEventKind::GatewaySeizureWarning,&WorldEvent::kind)==2,"Warning ran at equality");
     run(game,start+1+178*60+1);
     run(game,start+1+180*60+1);
-    require(!state.obituary&&state.worldSchedule->events.size()==5,"Fine requests did not execute as captured escapes");
+    require(!state.obituary&&state.worldSchedule->events.size()==before.worldSchedule->events.size(),
+            "Fine requests did not execute as captured escapes");
     run(game,start+3*86400+1);
     const auto next=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind);
     require(next!=state.worldSchedule->events.end()&&next->date==start+3*86400,"Daily callback bypassed the two-pass catch-up limit");

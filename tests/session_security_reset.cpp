@@ -2,6 +2,7 @@
 #include "company_world_fixture.h"
 #include "game/all_deletion_news.h"
 #include "game/computer_destruction_news.h"
+#include "game/game_date.h"
 #include "game/game_session.h"
 #include "game/access_codes.h"
 #include "debug/log.h"
@@ -518,6 +519,187 @@ void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &roo
     if (!restart && !logging) checkAnonymousBreach(data, base, root);
     std::cout<<"Breach detection/admission, default/custom publication, stale/failure rollback and saved continuation passed\n";
 }
+std::uint32_t nextMonth(const SessionState &state) {
+    const auto date = GameDate(state.date).fields();
+    return GameDate::fromFields({date.year + (date.month == 12), date.month % 12 + 1, 1, 1, 1, 1})->seconds();
+}
+
+const WorldEvent &recentHackEvent(const SessionState &state) {
+    const auto &events = state.worldSchedule->events;
+    const auto event = std::ranges::find(events, WorldEventKind::RecentHackCheck, &WorldEvent::kind);
+    require(event != events.end(), "Recent-hack deadline is absent");
+    return *event;
+}
+
+RecentHacks &counters(SessionState &state, std::string_view address) {
+    const auto host = std::ranges::find(state.hosts, address, &SessionHost::address);
+    require(host != state.hosts.end(), "Recent-hack fixture address is absent");
+    return host->recentHacks;
+}
+
+void checkRecentHackNews(GameSession &session, std::string_view occurrence) {
+    auto &state = *session.state();
+    std::ranges::find(state.hosts, Test::companyInternal, &SessionHost::address)->files->format();
+    auto sweep = session.prepareSecurityReset();
+    const auto &news = sweep.state().news;
+    require(news && !news->empty() && news->back().details, "Deletion sweep omitted its news details");
+    const auto &details = std::get<SessionText>(*news->back().details);
+    require(std::get<std::string>(details.arguments.at("occurrence")) == occurrence,
+            "Deletion news did not use the updated recent-hack count");
+    session.commitSecurity(sweep);
+}
+
+void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::path &root, bool restart) {
+    const IcuData data(dataPath);
+    const auto content = ContentSet::load({base}, &data);
+    const auto home = root / "recent-hacks-saved";
+    const auto date = [](int month, int day) {
+        return GameDate::fromFields({2010, month, day, 1, 1, 1})->seconds();
+    };
+    const auto advance = [](GameSession &session, std::uint32_t now) {
+        auto &state = *session.state();
+        state.date = now;
+        state.worldNextUpdate = now - 1;
+        auto update = session.prepareWorldUpdate();
+        session.commitSecurity(update);
+    };
+    if (restart) {
+        OnboardingProfile profile;
+        require(OnboardingProfiles(home).load("Agent", profile).succeeded(), "Recent-hack profile is absent");
+        SessionStorage storage(home);
+        for (const bool custom : {false, true}) {
+            const auto selected = custom ? ContentSet::load({base, root / "recent-hacks-custom"}, &data) : content;
+            const auto stored = storage.load(profile, selected);
+            require(stored && recentHackEvent(stored->state).date == date(4, 1), "Saved recent-hack deadline changed");
+            auto opening = prepareSession(storage, selected, profile, {}, {}, nullptr, reader(root));
+            GameSession session;
+            session.publish(opening, selected);
+            auto &state = *session.state();
+            require(state.worldSchedule == stored->state.worldSchedule && state.hosts == stored->state.hosts,
+                    "Opening ran the saved recent-hack event");
+            advance(session, date(4, 1) + 1);
+            if (custom) {
+                require(recentHackEvent(state).date == date(4, 1) + 17 &&
+                            counters(state, Test::companyInternal) == RecentHacks{2, 0, 0} &&
+                            state.randomSeed == stored->state.randomSeed,
+                        "Saved recurrence did not use the selected replacement");
+                checkRecentHackNews(session, "second");
+                advance(session, date(4, 1) + 18);
+                require(recentHackEvent(state).date == date(4, 1) + 34 &&
+                            counters(state, Test::companyInternal) == RecentHacks{0, 0, 0},
+                        "Second custom recurrence lost the new phase or counters");
+            } else {
+                checkRecentHackNews(session, "again");
+                advance(session, date(4, 8) + 1);
+                std::ifstream input(root / "recent-hacks-continued.bin", std::ios::binary);
+                const std::vector<std::uint8_t> expected(std::istreambuf_iterator<char>(input), {});
+                require(encodeSessionRecord(state, selected) == expected,
+                        "Fresh-process recent-hack continuation changed world, RNG or queue");
+            }
+        }
+        return;
+    }
+
+    Fixture fixture(content, home, root, {.peer = true});
+    auto &session = fixture.session;
+    auto &state = *session.state();
+    state.date = date(2, 24);
+    state = prepareWorldSchedule(content, state, true);
+    const auto first = date(3, 1);
+    require(recentHackEvent(state).date == first, "Initial deadline is not the first of the following month");
+    auto fullLegacy = state;
+    std::erase_if(fullLegacy.worldSchedule->events, [](const auto &event) {
+        return event.kind == WorldEventKind::RecentHackCheck;
+    });
+    const HardwareOrder order{HardwareKind::Memory, 1, 100};
+    while (fullLegacy.worldSchedule->events.size() < 256)
+        fullLegacy.worldSchedule->insertHardware(WorldEventKind::HardwareInstall, date(7, 1), order);
+    auto migrated = prepareWorldSchedule(content, fullLegacy, false);
+    const auto migratedBytes = encodeSessionRecord(migrated, content);
+    require(migrated.worldSchedule->events.size() == 257 &&
+                decodeSessionRecord(migratedBytes, fixture.profile, content).worldSchedule == migrated.worldSchedule,
+            "Full legacy queue lost an event during migration or serialization");
+    rejects([&] { migrated.worldSchedule->insertHardware(WorldEventKind::HardwareInstall, date(7, 1), order); });
+    rejects([&] { migrated.worldSchedule->insert(WorldEventKind::RecentHackCheck, first); });
+    resetCalendar(state, date(7, 1));
+    state.worldSchedule->insert(WorldEventKind::RecentHackCheck, first);
+    const auto internal = Test::companyInternal;
+    const auto publicHost = Test::companyPublic;
+    const auto peer = "10.20.30.42";
+    const auto local = "127.0.0.1";
+    counters(state, internal) = {56, 20, 4};
+    counters(state, publicHost) = {-1, -8, 16};
+    counters(state, peer) = {INT32_MAX, 0, 0};
+    counters(state, local) = {7, 8, 9};
+    const auto prepare = [&](std::uint32_t now) {
+        state.date = now;
+        state.worldNextUpdate = now - 1;
+        return session.prepareWorldUpdate();
+    };
+    const auto originalQueue = state.worldSchedule;
+    auto equal = prepare(first);
+    session.commitSecurity(equal);
+    require(state.worldSchedule == originalQueue && counters(state, internal) == RecentHacks{56, 20, 4},
+            "Recent-hack event ran at equality");
+    auto rollover = prepare(first + 1);
+    auto stale = session.prepareWorldUpdate();
+    require(counters(state, internal) == RecentHacks{56, 20, 4}, "Preparing rollover changed live counters");
+    session.commitSecurity(rollover);
+    rejects([&] { session.commitSecurity(stale); });
+    require(recentHackEvent(state).date == date(3, 8) &&
+                counters(state, internal) == RecentHacks{56, 0, 20} &&
+                counters(state, publicHost) == RecentHacks{0, 0, 0},
+            "Rollover did not move the current period or clamp negative counters");
+
+    counters(state, publicHost) = {40, 3, -7};
+    counters(state, peer) = {INT32_MAX, 10, -8};
+    const auto seed = state.randomSeed;
+    auto weekly = prepare(date(3, 9));
+    session.commitSecurity(weekly);
+    require(recentHackEvent(state).date == date(3, 15) &&
+                counters(state, internal) == RecentHacks{51, 0, 20} &&
+                counters(state, publicHost) == RecentHacks{41, 3, 0} &&
+                counters(state, peer) == RecentHacks{0, 10, 0} &&
+                counters(state, local) == RecentHacks{7, 8, 9} && state.randomSeed == seed,
+            "Weekly decay changed cadence, signed arithmetic, cohort or RNG");
+    auto third = prepare(date(3, 15) + 1);
+    session.commitSecurity(third);
+    require(recentHackEvent(state).date == date(3, 22), "Day-15 deadline did not advance to day 22");
+    auto fourth = prepare(date(3, 22) + 1);
+    session.commitSecurity(fourth);
+    require(recentHackEvent(state).date == date(4, 1) && counters(state, internal) == RecentHacks{41, 0, 20},
+            "Day-22 deadline did not reset to the following month");
+    fixture.save();
+    advance(session, date(4, 1) + 1);
+    checkRecentHackNews(session, "again");
+    advance(session, date(4, 8) + 1);
+    const auto continued = fixture.record();
+    std::ofstream output(root / "recent-hacks-continued.bin", std::ios::binary);
+    output.write(reinterpret_cast<const char *>(continued.data()), continued.size());
+
+    const auto broken = ContentSet::load({base, root / "recent-hacks-error"}, &data);
+    Fixture failure(broken, root / "recent-hacks-failure", root);
+    auto &failed = *failure.session.state();
+    resetCalendar(failed, date(7, 1));
+    failed.worldSchedule->insert(WorldEventKind::RecentHackCheck, first);
+    failed.date = date(3, 2);
+    failed.worldNextUpdate = first;
+    counters(failed, Test::companyPublic) = {21, 0, 16};
+    counters(failed, Test::companyInternal) = {40, 10, 20};
+    const auto before = failure.record();
+    rejects([&] { (void)failure.session.prepareWorldUpdate(); });
+    require(failure.record() == before, "A failed counter callback published before the cohort completed");
+
+    // The day of execution can differ from the day in the event's saved deadline.
+    resetCalendar(state, date(7, 1));
+    state.worldSchedule->insert(WorldEventKind::RecentHackCheck, first);
+    counters(state, internal) = {40, 12, 20};
+    auto late = prepare(date(3, 2));
+    session.commitSecurity(late);
+    require(recentHackEvent(state).date == date(3, 8) && counters(state, internal) == RecentHacks{35, 12, 20},
+            "Late rollover used the saved date for the counter branch");
+}
+
 void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart) {
     const IcuData data(dataPath);const auto content=ContentSet::load({base},&data);
     Json expected;std::ifstream(root/"schedule-expected.json")>>expected;
@@ -543,6 +725,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
                     c.logs.emplace();
                 }
             }
+            after.worldSchedule->insert(WorldEventKind::RecentHackCheck, nextMonth(after));
             auto opening=prepareSession(storage,chosen,profile,{}, {},nullptr,reader(root));GameSession session;session.publish(opening,chosen);
             require(encodeSessionRecord(*session.state(),chosen)==encodeSessionRecord(after,chosen),"Restore reseeded a known event or changed banks/RNG");
             const auto event=resetEvent(*session.state());session.state()->date=event.date+1;session.state()->worldNextUpdate=event.date;
@@ -565,7 +748,8 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
                     resetEvent(initial).date==seed.date+(custom?3:0),"Selected initial reset phase mutated banks/RNG or ignored Lua");
         if(!custom) require(initial.worldSchedule->events==std::vector<WorldEvent>{
             {WorldEventKind::MissionGeneration,seed.date,1},{WorldEventKind::SecurityReset,seed.date,2},
-            {WorldEventKind::MissionDueCheck,seed.date,3},{WorldEventKind::OfferExpiry,seed.date,4},{WorldEventKind::LoanInterest,seed.date,5}},"Native supported opening order differs");
+            {WorldEventKind::MissionDueCheck,seed.date,3},{WorldEventKind::OfferExpiry,seed.date,5},{WorldEventKind::LoanInterest,seed.date,6},
+            {WorldEventKind::RecentHackCheck,nextMonth(seed),4}},"Native supported opening order differs");
         auto missing=*s.state();std::erase_if(missing.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;});
         const auto sequence=missing.worldSchedule->nextSequence;const auto added=prepareWorldSchedule(chosen,missing,false);
         require(resetEvent(added).date==missing.date+(custom?9:28800)&&resetEvent(added).sequence==sequence&&
@@ -921,6 +1105,8 @@ int main(int argc,char **argv) {
         else if(mode=="deletion-live"||mode=="deletion-logged"||mode=="deletion-restart")runDeletionNews(argv[1],argv[2],argv[3],mode=="deletion-restart",mode=="deletion-logged");
         else if(mode=="breach"||mode=="breach-logged"||mode=="breach-restart")runBreach(argv[1],argv[2],argv[3],mode=="breach-restart",mode=="breach-logged");
         else if(mode=="schedule"||mode=="schedule-restart")runSchedule(argv[1],argv[2],argv[3],mode=="schedule-restart");
+        else if (mode == "recent-hacks" || mode == "recent-hacks-restart")
+            runRecentHacks(argv[1], argv[2], argv[3], mode == "recent-hacks-restart");
         else run(argv[1],argv[2],argv[3],argc==5);
         return 0;
     }

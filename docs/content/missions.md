@@ -1454,14 +1454,18 @@ Body 11 introduced optional `world_schedule`, containing `next_sequence` and ord
 Body 19 also supports [security-reset](security.md#scheduled-security-resets).
 Body 28 adds the [saved NPC dispatch/attempt forms](npc.md#npc-status-queues-and-attempt-storage).
 Body 36 adds [captured seizure/warning forms](sessions.md#saved-seizures-and-terminal-results)
-with independent owned payloads. Selected uptake initialization and saved type-6
-execution use the [NPC contract](npc.md#checked-npc-uptake); captured legal outcomes
+with independent owned payloads. Body 81 adds the payload-free
+[recent-hack check](security.md#scheduled-recent-hack-updates). Selected uptake
+initialization and saved type-6 execution use the [NPC contract](npc.md#checked-npc-uptake).
+Captured legal outcomes
 use the [security contract](security.md#caught-legal-request-candidates). A due
 unsupported form discards the private update.
 Arbitrary callback/module names are invalid. Dates are
 nonzero uint32 seconds; insertion sequences are distinct nonzero uint64 values
-below next_sequence. The queue holds at most 256 events, with exactly one interest
-event, at most one generation event, one reset event and one expiry event. Generation
+below next_sequence. The queue holds up to 256 events plus one recent-hack check,
+so older saves can add that check without dropping a pending event. It requires
+known canonical computers. The queue has exactly one interest event and at most
+one generation event, one reset event and one expiry event. Generation
 requires known company/board facts; expiry requires a known board. There are no
 placeholder events for unsupported native simulation.
 

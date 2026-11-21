@@ -60,6 +60,7 @@
     "lan-isolation-v1",
     "lan-radio-v1",
     "security-reset-v3",
+    "recent-hacks-v1",
     "initialized-computers-v3",
     "criminal-record-v1",
     "criminal-world-v1",
@@ -1297,6 +1298,14 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 512
+      },
+      "state_schema": null
+    },
+    "world.recent-hacks": {
+      "script": "scripts/recent_hacks.lua",
+      "exports": {
+        "next_deadline": {"function": "next_deadline", "arguments": ["integer", "integer", "integer", "integer", "boolean"], "result": "integer"},
+        "update": {"function": "update", "arguments": ["integer", "integer", "integer", "integer"], "result": "nil"}
       },
       "state_schema": null
     },

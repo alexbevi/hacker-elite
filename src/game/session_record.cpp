@@ -1193,11 +1193,12 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
                     WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
                     WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning, WorldEventKind::BankRobbery,
-                    WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall})
+                    WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::RecentHackCheck})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
             require(parsed && (*parsed != WorldEventKind::OfferExpiry || version >= 12) &&
                     (*parsed != WorldEventKind::SecurityReset || version >= 19) &&
                     (*parsed != WorldEventKind::MissionDueCheck || version >= 48) &&
+                    (*parsed != WorldEventKind::RecentHackCheck || version >= 81) &&
                     ((*parsed != WorldEventKind::NpcMissionDispatch && *parsed != WorldEventKind::NpcMissionAttempt) ||
                      version >= 28) && (!seizure || version >= 36) && (!legal || version >= 46) && (!robbery || version >= 51) &&
                     (!hardware || version >= 64) && item.at("sequence").is_number_unsigned());
@@ -1209,7 +1210,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt,
                 robbery ? std::optional(robberyValue(item.at("robbery"))) : std::nullopt,
                 hardware ? std::optional(hardwareValue(item.at("hardware"))) : std::nullopt};
-        })};
+        }, version >= 81 ? 257 : 256)};
     if (value.contains("mission_due_enabled")) result.missionDueEnabled = boolean(value.at("mission_due_enabled"));
     result.validate();
     return result;
@@ -1505,6 +1506,8 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
             }
         }
         if (version < 69 && std::ranges::any_of(value.hosts, [](const auto &host) { return host.lanDialUp.has_value(); })) version = 69;
+        if (value.worldSchedule && std::ranges::find(value.worldSchedule->events, WorldEventKind::RecentHackCheck,
+                &WorldEvent::kind) != value.worldSchedule->events.end()) version = 81;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1527,7 +1530,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 80))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 81))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

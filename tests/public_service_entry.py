@@ -109,14 +109,15 @@ def lan_router_entry(command, root):
 
     run('lan')
     saved = {}
-    for name, version, layout in [('lan-router', 63, 'lan-router'), ('lan-untyped', 62, None),
-                                  ('lan-hubs', 65, 'lan-router'), ('lan-no-upgrade', 65, 'lan-router')]:
+    for name, layout, has_topology in [('lan-router', 'lan-router', False), ('lan-untyped', None, False),
+                                       ('lan-hubs', 'lan-router', True), ('lan-no-upgrade', 'lan-router', True)]:
         profiles = root / (name + '-profiles')
         records = [json.loads(p.read_bytes()[8:-4]) for p in profiles.iterdir() if p.suffix in ('.state0', '.state1')]
         wire = max(records, key=lambda record: record['state']['generation'])
         router = next(c for c in wire['state']['company_world']['computers'] if c['address'] == '10.20.30.48')
-        assert wire['version'] == version and router.get('layout') == layout
-        if version == 65:
+        assert router.get('layout') == layout
+        assert bool(router.get('lan_topology')) == has_topology
+        if has_topology:
             assert [node['id'] for node in router['lan_topology']['nodes']] == [3, 7, 17, 20, 31, 49]
             assert router['lan_topology']['nodes'][0]['visibility'] == 0
         saved.update({p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir() if p.is_file()})
@@ -181,9 +182,9 @@ def lan_tool_entry(command, root, base, tool):
                    key=lambda record: record['state']['generation'])
         router = next(c for c in wire['state']['company_world']['computers'] if c['address'] == '10.20.30.48')
         if tool == 'scan':
-            assert wire['version'] == 66 and router['lan_topology']['nodes'][3]['scan'] == {'threshold': 1023, 'difficulty': 1}
+            assert router['lan_topology']['nodes'][3]['scan'] == {'threshold': 1023, 'difficulty': 1}
         else:
-            assert wire['version'] == 67 and router['lan_topology']['links'][2]['probe'] == {'threshold': 1023, 'difficulty': 1}
+            assert router['lan_topology']['links'][2]['probe'] == {'threshold': 1023, 'difficulty': 1}
             assert router['lan_topology']['nodes'][0]['scan'] == {'threshold': 42, 'difficulty': 0}
         saved.update({p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir() if p.is_file()})
     run(tool + '-restore')

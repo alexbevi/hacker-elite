@@ -990,6 +990,9 @@ if(BUILD_TESTING)
     add_test(NAME security-reset-schedule-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_security_reset.py"
         "$<TARGET_FILE:session-security-reset-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --schedule)
     set_tests_properties(security-reset-schedule-contract PROPERTIES TIMEOUT 240)
+    add_test(NAME recent-hacks-schedule-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_security_reset.py"
+        "$<TARGET_FILE:session-security-reset-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --recent-hacks)
+    set_tests_properties(recent-hacks-schedule-contract PROPERTIES TIMEOUT 240)
     add_executable(session-system-security-contract tests/session_system_security.cpp)
     target_link_libraries(session-system-security-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets session-system-security-contract)

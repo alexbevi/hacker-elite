@@ -91,7 +91,10 @@ if __name__ == '__main__':
             saved = {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()}
             wire = max((json.loads(path.read_bytes()[8:-4]) for path in profiles.glob('Agent.state[01]')),
                        key=lambda record: record['state']['generation'])
-            assert wire['version'] == 80
+            lan = next(computer['lan_topology'] for computer in wire['state']['company_world']['computers']
+                       if computer['address'] == '77.8.9.10')
+            assert [node['kind'] for node in lan['nodes']][-3:] == [
+                'session-key-server', 'fax-printer', 'fax-printer']
             catalog['messages'][key] = message('Revised shift note: Réseau review at 10:30.')
             write_json(catalog_path, catalog)
             run(name + '-restore')
@@ -125,7 +128,9 @@ if __name__ == '__main__':
             saved = {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()}
             wire = max((json.loads(path.read_bytes()[8:-4]) for path in profiles.glob('Agent.state[01]')),
                        key=lambda record: record['state']['generation'])
-            assert wire['version'] == 79
+            lan = next(computer['lan_topology'] for computer in wire['state']['company_world']['computers']
+                       if computer['address'] == '77.8.9.10')
+            assert lan['nodes'][-1]['kind'] == 'log-server'
             run('lan-log-server-restore')
             assert {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()} == saved
             run('lan-log-server-rollback')
@@ -312,7 +317,9 @@ if __name__ == '__main__':
             saved = {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()}
             wire = max((json.loads(path.read_bytes()[8:-4]) for path in profiles.glob('Agent.state[01]')),
                        key=lambda record: record['state']['generation'])
-            assert wire['version'] == 70
+            assert any(node['kind'] == 'terminal'
+                       for computer in wire['state']['company_world']['computers']
+                       for node in (computer.get('lan_topology') or {}).get('nodes', []))
             run('lan-terminal-restore')
             assert {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()} == saved
             sys.exit(0)
@@ -331,7 +338,6 @@ if __name__ == '__main__':
             saved = {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in profiles.iterdir() if path.is_file()}
             wire = max((json.loads(path.read_bytes()[8:-4]) for path in profiles.glob('Agent.state[01]')),
                        key=lambda record: record['state']['generation'])
-            assert wire['version'] == 69
             alias = next(host for host in wire['state']['hosts'] if host['address'] == '01234-567890')
             assert alias['lan_dial_up']['node'] == 24 and alias['files'] is None
             run('lan-modem-restore')
@@ -381,7 +387,6 @@ if __name__ == '__main__':
                 profiles = root / (name + '-profiles')
                 wire = max((json.loads(path.read_bytes()[8:-4]) for path in profiles.glob('Agent.state[01]')),
                            key=lambda record: record['state']['generation'])
-                assert wire['version'] == 68
                 server = next(computer for computer in wire['state']['company_world']['computers']
                               if computer.get('layout') == 'lan-router')
                 assert server['lan_topology']['nodes'][-1]['kind'] == 'main-server'

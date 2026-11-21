@@ -7,6 +7,8 @@
 
 namespace HackerElite {
 namespace {
+constexpr std::size_t maxOtherEvents = 256;
+
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid world event schedule");
 }
@@ -31,6 +33,7 @@ void validateEvent(const WorldEvent &event) {
         break;
     case WorldEventKind::MissionGeneration:
     case WorldEventKind::MissionDueCheck:
+    case WorldEventKind::RecentHackCheck:
     case WorldEventKind::OfferExpiry:
     case WorldEventKind::LoanInterest:
     case WorldEventKind::SecurityReset:
@@ -68,6 +71,7 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::LoanInterest: return "loan-interest";
     case WorldEventKind::MissionGeneration: return "mission-generation";
     case WorldEventKind::MissionDueCheck: return "mission-due-check";
+    case WorldEventKind::RecentHackCheck: return "recent-hack-check";
     case WorldEventKind::OfferExpiry: return "offer-expiry";
     case WorldEventKind::SecurityReset: return "security-reset";
     case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";
@@ -117,7 +121,15 @@ void WorldSchedule::insertHardware(WorldEventKind kind, std::uint32_t date, Hard
     insert(WorldEvent{kind, date, nextSequence, {}, {}, {}, {}, order});
 }
 void WorldSchedule::insert(WorldEvent event) {
-    require(event.date && events.size() < 256 && nextSequence && nextSequence != UINT64_MAX);
+    require(event.date && nextSequence && nextSequence != UINT64_MAX);
+    // An older save may already use every slot before the first recent-hack check is seeded.
+    if (event.kind == WorldEventKind::RecentHackCheck || events.size() >= maxOtherEvents) {
+        const bool hasRecentHackCheck =
+            std::ranges::find(events, WorldEventKind::RecentHackCheck, &WorldEvent::kind) != events.end();
+        require(event.kind == WorldEventKind::RecentHackCheck
+                    ? !hasRecentHackCheck && events.size() <= maxOtherEvents
+                    : hasRecentHackCheck && events.size() == maxOtherEvents);
+    }
     validateEvent(event);
     const auto at = std::ranges::find_if(events, [&](const auto &existing) { return event.date < existing.date; });
     events.insert(at, std::move(event));
@@ -130,11 +142,13 @@ std::vector<WorldEvent> WorldSchedule::detachDue(std::uint32_t now) {
     return result;
 }
 void WorldSchedule::validate() const {
-    require(nextSequence && events.size() <= 256);
+    require(nextSequence && events.size() <= maxOtherEvents + 1);
     std::set<std::uint64_t> seen;
+    std::size_t recentHackChecks = 0;
     for (std::size_t i = 0; i < events.size(); ++i) {
         const auto &event = events[i];
         validateEvent(event);
+        if (event.kind == WorldEventKind::RecentHackCheck) ++recentHackChecks;
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);
         if (i) {
             const auto &previous = events[i - 1];
@@ -143,6 +157,7 @@ void WorldSchedule::validate() const {
                     (previous.date == event.date && previous.sequence < event.sequence) || shiftedHead);
         }
     }
+    require(recentHackChecks <= 1 && events.size() - recentHackChecks <= maxOtherEvents);
 }
 std::int64_t LegalEventRequests::create(WorldEvent value) {
     require(_events.size() < 256 && (value.kind == WorldEventKind::GatewaySeizure ||

@@ -63,6 +63,14 @@ end''')
                 'host.trace_speed()+(saw_disabled and host.system_count()>0 and host.system_enabled(0) and 1 or 0), host.trace_action())')
         scripts[name] = ('world.security', 'world-security-v10', source)
     scripts['recurring-new'] = ('world.security-reset', 'security-reset-v3', scripts['recurring'][2].replace('or 9', 'or 17'))
+    recent_hacks = '''return {next_deadline=function(d,y,m,n,i)return d+(i and 7 or 17)end,
+update=function(day,recent,current,previous)
+    host.counters(math.max(0,recent-39),current,0)
+    return nil
+end}'''
+    scripts['recent-hacks-custom'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hacks)
+    scripts['recent-hacks-error'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hacks.replace(
+        'return nil', 'if current==10 then error("reset-publication-private-marker") end;return nil'))
     for name, (target, feature, source) in scripts.items():
         folder = root / name
         manifest = gameplay_pack(folder)
@@ -116,7 +124,14 @@ if __name__ == '__main__':
         fixtures(root, base)
         command = [str(binary), str(data), str(base), str(root)]
         schedule = '--schedule' in sys.argv
-        run([*command, 'schedule'] if schedule else command)
+        recent_hacks = '--recent-hacks' in sys.argv
+        mode = 'schedule' if schedule else 'recent-hacks' if recent_hacks else None
+        run([*command, mode] if mode else command)
+        if recent_hacks:
+            bodies = [json.loads(p.read_bytes()[8:-4]) for p in (root / 'recent-hacks-saved').glob('Agent.state[01]')]
+            newest = max(bodies, key=lambda body: body['state']['generation'])
+            assert newest['version'] == 81
+            assert sum(e['kind'] == 'recent-hack-check' for e in newest['state']['world_schedule']['events']) == 1
         if schedule:
             import struct
             import zlib
@@ -134,12 +149,14 @@ if __name__ == '__main__':
                         for key in ['cypher_difficulty', 'high_security', 'logs']:
                             computer.pop(key, None)
                 body['state']['world_schedule'].pop('mission_due_enabled',None)
-                body['state']['world_schedule']['events'] = [e for e in body['state']['world_schedule']['events'] if e['kind'] not in ['security-reset','mission-due-check']]
+                body['state']['world_schedule']['events'] = [
+                    e for e in body['state']['world_schedule']['events']
+                    if e['kind'] not in ['security-reset', 'mission-due-check', 'recent-hack-check']]
                 payload = b'HESESS01' + json.dumps(body, ensure_ascii=False, separators=(',', ':')).encode()
                 path.write_bytes(payload + struct.pack('<I', zlib.crc32(payload)))
         before = {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns)
                   for folder in root.glob('*-saved') for p in folder.rglob('*') if p.is_file()}
         assert before
-        run([*command, 'schedule-restart' if schedule else 'restart'])
+        run([*command, f'{mode}-restart' if mode else 'restart'])
         assert before == {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns)
                           for folder in root.glob('*-saved') for p in folder.rglob('*') if p.is_file()}, 'Reset restore saved implicitly'

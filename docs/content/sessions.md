@@ -890,8 +890,10 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 80. A LAN with a fax printer or session key
-server uses body 80. A LAN with a dedicated log server uses at least body 79.
+conversion accepts bodies 1 through 81. A queue with a
+[recent-hack event](security.md#scheduled-recent-hack-updates) uses body 81.
+A LAN with a fax printer or session key server uses at least body 80.
+A LAN with a dedicated log server uses at least body 79.
 A captured access terminal uses at least body
 78. Multiple terminal radio clues use at least body 77. Main-server guard
 references use at least body 76.

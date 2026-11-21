@@ -397,8 +397,8 @@ C++ prepares complete world/authority/route/RNG effects, rechecks scope and touc
 inputs, then publishes without an implicit save except for a terminal ending.
 
 HESESS01 body 6 persists these three counters per host; bodies 1..5 gain zeros
-in memory. The period names deliberately avoid claiming a recovered rollover
-schedule. Live save retains tracing; restore still disconnects and drops all
+in memory. [The type-5 notification](session-start-date.md#recent-hack-notification)
+updates those same counters. Live save retains tracing; restore still disconnects and drops all
 trace/monitor/sweep state. This is the standalone restore policy, not exact
 native trace restoration or durable Lua state. T8b2c still must dispatch actual
 target/login/calendar events and preflight the C++ disconnect presentation;

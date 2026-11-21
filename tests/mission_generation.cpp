@@ -215,6 +215,7 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
         rejects([&] { session.commitSecurity(stale); });
         require(encodeSessionRecord(state, content) == changed, "Stale queue candidate overwrote live changes");
         state.date = savedDate;
+        state.worldSchedule->insert(WorldEventKind::RecentHackCheck, first + 7 * 2592000);
         storage.save(state, content);
         const auto saved = encodeSessionRecord(state, content);
         const auto changedProvider = ContentSet::load({base, root / "cadence-error"}, &data);

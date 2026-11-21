@@ -14,6 +14,7 @@
 #include "game/caught_immediate.h"
 #include "game/caught_legal.h"
 #include "game/company_world.h"
+#include "game/game_date.h"
 #include "game/game_date_text.h"
 #include "game/session_creation.h"
 #include <algorithm>
@@ -82,6 +83,74 @@ void logStoppedTrace(const SessionSecuritySnapshot &snapshot, std::span<const st
              route.empty() ? "none" : route.back().c_str(), snapshot.progress.cursor,
              route.empty() ? 0 : route.size() - 1, date, static_cast<int>(reason.size()), reason.data());
 }
+constexpr std::string_view recentHackTarget = "org.hackerelite.base:world.recent-hacks";
+
+std::unique_ptr<BehaviorInstance> activateRecentHacks(const ContentSet &content,
+        std::vector<ScriptHostFunction> hosts, ScriptCancellation cancellation) {
+    const auto selected = content.behavior(recentHackTarget);
+    const auto &exports = selected.declaration.exports;
+    const auto matches = [&](const char *name, std::vector<ScriptKind> arguments, ScriptKind result) {
+        const auto at = exports.find(name);
+        return at != exports.end() && at->second.arguments == arguments && at->second.result == result;
+    };
+    using enum ScriptKind;
+    if (!selected.requirements.contains("recent-hacks-v1") || selected.declaration.stateSchema || exports.size() != 2 ||
+        !matches("next_deadline", {Integer, Integer, Integer, Integer, Boolean}, Integer) ||
+        !matches("update", {Integer, Integer, Integer, Integer}, Nil))
+        throw std::runtime_error("Invalid recent-hack rule contract");
+    return content.activate(recentHackTarget, std::move(hosts), std::move(cancellation));
+}
+
+std::int32_t recentHackInteger(const ScriptValue &input) {
+    const auto value = std::get<std::int64_t>(input);
+    if (value < INT32_MIN || value > INT32_MAX) throw std::runtime_error("Invalid recent-hack rule integer");
+    return static_cast<std::int32_t>(value);
+}
+
+std::uint32_t recentHackDeadline(const ContentSet &content, std::uint32_t date, bool initial,
+                                ScriptCancellation cancellation) {
+    bool invoking = false;
+    auto rule = activateRecentHacks(content, {{"date", std::vector(6, ScriptKind::Integer), ScriptKind::Integer,
+        [&](std::span<const ScriptValue> args) -> ScriptValue {
+            if (!invoking) throw std::runtime_error("Recent-hack date requires a deadline invocation");
+            const auto chosen = GameDate::fromFields({recentHackInteger(args[0]), recentHackInteger(args[1]),
+                recentHackInteger(args[2]), recentHackInteger(args[3]), recentHackInteger(args[4]), recentHackInteger(args[5])});
+            if (!chosen) throw std::runtime_error("Invalid recent-hack deadline date");
+            return std::int64_t(chosen->seconds());
+        }}}, cancellation);
+    const auto fields = GameDate(date).fields();
+    const std::array<ScriptValue, 5> args{std::int64_t(date), std::int64_t(fields.year), std::int64_t(fields.month),
+        std::int64_t(fields.day), initial};
+    invoking = true;
+    const auto next = std::get<std::int64_t>(rule->invoke("next_deadline", args, cancellation));
+    if (next <= date || next > UINT32_MAX) throw std::runtime_error("Recent-hack deadline did not advance");
+    return static_cast<std::uint32_t>(next);
+}
+
+void updateRecentHacks(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
+    if (!candidate.companyWorld) throw std::runtime_error("Recent-hack update requires canonical computers");
+    bool invoking = false;
+    std::optional<RecentHacks> after;
+    auto rule = activateRecentHacks(content, {{"counters", std::vector(3, ScriptKind::Integer), ScriptKind::Nil,
+        [&](std::span<const ScriptValue> args) -> ScriptValue {
+            if (!invoking || after) throw std::runtime_error("Recent-hack update requires one set of counters");
+            after = RecentHacks{recentHackInteger(args[0]), recentHackInteger(args[1]), recentHackInteger(args[2])};
+            return {};
+        }}}, cancellation);
+    const std::int64_t day = GameDate(candidate.date).fields().day;
+    invoking = true;
+    for (const auto &computer : candidate.companyWorld->computers) {
+        auto host = std::ranges::find(candidate.hosts, computer.address, &SessionHost::address);
+        if (host == candidate.hosts.end()) throw std::runtime_error("Recent-hack computer has no canonical host");
+        const auto &before = host->recentHacks;
+        const std::array<ScriptValue, 4> args{day, std::int64_t(before.recent), std::int64_t(before.currentPeriod),
+            std::int64_t(before.previousPeriod)};
+        after.reset();
+        rule->invoke("update", args, cancellation);
+        if (!after) throw std::runtime_error("Recent-hack rule omitted counters");
+        host->recentHacks = *after;
+    }
+}
 }
 SessionState prepareWorldSchedule(const ContentSet &content, const SessionState &state, bool newWorld,
                                  ScriptCancellation cancellation) {
@@ -107,6 +176,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         result.worldSchedule->missionDueEnabled = deadline.has_value();
         if (deadline) result.worldSchedule->insert(WorldEventKind::MissionDueCheck, *deadline);
     }
+    if (state.companyWorld && !has(WorldEventKind::RecentHackCheck))
+        result.worldSchedule->insert(WorldEventKind::RecentHackCheck, recentHackDeadline(content, state.date, true, cancellation));
     if (state.npcWorld && !has(WorldEventKind::NpcMissionDispatch)) {
         NpcMissionDispatchRule dispatch(content,cancellation);
         result.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,dispatch.nextDeadline(state.date,newWorld));
@@ -572,6 +643,9 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     (void)prepareReset(after,std::nullopt,{},&breaches);
                     schedule.insert(event.kind,_reset.nextDeadline(event.date));
                     effects.reset = true;
+                } else if (event.kind == WorldEventKind::RecentHackCheck) {
+                    updateRecentHacks(*_content, after, _cancellation);
+                    schedule.insert(event.kind, recentHackDeadline(*_content, event.date, false, _cancellation));
                 } else if (event.kind == WorldEventKind::OfferExpiry) {
                     after = _expiry.expire(after);
                     schedule.insert(event.kind, _expiry.nextDeadline(event.date));

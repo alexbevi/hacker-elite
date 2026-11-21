@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_expiry.h"
 #include "game/game_session.h"
+#include "game/game_date.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -104,14 +105,17 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     token->store(true);
     rejects([&] { (void)cancelled.expire(state); });
     require(!cancelled.checkActive(), "Cancelled expiry stayed active");
-    auto seeded = state; seeded.loanInterestNext = seeded.date;
+    auto seeded = state;
+    seeded.date = *seeded.loanInterestNext = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
+    const auto recent = GameDate::fromFields({2010, 4, 1, 1, 1, 1})->seconds();
     Test::addCompanyWorld(seeded);
     const auto schedule = prepareWorldSchedule(content, seeded, true);
     require(schedule.worldSchedule->events == std::vector<WorldEvent>{
                 {WorldEventKind::MissionGeneration, seeded.date, 1}, {WorldEventKind::SecurityReset, seeded.date, 2},
                 {WorldEventKind::MissionDueCheck, seeded.date, 3},
-                {WorldEventKind::OfferExpiry, seeded.date, 4}, {WorldEventKind::LoanInterest, seeded.date, 5}},
-            "Opening event order differs from types 2/3/4/8/9");
+                {WorldEventKind::OfferExpiry, seeded.date, 5}, {WorldEventKind::LoanInterest, seeded.date, 6},
+                {WorldEventKind::RecentHackCheck, recent, 4}},
+            "Opening event order differs from types 2/3/4/5/8/9");
     auto older = seeded;
     older.worldSchedule.emplace();
     older.worldSchedule->insert(WorldEventKind::LoanInterest, older.date);
@@ -121,7 +125,8 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
                 {WorldEventKind::LoanInterest, older.date, 1}, {WorldEventKind::MissionGeneration, older.date + 3600, 2},
                 {WorldEventKind::SecurityReset, older.date + 28800, 3},
                 {WorldEventKind::MissionDueCheck, older.date + day, 4},
-                {WorldEventKind::OfferExpiry, older.date + week, 5}} &&
+                {WorldEventKind::OfferExpiry, older.date + week, 6},
+                {WorldEventKind::RecentHackCheck, recent, 5}} &&
                 upgraded.randomSeed == older.randomSeed &&
                 upgraded.missionBoard == older.missionBoard, "Missing expiry reseeded known events or changed world facts");
 }

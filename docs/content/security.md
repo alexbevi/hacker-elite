@@ -1453,15 +1453,10 @@ or tutorial timer is involved.
 HESESS01 body 6 adds required recent_hacks to each host, with exact keys recent,
 current_period and previous_period. All three are signed int32; native additions wrap. Versions
 1..5 decode with zero counters without writes, RNG draws or rule activation.
-Normal checked saves write body 6, which older builds reject. Existing files,
-logs, codes and their older validation/conversion retain their contracts.
 
-These counters map to native Computer offsets +4/+8/+c. Period names are
-structural; rollover and any later consumers need their own recovered rules.
 Trace deadlines, monitor scan state and the shared next-update cursor are
 transient. Saving keeps them live; restore deliberately disconnects and creates
-a fresh owner with no trace. This preserves standalone restore policy rather
-than claiming native deadline restoration. The caught counters survive restore.
+a fresh owner with no trace. The caught counters survive restore.
 
 Provider-state storage and L3 recurring-rule/restart acceptance remain open.
 Transient traces plus saved counters do not satisfy that gate. This API retires
@@ -1469,6 +1464,35 @@ world-security-v1/v2, updates active fixture/example pins and adds the remote-
 termination catalog entry without changing body-6 records. Rules replacing
 security now declare all four exports, including idle. Other legal/account/log
 effects remain unsupported; live tracing alone does not complete chapter 2.
+
+### Scheduled recent-hack updates
+
+`org.hackerelite.base:world.recent-hacks` requires `recent-hacks-v1` and has no
+provider state. `next_deadline(date, year, month, day, initial) -> integer`
+receives the current game date when seeding a missing event and the event's
+scheduled date when recurring. Only this invocation can call
+`host.date(year, month, day, hour, minute, second)` to convert calendar fields
+to game seconds. The returned deadline must advance within the uint32 calendar.
+
+The default seeds missing events on day 1 of the following month at 01:01:01.
+It advances a saved deadline by seven days when its day is below 22 and
+otherwise schedules day 1 of the following month at 01:01:01. In the current
+date-only opening, initialization uses the post-warm-up date. Older saves
+without the event seed from their saved date.
+
+For each canonical computer, including offline computers, C++ calls
+`update(day, recent, current, previous) -> nil` with the day at dispatch time.
+The calls share one activation per event and follow the saved computer order.
+Each call must emit exactly one set of signed int32 values using
+`host.counters(recent, current, previous)`. The default moves current into
+previous and clears current on day 1. On other days it subtracts previous
+divided by four, rounded toward zero, from recent with 32-bit wrapping. It
+then clamps recent and previous to zero if negative. The rule uses no RNG.
+
+The event publishes the computer counters and successor together through the
+checked world update. Body 81 saves the payload-free `recent-hack-check` event
+and its sequence. Opening retains a known deadline, and the active provider
+handles it when it becomes due. [Native mapping](../evidence/session-start-date.md#recent-hack-notification).
 
 ### Trace Tracker presentation
 

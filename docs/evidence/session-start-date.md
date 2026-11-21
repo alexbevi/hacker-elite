@@ -80,6 +80,32 @@ weeks. The full path needs to start at the native world date and carry one
 candidate's world, schedule and RNG through the last iteration before the
 opening is published. Saved worlds keep their recorded date and queue.
 
+### Recent-hack notification
+
+In `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`
+(SHA-256 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`,
+revision `1792877132011:57ded7a6:3`), `ScheduleStartingEvents` at
+`0x0816b5a0` seeds type 5 for day 1 of the following month at 01:01:01, ahead
+of the equal-date type-7 event. `NotificationEvent::CheckRecentHackCount`
+at `0x0816c330` visits the world computer index. It advances the event's
+stored run date by seven days when its day is below 22, or sets it to the first
+day of the following month at 01:01:01.
+
+`Computer::UpdateRecentHacks` at `0x0810a910` branches on the current world
+date. On day 1 it moves the counter at +8 into +0xc and zeroes +8. Otherwise
+it subtracts the signed +0xc counter divided by four, truncated toward zero,
+from +4 with 32-bit wrapping. Both branches clamp negative values at +4 and
++0xc to zero. This path consumes no RNG and emits no text.
+
+[SessionSecurity](../../src/game/session_security.cpp) visits the captured
+canonical computer cohort. The selected
+[world.recent-hacks](../content/security.md#scheduled-recent-hack-updates) rule
+updates each host's saved counters and chooses the successor. The focused
+schedule check uses synthetic counters, calendar boundaries, a replacement
+provider across restart, and a callback failure after staging a computer.
+It checks the occurrence text selected for deletion news. Displaying that
+consequence in the UI still depends on the news reader.
+
 ## Mechanism, policy and publication
 
 [SessionRandom](../../src/game/session_random.h) adapts only Common's portable
