@@ -120,6 +120,9 @@ local function initialize(registered_name, initial)
         end
         host.bank(internal, truncate(normal(100.0, 40.0)))
         host.account(internal, "admin", password(), 1)
+        host.company(company, "internal@" .. company .. ".net", public, 3, size, growth, alignment, false)
+        host.create_mainframe(company)
+        host.create_lan(company)
         local bank, bx, by = location()
         local previous = host.random(0, 999998)
         computer(bank, company .. " International Bank", company, bx, by, 8, 5, 9, 100)
@@ -127,7 +130,6 @@ local function initialize(registered_name, initial)
         host.system(bank, 4, 5, true)
         host.financial_bank(bank, previous)
         complex_password()
-        host.company(company, "internal@" .. company .. ".net", public, 3, size, growth, alignment, false)
     end
     for i = 0, host.person_count() - 1 do host.financial_record(host.person_id(i), initial) end
     return nil

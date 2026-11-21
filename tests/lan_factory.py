@@ -117,10 +117,10 @@ def expected(case, before):
     address = ".".join(map(str, reversed([draw(0, 999) for _ in range(4)])))
     choice = draw(0, (6, 5, 3, 3, 3)[level])
     easy = ["god", "admin", "password", "love", "secure"]
-    words = [b"alpha", b"beta", b"gamma"]
+    words = [word.encode() for word in case.get("words", ["alpha", "beta", "gamma"])]
     def complex_password():
-        draw(0, 2)
-        password = bytearray(words[draw(0, 2)].ljust(8, b"\0"))
+        draw(0, len(words) - 1)
+        password = bytearray(words[draw(0, len(words) - 1)].ljust(8, b"\0"))
         for _ in range(draw(0, 4)):
             index = draw(0, 7)
             password[index] = 97 + draw(0, 25)
@@ -129,7 +129,7 @@ def expected(case, before):
         if strength == 1:
             return easy[draw(0, 4)]
         if strength == 2:
-            return words[draw(0, 2)].decode()
+            return words[draw(0, len(words) - 1)].decode()
         return complex_password()
     if level >= 3:
         grid, edges, output = UPPER_LAYOUTS[choice]

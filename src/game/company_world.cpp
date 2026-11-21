@@ -282,13 +282,15 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 value.files.emplace(integer(a[1], 0, FileBank::maxCapacity)); return {};
             }}
     };
+    const auto previousCompanies = state.companyWorld ? state.companyWorld->companies.size() : 0;
     const auto bindCompanyFactory = [&](const char *name, auto create) {
         declarations.push_back({name, {ScriptKind::String}, ScriptKind::String,
             [&, create, requested = std::set<std::string>{}](std::span<const ScriptValue> a) mutable -> ScriptValue {
                 writing();
                 const auto &company = string(a[0]);
-                require(std::ranges::find(world.companies, company, &SessionCompany::name) != world.companies.end() &&
-                            requested.emplace(company).second, "Company factory requires one request per declared company");
+                const auto declaredCompanies = std::span(world.companies).subspan(previousCompanies);
+                require(std::ranges::find(declaredCompanies, company, &SessionCompany::name) != declaredCompanies.end() &&
+                            requested.emplace(company).second, "Company factory requires one request per newly declared company");
                 const CompanyWorldSource cachedSource{[&] { return map(); }, [&](std::string_view key) {
                     const auto &bytes = readResource(key);
                     return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
@@ -302,7 +304,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 } catch (const ScriptError &error) { childFailure = error.reason; throw; }
             }});
     };
-    if (companies) {
+    if (companies || domain == PopulationDomain::Financial) {
         if (selected.requirements.contains("company-mainframe-creation-v1"))
             bindCompanyFactory("create_mainframe", prepareCentralMainframe);
         if (selected.requirements.contains("company-lan-creation-v1"))

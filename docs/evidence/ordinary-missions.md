@@ -2397,10 +2397,11 @@ at `0x0815a050` can call it for mask bit `0x40` after checking lower bits.
 
 The default `world.companies` invokes selected `world.central-mainframe` after
 Internal Services and company registration. Selected `world.lan` observes
-that mainframe and the resulting RNG before the next company's draws. The
-starting subset omits these factory calls for bank and plot companies.
-These omissions and the standalone host order change later
-draws. The opening keeps the kind-8 target mask at 4.
+that mainframe and the resulting RNG before the next company's draws.
+[Financial initialization](financial-missions.md#selected-financial-preparation)
+uses the same factories for bank companies. Plot-company construction is open,
+and the standalone host order affects later draws. The opening keeps the kind-8
+target mask at 4.
 [`company-world-contract`](../../tests/company_world.py) compares the shared
 host order and RNG with explicit factory calls. It also checks replacements,
 LAN decline, late child rollback and restore.

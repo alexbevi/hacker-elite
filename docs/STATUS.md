@@ -70,7 +70,9 @@ and [test-selection policy](TESTING.md).
   security levels. [Ordinary startup](evidence/ordinary-missions.md#ordinary-company-lan-population)
   saves one generated mainframe and LAN per ordinary company. Companies add
   [access terminals](evidence/ordinary-missions.md#ordinary-company-access-terminals)
-  by size. The remaining bank-company and plot-company computers are open.
+  by size. [Bank companies](evidence/financial-missions.md#selected-financial-preparation)
+  generate their mainframes and LANs before their public banks. Plot-company
+  computers are open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

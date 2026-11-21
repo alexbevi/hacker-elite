@@ -120,8 +120,10 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     state.randomSeed = 12345;
     state.generation = 1;
     state.validate(content);
+    auto initialHosts = Json::array();
+    for (const auto &host : state.hosts) initialHosts.push_back(host.address);
     std::ofstream(root / "baseline.json")
-        << Json{{"bank", state.account.bank}, {"number", state.account.number}}.dump();
+        << Json{{"bank", state.account.bank}, {"number", state.account.number}, {"hosts", initialHosts}}.dump();
     std::vector<std::string> reads;
     int masks = 0;
     const CompanyWorldSource source{[&] {
@@ -184,11 +186,21 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         require(masks == 1 && reads == std::vector<std::string>{"data/companya.txt", "data/companyb.txt",
                                                                 "data/wordlist.txt"},
                 "Default source paths/cache or lazy map differs");
-        require(result.hosts.size() == state.hosts.size() + 21 && result.financial->banks.size() == 8,
+        const auto dialUps = std::ranges::count_if(result.hosts, [](const auto &host) { return host.lanDialUp.has_value(); });
+        require(result.hosts.size() == state.hosts.size() + 35 + dialUps && result.financial->banks.size() == 8,
                 "Default financial bank/company cohort differs");
-        for (std::size_t i = input.companyWorld->computers.size(); i < result.companyWorld->computers.size(); ++i)
-            require(result.companyWorld->computers[i].revelationVersion == 0.0f,
+        const auto &computers = result.companyWorld->computers;
+        require(computers.size() == input.companyWorld->computers.size() + 35,
+                "Bank company preparation omitted a physical computer");
+        for (std::size_t i = input.companyWorld->computers.size(); i < computers.size(); ++i) {
+            const auto &computer = computers[i];
+            require(computer.revelationVersion == 0.0f,
                     "Default financial computer omitted clean Revelation state");
+            if (computer.security.type == 4) require(computer.highSecurity && computer.logs && !computer.externallyOpen,
+                                                    "Bank company mainframe omitted its access requirements or logs");
+            if (computer.security.type == 0x40) require(computer.lanTopology && computer.logs && computer.externallyOpen,
+                                                       "Bank company LAN omitted its topology or logs");
+        }
         retains(input, result, content);
         results.push_back(
             observation(result, state.companyWorld->computers.size(), state.companyWorld->companies.size()));
@@ -206,6 +218,13 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     }
     std::ofstream(root / "actual.json") << results.dump();
     std::ofstream(root / "records.json") << records.dump();
+    const auto mainframeContent = selected("bank-mainframe");
+    const auto mainframes = prepareFinancialWorld(mainframeContent, state, source, false);
+    require(std::ranges::count_if(mainframes.companyWorld->computers, [](const auto &computer) {
+                return computer.address.starts_with("bank-frame-") &&
+                    computer.highSecurity == std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Voice, 7}};
+            }) == 7 && mainframes.financial->banks.size() == 8,
+            "Financial initialization bypassed the selected mainframe provider");
     const auto pendingRecord = appendPerson(prepareFinancialWorld(content, state, source, false));
     const auto pendingBytes = encodeSessionRecord(pendingRecord, content);
     const auto recordContent = selected("record-custom");
@@ -267,7 +286,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     require(custom.randomSeed == random.state(), "Custom RNG was not staged");
     reads.clear();
     const auto paths = prepareFinancialWorld(selected("paths"), state, source, false);
-    require(reads == std::vector<std::string>{"data/lua-a.txt", "data/lua-b.txt", "data/lua-words.txt"} &&
+    require(reads == std::vector<std::string>{"data/lua-a.txt", "data/lua-b.txt", "data/lua-words.txt", "data/wordlist.txt"} &&
                 paths.financial == prepareFinancialWorld(content, state, source, false).financial,
             "Lua-selected token/password paths were overridden");
     const auto empty = prepareFinancialWorld(selected("empty"), state, unavailable, false);
@@ -297,7 +316,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                             "missing-terms",   "duplicate-terms", "bad-selection",  "overflow-credit",
                             "current-account", "current-log",     "unknown-date",   "bad-key",
                             "late-error",      "budget",          "feature",        "signature",
-                            "schema",          "missing-export",  "names-exhausted"}) {
+                            "schema",          "missing-export",  "names-exhausted", "old-company-factory"}) {
         rejects([&] { prepareFinancialWorld(selected(name), state, source, false); });
         require(encodeSessionRecord(state, content) == original,
                 "Failed candidate changed original state/RNG");

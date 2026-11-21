@@ -40,7 +40,8 @@ share four original layouts with dial-up, bridge and multi-receiver routes.
 [New ordinary companies](evidence/ordinary-missions.md#ordinary-company-lan-population)
 each start with a generated mainframe and LAN. Larger companies also generate
 [access terminals](evidence/ordinary-missions.md#ordinary-company-access-terminals).
-The remaining bank-company computers are startup population work. Plot-company
+[Bank companies](evidence/financial-missions.md#selected-financial-preparation)
+also generate a mainframe and LAN before their public bank. Plot-company
 computers belong with storyline setup.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 

@@ -43,7 +43,7 @@ def expected(case, before):
                               compressed=compression, version=1.0, software=0))
     sources = [host['address'] for host in before['hosts']] + [address]
     logs = [sources[draw(0, len(sources) - 1)] for _ in range(draw(0, 9))]
-    passwords = ['violet', 'orange', 'cyan'] if case.get('provider') == 'words' else ['alpha', 'beta', 'gamma']
+    passwords = case.get('words', ['violet', 'orange', 'cyan'] if case.get('provider') == 'words' else ['alpha', 'beta', 'gamma'])
     assert len(passwords[draw(0, len(passwords) - 1)]) <= 8
     password = list(passwords[draw(0, len(passwords) - 1)].encode())
     password += [0] * (8 - len(password))

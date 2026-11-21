@@ -412,6 +412,13 @@ sorted login records. financial_previous rejects an unknown cursor. text keys
 are company/name, flag keys are running/targetable and value keys are balance/loan.
 These expose facts; Lua chooses eligible banks and draws.
 
+The optional [company creation hosts](world.md#selected-company-generation)
+also work during `world.financial` initialization. They scope mainframe and LAN
+requests to companies declared in this invocation. The selected constructors
+share the initializer's RNG, placement mask and resource cache. The per-person
+`records.financial` provider has no computer creation hosts. Runtime v303
+extends the host availability to financial initialization.
+
 For v2 initialization, financial_record delegates one person to the separately
 selected records.financial provider described below. It stages the result and
 RNG in the same outer candidate. Repeated requests reject, as does requesting
@@ -439,8 +446,10 @@ advance_date validates the signed offset result rather than saturating it.
 
 The default Lua provider selects the company/password resource paths and parses
 the token pools. Names can instead come from custom Lua tables. It declares the
-current account, seven bank companies with public/internal/bank computers, one
-account per captured person, credit/current selection and paired seeded history.
+current account and seven bank companies. Each creates public access, Internal
+Services, a mainframe, a LAN, and the public bank in that order. The default
+size range of 0 through 8 yields zero access terminals. The provider then creates
+one account per captured person, with credit, current selection and paired history.
 All population, naming, placement, security, credentials, terms, collision retries
 and history choices live in Lua. The default initializer delegates its per-person
 account/history work through financial_record. Missing PlayerBank yields prepared
@@ -449,9 +458,8 @@ empty without resources or RNG. If no eligible bank or unused name is available,
 For initial=true the default seeds history from 24 February 2010 to strictly before
 24 March. Otherwise it starts at the saved world date, so legacy preparation does
 not backdate history. History writes logs without transferring money. This separate
-phase uses fresh naming pools with exact existing-company exclusion, omits native
-mainframes/LANs and uses declared bank order. It does not claim full native startup
-RNG parity. [Native evidence and deliberate adaptations](../evidence/financial-missions.md#selected-financial-preparation)
+phase uses fresh naming pools with exact existing-company exclusion and declared
+bank order. It runs after people already exist. [Native evidence and deliberate adaptations](../evidence/financial-missions.md#selected-financial-preparation)
 define the supported subset. Provider errors, invalid output, limits and cancellation
 discard the whole candidate, including RNG, without fallback or caller mutation.
 

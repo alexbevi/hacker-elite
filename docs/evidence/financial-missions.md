@@ -37,7 +37,7 @@ program separately. No annotations, binary changes or native execution occurred.
 | --- | --- | --- |
 | WorldGenerator::GenerateRandomWorld | `0x0815abb0` | Creates 30 ordinary companies, seven bank companies, 50 people and 30 agents before 20 mission attempts. This is native order, not the standalone opening order. |
 | WorldGenerator::GenerateCompany_Bank | `0x0815a9a0` | Uses GenerateBankName and GenerateCompany with company type 3, size from normal 4/4, growth 10/20 and alignment 0/50, then creates its public bank server. Size/growth have binary32 stores before integer conversion. |
-| WorldGenerator::GenerateCompany | `0x0815a770` | Creates company facts, public/internal servers, central mainframe, LAN and size/20 extra computers, an employer Person at the public server and Grow(0). Bank companies use this factory before adding their bank server. Standalone bank-company creation still omits mainframes, LANs, access terminals and the native employer Person. [Ordinary companies](ordinary-missions.md#ordinary-company-lan-population) now generate their LANs during startup. |
+| WorldGenerator::GenerateCompany | `0x0815a770` | Creates company facts, public/internal servers, central mainframe, LAN and size/20 extra computers, an employer Person at the public server and Grow(0). Bank companies use this factory before adding their bank server. |
 | NameGenerator::GenerateBankName | `0x081409b0` | Delegates to GenerateCompanyName. Bank names therefore use the company token mechanism, not a separate fixed list of bank captions. |
 | NameGenerator::GenerateCompanyName | `0x08140830` | Uses the shared A/B token pools, draws A then B, composes the bounded 64-byte name and removes A while retaining B. A saved list of kept names cannot reconstruct previously discarded A tokens. |
 | WorldGenerator::GeneratePublicBankServer | `0x08157500` | Creates BankComputer, TYPE 8, company-owned International Bank name, generated location, trace speed 5/action 9 and ordered level-5 Proxy/Monitor. Customer UserID difficulty is 100. The initialized Uplink bank uses this factory but is separately marked not targetable. |
@@ -111,12 +111,16 @@ sum needs at most 35 significant bits. Final scaling/clamping remains extended.
 Constants and unchanged history mean/variation are reused within the invocation
 to fit the existing numeric scratch bound for the supported cohort.
 
-The supported bank-company factory creates public/type-1, internal/type-2 and
-bank/type-8 computers. It retains their supported location, normal/security,
-internal FileBank/admin and bank-constructor/password draws. It consumes the
-bank's complex admin-password generation but does not fabricate a PasswordScreen,
-voice or cypher identity from it. Mainframes, LANs, extra computers, employer
-Persons, native Grow/stock effects and NPC remembered account codes remain absent.
+The supported bank-company factory creates public/type-1, internal/type-2,
+mainframe/type-4, LAN/type-0x40 and bank/type-8 computers in that order.
+`GenerateCompany_Bank` `0x0815a9a0` returns from `GenerateCompany` before calling
+`GeneratePublicBankServer` `0x08157500`. The normal size draw is bounded by 0
+and 8, so the shared size/20 loop creates zero access terminals. The standalone
+initializer uses the selected mainframe and LAN factories between Internal
+Services and the bank's placement. Their hosts and RNG advance the same
+candidate, affecting later bank placement and account draws. Employer Persons,
+native Grow/stock effects and NPC remembered account codes remain open. The
+bank keeps its existing complex-password draw and captured account model.
 The existing initialized current account is referenced without changing its money,
 credentials, logs or unknown allocation cursor. Each captured person receives one
 owned account, an ordered reference, current index zero and credit facts.

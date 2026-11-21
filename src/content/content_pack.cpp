@@ -355,8 +355,9 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if (features.contains("computer-revelation-v1") && !gameplay) fail(context, "computer-revelation-v1 requires behaviors-v1");
     if (features.contains("company-world-v1") && !gameplay) fail(context, "company-world-v1 requires behaviors-v1");
     for (const auto feature : {"company-mainframe-creation-v1", "company-lan-creation-v1", "company-access-terminal-v1"})
-        if (features.contains(feature) && !features.contains("company-world-v1"))
-            fail(context, std::string(feature) + " requires company-world-v1");
+        if (features.contains(feature) && !features.contains("company-world-v1") &&
+            !features.contains("financial-world-v1") && !features.contains("financial-world-v2"))
+            fail(context, std::string(feature) + " requires company-world-v1 or a financial-world feature");
     if (features.contains("debug-log-v1") && !gameplay) fail(context, "debug-log-v1 requires behaviors-v1");
     for (const auto feature : {"gateway-locations-v1", "session-initialize-v6"})
         if (features.contains(feature) && !gameplay) fail(context, std::string(feature) + " requires behaviors-v1");

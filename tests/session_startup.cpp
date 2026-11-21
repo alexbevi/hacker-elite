@@ -185,9 +185,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             if (company.type == 2) terminals += company.size / 20;
         require(std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.layout == ComputerLayout::LanRouter && computer.lanTopology.has_value();
-                }) == 30 && std::ranges::count_if(world.computers, [](const auto &computer) {
+                }) == 37 && std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.security.type == 4 && computer.highSecurity.has_value();
-                }) == 30 && std::ranges::count_if(world.computers, [](const auto &computer) {
+                }) == 37 && std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.layout == ComputerLayout::AccessTerminal;
                 }) == terminals && written->state.companyWorld == state.companyWorld && written->state.hosts == state.hosts,
                 "Normal startup did not publish and save the starting mainframes, LANs and access terminals");

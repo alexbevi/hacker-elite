@@ -251,7 +251,7 @@ the [512-host storage contract](sessions.md#saved-world-capacity).
 for the selected [mainframe factory](#selected-central-mainframe-creation).
 `company-lan-creation-v1` exposes `create_lan(company: string) -> string` for
 the selected [LAN factory](#selected-lan-creation). Each host accepts one
-request per company already declared in the candidate. A factory sees the
+request per company declared by the current initializer. A factory sees the
 current RNG, hosts, map and resource cache. It returns its address to Lua,
 or an empty string for a LAN decline. Its RNG advances the enclosing
 initializer before the next draw. The computer and all its contents stay
@@ -263,6 +263,9 @@ Call it after declaring a new untargetable type-0 computer to capture its
 `access-terminal` layout and empty log bank. The company initializer chooses
 the terminal count, locations and fields. Runtime v302 exposes this host.
 The pack version stays at 0.1.0. Terminals use [save body 78](sessions.md#saves-and-compatibility).
+Financial initialization can opt in to the same company creation hosts.
+[Financial preparation](financial-world.md#selected-financial-world-preparation)
+describes the scope and default bank-company order.
 
 The default Lua provider creates 30 ordinary type-2 companies, each with a
 public/type-1 host, an internal/type-2 host, a private unlisted type-4 mainframe
@@ -272,9 +275,8 @@ company name retain separate addresses and logs. The default chooses `data/compa
 `data/companyb.txt` and `data/wordlist.txt`, consumes the first composed name and
 keeps the second, retains the recovered token-pool/normal-number/security rules,
 and emits one admin record per internal host. Internal banks begin empty for
-later mission placement. The remaining bank-company and plot-company computers
-and the native warm-up remain open. Those omitted
-draws affect later company and mission generation.
+later mission placement. Plot-company computers and the native warm-up remain
+open. Those omitted draws affect later company and mission generation.
 The [evidence](../evidence/ordinary-missions.md#selected-company-population)
 records these differences and the independent arithmetic/name-order vectors.
 

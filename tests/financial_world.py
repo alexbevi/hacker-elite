@@ -10,7 +10,9 @@ import tempfile
 
 from catalog_fixture import write_json
 from extended_float import rounded
+from fixtures.central_mainframe import expected as expected_mainframe
 from gameplay_pack_fixture import gameplay_pack
+from lan_factory import expected as expected_lan
 
 A = 'Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu Nu Xi Omicron Pi'.split()
 B = ['Net', 'Systems', 'Labs']
@@ -40,7 +42,8 @@ def reference(seed, initial, current, extra=False):
         if value > high: value = high
         return value
 
-    occupied, companies, computers = [(12, 13)], [], []
+    hosts = [dict(address=address, x=12, y=13) for address in current['hosts']]
+    companies, computers = [], []
     a, used = A[:], {'Fixture Company'}
 
     def name():
@@ -57,10 +60,11 @@ def reference(seed, initial, current, extra=False):
     def location():
         for _ in range(33):
             x, y = draw(593), draw(314)
-            if not any(abs(x - ox) <= 1 and abs(y - oy) <= 1 for ox, oy in occupied): break
+            if not any(abs(x - host['x']) <= 1 and abs(y - host['y']) <= 1 for host in hosts): break
         d, c, b, av = [draw(1000) for _ in range(4)]
-        occupied.append((x, y))
-        return f'{av}.{b}.{c}.{d}', x, y
+        address = f'{av}.{b}.{c}.{d}'
+        hosts.append(dict(address=address, x=x, y=y))
+        return address, x, y
 
     def password(): return WORDS[draw(len(WORDS))]
 
@@ -88,6 +92,21 @@ def reference(seed, initial, current, extra=False):
         computers.append([internal, company + ' Internal Services Machine', company, x, y, 2, speed,
                           3 if size < 5 else 5 if size < 12 else 9, difficulty, systems, capacity,
                           [[1, {'Name': 'admin', 'Password': secret, 'Security': '1'}]]])
+        frame = expected_mainframe(dict(seed=state, size=size, company=company, words=WORDS), dict(hosts=hosts))
+        hosts.append({key: frame[key] for key in ('address', 'x', 'y')})
+        state = frame['seed']
+        computers.append([frame['address'], company + ' Central Mainframe', company, frame['x'], frame['y'],
+                          4, frame['speed'], 9, frame['difficulty'],
+                          [[kind, level, True, False] for kind, level in frame['systems']], frame['capacity'],
+                          [[1, {'Name': 'admin', 'Password': frame['password'], 'Security': '1'}]]])
+        lan = expected_lan(dict(size=size, words=WORDS), dict(random_state=state, hosts=hosts))
+        hosts.append({key: lan[key] for key in ('address', 'x', 'y')})
+        if lan['alias']:
+            hosts.append(lan['alias'])
+        state = lan['seed']
+        computers.append([lan['address'], company + ' Local Area Network', company, lan['x'], lan['y'],
+                          64, 5, 9, 0, [[1, 5, True, False], [4, 5, True, False]], lan['capacity'],
+                          [[1, {'Name': 'admin', 'Password': lan['admin'], 'Security': '1'}]]])
         address, x, y = location()
         banks.append([address, draw(999999), []])
         computers.append([address, company + ' International Bank', company, x, y, 8, 5, 9, 100,
@@ -189,6 +208,7 @@ return {initialize=f}'''
         'unknown-date': custom.replace('host.date(2010,2,24,0,0,0)', 'host.date(2010,2,31,0,0,0)'),
         'bad-key': custom.replace('host.world();', 'host.world();host.resource("data/../bad");'),
         'late-error': custom.replace('host.random(7,7);return nil', 'host.random(7,7);error("financial-private-marker")'),
+        'old-company-factory': custom.replace('host.reference_current()', 'host.reference_current();host.create_mainframe("Fixture Company")'),
         'budget': 'return {initialize=function(n,i) host.world();while true do end end}',
         'names-exhausted': default.replace('tokens(a_path, true)', '{"Only"}').replace('tokens(b_path, true)', '{"Bank"}'),
     }
@@ -225,6 +245,8 @@ return {initialize=function(n,i)host.world();return nil end,generate=generate}''
         v2 = name in ['paths', 'names-exhausted']
         if name != 'feature': manifest['requires'].append('financial-record-v1' if name in records else 'financial-world-v2' if v2 else 'financial-world-v1')
         manifest['requires'].append('computer-revelation-v1')
+        if name in ['paths', 'names-exhausted', 'old-company-factory']:
+            manifest['requires'] += ['company-mainframe-creation-v1', 'company-lan-creation-v1']
         target = 'records.financial' if name in records else 'world.financial'
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/flow.lua'
@@ -242,6 +264,24 @@ return {initialize=function(n,i)host.world();return nil end,generate=generate}''
             manifest['replacements']['org.hackerelite.base:records.financial'] = 'records'
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
+
+    folder = root / 'bank-mainframe'
+    manifest = gameplay_pack(folder)
+    manifest['requires'].append('central-mainframe-v1')
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    declaration = copy.deepcopy(model['behaviors']['world.central-mainframe'])
+    declaration['script'] = 'scripts/flow.lua'
+    manifest['behaviors'] = {'factory': declaration}
+    manifest['replacements'] = {'org.hackerelite.base:world.central-mainframe': 'factory'}
+    write_json(folder / 'manifest.json', manifest)
+    (folder / 'scripts/flow.lua').write_text('''return {central_mainframe=function(company)
+local address = "bank-frame-" .. host.location_count()
+host.computer(address, company .. " Fixture Mainframe", company, "org.hackerelite.base:world.computer.mainframe",
+    "org.hackerelite.base:world.company.name", 10, 20, false, 1, true, 4, 5, 9, 0, true, false)
+host.bank(address, 10)
+host.challenges(address)
+host.challenge(address, "voice", 7)
+return address end}''')
 
 
 if __name__ == '__main__':
