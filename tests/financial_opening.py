@@ -59,7 +59,7 @@ end
 return nil end}''')
         if name == 'custom':
             manifest['requires'] += ['company-world-v1', 'computer-revelation-v1', 'company-mainframe-creation-v1',
-                                     'company-lan-creation-v1', 'company-access-terminal-v1']
+                                     'company-lan-creation-v1', 'company-access-terminal-v1', 'company-stock-v1']
             companies = copy.deepcopy(model['behaviors']['world.companies'])
             source_path = base / companies['script']
             companies['script'] = 'scripts/companies.lua'

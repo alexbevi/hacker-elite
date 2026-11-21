@@ -463,6 +463,10 @@ bank order. It runs after people already exist. [Native evidence and deliberate 
 define the supported subset. Provider errors, invalid output, limits and cancellation
 discard the whole candidate, including RNG, without fallback or caller mutation.
 
+The default bank-company constructor
+[initializes its stock](world.md#company-stock-initialization) after the LAN
+and before generating the public bank.
+
 ### Selected per-person financial records
 
 `org.hackerelite.base:records.financial` requires financial-record-v1 and

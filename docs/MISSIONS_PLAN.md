@@ -83,8 +83,10 @@ world and queue.
 
 The [type-5 recent-hack update](content/security.md#scheduled-recent-hack-updates)
 and [type-7 membership fee](content/financial-world.md#monthly-membership-fee)
-run through the shared scheduler. Monthly company growth and full opening
-simulation remain open. The news reader is still needed to verify
+run through the shared scheduler. Ordinary and bank company births now
+[initialize their stock histories](content/world.md#company-stock-initialization).
+The other company constructors, monthly growth and full opening simulation
+remain open. The news reader is still needed to verify
 the recent-hack rule's effect on deletion reports in the UI.
 
 Verify equal-date queue order, native no-offer draws, same-owner starter

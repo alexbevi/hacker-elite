@@ -282,6 +282,36 @@ open. Those omitted draws affect later company and mission generation.
 The [evidence](../evidence/ordinary-missions.md#selected-company-population)
 records these differences and the independent arithmetic/name-order vectors.
 
+### Company stock initialization
+
+`org.hackerelite.base:world.company-stock` requires `company-stock-v1`
+and has no provider state. The ordinary and financial world constructors
+can call `initialize_stock(company)` once for a company born in their current
+invocation. The ordinary constructor calls it after the LAN and any access
+terminals. The bank company calls it after its LAN and before the public bank
+location and account cursor draws.
+
+The C++ host invokes `grow(month, days, size, growth) -> integer` with zero
+days at birth. The month is zero-based and taken from the candidate's date.
+`host.price(index)` reads a staged signed quote. `host.quote(index, value)`
+can write each of the twelve slots once and must write the current slot.
+The result is the new nonnegative size. Hosts also supply the session's
+`random31` and the existing extended arithmetic and binary32 stores.
+
+The default leaves size unchanged at zero days. It draws the current month's
+quote with 30-percent variance and a minimum of one. It then walks backward
+through the zero slots, wrapping at January and stopping at the first
+nonzero quote. The old quote draw at size zero returns -1 and consumes a draw.
+New company history starts with twelve zeros. The selected result and RNG
+advance together with the private world candidate.
+
+Body 83 optionally saves the month index and twelve signed prices in the
+company's `stock` object. Records without that object keep stock history
+unknown. Opening retains saved quotes and their RNG position. The current
+opening uses its date-only warm-up result for the birth month. Other company
+constructors and the monthly callback remain outside this path.
+[Native mapping](../evidence/ordinary-missions.md#company-stock-initialization).
+
 ### Fixed services during session opening
 
 In a new session with unknown world domains, the selected `world.population`,

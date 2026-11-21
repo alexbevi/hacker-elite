@@ -62,6 +62,7 @@
     "security-reset-v3",
     "recent-hacks-v1",
     "membership-fee-v1",
+    "company-stock-v1",
     "initialized-computers-v3",
     "criminal-record-v1",
     "criminal-world-v1",
@@ -1299,6 +1300,13 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 512
+      },
+      "state_schema": null
+    },
+    "world.company-stock": {
+      "script": "scripts/company_stock.lua",
+      "exports": {
+        "grow": {"function": "grow", "arguments": ["integer", "integer", "integer", "integer"], "result": "integer"}
       },
       "state_schema": null
     },

@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "content/content_set.h"
+#include "game/session_random.h"
+#include "game/session_state.h"
+
+namespace HackerElite {
+// Apply one selected Grow operation. Publish company fields and RNG together.
+void growCompanyStock(const ContentSet &content, SessionCompany &company, std::uint32_t date,
+                      std::int32_t days, SessionRandom &random, ScriptCancellation cancellation = {});
+}

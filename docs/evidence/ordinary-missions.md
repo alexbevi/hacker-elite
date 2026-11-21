@@ -176,9 +176,38 @@ The company phase creates 30 ordinary companies. Each has one public host,
 one internal host, one [mainframe](#central-mainframe-construction) and one
 [LAN](#ordinary-company-lan-population). The mainframe and LAN have their own
 files and logs. [Access terminals](#ordinary-company-access-terminals) follow
-the LAN. Internal banks start empty for mission Data placement. Stock history
-and native warm-up remain outside this phase. There is
+the LAN. Internal banks start empty for mission Data placement.
+[Initial stock history](#company-stock-initialization) follows the company
+birth. Native warm-up remains outside this phase. There is
 no recurring company-generation callback or saved name-pool VM state.
+
+#### Company stock initialization
+
+The pinned Linux x86 binary at revision `1792877132011:57ded7a6:3` gives
+`Company::Company` at `0x081030d0` and `0x081031f0` twelve zeroed signed
+prices at +4 through +0x30 and a zero month cursor at +0x34.
+`WorldGenerator::GenerateCompany` at `0x0815a770` calls `Company::Grow(0)`
+after the computers and the company mailbox. `GenerateCompany_Bank` at
+`0x0815a9a0` calls that complete constructor before creating the public bank.
+
+`Company::Grow` at `0x08102d40` computes
+`size * ((100 + (days / 90) * growth) / 100)` using extended operations and
+truncates the result with the x87 control word set to chop. It uses the actual
+world month to write a quote using `ApplyVariance(size, 30)` at `0x08143e10`
+and clamps the new quote to at least one. It records that month's zero-based
+index. It backfills zero slots in reverse month order until reaching a
+nonzero slot. Each backfill calls `RandomNumber(size)` at `0x08143e80`.
+The zero-size bound still consumes a draw and returns -1. A fresh history
+consumes twelve variance draws and eleven backfill draws.
+
+The standalone initializer runs after the matching computer constructors and
+before any next-company draws. It uses the selected stock rule and the staged
+session RNG. [Independent vectors](../../tests/fixtures/company-stock-vectors.json)
+cover the current quote and backward fill,
+including zero size, wrapped months and the first nonzero stop. The financial
+vectors include the draws before each public bank. The constructor path uses
+the current opening date. The [full warm-up](session-start-date.md#native-world-warm-up)
+still needs to start the world on the native February date.
 
 The [independent vectors](../../tests/fixtures/company-world-vectors.json) use
 synthetic name pools, rational arithmetic/binary32 stores and the standalone

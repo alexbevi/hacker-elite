@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/world_limits.h"
 #include "game/company_world.h"
+#include "game/company_stock.h"
 #include "game/actor_ratings.h"
 #include "game/actor_connections.h"
 #include "game/world_population.h"
@@ -344,6 +345,20 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             bindCompanyFactory("create_mainframe", prepareCentralMainframe);
         if (selected.requirements.contains("company-lan-creation-v1"))
             bindCompanyFactory("create_lan", prepareLanComputer);
+        if (selected.requirements.contains("company-stock-v1")) {
+            declarations.push_back({"initialize_stock", {ScriptKind::String}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue> a) -> ScriptValue {
+                    writing();
+                    const auto newborn = std::span(world.companies).subspan(previousCompanies);
+                    const auto company = std::ranges::find(newborn, string(a[0]), &SessionCompany::name);
+                    require(company != newborn.end() && !company->stock,
+                            "Stock initialization requires a company born in this invocation");
+                    try {
+                        growCompanyStock(content, *company, candidate.date, 0, random, cancellation);
+                    } catch (const ScriptError &error) { childFailure = error.reason; throw; }
+                    return {};
+                }});
+        }
         if (selected.requirements.contains("company-access-terminal-v1")) {
             declarations.push_back({"access_terminal", {ScriptKind::String}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a) -> ScriptValue {

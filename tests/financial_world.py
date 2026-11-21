@@ -107,12 +107,19 @@ def reference(seed, initial, current, extra=False):
         computers.append([lan['address'], company + ' Local Area Network', company, lan['x'], lan['y'],
                           64, 5, 9, 0, [[1, 5, True, False], [4, 5, True, False]], lan['capacity'],
                           [[1, {'Name': 'admin', 'Password': lan['admin'], 'Security': '1'}]]])
+        month = current['date'] // 2592000 % 12
+        prices = [0] * 12
+        prices[month] = max(1, int(e(e(e(normal(0, 30) + 100) / 100) * size)))
+        for offset in range(1, 12):
+            draw31 = draw(1 << 31)
+            prices[(month - offset) % 12] = (size * draw31) // (1 << 31) if size else -1
         address, x, y = location()
         banks.append([address, draw(999999), []])
         computers.append([address, company + ' International Bank', company, x, y, 8, 5, 9, 100,
                           [[1, 5, True, False], [4, 5, True, False]], None, []])
         complex_password()
-        companies.append([company, 'internal@' + company + '.net', public, 3, size, growth, alignment, False])
+        companies.append([company, 'internal@' + company + '.net', public, 3, size, growth, alignment, False,
+                          month, prices])
 
     # An independent pointer tree retains lexical decimal-key preorder. The
     # production owner stores the same order in a flat validated representation.
@@ -247,6 +254,8 @@ return {initialize=function(n,i)host.world();return nil end,generate=generate}''
         manifest['requires'].append('computer-revelation-v1')
         if name in ['paths', 'names-exhausted', 'old-company-factory']:
             manifest['requires'] += ['company-mainframe-creation-v1', 'company-lan-creation-v1']
+        if 'host.initialize_stock(company)' in source:
+            manifest['requires'].append('company-stock-v1')
         target = 'records.financial' if name in records else 'world.financial'
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/flow.lua'
@@ -290,6 +299,7 @@ if __name__ == '__main__':
         root = Path(temporary)
         fixtures(root, base)
         vectors = [{'seed': seed, 'initial': initial} for seed in [1, 12345, 0xffffffff] for initial in [False, True]]
+        vectors.append({'seed': 3, 'initial': True})
         write_json(root / 'vectors.json', vectors)
         command = [str(binary), str(data), str(base), str(root)]
         for suffix in [[], ['restart']]:
@@ -315,4 +325,4 @@ if __name__ == '__main__':
                 for v, got, wanted in zip(vectors, record_actual, record_expected):
                     assert got == wanted, f'Independent appended-person financial vector differs: {v}\nactual={got}\nexpected={wanted}'
                 assert any(account[4] for v in expected for b in v['banks'][1:] for account in b[2]), 'No seeded history covered'
-                print('Six initialization and six appended-person financial/RNG vectors matched', flush=True)
+                print(f'{len(vectors)} initialization and appended-person financial/RNG vectors matched', flush=True)

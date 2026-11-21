@@ -103,6 +103,7 @@ local function initialize()
         host.create_mainframe(company)
         host.create_lan(company)
         for _ = 1, size // 20 do access_terminal(company) end
+        host.initialize_stock(company)
     end
     return nil
 end

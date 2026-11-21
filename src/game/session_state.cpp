@@ -405,7 +405,8 @@ void SessionState::validate(const ContentSet &content) const {
                     company.type >= 0 && company.size >= 0 && text(company.publicHost, 23) &&
                     (company.publicHost.empty() || findHost(company.publicHost)) &&
                     (!company.administrator || text(*company.administrator, 127)) &&
-                    (!company.managingDirector || text(*company.managingDirector, 127)));
+                    (!company.managingDirector || text(*company.managingDirector, 127)) &&
+                    (!company.stock || company.stock->month < company.stock->prices.size()));
         }
         for (const auto &computer : companyWorld->computers) {
             const auto *host = findHost(computer.address);

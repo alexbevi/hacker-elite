@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/company_world.h"
+#include "game/company_stock.h"
+#include "game/game_date.h"
 #include "game/access_log_rule.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
@@ -29,6 +31,24 @@ void checkpoint(const fs::path &root, OnboardingProfile profile) {
     const OnboardingProfiles profiles(root);
     require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
             "Could not create connected world checkpoint");
+}
+void checkStock(const ContentSet &content, const fs::path &source) {
+    nlohmann::json cases;
+    std::ifstream(source) >> cases;
+    for (const auto &test : cases) {
+        const auto month = test.at("month").get<int>();
+        const auto date = GameDate::fromFields({2010, month, 1, 1, 1, 1})->seconds();
+        SessionCompany company{"Fixture Stock", "", "", 2, test.at("size").get<std::int32_t>(),
+                               test.at("growth").get<std::int32_t>(), 0};
+        if (!test.at("previous").is_null())
+            company.stock = CompanyStockHistory{test.at("previous").get<std::array<std::int32_t, 12>>(), 2};
+        SessionRandom random(test.at("seed").get<std::uint32_t>());
+        growCompanyStock(content, company, date, test.at("days").get<std::int32_t>(), random);
+        require(company.stock && company.stock->month == month - 1 &&
+                    company.stock->prices == test.at("prices").get<std::array<std::int32_t, 12>>() &&
+                    company.size == test.at("size_after") && random.state() == test.at("after"),
+                "Native company stock, growth arithmetic or draw order differs");
+    }
 }
 std::size_t expectedTerminals(const SessionCompanyWorld &world) {
     return std::accumulate(world.companies.begin(), world.companies.end(), std::size_t{0},
@@ -111,6 +131,11 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
                 encodeSessionRecord(legacy, content) == original,
             "Default generation omitted population/RNG, repeated resource reads or mutated its caller");
     const auto saved = encodeSessionRecord(generated, content);
+    checkStock(content, root / "stock.json");
+    const auto month = GameDate(generated.date).fields().month - 1;
+    require(std::ranges::all_of(generated.companyWorld->companies, [&](const auto &company) {
+                return company.stock && company.stock->month == month && company.stock->prices[month] >= 1;
+            }), "Ordinary births omitted current stock prices");
     require(decodeSessionRecord(saved, profile, content).companyWorld == generated.companyWorld &&
                 generated.date == legacy.date && generated.missions == legacy.missions && generated.links == legacy.links &&
                 generated.mail == legacy.mail && generated.loanInterestNext == legacy.loanInterestNext &&
@@ -213,8 +238,19 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     const auto plain = prepareCompanyWorld(variant("first-plain-company"), legacy, source);
     const auto &company = plain.companyWorld->companies.front().name;
     const auto frame = prepareCentralMainframe(content, plain, company, source);
-    const auto lan = prepareLanComputer(content, frame.state, company, source);
+    auto lan = prepareLanComputer(content, frame.state, company, source);
+    SessionRandom stockRandom(lan.state.randomSeed);
+    growCompanyStock(content, lan.state.companyWorld->companies.front(), lan.state.date, 0, stockRandom);
+    lan.state.randomSeed = stockRandom.state();
     require(first.sameWorld(lan.state), "Startup factories did not share the ordered hosts and RNG");
+    const auto stockCustom = ContentSet::load({base, root / "first-company", root / "stock-custom"}, &data);
+    const auto replacement = prepareCompanyWorld(stockCustom, legacy, source);
+    const auto &selectedStock = replacement.companyWorld->companies.front().stock;
+    require(selectedStock && selectedStock->prices[month] == 987,
+            "Company birth ignored its selected stock rule");
+    const auto stockError = ContentSet::load({base, root / "first-company", root / "stock-error"}, &data);
+    rejects([&] { (void)prepareCompanyWorld(stockError, legacy, source); });
+    require(encodeSessionRecord(legacy, content) == original, "Failed stock rule published company or RNG state");
     const auto authored = ContentSet::load({base, root / "first-company", root / "mainframe-custom", root / "lan-custom"}, &data);
     const auto selected = prepareCompanyWorld(authored, legacy, source);
     const auto *mainframe = selected.findComputer("77.8.9.20");
@@ -277,7 +313,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     rejects([&] { prepareCompanyWorld(content, legacy, source, cancelled); });
     for (const auto name : {"missing-world", "double-world", "module-host", "bad-owner", "missing-mailbox", "missing-public", "bad-public", "bad-password",
         "bad-text", "bad-system", "bad-key", "outside-key", "big-resource", "late-error", "budget", "bad-signature",
-        "no-feature", "module-error", "mainframe-no-feature", "lan-no-feature", "lan-duplicate", "revelation-negative", "revelation-overflow", "revelation-inexact",
+        "no-feature", "module-error", "mainframe-no-feature", "lan-no-feature", "lan-duplicate", "stock-no-feature", "stock-duplicate", "revelation-negative", "revelation-overflow", "revelation-inexact",
         "revelation-duplicate", "revelation-foreign", "revelation-no-feature"}) {
         const auto readCount = reads.size();
         rejects([&] { prepareCompanyWorld(variant(name), legacy, source); });

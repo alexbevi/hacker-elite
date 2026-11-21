@@ -874,6 +874,24 @@ class SessionRecord(unittest.TestCase):
         next(host for host in state["hosts"] if host["address"] == last["address"])["targetable"] = True
         self.restore(body=body, error="invalid-fields")
 
+    def test_company_stock_wire_and_body_82_boundary(self):
+        body = world_capacity_body(self.body, 4)
+        body["version"] = 83
+        original = self.restore(body=body)
+        company = body["state"]["company_world"]["companies"][0]
+        prices = [-(2**31), 2**31 - 1, -1, 0, *range(8)]
+        company["stock"] = {"month": 11, "prices": prices}
+        self.assertEqual(self.restore(body=body), original)
+        body["version"] = 82
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 83
+        for invalid in (None, {"month": 12, "prices": prices}, {"month": -1, "prices": prices},
+                        {"month": True, "prices": prices}, {"month": 1, "prices": prices[:-1]},
+                        {"month": 1, "prices": prices + [0]}, {"month": 1, "prices": [2**31, *prices[1:]]}):
+            with self.subTest(invalid=invalid):
+                company["stock"] = invalid
+                self.restore(body=body, error="invalid-fields")
+
     def test_lan_log_server_requires_body_79_and_its_own_password(self):
         body = world_capacity_body(self.body, 4)
         body["version"] = 79

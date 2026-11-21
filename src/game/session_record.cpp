@@ -702,6 +702,7 @@ Json companyWorldJson(const SessionCompanyWorld &world) {
             {"mailbox_targetable", company.mailboxTargetable}};
         if (company.administrator) value["administrator"] = *company.administrator;
         if (company.managingDirector) value["managing_director"] = *company.managingDirector;
+        if (company.stock) value["stock"] = {{"month", company.stock->month}, {"prices", company.stock->prices}};
         companies.push_back(std::move(value));
     }
     for (const auto &computer : world.computers) {
@@ -746,15 +747,27 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
         array(value.at("companies"), [version](const Json &item) {
             fields(item, {"name", "mailbox", "public_host", "type", "size", "growth", "alignment", "mailbox_targetable"},
                    version >= 33 && item.contains("administrator") ? "administrator" : nullptr,
-                   version >= 44 && item.contains("managing_director") ? "managing_director" : nullptr);
+                   version >= 44 && item.contains("managing_director") ? "managing_director" : nullptr,
+                   version >= 83 && item.contains("stock") ? "stock" : nullptr);
             if (version < 16) require(!string(item.at("mailbox")).empty() && !string(item.at("public_host")).empty());
+            std::optional<CompanyStockHistory> stock;
+            if (item.contains("stock")) {
+                const auto &value = item.at("stock");
+                fields(value, {"month", "prices"});
+                const auto month = unsigned32(value.at("month"));
+                const auto prices = array(value.at("prices"), signed32, 12);
+                require(month < 12 && prices.size() == 12);
+                stock.emplace();
+                stock->month = static_cast<std::uint8_t>(month);
+                std::ranges::copy(prices, stock->prices.begin());
+            }
             return SessionCompany{string(item.at("name")), string(item.at("mailbox")), string(item.at("public_host")),
                 signed32(item.at("type")), signed32(item.at("size")), signed32(item.at("growth")),
                 signed32(item.at("alignment")), boolean(item.at("mailbox_targetable")),
                 version >= 33 && item.contains("administrator") && !item.at("administrator").is_null()
                     ? std::optional(string(item.at("administrator"))) : std::nullopt,
                 version >= 44 && item.contains("managing_director") && !item.at("managing_director").is_null()
-                    ? std::optional(string(item.at("managing_director"))) : std::nullopt};
+                    ? std::optional(string(item.at("managing_director"))) : std::nullopt, stock};
         }),
         array(value.at("computers"), [version](const Json &item) {
             fields(item, {"address", "name", "company", "running", "externally_open", "login_difficulty", "security"},
@@ -1512,6 +1525,8 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 &WorldEvent::kind) != value.worldSchedule->events.end()) version = 81;
         if (value.worldSchedule && std::ranges::find(value.worldSchedule->events, WorldEventKind::MembershipFee,
                 &WorldEvent::kind) != value.worldSchedule->events.end()) version = 82;
+        if (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
+                [](const auto &company) { return company.stock.has_value(); })) version = 83;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1534,7 +1549,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 82))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 83))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

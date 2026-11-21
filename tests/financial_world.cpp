@@ -78,8 +78,10 @@ Json observation(const SessionState &state, std::size_t firstComputer, std::size
     }
     for (std::size_t i = firstCompany; i < state.companyWorld->companies.size(); ++i) {
         const auto &c = state.companyWorld->companies[i];
+        require(c.stock.has_value(), "Bank company omitted stock initialization");
         companies.push_back(
-            {c.name, c.mailbox, c.publicHost, c.type, c.size, c.growth, c.alignment, c.mailboxTargetable});
+            {c.name, c.mailbox, c.publicHost, c.type, c.size, c.growth, c.alignment, c.mailboxTargetable,
+             c.stock->month, c.stock->prices});
     }
     return {{"after", state.randomSeed},
             {"banks", banks},
@@ -123,7 +125,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     auto initialHosts = Json::array();
     for (const auto &host : state.hosts) initialHosts.push_back(host.address);
     std::ofstream(root / "baseline.json")
-        << Json{{"bank", state.account.bank}, {"number", state.account.number}, {"hosts", initialHosts}}.dump();
+        << Json{{"bank", state.account.bank}, {"number", state.account.number}, {"hosts", initialHosts},
+                {"date", state.date}}.dump();
     std::vector<std::string> reads;
     int masks = 0;
     const CompanyWorldSource source{[&] {

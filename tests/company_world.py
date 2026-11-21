@@ -46,20 +46,25 @@ for i=0,host.company_count()-1 do
 end
 return nil end}''')
         shutil.copyfile(Path(__file__).resolve().parent / "fixtures/company-world-vectors.json", root / "vectors.json")
+        shutil.copyfile(Path(__file__).resolve().parent / "fixtures/company-stock-vectors.json", root / "stock.json")
         original = (example / "scripts/companies.lua").read_text()
         default = (base / "scripts/company_world.lua").read_text()
         mainframe = 'host.create_mainframe(company)'
         lan = 'host.create_lan(company)'
         terminal = 'for _ = 1, size // 20 do access_terminal(company) end'
+        stock = 'host.initialize_stock(company)'
         assert default.count(mainframe) == default.count(lan) == default.count(terminal) == 1
+        assert default.count(stock) == 1
         first = default.replace("for _ = 1, 30 do", "for _ = 1, 1 do").replace(terminal, '')
-        without_factories = default.replace(mainframe, '').replace(lan, '').replace(terminal, '')
+        without_factories = default.replace(mainframe, '').replace(lan, '').replace(terminal, '').replace(stock, '')
         variants = {
             "numeric": without_factories.replace("for _ = 1, 30 do", "for _ = 1, 2 do"),
             "paths": default.replace("data/companya.txt", "data/custom-a.txt").replace("data/companyb.txt", "data/custom-b.txt"),
             "reload-pool": default.replace("for _ = 1, 30 do", "for _ = 1, 3 do"),
             "first-company": first,
-            "first-plain-company": first.replace(mainframe, '').replace(lan, ''),
+            "first-plain-company": first.replace(mainframe, '').replace(lan, '').replace(stock, ''),
+            "stock-no-feature": first,
+            "stock-duplicate": first.replace(stock, stock + '; ' + stock),
             "mainframe-no-feature": first,
             "lan-rng-reference": default.replace(lan, 'host.random(17, 17)'),
             "lan-no-feature": default,
@@ -110,11 +115,28 @@ return nil end}''')
                 manifest["requires"].append("company-mainframe-creation-v1")
             if terminal in script:
                 manifest["requires"].append("company-access-terminal-v1")
+            if stock in script and name != "stock-no-feature":
+                manifest["requires"].append("company-stock-v1")
             if name == "bad-signature":
                 manifest["behaviors"]["companies"]["exports"]["initialize"]["arguments"] = ["integer"]
             if name == "no-feature":
                 manifest["requires"].remove("company-world-v1")
             (folder / "manifest.json").write_text(json.dumps(manifest))
+        for name, source in {
+            'stock-custom': 'return {grow=function(month,days,size,growth) host.quote(month,987); return size end}',
+            'stock-error': 'return {grow=function(month,days,size,growth) host.quote(month,987); host.random31(); error("stock fixture failure") end}',
+        }.items():
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest['id'] = 'org.example.' + name
+            manifest['requires'].append('company-stock-v1')
+            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            declaration = copy.deepcopy(model['behaviors']['world.company-stock'])
+            declaration['script'] = 'scripts/flow.lua'
+            manifest['behaviors'] = {'stock': declaration}
+            manifest['replacements'] = {'org.hackerelite.base:world.company-stock': 'stock'}
+            write_json(folder / 'manifest.json', manifest)
+            (folder / declaration['script']).write_text(source)
         custom_lan = '''
 local address = "77.8.9.10"
 for i = 1, host.location_count() do

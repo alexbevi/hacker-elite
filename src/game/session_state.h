@@ -40,6 +40,11 @@ struct SessionHost {
     std::optional<LanDialUp> lanDialUp{};
     bool operator==(const SessionHost &) const = default;
 };
+struct CompanyStockHistory {
+    std::array<std::int32_t, 12> prices{};
+    std::uint8_t month = 0;
+    bool operator==(const CompanyStockHistory &) const = default;
+};
 struct SessionCompany {
     // Empty service identities mean known absence, as on a personal owner.
     std::string name, mailbox, publicHost;
@@ -48,6 +53,7 @@ struct SessionCompany {
     // Raw native identity, independent of account records; older worlds leave it unknown.
     std::optional<std::string> administrator{};
     std::optional<std::string> managingDirector{};
+    std::optional<CompanyStockHistory> stock{};
     bool operator==(const SessionCompany &) const = default;
 };
 struct SessionComputerAccount {

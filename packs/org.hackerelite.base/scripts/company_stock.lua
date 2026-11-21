@@ -1,0 +1,44 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local number, integer = host.ext_number, host.ext_integer
+local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
+local compare = host.ext_compare
+
+local function truncate(value)
+    if compare(value, number(2147483648.0)) >= 0 or compare(value, number(-2147483649.0)) <= 0 then
+        return -2147483648
+    end
+    return host.ext_truncate(value)
+end
+
+local function variance(base, spread)
+    local sum, last = 0.0
+    local unit = number(0x1p-31)
+    for _ = 1, 12 do
+        last = add(mul(integer(host.random31()), unit), number(sum))
+        sum = host.ext_store_float(last)
+    end
+    local change = mul(div(integer(spread), integer(3)), sub(last, integer(6)))
+    if compare(change, integer(-spread)) < 0 then change = integer(-spread) end
+    if compare(change, integer(spread)) > 0 then change = integer(spread) end
+    return truncate(mul(integer(base), div(add(change, integer(100)), integer(100))))
+end
+
+local function grow(month, days, size, growth)
+    local fraction = div(integer(days), integer(90))
+    local scale = div(add(mul(fraction, integer(growth)), integer(100)), integer(100))
+    local next_size = truncate(mul(scale, integer(size)))
+    host.quote(month, math.max(1, variance(next_size, 30)))
+    for distance = 1, 11 do
+        local at = (month - distance) % 12
+        if host.price(at) ~= 0 then break end
+        local draw = host.random31()
+        -- Native RandomNumber still draws at a nonpositive bound and returns bound - 1.
+        local price = next_size <= 0 and ((next_size - 1 + 0x80000000) & 0xffffffff) - 0x80000000
+            or (next_size * draw) // 2147483648
+        host.quote(at, price)
+    end
+    return next_size
+end
+
+return {grow = grow}
