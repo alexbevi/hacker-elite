@@ -10,7 +10,7 @@ from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 
 binary = str(Path(sys.argv[1]).resolve())
-record = re.compile(r"^\[mission\]\[v[1-5]\] .*$")
+record = re.compile(r"^\[mission *\] .*$")
 
 
 def run(paths, *flags, code=0):
@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory(prefix="he-script-debug-") as temporary:
     assert not quiet.stderr and not filtered.stderr
     assert "VM ready" not in run([base], "-vv", "--debug=scripts").stderr
     ready = run([base], "-vvv", "--debug=scripts")
-    assert ready.stderr.count("VM ready") == 1 and "[scripts][v3] VM ready" in ready.stderr
+    assert ready.stderr.count("VM ready") == 1 and re.search(r"^\[scripts *\] VM ready", ready.stderr, re.MULTILINE)
     lines = verbose.stderr.splitlines()
     assert len(lines) == 2 and all(record.fullmatch(line) for line in lines)
     assert "provider=org.example.flow:sample.flow" in lines[0] and "export=run" in lines[0]
@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory(prefix="he-script-debug-") as temporary:
     content_debug = run([base, custom], "-vv", "--debug=content")
     assert content_debug.stdout == run([base, custom]).stdout
     assert "provider=org.example.custom:sample.flow" in content_debug.stderr
-    assert all(re.match(r"^\[content\]\[v[12]\] ", line)
+    assert all(re.match(r"^\[content *\] ", line)
                for line in content_debug.stderr.splitlines())
 
     for paths, script, provider in [([base], source, "org.example.flow"),
@@ -67,7 +67,8 @@ with tempfile.TemporaryDirectory(prefix="he-script-debug-") as temporary:
         assert quiet.stdout == traced.stdout == filtered.stdout
         assert not quiet.stderr and not filtered.stderr
         lines = traced.stderr.splitlines()
-        assert len(lines) == 1 and lines[0].startswith("[tracing][v2] ")
+        assert len(lines) == 1 and re.match(r"^\[tracing *\] ", lines[0])
+        assert not run(paths, "-v", "--debug=tracing").stderr
         assert f"provider={provider}:" in lines[0] and "export=run" in lines[0]
         assert "candidate" in lines[0]
 
@@ -93,7 +94,7 @@ with tempfile.TemporaryDirectory(prefix="he-script-debug-") as temporary:
     assert "script=scripts/flow.lua export=run" in exhausted.stderr, exhausted.stderr
     source.write_text('return {run=function(x) error("host.script_private_marker: do not log") end}')
     failed = run([base], "-v", "--debug=scripts", code=1)
-    diagnostics = [line for line in failed.stderr.splitlines() if line.startswith("[scripts]")]
+    diagnostics = [line for line in failed.stderr.splitlines() if re.match(r"^\[scripts *\] ", line)]
     assert len(diagnostics) == 1 and "line=1" in diagnostics[0]
     assert "script_private_marker" not in diagnostics[0] and "host=none" in diagnostics[0]
     source.write_text('return {run=function(x) host.debug("unknown",1,"private") return x end}')

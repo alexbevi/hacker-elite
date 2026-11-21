@@ -114,7 +114,7 @@ if __name__ == '__main__':
                     assert result.stderr.count('Fine expiry committed id=') == expected_expiry
                     assert result.stderr.count('Fine abandonment published id=') == int(logging == 'on' and phase == 'continuous' and abandon)
                     if logging == 'off':
-                        assert '[tracing]' not in result.stderr
+                        assert not any(line.startswith("[tracing ") for line in result.stderr.splitlines())
                 results = {phase: json.loads((root / (prefix + '-' + phase + '-result.json')).read_text())
                            for phase in ['continuous', 'pending', 'warned', 'changed']}
                 for phase in ['pending', 'warned', 'changed']:

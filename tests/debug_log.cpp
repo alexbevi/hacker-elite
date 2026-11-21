@@ -30,6 +30,8 @@ int main(int argc, char **argv) {
             for (auto &thread : threads) thread.join();
         } else if (mode == "--escape") {
             writeText(Component::General, 1, std::string_view("first\nsecond\t\0x", 15));
+        } else if (mode == "--error") {
+            writeError(Component::SaveLoad, "Could not save\nRetry");
         } else if (mode == "--throwing") {
             HE_DEBUG(1, Component::General, "%d", []() -> int { throw std::runtime_error("diagnostic argument"); }());
             std::puts("continued");

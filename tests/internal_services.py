@@ -201,7 +201,7 @@ if __name__ == "__main__":
             raise RuntimeError(f"Internal Services exited {result.returncode}: {result.stderr}")
         if "--trace-logging" in sys.argv:
             scenario = sys.argv[sys.argv.index("--scenario") + 1]
-            records = [line for line in result.stderr.splitlines() if line.startswith("[tracing]")]
+            records = [line.partition("] ")[2] for line in result.stderr.splitlines() if line.startswith("[tracing ")]
             assert any("Active trace started" in line for line in records), records
             if scenario == "password-trace-view-failure":
                 failed = [line for line in records if "World security update rejected" in line]
@@ -222,7 +222,7 @@ if __name__ == "__main__":
                     if scenario.startswith("logs-deleter"):
                         shown, = [line.split("=", 1)[1] for line in result.stdout.splitlines()
                                   if line.startswith("Log Deleter dialog reference=")]
-                        failure, = [line for line in records if line.startswith(f"[tracing][error] ref={shown} ")]
+                        failure, = [line for line in records if line.startswith(f"error: ref={shown} ")]
                         assert "Desktop task update -> task " in failure and "Log Deleter presentation-preflight" in failure
                     else:
                         assert any((event+" failed") in line for line in records),records

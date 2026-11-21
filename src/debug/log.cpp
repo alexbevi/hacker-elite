@@ -27,6 +27,11 @@ consteval bool validRegistry() {
     return true;
 }
 static_assert(validRegistry(), "Debug component names must be unique lowercase identifiers");
+constexpr int componentWidth = [] {
+    std::size_t width = 0;
+    for (const auto &entry : definitions) width = std::max(width, entry.name.size());
+    return static_cast<int>(width);
+}();
 struct Output {
     std::atomic<unsigned> verbosity{0};
     std::atomic<std::uint64_t> components{allComponents};
@@ -101,7 +106,7 @@ bool enabled(Component component, unsigned level) noexcept {
            (output().components.load(std::memory_order_relaxed) & (std::uint64_t{1} << index));
 }
 namespace {
-void writeRecord(Component component, unsigned level, std::string_view message) noexcept {
+void writeRecord(Component component, bool error, std::string_view message) noexcept {
     const auto index = static_cast<unsigned>(component);
     if (index >= std::size(definitions)) return;
     try {
@@ -122,17 +127,17 @@ void writeRecord(Component component, unsigned level, std::string_view message) 
         if (limit < message.size()) { append('.'); append('.'); append('.'); }
         auto &state = output();
         const std::lock_guard lock(state.mutex);
-        if (level) std::fprintf(stderr, "[%s][v%u] %s\n", definitions[index].name.data(), level, escaped.data());
-        else std::fprintf(stderr, "[%s][error] %s\n", definitions[index].name.data(), escaped.data());
+        std::fprintf(stderr, "[%-*s] %s%s\n", componentWidth, definitions[index].name.data(),
+                     error ? "error: " : "", escaped.data());
     } catch (...) {
         // A diagnostic output failure cannot unwind a game operation.
     }
 }
 } // namespace
 void writeText(Component component, unsigned level, std::string_view message) noexcept {
-    if (enabled(component, level)) writeRecord(component, level, message);
+    if (enabled(component, level)) writeRecord(component, false, message);
 }
-void writeError(Component component, std::string_view message) noexcept { writeRecord(component, 0, message); }
+void writeError(Component component, std::string_view message) noexcept { writeRecord(component, true, message); }
 void write(Component component, unsigned level, const char *format, ...) noexcept {
     if (!enabled(component, level)) return;
     std::array<char, maxMessageBytes + 5> message{};

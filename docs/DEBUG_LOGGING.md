@@ -18,7 +18,7 @@ Use [`Debug::ErrorReport`](../src/debug/error_report.h) for handled failures
 that cross a subsystem boundary. The report carries a stable cause code, safe
 details, a C++ file and line, and the enclosing operations. Add frames from the
 failure outward. Emit the report at the recovery boundary, with the outermost
-frame printed first. Reports use `[component][error]` and are visible with
+frame printed first. Reports start their message with `error: ` and are visible with
 debug output off. Source paths are trimmed to repository-relative names where
 available. For an unclassified exception, capture the reporting site and name
 the operation that failed.
@@ -262,8 +262,15 @@ refill. Log a blocked tutorial objective on a relevant action or changed state,
 not on every predicate poll. Report a failure at the owner that can explain it;
 do not repeat the same error at every layer.
 
-Output goes to stderr as `[component][vN] message`, without a timestamp. Messages
-from C++ and Lua share the same stream. Disabled C++ messages avoid formatting.
+Output goes to stderr with each component padded to the width of the longest
+registered name. Verbosity controls which messages appear. C++ and Lua share
+the same stream, and disabled C++ messages avoid formatting.
+
+```text
+[general    ] Application exited status=0
+[saveload   ] error: ref=HE-1 ...
+```
+
 The small standard-library core introduces no SDL dependency into resources or
 scripts, and no new third-party dependency. Output must not throw into gameplay.
 No formatting, allocation or console writes belong in real-time audio callbacks.

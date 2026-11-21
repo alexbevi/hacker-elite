@@ -65,12 +65,12 @@ if __name__ == "__main__":
         assert len(frames) > 1 and "Login storage prepared" not in frames[0]
         assert any("Login storage prepared" in frame for frame in frames[1:])
         shown, = [line.split("=", 1)[1] for line in result.stdout.splitlines() if line.startswith("Load dialog reference=")]
-        failure, = [line for line in result.stderr.splitlines() if line.startswith(f"[saveload][error] ref={shown} ")]
+        failures = [line.partition("] ")[2] for line in result.stderr.splitlines() if line.startswith("[saveload ")]
+        failure, = [line for line in failures if line.startswith(f"error: ref={shown} ")]
         assert "code=session-storage.not-regular" in failure and "Open session -> read saved session -> read save slots" in failure
         assert "UnreadableSave" not in failure and str(root) not in failure
         for shown in (line.split("=", 1)[1] for line in result.stdout.splitlines()
                       if line.startswith("Session-open dialog reference=")):
-            failure, = [line for line in result.stderr.splitlines()
-                        if line.startswith(f"[saveload][error] ref={shown} ")]
+            failure, = [line for line in failures if line.startswith(f"error: ref={shown} ")]
             assert "Open session" in failure and "code=session-storage.io" in failure
             assert "write staging record" in failure

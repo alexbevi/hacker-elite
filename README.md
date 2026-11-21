@@ -96,9 +96,10 @@ used alone, it checks the asset-free window lifecycle. Use disposable
 profile/preferences directories for acceptance work. Asset and text inspection
 use the separate developer probes in `tools/`.
 
-Logging is off by default. `-v` through `-vvvvv` select cumulative levels 1–5;
-`--debug` alone enables all components at level 1, while a comma-separated list
-filters components. Output goes to stderr as `[component][vN] message`.
+Debug logging is off by default. `-v` through `-vvvvv` select cumulative
+levels 1–5. `--debug` alone enables all components at level 1, while a
+comma-separated list filters components. Output goes to stderr with aligned
+component names. Error reports start with `error: ` after the component name.
 Use `2>debug.log` to capture it. See [debug logging](docs/DEBUG_LOGGING.md) for
 the registry, logging policy and shared Lua support.
 

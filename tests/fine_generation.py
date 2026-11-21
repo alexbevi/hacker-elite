@@ -60,7 +60,8 @@ def invoke(binary, data, base, root, cases, replacement=None):
     result=subprocess.run(command,text=True,capture_output=True,timeout=120)
     assert result.returncode==0,result.stderr
     assert "fine-private-password" not in result.stderr and "private-fine-error" not in result.stderr
-    assert "[tracing]" not in result.stderr, "Private fine work reported a committed trace"
+    assert not any(line.startswith("[tracing ") for line in result.stderr.splitlines()), \
+        "Private fine work reported a committed trace"
     return json.loads(result.stdout)
 
 

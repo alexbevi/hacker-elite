@@ -374,7 +374,8 @@ if __name__ == "__main__":
             result = subprocess.run([str(binary), str(data), str(base), str(root), *flags], capture_output=True, text=True, timeout=120)
             assert result.returncode == 0, result.stderr
             assert all(value not in result.stderr for value in ("private-trace-owner", "private-trace-data2", "private-trace-data3", "private-trace-payload"))
-            assert "[tracing]" not in result.stderr, "A prepared lookup emitted a committed outcome"
+            assert not any(line.startswith("[tracing ") for line in result.stderr.splitlines()), \
+                "A prepared lookup emitted a committed outcome"
             actual = json.loads(result.stdout)
             assert len(actual["attempts"]) == len(expected_attempts)
             for index, (observed, wanted) in enumerate(zip(actual["attempts"], expected_attempts)):

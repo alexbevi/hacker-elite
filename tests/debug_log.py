@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 binary = sys.argv[1]
-record = re.compile(r"^\[([a-z]+)\]\[v([1-5])\] (.*)$")
+record = re.compile(r"^\[([a-z]+)( *)\] (.*)$")
 
 
 def run(*arguments, code=0):
@@ -19,6 +19,9 @@ assert run("--lazy").stdout == "0\n"
 assert run("-vvv", "--debug", "sound", "--lazy").stdout == "0\n"
 assert run("-v", "--lazy").stdout == "1\n"
 assert run("-v", "--throwing").stdout == "continued\n"
+
+components = [line.partition("]")[0][1:].rstrip() for line in run("-v", "--emit").stderr.splitlines()]
+width = max(map(len, components))
 
 for flags, count, names, maximum in [
     (["-v"], 15, None, 1),
@@ -34,9 +37,15 @@ for flags, count, names, maximum in [
     assert len(lines) == count, lines
     parsed = [record.fullmatch(line) for line in lines]
     assert all(parsed), lines
-    assert max(int(item[2]) for item in parsed) == maximum
-    if names:
-        assert {item[1] for item in parsed} == names
+    assert all(len(item[1] + item[2]) == width for item in parsed)
+    assert {item[1] for item in parsed} == (names or set(components))
+    for component in names or components:
+        assert [item[3] for item in parsed if item[1] == component] == [
+            f"event-{level}" for level in range(1, maximum + 1)
+        ]
+
+error = f"[{'saveload':<{width}}] " + r"error: Could not save\nRetry" + "\n"
+assert run("--error").stderr == run("-v", "--debug=general", "--error").stderr == error
 
 for flags in [["-vvvvvv"], ["-vvvv", "-vv"], ["-vbad"], ["--debug=nope"],
               ["--debug="], ["--debug=ui,"], ["--debug=,ui"], ["--debug=ui,,sound"]]:

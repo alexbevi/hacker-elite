@@ -55,7 +55,8 @@ def invoke(binary,data,base,root,cases,replacement=None):
     if replacement:command.append(str(replacement))
     result=subprocess.run(command,text=True,capture_output=True,timeout=150)
     assert result.returncode==0,result.stderr
-    assert "fine-private-marker" not in result.stderr and "[tracing]" not in result.stderr
+    assert "fine-private-marker" not in result.stderr
+    assert not any(line.startswith("[tracing ") for line in result.stderr.splitlines())
     return json.loads(result.stdout)
 
 

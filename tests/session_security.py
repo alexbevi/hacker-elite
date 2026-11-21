@@ -143,7 +143,7 @@ if __name__ == "__main__":
                 if marker:
                     key = marker.groups()
                     segments[key] = []
-                elif line.startswith("[tracing]"):
+                elif re.match(r"^\[tracing *\] ", line):
                     assert key, line
                     segments[key].append(line)
             assert not segments["refused", "connect"], traced.stderr
@@ -178,6 +178,4 @@ if __name__ == "__main__":
                                                        ("1/3", "2/3", "3/3")):
                         assert f"reached={reached}" in line and f"progress={progress}" in line, line
                         assert "game-date=" in line and "deadline=" in line and "nominal-remaining=" in line
-                assert all(int(re.search(r"\[v(\d)\]", line)[1]) <= int(name[1:])
-                           for lines in segments.values() for line in lines)
         print("Tracing levels, publication/retirement and logging-off/on default/custom state/RNG checks passed")
