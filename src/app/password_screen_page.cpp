@@ -52,18 +52,22 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     std::optional<PasswordTarget> target;
     std::optional<std::string> known, error;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          const SessionState &snapshot, std::uint32_t time)
+          const SessionState &snapshot, std::uint32_t time, Entry entry)
         : renderer(r), shared(s), buttons(b), session(game),
           controls(s.data,s.content->catalogs(),s.assets->fonts,s.locale,s.localized,{&b,&m}),
           painter(r,s.assets->fonts,s.assets->theme), route(snapshot.route), roles(snapshot.initializedWorld),
           revision(game.revision()), now(time), reference(!s.localized && s.locale == "en") {
         const auto *computer = route.empty() ? nullptr : snapshot.computerAt(route.back());
+        const bool reset = entry == Entry::LanReset;
         bank=computer && hasBankAdministration(snapshot,computer->address);
-        lan = game.atLanMainServer();
-        lanAuthentication = game.atLanAuthentication();
-        if (const auto *node = game.lanPasswordNode()) lanPassword = node->kind;
-        const auto *captured = game.passwordScreenChallenge();
-        const auto *parent = game.highSecurityRequirements(snapshot);
+        lan = !reset && game.atLanMainServer();
+        lanAuthentication = !reset && game.atLanAuthentication();
+        const auto *node = reset ? game.lanEntryNode() : game.lanPasswordNode();
+        if (node) lanPassword = node->kind;
+        if (reset && (!node || node->kind != LanNodeKind::Modem || !node->passwordChallenge))
+            throw std::logic_error("LAN reset requires its dialled modem challenge");
+        const auto *captured = reset ? &*node->passwordChallenge : game.passwordScreenChallenge();
+        const auto *parent = lanPassword ? nullptr : game.highSecurityRequirements(snapshot);
         if (!snapshot.connected || route.size() < 2 || !computer || !captured ||
             (!lanPassword && (bank || lan || lanAuthentication ? !parent ||
                 std::ranges::none_of(*parent, [](const auto &v) { return v.kind == SecurityChallengeKind::Password; }) :
@@ -72,7 +76,8 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         challenge = *captured;
         if (parent) requirements = *parent;
         company = computer->company;
-        if (const auto code = std::ranges::find(snapshot.codes, game.passwordScreenKey(), &SessionCode::address); code != snapshot.codes.end())
+        const auto key = reset ? std::string_view(route.back()) : game.passwordScreenKey();
+        if (const auto code = std::ranges::find(snapshot.codes, key, &SessionCode::address); code != snapshot.codes.end())
             known = code->value;
     }
     bool registered() const {
@@ -86,7 +91,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         const auto *computer = state->computerAt(route.back());
         const auto *captured = session.passwordScreenChallenge();
         const auto *node = session.lanPasswordNode();
-        const auto *parent = session.highSecurityRequirements(*state);
+        const auto *parent = lanPassword ? nullptr : session.highSecurityRequirements(*state);
         return computer && captured && *captured == challenge &&
             (parent ? requirements && *parent == *requirements : !requirements) &&
             (!bank || hasBankAdministration(*state, computer->address)) && (!lan || session.atLanMainServer()) &&
@@ -167,7 +172,8 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     }
 };
 PasswordScreenPage::PasswordScreenPage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
-    GameSession &game,const SessionState &snapshot,std::uint32_t now):_state(std::make_shared<State>(r,s,b,m,game,snapshot,now)) {
+    GameSession &game,const SessionState &snapshot,std::uint32_t now, Entry entry)
+    : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry)) {
     _state->self=_state;
     if (_state->bank || _state->lan || _state->lanAuthentication || _state->lanPassword)_state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});

@@ -85,8 +85,11 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                 test.value("unknown_company", false) ? "Missing Company" : name, source, token);
             const auto firstMasks = masks, firstReads = reads;
             const auto additions = result.address.empty() ? 0U : 1U;
+            const auto dialUps = std::ranges::count_if(result.state.hosts, [&](const auto &host) {
+                return factory == Factory::Lan && host.lanDialUp && host.lanDialUp->computer == result.address;
+            });
             require((additions || factory == Factory::Lan) &&
-                result.state.hosts.size() == state.hosts.size() + additions &&
+                result.state.hosts.size() == state.hosts.size() + additions + dialUps &&
                 result.state.companyWorld->computers.size() == state.companyWorld->computers.size() + additions,
                 "Factory returned an unexpected number of computers");
             require(std::equal(state.hosts.begin(), state.hosts.end(), result.state.hosts.begin()) &&

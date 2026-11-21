@@ -80,9 +80,14 @@ if __name__ == '__main__':
                 assert 'fixture-private-lock-error' not in result.stdout + result.stderr
             sys.exit(0)
         if '--lan-generated' in sys.argv:
-            result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), 'lan-generated'],
-                                    text=True, capture_output=True, timeout=120)
-            assert result.returncode == 0, result.stderr
+            def run_generated(mode):
+                result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
+                                        text=True, capture_output=True, timeout=120)
+                assert result.returncode == 0, result.stderr
+            for mode in ('lan-generated', 'lan-generated-modem', 'lan-generated-modem-restore'):
+                run_generated(mode)
+            (root / 'graphics/passwordscreen.tif').unlink()
+            run_generated('lan-generated-modem-error')
             sys.exit(0)
         if '--lan-bridge' in sys.argv:
             for name, script in {

@@ -28,9 +28,10 @@ use the authentication server's password and cypher, and independently retain
 the three assigned lock slots. The [native layout dispatch](evidence/ordinary-missions.md#generated-lan-layout-dispatch)
 identifies the seven level-zero choices and the guard and subnet prerequisites.
 The [selected factory](content/world.md#selected-lan-creation) stages the
-four-terminal layout, the three level-zero authentication/lock layouts and
-the [isolation bridge layout](content/authentication.md#lan-isolation-bridge)
-with their computer contents. Level-zero choices 5 and 6, levels 1–4 and
+four-terminal layout, three level-zero authentication/lock layouts, the
+[isolation bridge layout](content/authentication.md#lan-isolation-bridge) and
+the [dial-up layout](evidence/ordinary-missions.md#generated-lan-modem)
+with their computer contents. Level-zero choice 5, levels 1–4 and
 production population composition remain open.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 

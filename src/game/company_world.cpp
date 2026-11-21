@@ -403,7 +403,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 constexpr std::pair<std::string_view, LanNodeKind> kinds[] = {
                     {"router", LanNodeKind::Router}, {"hub", LanNodeKind::Hub}, {"terminal", LanNodeKind::Terminal},
                     {"main-server", LanNodeKind::MainServer}, {"authentication", LanNodeKind::Authentication},
-                    {"lock", LanNodeKind::Lock}, {"isolation-bridge", LanNodeKind::IsolationBridge}
+                    {"lock", LanNodeKind::Lock}, {"isolation-bridge", LanNodeKind::IsolationBridge},
+                    {"modem", LanNodeKind::Modem}
                 };
                 const auto type = std::ranges::find_if(kinds, [&](const auto &entry) { return entry.first == name; });
                 require(type != std::end(kinds), "Unknown generated LAN node kind");
@@ -412,7 +413,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 LanNode node{std::uint32_t(nodes.size()), kind, integer(a[2]), integer(a[3]),
                              std::uint32_t(integer(a[4], 0, 2)), scan};
                 if (kind == LanNodeKind::Terminal) node.passwordChallenge = SessionPasswordChallenge{string(a[7]), 75};
-                else require(string(a[7]).empty(), "LAN node does not accept a terminal password");
+                else if (kind == LanNodeKind::Modem) node.passwordChallenge = SessionPasswordChallenge{string(a[7]), 200};
+                else require(string(a[7]).empty(), "LAN node does not accept a password");
                 nodes.push_back(std::move(node));
                 return {};
             }});
@@ -448,6 +450,19 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     const auto lock = integer(a[2 + i], -1);
                     if (lock >= 0) bridge.locks[i] = std::uint32_t(lock);
                 }
+                return {};
+            }});
+        declarations.push_back({"lan_dial_up", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String,
+                ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil, [&, topology](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &address = string(a[0]);
+                const auto id = std::uint32_t(integer(a[1], 0));
+                const auto *node = topology(a[0]).find(id);
+                const auto &number = string(a[2]);
+                require(node && node->kind == LanNodeKind::Modem && number.starts_with("0") &&
+                        candidate.hosts.size() < maxWorldHosts && !candidate.findHost(number), "Invalid generated LAN dial-up location");
+                const auto &physical = host(address);
+                candidate.hosts.push_back({number, physical.name, physical.owner, {integer(a[3], 0, 593), integer(a[4], 0, 314)},
+                    physical.display, false, {}, {}, false, LanDialUp{address, id}});
                 return {};
             }});
         declarations.push_back({"lan_link", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
@@ -894,9 +909,12 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             if (lan && serverAddress.empty()) {
                 require(created.empty(), "Unsupported LAN layout emitted a computer");
             } else {
+                const auto dialUps = lan ? std::ranges::count_if(candidate.hosts, [&](const auto &host) {
+                    return host.lanDialUp && host.lanDialUp->computer == serverAddress;
+                }) : 0;
                 require(server && ((fileServer && created.empty()) ||
                     (created.size() == 1 && created.contains(serverAddress) &&
-                    candidate.hosts.size() == state.hosts.size() + 1 &&
+                    candidate.hosts.size() == state.hosts.size() + 1 + dialUps &&
                     world.computers.size() == state.companyWorld->computers.size() + 1 &&
                     (publicBank || candidate.findHost(serverAddress)->files.has_value()))),
                     "Computer factory returned an unavailable or different computer");

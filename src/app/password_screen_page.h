@@ -9,9 +9,11 @@ class ButtonManager;
 class MessageBox;
 class PasswordScreenPage {
 public:
+    enum class Entry { Current, LanReset };
     // Shared services, renderer and stable session outlive this embedded page.
     PasswordScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                       MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now);
+                       MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
+                       Entry entry = Entry::Current);
     ~PasswordScreenPage();
     PasswordScreenPage(const PasswordScreenPage &) = delete;
     PasswordScreenPage &operator=(const PasswordScreenPage &) = delete;

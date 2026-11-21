@@ -34,12 +34,17 @@ local function normal(mean, variation)
     return value
 end
 
-local function location()
+local function map_position()
     local x, y
     for _ = 1, 33 do
         repeat x, y = host.random(0, 592), host.random(0, 313) until host.land(x, y)
         if not host.occupied(x, y, 1) then break end
     end
+    return x, y
+end
+
+local function location()
+    local x, y = map_position()
     local d, c, b, a = host.random(0, 999), host.random(0, 999), host.random(0, 999), host.random(0, 999)
     return string.format("%d.%d.%d.%d", a, b, c, d), x, y
 end
@@ -189,7 +194,7 @@ local function lan_computer(company)
     local address, x, y = location()
     -- Preserve the layout draw even when the selected branch is unavailable.
     local choice = host.random(0, 6)
-    if choice >= 5 then return "" end
+    if choice == 5 then return "" end
 
     host.computer(address, company .. " Local Area Network", company,
         prefix .. "computer.lan", prefix .. "company.name", x, y, false, 1, true,
@@ -202,7 +207,7 @@ local function lan_computer(company)
     local function easy_password()
         return passwords[host.random(1, #passwords)]
     end
-    local function authentication_password()
+    local function regular_password()
         local words = tokens("data/wordlist.txt", false)
         return words[host.random(1, #words)]
     end
@@ -219,50 +224,67 @@ local function lan_computer(company)
         links[#links + 1] = {from, to}
     end
 
-    local hub = node("hub", (choice == 1 or choice == 3) and 110 or 10, 100, 1)
-    local output, auth, lock, second_lock, bridge
+    local input, output, auth, lock, second_lock, bridge, modem, dial_up
+    if choice ~= 6 then
+        input = node("hub", (choice == 1 or choice == 3) and 110 or 10, 100, 1)
+    end
     if choice == 0 then
         local terminals = {}
         for i = 0, 3 do
             terminals[i + 1] = node("terminal", 10 + 50 * i, 200, 1, easy_password())
         end
-        for _, terminal in ipairs(terminals) do link(hub, terminal) end
+        for _, terminal in ipairs(terminals) do link(input, terminal) end
         output = terminals[host.random(1, #terminals)]
     elseif choice == 1 then
         lock = node("lock", 50, 200, 2)
-        auth = node("authentication", 150, 200, 2, authentication_password())
-        link(hub, lock)
-        link(hub, auth)
+        auth = node("authentication", 150, 200, 2, regular_password())
+        link(input, lock)
+        link(input, auth)
     elseif choice == 2 then
         lock = node("lock", 190, 260, 2)
-        auth = node("authentication", 10, 240, 2, authentication_password())
-        link(hub, lock)
+        auth = node("authentication", 10, 240, 2, regular_password())
+        link(input, lock)
         link(lock, auth)
-        link(hub, auth)
+        link(input, auth)
     elseif choice == 3 then
         lock = node("lock", 190, 200, 1)
         second_lock = node("lock", 110, 280, 2)
         bridge = node("isolation-bridge", 197, 273, 2)
         local terminal = node("terminal", 10, 200, 1, easy_password())
-        link(hub, lock)
+        link(input, lock)
         link(lock, bridge)
-        link(hub, terminal)
+        link(input, terminal)
         link(terminal, second_lock)
         link(second_lock, bridge)
         output = second_lock
-    else
-        auth = node("authentication", 110, 100, 2, authentication_password())
+    elseif choice == 4 then
+        auth = node("authentication", 110, 100, 2, regular_password())
         lock = node("lock", 190, 100, 2)
         local terminal = node("terminal", 10, 260, 1, easy_password())
-        link(hub, auth)
+        link(input, auth)
         link(auth, lock)
-        link(hub, terminal)
+        link(input, terminal)
+    else
+        lock = node("lock", 10, 100, 1)
+        bridge = node("isolation-bridge", 10, 200, 2)
+        second_lock = node("lock", 190, 200, 2)
+        local dial_x, dial_y = map_position()
+        local digits = {}
+        -- Native builds the number from right to left.
+        for i = 10, 1, -1 do digits[i] = tostring(host.random(0, 9)) end
+        local number = "0" .. table.concat(digits, "", 1, 4) .. "-" .. table.concat(digits, "", 5)
+        modem = node("modem", 110, 260, 2, regular_password())
+        dial_up = {number = number, x = dial_x, y = dial_y}
+        link(lock, bridge)
+        link(bridge, second_lock)
+        link(bridge, modem)
+        input, output = lock, second_lock
     end
     output = output or lock
 
-    local input_node, output_node = nodes[hub + 1], nodes[output + 1]
+    local input_node, output_node = nodes[input + 1], nodes[output + 1]
     local router = node("router", input_node.x - 70, input_node.y - 100, 1, nil, 2)
-    link(router, hub)
+    link(router, input)
     host.password_challenge(address, easy_password(), 500)
     host.challenges(address)
     host.challenge(address, "password", 10)
@@ -274,9 +296,9 @@ local function lan_computer(company)
     host.lan(address)
     for _, system in ipairs(nodes) do
         for _ = 1, turns do system.x, system.y = 110 - (system.y - 200), 200 + (system.x - 110) end
-        local terminal_password = system.kind == "terminal" and system.password or ""
+        local node_password = (system.kind == "terminal" or system.kind == "modem") and system.password or ""
         host.lan_node(address, system.kind, system.x, system.y, system.visibility, system.threshold,
-                      system.difficulty, terminal_password)
+                      system.difficulty, node_password)
     end
     if bridge then
         host.lan_lock_state(address, lock, false, false)
@@ -286,6 +308,7 @@ local function lan_computer(company)
         host.lan_lock_state(address, lock, true, false)
         host.lan_authentication(address, auth, nodes[auth + 1].password, 10, 10, lock, -1, -1)
     end
+    if dial_up then host.lan_dial_up(address, modem, dial_up.number, dial_up.x, dial_up.y) end
     for _, edge in ipairs(links) do host.lan_link(address, edge[1], edge[2], 0, host.random(0, 1023), 1) end
     background_files(address, company, 4.0)
     background_logs(address)

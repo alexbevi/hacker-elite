@@ -1427,10 +1427,10 @@ PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(con
             .recordsPermitted=destination()=="bank-public" && (pending?_session->permitsRemote(*pending,RemoteOperation::ReadRecords):
                                                      _session->permitsRemote(RemoteOperation::ReadRecords))};
 }
-void Desktop::installPasswordScreen(std::uint32_t now) {
+void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange *lanReset) {
     const bool protectedChild = _highSecurity && _highSecurity->kind() == HighSecurityPage::Kind::Parent &&
         (destination() == "bank-public" || _session->atLanMainServer() || _session->atLanAuthentication());
-    const bool lanPassword = _session->lanPasswordNode() &&
+    const bool lanPassword = (lanReset || _session->lanPasswordNode()) &&
         ((_service && _service->currentLan()) || (_lanNavigation && _lanNavigation->currentLan()));
     if (!live() || (!protectedChild && !lanPassword && (!_service || _service->kind()!=PublicServiceKind::InterNic ||
         _service->isWelcome() || _service->isAdministration())))
@@ -1442,8 +1442,16 @@ void Desktop::installPasswordScreen(std::uint32_t now) {
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
-    auto next=std::make_unique<PasswordScreenPage>(*_renderer,*_shared,_buttons,_messages,*_session,*_session->state(),now);
+    const auto &snapshot = lanReset ? lanReset->state() : *_session->state();
+    const auto entry = lanReset ? PasswordScreenPage::Entry::LanReset : PasswordScreenPage::Entry::Current;
+    auto next=std::make_unique<PasswordScreenPage>(*_renderer,*_shared,_buttons,_messages,*_session,snapshot,now,entry);
     next->draw();
+    if (lanReset) {
+        if (!_staged || !_messages.show(_staged->first, _staged->second, now))
+            throw std::logic_error("LAN reset requires its confirmation dialog");
+        _session->commitHighSecurity(*lanReset);
+        _service->resetLanView();
+    }
     if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
     _expandedActive=false;
     if (lanPassword) {
@@ -2335,14 +2343,20 @@ void Desktop::installEffect(std::uint32_t now) {
         return;
     }
     if (_effect == Effect::LanLocks) {
-        if (!_service || !_nextHighSecurity || !_staged ||
-            !_messages.show(_staged->first, _staged->second, now))
+        if (!_service || !_nextHighSecurity || !_staged)
             throw std::logic_error("LAN lock controls require their current page");
         try {
             const auto navigation = _nextHighSecurity->lanNavigation();
-            _session->commitHighSecurity(*_nextHighSecurity);
-            if (navigation == SessionHighSecurityChange::LanNavigation::ResetToEntry) _service->resetLanView();
-            else if (navigation == SessionHighSecurityChange::LanNavigation::OpenView) _service->openLanView();
+            const auto *entry = _session->lanEntryNode();
+            if (navigation == SessionHighSecurityChange::LanNavigation::ResetToEntry && entry && entry->kind == LanNodeKind::Modem) {
+                installPasswordScreen(now, &*_nextHighSecurity);
+            } else {
+                if (!_messages.show(_staged->first, _staged->second, now))
+                    throw std::logic_error("LAN lock command requires its confirmation dialog");
+                _session->commitHighSecurity(*_nextHighSecurity);
+                if (navigation == SessionHighSecurityChange::LanNavigation::ResetToEntry) _service->resetLanView();
+                else if (navigation == SessionHighSecurityChange::LanNavigation::OpenView) _service->openLanView();
+            }
             _messages.raise();
         } catch (...) {
             _messages.close();

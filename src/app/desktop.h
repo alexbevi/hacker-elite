@@ -194,7 +194,7 @@ private:
     void installDirectory();
     void installVoicePhone(Connection &connection);
     void installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role = {});
-    void installPasswordScreen(std::uint32_t now);
+    void installPasswordScreen(std::uint32_t now, SessionHighSecurityChange *lanReset = nullptr);
     PublicServicePage::AdministrationAccess serviceAdministrationAccess(const SessionAuthentication *pending = nullptr);
     void installComputer(std::uint32_t now, Connection *connection = nullptr,
                          RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId);

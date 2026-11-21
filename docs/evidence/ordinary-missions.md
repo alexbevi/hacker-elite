@@ -1906,7 +1906,8 @@ relay. Its recorded destination comparison remains an exact string comparison.
 
 The [standalone contract](../content/authentication.md#lan-dial-up-entry) uses
 captured topology, original status copy, and an explicit dial-up address for
-the modem's remembered code. The modem and phone-number factories remain open.
+the modem's remembered code. [Generated modem layouts](#generated-lan-modem)
+use the same location and password contracts.
 `lan-modem-contract` exercises direct Links and map entry, offline/private
 admission, both password screens through the shared computer, physical logs,
 and a saved reopen. A trace fixture covers resolving a dial-up source.
@@ -2058,8 +2059,8 @@ below the lock. The shared rotation, merge, files and logs follow choice 0.
 `lan-factory-contract` checks all four rotations of each supported layout,
 node-local challenge and slot facts, and the final RNG state. Its replacement
 sets different security levels and a third-slot reference. The check rejects a
-non-lock reference and missing authentication state, and inspects a choice-4
-save in a fresh process. `lan-generated-entry-contract` uses a choice-1
+non-lock reference and missing authentication state, and round-trips all
+supported layouts. `lan-generated-entry-contract` uses a choice-1
 candidate to exercise discovery, blocked traversal, scoped password and
 cypher, and entry through the lock after disabling it.
 
@@ -2080,9 +2081,8 @@ and selected node, spoof ID and administrator pursuit to initial connection
 state. The entry is the router or the dialled modem. The script opens the
 entry screen and LAN View, then shows its confirmation. On no match, it only
 shows the confirmation. The standalone [bridge rule and controller](../content/authentication.md#lan-isolation-bridge)
-use those lock writes and the path-dependent reset. Automatic password-page
-entry after a dial-up reset remains with generated modem composition. Spoof
-state remains open.
+use those lock writes and the path-dependent reset. A dial-up reset preflights
+its modem password page. Spoof state remains open.
 
 In `GenerateLAN_Level0Cluster` `0x0812a3b0`, choice 3 emits the hub (110, 100),
 first lock (190, 200), second lock (110, 280), bridge (197, 273) and terminal
@@ -2097,7 +2097,37 @@ second lock. Rotation, merge and file/log construction follow choice 0.
 fresh-process inspection. `lan-bridge-contract` discovers the live graph,
 changes the locks in both directions, takes the alternate route, rejects a
 stale path and checks selected replacement, failed publication and restart.
-Level-zero choices 5 and 6, higher levels and production composition remain open.
+Level-zero choice 5, higher levels and production composition remain open.
+
+#### Generated LAN modem
+
+In the pinned Linux x86 program at saved revision `1792877132011:57ded7a6:3`,
+`GenerateLAN_Level0Cluster` `0x0812a3b0` choice 6 emits the first lock (10, 100),
+bridge (10, 200), second lock (190, 200) and modem (110, 260), with scan
+difficulties 1, 2, 2 and 2. The first lock starts open and takes the router
+link. The second starts closed and links to the main server. The internal
+links run from the first lock to the bridge, then from the bridge to the second
+lock and to the modem in that order. The bridge holds the two lock indices
+in that order.
+
+`GenerateModem` `0x08127150` uses `GenerateValidMapPos` `0x08155fd0` after the
+physical LAN's location is registered. With the choice-6 null number argument
+it draws ten decimal digits from right to left and writes an initial zero
+followed by four digits, a hyphen and six digits. It registers the unlisted
+location against the physical computer, draws a regular password, and then
+draws the modem node threshold. The standalone inherits the physical host's
+display identity. The modem counts among saved locations for background log
+source draws.
+
+The selected `world.lan` factory emits the location and the graph together.
+`lan-factory-contract` checks all four choice-6 rotations, the location and
+number draws, paired logs and saved inspection. It exercises a custom modem
+and rejects missing, duplicate or mismatched locations. In
+`lan-generated-entry-contract`, the Desktop dials the generated number, discovers
+the bridge and stages an affected route. The bridge resets to the dialled
+modem password page, and accepting the node-local password returns to its
+status. The journey verifies separate relay and owning-computer logs, fresh
+reopen, and rollback when the reset page cannot be prepared.
 
 ### Same-name mainframe fallback
 

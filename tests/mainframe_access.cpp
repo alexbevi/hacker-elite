@@ -61,7 +61,8 @@ struct Fixture {
             const bool generatedBridge = mode.starts_with("lan-bridge-");
             const bool generated = mode.starts_with("lan-generated") || generatedBridge;
             const bool generatedLocks = mode == "lan-generated-locks";
-            if (generated) state.randomSeed = generatedBridge ? 24 : generatedLocks ? 12 : 1;
+            const bool generatedModem = mode.starts_with("lan-generated-modem");
+            if (generated) state.randomSeed = generatedBridge ? 24 : generatedLocks ? 12 : generatedModem ? 2 : 1;
             auto created = generated ? prepareLanComputer(*shared->content, state, "Fixture Company", source, token) :
                 prepareCentralMainframe(*shared->content, state, "Fixture Company", source, token);
             state = std::move(created.state); address = std::move(created.address);
@@ -131,6 +132,10 @@ struct Fixture {
                 if (generatedLocks)
                     require(state.gateway.files.insert({"Decypher", 2, 2, 0, 0, 3, 4}).has_value(),
                             "Cannot install generated LAN Decypher");
+                if (generatedModem) {
+                    auto relay = std::ranges::find(state.companyWorld->computers, Test::companyPublic, &SessionComputer::address);
+                    relay->logs.emplace();
+                }
             } else {
                 // Gate journeys start after system disabling; the entry guard retains Monitor.
                 for (auto &system : target.security.systems) system.enabled = mode == "partial" && system.type == 4;
@@ -1000,6 +1005,96 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             "Disabling the bridge did not restore the locks and reset the second route");
 }
 
+void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
+    auto &game = f.session;
+    const auto physical = [&] { return game.state()->findComputer(f.address); };
+    const auto topology = [&]() -> const LanTopology & { return *physical()->lanTopology; };
+    const auto found = std::ranges::find_if(game.state()->hosts, [&](const auto &host) {
+        return host.lanDialUp && host.lanDialUp->computer == f.address;
+    });
+    require(found != game.state()->hosts.end(), "Generated modem has no dial-up location");
+    const auto number = found->address;
+    const auto modem = found->lanDialUp->node;
+    require(game.state()->computerAt(number) == physical() && !game.state()->findComputer(number) &&
+            !found->listed && found->targetable == false && !found->files, "Generated dial-up location owns independent authority");
+    const auto bridge = std::ranges::find(topology().nodes, LanNodeKind::IsolationBridge, &LanNode::kind)->id;
+    const auto slots = topology().find(bridge)->isolationBridge->locks;
+    const auto first = slots[0].value(), second = slots[1].value();
+    const auto locked = [&](unsigned id) { return topology().find(id)->lock->enabled; };
+    require(!locked(first) && locked(second), "Generated modem layout started with the wrong locks");
+
+    Tour t(f, renderer);
+    t.dial("messagescreen_message", number);
+    require(game.lanEntryNode()->id == modem && game.currentLanNode()->id == modem && !game.lanPasswordNode() &&
+            !game.remoteIdentity() && t.button("messagescreen_message")->caption.find(number) != std::string::npos,
+            "Direct dial-up did not open the generated modem as a guest");
+    const auto &connection = physical()->logs->entries().back();
+    const auto &relay = game.state()->findComputer(Test::companyPublic)->logs->entries().back();
+    require(connection.visible && connection.visible == connection.original && connection.visible->type == 2 &&
+            relay.visible && relay.visible == relay.original && relay.visible->data[0] == number,
+            "Generated alias changed the physical destination or the raw relay log");
+    if (restore) return;
+
+    game.state()->speed = 1;
+    const auto finishDiscovery = [&](TaskHandle task) {
+        for (unsigned i = 0; i < 80 && game.lanDiscovery(task) &&
+               game.lanDiscovery(task)->phase != LanDiscoveryPhase::Finished; ++i) t.frame();
+        require(game.lanDiscovery(task) && game.lanDiscovery(task)->phase == LanDiscoveryPhase::Finished,
+                "Generated modem discovery task did not finish");
+    };
+    const auto scanner = t.launch("LAN_Scan", 6);
+    t.click("lanscan_title " + std::to_string(scanner.instance));
+    finishDiscovery(scanner);
+    t.click("lanscan_close " + std::to_string(scanner.instance));
+    const auto probe = t.launch("LAN_Probe", 6);
+    t.click("hud_lanview");
+    const auto clickNode = [&](unsigned id) { t.click("lansystem " + std::to_string(id)); };
+    for (const auto id : {modem, bridge, second}) {
+        t.click("lanprobe_border " + std::to_string(probe.instance));
+        clickNode(id);
+        require(game.lanDiscovery(probe) && game.lanDiscovery(probe)->phase == LanDiscoveryPhase::Targeted,
+                "Probe could not target node " + std::to_string(id));
+        finishDiscovery(probe);
+    }
+    t.click("lanprobe_close " + std::to_string(probe.instance));
+    t.frame();
+    clickNode(bridge);
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == bridge, "Generated modem route did not reach the bridge");
+    t.click("lan_enable_bridge");
+    require(game.currentLanNode()->id == bridge && locked(first) && !locked(second), "Bridge did not open its alternate lock");
+    t.click("msgbox_close");
+    t.click("hud_lanview");
+    clickNode(second);
+    require(game.lanPath().back() == second, "Could not stage the alternate lock from the bridge");
+    t.click("lan_title");
+    const auto before = *game.state();
+    t.click("lan_disable_bridge");
+    if (f.name == "lan-generated-modem-error") {
+        require(t.desktop.takeError() && game.state()->sameWorld(before) && game.currentLanNode()->id == bridge &&
+                game.lanPath().back() == second && t.button("lan_disable_bridge")->bounds.w > 0 &&
+                !t.desktop.buttons().get("passwordscreen_password"), "Failed modem page preflight published bridge changes");
+        return;
+    }
+    require(!locked(first) && locked(second) && game.currentLanNode()->id == modem && game.lanPath().size() == 1 &&
+            t.desktop.messages().visible() && t.button("lan_title")->bounds.w > 0 &&
+            t.button("passwordscreen_maintitle")->caption == "Modem" && game.passwordScreenKey() == number &&
+            game.passwordScreenChallenge()->difficulty == 200 && !game.remoteIdentity(),
+            "Bridge reset did not publish the guarded modem entry");
+    t.click("msgbox_close");
+    t.click("hud_lanview");
+    t.button("passwordscreen_password")->caption = topology().find(modem)->passwordChallenge->password;
+    t.frames(4);
+    require(game.remoteIdentity() && !game.remotePrincipal() && !game.lanPasswordNode(),
+            "Reset did not accept a modem-scoped password");
+    require(t.button("messagescreen_message")->caption.find(number) != std::string::npos,
+            "Generated modem password did not return to its own status");
+    const auto &accepted = physical()->logs->entries().back();
+    require(accepted.visible && accepted.visible == accepted.original && accepted.visible->data[0] == "Password authentication accepted",
+            "Generated modem logged authentication outside the owning computer");
+    game.save(*f.shared->sessions, *f.shared->content);
+}
+
 void terminalJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const auto *computer = game.state()->findComputer(f.address);
@@ -1150,6 +1245,12 @@ int main(int argc,char **argv) {
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name);
                 generatedLanJourney(f, *renderer);
             }
+            return 0;
+        }
+        if (mode.starts_with("lan-generated-modem")) {
+            const bool resuming = mode == "lan-generated-modem-restore";
+            Fixture f(argv[3], argv[1], argv[2], argv[4], resuming ? "lan-generated-modem" : std::string(mode), resuming);
+            generatedModemJourney(f, *renderer, resuming);
             return 0;
         }
         if (mode.starts_with("lan-terminal")) {

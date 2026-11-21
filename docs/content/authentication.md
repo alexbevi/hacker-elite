@@ -894,6 +894,8 @@ Files, the security systems and log banks belong to the canonical computer.
 Access-log route fields keep the literal dialled addresses. The selected
 log-trace lookup resolves a dial-up source to its owning bank and retains
 the native exact comparison of the recorded next destination.
+The [selected LAN factory](world.md#selected-lan-creation) creates a modem and
+its dial-up location for level-zero choice 6.
 See [native evidence](../evidence/ordinary-missions.md#lan-modem-dial-up) and
 [save storage](sessions.md#saves-and-compatibility).
 
@@ -970,12 +972,16 @@ The default Enable closes the first lock and opens the second. Disable opens
 the first and closes the second. The provider reports whether the staged path
 contains the newly closed lock. On that result C++ resets node, path and LAN
 administrator pursuit to the entry, revokes the old access, and reopens LAN View.
+For a dialled modem, Desktop prepares the modem password field before committing
+the lock changes, then opens it with LAN View.
 If the path is unaffected, the page stays on the bridge. The command rejects
 stale world, node, page and path before publishing either lock change.
 
 [Body 72](sessions.md#saves-and-compatibility) retains the ordered assignments
 and the separately saved lock flags. The [native evidence](../evidence/ordinary-missions.md#lan-isolation-bridge)
-maps the command and the factory's level-zero choice 3.
+maps the command and the factory's level-zero choice 3. The
+[generated modem](../evidence/ordinary-missions.md#generated-lan-modem) exercises
+the same reset at a dial-up location.
 
 ### InterNIC directory
 
