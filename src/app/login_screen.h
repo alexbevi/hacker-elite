@@ -21,6 +21,7 @@ public:
     LoginScreen(const LoginScreen &) = delete;
     LoginScreen &operator=(const LoginScreen &) = delete;
     void draw(std::int64_t unixSeconds);
+    void drawLoading();
     void update(std::uint32_t now);
     bool animating() const;
 
@@ -34,6 +35,8 @@ public:
     LoginRetirement retirement;
 
 private:
+    SDL_Renderer &_renderer;
+    const CatalogLoginData &_shared;
     CatalogLoginPreview _preview;
     MessageBoxView _messages;
     TooltipView _tooltips;

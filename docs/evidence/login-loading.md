@@ -1,7 +1,44 @@
-# Selected profile load feedback
+# Profile loading
 
-L1b5 retires this historical feedback/restore UI API. C++ load ownership
-records the current controller, catalogs and compatibility.
+## Loading frame
+
+Reference `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`, x86 ELF,
+`x86:LE:32:default`, base `0x08048000`, SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Read-only Ghidra revision `1792877132011:57ded7a6:3`.
+
+| Native entry | Address | Observation |
+| --- | --- | --- |
+| `LoginInterface::ProceedClick` | `0x080eaf30` | Opens menu screen 2, stores the selected name and schedules script 91 for 1 ms later. |
+| `MainMenu::RunScreen` | `0x080ec430` | Screen 2 constructs and creates `LoadingInterface`. |
+| `LoadingInterface::Create` | `0x080ea520` | Resolves `loading/filenames.txt` through the selected theme, reads whitespace-delimited image names and skips `loading/kris.tif`. Uses `rand()` scaled by the list length and truncated to an integer index. Draws the chosen image as a full-screen background after resizing to 512×512. Adds the gateway connection caption. |
+| `button_assignbitmap` | `0x08053020` | Resolves the chosen image through `Options::ThemeFilename` (`0x080fb4a0`) and decodes its TIFF. |
+| `ScriptLibrary::Script91` | `0x0805ce10` | Calls `App::LoadGame()` (`0x0804e450`) with the previously stored name. |
+| `App::LoadGame(char *)` | `0x0804de90` | Returns to Login if opening the save fails. Removes the main menu before decoding an open save. |
+| `LoadingInterface::Remove` | `0x080ea4f0` | Removes the background and caption controls with the screen. |
+
+The retail `loading.dat` lists five images. After the Linux exclusion, the four
+eligible TIFFs are `bluedive.tif`, `eye2.tif`, `eye.tif` and `loading.tif`.
+All four decode through the existing mounted-resource reader and TIFF decoder.
+
+[LoginScreen](../../src/app/login_screen.cpp) uses the mounted default graphics
+list. It samples once per Proceed using UI randomness independently of the
+session RNG, applies the Linux exclusion to the list, and draws the image with
+a caption strip using `org.hackerelite.base:ui.load.progress`. A missing list or
+unreadable image leaves the caption on a solid background. No artwork is bundled.
+[Frontend](../../src/app/frontend.cpp) presents the frame before reading the
+profile, so it remains visible during synchronous restore. The next normal frame
+shows the prepared destination or Login with its existing feedback. There is no
+minimum wait. This changes presentation only and uses the existing save checks.
+
+The [login restore check](../../tests/login_restore.cpp) samples the rendered
+background from synthetic fixtures, checks the missing-art fallback and exercises
+restore and failure with no personal saves. It checks presentation before session
+loading. Native runtime timing and other executable variants remain unverified.
+
+## Historical feedback and restore API
+
+L1b5 retired the Lua feedback and restore API discussed below.
 
 M7c2 replaces blanket Load-unavailable feedback with fresh read-only validation
 and selected Lua status/stage messages. It does not restore state. M7c3 depends
@@ -30,8 +67,7 @@ and explicit feedback.
 
 The source-owned `UPLKONBD` schema is distinct from native world saves. The
 [M7c1 reader](onboarding-reader.md) defines its supported bytes and transport.
-This slice deliberately reads synchronously after dispatch and leaves login open.
-It does not add the native Loading screen, 1 ms timer, world loader or music.
+The historical slice read synchronously after dispatch and left Login visible.
 All new feedback text is authored project content, not recovered native wording.
 
 ## Standalone and pack mapping

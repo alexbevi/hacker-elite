@@ -2,6 +2,7 @@
 
 #include "game/world_population.h"
 #include "app/frontend.h"
+#include "debug/log.h"
 #include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
@@ -181,6 +182,28 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frontend.draw(0);
         check(SDL_RenderPresent(renderer.get()));
     };
+    {
+        auto shared = sharedData();
+        Frontend frontend(*window, *renderer, *shared, 0);
+        const auto artworkPixel = [&] {
+            frontend.login()->drawLoading();
+            const SDL_Rect sample{512, 384, 1, 1};
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+                SDL_RenderReadPixels(renderer.get(), &sample), SDL_DestroySurface);
+            check(bool(pixels));
+            std::array<Uint8, 3> color{};
+            check(SDL_ReadSurfacePixel(pixels.get(), 0, 0, &color[0], &color[1], &color[2], nullptr));
+            return color;
+        };
+        for (int i = 0; i < 8; ++i)
+            require(artworkPixel() == std::array<Uint8, 3>{27, 162, 91},
+                    "Profile loading did not draw the eligible image");
+        const auto art = root / "graphics/loading/test.tif", parkedArt = root / "parked-loading.tif";
+        fs::rename(art, parkedArt);
+        require(artworkPixel() == std::array<Uint8, 3>{12, 18, 28},
+                "No fallback frame when the selected loading image was missing");
+        fs::rename(parkedArt, art);
+    }
     const auto original = snapshot(root / "active");
     const auto mask = root / "graphics/worldmaplarge_mask_defcon.tif", parked = root / "parked-restore-mask.tif";
     {
@@ -532,6 +555,8 @@ int main(int argc, char **argv) {
             const std::string_view s(value);
             return fs::path(std::u8string(s.begin(), s.end()));
         };
+        const std::array<std::string, 3> debug{"login-restore-contract", "-vv", "--debug=ui,saveload"};
+        Debug::configure(Debug::parseArguments(debug).configuration);
         run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]));
         return 0;
     } catch (const std::exception &error) {

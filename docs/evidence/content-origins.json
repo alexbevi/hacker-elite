@@ -2688,12 +2688,18 @@
       "adaptation": "C++ owns the login-help trigger, qualified UI catalog lookup and fixed 50-ms-per-grapheme cadence. CaptionReveal retains the recovered float/truncation arithmetic and Unicode/integer-clock adaptations. Empty translations create no pending reveal. No Lua UI host or behavior remains."
     },
     "login-loading": {
-      "evidence": "docs/evidence/login-loading.md",
+      "evidence": "docs/evidence/login-loading.md#loading-frame",
       "native": {
         "proceed": "LoginInterface::ProceedClick 0x080eaf30",
+        "loading_screen": "MainMenu::RunScreen 0x080ec430, case 2",
+        "image_selection": "LoadingInterface::Create 0x080ea520",
+        "image_resource": "button_assignbitmap 0x08053020, Options::ThemeFilename 0x080fb4a0",
         "delayed_load": "ScriptLibrary::Script91 0x0805ce10",
         "consume_name": "App::LoadGame() 0x0804e450",
         "world_load": "App::LoadGame(char*) 0x0804de90"
+      },
+      "catalogs": {
+        "ui.load.progress": {"source": "Authored status caption for synchronous profile restore."}
       }
     },
     "login-navigation": {

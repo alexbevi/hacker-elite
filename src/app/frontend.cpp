@@ -910,6 +910,14 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         if (request->destination == LoginDestination::NewUser) { enterLoading(now); return; }
         if (request->destination == LoginDestination::Load) {
             _musicRequest = true;
+            try {
+                _login->drawLoading();
+                // The synchronous restore can replace Login before the outer frame loop presents.
+                if (!SDL_RenderPresent(_renderer)) throw std::runtime_error(SDL_GetError());
+                HE_DEBUG(1, Debug::Component::Ui, "Frontend presented view=profile-loading");
+            } catch (const std::exception &why) {
+                HE_DEBUG(1, Debug::Component::Ui, "Profile loading frame could not present: %s", why.what());
+            }
             _login->loading.load(request->username, now);
         }
         else _login->actions.reportUnavailable(*request, now);

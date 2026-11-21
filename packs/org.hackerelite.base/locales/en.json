@@ -247,6 +247,7 @@
     "ui.roster.failed.body": "Check the profile directory and font settings.",
     "ui.retirement.unavailable.title": "Retirement unavailable",
     "ui.retirement.unavailable.body": "Choose active and retired profile directories before retiring an agent.",
+    "ui.load.progress": "Loading agent profile...",
     "ui.load.title": "Unable to load agent",
     "ui.load.unavailable.body": "Choose a profile directory before loading an agent.",
     "ui.load.invalid-name.body": "This agent name cannot be used to open a profile.",

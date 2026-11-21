@@ -16,7 +16,7 @@ window lifecycle; checked security publication keeps live permissions consistent
 | Owner | Responsibility |
 | --- | --- |
 | [Application](src/app/main.cpp) | SDL lifetime, launch options, frame loop and platform integration. |
-| [Frontend](src/app/frontend.cpp) | Login, onboarding, profile/session preparation and screen handoffs. |
+| [Frontend](src/app/frontend.cpp) | Login, onboarding, profile/session preparation and screen handoffs. Presents the [loading frame](docs/evidence/login-loading.md#loading-frame) before synchronous Login restore. |
 | [Desktop](src/app/desktop.cpp) | HUD, maps, local/remote panes, task windows and presentation of committed effects. |
 | [GameSession](src/game/game_session.cpp) | Canonical world, session clock/RNG, transient tasks, access authority and checked game operations. |
 | [ContentSet](src/content/content_set.cpp) | Pack resolution, explicit replacements and selected rule activation. |
