@@ -39,7 +39,7 @@ std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std
         if (address == state.account.bank)
             return PublicServiceKind::Bank;
     }
-    if (const auto *computer = state.findComputer(address)) {
+    if (const auto *computer = state.computerAt(address)) {
         if (computer->layout == ComputerLayout::LanRouter && computer->security.type == 0x40)
             return PublicServiceKind::LanRouter;
         if (computer->security.type == 1 && state.companyWorld &&
@@ -61,8 +61,8 @@ struct PublicServicePage::State {
             RemoteText known, unknown;
             std::shared_ptr<Button> button;
         };
-        explicit LanView(LanTopology captured)
-            : topology(std::move(captured)), root(topology.entry().id), current(root), selected(root) {
+        LanView(LanTopology captured, std::uint32_t entry)
+            : topology(std::move(captured)), root(entry), current(root), selected(root) {
             path.reserve(topology.nodes.size());
             path.push_back(root);
         }
@@ -73,7 +73,9 @@ struct PublicServicePage::State {
         std::vector<NodeControl> nodes;
         std::vector<std::pair<RemoteText, std::shared_ptr<Button>>> commands;
         std::vector<RemoteText> hub, mainServer;
-        std::shared_ptr<Button> overlay, acknowledge;
+        std::shared_ptr<Button> overlay, acknowledge, modemGate;
+        std::map<std::uint32_t, RemoteText> modems;
+        std::optional<RemoteText> guarded, openPassword;
         unsigned visibility(const LanNode &node) const { return node.id == root ? 2 : node.visibility; }
         bool inPath(std::uint32_t id) const { return std::ranges::find(path, id) != path.end(); }
         void select(const LanNode &node) {
@@ -118,6 +120,7 @@ struct PublicServicePage::State {
     std::optional<LanView> lan;
     std::optional<RemoteText> lanUpgrade;
     std::string company,server;
+    bool dialUpEntry = false;
     std::vector<RemoteText> text;
     std::vector<std::shared_ptr<Button>> rows,icons;
     std::array<std::unique_ptr<ImageTexture>,4> images;
@@ -141,18 +144,22 @@ struct PublicServicePage::State {
         administration=entry==Entry::Administration;administrationAccess=std::move(a);
         if(administration && !administrationAccess)
             throw std::logic_error("Public administration requires prepared access");
-        const auto *computer=snapshot.findComputer(route.back());
+        const auto *computer=snapshot.computerAt(route.back());
         passwordAvailable=kind==PublicServiceKind::InterNic && roles && computer && computer->passwordChallenge &&
             !computer->highSecurity && roles->role(computer->address)==InitializedComputerRole::InterNic;
         if (kind == PublicServiceKind::Company || kind == PublicServiceKind::LanRouter) {
             company=computer->company;server=computer->name;
+            const auto *location = snapshot.findHost(route.back());
+            dialUpEntry = location->lanDialUp.has_value();
             if (computer->lanTopology && std::ranges::find(snapshot.gateway.upgrades, "HUD_LANView") !=
-                snapshot.gateway.upgrades.end()) lan.emplace(*computer->lanTopology);
+                snapshot.gateway.upgrades.end()) {
+                lan.emplace(*computer->lanTopology, dialUpEntry ? location->lanDialUp->node : computer->lanTopology->entry().id);
+            }
         } else if (kind == PublicServiceKind::Bank) {
             bankAdministration=hasBankAdministration(snapshot,route.back());
             if(administration && !bankAdministration)throw std::logic_error("Bank administration requires its captured parent");
             customer = snapshot.findFinancialBank(route.back()) != nullptr;
-            const auto *computer=snapshot.findComputer(route.back());
+            const auto *computer=snapshot.computerAt(route.back());
             company=computer?computer->company:formatSessionText(*s.content,s.locale,snapshot.findHost(route.back())->owner);
         }
     }
@@ -199,12 +206,20 @@ struct PublicServicePage::State {
             if(const auto s=weak.lock();s && s->live())s->buttons.hover(s->buttons.get(b.id()),s->now);
         });
     }
-    void present() {
+    CatalogSelection modemMessage(std::string_view number) const {
+        return shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.lan-router.modem.body",
+            {{"number", std::string(number)}});
+    }
+    void present(const SessionState &snapshot) {
         if (kind == PublicServiceKind::LanRouter) {
             label("messagescreen_maintitle", prepare("title", RemoteTextStyle::Title, {54, 82, 410, 30}));
-            label("messagescreen_subtitle", prepare("subtitle", RemoteTextStyle::Subtitle, {54, 120, 410, 25}));
-            label("messagescreen_message", prepare("body", RemoteTextStyle::Body, {54, 163, 395, 100}));
-            if (lan) presentLan();
+            label("messagescreen_subtitle", prepare(dialUpEntry && !lan ? "main-server.subtitle" : "subtitle",
+                RemoteTextStyle::Subtitle, {54, 120, 410, 25}));
+            const SDL_Rect bodyBounds{54, 163, 395, 100};
+            label("messagescreen_message", dialUpEntry && !lan
+                ? prepareRemoteText(shared.data, shared.assets->fonts, modemMessage(route.back()), RemoteTextStyle::Body, bodyBounds, reference)
+                : prepare("body", RemoteTextStyle::Body, bodyBounds));
+            if (lan) presentLan(snapshot);
             return;
         }
         label(welcome?"messagescreen_maintitle":"menuscreen_maintitle",prepare("title",RemoteTextStyle::Title,{80,60,350,25}));
@@ -275,6 +290,9 @@ struct PublicServicePage::State {
         constexpr std::array names{"messagescreen_maintitle", "messagescreen_subtitle", "messagescreen_message"};
         for (std::size_t i = 0; i < names.size(); ++i)
             buttons.get(names[i])->bounds = lan->parked ? hidden : text[i].bounds;
+        if (lan->modemGate)
+            lan->modemGate->bounds = !lan->open && !lan->parked && started && session.modemRequiresPassword()
+                ? lan->openPassword->bounds : hidden;
         if (lan->acknowledge)
             lan->acknowledge->bounds = !lan->open && !lan->parked && atMainServer() ? lan->mainServer.back().bounds : hidden;
         lan->overlay->bounds = lan->open ? SDL_Rect{48, 75, 415, 354} : hidden;
@@ -294,7 +312,7 @@ struct PublicServicePage::State {
     }
     void refreshLan() {
         if (!lan) return;
-        const auto *computer = session.state()->findComputer(route.back());
+        const auto *computer = session.state()->computerAt(route.back());
         if (!computer || !computer->lanTopology) return;
         if (computer->lanTopology->links.size() == lan->topology.links.size()) {
             for (std::size_t i = 0; i < lan->topology.links.size(); ++i)
@@ -311,38 +329,67 @@ struct PublicServicePage::State {
         }
         if (changed) setLanControls();
     }
+    const RemoteText &lanSubtitle() const {
+        const auto kind = lan->topology.find(lan->current)->kind;
+        if (kind == LanNodeKind::MainServer || kind == LanNodeKind::Modem) return lan->mainServer[0];
+        return kind == LanNodeKind::Hub ? lan->hub[0] : text[1];
+    }
+    const RemoteText &lanBody() const {
+        switch (lan->topology.find(lan->current)->kind) {
+        case LanNodeKind::Modem:
+            return started && session.modemRequiresPassword() ? *lan->guarded : lan->modems.at(lan->current);
+        case LanNodeKind::MainServer: return lan->mainServer[1];
+        case LanNodeKind::Hub: return lan->hub[1];
+        case LanNodeKind::Router: return text[2];
+        }
+        throw std::logic_error("Unknown LAN node");
+    }
+    void syncLanPage() {
+        buttons.get("messagescreen_subtitle")->caption = lanSubtitle().text;
+        buttons.get("messagescreen_message")->caption = lanBody().text;
+        setLanControls();
+    }
     void setLanNode(bool reset) {
-        if (!reset && !lan->canConnect()) return;
-        const auto target = reset ? lan->root : lan->selected;
-        const auto kind = lan->topology.find(target)->kind;
-        const auto &captions = kind == LanNodeKind::MainServer ? lan->mainServer : lan->hub;
-        auto subtitle = kind == LanNodeKind::Router ? text[1].text : captions[0].text;
-        auto body = kind == LanNodeKind::Router ? text[2].text : captions[1].text;
-        const auto end = std::ranges::find(lan->path, target) + 1;
-        const std::span path(lan->path.begin(), end);
-        if (target == lan->current ? !session.stageLanPath(path) : !session.enterLanNode(path)) return;
-        if (reset) lan->reset();
-        else lan->connect();
-        if (lan->parked && kind != LanNodeKind::MainServer) {
+        if (reset) {
+            if (!session.resetLanPath()) return;
+            lan->reset();
+        } else {
+            if (!lan->canConnect()) return;
+            const auto last = std::ranges::find(lan->path, lan->selected) + 1;
+            if (!session.enterLanNode({lan->path.begin(), last})) return;
+            lan->connect();
+        }
+        if (session.modemRequiresPassword()) {
+            request = PublicServiceRequest::LanModemPassword;
+        } else if (lan->parked) {
             lan->open = false;
             request = PublicServiceRequest::LanResume;
         }
-        buttons.get("messagescreen_subtitle")->caption.swap(subtitle);
-        buttons.get("messagescreen_message")->caption.swap(body);
-        setLanControls();
+        syncLanPage();
     }
-    void presentLan() {
+    void presentLan(const SessionState &snapshot) {
         lan->hub.push_back(prepare("hub.subtitle", RemoteTextStyle::Subtitle, text[1].bounds));
         lan->hub.push_back(prepare("hub.body", RemoteTextStyle::Body, text[2].bounds));
-        if (std::ranges::find(lan->topology.nodes, LanNodeKind::MainServer, &LanNode::kind) !=
-            lan->topology.nodes.end()) {
-            lan->mainServer.push_back(prepare("main-server.subtitle", RemoteTextStyle::Subtitle, text[1].bounds));
+        lan->mainServer.push_back(prepare("main-server.subtitle", RemoteTextStyle::Subtitle, text[1].bounds));
+        if (std::ranges::find(lan->topology.nodes, LanNodeKind::MainServer, &LanNode::kind) != lan->topology.nodes.end()) {
             lan->mainServer.push_back(prepare("main-server.body", RemoteTextStyle::Body, text[2].bounds));
             lan->mainServer.push_back(prepare("main-server.ok", RemoteTextStyle::Button, {300, 370, 45, 24}));
             const auto &ack = lan->mainServer.back();
             lan->acknowledge = controls.add("lan_main_server_ok", ack.bounds);
             lan->acknowledge->caption = ack.text;
             lanAction(lan->acknowledge, [](State &s) { s.request = PublicServiceRequest::LanAuthenticate; });
+        }
+        for (const auto &location : snapshot.hosts) {
+            if (!location.lanDialUp || location.lanDialUp->computer != snapshot.computerAddressAt(route.back())) continue;
+            lan->modems.emplace(location.lanDialUp->node, prepareRemoteText(shared.data, shared.assets->fonts,
+                modemMessage(location.address), RemoteTextStyle::Body, text[2].bounds, reference));
+        }
+        if (!lan->modems.empty()) {
+            lan->guarded = prepare("modem.guarded", RemoteTextStyle::Body, text[2].bounds);
+            lan->openPassword = prepare("modem.open", RemoteTextStyle::Button, {296, 370, 96, 24});
+            lan->modemGate = controls.add("lan_modem_password", lan->openPassword->bounds);
+            lan->modemGate->caption = lan->openPassword->text;
+            lanAction(lan->modemGate, [](State &s) { s.request = PublicServiceRequest::LanModemPassword; });
         }
         lan->overlay = controls.add("lan_overlay", {48, 75, 415, 354});
         for (const auto action : {PointerAction::Down, PointerAction::Move, PointerAction::Up})
@@ -387,7 +434,8 @@ struct PublicServicePage::State {
         for (auto &node : eligible) {
             const SDL_Rect bounds{position(node.x, minX.x, maxX.x, 61, 303),
                                   position(node.y, minY.y, maxY.y, 125, 211), 85, 27};
-            const auto key = node.kind == LanNodeKind::MainServer ? "view.main-server" :
+            const auto key = node.kind == LanNodeKind::Modem ? "view.modem" :
+                             node.kind == LanNodeKind::MainServer ? "view.main-server" :
                              node.kind == LanNodeKind::Hub ? "view.hub" : "view.router";
             auto known = prepare(key, RemoteTextStyle::Button, bounds);
             auto unknown = prepare("view.unknown", RemoteTextStyle::Button, bounds);
@@ -412,7 +460,7 @@ struct PublicServicePage::State {
             });
             lan->nodes.push_back({&node, std::move(known), std::move(unknown), std::move(button)});
         }
-        setLanControls();
+        syncLanPage();
     }
     void drawLan() {
         check(SDL_SetRenderClipRect(&renderer, &lanUpgrade->bounds));
@@ -489,7 +537,7 @@ PublicServicePage::PublicServicePage(SDL_Renderer &r,const CatalogLoginData &s,B
     _state->self=_state;
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
-    _state->present();replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+    _state->present(snapshot);replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 PublicServicePage::~PublicServicePage() { _state->started=false; }
 void PublicServicePage::start() noexcept {
@@ -502,15 +550,15 @@ PublicServiceKind PublicServicePage::kind() const { return _state->kind; }
 bool PublicServicePage::currentLan() const {
     return _state->lan && _state->current();
 }
-void PublicServicePage::parkLan() {
+void PublicServicePage::parkLan(bool keepViewOpen) {
     auto &s = *_state;
-    s.lan->open = false;
+    if (!keepViewOpen) s.lan->open = false;
     s.lan->parked = true;
     s.setLanControls();
 }
 void PublicServicePage::resumeLan() {
     _state->lan->parked = false;
-    _state->setLanControls();
+    _state->syncLanPage();
 }
 bool PublicServicePage::isWelcome() const { return _state->welcome; }
 bool PublicServicePage::isAdministration() const { return _state->administration; }
@@ -574,20 +622,16 @@ void PublicServicePage::draw() {
     if (s.lan && (s.lan->open || s.lan->parked)) { s.drawLan(); return; }
     s.painter.draw(s.text[0]);
     if (s.kind == PublicServiceKind::LanRouter) {
-        if (s.atMainServer()) {
-            s.painter.draw(s.lan->mainServer[0]);
-            s.painter.draw(s.lan->mainServer[1]);
-            const auto &ack = s.lan->mainServer.back();
-            check(SDL_SetRenderClipRect(&s.renderer, &ack.bounds));
-            s.backgrounds.button(ack.bounds, s.buttons.state(s.lan->acknowledge));
-            s.painter.draw(ack);
-        } else if (s.lan && s.lan->topology.find(s.lan->current)->kind == LanNodeKind::Hub) {
-            s.painter.draw(s.lan->hub[0]);
-            s.painter.draw(s.lan->hub[1]);
-        } else {
-            s.painter.draw(s.text[1]);
-            s.painter.draw(s.text[2]);
-        }
+        s.painter.draw(s.lan ? s.lanSubtitle() : s.text[1]);
+        s.painter.draw(s.lan ? s.lanBody() : s.text[2]);
+        const auto drawAction = [&](const RemoteText &caption, const std::shared_ptr<Button> &button) {
+            check(SDL_SetRenderClipRect(&s.renderer, &caption.bounds));
+            s.backgrounds.button(caption.bounds, s.buttons.state(button));
+            s.painter.draw(caption);
+        };
+        if (s.atMainServer()) drawAction(s.lan->mainServer.back(), s.lan->acknowledge);
+        else if (s.lan && s.lan->modemGate && s.lan->modemGate->bounds.w)
+            drawAction(*s.lan->openPassword, s.lan->modemGate);
         if (s.lan) s.drawLan();
         return;
     }

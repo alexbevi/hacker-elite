@@ -85,6 +85,8 @@ map discovered links, selection and connection to captured router and hub screen
 maps the password/voice parent, menu permissions and class-specific shutdown.
 [LAN administrator pursuit](docs/evidence/ordinary-missions.md#lan-administrator-pursuit)
 maps the elapsed-time countdown, path following and scheduled investigation.
+[Modem dial-up entry](docs/evidence/ordinary-missions.md#lan-modem-dial-up)
+maps the alternate location, guarded internal screen and physical log bank.
 [LAN Scan discovery](docs/evidence/ordinary-missions.md#lan-scan-discovery)
 maps CPU work and captured thresholds to node visibility.
 [LAN Probe discovery](docs/evidence/ordinary-missions.md#lan-probe-discovery)

@@ -99,7 +99,7 @@ class GameSession::PasswordTask final : public Task {
             windowCommit->publish();
             return false;
         }
-        const auto *challenge = entered ? nullptr : &*_session._state->findComputer(scope->route.back())->passwordChallenge;
+        const auto *challenge = entered ? nullptr : _session.passwordScreenChallenge();
         std::string secret = entered ? credential->code : challenge->password;
         const auto difficulty = entered ? credential->difficulty : challenge->difficulty;
         auto protocol = entered ? userIdAccessCode(credential->name, secret) : passwordAccessCode(secret);
@@ -209,7 +209,9 @@ class GameSession::PasswordTask final : public Task {
     std::vector<SessionCode> discoveredCodes(const std::shared_ptr<PasswordTargetState> &scope,
                                              const std::string &protocol) const {
         auto candidate = *_session._state;
-        candidate.rememberCode({scope->route.back(), protocol});
+        const auto address = scope->kind == PasswordTargetKind::PasswordScreen
+            ? _session.passwordScreenKey() : std::string_view(scope->route.back());
+        candidate.rememberCode({std::string(address), protocol});
         candidate.validate(_content);
         return std::move(candidate.codes);
     }
@@ -242,12 +244,14 @@ bool GameSession::currentPasswordTarget(const std::shared_ptr<PasswordTargetStat
         !_authentication->checkActive() || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal))
         return false;
     if (target->kind == PasswordTargetKind::PasswordScreen) {
-        const auto *computer = _state->findComputer(target->route.back());
-        if (!computer || !computer->passwordChallenge) return false;
-        if (hasBankAdministration(*_state, computer->address) || atLanMainServer()) {
+        const auto *computer = _state->computerAt(target->route.back());
+        if (!computer || !passwordScreenChallenge()) return false;
+        const bool modem = modemRequiresPassword();
+        if (modem || hasBankAdministration(*_state, computer->address) || atLanMainServer()) {
             const auto source = target->child ? target->child->lock() : nullptr;
             if (!source || !source->active() || !source->belongsTo(*this) || source->challenge()!=SecurityChallengeKind::Password ||
-                std::ranges::none_of(*computer->highSecurity,[](const auto &v){return v.kind==SecurityChallengeKind::Password;})) return false;
+                (!modem && (!computer->highSecurity ||
+                 std::ranges::none_of(*computer->highSecurity,[](const auto &v){return v.kind==SecurityChallengeKind::Password;})))) return false;
         } else if (target->child || !_state->initializedWorld || highSecurityRequired() ||
             _state->initializedWorld->role(computer->address) != InitializedComputerRole::InterNic) return false;
     }

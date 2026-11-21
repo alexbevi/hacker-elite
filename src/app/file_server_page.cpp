@@ -98,7 +98,7 @@ struct FileServerPage::State {
             buttons->remove(row);
     }
     const FileBank &bank() const {
-        const auto *host = session->state()->findHost(route.back());
+        const auto *host = session->state()->findHost(session->state()->computerAddressAt(route.back()));
         if (!host || !host->files) throw std::logic_error("Remote file bank is unavailable");
         return *host->files;
     }
@@ -420,7 +420,7 @@ bool FileServerPage::event(const SDL_Event &event, std::uint32_t now) {
 }
 void FileServerPage::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
     auto &s = *_state;
-    const auto *host = preview.connected && !preview.route.empty() ? preview.findHost(preview.route.back()) : nullptr;
+    const auto *host = preview.connected && !preview.route.empty() ? preview.findHost(preview.computerAddressAt(preview.route.back())) : nullptr;
     if (!s.current() || s.failed || !host || !host->files)
         throw std::logic_error("World update has a stale file-server page");
     if (*host->files != s.page->bank) s.rebuild(s.page->offset, &*host->files, publish);

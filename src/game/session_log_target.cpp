@@ -105,7 +105,7 @@ SessionLogTarget GameSession::prepareRemoteLogTarget(const LogBankReference &ref
     if (!_state || !_state->bootComplete || !_state->connected || _state->route.size()<2 || !security() ||
         !_tasks || !_tasks->active() || !remotePrincipal())
         throw std::logic_error("Log targeting requires current remote authority");
-    if (logTargetAddress(reference)!=_state->route.back()) throw std::logic_error("Log target belongs to another computer");
+    if (logTargetAddress(reference) != _state->computerAddressAt(_state->route.back())) throw std::logic_error("Log target belongs to another computer");
     if (const auto *computer=std::get_if<ComputerLogReference>(&reference)) {
         const auto snapshot=remoteComputerLogs();
         if (!snapshot || snapshot->address!=computer->address) throw std::logic_error("Computer log read authority is unavailable");

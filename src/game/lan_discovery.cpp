@@ -52,7 +52,7 @@ public:
         const auto view = _view.lock();
         const auto *lan = topology();
         const auto *system = lan ? lan->find(node) : nullptr;
-        if (!view || !view->active() || !system || (system->visibility == 0 && node != lan->entry().id)) return false;
+        if (!view || !view->active() || !system || (system->visibility == 0 && node != _session.lanEntryNode()->id)) return false;
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
         const auto access = _session.lanConnectionEpoch();
@@ -75,14 +75,14 @@ private:
     }
     LanTopology *topology() const {
         auto &world = *_session._state;
-        if (!world.connected || !world.companyWorld) return nullptr;
+        if (!_session.lanEntryNode() || !world.companyWorld) return nullptr;
         auto &computers = world.companyWorld->computers;
-        const auto at = std::ranges::find(computers, world.route.back(), &SessionComputer::address);
+        const auto at = std::ranges::find(computers, world.computerAddressAt(world.route.back()), &SessionComputer::address);
         if (at == computers.end() || !at->lanTopology) return nullptr;
         return &*at->lanTopology;
     }
     bool canScan(const LanTopology &lan) const {
-        const auto entry = lan.entry().id;
+        const auto entry = _session.lanEntryNode()->id;
         return std::ranges::all_of(lan.nodes, [entry](const LanNode &node) {
             return node.id == entry || node.visibility == 2 || node.scan.has_value();
         });
@@ -101,7 +101,7 @@ private:
     }
     unsigned advance(LanTopology &candidate, LanDiscoveryState &next, std::int32_t units,
                      std::optional<std::uint32_t> currentNode) const {
-        const auto entry = candidate.entry().id;
+        const auto entry = _session.lanEntryNode()->id;
         const auto &nodes = candidate.nodes;
         auto result = std::vector<std::optional<std::uint32_t>>(nodes.size());
         auto linkResult = std::vector<std::optional<std::uint32_t>>(_probe ? candidate.links.size() : 0);
@@ -229,7 +229,7 @@ private:
             after = *before;
             cues = advance(*after, next, units, _probe ? view->currentLanNode() : std::nullopt);
             if (_probe && next.phase == LanDiscoveryPhase::Scanning &&
-                (_node == after->entry().id || after->find(_node)->visibility == 2)) {
+                (_node == _session.lanEntryNode()->id || after->find(_node)->visibility == 2)) {
                 const bool hasFacts = std::ranges::all_of(after->links, [this](const LanLink &link) {
                     return !incident(link, _node) || link.visibility == 3 || link.probe.has_value();
                 });

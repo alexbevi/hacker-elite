@@ -45,8 +45,10 @@ and [test-selection policy](TESTING.md).
   Missing-kernel shutdown disconnects while leaving the LAN running.
   [Administrator pursuit](content/authentication.md#lan-administrator-pursuit)
   follows the captured route, starts an active trace and can disconnect the
-  Player and schedule a saved NPC investigation. Topology generation, alternate
-  entry and guarded access remain open.
+  Player and schedule a saved NPC investigation.
+  [Captured dial-up entry](content/authentication.md#lan-dial-up-entry) uses the
+  modem node and the owning computer's logs. LAN View and Reset use its
+  separate password challenge. Topology generation and other guarded nodes remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

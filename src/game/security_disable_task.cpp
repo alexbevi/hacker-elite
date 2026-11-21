@@ -45,7 +45,7 @@ class GameSession::SecurityDisableTask final : public Task {
         std::optional<SecurityComputer> computer;
         if (!retire) {
             const auto *description = _session.securityComputer();
-            require(description && _session._state->findComputer(endpoint),
+            require(description && _session._state->computerAt(endpoint),
                 "Security Disable requires a canonical endpoint; adapter mutation is unsupported");
             computer = *description;
         }

@@ -68,6 +68,9 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
     try {
         auto candidate = state;
         const auto count = candidate.companyWorld ? candidate.companyWorld->computers.size() : 0;
+        std::vector<std::string_view> owningRoute;
+        owningRoute.reserve(route.size());
+        for (const auto &hop : route) owningRoute.push_back(candidate.computerAddressAt(hop));
         bool active = false;
         std::set<std::pair<std::size_t, std::size_t>> appended;
         const auto running = [&] { require(active && checkActive()); };
@@ -75,7 +78,8 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
         const auto writable = [&](std::size_t c) {
             require(!preparation);
             const auto &address = candidate.companyWorld->computers[c].address;
-            require(event == AccessLogEvent::Connect ? std::ranges::find(route, address) != route.end() : address == route.back());
+            require(event == AccessLogEvent::Connect ? std::ranges::find(owningRoute, address) != owningRoute.end()
+                                                     : address == owningRoute.back());
         };
         const auto bank = [&](std::size_t c) -> AccessLogBank & {
             auto &logs = candidate.companyWorld->computers[c].logs; require(logs.has_value()); return *logs;
@@ -101,7 +105,8 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
                 [&](std::span<const ScriptValue> a) -> ScriptValue { running(); return route[index(a[0], route.size())]; }},
             {"route_computer", {ScriptKind::Integer}, ScriptKind::Integer,
                 [&](std::span<const ScriptValue> a) -> ScriptValue {
-                    running(); const auto &address = route[index(a[0], route.size())];
+                    running();
+                    const auto address = owningRoute[index(a[0], owningRoute.size())];
                     if (!candidate.companyWorld) return std::int64_t(-1);
                     const auto &computers = candidate.companyWorld->computers;
                     const auto found = std::ranges::find(computers, address, &SessionComputer::address);

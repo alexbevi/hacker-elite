@@ -55,7 +55,9 @@ A physical LAN connection owns the current node and checked staged path.
 The selected pursuit rule uses the same path and can start an active trace or
 prepare a catch. A catch publishes the investigation assignment, scheduler and
 disconnect together. Switching nodes revokes remote authority while keeping the
-physical connection and its discovery tasks. [LAN access contract](docs/content/authentication.md#captured-lan-main-server).
+physical connection and its discovery tasks. A dial-up location owns its
+route address and entry node. The LAN computer owns security, logs and files.
+[LAN access contract](docs/content/authentication.md#lan-dial-up-entry).
 WorldSchedule retains copied person legal event payloads independently of warning
 copies. SessionState owns optional ordered news, with raw metadata and literal or
 catalog text. Body 46 persists these facts without running legal/news

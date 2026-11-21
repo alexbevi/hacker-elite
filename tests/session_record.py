@@ -950,6 +950,42 @@ class SessionRecord(unittest.TestCase):
         nodes.append(dict(nodes[-1], id=9))
         self.restore(body=body, error="invalid-fields")
 
+    def test_lan_dial_up_requires_body_69_and_one_physical_owner(self):
+        body = world_capacity_body(self.body, 4)
+        state = body["state"]
+        target = state["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        modem = {"id": 9, "kind": "modem", "x": 80, "y": 0, "visibility": 2,
+                 "modem_password": {"password": "captured-modem", "difficulty": 200}}
+        target["lan_topology"] = {"nodes": [
+            {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2},
+            modem,
+        ], "links": [{"from": 2, "to": 9, "visibility": 3}]}
+        alias = dict(state["hosts"][-1], address="01234-567890", listed=False, files=None, targetable=False,
+                     lan_dial_up={"computer": target["address"], "node": 9})
+        state["hosts"].append(alias)
+        body["version"] = 69
+        self.restore(body=body)
+        body["version"] = 68
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 69
+        for field, bad in (("listed", True), ("targetable", True),
+                           ("lan_dial_up", {"computer": alias["address"], "node": 9}),
+                           ("lan_dial_up", {"computer": target["address"], "node": 2})):
+            original = alias[field]
+            alias[field] = bad
+            self.restore(body=body, error="invalid-fields")
+            alias[field] = original
+        state["hosts"].append(dict(alias, address="01234-567891"))
+        self.restore(body=body, error="invalid-fields")
+        state["hosts"].pop()
+        modem["modem_password"]["difficulty"] = 201
+        self.restore(body=body, error="invalid-fields")
+        modem["modem_password"]["difficulty"] = 200
+        state["hosts"].pop()
+        self.restore(body=body, error="invalid-fields")
+
     def test_revelation_versions_and_body60_boundary(self):
         body = password_challenge_body(self.body)
         body["version"] = 60
@@ -1300,7 +1336,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 69, "version"),
+            ("version", 70, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),

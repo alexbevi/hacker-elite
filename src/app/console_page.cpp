@@ -147,12 +147,12 @@ struct ConsolePage::State {
         directory=next; queue.swap(pending);
     }
     const FileBank &files() const {
-        const auto *host=session->state()->findHost(route.back());
+        const auto *host=session->state()->findHost(session->state()->computerAddressAt(route.back()));
         if (!host || !host->files) throw std::logic_error("Console file bank is unavailable");
         return *host->files;
     }
     const AccessLogBank &logs() const {
-        const auto *computer=session->state()->findComputer(route.back());
+        const auto *computer=session->state()->computerAt(route.back());
         if (!computer || !computer->logs) throw std::logic_error("Console log bank is unavailable");
         return *computer->logs;
     }

@@ -21,6 +21,11 @@ namespace HackerElite {
 class ContentSet;
 struct CatalogSelection;
 struct SessionState;
+struct LanDialUp {
+    std::string computer;
+    std::uint32_t node;
+    bool operator==(const LanDialUp &) const = default;
+};
 struct SessionHost {
     std::string address;
     SessionText name, owner;
@@ -31,6 +36,7 @@ struct SessionHost {
     RecentHacks recentHacks{};
     // Missing in older worlds; never infer this from a caption or file bank.
     std::optional<bool> targetable{};
+    std::optional<LanDialUp> lanDialUp{};
     bool operator==(const SessionHost &) const = default;
 };
 struct SessionCompany {
@@ -60,7 +66,7 @@ struct SessionPasswordChallenge {
     bool operator==(const SessionPasswordChallenge &) const = default;
 };
 enum class ComputerLayout { FileServer, LanRouter };
-enum class LanNodeKind { Router, Hub, MainServer };
+enum class LanNodeKind { Router, Hub, MainServer, Modem };
 struct LanDiscoveryParameters {
     std::uint32_t threshold;
     std::int32_t difficulty;
@@ -72,6 +78,7 @@ struct LanNode {
     std::int32_t x, y;
     std::uint32_t visibility;
     std::optional<LanDiscoveryParameters> scan{};
+    std::optional<SessionPasswordChallenge> modemPassword{};
     bool operator==(const LanNode &) const = default;
 };
 struct LanLink {
@@ -491,6 +498,9 @@ struct SessionState {
     const SessionHost *findHost(std::string_view address) const;
     // Borrowed until companyWorld changes or this value is replaced.
     const SessionComputer *findComputer(std::string_view address) const;
+    // A dial-up location has its own route address, with one canonical computer behind it.
+    std::string_view computerAddressAt(std::string_view location) const;
+    const SessionComputer *computerAt(std::string_view location) const;
     // Borrowed until financial facts change or this state is replaced.
     const FinancialBank *findFinancialBank(std::string_view address) const;
     // Reads the canonical current account for its reference tag, never a copy.

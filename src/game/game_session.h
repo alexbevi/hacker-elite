@@ -261,7 +261,7 @@ private:
     std::vector<std::string> _route;
     RemotePrincipal _principal;
     std::unique_ptr<SessionSecurityChange> _security;
-    enum class Access { Full, BankAdministration, PasswordChild, CypherChild, VoiceChild };
+    enum class Access { Full, BankAdministration, PasswordChild, CypherChild, VoiceChild, Modem };
     Access _access = Access::Full;
     std::optional<std::weak_ptr<HighSecurityPresentation>> _passwordSource{};
     std::optional<std::weak_ptr<HighSecurityPresentation>> _voiceSource{};
@@ -569,13 +569,18 @@ public:
     std::optional<RemoteComputerLogs> remoteComputerLogs();
     std::uint64_t remoteAccessEpoch() const noexcept { return _accessEpoch; }
     std::optional<std::uint64_t> lanConnectionEpoch() const noexcept;
+    const LanNode *lanEntryNode() const noexcept;
     const LanNode *currentLanNode() const noexcept;
+    bool modemRequiresPassword() const noexcept;
+    const SessionPasswordChallenge *passwordScreenChallenge() const;
+    std::string_view passwordScreenKey() const;
     bool atLanMainServer() const noexcept;
     const LanPursuit &lanPursuit() const noexcept { return _lanPursuit; }
     std::span<const std::uint32_t> lanPath() const;
     bool stageLanPath(std::span<const std::uint32_t> path);
-    // The path ends at the requested node and starts at the physical connection's router.
+    // The path starts at the dialled entry node and ends at the requested node.
     bool enterLanNode(std::span<const std::uint32_t> path);
+    bool resetLanPath();
     // Presentation preflight for an unpublished grant; never authorizes an operation.
     bool permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation);
     AcademicAccess academicEditAccess(const ContentSet &content, AcademicAction action,
@@ -728,6 +733,7 @@ private:
     std::uint64_t _accessEpoch = 0;
     std::uint64_t _lanConnectionEpoch = 0;
     std::optional<std::uint32_t> _lanNode;
+    bool _modemGuard = false;
     std::vector<std::uint32_t> _lanPath;
     LanPursuit _lanPursuit;
     TutorialObservation _taskObservation;

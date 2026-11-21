@@ -66,7 +66,7 @@ SessionFileTarget GameSession::prepareRemoteFileTarget(std::optional<FileSelecti
     if (!_state || !_state->bootComplete || !security() || !_tasks || !_tasks->active() ||
         !permitsRemote(RemoteOperation::ListFiles))
         throw std::logic_error("File targeting requires current authorized remote access");
-    const auto *host = _state->findHost(_state->route.back());
+    const auto *host = _state->findHost(_state->computerAddressAt(_state->route.back()));
     const auto *principal = remotePrincipal();
     if (!host || !host->files || !principal) throw std::logic_error("Remote file bank is unavailable");
     host->files->validate();
@@ -117,7 +117,7 @@ void GameSession::commitFileTarget(SessionFileTarget &target) {
         const auto &remote = *d.remote;
         const auto *principal = remotePrincipal();
         const auto *host =
-            _state->connected && !_state->route.empty() ? _state->findHost(_state->route.back()) : nullptr;
+            _state->connected && !_state->route.empty() ? _state->findHost(_state->computerAddressAt(_state->route.back())) : nullptr;
         current = _accessEpoch == remote.access && _security == remote.security && security() &&
                   _security->_epoch == remote.epoch && _state->route == remote.route && principal &&
                   *principal == remote.principal && host && host->files && *host->files == d.bank;

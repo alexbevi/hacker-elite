@@ -1718,8 +1718,8 @@ original English status copy. It publishes through the checked connection
 and paired-log path. The synthetic `lan-router-entry-contract` covers a Links
 dial, disconnected and rejected routes, and denial of file and Console access.
 It reopens tagged and untagged saves in a second process. Record checks cover
-the save body and TYPE gates. Generated topology, alternate-location entry and
-guarded internal access remain open.
+the save body and TYPE gates. Generated topology and the other guarded internal
+nodes remain open.
 
 #### Staged LAN paths
 
@@ -1877,6 +1877,39 @@ uses the same type-6 factory and NPC scheduler as the other mission paths.
 session RNG vector, staged path changes, a selected delay replacement, a failed
 catch and the named attempt after fresh-process restore. The RNG remains the
 standalone session RNG.
+
+#### LAN modem dial-up
+
+In the pinned Linux x86 reference above, `LanGenerator::GenerateModem`
+`0x08127150` registers an unlisted `VLocationSpecial` that points to the LAN
+computer. It copies a supplied number starting with 0 or formats ten random
+digits as a dial-up number. It adds kind `0x0b` with a difficulty-200
+PasswordScreen as its internal entry and a status MessageScreen as its password
+destination. The location stores that status screen and the modem node index
+separately. The challenge uses the supplied security class's password source.
+
+`Connection::Connect` `0x08120520` retains the dialled location in the route
+and resolves it through `VLocation::GetComputer` for the physical log bank.
+Relay logs retain the next location's address. `LanMonitor::BeginAttack`
+`0x0811a070` initializes the staged path at the class-9 location's stored node.
+`RemoteInterface::RunNewLocation` `0x080aed20` opens its stored screen and checks
+running and same-company access against the owning computer.
+`LanInterface::ConnectClick` `0x08076590` instead opens the selected node's
+entry screen. `LanInterface::CancelClick` `0x08076400` reruns BeginAttack, opens
+that entry screen and reopens LAN View. The shared PasswordScreen accepts the
+raw caption, sets Admin/1 and appends the accepted-password log.
+
+`Agent::AttemptMission_TraceUser` `0x08100200` looks up the source location
+from the suspicious log and passes the resolved computer's bank and canonical
+IP to `LogBank::TraceLog` `0x0811bd70`. TraceLog does the same when it follows a
+relay. Its recorded destination comparison remains an exact string comparison.
+
+The [standalone contract](../content/authentication.md#lan-dial-up-entry) uses
+captured topology, original status copy, and an explicit dial-up address for
+the modem's remembered code. The modem and phone-number factories remain open.
+`lan-modem-contract` exercises direct Links and map entry, offline/private
+admission, both password screens through the shared computer, physical logs,
+and a saved reopen. A trace fixture covers resolving a dial-up source.
 
 ### Same-name mainframe fallback
 

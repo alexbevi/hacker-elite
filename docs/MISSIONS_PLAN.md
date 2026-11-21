@@ -12,8 +12,7 @@ recovering their objectives, permissions and consequences. NPC activity must
 produce actual world effects. Preserve the contracts for NPC trace, ALL-file,
 bank-transfer and shutdown attempts.
 
-Recover LAN topology generation, alternate entry, remaining internal nodes
-and guarded access.
+Recover LAN topology generation, remaining internal nodes and guarded access.
 [External router and hub entry](content/authentication.md#external-lan-router)
 work for captured layouts. [LAN Scan](content/tasks.md#lan-scan) discovers nodes and
 [LAN Probe](content/tasks.md#lan-probe) identifies nodes and discovers links on
@@ -21,6 +20,8 @@ captures with the required parameters. [Captured main servers](content/authentic
 use password/voice authentication, gated Files/Logs/Console and the LAN
 shutdown exception. [Administrator pursuit](content/authentication.md#lan-administrator-pursuit)
 follows the staged path and can send a saved trace-user investigation to an NPC.
+[Captured dial-up numbers](content/authentication.md#lan-dial-up-entry) enter
+at the modem. Modems reached from LAN View use a separate password challenge.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 
 Positive Revelation disinfection still depends on native plot-list and ending

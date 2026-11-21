@@ -50,7 +50,9 @@ void LanTopology::validate() const {
             std::ranges::count(nodes, LanNodeKind::MainServer, &LanNode::kind) <= 1);
     for (const auto &node : nodes)
         require(node.visibility <= 2 && (!node.scan || node.scan->threshold < 1024) &&
-                (node.kind == LanNodeKind::Router || node.kind == LanNodeKind::Hub || node.kind == LanNodeKind::MainServer));
+                (node.kind == LanNodeKind::Router || node.kind == LanNodeKind::Hub || node.kind == LanNodeKind::MainServer ||
+                 node.kind == LanNodeKind::Modem) && (node.kind == LanNodeKind::Modem) == node.modemPassword.has_value() &&
+                (!node.modemPassword || (text(node.modemPassword->password, 63) && node.modemPassword->difficulty == 200)));
     std::set<std::pair<std::uint32_t, std::uint32_t>> edges;
     for (const auto &link : links)
         require(link.visibility <= 3 && (!link.probe || link.probe->threshold < 1024) &&
@@ -176,6 +178,13 @@ const SessionComputer *SessionState::findComputer(std::string_view address) cons
     const auto found = std::ranges::find(companyWorld->computers, address, &SessionComputer::address);
     return found == companyWorld->computers.end() ? nullptr : &*found;
 }
+std::string_view SessionState::computerAddressAt(std::string_view location) const {
+    const auto *host = findHost(location);
+    return host && host->lanDialUp ? std::string_view(host->lanDialUp->computer) : location;
+}
+const SessionComputer *SessionState::computerAt(std::string_view location) const {
+    return findComputer(computerAddressAt(location));
+}
 std::optional<std::string> SessionState::playerCriminalHistory() const {
     if (!criminal || !criminal->host) return playerConvictions;
     const auto *computer = findComputer(*criminal->host);
@@ -282,11 +291,20 @@ void SessionState::validate(const ContentSet &content) const {
     };
     require(!hosts.empty() && hosts.size() <= maxWorldHosts && findHost("127.0.0.1"));
     std::set<std::string_view> seen;
+    std::set<std::pair<std::string_view, std::uint32_t>> modems;
     for (const auto &host : hosts) {
         require(!host.address.empty() && text(host.address, 23) && seen.emplace(host.address).second
             && host.location.x >= 0 && host.location.x < 594 && host.location.y >= 0 && host.location.y < 315
             && host.display <= 2);
         display(host.name); display(host.owner);
+        if (host.lanDialUp) {
+            const auto &endpoint = *host.lanDialUp;
+            const auto *computer = findComputer(endpoint.computer);
+            const auto *node = computer && computer->lanTopology ? computer->lanTopology->find(endpoint.node) : nullptr;
+            require(host.address.starts_with("0") && !host.listed && !host.files && host.targetable == false &&
+                    !findComputer(host.address) && node && node->kind == LanNodeKind::Modem &&
+                    modems.emplace(endpoint.computer, endpoint.node).second);
+        }
         if (host.files) {
             require(host.address != "127.0.0.1");
             host.files->validate();
@@ -341,6 +359,8 @@ void SessionState::validate(const ContentSet &content) const {
             if (computer.lanTopology) {
                 require(computer.layout == ComputerLayout::LanRouter);
                 computer.lanTopology->validate();
+                for (const auto &node : computer.lanTopology->nodes)
+                    require(node.kind != LanNodeKind::Modem || modems.contains({computer.address, node.id}));
                 if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::MainServer, &LanNode::kind) !=
                     computer.lanTopology->nodes.end()) {
                     require(computer.passwordChallenge && computer.passwordChallenge->difficulty == 500 &&

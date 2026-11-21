@@ -2263,6 +2263,15 @@
     "public-service.lan-router.view.router": "Router",
     "public-service.lan-router.view.hub": "Hub",
     "public-service.lan-router.view.main-server": "Main Server",
+    "public-service.lan-router.view.modem": "Modem",
+    "public-service.lan-router.modem.body": {
+      "format": "icu-mf1",
+      "text": "Dial-up connection established.\nLocal number: {number}",
+      "arguments": {"number": "string"}
+    },
+    "public-service.lan-router.modem.guarded": "This modem requires password verification.",
+    "public-service.lan-router.modem.open": "Password",
+    "remote.lan-modem.title": "Modem",
     "public-service.lan-router.main-server.subtitle": "Local Area Network",
     "public-service.lan-router.main-server.body": "Connected to the LAN main server. Verify your identity to access its services.",
     "public-service.lan-router.main-server.ok": "OK",

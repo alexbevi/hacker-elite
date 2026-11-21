@@ -305,6 +305,7 @@ SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &
       _generation(content, _cancellation), _expiry(content, _cancellation), _reset(content, _cancellation), _logs(content, _cancellation), _console(content, _cancellation),
       _resources(std::move(resources)), _bank(state.account.bank), _initializedWorld(state.initializedWorld) {
     for (const auto &host : state.hosts) {
+        if (host.lanDialUp) continue;
         const auto *facts = state.findComputer(host.address);
         _computers.emplace(host.address, _rule.describe(host.address, _bank, facts ? &facts->security : nullptr, initializedFacts(host.address)));
     }
@@ -347,13 +348,13 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
         if (cursor) {
             if (accounts.size() != after.route.size()) throw std::logic_error("Reset route accounts are incomplete");
             for (std::size_t i = 0; i < after.route.size(); ++i) {
-                const auto &address = after.route[i];
+                const auto address = after.computerAddressAt(after.route[i]);
                 auto found = std::ranges::find(facts,address,&SecurityResetComputer::address);
                 if (found == facts.end()) {
                     const auto adapter = _computers.find(address);
                     if (adapter != _computers.end() && adapter->second) {
                         const auto &description = *adapter->second;
-                        facts.push_back({address,queryComputerName(*_content,after.findHost(address)->name,_cancellation),{},
+                        facts.push_back({std::string(address),queryComputerName(*_content,after.findHost(address)->name,_cancellation),{},
                                          description.type,true,false,description.systems,{}});
                         found = facts.end()-1;
                     }
@@ -681,7 +682,7 @@ const SecurityComputer *GameSession::securityComputer() {
                !_state->findComputer("127.0.0.1") || !_authentication || !_authentication->checkActive() ||
                !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) || !_security->_rule.checkActive())
         return nullptr;
-    const auto found = _security->_computers.find(_state->route.back());
+    const auto found = _security->_computers.find(_state->computerAddressAt(_state->route.back()));
     return found != _security->_computers.end() && found->second ? &*found->second : nullptr;
 }
 SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event) {
@@ -785,7 +786,7 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
             const auto &oldRecords = before.records.entries(), &newRecords = after.records.entries();
             const bool appendOnly = newRecords.size() >= oldRecords.size() &&
                 std::equal(oldRecords.begin(),oldRecords.end(),newRecords.begin());
-            if (records && !appendOnly && d.before->connected && before.address == d.before->route.back()) publication.revokeAccess = true;
+            if (records && !appendOnly && d.before->connected && before.address == d.before->computerAddressAt(d.before->route.back())) publication.revokeAccess = true;
         }
     }
     d.before->validate(*_security->_content);
@@ -796,20 +797,23 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
     if (!security() || !_state->bootComplete || !_authentication->checkActive() ||
         !_security->_logs.checkActive() || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
         throw std::logic_error("Password authentication requires a live remote connection");
-    const auto *computer = _state->findComputer(_state->route.back());
+    const auto *computer = _state->computerAt(_state->route.back());
     const bool protectedChild = computer && (hasBankAdministration(*_state, computer->address) || atLanMainServer());
-    if (!computer || !computer->passwordChallenge)
+    const bool modem = modemRequiresPassword();
+    const auto *challenge = passwordScreenChallenge();
+    if (!computer || !challenge)
         throw std::logic_error("Password authentication requires known challenge facts");
-    if (protectedChild) {
+    if (protectedChild || modem) {
         if (!child || !child->active() || !child->belongsTo(*this) ||
-            child->challenge() != SecurityChallengeKind::Password || !computer->highSecurity ||
-            std::ranges::none_of(*computer->highSecurity,[](const auto &v){return v.kind==SecurityChallengeKind::Password;}))
+            child->challenge() != SecurityChallengeKind::Password ||
+            (!modem && (!computer->highSecurity ||
+             std::ranges::none_of(*computer->highSecurity,[](const auto &v){return v.kind==SecurityChallengeKind::Password;}))))
             throw std::logic_error("Password authentication requires its current protected child");
     } else if (child || !_state->initializedWorld ||
         _state->initializedWorld->role(computer->address) != InitializedComputerRole::InterNic || highSecurityRequired())
         throw std::logic_error("Password authentication requires a supported standalone screen");
     const auto revision = _revision, epoch = _accessEpoch;
-    auto principal = _authentication->password(computer->address, code);
+    auto principal = _authentication->password(computer->address, code, challenge);
     if (!principal) return {};
     // PasswordScreen acceptance preserves the connection without a security event.
     auto data = std::make_unique<SessionSecurityChange::Data>();
@@ -823,8 +827,8 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
     data->prepareLogs(AccessLogEvent::Password);
     auto logs = std::unique_ptr<SessionSecurityChange>(new SessionSecurityChange(std::move(data)));
     SessionAuthentication result(this, revision, epoch, _state->profile.registration, _state->route, std::move(*principal));
-    if (protectedChild) {
-        result._access = SessionAuthentication::Access::PasswordChild;
+    if (protectedChild || modem) {
+        result._access = modem ? SessionAuthentication::Access::Modem : SessionAuthentication::Access::PasswordChild;
         result._passwordSource = std::move(child);
     }
     if (!currentAuthentication(result) || !currentSecurity(*logs))
@@ -838,7 +842,7 @@ std::optional<SessionAuthentication> GameSession::prepareVoiceAuthentication(std
         !highSecurityRequired() || !source || !source->active() || !source->belongsTo(*this) ||
         source->challenge() != SecurityChallengeKind::Voice)
         throw std::logic_error("Voice authentication requires its current child page");
-    const auto address = _state->route.back();
+    const auto address = _state->computerAddressAt(_state->route.back());
     const auto *computer = _state->findComputer(address);
     if (!computer || !computer->highSecurity || std::ranges::none_of(*computer->highSecurity,
             [](const auto &value) { return value.kind == SecurityChallengeKind::Voice; }))
@@ -869,7 +873,7 @@ SessionHighSecurityChange GameSession::prepareHighSecurityChange(std::shared_ptr
         !_authentication->checkActive() || !_security->_rule.checkActive() || !highSecurityRequired() ||
         _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
         throw std::logic_error("High-security preparation requires a current configured page");
-    const auto *computer = _state->findComputer(_state->route.back());
+    const auto *computer = _state->computerAt(_state->route.back());
     if (!computer || !computer->highSecurity)
         throw std::logic_error("High-security requirements are unknown");
     if (seed) {
@@ -898,7 +902,8 @@ SessionHighSecurityChange GameSession::prepareHighSecurityReview(std::shared_ptr
 SessionHighSecurityChange GameSession::prepareHighSecurityReturn(std::shared_ptr<HighSecurityPresentation> source,
         SessionAuthentication authentication, ScriptCancellation cancellation) {
     if (!currentAuthentication(authentication) || authentication._access == SessionAuthentication::Access::Full ||
-        authentication._access == SessionAuthentication::Access::BankAdministration)
+        authentication._access == SessionAuthentication::Access::BankAdministration ||
+        authentication._access == SessionAuthentication::Access::Modem)
         throw std::logic_error("High-security return requires a current child authentication");
     const auto child = authentication._access == SessionAuthentication::Access::PasswordChild
         ? SecurityChallengeKind::Password : authentication._access == SessionAuthentication::Access::VoiceChild
@@ -914,7 +919,7 @@ SessionHighSecurityChange GameSession::prepareHighSecurityReturn(std::shared_ptr
 void GameSession::prepareHighSecurityCapture(SessionHighSecurityChange &result,
         std::optional<SecurityChallengeKind> returnedChild, std::int32_t security, ScriptCancellation cancellation) {
     auto &d = *result._change->_data;
-    const auto address = d.before->route.back();
+    const auto address = d.before->computerAddressAt(d.before->route.back());
     const auto *description = securityComputer();
     if (!description) throw std::logic_error("High-security target has no security authority");
     const bool monitor = std::ranges::any_of(description->systems, [](const auto &s) {
@@ -945,7 +950,7 @@ SessionHighSecurityChange GameSession::prepareHighSecurityFinish(std::shared_ptr
                                                                ScriptCancellation cancellation) {
     auto result = prepareHighSecurityChange(std::move(view), cancellation);
     auto &d = *result._change->_data;
-    const auto address = d.before->route.back();
+    const auto address = d.before->computerAddressAt(d.before->route.back());
     const auto finish = finishHighSecurity(*_security->_content, *d.before->findComputer(address)->highSecurity, cancellation);
     std::ranges::find(d.after->companyWorld->computers, address, &SessionComputer::address)->highSecurity = finish.challenges;
     if (finish.principal) {
@@ -977,7 +982,7 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
         !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) ||
         _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
         throw std::logic_error("Console requires a live authorized connection");
-    const auto address = _state->route.back();
+    const auto address = _state->computerAddressAt(_state->route.back());
     const auto *computer = _state->findComputer(address);
     const auto *host = _state->findHost(address);
     const auto *description = securityComputer();
@@ -1057,6 +1062,11 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
     candidate.validate(content);
     std::unique_ptr<SessionSecurityChange> securityChange;
     ConnectionOutcome outcome = ConnectionOutcome::Allowed;
+    const auto admit = [&](WorldAuthentication &authentication) {
+        const auto &last = candidate.route.back(), &previous = candidate.route[candidate.route.size() - 2];
+        return authentication.connection({last, candidate.computerAddressAt(last)},
+                                         {previous, candidate.computerAddressAt(previous)});
+    };
     if (_state->connected) {
         if (!security()) throw std::logic_error("Disconnect requires current security authority");
         securityChange = std::make_unique<SessionSecurityChange>(
@@ -1065,12 +1075,13 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
         candidate.route = std::move(route); candidate.connected = connected;
         auto &d = *securityChange->_data;
         if (connected) {
-            const auto existing = _security->_computers.find(candidate.route.back());
+            const auto destination = candidate.computerAddressAt(candidate.route.back());
+            const auto existing = _security->_computers.find(destination);
             if (existing == _security->_computers.end() || !existing->second)
                 throw std::runtime_error("Selected security rule does not describe the destination");
             auto description = existing->second;
             for (const auto &value : d.computers->changes)
-                if (candidate.companyWorld->computers[value.computer].address == candidate.route.back())
+                if (candidate.companyWorld->computers[value.computer].address == destination)
                     description = value.description;
             WorldAuthentication authority(content,_security->_cancellation,
                 candidate.companyWorld ? &*candidate.companyWorld : nullptr,
@@ -1084,16 +1095,16 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
             candidate.randomSeed = evaluation.random.state(); candidate.worldNextUpdate = evaluation.state.nextUpdate;
             d.connection = std::make_unique<SessionSecurity::Connection>(SessionSecurity::Connection{
                 candidate.route,candidate.profile.registration,{evaluation.state,evaluation.remaining}});
-            d.target = static_cast<std::size_t>(std::ranges::find(candidate.hosts,candidate.route.back(),&SessionHost::address)-candidate.hosts.begin());
+            d.target = static_cast<std::size_t>(std::ranges::find(candidate.hosts,destination,&SessionHost::address)-candidate.hosts.begin());
             d.event = SecurityEvent::Connect;
-            outcome = authority.connection(candidate.route.back(),candidate.route[candidate.route.size()-2]);
+            outcome = admit(authority);
         } else d.connection.reset();
         // Route publication retires access once after all game fields commit.
         d.computers->revokeAccess = false;
     } else if (connected) {
         securityChange = std::make_unique<SessionSecurityChange>(prepareSecurity(SecurityEvent::Connect,candidate));
         candidate = securityChange->state();
-        outcome = _authentication->connection(candidate.route.back(),candidate.route[candidate.route.size()-2]);
+        outcome = admit(*_authentication);
     }
     if (outcome != ConnectionOutcome::Allowed) { candidate.route = {"127.0.0.1"}; candidate.connected = false; }
     candidate.validate(content);
@@ -1146,7 +1157,7 @@ SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest r
         _security->_epoch == UINT64_MAX)
         throw std::logic_error("System disable requires a live supported endpoint");
     const bool local = !_state->connected;
-    const auto &address = _state->route.back();
+    const auto address = _state->computerAddressAt(_state->route.back());
     const auto *computer = _state->findComputer(address);
     const auto existing = _security->_computers.find(address);
     if (!computer || existing == _security->_computers.end() || !existing->second)
@@ -1265,9 +1276,10 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     std::optional<std::vector<std::string>> lost;
     const auto disconnect = [&](SessionState &candidate, SecurityState current) {
         if (candidate.route.size() < 2) throw std::logic_error("Player disconnect requires a captured route");
-        const auto *beforeComputer = data->before->findComputer(candidate.route.back());
-        const auto *computer = candidate.findComputer(candidate.route.back());
-        const auto accepted = owner->_computers.find(candidate.route.back());
+        const auto address = candidate.computerAddressAt(candidate.route.back());
+        const auto *beforeComputer = data->before->findComputer(address);
+        const auto *computer = candidate.findComputer(address);
+        const auto accepted = owner->_computers.find(address);
         if (bool(beforeComputer) != bool(computer) || accepted == owner->_computers.end())
             throw std::runtime_error("Player disconnect target is unavailable");
         const auto description = beforeComputer ? owner->prepareDescription(*beforeComputer,*computer) : accepted->second;
@@ -1374,11 +1386,12 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         return finish();
     }
     if (source.route.size() < 2) throw std::logic_error("Security route requires a remote target");
-    const auto computer = owner->_computers.find(before.route.back());
+    const auto address = before.computerAddressAt(before.route.back());
+    const auto computer = owner->_computers.find(address);
     if (computer == owner->_computers.end() || !computer->second)
         throw std::runtime_error("Selected security rule does not describe this target");
     const auto target =
-        std::ranges::find_if(before.hosts, [&](const auto &host) { return host.address == before.route.back(); });
+        std::ranges::find_if(before.hosts, [&](const auto &host) { return host.address == address; });
     if (target == before.hosts.end()) throw std::logic_error("Security target is missing");
     data->target = static_cast<std::size_t>(target - before.hosts.begin());
     data->targetInput.emplace(target->address, target->recentHacks);
@@ -1505,6 +1518,7 @@ SessionSecurityChange GameSession::prepareCurrentAccount(const FinancialAccountR
     data->bankBinding.emplace();
     data->bankBinding->bank = account.bank;
     for (const auto &host : data->after->hosts) {
+        if (host.lanDialUp) continue;
         const auto *computer = data->after->findComputer(host.address);
         data->bankBinding->computers.emplace(
             host.address,

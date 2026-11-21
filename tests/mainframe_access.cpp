@@ -4,6 +4,7 @@
 #include "file_bank_fixture.h"
 #include "fixtures/mainframe_native.h"
 #include "game/company_world.h"
+#include "game/log_trace.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include <SDL3/SDL_main.h>
@@ -14,6 +15,7 @@ namespace {
 using namespace HackerElite;
 namespace fs = std::filesystem;
 constexpr auto phone = "10.20.30.42";
+constexpr auto modemNumber = "01234-567890";
 std::string stage;
 void require(bool ok, std::string why) { if (!ok) throw std::runtime_error(stage + ": " + why); }
 template<class F> void rejects(F operation) {
@@ -29,6 +31,7 @@ struct Fixture {
     bool custom;
     bool lan() const { return name.starts_with("lan-"); }
     bool pursuit() const { return name.starts_with("lan-pursuit-"); }
+    bool modem() const { return name.starts_with("lan-modem-"); }
     Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
             std::string mode, bool restore = false) : home(root / (mode + "-profiles")), name(mode), custom(mode == "custom" || mode == "lan-custom") {
         stage = mode; fs::create_directory(home);
@@ -68,7 +71,24 @@ struct Fixture {
                     {7, LanNodeKind::Hub, 100, 0, 2},
                     {15, LanNodeKind::MainServer, 200, 0, 2}
                 }, {{3, 7, 3}, {7, 15, 3}}};
-                state.gateway.upgrades.push_back("HUD_LANView");
+                if (name != "lan-modem-no-hud") state.gateway.upgrades.push_back("HUD_LANView");
+            }
+            if (modem()) {
+                target.externallyOpen = name != "lan-modem-private";
+                target.running = name != "lan-modem-offline";
+                target.lanTopology->nodes.push_back({24, LanNodeKind::Modem, 300, 0, 2, {},
+                    SessionPasswordChallenge{"fixture-modem-password", 200}});
+                target.lanTopology->links.push_back({7, 24, 3});
+                auto alias = *state.findHost(Test::companyPublic);
+                alias.address = modemNumber;
+                alias.location = {325, 100};
+                alias.listed = false;
+                alias.targetable = false;
+                alias.lanDialUp = LanDialUp{target.address, 24};
+                state.hosts.push_back(std::move(alias));
+                state.links.push_back(modemNumber);
+                auto relay = std::ranges::find(state.companyWorld->computers, Test::companyPublic, &SessionComputer::address);
+                relay->logs.emplace();
             }
             // Gate journeys start after system disabling; the entry guard retains Monitor.
             for (auto &system : target.security.systems) system.enabled = mode == "partial" && system.type == 4;
@@ -134,9 +154,9 @@ struct Tour {
             desktop.event(event,++f.now);
         }
     }
-    void dial(std::string_view firstControl) {
+    void dial(std::string_view firstControl, std::string_view target = {}) {
         f.session.state()->speed=1;
-        f.session.state()->route={"127.0.0.1",Test::companyPublic,f.address};
+        f.session.state()->route={"127.0.0.1",Test::companyPublic,target.empty() ? f.address : std::string(target)};
         click("worldmap_smallmap");
         click("worldmap_connect");
         for(unsigned i=0;i<100 && !desktop.buttons().get(firstControl);++i) {
@@ -501,6 +521,145 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     std::cout << f.name << " LAN pursuit, disconnect and scheduled investigation passed\n";
 }
 
+void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool restore) {
+    auto &game = f.session;
+    const auto physical = [&] { return game.state()->findComputer(f.address); };
+    const auto &alias = *game.state()->findHost(modemNumber);
+    require(alias.lanDialUp == LanDialUp{f.address, 24} && !alias.files &&
+            game.state()->computerAt(modemNumber) == physical() && !game.state()->findComputer(modemNumber),
+            "Dial-up number acquired a separate computer or file bank");
+    if (f.name == "lan-modem-offline" || f.name == "lan-modem-private") {
+        const auto before = f.record();
+        const auto pending = game.prepareConnection({"127.0.0.1", modemNumber}, true, *f.shared->content);
+        require(pending.outcome() == (f.name.ends_with("offline") ? ConnectionOutcome::Offline : ConnectionOutcome::Private) &&
+                f.record() == before && !pending.connected(), "Alias bypassed owning computer admission");
+        if (f.name.ends_with("private")) {
+            auto allowed = game.prepareConnection({"127.0.0.1", Test::companyPublic, modemNumber}, true, *f.shared->content);
+            require(allowed.outcome() == ConnectionOutcome::Allowed && allowed.connected(),
+                    "Same-company route did not admit protected dial-up");
+        }
+        return;
+    }
+
+    Tour t(f, renderer);
+    const bool hud = f.name != "lan-modem-no-hud";
+    const bool internal = f.name == "lan-modem-internal";
+    if (internal) t.dial("messagescreen_message");
+    else if (hud) t.dial("messagescreen_message", modemNumber);
+    else {
+        game.state()->speed = 1;
+        const auto at = std::ranges::find(game.state()->links, modemNumber);
+        require(at != game.state()->links.end(), "Dial-up address missing from Links");
+        t.click("linksscreen_link " + std::to_string(at - game.state()->links.begin()));
+        for (unsigned i = 0; i < 60 && !game.state()->connected; ++i) t.frame();
+    }
+    if (!internal) {
+        require(game.state()->route.back() == modemNumber && game.currentLanNode() && game.currentLanNode()->id == 24 &&
+                !game.modemRequiresPassword() && !game.remoteIdentity() &&
+                t.button("messagescreen_message")->caption.find(modemNumber) != std::string::npos &&
+                !t.desktop.buttons().get("passwordscreen_password") && bool(t.desktop.buttons().get("hud_lanview")) == hud,
+                "Dial-up entry did not select the modem status as Guest");
+        const auto &log = physical()->logs->entries().back();
+        require(log.visible && log.visible == log.original && log.visible->type == 2,
+                "Dial-up connection did not write a paired physical log");
+        if (!hud) return;
+        const auto &relay = game.state()->findComputer(Test::companyPublic)->logs->entries().back();
+        require(relay.visible && relay.visible == relay.original && relay.visible->data[0] == modemNumber,
+                "Relay log changed the raw dial-up destination");
+        if (!restore) {
+            t.desktop.draw();
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr),
+                SDL_DestroySurface);
+            require(pixels && SDL_SaveBMP(pixels.get(), (root / "lan-modem-entry.bmp").string().c_str()), "Modem capture failed");
+        }
+    }
+
+    const auto launchModem = [&] {
+        require(game.modemRequiresPassword() && t.button("passwordscreen_maintitle")->caption == "Modem" &&
+                !game.remotePrincipal(), "Internal modem did not open the guarded password field");
+        auto field = t.button("passwordscreen_password");
+        const auto task = t.launch("Password_Breaker", 4);
+        t.click("passwordbreaker " + std::to_string(task.instance));
+        t.click("passwordscreen_password");
+        const auto *breaker = game.passwordBreaker(task);
+        require(breaker && breaker->targeted && breaker->progress.nominal == 200 &&
+                game.passwordScreenKey() == modemNumber, "Modem target used the wrong password challenge");
+        field->caption = "lan-fixture-password";
+        t.frames(2);
+        require(game.modemRequiresPassword() && t.desktop.buttons().contains(field), "Main-server password opened the modem");
+        field->caption = "fixture-modem-password";
+        t.frames(4);
+        const auto *identity = game.remoteIdentity();
+        require(identity && identity->name == "Admin" && identity->security == 1 &&
+                !game.modemRequiresPassword() && !game.permitsRemote(RemoteOperation::ListFiles) &&
+                !t.desktop.buttons().contains(field) && t.button("messagescreen_message")->caption.find(modemNumber) != std::string::npos,
+                "Accepted modem password did not open the status with scoped authority");
+        const auto &entry = physical()->logs->entries().back();
+        require(entry.visible && entry.original == entry.visible && entry.visible->data[0] == "Password authentication accepted",
+                "Modem challenge did not write to the physical access log");
+    };
+
+    game.state()->speed = 1;
+    if (internal) {
+        t.click("hud_lanview"); t.click("lansystem 7"); t.click("lansystem 24"); t.click("lan_connect");
+        launchModem();
+        require(game.state()->route.back() == f.address, "Internal modem changed the dialled route");
+        return;
+    }
+    t.click("hud_lanview"); t.click("lansystem 7"); t.click("lan_cancel");
+    require(t.button("lan_title")->bounds.w > 0 && game.lanPath().size() == 1 && game.lanPath()[0] == 24,
+            "Reset lost the alias-specific entry or graph");
+    t.click("hud_lanview");
+    launchModem();
+
+    t.click("hud_lanview"); t.click("lansystem 7"); t.click("lansystem 15"); t.click("lan_connect");
+    require(game.atLanMainServer() && !game.remoteIdentity() && game.state()->route.back() == modemNumber,
+            "Traversal changed the dialled number or carried the modem grant");
+    t.click("lan_main_server_ok"); t.row(SecurityChallengeKind::Password);
+    t.button("passwordscreen_password")->caption = "fixture-modem-password";
+    t.frames(2);
+    require(t.desktop.buttons().get("passwordscreen_password") && !game.remoteIdentity(),
+            "Modem password opened the main-server child");
+    t.button("passwordscreen_password")->caption = "lan-fixture-password";
+    t.frames(4);
+    require(f.level(SecurityChallengeKind::Password) == 1 && !game.remotePrincipal(),
+            "Main-server PasswordScreen lost its checked scope through the alias");
+    t.voice();
+    t.click("highsecurity_proceed"); t.frames(10);
+    const auto menu = [&](unsigned row) {
+        return "menuscreentext " + std::to_string(row) + " " + std::to_string(4 + row) + " " + modemNumber;
+    };
+    require(game.permitsRemote(RemoteOperation::ListFiles) && game.permitsRemote(RemoteOperation::ReadLogs) &&
+            game.permitsRemote(RemoteOperation::OpenConsole), "LAN main-server permissions did not use the physical computer");
+    t.click(menu(0)); t.frames(10);
+    require(t.button("fileserverscreen_maintitle")->caption == "Main Server", "File page did not reach the physical bank");
+    t.click("fileserverscreen_click 3 " + std::string(modemNumber)); t.frames(10);
+    t.click(menu(1)); t.frames(10);
+    require(t.button("logscreen_maintitle")->caption == "Log Server", "Log page did not reach the physical bank");
+    t.click("logscreen_close"); t.frames(10);
+    t.click(menu(2)); t.frames(10);
+    t.command("exit", 10);
+    require(t.desktop.buttons().get(menu(0)) != nullptr, "Console did not return through the alias");
+    t.click("worldmap_connect"); t.frames(10);
+    require(!game.state()->connected && !game.currentLanNode() && !game.remoteIdentity(), "Alias disconnect retained node authority");
+    if (!restore) game.save(*f.shared->sessions, *f.shared->content);
+
+    auto history = *game.state();
+    auto &computers = history.companyWorld->computers;
+    auto &destination = *std::ranges::find(computers, Test::companyPublic, &SessionComputer::address);
+    auto &modem = *std::ranges::find(computers, f.address, &SessionComputer::address);
+    destination.logs.emplace();
+    destination.logs->append({history.date, modemNumber, "PLAYER", 2, 1, {}});
+    modem.logs.emplace();
+    modem.logs->append({history.date, "LOCAL", "PLAYER", 4, 0, {std::string(Test::companyPublic), {}, {}}});
+    LogTraceRule rule(*f.shared->content);
+    const auto trace = rule.attempt(history, "PLAYER", Test::companyPublic, 10);
+    require(std::ranges::any_of(trace.observations, [&](const auto &observation) {
+        const auto *lookup = std::get_if<LogTraceLookup>(&observation);
+        return lookup && lookup->endpoint == f.address;
+    }), "NPC trace did not resolve the modem as a source location");
+}
+
 void entryGuards(Fixture &f) {
     auto &game=f.session;const auto before=f.record();
     auto direct=game.prepareMainframeConnection({"127.0.0.1",f.address},*f.shared->content);
@@ -545,6 +704,15 @@ int main(int argc,char **argv) {
         require(bool(window),"Window missing");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
         require(bool(renderer),"Renderer missing");const bool restore=std::string_view(argv[5])=="restore";
         const std::string_view mode = argv[5];
+        if (mode.starts_with("lan-modem")) {
+            const bool resuming = mode == "lan-modem-restore";
+            for (const auto name : {"lan-modem-default", "lan-modem-no-hud", "lan-modem-internal", "lan-modem-private", "lan-modem-offline"}) {
+                if (resuming && std::string_view(name) != "lan-modem-default") continue;
+                Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
+                modemJourney(f, *renderer, argv[3], resuming);
+            }
+            return 0;
+        }
         if (mode.starts_with("lan-pursuit")) {
             const bool resuming = mode == "lan-pursuit-restore";
             for (const auto name : {"lan-pursuit-default", "lan-pursuit-custom", "lan-pursuit-error"}) {

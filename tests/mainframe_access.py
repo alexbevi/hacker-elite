@@ -64,6 +64,27 @@ if __name__ == '__main__':
         for suffix in ['', '_h', '_c']:
             (root / f'graphics/software/play{suffix}.tif').write_bytes(tiff(15, 15, 3, bytes([50, 120, 130]) * 225))
         font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
+        if '--lan-modem' in sys.argv:
+            replacement(root, base, 'lan-modem-default', [
+                ('world.lan-pursuit', 'lan-pursuit-v1',
+                 'return {advance=function() return "none" end, investigation_date=function() error("No catch") end}'),
+            ])
+            def run(modem_mode):
+                result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), modem_mode],
+                                        text=True, capture_output=True, timeout=120)
+                assert result.returncode == 0, result.stderr
+                assert 'fixture-modem-password' not in result.stdout + result.stderr
+            run('lan-modem')
+            profiles = root / 'lan-modem-default-profiles'
+            saved = {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in profiles.iterdir() if path.is_file()}
+            wire = max((json.loads(path.read_bytes()[8:-4]) for path in profiles.glob('Agent.state[01]')),
+                       key=lambda record: record['state']['generation'])
+            assert wire['version'] == 69
+            alias = next(host for host in wire['state']['hosts'] if host['address'] == '01234-567890')
+            assert alias['lan_dial_up']['node'] == 24 and alias['files'] is None
+            run('lan-modem-restore')
+            assert {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in saved} == saved
+            sys.exit(0)
         if '--lan-pursuit' in sys.argv:
             script = (base / 'scripts/npc_mission_dispatch.lua').read_text()
             replacement(root, base, 'lan-pursuit-custom', [

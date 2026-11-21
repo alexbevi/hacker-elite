@@ -540,11 +540,14 @@ LanDiscoveryParameters lanDiscoveryParametersValue(const Json &value) {
 Json lanTopologyJson(const LanTopology &topology) {
     auto nodes = Json::array(), links = Json::array();
     for (const auto &node : topology.nodes) {
-        const char *kind = node.kind == LanNodeKind::MainServer ? "main-server" :
+        const char *kind = node.kind == LanNodeKind::Modem ? "modem" :
+                           node.kind == LanNodeKind::MainServer ? "main-server" :
                            node.kind == LanNodeKind::Hub ? "hub" : "router";
         Json value{{"id", node.id}, {"kind", kind},
                    {"x", node.x}, {"y", node.y}, {"visibility", node.visibility}};
         if (node.scan) value["scan"] = lanDiscoveryParametersJson(*node.scan);
+        if (node.modemPassword) value["modem_password"] = {{"password", node.modemPassword->password},
+                                                          {"difficulty", node.modemPassword->difficulty}};
         nodes.push_back(std::move(value));
     }
     for (const auto &link : topology.links) {
@@ -559,14 +562,23 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
     return {
         array(value.at("nodes"), [version](const Json &node) {
             const bool hasScan = version >= 66 && node.contains("scan");
-            fields(node, {"id", "kind", "x", "y", "visibility"}, hasScan ? "scan" : nullptr);
+            const bool hasPassword = version >= 69 && node.contains("modem_password");
+            fields(node, {"id", "kind", "x", "y", "visibility"}, hasScan ? "scan" : nullptr,
+                   hasPassword ? "modem_password" : nullptr);
             const auto kind = string(node.at("kind"));
-            require(kind == "router" || kind == "hub" || (version >= 68 && kind == "main-server"));
-            const auto type = kind == "main-server" ? LanNodeKind::MainServer :
+            require(kind == "router" || kind == "hub" || (version >= 68 && kind == "main-server") ||
+                    (version >= 69 && kind == "modem"));
+            const auto type = kind == "modem" ? LanNodeKind::Modem : kind == "main-server" ? LanNodeKind::MainServer :
                               kind == "hub" ? LanNodeKind::Hub : LanNodeKind::Router;
             LanNode result{unsigned32(node.at("id")), type,
                            signed32(node.at("x")), signed32(node.at("y")), unsigned32(node.at("visibility"))};
             if (hasScan) result.scan = lanDiscoveryParametersValue(node.at("scan"));
+            if (hasPassword) {
+                const auto &password = node.at("modem_password");
+                fields(password, {"password", "difficulty"});
+                result.modemPassword = SessionPasswordChallenge{string(password.at("password")),
+                                                                signed32(password.at("difficulty"))};
+            }
             return result;
         }, LanTopology::maxNodes),
         array(value.at("links"), [version](const Json &link) {
@@ -1093,8 +1105,8 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
 Json stateJson(const SessionState &state) {
     auto hosts = Json::array(), messages = Json::array(), missions = Json::array();
     auto logs = accountLogsJson(state.account.logs);
-    for (const auto &host : state.hosts)
-        hosts.push_back({{"address", host.address},
+    for (const auto &host : state.hosts) {
+        Json value{{"address", host.address},
                          {"targetable", host.targetable ? Json(*host.targetable) : Json(nullptr)},
                          {"name", textJson(host.name)},
                          {"owner", textJson(host.owner)},
@@ -1106,7 +1118,10 @@ Json stateJson(const SessionState &state) {
                          {"recent_hacks",
                           {{"recent", host.recentHacks.recent},
                            {"current_period", host.recentHacks.currentPeriod},
-                           {"previous_period", host.recentHacks.previousPeriod}}}});
+                           {"previous_period", host.recentHacks.previousPeriod}}}};
+        if (host.lanDialUp) value["lan_dial_up"] = {{"computer", host.lanDialUp->computer}, {"node", host.lanDialUp->node}};
+        hosts.push_back(std::move(value));
+    }
     for (const auto &message : state.messages) messages.push_back(messageJson(message));
     for (const auto &mission : state.missions) missions.push_back(missionJson(mission));
     Json result{{"generation", state.generation}, {"random_state", state.randomSeed}, {"date", state.date},
@@ -1251,7 +1266,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     result.hosts = array(value.at("hosts"), [&](const Json &item) {
         if (version >= 6)
             fields(item, {"address", "name", "owner", "x", "y", "listed", "display", "files", "recent_hacks"},
-                version >= 7 ? "targetable" : nullptr);
+                version >= 7 ? "targetable" : nullptr, version >= 69 && item.contains("lan_dial_up") ? "lan_dial_up" : nullptr);
         else
             fields(item, {"address", "name", "owner", "x", "y", "listed", "display"}, version >= 3 ? "files" : nullptr);
         RecentHacks counters;
@@ -1261,7 +1276,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             counters = {signed32(hacks.at("recent")), signed32(hacks.at("current_period")),
                         signed32(hacks.at("previous_period"))};
         }
-        return SessionHost{string(item.at("address")),
+        SessionHost host{string(item.at("address")),
                            text(item.at("name"), version),
                            text(item.at("owner"), version),
                            {signed32(item.at("x")), signed32(item.at("y"))},
@@ -1272,6 +1287,12 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
                            counters,
                            version >= 7 && !item.at("targetable").is_null()
                                ? std::optional(boolean(item.at("targetable"))) : std::nullopt};
+        if (version >= 69 && item.contains("lan_dial_up")) {
+            const auto &entry = item.at("lan_dial_up");
+            fields(entry, {"computer", "node"});
+            host.lanDialUp = LanDialUp{string(entry.at("computer")), unsigned32(entry.at("node"))};
+        }
+        return host;
     }, version >= 53 ? maxWorldHosts : 256);
     result.links = strings(value.at("links")); result.codes = codes(value.at("codes"), version);
     result.route = strings(value.at("route")); result.savedRoute = strings(value.at("saved_route"));
@@ -1333,6 +1354,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 if (version == 62 && computer.layout == ComputerLayout::LanRouter) version = 63;
             }
         }
+        if (std::ranges::any_of(value.hosts, [](const auto &host) { return host.lanDialUp.has_value(); })) version = 69;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1355,7 +1377,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 68))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 69))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

@@ -90,7 +90,7 @@ struct VoiceAnalysisPage::State {
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           painter(r, s.assets->fonts, s.assets->theme), route(snapshot.route), revision(g.revision()), now(tick),
           clock(std::move(timer)), random(seed), reference(!s.localized && s.locale == "en") {
-        const auto *computer = route.empty() ? nullptr : snapshot.findComputer(route.back());
+        const auto *computer = route.empty() ? nullptr : snapshot.computerAt(route.back());
         if (!snapshot.connected || route.size() < 2 || !computer || !computer->highSecurity ||
             std::ranges::none_of(*computer->highSecurity,
                                  [](const auto &v) { return v.kind == SecurityChallengeKind::Voice; }))
@@ -126,7 +126,7 @@ struct VoiceAnalysisPage::State {
     }
     void build(const SessionState &snapshot) {
         RenderState restore(renderer);
-        const auto *computer = snapshot.findComputer(route.back());
+        const auto *computer = snapshot.computerAt(route.back());
         auto heading = session.atLanMainServer()
             ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-main-server.title")
             : computer->security.type == 4

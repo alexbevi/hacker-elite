@@ -187,7 +187,8 @@ LogTraceCandidate LogTraceRule::trace(const SessionCompanyWorld &world, std::str
     return tracePrepared(world, computers, std::move(bank), std::move(destination), date, skill);
 }
 LogTraceCandidate LogTraceRule::tracePrepared(const SessionCompanyWorld &world, std::span<const std::string> computers,
-                                             std::string bank, std::string destination, std::uint32_t date, std::int32_t skill) {
+                                             std::string bank, std::string destination, std::uint32_t date, std::int32_t skill,
+                                             const SessionState *locations) {
     LogTraceCandidate result{LogTraceStop::Missing, {}, {}, {}, {}};
     std::map<std::string, AccessLogBank> edits;
     std::set<std::pair<std::string, std::string>> visited;
@@ -208,7 +209,11 @@ LogTraceCandidate LogTraceRule::tracePrepared(const SessionCompanyWorld &world, 
                                 std::move(next.recoveries), std::move(next.rejected)});
         if (next.bank != *computer->logs) edits.insert_or_assign(bank, std::move(next.bank));
         else edits.erase(bank);
-        if (next.outcome == LogTraceOutcome::Follow) { destination = bank; bank = std::move(next.next); continue; }
+        if (next.outcome == LogTraceOutcome::Follow) {
+            destination = bank;
+            bank = locations ? std::string(locations->computerAddressAt(next.next)) : std::move(next.next);
+            continue;
+        }
         if (next.outcome == LogTraceOutcome::Origin || next.outcome == LogTraceOutcome::Gateway) {
             result.endpoint = bank;
             result.stop = next.outcome == LogTraceOutcome::Origin ? LogTraceStop::Origin : LogTraceStop::Gateway;
@@ -221,7 +226,18 @@ LogTraceCandidate LogTraceRule::tracePrepared(const SessionCompanyWorld &world, 
 }
 LogTraceAttempt LogTraceRule::attempt(const SessionCompanyWorld &world, std::span<const LogTracePerson> people,
                                     std::size_t suspect, std::string target, std::int32_t skill) {
-    const auto computers = validateWorld(world); address(target);
+    return attemptPrepared(world, people, suspect, std::move(target), skill, nullptr);
+}
+LogTraceAttempt LogTraceRule::attemptPrepared(const SessionCompanyWorld &world, std::span<const LogTracePerson> people,
+                                             std::size_t suspect, std::string target, std::int32_t skill,
+                                             const SessionState *locations) {
+    auto computers = validateWorld(world);
+    address(target);
+    if (locations) {
+        target = std::string(locations->computerAddressAt(target));
+        for (const auto &host : locations->hosts)
+            if (host.lanDialUp) computers.push_back(host.address);
+    }
     require(!people.empty() && people.size() <= SessionActorWorld::maxActors && suspect < people.size() && people[suspect].name.size() <= 63);
     std::set<std::string> names;
     for (const auto &person : people) {
@@ -259,9 +275,10 @@ LogTraceAttempt LogTraceRule::attempt(const SessionCompanyWorld &world, std::spa
                 const auto index = access.slot(a[0]); require(lookedUp.emplace(index, "").second);
                 const auto log = *access.entries[index].visible;
                 LogTraceCandidate lookup{LogTraceStop::ComputerUnavailable, {}, log.source, {}, {}};
-                if (std::ranges::find(candidate.computers, log.source, &SessionComputer::address) != candidate.computers.end()) {
+                const auto source = locations ? locations->computerAddressAt(log.source) : std::string_view(log.source);
+                if (std::ranges::find(candidate.computers, source, &SessionComputer::address) != candidate.computers.end()) {
                     candidate.computers[targetIndex].logs = AccessLogBank::restore(access.entries);
-                    lookup = tracePrepared(candidate, computers, log.source, target, log.date, skill);
+                    lookup = tracePrepared(candidate, computers, std::string(source), target, log.date, skill, locations);
                     for (auto &edit : lookup.banks) {
                         const auto found = std::ranges::find(candidate.computers, edit.address, &SessionComputer::address);
                         require(found != candidate.computers.end()); found->logs = std::move(edit.bank);
@@ -349,6 +366,6 @@ LogTraceAttempt LogTraceRule::attempt(const SessionState &state, std::string_vie
         people.push_back({std::string(facts->name), std::string(*facts->localHost)});
     }
     require(suspectIndex < people.size());
-    return attempt(*state.companyWorld, people, suspectIndex, std::move(target), skill);
+    return attemptPrepared(*state.companyWorld, people, suspectIndex, std::move(target), skill, &state);
 }
 } // namespace HackerElite

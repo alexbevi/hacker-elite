@@ -100,7 +100,7 @@ struct HighSecurityPage::State : CypherTargetPresentation {
           painter(r, s.assets->fonts, s.assets->theme), digits(r, s.assets->fonts.cascade(FontRole::Medium)),
           backgrounds(r, s.assets->theme), route(snapshot.route), revision(g.revision()), kind(mode),
           now(time), reference(!s.localized && s.locale == "en"), clock(std::move(timer)) {
-        const auto *facts = route.empty() ? nullptr : snapshot.findComputer(route.back());
+        const auto *facts = route.empty() ? nullptr : snapshot.computerAt(route.back());
         const bool administration = kind == Kind::AdministrationCypher;
         if (hasBankAdministration(snapshot, route.empty()?"":route.back())) family = Family::Bank;
         else if (g.atLanMainServer()) family = Family::LanMainServer;
@@ -184,7 +184,7 @@ struct HighSecurityPage::State : CypherTargetPresentation {
             renderer, decodeTiff(shared.resources->read(std::string("graphics/") + name), name));
     }
     HighSecurityStatus prepareStatus(const SessionState &snapshot) const {
-        const auto *c = snapshot.findComputer(route.back());
+        const auto *c = snapshot.computerAt(route.back());
         if (kind != Kind::Parent || snapshot.route != route || !c || !c->highSecurity ||
             c->highSecurity->size() != status.requirements.size())
             throw std::logic_error("Status preparation requires the current parent requirements");

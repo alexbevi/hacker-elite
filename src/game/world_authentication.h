@@ -64,10 +64,15 @@ class WorldAuthentication {
                                                std::string_view registeredName, std::string_view registeredCode);
     // A selected child identity. The session binds the count to a live C++ grid.
     std::optional<RemotePrincipal> cypher(std::string_view address, unsigned unlocked);
-    std::optional<RemotePrincipal> password(std::string_view address, std::string_view code);
+    std::optional<RemotePrincipal> password(std::string_view address, std::string_view code,
+                                            const SessionPasswordChallenge *challenge = nullptr);
     bool permits(std::string_view address, const RemotePrincipal &principal, RemoteOperation operation,
                  bool lanMainServer = false);
-    ConnectionOutcome connection(std::string_view address, std::string_view sourceAddress);
+    struct Endpoint { std::string_view location, computer; };
+    ConnectionOutcome connection(Endpoint destination, Endpoint source);
+    ConnectionOutcome connection(std::string_view address, std::string_view sourceAddress) {
+        return connection({address, address}, {sourceAddress, sourceAddress});
+    }
     bool checkActive();
     // Capture account/security authority, including the full TYPE-8 record bank.
     // Other computer families exclude mutable data-record content.
@@ -91,6 +96,7 @@ class WorldAuthentication {
     std::optional<SessionCriminalDatabase> _criminal;
     std::string_view _role;
     const SessionComputer *_computer = nullptr;
+    const SessionPasswordChallenge *_password = nullptr;
     std::vector<SessionComputerAccount> _accounts;
     void selectComputer(std::string_view address);
     enum class Phase { Idle, Authenticate, Credential, Permits, Connection, Cypher, Password };

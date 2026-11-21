@@ -814,8 +814,8 @@ path. The catalog text uses the router prefix under `.hub` and `.view`. The
 covers this subset. [LAN Scan](tasks.md#lan-scan) can reveal nodes with captured
 scan parameters while this view is open or closed. [LAN Probe](tasks.md#lan-probe)
 targets a visible node and can reveal its incident links. The view uses committed
-node and link visibility for the next selection. Guarded access, alternative
-entry and generation remain open.
+node and link visibility for the next selection. Other guarded nodes and topology
+generation remain open.
 
 ### Captured LAN main server
 
@@ -870,6 +870,32 @@ LAN View, plays the alert cue and marks the administrator's visible node.
 
 The [native mapping](../evidence/ordinary-missions.md#lan-administrator-pursuit)
 records the timers, state branches and default and replacement checks.
+
+### LAN dial-up entry
+
+A captured modem number is a distinct unlisted location. Its saved
+`lan_dial_up` records the owning computer and modem node. Normal Links or map
+dialling preserves the number in the route. The selected connection rule sees
+the actual location addresses and the owning computers' company and admission
+facts. A successful dial starts at the modem with Guest authority and opens
+its company-titled status even without the LAN View upgrade.
+
+LAN View uses the modem as the entry node on that connection. Reaching a modem
+through a staged path, or resetting an alternate connection to its modem,
+opens its separate difficulty-200 PasswordScreen. Reset preserves the dialled
+route and reopens LAN View. The modem password is distinct from the main
+server's challenge. Password Breaker binds to the current field and keys
+remembered modem codes by dial-up number. A match grants Admin/1 within the
+modem and writes the password acceptance log. Access to the main-server
+services still requires entering and finishing that server's parent.
+Moving nodes or disconnecting retires the modem's authority.
+
+Files, the security systems and log banks belong to the canonical computer.
+Access-log route fields keep the literal dialled addresses. The selected
+log-trace lookup resolves a dial-up source to its owning bank and retains
+the native exact comparison of the recorded next destination.
+See [native evidence](../evidence/ordinary-missions.md#lan-modem-dial-up) and
+[save storage](sessions.md#saves-and-compatibility).
 
 ### InterNIC directory
 

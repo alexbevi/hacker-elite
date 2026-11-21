@@ -62,6 +62,7 @@ label_test_domain(missions
     mainframe-access-contract
     lan-main-server-contract
     lan-pursuit-contract
+    lan-modem-contract
     internal-services-factory-contract
     all-theft-birth-contract
     all-deletion-birth-contract

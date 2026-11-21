@@ -29,7 +29,7 @@ void CypherTarget::close() noexcept {
 }
 bool GameSession::highSecurityRequired() const {
     if (!_state || _state->route.empty()) return false;
-    const auto *computer = _state->findComputer(_state->route.back());
+    const auto *computer = _state->computerAt(_state->route.back());
     if (computer && computer->layout == ComputerLayout::LanRouter) return atLanMainServer();
     return computer && (computer->highSecurity || computer->security.type == 4 ||
         (_state->criminal && _state->criminal->host == computer->address));
@@ -41,7 +41,7 @@ bool GameSession::currentCypherTarget(const std::shared_ptr<CypherTargetState> &
         !_authentication || !_authentication->checkActive() ||
         !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal))
         return false;
-    const auto *computer = _state->findComputer(_state->route.back());
+    const auto *computer = _state->computerAt(_state->route.back());
     if (!computer || !computer->cypherDifficulty) return false;
     if (target->standalone) {
         if (computer->highSecurity || !_state->initializedWorld ||

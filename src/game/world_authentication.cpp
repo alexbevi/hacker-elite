@@ -249,12 +249,12 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
     }});
     hosts.push_back({"password_known", {}, ScriptKind::Boolean, [this](auto) -> ScriptValue {
         if (_phase != Phase::Password) throw std::runtime_error("Password facts require a password query");
-        return _computer && _computer->passwordChallenge.has_value();
+        return _password != nullptr;
     }});
     hosts.push_back({"password_code", {}, ScriptKind::String, [this](auto) -> ScriptValue {
-        if (_phase != Phase::Password || !_computer || !_computer->passwordChallenge)
+        if (_phase != Phase::Password || !_password)
             throw std::runtime_error("Password code requires known challenge metadata");
-        return _computer->passwordChallenge->password;
+        return _password->password;
     }});
     hosts.push_back({"account_count", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
         if (_phase != Phase::Authenticate && _phase != Phase::Credential)
@@ -332,14 +332,15 @@ bool WorldAuthentication::checkActive() {
     if (!_failed && _cancellation && _cancellation->load()) fail();
     return !_failed;
 }
-ConnectionOutcome WorldAuthentication::connection(std::string_view address, std::string_view sourceAddress) {
+ConnectionOutcome WorldAuthentication::connection(Endpoint destination, Endpoint source) {
+    const auto address = destination.location, sourceAddress = source.location;
     if (address.empty() || !text(address, 23) || sourceAddress.empty() || !text(sourceAddress, 23))
         throw std::invalid_argument("Invalid connection endpoints");
     if (!checkActive()) throw std::runtime_error("Connection policy is inactive");
     try {
-        selectComputer(sourceAddress);
+        selectComputer(source.computer);
         const auto sourceCompany = _computer ? _computer->company : std::string{};
-        selectComputer(address);
+        selectComputer(destination.computer);
         const std::array<ScriptValue, 6> arguments{std::string(address), std::string(sourceAddress),
             _computer ? _computer->company : std::string{}, sourceCompany,
             !_computer || _computer->running, !_computer || _computer->externallyOpen};
@@ -458,19 +459,23 @@ std::optional<RemotePrincipal> WorldAuthentication::cypher(std::string_view addr
         throw std::runtime_error("Cypher authorization failed: " + _instance->provider());
     }
 }
-std::optional<RemotePrincipal> WorldAuthentication::password(std::string_view address, std::string_view code) {
+std::optional<RemotePrincipal> WorldAuthentication::password(std::string_view address, std::string_view code,
+                                                               const SessionPasswordChallenge *challenge) {
     if (address.empty() || !text(address, 23) || !text(code, 65536))
         throw std::invalid_argument("Invalid password authorization input");
     if (!checkActive()) throw std::runtime_error("Password authorization is inactive");
     try {
         selectComputer(address);
+        _password = challenge ? challenge : _computer && _computer->passwordChallenge ? &*_computer->passwordChallenge : nullptr;
         _pending.reset(); _emitted = false; _phase = Phase::Password;
         const std::array<ScriptValue, 1> arguments{std::string(code)};
         (void)_instance->invoke("password", arguments, _cancellation);
+        _password = nullptr;
         _phase = Phase::Idle;
         if (!_emitted || !checkActive()) throw std::runtime_error("Missing or cancelled password outcome");
         return std::exchange(_pending, {});
     } catch (...) {
+        _password = nullptr;
         fail();
         throw std::runtime_error("Password authorization failed: " + _instance->provider());
     }

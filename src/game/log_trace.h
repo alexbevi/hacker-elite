@@ -100,7 +100,10 @@ class LogTraceRule {
     const std::string &provider() const { return _provider; }
   private:
     LogTraceCandidate tracePrepared(const SessionCompanyWorld &world, std::span<const std::string> computers,
-                                    std::string bank, std::string destination, std::uint32_t date, std::int32_t skill);
+                                    std::string bank, std::string destination, std::uint32_t date, std::int32_t skill,
+                                    const SessionState *locations = nullptr);
+    LogTraceAttempt attemptPrepared(const SessionCompanyWorld &world, std::span<const LogTracePerson> people,
+                                    std::size_t suspect, std::string target, std::int32_t skill, const SessionState *locations);
     const ContentSet *_content;
     ScriptCancellation _cancellation;
     std::string _provider;
