@@ -90,6 +90,18 @@ and the initial positivity test are at `0x081339d0..0x081339f0`. The optional
 confirm binary64 0.3/0.9 at `0x081b8988`/`0x081b8990`, binary32 0.4 at
 `0x081b84a8` and binary32 0.5 at `0x0818ea4c`.
 
+### Empty public banks
+
+Read-only Linux x86 recovery at revision `1792877132011:57ded7a6:3` confirms
+`BankComputer::GetRandomAccount` `0x08109090` returns null for an empty array
+without drawing an account index. `Generate_ChangeAccount` `0x081335f0` calls both
+account selectors and then asserts on either null. A financial framing fallback
+can create an empty public bank. A later standalone type-7 draw selecting that
+bank rejects the scheduled world transaction. This was reproduced while playing
+the HACKING journey before its fixture supplied an eligible populated bank.
+The supported HACKING journey uses the populated bank. Compatible continuation
+for the empty-bank case remains open.
+
 ## Selected ordinary generation
 
 Fresh read-only decompilation of GenerateMission and Generate_ChangeAccount and

@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Earn a HACKING framing claim and replay each saved stage."""
+import argparse
+import tempfile
+from functools import partial
+from pathlib import Path
+
+from account_change_journey import difference
+from remove_computer_generation import pack
+from remove_user_journey import run as run_journey
+from trace_user_journey import fixtures as investigation_fixtures
+from tiff_probe import tiff
+
+run = partial(run_journey, private_text="frame-journey-private-key")
+
+
+def fixtures(root, base):
+    investigation_fixtures(root, base)
+    for suffix in ("new", "defcon"):
+        (root / f"graphics/worldmaplarge_mask_{suffix}.tif").write_bytes(tiff(1, 1, 3, bytes([255] * 3)))
+    generation = (base / "scripts/mission_generation.lua").read_text()
+    first = generation.index("local function frame_user(")
+    last = generation.index("\nlocal function attempts(", first)
+    family = generation[first:last]
+    quote = "    local quoted = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100"
+    assert family.count(quote) == 1
+    generation = generation[:first] + family.replace(quote, "    local quoted = 777") + generation[last:]
+    modifier = (base / "scripts/log_modifier.lua").read_text()
+    assert modifier.count("return 50") == 1
+    pack(root, base, "frame-hacking-custom", [
+        ("missions.generate", "mission-generation-v21", generation),
+        ("tasks.log-modifier", "log-modifier-v1", modifier.replace("return 50", "return 2")),
+    ])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("binary", type=Path)
+    parser.add_argument("data", type=Path)
+    parser.add_argument("base", type=Path)
+    parser.add_argument("--scenario", choices=["default", "custom"])
+    parser.add_argument("--play-only", action="store_true")
+    args = parser.parse_args()
+    binary, data, base = (path.resolve() for path in [args.binary, args.data, args.base])
+    with tempfile.TemporaryDirectory(prefix="he framing journey ") as directory:
+        root = Path(directory)
+        fixtures(root, base)
+        for variant in [args.scenario] if args.scenario else ["default", "custom"]:
+            scenario = f"frame-hacking-{variant}"
+            expected = run(binary, data, base, root, scenario, "journey")
+            if not args.play_only:
+                for mode in ["edited", "arrest-pending", "queued", "paid"]:
+                    restored = run(binary, data, base, root, scenario, mode)
+                    assert expected == restored, (scenario, mode, difference(expected, restored))

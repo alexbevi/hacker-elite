@@ -28,7 +28,7 @@ def fixtures(root, base):
     pack(root, base, 'remove-user-custom', [('missions.generate', 'mission-generation-v20', custom)])
 
 
-def run(binary, data, base, root, scenario, mode):
+def run(binary, data, base, root, scenario, mode, *, private_text='remove-user-journey-private-key'):
     prefix = scenario if mode == 'journey' else f'{scenario}-{mode}'
     home = root / f'{prefix}-profiles'
     before = snapshot(home) if mode != 'journey' else None
@@ -39,9 +39,9 @@ def run(binary, data, base, root, scenario, mode):
         capture_output=True, text=True, timeout=300)
     print(result.stdout, end='', flush=True)
     assert result.returncode == 0, (scenario, mode, result.stderr)
-    assert 'remove-user-journey-private-key' not in result.stdout + result.stderr
+    assert private_text not in result.stdout + result.stderr
     if before is not None:
-        assert snapshot(home) == before, 'Remove User replay changed its input checkpoint'
+        assert snapshot(home) == before, f'{scenario} replay changed its input checkpoint'
     return json.loads((root / f'{scenario}-{mode}-result.json').read_text())
 
 

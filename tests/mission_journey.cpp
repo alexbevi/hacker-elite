@@ -1970,63 +1970,69 @@ SessionState traceJourneyWorld(const ContentSet &content, const OnboardingProfil
     return state;
 }
 
-std::string identifyTraceCulprit(Tour &t, const SessionMission &mission, int recoveryWork) {
+void lookupTraceAddress(Tour &t, const std::string &input, std::string_view address, bool found = true) {
     auto &session = t.session;
     auto &state = *session.state();
     const auto &content = *t.shared.content;
+    const auto before = state;
+    const auto task = t.launch("IP_Lookup", 10);
+    const auto field = "iplookup_display " + std::to_string(task.instance);
+    const auto bounds = t.button(field)->bounds;
+    require(bounds.x == 325 && bounds.y == 444 && bounds.w == 185 && bounds.h == 14,
+            "Lookup display geometry differs from native");
+    t.click(field); t.key(SDLK_ESCAPE); t.text(input); t.key(SDLK_RETURN);
+    require(session.ipLookup(task)->phase == IpLookupPhase::Input,
+            "Enter submitted lookup instead of editing the display");
+    t.click("iplookup_go " + std::to_string(task.instance));
+    const auto caption = found ? formatSessionText(content, "en", state.findHost(address)->name)
+                               : "IP Not found";
+    t.until([&] {
+        return session.ipLookup(task) && session.ipLookup(task)->phase == IpLookupPhase::Result &&
+               t.button(field)->caption == caption;
+    }, "Address lookup did not publish its rendered result");
+    auto expectedState = before;
+    if (found) {
+        if (std::ranges::find(expectedState.links, address) == expectedState.links.end())
+            expectedState.links.insert(expectedState.links.begin(), std::string(address));
+        auto host = std::ranges::find(expectedState.hosts, address, &SessionHost::address);
+        if (!host->display) host->display = 1;
+    }
+    require(state.sameWorld(expectedState),
+            "Rendered lookup changed more than its saved link and visibility");
+    t.capture(found ? "lookup-found" : "lookup-missing");
+    t.click("iplookup_close " + std::to_string(task.instance));
+    require(!session.ipLookup(task), "Lookup Close retained its task");
+}
+
+std::string openTraceLogs(Tour &t, std::string_view address) {
+    auto &session = t.session;
+    auto &state = *session.state();
+    t.connect(address);
+    const auto title = t.button("useridscreen_maintitle")->caption;
+    const auto task = t.launch("Password_Breaker", 4); t.click("useridscreen_image");
+    const auto password = state.findComputer(address)->accounts().front().password;
+    t.until([&] { return t.button("useridscreen_code")->caption == password; }, "Investigation admin crack failed");
+    if (session.passwordBreaker(task)) t.click("passwordbreaker_close " + std::to_string(task.instance));
+    t.click("useridscreen_proceed"); t.wait(12);
+    require(session.permitsRemote(RemoteOperation::ReadLogs), "Investigation admin did not grant Logs");
+    t.click("menuscreentext 3 7 " + std::string(address)); t.wait(12);
+    t.click("menuscreentext 0 3 " + std::string(address)); t.wait(12);
+    return title;
+}
+
+std::string identifyTraceCulprit(Tour &t, const SessionMission &mission, int recoveryWork) {
+    auto &session = t.session;
+    auto &state = *session.state();
     const auto &target = mission.target;
-    const auto lookup = [&](const std::string &input, std::string_view address, bool found) {
-        const auto before = state;
-        const auto task = t.launch("IP_Lookup", 10);
-        const auto field = "iplookup_display " + std::to_string(task.instance);
-        const auto bounds = t.button(field)->bounds;
-        require(bounds.x == 325 && bounds.y == 444 && bounds.w == 185 && bounds.h == 14,
-                "Lookup display geometry differs from native");
-        t.click(field); t.key(SDLK_ESCAPE); t.text(input); t.key(SDLK_RETURN);
-        require(session.ipLookup(task)->phase == IpLookupPhase::Input,
-                "Enter submitted lookup instead of editing the display");
-        t.click("iplookup_go " + std::to_string(task.instance));
-        const auto caption = found ? formatSessionText(content, "en", state.findHost(address)->name)
-                                   : "IP Not found";
-        t.until([&] {
-            return session.ipLookup(task) && session.ipLookup(task)->phase == IpLookupPhase::Result &&
-                   t.button(field)->caption == caption;
-        }, "Address lookup did not publish its rendered result");
-        auto expectedState = before;
-        if (found) {
-            if (std::ranges::find(expectedState.links, address) == expectedState.links.end())
-                expectedState.links.insert(expectedState.links.begin(), std::string(address));
-            auto host = std::ranges::find(expectedState.hosts, address, &SessionHost::address);
-            if (!host->display) host->display = 1;
-        }
-        require(state.sameWorld(expectedState),
-                "Rendered lookup changed more than its saved link and visibility");
-        t.capture(found ? "lookup-found" : "lookup-missing");
-        t.click("iplookup_close " + std::to_string(task.instance));
-        require(!session.ipLookup(task), "Lookup Close retained its task");
-    };
     t.connect(target);
     const auto name = t.button("useridscreen_name")->caption;
-    lookup("missing-address", {}, false);
+    lookupTraceAddress(t, "missing-address", {}, false);
     require(!session.remotePrincipal() && t.button("useridscreen_name")->caption == name,
             "Lookup input submitted or edited the underlying login form");
     t.click("useridscreen_code 0"); t.wait(40); t.click("useridscreen_proceed"); t.wait(12);
     require(session.permitsRemote(RemoteOperation::ListFiles) && !session.permitsRemote(RemoteOperation::ReadLogs),
             "Trace grant did not preserve native level-3 permissions");
     t.disconnect();
-    const auto readLogs = [&](std::string_view address) {
-        t.connect(address);
-        const auto title = t.button("useridscreen_maintitle")->caption;
-        const auto task = t.launch("Password_Breaker", 4); t.click("useridscreen_image");
-        const auto password = state.findComputer(address)->accounts().front().password;
-        t.until([&] { return t.button("useridscreen_code")->caption == password; }, "Investigation admin crack failed");
-        if (session.passwordBreaker(task)) t.click("passwordbreaker_close " + std::to_string(task.instance));
-        t.click("useridscreen_proceed"); t.wait(12);
-        require(session.permitsRemote(RemoteOperation::ReadLogs), "Investigation admin did not grant Logs");
-        t.click("menuscreentext 3 7 " + std::string(address)); t.wait(12);
-        t.click("menuscreentext 0 3 " + std::string(address)); t.wait(12);
-        return title;
-    };
     std::string address=target, downstream, culprit;
     std::vector<std::string> trail;
     unsigned recovered=0;
@@ -2035,9 +2041,9 @@ std::string identifyTraceCulprit(Tour &t, const SessionMission &mission, int rec
         trail.push_back(address);
         if (std::ranges::find(state.links, address) == state.links.end()) {
             require(state.findHost(address)->display == 0, "Undiscovered trace host was already visible");
-            lookup(address, address, true);
+            lookupTraceAddress(t, address, address);
         }
-        const auto title=readLogs(address);
+        const auto title=openTraceLogs(t, address);
         const auto predecessor=[&] {
             for (unsigned row=0;row<15;++row) {
                 const auto &caption=t.button("logscreen_log "+std::to_string(row))->caption;
@@ -2429,6 +2435,270 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
     require(generated == 2, "The saved world did not generate two further Remove User offers");
     std::ofstream(root / (scenario + "-" + std::string(mode) + "-result.json")) << result;
     std::cout << scenario << ' ' << mode << " earned arrest, paid UI and recurring Remove User offers passed\n";
+}
+
+void frameHackingJourney(const fs::path &root, const fs::path &data, const fs::path &base,
+                         const fs::path &font, const std::string &scenario, std::string_view mode) {
+    constexpr PersonId framedId = 7, investigatorId = 10;
+    constexpr auto residence = "198.51.100.7", target = Test::npcTraceTarget;
+    constexpr std::array phases{"journey", "edited", "arrest-pending", "queued", "paid"};
+    const auto phase = std::ranges::find(phases, mode) - phases.begin();
+    require(phase < std::ssize(phases), "Unknown framing checkpoint");
+    const bool play = phase == 0, custom = scenario.ends_with("custom");
+    const auto home = root / (scenario + (play ? "" : "-" + std::string(mode)) + "-profiles");
+    fs::create_directories(home);
+    check(SDL_Init(SDL_INIT_VIDEO));
+    struct Quit { ~Quit() { SDL_Quit(); } } quit;
+    std::vector<std::string> options{"test", "--login", "macos", utf8(root), utf8(data), utf8(base),
+        "--profiles", utf8(home), "--fallback", utf8(font)};
+    if (custom) options.insert(options.end(), {"--pack", utf8(root / "frame-hacking-custom")});
+    std::vector<char *> argv;
+    for (auto &option : options) argv.push_back(option.data());
+    auto shared = loadCatalogLogin(int(argv.size()), argv.data(), 1);
+    const auto &content = *shared->content;
+    OnboardingProfile profile;
+    if (play) {
+        profile = {{"Agent", "frame-journey-private-key"}, {3, true},
+                   OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(content)};
+        require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
+                "Cannot create framing profile");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto initial = traceJourneyWorld(content, profile, 8, 20 * 86400);
+        std::ranges::find(initial.hosts, Test::companyInternal, &SessionHost::address)->targetable = true;
+        auto &events = initial.worldSchedule->events;
+        for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::NpcMissionDispatch})
+            events.erase(std::ranges::find(events, kind, &WorldEvent::kind));
+        initial.worldSchedule->insert(WorldEventKind::MissionGeneration, initial.date + 1);
+        // Non-priority investigations qualify after seven days.
+        initial.worldSchedule->insert(WorldEventKind::NpcMissionDispatch, initial.date + 7 * 86400 + 120);
+        auto framed = std::ranges::find(initial.population->people, framedId, &SessionPerson::id);
+        framed->localHost = framed->remoteHost = residence;
+        framed->connection = SessionActorConnection{0, 0, {residence}};
+        framed->ratings.uplink = 0;
+        auto investigator = std::ranges::find(initial.population->people, investigatorId, &SessionPerson::id);
+        investigator->targetable = true;
+        investigator->ratings.uplink = 10;
+        investigator->agent = SessionAgentFacts{"Investigator"};
+        std::ranges::find(initial.population->people, traceCulpritId, &SessionPerson::id)->targetable = false;
+        for (auto &person : initial.npcWorld->people)
+            if (person.person == framedId || person.person == investigatorId) person.status = 0;
+        auto origin = *initial.findComputer(traceOrigin);
+        origin.address = residence;
+        origin.name = "Fixture residence";
+        origin.logs.emplace();
+        origin.logs->append({initial.date + 61, "LOCAL", framed->name, 1, 0, {"Local activity", {}, {}}});
+        initial.companyWorld->computers.push_back(std::move(origin));
+        auto host = *initial.findHost(traceOrigin);
+        host.address = residence;
+        host.name.arguments["value"] = std::string("Fixture residence");
+        initial.hosts.push_back(std::move(host));
+        require(initial.gateway.files.insert({"Log_Modifier", 2, 1, 0, 0, 1, 3}).has_value(),
+                "Cannot install the framing editor");
+        initial.randomSeed = 10;
+        shared->sessions->save(initial, content);
+    } else
+        require(shared->onboarding->load("Agent", profile).succeeded(), "Missing framing profile");
+    auto opening = prepareSession(*shared->sessions, content, profile, {}, {}, nullptr, shared->resources->reader());
+    GameSession session;
+    session.publish(opening, content);
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
+        SDL_CreateWindow("Framing jobs", 1024, 768, 0), SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    const auto capture = std::getenv("HE_MISSION_CAPTURE");
+    Tour t{*renderer, *shared, session, capture ? fs::path(capture) / scenario / std::string(mode) : fs::path{}, false};
+    auto &state = *session.state();
+    const auto framed = state.findPerson(framedId)->name;
+    const auto culprit = state.findPerson(traceCulpritId)->name;
+    const auto status = [&](PersonId id) { return state.actorFacts(PersonActor{id})->status; };
+    const auto next = [&](WorldEventKind kind) {
+        const auto event = std::ranges::find(state.worldSchedule->events, kind, &WorldEvent::kind);
+        require(event != state.worldSchedule->events.end(), "Missing framing boundary " + std::string(worldEventKindName(kind)));
+        return *event;
+    };
+    const auto dispatch = [&] {
+        state.worldNextUpdate = state.date - 1;
+        t.frame(1001);
+    };
+    const auto due = [&](WorldEventKind kind) {
+        const auto event = next(kind);
+        state.date = std::max(state.date, event.date + 1);
+        dispatch();
+        require(std::ranges::find(state.worldSchedule->events, event.sequence, &WorldEvent::sequence) ==
+                state.worldSchedule->events.end(), "Framing event did not dispatch");
+        return event;
+    };
+    std::optional<SessionStorage> replay;
+    const auto checkpoint = [&](std::string_view stage) {
+        t.desktop.storeState();
+        if (play) {
+            session.save(*shared->sessions, content);
+            fs::copy(home, root / (scenario + "-" + std::string(stage) + "-profiles"), fs::copy_options::recursive);
+        } else {
+            if (!replay) {
+                const auto output = root / (scenario + "-" + std::string(mode) + "-output");
+                fs::copy(home, output, fs::copy_options::recursive);
+                replay.emplace(output);
+            }
+            session.save(*replay, content);
+        }
+    };
+    const auto arrestCount = [&] {
+        return std::ranges::count_if(*state.news, [](const auto &news) { return news.type == 2; });
+    };
+    const auto pendingFrame = [&] {
+        return state.missions.size() == 1 && state.missions.front().type == 5 &&
+            state.missions.front().frameUserCrime == FrameUserCrime::Hacking && state.missions.front().data == framed;
+    };
+    const int reward = custom ? 777 : 21900;
+    if (play) {
+        due(WorldEventKind::MissionGeneration);
+        require(state.missionBoard->offers.size() == 1, "Framing generation did not produce an offer");
+        const auto offer = state.missionBoard->offers.front();
+        require(offer.mission.type == 5 && offer.mission.frameUserCrime == FrameUserCrime::Hacking &&
+                    offer.mission.data == framed && offer.mission.target.empty() &&
+                    offer.mission.links == std::vector<std::string>{residence} && offer.mission.payment == reward,
+                "Initial framing draw did not select HACKING and the intended person");
+        if (custom) {
+            t.showOffer(offer);
+            t.click("bbs_contact"); t.click("contact_question 6"); t.wait(12); t.disconnect();
+        } else t.accept(offer);
+        require(pendingFrame(), "Framing admission lost the selected objective");
+        t.assignedBrief(state.missions.front(), "frame-hacking-assigned");
+        t.submit(offer.mission.id, {}, Tour::Submission::Queued);
+        dispatch();
+        require(pendingFrame() && arrestCount() == 0 &&
+                    state.messages.back().body.key == "org.hackerelite.base:mail.incomplete.frame-user",
+                "Framing claim succeeded before the investigation");
+        state.randomSeed = traceIncidentSeed;
+        due(WorldEventKind::NpcMissionAttempt);
+        require(state.findHost(target)->files->entries().empty() && state.missionBoard->offers.size() == 1,
+                "NPC incident failed to generate an investigation");
+        const auto inquiry = state.missionBoard->offers.front().mission;
+        require(inquiry.type == 6 && inquiry.traceHacker == culprit, "Investigation did not start with the real suspect");
+        const auto observedBank = *state.findComputer(target)->logs;
+        const auto match = std::ranges::find_if(observedBank.entries(), [&](const auto &pair) {
+            return pair.visible && pair.visible->type == 2 && pair.visible->suspicious && pair.visible->owner == culprit;
+        });
+        require(match != observedBank.entries().end() && match->visible->date == state.date,
+                "NPC incident did not leave a suspicious login at its own time");
+        const auto originalSource = match->visible->source;
+        const auto edit = [&](std::string_view address, const std::string &renderedSuffix, int beforeType, int afterType,
+                              const std::string &source, const std::optional<std::string> &data1) {
+            if (std::ranges::find(state.links, address) == state.links.end())
+                lookupTraceAddress(t, std::string(address), address);
+            openTraceLogs(t, address);
+            std::string control;
+            for (int row = 0; row < 15; ++row) {
+                const auto key = "logscreen_log " + std::to_string(row);
+                if (t.button(key)->caption.ends_with(renderedSuffix)) { control = key; break; }
+            }
+            require(!control.empty(), "Framing evidence row is absent from rendered Logs");
+            const auto task = t.launch("Log_Modifier", 3);
+            const auto suffix = " " + std::to_string(task.instance);
+            t.click(control); t.wait(11);
+            require(session.logModifier(task) && session.logModifier(task)->phase == LogModifierPhase::Editing &&
+                        session.logModifier(task)->draft->type == beforeType, "Modifier opened a different row");
+            if (!source.empty()) {
+                t.click("logmodifier_fromip" + suffix); t.key(SDLK_ESCAPE); t.text(source);
+            }
+            if (data1) {
+                t.click("logmodifier_data1" + suffix); t.key(SDLK_ESCAPE); t.text(*data1);
+            }
+            for (int type = beforeType; type < afterType; ++type) t.click("logmodifier_type" + suffix);
+            t.capture("frame-editor-" + std::string(address));
+            t.click("logmodifier_commit" + suffix);
+            const auto *work = session.logModifier(task);
+            require(work && work->required == (custom ? 2 : 50), "Framing used the wrong modifier work");
+            t.until([&] { return !session.logModifier(task); }, "Live framing edit did not finish");
+            t.disconnect();
+        };
+        edit(residence, "Local activity", 1, 4, "", std::string(target));
+        edit(target, "Connection established from " + originalSource, 2, 2, residence, {});
+        const auto &local = state.findComputer(residence)->logs->entries().front();
+        const auto &remote = state.findComputer(target)->logs->entries()[match - observedBank.entries().begin()];
+        require(local.visible && local.visible == local.original && local.visible->type == 4 && local.visible->data[0] == target &&
+                    remote.visible && remote.visible == remote.original && remote.visible->source == residence &&
+                    remote.visible->suspicious && remote.visible->owner == culprit && arrestCount() == 0,
+                "Desktop did not publish the paired evidence for the innocent residence");
+        checkpoint("edited");
+    }
+    if (phase <= 1) {
+        require(pendingFrame() && arrestCount() == 0, "Edited checkpoint changed the framing or legal state");
+        const auto inquiry = std::ranges::find_if(state.missionBoard->offers, [&](const auto &offer) {
+            return offer.mission.type == 6 && offer.mission.traceHacker == culprit;
+        });
+        require(inquiry != state.missionBoard->offers.end(), "Edited checkpoint lost its pending investigation");
+        const auto id = inquiry->mission.id;
+        const auto uptakeDate = next(WorldEventKind::NpcMissionDispatch).date;
+        while (next(WorldEventKind::MissionGeneration).date < uptakeDate)
+            due(WorldEventKind::MissionGeneration);
+        due(WorldEventKind::NpcMissionDispatch);
+        const auto &jobs = std::ranges::find(state.npcWorld->people, investigatorId, &SessionNpcPerson::person)->missions;
+        require(jobs.size() == 1 && jobs.front().id == id, "Aged investigation did not reach the NPC investigator");
+        const auto attempt = due(WorldEventKind::NpcMissionAttempt);
+        const auto arrest = next(WorldEventKind::Arrest);
+        const auto warning = next(WorldEventKind::ArrestWarning);
+        require(attempt.agent == state.findPerson(investigatorId)->name &&
+                    arrest.legal->name == framed && arrest.legal->address == target &&
+                    arrest.date == state.date + 180 * 60 && warning.date == arrest.date - 120 &&
+                    arrestCount() == 0 && status(framedId) == 0 && status(traceCulpritId) == 0 &&
+                    state.progress->livesRuined == 0,
+                "NPC investigation did not earn the framed person's pending arrest");
+        checkpoint("arrest-pending");
+    }
+    if (phase <= 2) {
+        due(WorldEventKind::ArrestWarning);
+        require(arrestCount() == 0 && status(framedId) == 0, "Warning published arrest evidence early");
+        due(WorldEventKind::Arrest);
+        require(pendingFrame() && status(framedId) == 1 && status(traceCulpritId) == 0 && arrestCount() == 1 &&
+                    state.news->front().type == 2 && state.news->front().data1 == framed && state.news->front().data2 == target,
+                "Due arrest did not publish the framed person's status and news");
+        t.submit(state.missions.front().id, {}, Tour::Submission::Queued);
+        checkpoint("queued");
+    }
+    if (phase <= 3) {
+        require(pendingFrame() && arrestCount() == 1 && state.mail->pending.size() == 1,
+                "Queued framing claim lost its assignment or earned evidence");
+        const int balance = state.account.balance, score = state.mail->uplinkScore;
+        const auto difficulty = static_cast<int>(state.missions.front().difficulty);
+        dispatch();
+        require(state.missions.empty() && state.mail->pending.empty() && state.account.balance == balance + reward &&
+                    state.mail->uplinkScore == score + difficulty && state.mail->neuromancerScore == -20 &&
+                    state.progress->livesRuined == 1 && state.progress->systemsDestroyed == 0,
+                "HACKING framing claim paid the wrong reward or counters");
+        checkpoint("paid");
+    }
+    const auto reply = std::ranges::find(state.messages, "org.hackerelite.base:mail.completed.subject",
+        [](const auto &message) { return std::string_view(message.subject.key); });
+    require(reply != state.messages.end(), "Framing completion reply is missing");
+    t.views({{"balance", state.account.balance}, {"reward", reward}, {"reply_id", reply->id}, {"contact", reply->sender},
+             {"rank_name", "Professional"}, {"neuro_name", "Notorious"}}, "frame-hacking-paid-");
+    Json result{{"paid", theftState(state, content)}};
+    unsigned generated = 0;
+    for (int trial = 0; trial < 70 && generated < 2; ++trial) {
+        const auto first = state.missionBoard->nextMissionId;
+        const auto event = due(WorldEventKind::MissionGeneration);
+        require(next(WorldEventKind::MissionGeneration).date == event.date + 43200 &&
+                    arrestCount() == 1 && state.progress->livesRuined == 1, "Recurring phase replayed framing effects");
+        const auto offer = std::ranges::find_if(state.missionBoard->offers, [&](const auto &candidate) {
+            return candidate.mission.id >= first && candidate.mission.frameUserCrime == FrameUserCrime::Hacking;
+        });
+        if (offer != state.missionBoard->offers.end()) {
+            require(offer->mission.data != framed && (!custom || offer->mission.payment == reward),
+                    "Recurring offer reused the arrested person or lost replacement terms");
+            t.showOffer(*offer);
+            t.capture("frame-hacking-recurring");
+            t.disconnect();
+            ++generated;
+        }
+        result["boundaries"].push_back(theftState(state, content));
+    }
+    require(generated == 2, "Saved framing world did not produce two further HACKING offers");
+    std::ofstream(root / (scenario + "-" + std::string(mode) + "-result.json")) << result;
+    std::cout << scenario << ' ' << mode << " earned HACKING framing and recurrence passed\n";
 }
 
 void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::path &base,
@@ -3421,6 +3691,7 @@ int main(int argc, char **argv) {
         const auto mode=std::string_view(argv[6]);
         if(std::string_view(argv[5]).starts_with("remove-computer-")) {removeComputerJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("remove-user-")) {removeUserJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
+        if(std::string_view(argv[5]).starts_with("frame-hacking-")) {frameHackingJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("trace-user-")) {traceUserJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("account-change-")) {accountChangeJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("fine-")) {fineJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}

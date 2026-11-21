@@ -7,10 +7,12 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Implementation sequence
 
-1. **Type-5 framing.** Recover and implement the remaining evidence producers.
-   Use the [live Log Modifier](content/logs.md#selected-log-modifier) and
-   exercise earned claims under default and replacement rules across saved
-   recurrence. [Generated offers](content/missions.md#frame-user-generation)
+1. **Type-5 framing.** Exercise FINANCIAL and DESTROYALL claims under default
+   and replacement rules across saved recurrence. Verify the same-site news
+   producers and fill any gaps exposed by those journeys. The
+   [HACKING journey](evidence/ordinary-missions.md#earned-hacking-framing)
+   follows edited evidence through NPC attribution, arrest and payment.
+   [Generated offers](content/missions.md#frame-user-generation)
    use Accept and Contact for all three variants. [Saved claims](content/mail.md#frame-user-completion-mail)
    distinguish a retry, a wrong-crime penalty and completed evidence.
 2. **Other mission families.** Add the remaining file, record, finance,
@@ -21,6 +23,9 @@ and [financial missions](evidence/financial-missions.md).
    shutdown exception belong here; native TYPE 0x40 LANs are outside the kind-8
    mask-4 pool. Positive Revelation disinfection still depends on native plot-list
    and ending state; retain that work with the storyline effects.
+   The [empty public-bank interaction](evidence/account-change-missions.md#empty-public-banks)
+   can interrupt recurring generation when a type-7 draw follows a financial
+   framing fallback.
 
 ## Native fidelity gates
 

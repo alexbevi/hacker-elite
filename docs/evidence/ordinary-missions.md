@@ -1420,8 +1420,7 @@ evaluate evidence and apply outcomes. C++ owns ordered observations and guarded
 publication. The English retry and failure captions are authored. Focused
 [mail vectors](../../tests/fixtures/remove-computer-mail.json) use captured
 news and verify first-arrest ordering, the wrong-crime penalty, retained claims,
-counter ordering, provider replacement, rollback and reopening. Evidence tool
-work remains in the [mission plan](../MISSIONS_PLAN.md).
+counter ordering, provider replacement, rollback and reopening.
 
 The [standalone offer rule](../content/missions.md#frame-user-generation) uses
 the stored computer cohort as the insertion order for the framing index.
@@ -1430,7 +1429,38 @@ Public-bank birth captures its administration facts and empty financial bank
 along with the computer, leaving saved current-bank ownership in place.
 [Offer vectors](../../tests/frame_user_generation.py) cover the three variants,
 native payment and RNG stores, bank and Internal Services births, custom
-factories, Accept, Contact and restore. Played evidence production remains open.
+factories, Accept, Contact and restore.
+
+### Earned HACKING framing
+
+The pinned Linux x86 program at revision `1792877132011:57ded7a6:3` confirms the
+attribution path. `Agent::AttemptMission_TraceUser` at `0x08100200` follows the
+suspicious login in the captured suspect's name. If LogBank::TraceLog returns
+another person's local computer, the investigator copies that person's raw
+name into the mission before invoking consequences. The status-zero guard at
+`0x08123be0` and the target's action bit 8 lead to the existing warning, arrest
+and news path. The HACKING claim uses that arrest independently of its address.
+
+The [Desktop journey](../../tests/frame_hacking_journey.py) starts with a fixed
+rank-10 world, a populated bank, a pending NPC deletion and an ordinary log at
+the intended person's residence. The first recurring draw creates the HACKING
+offer. The initial Reply/Send receives the insufficient-evidence reply. The
+scheduled deletion creates a type-6 offer about the actual intruder and leaves a
+suspicious login. Through IP Lookup, Password Breaker and the rendered Logs
+editor, the Player turns the residence entry into an outgoing connection and
+changes the source of the suspicious login to that residence. Both edits retain
+the incident time and overwrite the corresponding recovery copies.
+
+Once the offer is more than seven days old, NPC uptake assigns the investigation.
+The scheduled attempt follows the edited trail, queues the intended person's
+warning and arrest, and leaves the original intruder active. The arrest publishes
+the status and named news before the queued framing claim can earn payment.
+Finance, Status and mail show the reward, rating change and completion reply.
+The default uses Accept, 50-unit edits and a 21,900-credit offer. The
+replacement uses Contact, two-unit edits and 777 credits. Fresh processes
+resume the edited, arrest-pending, queued and paid checkpoints without writing
+the input saves and compare the complete recorded state through two more HACKING
+offers. FINANCIAL and DESTROYALL still need earned site-specific corroboration.
 
 ## Remove-user generation and completion
 

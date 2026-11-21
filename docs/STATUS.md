@@ -112,8 +112,11 @@ and [test-selection policy](TESTING.md).
   support Accept and Contact for all three variants, including fresh Internal
   Services and public-bank targets. [Log Modifier](content/logs.md#selected-log-modifier)
   now edits the visible row and its original copy through the authenticated
-  Desktop Logs and statement target path. Other evidence producers and played
-  framing journeys remain open.
+  Desktop Logs and statement target path. The
+  [HACKING framing journey](evidence/ordinary-missions.md#earned-hacking-framing)
+  earns a different person's arrest through edited logs and NPC attribution,
+  then verifies payment and recurrence through four save checkpoints.
+  Financial and destruction corroboration remain open.
   Full career/startup population, LAN and positive Revelation plot effects remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
