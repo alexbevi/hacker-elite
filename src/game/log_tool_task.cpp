@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/log_tool_task.h"
 #include "game/game_session.h"
+#include "debug/error_report.h"
 #include "debug/log.h"
 #include <algorithm>
 #include <type_traits>
@@ -135,7 +136,7 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
         try {
             advance(units);
         } catch (const LogDeletionError &error) {
-            failWork(error.what());
+            failWork(error.code, error.what(), error.origin);
         } catch (...) {
             failWork();
         }
@@ -189,10 +190,11 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
                     (*presentation)->publish();
                 const auto outcome = Tool::outcomeName(next.outcome);
                 HE_DEBUG(next.outcome == Outcome::Admitted ? 1 : 2, Debug::Component::Tracing,
-                         "%s target task=%llu target=%s slot=%d version=%.1f provider=%s outcome=%.*s",
+                         "%s target task=%llu target=%s slot=%d version=%.1f provider=%s outcome=%.*s%s%s",
                          Tool::event, static_cast<unsigned long long>(_handle.instance),
                          targetAddress.c_str(), selectedSlot, double(_version), _rule.provider().c_str(),
-                         int(outcome.size()), outcome.data());
+                         int(outcome.size()), outcome.data(), _trace ? " ref=" : "",
+                         _trace ? Debug::errorReferenceText(_trace).c_str() : "");
             });
     }
     void retireAfterError() noexcept {
@@ -212,19 +214,25 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
     }
 
   private:
-    [[noreturn]] void failWork(const char *detail = "") {
-        report(1, "failed", _stage, detail);
+    [[noreturn]] void failWork(const char *code = "log-deleter.work-failed", const char *detail = "",
+                              std::source_location origin = std::source_location::current()) {
         _reportedRetirement = true;
-        const auto detailSuffix = *detail ? std::string(": ") + detail : std::string{};
-        throw std::runtime_error(std::string(Tool::event) + " failed at " + _stage + " (" + _rule.provider() + ")" +
-                                 detailSuffix);
+        if constexpr (std::is_same_v<Tool, DeletionTool>) {
+            Debug::ErrorReport error(Debug::Component::Tracing, code, detail, _trace, origin);
+            error.frames.emplace_back(std::string("Log Deleter ") + _stage + " provider=" + _rule.provider());
+            error.frames.emplace_back("task " + std::to_string(_handle.instance) + " owner=" +
+                                      std::to_string(_handle.owner) + " slot=" + std::to_string(_state.slot));
+            throw Debug::DiagnosticError(std::move(error));
+        }
+        report(1, "failed", _stage);
+        throw std::runtime_error(std::string(Tool::event) + " failed at " + _stage + " (" + _rule.provider() + ")");
     }
-    void report(unsigned level, const char *event, const char *reason, const char *detail = "") const noexcept {
+    void report(unsigned level, const char *event, const char *reason) const noexcept {
         const auto address = _source ? logTargetAddress(*_source) : std::string_view("none");
         HE_DEBUG(level, Debug::Component::Tracing,
-                 "%s %s task=%llu target=%.*s slot=%d provider=%s reason=%s%s%s", Tool::event, event,
+                 "%s %s task=%llu target=%.*s slot=%d provider=%s reason=%s", Tool::event, event,
                  static_cast<unsigned long long>(_handle.instance), int(address.size()), address.data(),
-                 _state.slot, _rule.provider().c_str(), reason, *detail ? " detail=" : "", detail);
+                 _state.slot, _rule.provider().c_str(), reason);
     }
     void advance(std::int32_t units) {
         if (!current())
@@ -355,6 +363,7 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
     std::optional<LogBankReference> _source;
     std::weak_ptr<Presentation> _view;
     const char *_stage = "work";
+    const Debug::ErrorReference _trace = std::is_same_v<Tool, DeletionTool> ? Debug::nextErrorReference() : 0;
     bool _busy = false, _changed = false, _reportedRetirement = false;
 };
 TaskHandle GameSession::addLogDeleterTask(const ContentSet &content, float version) {

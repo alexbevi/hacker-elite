@@ -65,5 +65,10 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        shown, = [line.split("=", 1)[1] for line in result.stdout.splitlines()
+                  if line.startswith("Autosave dialog reference=")]
+        failure, = [line for line in result.stderr.splitlines() if line.startswith(f"[saveload][error] ref={shown} ")]
+        assert "code=session-storage.not-regular" in failure and "Autosave -> background save -> read save slots" in failure
+        assert "live-generation=1" in failure
         if "--app" in sys.argv:
             app_checks(str(Path(sys.argv[sys.argv.index("--app") + 1]).resolve()), Path(temp), data, base)

@@ -54,7 +54,7 @@ void diagnostics(const IcuData &data, const FontSet &fonts, const CatalogSet &ca
     require(!box.showError(synthetic("Rejected"), synthetic("Never visible"), 0), "Modal conflict was accepted");
     for (unsigned tick = 0; tick < 10; ++tick) box.update(tick * 100);
     box.close();
-    require(box.showError(synthetic("Failure"), synthetic("Could not finish\nRetry"), 1000), "Error box was rejected");
+    require(box.showDiagnostic(synthetic("Failure"), synthetic("Could not finish\nRetry"), "HE-12", 1000), "Error box was rejected");
     for (unsigned tick = 0; tick < 10; ++tick) box.update(1000 + tick * 100);
 }
 
@@ -131,6 +131,13 @@ void rendering(const IcuData &data, const FontSet &fonts, const CatalogSet &cata
     // Independent samples of the alternating quad, away from text/buttons/border.
     pixel(*blank, 432, 356, {156, 156, 156}, 1); pixel(*blank, 512, 326, {0, 0, 0}, 1);
     pixel(*blank, 472, 368, {0, 0, 255});
+    box.close();
+    require(box.showDiagnostic(title, body, "HE-12", 0) && box.errorReference() == "HE-12",
+            "Error box did not retain its reference");
+    auto diagnostic = draw();
+    require(!same(*blank, *diagnostic), "Error reference did not render");
+    box.close();
+    require(box.errorReference().empty() && box.show(title, body, 0), "Closing an error retained the reference");
     box.pointer(PointerAction::Move, 500, 371); auto hover = draw(); pixel(*hover, 472, 368, {0, 255, 0});
     box.pointer(PointerAction::Down, 500, 371); auto press = draw(); pixel(*press, 472, 368, {255, 255, 0});
     box.pointer(PointerAction::Up, 10, 10); auto release = draw(); pixel(*release, 472, 368, {0, 255, 0});

@@ -259,6 +259,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frontend.update(due + 10000);
         require(messages.text().find("Automatic save failed") != std::string_view::npos,
                 "Wrong automatic-save failure feedback");
+        require(messages.errorReference().starts_with("HE-"), "Deferred autosave dialog lost the worker's reference");
+        std::cout << "Autosave dialog reference=" << messages.errorReference() << '\n';
         messages.close();
         frontend.update(due + 59000);
         require(snapshot(profiles) == before, "Failed autosave did not defer its next attempt");

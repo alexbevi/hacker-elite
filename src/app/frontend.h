@@ -86,7 +86,7 @@ private:
     void bindTerminalPublication(Desktop &desktop);
     void serviceAutosave(std::uint32_t now);
     void finishAutosave();
-    void reportAutosaveFailure(std::uint32_t completed);
+    void reportAutosaveFailure(std::uint32_t completed, Debug::ErrorReference reference);
     void serviceSaveNotices(std::uint32_t now);
     void enterRegistration(std::uint32_t now);
     void consumeRegistration(std::uint32_t now);
@@ -113,6 +113,8 @@ private:
     GameSession _session;
     struct AutosaveResult {
         std::optional<SessionPublication> publication;
+        std::exception_ptr failure;
+        Debug::ErrorReference reference;
         std::uint32_t generation, completed;
     };
     AutosaveWriter _writeAutosave;
@@ -120,8 +122,12 @@ private:
     std::future<AutosaveResult> _autosave;
     std::optional<bool> _pendingPreferenceValue;
     bool _preferenceNotice = false, _startupNotice = false, _retryPreference = false, _retryStartup = false;
-    std::optional<std::string_view> _autosaveNotice;
-    bool _exitSaveFailed = false;
+    struct SaveNotice {
+        std::string_view key;
+        Debug::ErrorReference reference;
+    };
+    std::optional<SaveNotice> _autosaveNotice;
+    std::optional<Debug::ErrorReference> _exitSaveFailed;
     std::optional<SessionOpening> _opening;
     std::optional<SessionCompletion> _completion;
     std::unique_ptr<Desktop> _pendingDesktop, _desktop;

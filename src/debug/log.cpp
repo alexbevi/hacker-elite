@@ -100,8 +100,10 @@ bool enabled(Component component, unsigned level) noexcept {
     return level <= output().verbosity.load(std::memory_order_relaxed) &&
            (output().components.load(std::memory_order_relaxed) & (std::uint64_t{1} << index));
 }
-void writeText(Component component, unsigned level, std::string_view message) noexcept {
-    if (!enabled(component, level)) return;
+namespace {
+void writeRecord(Component component, unsigned level, std::string_view message) noexcept {
+    const auto index = static_cast<unsigned>(component);
+    if (index >= std::size(definitions)) return;
     try {
         std::array<char, maxMessageBytes * 4 + 4> escaped{};
         std::size_t used = 0;
@@ -120,12 +122,17 @@ void writeText(Component component, unsigned level, std::string_view message) no
         if (limit < message.size()) { append('.'); append('.'); append('.'); }
         auto &state = output();
         const std::lock_guard lock(state.mutex);
-        std::fprintf(stderr, "[%s][v%u] %s\n",
-                     definitions[static_cast<unsigned>(component)].name.data(), level, escaped.data());
+        if (level) std::fprintf(stderr, "[%s][v%u] %s\n", definitions[index].name.data(), level, escaped.data());
+        else std::fprintf(stderr, "[%s][error] %s\n", definitions[index].name.data(), escaped.data());
     } catch (...) {
         // A diagnostic output failure cannot unwind a game operation.
     }
 }
+} // namespace
+void writeText(Component component, unsigned level, std::string_view message) noexcept {
+    if (enabled(component, level)) writeRecord(component, level, message);
+}
+void writeError(Component component, std::string_view message) noexcept { writeRecord(component, 0, message); }
 void write(Component component, unsigned level, const char *format, ...) noexcept {
     if (!enabled(component, level)) return;
     std::array<char, maxMessageBytes + 5> message{};

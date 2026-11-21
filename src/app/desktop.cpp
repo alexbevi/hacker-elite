@@ -3108,6 +3108,16 @@ void Desktop::update(std::uint32_t now) {
     try {
         if (_taskClock) _session->updateTasks(_taskClock, tutorialObservation());
         else _session->updateTasks([this] { return _now; }, tutorialObservation());
+    } catch (Debug::DiagnosticError &error) {
+        error.report.frames.emplace_back("Desktop task update");
+        error.report.log();
+        if (!_taskDiagnostic) {
+            const bool deletion = error.report.code.starts_with("log-deleter.");
+            _taskDiagnostic = DiagnosticNotice{error.report.reference,
+                deletion ? "org.hackerelite.base:log-deleter.error.title" : "org.hackerelite.base:ui.action.failed.title",
+                deletion ? "log-deleter.error.body" : "ui.action.failed.body"};
+        }
+        _diagnosticFailure = true;
     } catch (const std::exception &error) {
         record("tasks", error.what());
         _taskFailure = true;
@@ -3227,8 +3237,8 @@ void Desktop::serviceSecurity() {
     _effect = Effect::None;
 }
 
-void Desktop::reportSaveFailure(std::uint32_t now) {
-    _saveFailure = true;
+void Desktop::reportSaveFailure(std::uint32_t now, Debug::ErrorReference reference) {
+    if (!_saveFailure) _saveFailure = reference;
     serviceErrors(now);
 }
 void Desktop::reportClockFailure(std::uint32_t now) {
@@ -3241,21 +3251,28 @@ void Desktop::reportClockFailure(std::uint32_t now) {
 void Desktop::serviceErrors(std::uint32_t now) {
     if (!live() || _messages.visible())
         return;
+    const bool diagnostic = !_saveFailure && !_clockFailure && _taskDiagnostic.has_value();
     const char *key = _saveFailure    ? "desktop.logoff.failed"
                       : _clockFailure ? "desktop.clock.failed"
+                      : diagnostic ? _taskDiagnostic->body
                       : (_taskFailure || _marketFailure || _fileFailure || _logsFailure || _consoleFailure || _boardFailure || _helpFailure ||
                          _mailFailure || _gatewayCatalogueFailure)
                           ? "ui.action.failed.body"
                           : nullptr;
     if (!key)
         return;
-    _messages.showError(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-                   _shared->content->catalogs().lookup(_shared->locale, std::string("org.hackerelite.base:") + key),
-                   now);
+    const auto &catalogs = _shared->content->catalogs();
+    const auto title = catalogs.lookup(_shared->locale, diagnostic ? _taskDiagnostic->title :
+                                                                     "org.hackerelite.base:ui.action.failed.title");
+    const auto body = catalogs.lookup(_shared->locale, std::string("org.hackerelite.base:") + key);
+    const auto reference = _saveFailure ? *_saveFailure : diagnostic ? _taskDiagnostic->reference : 0;
+    if (reference) _messages.showDiagnostic(title, body, Debug::errorReferenceText(reference), now);
+    else _messages.showError(title, body, now);
     if (_saveFailure)
-        _saveFailure = false;
+        _saveFailure.reset();
     else if (_clockFailure)
         _clockFailure = false;
+    else if (diagnostic) _taskDiagnostic.reset();
     else if (_marketFailure) _marketFailure = false;
     else if (_fileFailure) _fileFailure = false;
     else if (_logsFailure) _logsFailure = false;
@@ -3273,6 +3290,7 @@ bool Desktop::takeLogoffRequest() {
     return value && live();
 }
 std::optional<std::string> Desktop::takeError() { return std::exchange(_error, {}); }
+bool Desktop::takeDiagnosticFailure() { return std::exchange(_diagnosticFailure, false); }
 std::vector<SoundCommand> Desktop::takeSoundCommands() {
     auto result = _sounds.take();
     result.insert(result.end(), std::make_move_iterator(_taskSounds.begin()),

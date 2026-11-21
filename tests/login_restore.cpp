@@ -277,6 +277,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         leave(frontend, 300);
         removeAgent("RetrySelected");
     }
+    {
+        auto shared = sharedData();
+        put(*shared, "UnreadableSave", true);
+        const auto blocked = root / "active/UnreadableSave.state0";
+        fs::create_directory(blocked);
+        Frontend frontend(*window, *renderer, *shared, 0);
+        proceed(frontend, "UnreadableSave", 100);
+        require(frontend.login() && !frontend.session() && fs::is_directory(blocked) &&
+                    frontend.login()->controls.messages.errorReference().starts_with("HE-"),
+                "Unreadable save was replaced or lost its error reference");
+        std::cout << "Load dialog reference=" << frontend.login()->controls.messages.errorReference() << '\n';
+        fs::remove(blocked);
+        removeAgent("UnreadableSave");
+    }
 #ifndef _WIN32
     {
         auto shared = sharedData();
@@ -290,6 +304,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.login() && !frontend.session() && !frontend.onboardingProfile() &&
                     snapshot(root / "active") == files,
                 "Failed first save replaced login or wrote partial state");
+        require(frontend.login()->controls.messages.errorReference().starts_with("HE-"),
+                "Session-open failure dialog lost its reference");
+        std::cout << "Session-open dialog reference=" << frontend.login()->controls.messages.errorReference() << '\n';
         fs::rename(mask, parked);
         proceed(frontend, "WriteRetry", 200);
         require(frontend.boot() && frontend.session() && frontend.session()->generation == 1 &&

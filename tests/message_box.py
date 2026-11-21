@@ -51,7 +51,7 @@ if __name__ == "__main__":
             opened = [line for line in result.stderr.splitlines() if "Message box opened" in line]
             assert len(opened) == level, result.stderr
             if level:
-                assert sum("[ui][v1]" in line and "title=Failure body=Could not finish\\nRetry" in line for line in opened) == 1
+                assert sum("[ui][v1]" in line and "title=Failure body=Could not finish\\nRetry ref=HE-12" in line for line in opened) == 1
             if level == 2:
                 assert sum("[ui][v2]" in line and "title=Information body=Ready\\n100%" in line for line in opened) == 1
             assert "Never visible" not in result.stderr, result.stderr

@@ -940,6 +940,12 @@ visual, audible, physical-input or full gameplay parity.
 
 ## Diagnostics and evidence
 
+`Debug::ErrorReport` carries safe failure causes and operation context across
+task, thread and presentation boundaries. The module that detects the failure
+supplies the cause. The recovery owner logs it once and gives the dialog the
+same reference. The [logging contract](docs/DEBUG_LOGGING.md#error-references-and-operation-traces)
+describes the first callers and the record format.
+
 [Debug logging](docs/DEBUG_LOGGING.md) defines components and levels. Logging is
 disabled by default. Log bounded transitions and failures, distinguish prepared
 candidates from committed effects, and exclude secrets and entered text.

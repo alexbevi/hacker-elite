@@ -337,7 +337,7 @@ void LoadingSequence::event(SDL_Renderer &renderer, const SDL_Event &event) {
     else buttons.event(renderer,event);
 }
 bool LoadingSequence::takeCompletionRetry() { return std::exchange(_state->completionRetry,false) && !_state->stopped(); }
-void LoadingSequence::reportCompletionFailure(std::string_view messageId, std::uint32_t now) {
+void LoadingSequence::reportCompletionFailure(std::string_view messageId, std::uint32_t now, std::string_view reference) {
     auto &state=*_state; if (state.stopped()) return;
     if (!state.retryLabel) throw std::logic_error("Completion retry requires a gateway sequence");
     state.sounds.clear();
@@ -348,14 +348,17 @@ void LoadingSequence::reportCompletionFailure(std::string_view messageId, std::u
         const std::weak_ptr<State> weak=_state;
         retry->on(PointerAction::Up,[weak](Button &) { if (const auto owner=weak.lock();owner && !owner->stopped()) owner->completionRetry=true; });
     }
-    messages.close(); messages.showError(state.content->catalogs().lookup(state.locale,"org.hackerelite.base:ui.action.failed.title"),
-        state.content->catalogs().lookup(state.locale,messageId),now);
+    messages.close();
+    const auto title = state.content->catalogs().lookup(state.locale,"org.hackerelite.base:ui.action.failed.title");
+    const auto body = state.content->catalogs().lookup(state.locale,messageId);
+    if (reference.empty()) messages.showError(title, body, now);
+    else messages.showDiagnostic(title, body, reference, now);
 }
-void LoadingSequence::reportStartupFailure(std::string_view messageId, std::uint32_t now) {
+void LoadingSequence::reportStartupFailure(std::string_view messageId, std::uint32_t now, std::string_view reference) {
     if (!_state->completed) throw std::logic_error("Session startup requires a connected checkpoint");
     const auto tooltip=_state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:session.open.retry-tooltip").message.text;
     buttons.validateTooltip(tooltip);
-    reportCompletionFailure(messageId,now);
+    reportCompletionFailure(messageId, now, reference);
     if (auto retry=buttons.get("gateway_retry")) retry->tooltip=tooltip;
 }
 void LoadingSequence::commitCompletion() {

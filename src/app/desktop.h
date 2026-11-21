@@ -2,6 +2,7 @@
 #pragma once
 #include "app/catalog_login_options.h"
 #include "audio/sound_command.h"
+#include "debug/error_report.h"
 #include "game/game_session.h"
 #include "ui/bank_account.h"
 #include "app/bank_transfer_page.h"
@@ -85,8 +86,9 @@ public:
         _terminalPublication = std::move(callback);
     }
     std::optional<std::string> takeError();
+    bool takeDiagnosticFailure();
     std::vector<SoundCommand> takeSoundCommands();
-    void reportSaveFailure(std::uint32_t now);
+    void reportSaveFailure(std::uint32_t now, Debug::ErrorReference reference = 0);
     void reportClockFailure(std::uint32_t now);
     void runTutorial(std::uint32_t now);
     ButtonManager &buttons() { return _buttons; }
@@ -317,7 +319,14 @@ private:
     bool _expandedActive = false, _nextExpanded = false;
     SoundCommandQueue _sounds;
     bool _started = false, _logoff = false, _dispatching = false, _navigationFailed = false;
-    bool _saveFailure = false, _clockFailure = false, _clockReported = false, _taskFailure = false,
+    struct DiagnosticNotice {
+        Debug::ErrorReference reference;
+        const char *title, *body;
+    };
+    std::optional<Debug::ErrorReference> _saveFailure;
+    std::optional<DiagnosticNotice> _taskDiagnostic;
+    bool _diagnosticFailure = false;
+    bool _clockFailure = false, _clockReported = false, _taskFailure = false,
          _marketFailure = false, _fileFailure = false, _logsFailure = false, _consoleFailure = false, _boardFailure = false, _helpFailure = false, _mailFailure = false,
          _gatewayCatalogueFailure = false;
     bool _securityFailureReported = false;

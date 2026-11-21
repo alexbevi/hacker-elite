@@ -244,6 +244,8 @@
     "ui.input.rejected.title": "Input rejected",
     "ui.input.rejected.body": "This text cannot be entered. Try different text or a font that supports it.",
     "ui.action.failed.title": "Action failed",
+    "log-deleter.error.title": "Log Deleter stopped",
+    "log-deleter.error.body": "Check the target's current logs before retrying.",
     "ui.action.failed.body": "Check the enabled content packs, then restart the game.",
     "ui.action.unavailable.title": "Unavailable",
     "ui.action.options-unavailable.body": "Options are not implemented yet.",

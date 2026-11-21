@@ -58,24 +58,24 @@ LogDeletionAdmission LogDeleterRule::target(const AccessLogBank &bank, const Log
 }
 LogDeletionResult LogDeleterRule::advance(const AccessLogBank &bank, const LogDeletionWork &work, float version,
     std::int32_t units, bool connected, std::uint32_t randomSeed, std::span<const std::string> locations) {
-    if (units < 0) throw LogDeletionError("CPU work units must be nonnegative, got " + std::to_string(units));
+    if (units < 0) throw LogDeletionError("log-deleter.invalid-cpu-work", "CPU work units must be nonnegative, got " + std::to_string(units));
     return evaluate(bank, work, version, units, Operation::Advance, connected, randomSeed, locations);
 }
 LogDeletionResult LogDeleterRule::evaluate(const AccessLogBank &bank, const LogDeletionWork &work, float version,
     std::int32_t value, Operation operation, bool connected, std::uint32_t randomSeed, std::span<const std::string> locations) {
     if (locations.size() > maxWorldHosts)
-        throw LogDeletionError("host count " + std::to_string(locations.size()) +
+        throw LogDeletionError("log-deleter.host-limit", "host count " + std::to_string(locations.size()) +
                                " exceeds world limit " + std::to_string(maxWorldHosts));
-    if (!std::isfinite(version)) throw LogDeletionError("software version must be finite");
+    if (!std::isfinite(version)) throw LogDeletionError("log-deleter.invalid-version", "software version must be finite");
     try {
         bank.validate();
     } catch (const std::runtime_error &) {
-        throw LogDeletionError("captured access-log bank failed slot or field validation");
+        throw LogDeletionError("log-deleter.invalid-bank", "captured access-log bank failed slot or field validation");
     }
     try {
         validate(work);
     } catch (const std::runtime_error &) {
-        throw LogDeletionError("captured work has an invalid phase, slot, cursor or counter");
+        throw LogDeletionError("log-deleter.invalid-work", "captured work has an invalid phase, slot, cursor or counter");
     }
     std::set<std::string> addresses;
     for (std::size_t i = 0; i < locations.size(); ++i) {
@@ -83,12 +83,12 @@ LogDeletionResult LogDeleterRule::evaluate(const AccessLogBank &bank, const LogD
         try {
             AccessLog{1, address, "", 0, 0, {}}.validate();
         } catch (const std::runtime_error &) {
-            throw LogDeletionError("invalid log-source host at index " + std::to_string(i));
+            throw LogDeletionError("log-deleter.invalid-host", "invalid log-source host at index " + std::to_string(i));
         }
         if (!addresses.insert(address).second)
-            throw LogDeletionError("duplicate log-source host at index " + std::to_string(i));
+            throw LogDeletionError("log-deleter.duplicate-host", "duplicate log-source host at index " + std::to_string(i));
     }
-    if (!checkActive()) throw LogDeletionError("Log Deleter rule is inactive");
+    if (!checkActive()) throw LogDeletionError("log-deleter.inactive", "Log Deleter rule is inactive");
     try {
         const bool advancing = operation == Operation::Advance;
         auto entries = bank.entries();
@@ -196,9 +196,9 @@ LogDeletionResult LogDeleterRule::evaluate(const AccessLogBank &bank, const LogD
             (void)instance->invoke("target",args,_cancellation);
         }
         running = false;
-        if (!checkActive()) throw LogDeletionError("Log Deleter rule was cancelled before publication");
+        if (!checkActive()) throw LogDeletionError("log-deleter.cancelled", "Log Deleter rule was cancelled before publication");
         if (!published)
-            throw LogDeletionError(std::string(advancing ? "advance" : "target") + " returned without publishing a result");
+            throw LogDeletionError("log-deleter.missing-result", std::string(advancing ? "advance" : "target") + " returned without publishing a result");
         result.bank = AccessLogBank::restore(std::move(entries));
         if (drewRandom) result.randomSeed = random.state();
         return result;
@@ -207,10 +207,10 @@ LogDeletionResult LogDeleterRule::evaluate(const AccessLogBank &bank, const LogD
         throw;
     } catch (const ScriptError &error) {
         _failed = true;
-        throw LogDeletionError(scriptFailure(error.reason));
+        throw LogDeletionError("log-deleter.script-failure", scriptFailure(error.reason));
     } catch (...) {
         _failed = true;
-        throw LogDeletionError("could not prepare or validate the candidate access-log bank");
+        throw LogDeletionError("log-deleter.invalid-candidate", "could not prepare or validate the candidate access-log bank");
     }
 }
 } // namespace HackerElite

@@ -25,7 +25,7 @@ public:
     void cancel();
     std::optional<OnboardingProfile> takeRestoreRequest();
     // Tracks engine destination errors as this consumer's dialog, so Proceed can retry.
-    void reportRestoreFailure(std::string_view messageId, std::uint32_t now);
+    void reportRestoreFailure(std::string_view messageId, std::uint32_t now, std::string_view reference = {});
     std::optional<OnboardingReadResult> takeResult();
     // Diagnostics stay out of automatic logs and visible feedback.
     std::optional<std::string> takeError();

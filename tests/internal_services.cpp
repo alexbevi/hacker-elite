@@ -1442,6 +1442,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     desktop.update(++now);
                     require(!hasTask() && *computer.logs==original && desktop.messages().visible(),
                         "Failed completion caption published evidence or retained the task");
+                    if (!recovery) {
+                        const auto reference = desktop.messages().errorReference();
+                        require(reference.starts_with("HE-"), "Log Deleter dialog lost its diagnostic reference");
+                        std::cout << "Log Deleter dialog reference=" << reference << '\n';
+                    }
                     continue;
                 }
                 require(hasTask() && slot()==-1 && get(progress)->bounds.w==120 &&

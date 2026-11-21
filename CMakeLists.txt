@@ -47,7 +47,7 @@ add_library(hacker-elite-frontend STATIC src/app/console_page.cpp src/app/voice_
 target_include_directories(hacker-elite-frontend PUBLIC src)
 target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences hacker-elite-debug PUBLIC hacker-elite-audio-content)
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp)
-add_library(hacker-elite-debug STATIC src/debug/log.cpp)
+add_library(hacker-elite-debug STATIC src/debug/log.cpp src/debug/error_report.cpp)
 target_include_directories(hacker-elite-debug PUBLIC src)
 add_library(hacker-elite-launch STATIC src/app/default_launch.cpp)
 target_include_directories(hacker-elite-launch PUBLIC src)

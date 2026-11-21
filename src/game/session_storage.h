@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <optional>
 #include <memory>
+#include <source_location>
 #include <system_error>
 
 namespace HackerElite {
@@ -12,10 +13,14 @@ const char *sessionStorageCode(SessionStorageCode code);
 class SessionStorageError : public std::runtime_error {
 public:
     explicit SessionStorageError(SessionStorageCode code, std::error_code system = {},
-                                 std::optional<SessionRecordCode> record = {});
+                                 std::optional<SessionRecordCode> record = {},
+                                 std::source_location origin = std::source_location::current());
     SessionStorageCode code() const { return _code; }
     std::error_code system, cleanup;
     std::optional<SessionRecordCode> record;
+    std::source_location origin;
+    const char *stage = nullptr;
+    std::optional<std::uint32_t> expectedGeneration, observedGeneration;
 private:
     SessionStorageCode _code;
 };

@@ -31,6 +31,7 @@ Arguments parseArguments(std::span<const std::string> arguments);
 void configure(Configuration configuration);
 bool enabled(Component component, unsigned level) noexcept;
 void writeText(Component component, unsigned level, std::string_view message) noexcept;
+void writeError(Component component, std::string_view message) noexcept;
 #if defined(__GNUC__) || defined(__clang__)
 __attribute__((format(printf, 3, 4)))
 #endif

@@ -9,6 +9,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "content/sha256.h"
+#include "debug/error_report.h"
 #include "debug/log.h"
 #include <algorithm>
 #include <fstream>
@@ -122,10 +123,13 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool log
         bool failed = false;
         try {
             for (unsigned n = 0; n < 10 && s.logDeleter(handle); ++n) f.step();
-        } catch (const std::exception &error) {
+        } catch (const Debug::DiagnosticError &error) {
             failed = true;
-            require(std::string_view(error.what()).find("host count 513 exceeds world limit 512") != std::string_view::npos,
-                    "Task error dropped the rejected host count or world limit");
+            require(error.report.code == "log-deleter.host-limit" &&
+                    error.report.detail == "host count 513 exceeds world limit 512" && error.report.reference != 0 &&
+                    std::string_view(error.report.origin.file_name()).ends_with("log_deleter.cpp"),
+                    "Task error dropped the source, rejected host count or world limit");
+            error.report.log();
         }
         require(failed && !s.logDeleter(handle) && f.bank() == before,
                 "An invalid host list did not retire the task without changing evidence");

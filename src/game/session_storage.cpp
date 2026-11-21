@@ -16,7 +16,10 @@ namespace HackerElite {
 namespace {
 namespace fs = std::filesystem;
 constexpr std::array<std::uint8_t,8> magic{'H','E','S','E','S','S','0','1'};
-[[noreturn]] void fail(SessionStorageCode code, std::error_code system = {}) { throw SessionStorageError(code, system); }
+[[noreturn]] void fail(SessionStorageCode code, std::error_code system = {},
+                       std::source_location origin = std::source_location::current()) {
+    throw SessionStorageError(code, system, {}, origin);
+}
 std::error_code ioError() {
     return errno ? std::error_code(errno, std::generic_category()) : std::make_error_code(std::errc::io_error);
 }
@@ -193,17 +196,18 @@ const char *sessionStorageCode(SessionStorageCode code) {
     }
     return "io";
 }
-SessionStorageError::SessionStorageError(SessionStorageCode code, std::error_code error, std::optional<SessionRecordCode> recordCode)
-    : std::runtime_error(sessionStorageCode(code)), system(error), record(recordCode), _code(code) {
-    HE_DEBUG(1, Debug::Component::SaveLoad, "Session storage rejected code=%s system=%d record=%d",
-             sessionStorageCode(code), error.value(), recordCode ? static_cast<int>(*recordCode) : -1);
-}
+SessionStorageError::SessionStorageError(SessionStorageCode code, std::error_code error,
+                                         std::optional<SessionRecordCode> recordCode, std::source_location origin)
+    : std::runtime_error(sessionStorageCode(code)), system(error), record(recordCode), origin(origin), _code(code) {}
 SessionStorage::SessionStorage(fs::path directory) : _directory(fs::absolute(std::move(directory))) {}
 std::optional<StoredSession> SessionStorage::load(const OnboardingProfile &expected, const ContentSet &content) const {
     HE_DEBUG(2, Debug::Component::SaveLoad, "Session load started");
+    const char *stage = "resolve save directory";
     try {
         const auto root = fs::canonical(_directory);
+        stage = "validate profile checkpoint";
         checkCheckpoint(root, expected, content);
+        stage = "read save slots";
         auto snapshot = readSlots(root, expected, content);
         if (!snapshot.selected) {
             HE_DEBUG(2, Debug::Component::SaveLoad, "Session load found no record");
@@ -220,15 +224,26 @@ std::optional<StoredSession> SessionStorage::load(const OnboardingProfile &expec
         for (auto &entry : snapshot.slots) entry.state.reset();
         result._snapshot = std::make_shared<SessionStorageSnapshot>(root, expected, content.sha256(), content.selectionIdentity(), std::move(snapshot));
         return result;
-    } catch (const SessionStorageError &) { throw; }
-    catch (const SessionRecordError &error) { throw SessionStorageError(SessionStorageCode::Record, {}, error.code()); }
-    catch (const fs::filesystem_error &error) { throw SessionStorageError(SessionStorageCode::Io, error.code()); }
+    } catch (SessionStorageError &error) { error.stage = stage; throw; }
+    catch (const SessionRecordError &error) {
+        SessionStorageError failure(SessionStorageCode::Record, {}, error.code());
+        failure.stage = stage;
+        throw failure;
+    }
+    catch (const fs::filesystem_error &error) {
+        SessionStorageError failure(SessionStorageCode::Io, error.code());
+        failure.stage = stage;
+        throw failure;
+    }
 }
 bool SessionStorage::verifyCurrent(const OnboardingProfile &expected, const ContentSet &content,
                                    const StoredSession &baseline) const {
+    const char *stage = "resolve save directory";
     try {
         const auto root = fs::canonical(_directory);
+        stage = "validate profile checkpoint";
         checkCheckpoint(root, expected, content);
+        stage = "verify selected save slot";
         const auto &saved = baseline._snapshot;
         if (!saved || saved->root != root || saved->profile.registration != expected.registration ||
             saved->profile.gateway != expected.gateway || saved->profile.stage != expected.stage ||
@@ -241,30 +256,55 @@ bool SessionStorage::verifyCurrent(const OnboardingProfile &expected, const Cont
                  static_cast<std::size_t>(std::ranges::count_if(current.slots, &Slot::decoded)),
                  static_cast<unsigned>(current.recovered()));
         return current.recovered();
-    } catch (const SessionStorageError &) { throw; }
-    catch (const SessionRecordError &error) { throw SessionStorageError(SessionStorageCode::Record, {}, error.code()); }
-    catch (const fs::filesystem_error &error) { throw SessionStorageError(SessionStorageCode::Io, error.code()); }
+    } catch (SessionStorageError &error) { error.stage = stage; throw; }
+    catch (const SessionRecordError &error) {
+        SessionStorageError failure(SessionStorageCode::Record, {}, error.code());
+        failure.stage = stage;
+        throw failure;
+    }
+    catch (const fs::filesystem_error &error) {
+        SessionStorageError failure(SessionStorageCode::Io, error.code());
+        failure.stage = stage;
+        throw failure;
+    }
 }
 SessionPublication SessionStorage::save(SessionState &state, const ContentSet &content) const {
     Staging staging;
     HE_DEBUG(2, Debug::Component::SaveLoad, "Session save started generation=%u", state.generation);
+    const char *stage = "resolve save directory";
+    const auto finishFailure = [&](SessionStorageError &error) {
+        error.stage = stage;
+        error.cleanup = staging.clear();
+    };
     try {
         const auto root = fs::canonical(_directory);
+        stage = "validate profile checkpoint";
         checkCheckpoint(root, state.profile, content);
+        stage = "read save slots";
         const auto previous = readSlots(root, state.profile, content);
+        stage = "check save generation";
         const auto generation = previous.selected ? previous.slots[*previous.selected].state->generation : 0;
-        if (state.generation != generation) fail(SessionStorageCode::Stale);
+        if (state.generation != generation) {
+            SessionStorageError failure(SessionStorageCode::Stale);
+            failure.expectedGeneration = state.generation;
+            failure.observedGeneration = generation;
+            throw failure;
+        }
         if (generation == UINT32_MAX) fail(SessionStorageCode::GenerationLimit);
+        stage = "encode session record";
         auto saved = state; ++saved.generation;
         const auto bytes = encodeSessionRecord(saved, content);
+        stage = "write staging record";
         const auto temporary = staging.write(root, bytes);
         HE_DEBUG(2, Debug::Component::SaveLoad, "Session record staged bytes=%zu", bytes.size());
+        stage = "recheck profile and save slots";
         checkCheckpoint(root, state.profile, content);
         if (!previous.sameFiles(readSlots(root, state.profile, content))) fail(SessionStorageCode::Stale);
         const unsigned slot = previous.selected ? 1 - *previous.selected : 0;
         std::error_code error;
         // The selected slot is never replaced. Rechecking above detects stale
         // files, but is not a lock or an atomic compare-and-swap with other writers.
+        stage = "publish save slot";
         fs::rename(temporary, root / filename(state.profile.registration.name, slot), error);
         if (error) fail(SessionStorageCode::Io, error);
         const auto cleanup = staging.clear();
@@ -272,13 +312,13 @@ SessionPublication SessionStorage::save(SessionState &state, const ContentSet &c
         HE_DEBUG(1, Debug::Component::SaveLoad, "Session saved slot=%u generation=%u cleanup-error=%d",
                  slot, state.generation, cleanup.value());
         return {slot, cleanup};
-    } catch (SessionStorageError &error) { error.cleanup = staging.clear(); throw; }
+    } catch (SessionStorageError &error) { finishFailure(error); throw; }
     catch (const SessionRecordError &error) {
-        SessionStorageError failure(SessionStorageCode::Record, {}, error.code()); failure.cleanup = staging.clear(); throw failure;
+        SessionStorageError failure(SessionStorageCode::Record, {}, error.code()); finishFailure(failure); throw failure;
     } catch (const fs::filesystem_error &error) {
-        SessionStorageError failure(SessionStorageCode::Io, error.code()); failure.cleanup = staging.clear(); throw failure;
+        SessionStorageError failure(SessionStorageCode::Io, error.code()); finishFailure(failure); throw failure;
     } catch (const std::runtime_error &) {
-        SessionStorageError failure(SessionStorageCode::Io); failure.cleanup = staging.clear(); throw failure;
+        SessionStorageError failure(SessionStorageCode::Io); finishFailure(failure); throw failure;
     }
 }
 }

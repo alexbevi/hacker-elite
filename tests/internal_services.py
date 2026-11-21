@@ -219,7 +219,13 @@ if __name__ == "__main__":
                     assert any("Log targeting rejected" in line and "reason=proxy" in line for line in records),records
                     assert not any((event+" target") in line or (event+" edit committed") in line for line in records),records
                 elif scenario.endswith("-bad-caption"):
-                    assert any((event+" failed") in line for line in records),records
+                    if scenario.startswith("logs-deleter"):
+                        shown, = [line.split("=", 1)[1] for line in result.stdout.splitlines()
+                                  if line.startswith("Log Deleter dialog reference=")]
+                        failure, = [line for line in records if line.startswith(f"[tracing][error] ref={shown} ")]
+                        assert "Desktop task update -> task " in failure and "Log Deleter presentation-preflight" in failure
+                    else:
+                        assert any((event+" failed") in line for line in records),records
                     assert not any((event+" edit committed") in line for line in records),records
                 else:
                     assert any((event+" target") in line and "slot=18" in line and "outcome=admitted" in line for line in records),records

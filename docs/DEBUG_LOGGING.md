@@ -12,6 +12,25 @@ condition. Include safe observed values and expected limits when they help
 diagnose the failure. Translate provider failures into engine-owned categories
 and keep raw exception payloads private.
 
+### Error references and operation traces
+
+Use [`Debug::ErrorReport`](../src/debug/error_report.h) for handled failures
+that cross a subsystem boundary. The report carries a stable cause code, safe
+details, a C++ file and line, and the enclosing operations. Add frames from the
+failure outward. Emit the report at the recovery boundary, with the outermost
+frame printed first. Reports use `[component][error]` and are visible with
+debug output off. Source paths are trimmed to repository-relative names where
+available. For an unclassified exception, capture the reporting site and name
+the operation that failed.
+
+The `HE-` reference identifies one occurrence within the process. Log Deleter
+allocates it for the task and includes it in the targeting and failure records.
+Autosave retains it with the worker's result until the main thread handles the
+failure. The dialog displays the same reference and catalog recovery text. The
+first users are Log Deleter, profile and session load, autosave, logoff and quit.
+Use stable identifiers and counts in the trace. Exclude profile names, absolute
+paths, entered text and arbitrary `what()` payloads.
+
 | Command | Debug output |
 | --- | --- |
 | No debug options | Off |

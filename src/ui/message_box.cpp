@@ -53,6 +53,7 @@ struct MessageBox::State {
     std::optional<TextBox> shapedBody;
     int bodyBaseline = 0, lineHeight = 0;
     std::vector<DialogButton> buttons;
+    std::optional<DialogButton> errorReference;
     bool legacy = false;
 };
 
@@ -73,11 +74,15 @@ bool MessageBox::show(const CatalogSelection &title, const CatalogSelection &bod
 bool MessageBox::showError(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now, Callback callback) {
     return open(title, body, now, Kind::Error, std::move(callback), {});
 }
+bool MessageBox::showDiagnostic(const CatalogSelection &title, const CatalogSelection &body, std::string_view errorReference,
+                                std::uint32_t now) {
+    return open(title, body, now, Kind::Error, {}, {}, errorReference);
+}
 bool MessageBox::showYesNo(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now, Callback yes, Callback no) {
     return open(title, body, now, Kind::Question, std::move(yes), std::move(no));
 }
 bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
-                      Kind kind, Callback first, Callback second) {
+                      Kind kind, Callback first, Callback second, std::string_view errorReference) {
     if (_buttons->get("msgbox_background")) return false;
     close();
     for (const auto id : {"msgbox_box", "msgbox_title", "msgbox_text", "msgbox_close", "msgbox_yes", "msgbox_no"})
@@ -96,6 +101,16 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
     state->panel = {left, top, width, 140};
     state->bodyBounds = {left + 2, top + 20, width - 5, 80};
     state->textBounds = {left + 12, top + 22, width - 25, 76};
+    if (!errorReference.empty()) {
+        DialogButton footer{{}, {left + 2, top + 125, width - 5, 14}, std::string(errorReference), {}};
+        if (state->legacy) _fonts->get(FontRole::Small).layoutLegacy(footer.caption);
+        else {
+            auto selected = title;
+            selected.message.text = footer.caption;
+            footer.shaped = localized(_data, *_fonts, selected, footer.bounds, false);
+        }
+        state->errorReference = std::move(footer);
+    }
     const auto add = [&](std::string id, SDL_Rect bounds, const CatalogSelection &caption, std::string tooltip, Callback callback) {
         DialogButton button{std::move(id), bounds, caption.message.text, {}};
         auto registered = _buttons->add(button.id, bounds);
@@ -135,9 +150,10 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
     state->caption.start(body.message.text, now, static_cast<std::uint32_t>(count * 50));
     _state = std::move(state);
     HE_DEBUG(kind == Kind::Error ? 1 : 2, Debug::Component::Ui,
-             "Message box opened kind=%s bounds=%d,%d,%d,%d title=%s body=%s",
+             "Message box opened kind=%s bounds=%d,%d,%d,%d title=%s body=%s%s%s",
              kind == Kind::Error ? "error" : yesNo ? "question" : "information", left, top, width, 140,
-             title.message.text.c_str(), body.message.text.c_str());
+             title.message.text.c_str(), body.message.text.c_str(), errorReference.empty() ? "" : " ref=",
+             _state->errorReference ? _state->errorReference->caption.c_str() : "");
     return true;
 }
 
@@ -153,6 +169,9 @@ void MessageBox::raise() {
 bool MessageBox::visible() const { return _state && _buttons->contains(_state->registrations.front()); }
 bool MessageBox::animating() const { return visible() && _buttons->contains(_state->registrations[3]) && _state->caption.active(); }
 std::string_view MessageBox::text() const { return visible() ? std::string_view(_state->caption.text()) : std::string_view{}; }
+std::string_view MessageBox::errorReference() const {
+    return visible() && _state->errorReference ? std::string_view(_state->errorReference->caption) : std::string_view{};
+}
 std::string_view MessageBox::tooltip() const { return visible() ? std::string_view(_buttons->tooltip()) : std::string_view{}; }
 
 void MessageBox::update(std::uint32_t now, bool animations) {
@@ -210,18 +229,25 @@ void MessageBoxView::draw(const MessageBox &box) {
             baseline += text.lineHeight;
         }
     };
-    for (const auto &button : state.buttons) {
-        clip(button.bounds);
-        const auto registered = box._buttons->get(button.id);
-        if (std::none_of(state.registrations.begin(), state.registrations.end(), [&](const auto &owned) { return owned == registered; })) continue;
-        const auto selection = box._buttons->state(registered);
-        _background.button(button.bounds, selection);
+    const auto drawCaption = [&](const DialogButton &button) {
         if (button.shaped) shaped(*button.shaped);
         else {
             const auto width = _fonts->get(FontRole::Small).layoutLegacy(button.caption).width;
             _text.drawLegacy(button.caption, button.bounds.x + button.bounds.w / 2 - width / 2,
                                  button.bounds.y + 2 + button.bounds.h / 2, _textColor);
         }
+    };
+    for (const auto &button : state.buttons) {
+        clip(button.bounds);
+        const auto registered = box._buttons->get(button.id);
+        if (std::none_of(state.registrations.begin(), state.registrations.end(), [&](const auto &owned) { return owned == registered; })) continue;
+        const auto selection = box._buttons->state(registered);
+        _background.button(button.bounds, selection);
+        drawCaption(button);
+    }
+    if (state.errorReference) {
+        clip(state.errorReference->bounds);
+        drawCaption(*state.errorReference);
     }
     if (!box._buttons->contains(state.registrations[3])) return;
     clip(state.bodyBounds);

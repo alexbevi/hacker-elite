@@ -2,6 +2,7 @@
 #pragma once
 #include "content/content_set.h"
 #include "game/access_log.h"
+#include <source_location>
 #include <span>
 
 namespace HackerElite {
@@ -42,7 +43,10 @@ struct LogDeletionResult {
 // Only engine-owned diagnostic text may cross the task boundary through this error.
 class LogDeletionError : public std::runtime_error {
   public:
-    using std::runtime_error::runtime_error;
+    LogDeletionError(const char *code, std::string detail, std::source_location origin = std::source_location::current())
+        : std::runtime_error(std::move(detail)), code(code), origin(origin) {}
+    const char *const code;
+    const std::source_location origin;
 };
 // ContentSet outlives this rule. Each invocation owns a private bank/RNG candidate. Session/task publication,
 // current target authority and presentation remain the caller's responsibility.

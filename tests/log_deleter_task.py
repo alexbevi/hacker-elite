@@ -57,8 +57,10 @@ if __name__=='__main__':
             if flags:
                 assert 'Log deletion target' in result.stderr and 'outcome=admitted' in result.stderr
                 assert 'Log deletion edit committed' in result.stderr and 'bank-changed=1' in result.stderr
-                assert any('Log deletion failed' in line and 'reason=selected-rule' in line and
-                           'detail=host count 513 exceeds world limit 512' in line
+                failure, = [line for line in result.stderr.splitlines() if 'code=log-deleter.host-limit' in line]
+                reference = failure.split('ref=', 1)[1].split()[0]
+                assert 'Log Deleter selected-rule' in failure and 'detail=host count 513 exceeds world limit 512' in failure
+                assert any('Log deletion target' in line and 'outcome=admitted' in line and f'ref={reference}' in line
                            for line in result.stderr.splitlines())
                 assert 'reason=proxy' in result.stderr and 'Log deletion interrupted' in result.stderr
                 assert 'trigger=log-target' in result.stderr
