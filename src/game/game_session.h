@@ -589,6 +589,9 @@ public:
     // The path starts at the dialled entry node and ends at the requested node.
     bool enterLanNode(std::span<const std::uint32_t> path);
     bool resetLanPath();
+    int lanRadioFrequency() const noexcept { return _lanRadioFrequency; }
+    void adjustLanRadioFrequency(int step);
+    bool connectLanRadio(const ContentSet &content);
     // Presentation preflight for an unpublished grant; never authorizes an operation.
     bool permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation);
     AcademicAccess academicEditAccess(const ContentSet &content, AcademicAction action,
@@ -747,6 +750,7 @@ private:
     std::optional<std::uint32_t> _lanNode;
     std::optional<std::uint32_t> _lanSpoof;
     bool _lanPasswordPending = false;
+    int _lanRadioFrequency = 1600;
     std::vector<std::uint32_t> _lanPath;
     LanPursuit _lanPursuit;
     TutorialObservation _taskObservation;

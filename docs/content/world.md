@@ -502,12 +502,15 @@ lan_authentication(address: string, node: integer, password: string, password_le
 lan_isolation_bridge(address: string, node, first_lock, second_lock: integer) -> nil
 lan_valid_subnet(address: string, node, subnet: integer) -> nil
 lan_terminal_dial_up(address: string, terminal, modem: integer) -> nil
+lan_radio_frequency(address: string, receiver, frequency: integer) -> nil
+lan_terminal_radio(address: string, terminal, receiver: integer) -> nil
 lan_dial_up(address: string, modem: integer, number: string, x, y: integer) -> nil
 lan_link(address: string, from, to, visibility, threshold, difficulty: integer) -> nil
 ```
 
 Nodes receive zero-based IDs in emission order. Kinds are router, hub, terminal,
-main-server, authentication, lock, isolation-bridge and modem. Terminal and
+main-server, authentication, lock, isolation-bridge, modem, radio-transmitter
+and radio-receiver. Terminal and
 modem passwords are node-local, with difficulties 75 and 200 respectively.
 Other kinds pass an empty password to `lan_node`. The main server uses the
 computer's difficulty-500 password and ordered password/voice
@@ -527,6 +530,12 @@ inherits the physical host's display identity. A complete candidate has one
 new TYPE 0x40 computer with a topology, file bank, paired-log bank and its
 associated modem locations.
 
+Each radio receiver needs one `lan_radio_frequency` call with a frequency in
+tenths of a GHz between 1400 and 1809 inclusive. One `lan_terminal_radio` call
+can attach a same-graph receiver reference to a terminal's post-password
+status message. [Live receiver matching](authentication.md#lan-radio) uses the
+saved frequency.
+
 The default supports all seven level-zero choices. Choice 0 uses four
 terminals, choices 1, 2 and 4 use an authentication server and a lock, and
 choice 3 uses an isolation bridge with opposing locks. Choice 5 adds a
@@ -544,7 +553,8 @@ The default constructs the computer, discovers no internal nodes or links,
 and retains the node and final link thresholds, private file-bank details,
 background logs and administrator record. Body 69 covers the modem and dial-up
 relationships. Bodies 70 through 74 cover terminal, authentication and lock,
-isolation bridge, subnet and terminal dial-up note facts. The native mappings cover
+isolation bridge, subnet and terminal dial-up note facts. Body 75 adds radio
+nodes, receiver frequencies and terminal references. The native mappings cover
 [choice 0 and the shared merge order](../evidence/ordinary-missions.md#four-terminal-lan-creation),
 [the authentication layouts](../evidence/ordinary-missions.md#level-zero-lan-lock-layouts),
 [the isolation bridge layout](../evidence/ordinary-missions.md#lan-isolation-bridge),

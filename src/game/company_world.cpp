@@ -404,7 +404,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     {"router", LanNodeKind::Router}, {"hub", LanNodeKind::Hub}, {"terminal", LanNodeKind::Terminal},
                     {"main-server", LanNodeKind::MainServer}, {"authentication", LanNodeKind::Authentication},
                     {"lock", LanNodeKind::Lock}, {"isolation-bridge", LanNodeKind::IsolationBridge},
-                    {"modem", LanNodeKind::Modem}
+                    {"modem", LanNodeKind::Modem}, {"radio-transmitter", LanNodeKind::RadioTransmitter},
+                    {"radio-receiver", LanNodeKind::RadioReceiver}
                 };
                 const auto type = std::ranges::find_if(kinds, [&](const auto &entry) { return entry.first == name; });
                 require(type != std::end(kinds), "Unknown generated LAN node kind");
@@ -470,6 +471,24 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 require(terminal && terminal->kind == LanNodeKind::Terminal && !terminal->terminalDialUp &&
                         modem && modem->kind == LanNodeKind::Modem, "Invalid generated LAN terminal dial-up note");
                 terminal->terminalDialUp = modem->id;
+                return {};
+            }});
+        declarations.push_back({"lan_radio_frequency", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
+            ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+                auto *node = topology(a[0]).find(integer(a[1], 0));
+                require(node && node->kind == LanNodeKind::RadioReceiver && !node->receiverFrequency,
+                        "Invalid generated LAN radio receiver");
+                node->receiverFrequency = integer(a[2], lanRadioMinFrequency, lanRadioMaxFrequency);
+                return {};
+            }});
+        declarations.push_back({"lan_terminal_radio", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
+            ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &network = topology(a[0]);
+                auto *terminal = network.find(integer(a[1], 0));
+                const auto *receiver = network.find(integer(a[2], 0));
+                require(terminal && terminal->kind == LanNodeKind::Terminal && !terminal->terminalRadio &&
+                        receiver && receiver->kind == LanNodeKind::RadioReceiver, "Invalid generated LAN terminal radio note");
+                terminal->terminalRadio = receiver->id;
                 return {};
             }});
         declarations.push_back({"lan_dial_up", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String,

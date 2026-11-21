@@ -56,9 +56,11 @@ void LanTopology::validate() const {
         const bool modem = node.kind == LanNodeKind::Modem;
         const bool terminal = node.kind == LanNodeKind::Terminal;
         const bool bridge = node.kind == LanNodeKind::IsolationBridge;
+        const bool receiver = node.kind == LanNodeKind::RadioReceiver;
         require(node.visibility <= 2 && (!node.scan || node.scan->threshold < 1024) &&
                 (node.kind == LanNodeKind::Router || node.kind == LanNodeKind::Hub || node.kind == LanNodeKind::MainServer ||
-                 modem || terminal || bridge || node.kind == LanNodeKind::Authentication || node.kind == LanNodeKind::Lock) &&
+                 modem || terminal || bridge || receiver || node.kind == LanNodeKind::RadioTransmitter ||
+                 node.kind == LanNodeKind::Authentication || node.kind == LanNodeKind::Lock) &&
                 (modem || terminal) == node.passwordChallenge.has_value() &&
                 (node.kind == LanNodeKind::Authentication) == node.authentication.has_value() &&
                 (node.kind == LanNodeKind::Lock) == node.lock.has_value() && bridge == node.isolationBridge.has_value());
@@ -87,6 +89,13 @@ void LanTopology::validate() const {
         if (node.terminalDialUp) {
             const auto *target = find(*node.terminalDialUp);
             require(terminal && target && target->kind == LanNodeKind::Modem);
+        }
+        require(receiver == node.receiverFrequency.has_value());
+        if (receiver) require(*node.receiverFrequency >= lanRadioMinFrequency &&
+                              *node.receiverFrequency <= lanRadioMaxFrequency);
+        if (node.terminalRadio) {
+            const auto *target = find(*node.terminalRadio);
+            require(terminal && target && target->kind == LanNodeKind::RadioReceiver);
         }
     }
     std::set<std::pair<std::uint32_t, std::uint32_t>> edges;

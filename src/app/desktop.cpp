@@ -2919,6 +2919,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     for (const auto &view : _voiceAnalysers) view->setEventTime(now);
     _notifications->setEventTime(now);
     _map->setEventTime(now);
+    if (_service)
+        _service->setEventTime(now);
     if (_expandedActive)
         _expanded->setEventTime(now);
     if (_links)

@@ -886,7 +886,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 74. LAN terminal dial-up notes use body 74.
+conversion accepts bodies 1 through 75. LAN radio nodes use body 75.
+LAN terminal dial-up notes use at least body 74.
 Restricted LAN nodes use at least body 73.
 LAN isolation bridges use at least body 72.
 LAN authentication servers and locks use at least body 71. A LAN terminal uses
@@ -901,6 +902,11 @@ orders otherwise use body 64. A captured
 layout requires exact TYPE `0x40`. An omitted layout stays unknown, including on
 older TYPE `0x40` computers. Bodies 9 and 10 require a nonzero uint32
 `loan_interest_next`. Earlier bodies retain unknown until preparation.
+Body 75 adds the `radio-transmitter` and `radio-receiver` kinds. Receivers
+require `receiver_frequency`, an integer in tenths of a GHz. A terminal can
+carry `terminal_radio`, the ID of a receiver in the same LAN. Node visibility
+uses the existing saved field. The tuned frequency, pending test and
+extended path are transient.
 Body 74 adds a terminal node's `terminal_dial_up` field. It names a modem
 node ID on the same LAN. Its number comes from that modem's dial-up location.
 Password acceptance and the status caption remain transient.

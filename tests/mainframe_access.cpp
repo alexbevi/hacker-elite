@@ -59,7 +59,7 @@ struct Fixture {
                 [](std::string_view key) { require(key=="data/wordlist.txt","Unexpected factory resource");
                     const std::string words="alpha beta gamma"; return std::vector<std::uint8_t>(words.begin(),words.end()); }};
             const bool generatedBridge = mode.starts_with("lan-bridge-");
-            const bool generated = mode.starts_with("lan-generated") || generatedBridge;
+            const bool generated = mode.starts_with("lan-generated") || generatedBridge || mode.starts_with("lan-radio-");
             const bool generatedLocks = mode == "lan-generated-locks";
             const bool generatedModem = mode.starts_with("lan-generated-modem");
             const bool generatedSubnet = mode.starts_with("lan-generated-subnet");
@@ -718,6 +718,126 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
     }), "NPC trace did not resolve the modem as a source location");
 }
 
+void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
+    Tour t(f, renderer);
+    auto &game = f.session;
+    const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
+    const auto wired = network().links;
+    constexpr unsigned router = 0, terminal = 1, hub = 2, transmitter = 3, decoy = 4, receiver = 5, main = 6;
+    require(network().find(terminal)->terminalRadio == receiver && network().find(receiver)->visibility == 0,
+            "Radio Lab must start with a password-gated note and a hidden receiver");
+    t.dial("hud_lanview");
+    const auto node = [&](unsigned id) { t.click("lansystem " + std::to_string(id)); };
+    t.click("hud_lanview");
+    node(hub);
+    node(terminal);
+    t.click("lan_connect");
+    t.frames(21);
+    constexpr std::string_view marker = "Relay frequency ";
+    require(t.button("messagescreen_message")->caption.find(marker) == std::string::npos,
+            "Radio note appeared before terminal authorization");
+    game.state()->speed = 1;
+    t.click("lan_terminal_ok");
+    t.button("passwordscreen_password")->caption = "wrong-scope-code";
+    t.frames(4);
+    require(game.lanPasswordNode() && !game.remoteIdentity(), "Invalid terminal password granted access");
+    t.button("passwordscreen_password")->caption = network().find(terminal)->passwordChallenge->password;
+    t.frames(4);
+    require(game.remoteIdentity() && !game.lanPasswordNode(), "Correct terminal password did not grant access");
+    game.state()->speed = 0;
+    t.frames(21);
+    const auto caption = t.button("messagescreen_message")->caption;
+    const auto note = caption.find(marker);
+    require(note != std::string::npos, "Terminal password did not reveal the relay frequency");
+    const auto frequency = "Frequency " + caption.substr(note + marker.size());
+    t.click("hud_lanview");
+    t.click("lan_back");
+    node(transmitter);
+    t.click("lan_connect");
+    const auto readout = t.button("lan_radio_frequency");
+    const auto status = t.button("lan_radio_status");
+    require(readout->bounds.w && readout->caption == "Frequency 160.0 GHz" && frequency != readout->caption &&
+            game.currentLanNode()->id == transmitter, "Transmitter entry or tuning differs");
+    const auto seed = game.state()->randomSeed;
+    t.click("lan_radio_test");
+    require(status->caption == "Waiting for a reply...", "Transmitter did not start its delay");
+    t.frame(true, 3099);
+    require(status->caption == "Waiting for a reply...", "Radio click did not wait the full delay");
+    t.frame(false, 1);
+    if (f.name == "lan-radio-invalid") {
+        const auto error = t.desktop.takeError();
+        require(error && error->find("LAN radio selection failed") != std::string::npos &&
+                game.currentLanNode()->id == transmitter && network().find(receiver)->visibility == 0 &&
+                network().links == wired && game.state()->randomSeed == seed,
+                "Invalid receiver selection published a radio result");
+        return;
+    }
+    require(!t.desktop.takeError() && status->caption == "No receiver answered" &&
+            network().find(receiver)->visibility == 0 && game.currentLanNode()->id == transmitter,
+            "An unmatched frequency granted radio access");
+    t.click("lan_radio_up_coarse");
+    t.click("lan_radio_up_fine");
+    t.click("lan_radio_up_fine");
+    require(readout->caption == frequency, "Tuning did not match the frequency read from the terminal");
+    if (const auto *path = std::getenv("HE_LAN_RADIO_CAPTURE"); path && f.name == "lan-radio-default") {
+        t.desktop.draw();
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr),
+            SDL_DestroySurface);
+        require(pixels && SDL_SaveBMP(pixels.get(), path), "Radio screen capture failed");
+    }
+    t.click("lan_radio_test");
+    t.click("hud_lanview");
+    node(hub);
+    t.click("lan_connect");
+    t.frame(true, 3100);
+    require(game.currentLanNode()->id == hub && network().find(receiver)->visibility == 0,
+            "Leaving the transmitter did not cancel the pending test");
+    t.click("hud_lanview");
+    node(transmitter);
+    t.click("lan_connect");
+    require(readout->caption == frequency && status->caption == "Ready to transmit",
+            "Transmitter did not preserve tuning or reset its status on return");
+    SDL_Event enter{};
+    enter.type = SDL_EVENT_KEY_DOWN;
+    enter.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+    enter.key.key = SDLK_RETURN;
+    game.state()->speed = 1;
+    t.desktop.event(enter, ++f.now);
+    game.state()->speed = 0;
+    require(status->caption == "Waiting for a reply...", "Return did not start the radio test");
+    t.frame(true, 3099);
+    require(status->caption == "Waiting for a reply..." && network().find(receiver)->visibility == 0,
+            "Radio selected the receiver before its delay expired");
+    t.frame(true, 1);
+    require(network().links == wired && game.state()->randomSeed == seed && network().find(decoy)->visibility == 0,
+            "Radio changed RNG, a wired link or the unrelated receiver");
+    if (f.name == "lan-radio-refused") {
+        require(status->caption == "No receiver answered" && game.currentLanNode()->id == transmitter &&
+                network().find(receiver)->visibility == 0, "Replacement refusal fell back to the default receiver");
+        return;
+    }
+    const std::array wirelessPath{router, hub, transmitter, receiver};
+    require(std::ranges::equal(game.lanPath(), wirelessPath) && game.currentLanNode()->id == receiver &&
+            network().find(receiver)->visibility == 2 && t.button("lansystem 5")->bounds.w,
+            "Radio did not reveal, enter and select the receiver in LAN View");
+    t.click("lan_title");
+    require(t.button("messagescreen_subtitle")->caption == "Radio receiver",
+            "Receiver status page is missing after the wireless hop");
+    t.click("hud_lanview");
+    node(main);
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == main && !game.remoteIdentity(), "Radio path could not extend to the main server");
+    t.click("hud_lanview");
+    t.click("lan_cancel");
+    require(game.currentLanNode()->id == router && !game.stageLanPath(wirelessPath),
+            "Reset retained an unearned route to the now-visible receiver");
+    game.save(*f.shared->sessions, *f.shared->content);
+    OnboardingProfile profile;
+    require(f.shared->onboarding->load("Agent", profile).succeeded(), "Radio fixture profile is missing");
+    const auto saved = f.shared->sessions->load(profile, *f.shared->content);
+    require(saved && saved->state.findComputer(f.address)->lanTopology == network(),
+            "Saved LAN lost radio facts or receiver discovery");
+}
 void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
     const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
@@ -1384,6 +1504,11 @@ int main(int argc,char **argv) {
         require(bool(window),"Window missing");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
         require(bool(renderer),"Renderer missing");const bool restore=std::string_view(argv[5])=="restore";
         const std::string_view mode = argv[5];
+        if (mode.starts_with("lan-radio-")) {
+            Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
+            lanRadioJourney(f, *renderer);
+            return 0;
+        }
         if (mode.starts_with("lan-locks")) {
             const bool resuming = mode == "lan-locks-restore";
             for (const auto name : {"lan-locks-default", "lan-locks-custom", "lan-locks-error"}) {

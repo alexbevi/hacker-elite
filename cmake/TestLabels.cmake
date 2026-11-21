@@ -69,6 +69,7 @@ label_test_domain(missions
     lan-locks-contract
     lan-bridge-contract
     lan-subnet-contract
+    lan-radio-contract
     internal-services-factory-contract
     all-theft-birth-contract
     all-deletion-birth-contract

@@ -1107,6 +1107,39 @@ class SessionRecord(unittest.TestCase):
                 terminal["terminal_dial_up"] = invalid
                 self.restore(body=body, error="invalid-fields")
 
+    def test_lan_radio_requires_body_75_receiver_frequency_and_same_lan_note(self):
+        body = world_capacity_body(self.body, 4)
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        terminal = {"id": 5, "kind": "terminal", "x": 80, "y": 80, "visibility": 2,
+                    "terminal_password": {"password": "fixture-terminal", "difficulty": 75}, "terminal_radio": 9}
+        transmitter = {"id": 7, "kind": "radio-transmitter", "x": 160, "y": 0, "visibility": 2}
+        receiver = {"id": 9, "kind": "radio-receiver", "x": 260, "y": 80, "visibility": 0,
+                    "receiver_frequency": 1612}
+        target["lan_topology"] = {"nodes": [
+            {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2}, terminal, transmitter, receiver,
+        ], "links": [{"from": 2, "to": 5, "visibility": 3}, {"from": 5, "to": 7, "visibility": 3}]}
+        body["version"] = 75
+        self.restore(body=body)
+        body["version"] = 74
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 75
+        for invalid in (2, 7, 99, -1, None):
+            with self.subTest(note=invalid):
+                terminal["terminal_radio"] = invalid
+                self.restore(body=body, error="invalid-fields")
+        terminal["terminal_radio"] = 9
+        for invalid in (1399, 1810, 161.2, None):
+            with self.subTest(frequency=invalid):
+                receiver["receiver_frequency"] = invalid
+                self.restore(body=body, error="invalid-fields")
+        del receiver["receiver_frequency"]
+        self.restore(body=body, error="invalid-fields")
+        receiver["receiver_frequency"] = 1612
+        transmitter["receiver_frequency"] = 1612
+        self.restore(body=body, error="invalid-fields")
+
     def test_revelation_versions_and_body60_boundary(self):
         body = password_challenge_body(self.body)
         body["version"] = 60

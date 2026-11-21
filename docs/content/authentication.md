@@ -925,6 +925,34 @@ after password acceptance. The player can use that number to dial the modem.
 The note is text on the terminal and leaves saved Links as they were.
 [Native mapping](../evidence/ordinary-missions.md#level-one-terminal-dial-up-note)
 
+### LAN radio
+
+A terminal with a radio note appends the referenced receiver's frequency after
+password acceptance. The transmitter starts at 160.0 GHz. Its four controls
+adjust it by 1 or 0.1 GHz and clamp it to 140.0–180.9 GHz. Test signal and Return
+start a 3.1-second wait. Switching nodes, parking the page or disconnecting
+retires the attempt. The final step uses the frequency at that time.
+
+The selected `org.hackerelite.base:world.lan-radio` provider uses lan-radio-v1,
+behaviors-v1, API 1 and null state_schema.
+
+```text
+select_receiver(tuned_frequency, node_count: integer) -> integer
+receiver_frequency(ordinal: integer) -> integer
+```
+
+Frequencies are tenths of a GHz. Ordinals are zero-based and cover the current
+LAN's ordered nodes. The read-only host returns `-1` for a node without a
+frequency. The default provider picks the first matching receiver and returns
+`-1` on a miss. The session validates the result before changing the path and
+rejects an invalid receiver without falling back to another provider.
+
+A hit discovers and enters the receiver and opens LAN View. The path can
+extend to the receiver's wired neighbors. Reset clears the wireless step, and
+the receiver remains discovered. Entering the receiver clears the previous
+node's authorization. The link bank keeps its wired topology.
+[Native radio mapping](../evidence/ordinary-missions.md#lan-radio-traversal)
+
 ### Captured LAN authentication servers and locks
 
 A known authentication server opens a status page. OK or Return opens its

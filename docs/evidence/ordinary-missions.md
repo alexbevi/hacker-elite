@@ -2194,8 +2194,8 @@ shared merge and computer contents follow the level-zero sequence.
 the unchanged level-zero layouts, and a fresh-process restore of choice 2.
 `lan-generated-entry-contract` probes choice 0, encounters its subnet guard,
 matches the allowed subnet with LAN Spoof, satisfies the password and cypher
-requirements and enters the unlocked output. Choices 3 and 4 need radio
-nodes. [Choice 5](#level-one-terminal-dial-up-note) uses the same authentication
+requirements and enters the unlocked output. Choices 3 and 4 use
+[radio nodes](#lan-radio-traversal). [Choice 5](#level-one-terminal-dial-up-note) uses the same authentication
 and lock rules.
 
 #### Level-one terminal dial-up note
@@ -2222,6 +2222,38 @@ it to the accepted terminal caption. `lan-factory-contract` checks the
 topology, alias, complex-password draw and fresh-process inspection.
 `lan-generated-entry-contract` follows the guarded path, checks the terminal
 password gate and dials the number it reads from the status page.
+
+#### LAN radio traversal
+
+Read-only inspection of the pinned Linux x86 program at saved revision
+`1792877132011:57ded7a6:3` shows that `GenerateRadioTransmitter` `0x08127020`
+uses generic screen 0x25 and kind 0x0d. `GenerateRadioReceiver` `0x081269e0`
+uses kind 0x0e and a status screen without a password. Choice 3 or 4 of
+`GenerateLAN_Level1Cluster` `0x081289c0` writes a receiver frequency to the
+terminal's post-password screen via `HideData` `0x08126660`.
+
+`RadioTransmitterScreenInterface::FrequencyDraw` `0x080ab1f0` reads two
+globals at 0x08205b08 and 0x0820687c with initial values 160 and 0. The four
+tuning callbacks at 0x080ab0b0, 0x080ab0f0, 0x080ab150 and 0x080ab190
+change the whole or fractional digit and clamp the endpoints. Click and Return
+start `ScriptLibrary::Script85` `0x0805ce60`. Its scheduled caption delays sum
+to 3,100 ms. The final callback reads the current tuning.
+
+`RadioTransmitterScreenInterface::Connect` `0x080aa870` checks receivers
+for an exact two-part match in physical-computer node order. A match calls
+`LanMonitor::ForceExtendConnection` `0x08119e20`, which appends the node to
+the active route and raises its visibility to 2. The controller sets the
+current node, opens its status screen and opens LAN View. A miss updates the
+transmitter status. The attempt consumes no RNG and creates no wired edge.
+
+The [standalone contract](../content/authentication.md#lan-radio) maps selection
+to `world.lan-radio`. C++ uses an original transmitter panel and a single
+waiting caption for the same delay. It keeps the staged route free of duplicate
+nodes by truncating to a receiver already on the path. The synthetic
+`lan-radio-contract` uses an original layout and exercises the selected factory,
+terminal gate, delay, cancellation, miss, successful hop, replacement refusal,
+invalid result and saved discovery. The default layout generator still skips
+choices 3 and 4.
 
 ### Same-name mainframe fallback
 

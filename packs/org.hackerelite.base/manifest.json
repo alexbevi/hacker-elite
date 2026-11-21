@@ -54,6 +54,7 @@
     "lan-pursuit-v1",
     "lan-locks-v1",
     "lan-isolation-v1",
+    "lan-radio-v1",
     "security-reset-v3",
     "initialized-computers-v3",
     "criminal-record-v1",
@@ -886,6 +887,17 @@
           "function": "isolate",
           "arguments": ["boolean"],
           "result": "boolean"
+        }
+      },
+      "state_schema": null
+    },
+    "world.lan-radio": {
+      "script": "scripts/lan_radio.lua",
+      "exports": {
+        "select_receiver": {
+          "function": "select_receiver",
+          "arguments": ["integer", "integer"],
+          "result": "integer"
         }
       },
       "state_schema": null

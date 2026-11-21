@@ -67,7 +67,9 @@ struct SessionPasswordChallenge {
     bool operator==(const SessionPasswordChallenge &) const = default;
 };
 enum class ComputerLayout { FileServer, LanRouter };
-enum class LanNodeKind { Router, Hub, MainServer, Modem, Terminal, Authentication, Lock, IsolationBridge };
+enum class LanNodeKind { Router, Hub, MainServer, Modem, Terminal, Authentication, Lock, IsolationBridge,
+                         RadioTransmitter, RadioReceiver };
+inline constexpr int lanRadioMinFrequency = 1400, lanRadioMaxFrequency = 1809;
 struct LanDiscoveryParameters {
     std::uint32_t threshold;
     std::int32_t difficulty;
@@ -100,6 +102,8 @@ struct LanNode {
     std::optional<LanIsolationBridge> isolationBridge{};
     std::vector<std::uint32_t> validSubnets{};
     std::optional<std::uint32_t> terminalDialUp{};
+    std::optional<int> receiverFrequency{}; // Tenths of a GHz.
+    std::optional<std::uint32_t> terminalRadio{};
     bool operator==(const LanNode &) const = default;
 };
 struct LanLink {

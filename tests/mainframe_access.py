@@ -39,6 +39,47 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='he mainframe access é ') as directory:
         root = Path(directory)
         prepare(root, base)
+        font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
+        if '--lan-radio' in sys.argv:
+            factory = """
+                return {lan_computer=function(company)
+                    local address = "77.8.9.10"
+                    host.computer(address, company .. " Radio Lab", company,
+                        "org.hackerelite.base:world.computer.lan", "org.hackerelite.base:world.company.name",
+                        10, 20, false, 1, true, 64, 5, 9, 0, true, true)
+                    host.bank(address, 10)
+                    host.password_challenge(address, "lab-code", 500)
+                    host.challenges(address)
+                    host.challenge(address, "password", 10)
+                    host.challenge(address, "voice", 10)
+                    host.lan(address)
+                    host.lan_node(address, "router", 0, 0, 2, 1, 1, "")
+                    host.lan_node(address, "terminal", 0, 190, 2, 2, 1, "scope-code")
+                    host.lan_node(address, "hub", 150, 35, 2, 3, 1, "")
+                    host.lan_node(address, "radio-transmitter", 300, 0, 2, 4, 1, "")
+                    host.lan_node(address, "radio-receiver", 0, 350, 0, 5, 1, "")
+                    host.lan_node(address, "radio-receiver", 300, 350, 0, 6, 1, "")
+                    host.lan_node(address, "main-server", 150, 350, 2, 7, 1, "")
+                    host.lan_radio_frequency(address, 4, 1762)
+                    host.lan_radio_frequency(address, 5, 1612)
+                    host.lan_terminal_radio(address, 1, 5)
+                    host.lan_link(address, 0, 2, 3, 1, 1)
+                    host.lan_link(address, 2, 1, 3, 2, 1)
+                    host.lan_link(address, 2, 3, 3, 3, 1)
+                    host.lan_link(address, 5, 6, 3, 4, 1)
+                    return address
+                end}
+            """
+            for name, outcome in [('lan-radio-default', None), ('lan-radio-refused', -1), ('lan-radio-invalid', 0)]:
+                sources = [('world.lan', 'lan-factory-v1', factory)]
+                if outcome is not None:
+                    sources.append(('world.lan-radio', 'lan-radio-v1',
+                                    f'return {{select_receiver=function() return {outcome} end}}'))
+                replacement(root, base, name, sources)
+                result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), name],
+                                        text=True, capture_output=True, timeout=120)
+                assert result.returncode == 0, result.stderr
+            sys.exit(0)
         model = json.loads((base / 'manifest.json').read_text())
         constructor = (base / 'scripts/company_world.lua').read_text()
         start = constructor.index('local function central_mainframe(company)')
@@ -63,7 +104,6 @@ if __name__ == '__main__':
             write_json(root / name / 'manifest.json', manifest)
         for suffix in ['', '_h', '_c']:
             (root / f'graphics/software/play{suffix}.tif').write_bytes(tiff(15, 15, 3, bytes([50, 120, 130]) * 225))
-        font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
         if '--lan-locks' in sys.argv or '--lan-generated' in sys.argv:
             (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([20, 120, 200]) * 300))
         if '--lan-locks' in sys.argv:

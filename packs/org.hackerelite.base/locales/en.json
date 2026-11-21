@@ -2297,6 +2297,8 @@
     "public-service.lan-router.authentication.disable": "Disable locks",
     "public-service.lan-router.lock.body": "This security lock is open. Systems on either side can communicate.",
     "public-service.lan-router.view.bridge": "Bridge",
+    "public-service.lan-router.view.transmitter": "Transmitter",
+    "public-service.lan-router.view.receiver": "Receiver",
     "public-service.lan-router.bridge.subtitle": "Isolation Bridge",
     "public-service.lan-router.bridge.body": "Isolation bridge accessed.",
     "public-service.lan-router.bridge.enable": "Enable isolation bridge",
@@ -2319,6 +2321,28 @@
       "text": "Local dial-up number: {number}",
       "arguments": {"number": "string"}
     },
+    "public-service.lan-router.radio.transmitter.subtitle": "Radio relay",
+    "public-service.lan-router.radio.transmitter.body": "Tune to a receiver on this LAN, then test the signal.",
+    "public-service.lan-router.radio.receiver.subtitle": "Radio receiver",
+    "public-service.lan-router.radio.receiver.body": "The receiver answered. Continue through LAN View.",
+    "public-service.lan-router.radio.frequency": {
+      "format": "icu-mf1",
+      "text": "Frequency {ghz,number,::precision-integer group-off}.{tenth,number,::precision-integer group-off} GHz",
+      "arguments": {"ghz": "integer", "tenth": "integer"}
+    },
+    "public-service.lan-router.radio.note": {
+      "format": "icu-mf1",
+      "text": "Relay frequency {ghz,number,::precision-integer group-off}.{tenth,number,::precision-integer group-off} GHz",
+      "arguments": {"ghz": "integer", "tenth": "integer"}
+    },
+    "public-service.lan-router.radio.down_coarse": "-1.0 GHz",
+    "public-service.lan-router.radio.down_fine": "-0.1 GHz",
+    "public-service.lan-router.radio.up_fine": "+0.1 GHz",
+    "public-service.lan-router.radio.up_coarse": "+1.0 GHz",
+    "public-service.lan-router.radio.test": "Test signal",
+    "public-service.lan-router.radio.ready": "Ready to transmit",
+    "public-service.lan-router.radio.testing": "Waiting for a reply...",
+    "public-service.lan-router.radio.miss": "No receiver answered",
     "public-service.lan-router.main-server.subtitle": "Local Area Network",
     "public-service.lan-router.main-server.body": "Connected to the LAN main server. Verify your identity to access its services.",
     "public-service.lan-router.main-server.ok": "OK",

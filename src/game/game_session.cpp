@@ -445,7 +445,10 @@ bool GameSession::validLanPath(const LanTopology &lan, std::span<const std::uint
         const auto *node = lan.find(path[i]);
         const auto prior = path.first(i);
         if (!node || node->visibility != 2 || std::ranges::find(prior, node->id) != prior.end() ||
-            (i >= static_cast<std::size_t>(retained) && ((node->lock && node->lock->enabled) || !lanSubnetAllowed(*node))) ||
+            (i >= static_cast<std::size_t>(retained) && ((node->lock && node->lock->enabled) || !lanSubnetAllowed(*node))))
+            return false;
+        // Only the radio operation can establish an unwired step in the retained prefix.
+        if (!(i < static_cast<std::size_t>(retained) && node->kind == LanNodeKind::RadioReceiver) &&
             std::ranges::none_of(lan.links, [&](const LanLink &link) {
                 return link.visibility == 3 &&
                     ((link.from == path[i - 1] && link.to == node->id) ||
@@ -481,6 +484,55 @@ bool GameSession::resetLanPath() {
     _lanPath.clear();
     _lanPursuit = {};
     _lanPasswordPending = entry->passwordChallenge.has_value();
+    revokeAuthentication();
+    return true;
+}
+void GameSession::adjustLanRadioFrequency(int step) {
+    _lanRadioFrequency = std::clamp(_lanRadioFrequency + std::clamp(step, -10, 10),
+                                   lanRadioMinFrequency, lanRadioMaxFrequency);
+}
+bool GameSession::connectLanRadio(const ContentSet &content) {
+    const auto *source = currentLanNode();
+    if (!source || source->kind != LanNodeKind::RadioTransmitter || _accessEpoch == UINT64_MAX) return false;
+    const auto &nodes = connectedLan()->nodes;
+    constexpr auto target = "org.hackerelite.base:world.lan-radio";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto entry = exports.find("select_receiver");
+    if (!selected.requirements.contains("lan-radio-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || entry == exports.end() ||
+        entry->second.arguments != std::vector{ScriptKind::Integer, ScriptKind::Integer} ||
+        entry->second.result != ScriptKind::Integer)
+        throw std::logic_error("Invalid LAN radio rule");
+
+    bool invoking = false;
+    auto rule = content.activate(target, {
+        {"receiver_frequency", {ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> args) -> ScriptValue {
+                const auto ordinal = std::get<std::int64_t>(args[0]);
+                if (!invoking || ordinal < 0 || std::uint64_t(ordinal) >= nodes.size())
+                    throw std::logic_error("Unknown LAN radio node ordinal");
+                return std::int64_t(nodes[ordinal].receiverFrequency.value_or(-1));
+            }}
+    });
+    const std::array<ScriptValue, 2> args{std::int64_t(_lanRadioFrequency), std::int64_t(nodes.size())};
+    invoking = true;
+    const auto ordinal = std::get<std::int64_t>(rule->invoke("select_receiver", args));
+    if (ordinal == -1) return false;
+    if (ordinal < 0 || std::uint64_t(ordinal) >= nodes.size() || !nodes[ordinal].receiverFrequency)
+        throw std::logic_error("LAN radio rule selected a non-receiver");
+
+    const auto id = nodes[ordinal].id;
+    const auto path = lanPath();
+    std::vector<std::uint32_t> next(path.begin(), path.end());
+    if (const auto at = std::ranges::find(next, id); at != next.end()) next.erase(at + 1, next.end());
+    else next.push_back(id);
+    const auto address = _state->computerAddressAt(_state->route.back());
+    auto &computer = *std::ranges::find(_state->companyWorld->computers, address, &SessionComputer::address);
+    computer.lanTopology->find(id)->visibility = 2;
+    _lanPath.swap(next);
+    _lanNode = id;
+    _lanPasswordPending = false;
     revokeAuthentication();
     return true;
 }
