@@ -7,7 +7,6 @@
 #include "ui/remote_text.h"
 #include <algorithm>
 #include <array>
-#include <span>
 #include <utility>
 
 namespace HackerElite {
@@ -28,26 +27,16 @@ constexpr SDL_Rect scrollTrack{upBounds.x, firstRowY + 18, upBounds.w, downBound
 constexpr std::uint32_t detailsDuration = 2000;
 constexpr std::string_view prefix = "org.hackerelite.base:hardware.market.";
 
-constexpr SDL_FPoint processorIcon[]{{1, 6}, {6, 1}, {16, 1}, {21, 6}, {21, 16}, {16, 21},
-                                    {6, 21}, {1, 16}, {1, 6}};
-constexpr SDL_FPoint memoryIcon[]{{1, 20}, {1, 14}, {7, 14}, {7, 8}, {13, 8}, {13, 2}, {21, 2}, {21, 20}, {1, 20}};
-constexpr SDL_FPoint modemIcon[]{{1, 12}, {5, 12}, {8, 5}, {12, 18}, {16, 9}, {18, 12}, {21, 12}};
-constexpr SDL_FPoint securityIcon[]{{11, 1}, {21, 5}, {20, 13}, {17, 17}, {11, 21},
-                                   {5, 17}, {2, 13}, {1, 5}, {11, 1}};
-constexpr SDL_FPoint exitIcon[]{{20, 3}, {9, 3}, {9, 8}, {20, 8}, {20, 19},
-                               {9, 19}, {9, 15}, {1, 11}, {9, 7}};
-
 struct Category {
     std::string_view id;
     std::optional<HardwareKind> kind;
     SDL_Rect icon;
-    std::span<const SDL_FPoint> symbol;
 };
 constexpr std::array categories{
-    Category{"cpu", HardwareKind::Cpu, {80, 180, 32, 32}, processorIcon},
-    Category{"memory", HardwareKind::Memory, {280, 180, 32, 32}, memoryIcon},
-    Category{"modem", HardwareKind::Modem, {80, 230, 32, 32}, modemIcon},
-    Category{"security", std::nullopt, {280, 230, 32, 32}, securityIcon},
+    Category{"cpu", HardwareKind::Cpu, {80, 180, 32, 32}},
+    Category{"memory", HardwareKind::Memory, {280, 180, 32, 32}},
+    Category{"modem", HardwareKind::Modem, {80, 230, 32, 32}},
+    Category{"security", std::nullopt, {280, 230, 32, 32}},
 };
 constexpr SDL_Rect selectorBackBounds{280, 320, 32, 32};
 
@@ -62,6 +51,8 @@ std::string_view outcomeKey(HardwarePurchaseOutcome outcome) {
 }
 }
 struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
+    using IconImages = std::array<std::unique_ptr<ImageTexture>, 3>;
+
     struct Control {
         std::shared_ptr<Button> button;
         RemoteText label;
@@ -69,7 +60,7 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     struct SelectorOption {
         std::shared_ptr<Button> icon;
         RemoteText label;
-        std::span<const SDL_FPoint> symbol;
+        const IconImages &images;
     };
     struct Row {
         std::shared_ptr<Button> button;
@@ -122,6 +113,8 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     std::function<void(SessionHardwarePurchase &)> publish;
     const std::uint64_t revision;
     RemotePrincipal principal;
+    std::array<IconImages, categories.size()> categoryImages;
+    IconImages exitImages;
     std::unique_ptr<View> view;
     std::optional<std::string> error;
     bool returning = false;
@@ -136,6 +129,20 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
         if (!publish || !game.hasHardwareMarketAccess(*shared.content) || !game.remotePrincipal())
             throw std::logic_error("Hardware market requires current Internal Services access");
         principal = *game.remotePrincipal();
+        if (!shared.resources) throw std::logic_error("Hardware selector requires the selected resources");
+        for (std::size_t i = 0; i < categories.size(); ++i)
+            categoryImages[i] = loadIcon(categories[i].id);
+        exitImages = loadIcon("exit");
+    }
+
+    IconImages loadIcon(std::string_view asset) {
+        constexpr std::array suffixes{".tif", "_h.tif", "_c.tif"};
+        IconImages appearances;
+        for (std::size_t i = 0; i < appearances.size(); ++i) {
+            const auto path = "graphics/upgrades/" + std::string(asset) + suffixes[i];
+            appearances[i] = std::make_unique<ImageTexture>(renderer, decodeTiff(shared.resources->read(path), path));
+        }
+        return appearances;
     }
 
     bool current() const {
@@ -196,7 +203,7 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
     }
 
     void addSelectorOption(View &next, const std::string &id, const std::string &key, SDL_Rect bounds,
-                           std::span<const SDL_FPoint> symbol, std::function<void(State &)> click) {
+                           const IconImages &images, std::function<void(State &)> click) {
         const SDL_Rect labelBounds{bounds.x + bounds.w + 10, bounds.y, 146, 24};
         auto label = text(caption(key), RemoteTextStyle::ClippedTitle, labelBounds);
         auto captionControl = next.controls.add(id + "_caption", labelBounds);
@@ -214,16 +221,17 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
                 if (active.get() == &button) state->buttons.hover(active, state->now);
             }
         });
-        next.options.push_back({std::move(icon), std::move(label), symbol});
+        next.options.push_back({std::move(icon), std::move(label), images});
     }
 
     void prepareSelector(View &next) {
-        for (const auto &category : categories) {
-            const std::string id(category.id);
-            addSelectorOption(next, "hardware_market_category_" + id, "ui." + id, category.icon, category.symbol,
-                              [category = &category](State &state) { state.open(category); });
+        for (std::size_t i = 0; i < categories.size(); ++i) {
+            const auto *category = &categories[i];
+            const std::string id(category->id);
+            addSelectorOption(next, "hardware_market_category_" + id, "ui." + id, category->icon, categoryImages[i],
+                              [category](State &state) { state.open(category); });
         }
-        addSelectorOption(next, "hardware_market_menu", "ui.menu", selectorBackBounds, exitIcon,
+        addSelectorOption(next, "hardware_market_menu", "ui.menu", selectorBackBounds, exitImages,
                           [](State &state) { state.back(); });
     }
 
@@ -391,15 +399,10 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
             backgrounds.panel(bounds);
         else
             backgrounds.button(bounds, state);
+        constexpr int inset = 2;
+        option.images[static_cast<std::size_t>(state)]->draw(bounds.x + inset, bounds.y + inset,
+            bounds.w - 2 * inset, bounds.h - 2 * inset, ImageDrawMode::Opaque);
         border(bounds, state == ButtonState::Normal ? "PanelBorder" : "PanelHighlightBorder");
-        const float x = bounds.x + (bounds.w - 22) / 2.f;
-        const float y = bounds.y + (bounds.h - 22) / 2.f;
-        for (std::size_t i = 1; i < option.symbol.size(); ++i) {
-            const auto [fromX, fromY] = option.symbol[i - 1];
-            const auto [toX, toY] = option.symbol[i];
-            if (!SDL_RenderLine(&renderer, x + fromX, y + fromY, x + toX, y + toY))
-                throw std::runtime_error(SDL_GetError());
-        }
         painter.draw(option.label);
     }
 

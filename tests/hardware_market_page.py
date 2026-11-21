@@ -16,8 +16,12 @@ from tiff_probe import tiff
 
 def fixture(root, base):
     fixtures(root, base)
-    with ZipFile(root / "graphics.dat") as archive:
+    with ZipFile(root / "graphics.dat", "a") as archive:
         theme = archive.read("graphics/theme.txt").decode()
+        for icon, name in enumerate(("cpu", "memory", "modem", "security", "exit")):
+            for state, suffix in enumerate(("", "_h", "_c")):
+                color = bytes((50 + 30 * icon, 70 + 55 * state, 210 - 16 * icon))
+                archive.writestr(f"graphics/upgrades/{name}{suffix}.tif", tiff(32, 32, 3, color * 1024))
     (root / "graphics/theme.txt").write_text(theme + "\nPanelBorder 0 1 1\nPanelHighlightBorder 1 1 0\nMenuText 1 0.5 0.5\n")
     (root / "data/gatewaydefs.txt").write_text(
         "Authored hardware limits\n"

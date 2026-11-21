@@ -36,10 +36,15 @@ pixels to the right of the icon origins, with the same top coordinate.
 They use `RemoteInterfaceScreen::DrawMainTitle` (`0x080af550`) and have no
 pointer callbacks. The selector has no separate title above the grid.
 
-Hacker Elite keeps separate icon hitboxes and passive labels, with authored icon
-drawing, captions and hover text. The shared tooltip service owns the reveal
-and the icon's mouse-up opens its market or returns to Internal Services.
-The selector clears its text clip before the tooltip draws.
+Hacker Elite loads `cpu`, `memory`, `modem`, `security` and `exit` from the
+mounted `graphics/upgrades/` resources. The `.tif`, `_h.tif` and `_c.tif`
+suffixes select normal, highlighted and pressed drawing. The textures are
+prepared before the selector opens and reused when returning from a category.
+The scene draws the bitmap inside its own icon frame. It keeps separate icon
+hitboxes and passive labels with authored captions and hover text. The shared
+tooltip service owns the reveal and the icon's mouse-up opens its market or
+returns to Internal Services. The selector clears its text clip before the
+tooltip draws.
 
 ## Market layout
 
@@ -72,7 +77,7 @@ Earlier unknown proximity stays unknown. Gateway exchange and the two security
 devices have separate effects, including driver placement, and remain open.
 
 The [hardware-market page check](../../tests/hardware_market_page.cpp) exercises
-the authenticated selector's grid, rendered symbols and passive captions,
+the authenticated selector's grid, three bitmap states and passive captions,
 icon clicks, tooltip requests and the rendered bottom tooltip, market header
 and row alignment, the scroll rail, details and side actions,
 offer dimming, timed details, bounded scrolling, both return levels, cleared

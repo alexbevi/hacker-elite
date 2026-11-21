@@ -96,19 +96,21 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             desktop.event(event, ++now);
             return point;
         };
-        const auto click = [&](std::string_view id) {
-            auto button = desktop.buttons().get(id);
-            if (!button) throw std::runtime_error("Missing " + std::string(id) + ": " + desktop.takeError().value_or("no controller error"));
-            const auto point = moveTo(button->bounds.x + 2.f, button->bounds.y + 2.f);
+        const auto mouseButton = [&](SDL_FPoint point, Uint32 type) {
             SDL_Event event{};
-            event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+            event.type = type;
             event.button.windowID = SDL_GetWindowID(&window);
             event.button.button = SDL_BUTTON_LEFT;
             event.button.x = point.x;
             event.button.y = point.y;
             desktop.event(event, ++now);
-            event.type = SDL_EVENT_MOUSE_BUTTON_UP;
-            desktop.event(event, ++now);
+        };
+        const auto click = [&](std::string_view id) {
+            auto button = desktop.buttons().get(id);
+            if (!button) throw std::runtime_error("Missing " + std::string(id) + ": " + desktop.takeError().value_or("no controller error"));
+            const auto point = moveTo(button->bounds.x + 2.f, button->bounds.y + 2.f);
+            mouseButton(point, SDL_EVENT_MOUSE_BUTTON_DOWN);
+            mouseButton(point, SDL_EVENT_MOUSE_BUTTON_UP);
         };
         require(!session.hasHardwareMarketAccess(content), "Disconnected session has hardware authority");
         click("okbutton 0 0 127.0.0.1");
@@ -177,22 +179,35 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             std::pair{"hardware_market_category_security", "Browse security upgrades"},
             std::pair{"hardware_market_menu", "Return to Internal Services"},
         };
-        for (const auto &[id, tip] : options) {
+        for (std::size_t i = 0; i < options.size(); ++i) {
+            const auto &[id, tip] = options[i];
             const auto icon = boundsOf(id);
+            const SDL_Rect imagePixels{icon.x + 8, icon.y + 8, 16, 16};
+            const auto imageColor = [&](std::uint8_t green) -> Rgb {
+                return {static_cast<std::uint8_t>(50 + 30 * i), green, static_cast<std::uint8_t>(210 - 16 * i)};
+            };
             const auto captionId = std::string(id) + "_caption";
             const auto label = boundsOf(captionId);
             require(icon.w == 32 && icon.h == 32 && label.x > icon.x + icon.w && label.y == icon.y,
                     "A hardware icon and caption did not occupy separate adjacent bounds");
             require(matchingPixels(*frame, label, menuInk) > 8, "A hardware selector caption did not render");
-            require(matchingPixels(*frame, {icon.x + 3, icon.y + 3, 26, 26}, symbolColor) > 8,
-                    "A hardware selector symbol did not render");
+            require(matchingPixels(*frame, imagePixels, imageColor(70)) == 256,
+                    "The installed normal-state hardware bitmap did not render");
             moveTo(530.f, 420.f);
             click(captionId);
             require(desktop.buttons().tooltip().empty(), "A passive hardware caption requested a tooltip");
             selector();
-            moveTo(icon.x + 16.f, icon.y + 16.f);
+            const auto point = moveTo(icon.x + 16.f, icon.y + 16.f);
             require(desktop.buttons().tooltip() == tip, "A hardware icon did not request its tooltip");
+            require(matchingPixels(*readFrame(), imagePixels, imageColor(125)) == 256,
+                    "The installed hover-state hardware bitmap did not render");
+            mouseButton(point, SDL_EVENT_MOUSE_BUTTON_DOWN);
+            require(matchingPixels(*readFrame(), imagePixels, imageColor(180)) == 256,
+                    "The installed pressed-state hardware bitmap did not render");
+            mouseButton(moveTo(530.f, 420.f), SDL_EVENT_MOUSE_BUTTON_UP);
         }
+        const auto exitIcon = boundsOf("hardware_market_menu");
+        moveTo(exitIcon.x + 16.f, exitIcon.y + 16.f);
         advance(1500);
         const auto tooltip = desktop.buttons().get("tooltip");
         require(tooltip && tooltip->caption == "Return to Internal Services" && tooltip->bounds.y == 753,
