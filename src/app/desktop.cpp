@@ -170,6 +170,7 @@ Desktop::~Desktop() {
     _bank.reset();
     _records.reset();
     _hostRecords.reset();
+    _stockQuotes.reset();
     _criminalRecords.reset();
     _files.reset();
     _logs.reset();
@@ -494,6 +495,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 prepareConnection(kind == "mainframe" ? "mainframe-parent" : kind == "gateway" ? "links" : kind == "internal-services" || kind == "company-internal" || kind == "file-server" ? "userid" :
                                   kind == "criminal" ? "criminal-welcome" : kind == "academic" ? "academic-welcome" : kind == "social-security" ? "social-welcome" : kind == "test-machine" ? "test-welcome" :
                                   kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : kind == "company-public" ? "company-welcome" :
+                                  kind == "stock-market" ? "stock-market-welcome" :
                                   kind == "voice-phone" || kind == "lan-router" || kind == "access-terminal" ? kind : "about");
                 if (_nextConnection->candidate.connected &&
                     (kind == "mainframe" || kind == "internal-services" || kind == "company-internal" || kind == "file-server" || kind == "test-machine" || kind == "academic" || kind == "social-security" || kind=="criminal"))
@@ -550,6 +552,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                  remoteComputerKind(*_session->state(), _session->state()->route.back()) ==
                      RemoteComputerKind::Bank)
             _effect = Effect::RemoteUserId;
+        else if (action == "stock-login" && _service->kind() == PublicServiceKind::StockMarket && !_service->isWelcome())
+            _effect = Effect::RemoteUserId;
         else if (action == "unavailable")
             stageMessage(_service->kind() == PublicServiceKind::Bank ? "desktop.bank.unavailable"
                                                                      : "desktop.destination.unavailable");
@@ -605,7 +609,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
              destination() != "file-server" && destination() != "mainframe" && !_session->atLanMainServer() &&
              destination() != "test-machine" && destination() != "academic" &&
              destination() != "social-security" && destination() != "criminal" &&
-             destination() != "bank-public"))
+             destination() != "bank-public" && destination() != "stock-market"))
             throw std::runtime_error("Remote page requires its current connection");
         if (action == "userid" && _computer->isWelcome()) {
             if (destination()=="criminal") {
@@ -656,7 +660,10 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                                 destination() == "company-internal" ? "remote.company." :
                                 destination() == "test-machine" ? "remote.test." : "remote.internal.";
             const bool permitted=_session->permitsRemote(*_remoteOperation);
-            if (permitted && *_remoteOperation==RemoteOperation::PurchaseSoftware && destination()=="internal-services")
+            if (*_remoteOperation == RemoteOperation::BrowseStocks && destination() == "stock-market") {
+                if (permitted) _effect = Effect::StockQuotes;
+                else stageMessage("remote.stock-market.denied");
+            } else if (permitted && *_remoteOperation==RemoteOperation::PurchaseSoftware && destination()=="internal-services")
                 _effect=Effect::Market;
             else if (permitted && *_remoteOperation == RemoteOperation::PurchaseHardware && destination() == "internal-services")
                 _effect = Effect::HardwareMarket;
@@ -739,6 +746,11 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 else _session->tasks()->completeTarget(selected);
             }
         } else throw std::logic_error("Unsupported high-security navigation");
+    } else if (source == "stock-quotes" && action == "menu") {
+        if (!_stockQuotes || !_session->state()->connected || destination() != "stock-market")
+            throw std::runtime_error("Stock quotes return requires its current connection");
+        _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
+        _effect = Effect::RemoteMenu;
     } else if (source == "host-records" && action == "menu") {
         if (!_hostRecords || !_session->state()->connected)
             throw std::runtime_error("Host records return requires its current connection");
@@ -1256,6 +1268,7 @@ std::string Desktop::destination(std::string_view address) const {
         if (*kind == RemoteComputerKind::SocialSecurity) return "social-security";
         if (*kind == RemoteComputerKind::Criminal) return "criminal";
         if (*kind == RemoteComputerKind::Mainframe) return "mainframe";
+        if (*kind == RemoteComputerKind::StockMarket) return "stock-market";
         return "company-internal";
     }
     if (const auto kind=publicServiceKind(*model,address))
@@ -1311,6 +1324,7 @@ void Desktop::prepareConnection(std::string page) {
         (kind == "company-public" && page != "company-welcome") ||
         (kind == "lan-router" && page != "lan-router") ||
         (kind == "access-terminal" && page != "access-terminal") ||
+        (kind == "stock-market" && page != "stock-market-welcome") ||
         (kind == "bank-public" && page != "bank-menu") ||
         (kind == "test-machine" && page != "test-welcome") || kind == "unavailable")
         throw std::runtime_error("Connection page does not belong to the supported destination");
@@ -1349,6 +1363,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
         return _market->registrations();
     if (_records) return _records->registrations();
     if (_hostRecords) return _hostRecords->registrations();
+    if (_stockQuotes) return _stockQuotes->registrations();
     if (_criminalRecords) return _criminalRecords->registrations();
     if (_files) return _files->registrations();
     if (_logs) return _logs->registrations();
@@ -1377,6 +1392,7 @@ void Desktop::clearRemote() {
     _gateways.reset();
     _records.reset();
     _hostRecords.reset();
+    _stockQuotes.reset();
     _criminalRecords.reset();
     _files.reset();
     _logs.reset();
@@ -1549,12 +1565,12 @@ RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry) {
 }
 void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry entry) {
     const bool fromWelcome = _computer && _computer->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
-    const bool fromBank =
-        _service && _service->kind() == PublicServiceKind::Bank && entry == RemoteComputerPage::Entry::UserId;
+    const bool fromPublicLogin = _service && !_service->isWelcome() && entry == RemoteComputerPage::Entry::UserId &&
+        (_service->kind() == PublicServiceKind::Bank || _service->kind() == PublicServiceKind::StockMarket);
     const bool fromMenu = _computer && !_computer->isUserId() && !_computer->isWelcome() && _nextRemoteAccess;
-    const bool fromCompanyRecordsOrLinks = _nextRemoteAccess && (_hostRecords || (_links && _links->source() == Links::Source::Company));
-    if (!live() || (!connection && !_highSecurity && !fromWelcome && !fromBank && !fromMenu && !_market && !_files && !_logs && !_console &&
-                    !_records && !_criminalRecords && !_board && !_contact && !_help && !_news && !_gateways && !_hardwareMarket && !fromCompanyRecordsOrLinks &&
+    const bool fromRemoteChild = _nextRemoteAccess && (_hostRecords || _stockQuotes || (_links && _links->source() == Links::Source::Company));
+    if (!live() || (!connection && !_highSecurity && !fromWelcome && !fromPublicLogin && !fromMenu && !_market && !_files && !_logs && !_console &&
+                    !_records && !_criminalRecords && !_board && !_contact && !_help && !_news && !_gateways && !_hardwareMarket && !fromRemoteChild &&
                     (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
     auto removed=remoteRegistrations();
@@ -1775,6 +1791,30 @@ void Desktop::installRecords(std::uint32_t now) {
     else if (criminal) { _criminalRecords=std::move(criminal); _criminalRecords->start(); }
     else { _records=std::move(next); _records->start(); }
     _attachTaskViews=true;
+    replacement.commit();
+}
+void Desktop::installStockQuotes() {
+    auto removed = remoteRegistrations();
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    if (_expandedActive) {
+        const auto registrations = _expanded->registrations();
+        removed.insert(removed.end(), registrations.begin(), registrations.end());
+    }
+    ButtonManager::Replacement replacement(_buttons, removed);
+    if (_expandedActive) {
+        replacement.attach(_map->registrations());
+        _mapView->draw(*_map);
+    }
+    auto next = std::make_unique<StockMarketPage>(*_renderer, *_shared, _buttons, _messages, *_session);
+    next->draw();
+    if (_expandedActive) {
+        _map->setAnimation(animation);
+        _expanded->clearStatus();
+    }
+    _expandedActive = false;
+    clearRemote();
+    _stockQuotes = std::move(next);
+    _stockQuotes->start();
     replacement.commit();
 }
 void Desktop::installBoard(std::uint32_t now) {
@@ -2364,7 +2404,9 @@ void Desktop::installEffect(std::uint32_t now) {
         if (_nextPublic == "voice-phone") { installVoicePhone(*_nextConnection); return; }
         if (_nextPublic == "connection-failed") { installConnectionFailure(); return; }
         if (_nextPublic=="internic-welcome" || _nextPublic=="bank-menu" || _nextPublic=="company-welcome" ||
-            _nextPublic=="lan-router" || _nextPublic=="access-terminal") {installPublicService(now,_nextConnection.get());return;}
+            _nextPublic=="lan-router" || _nextPublic=="access-terminal" || _nextPublic=="stock-market-welcome") {
+            installPublicService(now,_nextConnection.get());return;
+        }
         if (_nextPublic == "userid" || _nextPublic == "test-welcome" || _nextPublic == "academic-welcome" || _nextPublic == "social-welcome" || _nextPublic=="criminal-welcome") {
             installComputer(now,_nextConnection.get(),_nextPublic != "userid" ?
                 RemoteComputerPage::Entry::Welcome : RemoteComputerPage::Entry::UserId); return;
@@ -2442,6 +2484,7 @@ void Desktop::installEffect(std::uint32_t now) {
         return;
     }
     if (_effect == Effect::Records) { installRecords(now); return; }
+    if (_effect == Effect::StockQuotes) { installStockQuotes(); return; }
     if (_effect == Effect::Board) { installBoard(now); return; }
     if (_effect == Effect::Logs) { installLogs(now); return; }
     if (_effect == Effect::Console) { installConsole(now); return; }
@@ -2694,6 +2737,7 @@ void Desktop::consume(std::uint32_t now) {
                           : *request == PublicServiceRequest::Menu     ? "menu"
                           : *request == PublicServiceRequest::Browse   ? "browse"
                           : *request == PublicServiceRequest::Manage ? "manage"
+                          : *request == PublicServiceRequest::StockLogin ? "stock-login"
                           : *request == PublicServiceRequest::Password ? "password"
                           : *request == PublicServiceRequest::Logs ? "logs"
                           : *request == PublicServiceRequest::Records ? "records"
@@ -2784,6 +2828,10 @@ void Desktop::consume(std::uint32_t now) {
     if (_hostRecords) {
         if (auto error=_hostRecords->takeError()) { record("desktop.host-records",*error); _fileFailure=true; }
         if (_hostRecords->takeMenuRequest()) request("host-records","menu",now);
+    }
+    if (_stockQuotes) {
+        if (auto error = _stockQuotes->takeError()) { record("desktop.stock-market", *error); _fileFailure = true; }
+        if (_stockQuotes->takeMenuRequest()) request("stock-quotes", "menu", now);
     }
     if (_transfer) {
         if (auto error = _transfer->takeError()) { record("desktop.bank-transfer", *error); _fileFailure = true; }
@@ -3093,6 +3141,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _links->event(event, now);
     else if (_computer)
         _computer->event(event,now);
+    else if (_stockQuotes)
+        _stockQuotes->event(event);
     else
         _buttons.event(*_renderer, event);
     for (const auto &view : _tutorials) view->pointerEvent(event, _messages.visible());
@@ -3151,6 +3201,7 @@ void Desktop::update(std::uint32_t now) {
         _hardwareMarket->update(now);
     if (_records) _records->update(now);
     if (_hostRecords) _hostRecords->update(now);
+    if (_stockQuotes) _stockQuotes->update();
     if (_criminalRecords) _criminalRecords->update(now);
     if (_files) _files->update(now);
     if (_logs) _logs->update(now);
@@ -3404,7 +3455,7 @@ bool Desktop::animating() const {
             (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
             (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || (_market && _market->animating()) ||
-            (_hardwareMarket && _hardwareMarket->animating()) ||
+            (_hardwareMarket && _hardwareMarket->animating()) || (_stockQuotes && _stockQuotes->animating()) ||
             (_phone && _phone->animating()) || (_voiceAnalysis && _voiceAnalysis->animating()) || (_passwordScreen && _passwordScreen->animating()) || (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
             (_console && _console->animating()) || (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_transfer && _transfer->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && ((_gateway->reveal && _gateway->reveal->active()) ||
@@ -3478,6 +3529,7 @@ void Desktop::draw() {
     else if (_criminalRecords) _criminalRecords->draw();
     else if (_records) _records->draw();
     else if (_hostRecords) _hostRecords->draw();
+    else if (_stockQuotes) _stockQuotes->draw();
     else if (_files) _files->draw();
     else if (_logs) _logs->draw();
     else if (_console) _console->draw();
@@ -3551,7 +3603,7 @@ TutorialObservation Desktop::tutorialObservation() const {
                       : _board                         ? TutorialRemotePage::MissionBoard
                       : _help                          ? helpPage
                       : _gateways                      ? TutorialRemotePage::GatewayCatalogue
-                      : (_public || _bank || _account || _logs || _hostRecords || _transfer || _passwordScreen) ? TutorialRemotePage::Other
+                      : (_public || _bank || _account || _logs || _hostRecords || _stockQuotes || _transfer || _passwordScreen) ? TutorialRemotePage::Other
                                                        : TutorialRemotePage::None;
     const auto attachment = _composer ? _composer->draft().attachment : std::nullopt;
     return {pane,

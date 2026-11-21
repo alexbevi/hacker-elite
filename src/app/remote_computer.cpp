@@ -53,6 +53,7 @@ std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, 
     if (state.initializedWorld) if (const auto role = state.initializedWorld->role(address)) {
         if (*role == InitializedComputerRole::UplinkInternal) return RemoteComputerKind::Uplink;
         if (*role == InitializedComputerRole::UplinkTest) return RemoteComputerKind::TestMachine;
+        if (*role == InitializedComputerRole::StockMarket) return RemoteComputerKind::StockMarket;
         return {};
     }
     if (const auto *computer = state.findComputer(address)) {
@@ -75,7 +76,9 @@ std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession 
 }
 std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind) {
     static constexpr std::array fileOperations{RemoteOperation::ListFiles};
+    static constexpr std::array stockOperations{RemoteOperation::BrowseStocks};
     if (kind == RemoteComputerKind::FileServer) return fileOperations;
+    if (kind == RemoteComputerKind::StockMarket) return stockOperations;
     if (kind == RemoteComputerKind::Uplink) return internalOperations;
     if (kind == RemoteComputerKind::TestMachine) return testOperations;
     if (kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) return testOperations;
@@ -217,6 +220,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         return shared->content->catalogs().lookup(shared->locale, std::string(prefix) + std::string(key));
     }
     CatalogSelection siteLookup(std::string_view key) const {
+        if (kind == RemoteComputerKind::StockMarket)
+            return shared->content->catalogs().lookup(shared->locale, "org.hackerelite.base:remote.stock-market." + std::string(key));
         if (kind == RemoteComputerKind::LanMainServer) {
             const auto &catalogs = shared->content->catalogs();
             if (key == "title" || key == "menu.subtitle" || key == "menu.files.label" ||
@@ -429,11 +434,13 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                               (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) ? std::array{5,4}[i] :
                               kind == RemoteComputerKind::CompanyInternal ? std::array{2, 4, 6, 7}[i] :
                               kind == RemoteComputerKind::TestMachine ? std::array{4, 3, 5}[i] :
+                              kind == RemoteComputerKind::StockMarket ? 7 :
                               std::array{11, 4, 6, 7, 8, 12, 20, 13}[i];
             const auto suffix = std::to_string(i) + " " + std::to_string(page) + " " + route.back();
             const auto key = administration ? "admin." + std::string(kind == RemoteComputerKind::Uplink ?
                 std::array{"files","security","logs","exit"}[i] : std::array{"logs","security","console","exit"}[i]) :
-                "menu." + (kind==RemoteComputerKind::Criminal ? std::string(std::array{"records","logs","security"}[i]) :
+                "menu." + (kind == RemoteComputerKind::StockMarket ? std::string("quotes") :
+                                       kind==RemoteComputerKind::Criminal ? std::string(std::array{"records","logs","security"}[i]) :
                                        (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) ? std::string(std::array{"records", "logs"}[i]) :
                                        kind == RemoteComputerKind::CompanyInternal ? std::string(std::array{"files", "records", "links", "admin"}[i]) :
                                        (kind == RemoteComputerKind::TestMachine || kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) ? std::string(std::array{"files", "logs", "console"}[i])

@@ -206,6 +206,33 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite public service ') as directory:
         root = Path(directory)
         prepare(root, base)
+        if '--stock-market' in sys.argv:
+            folder = root / 'stock-restricted'
+            manifest = gameplay_pack(folder)
+            model = json.loads((base / 'manifest.json').read_text())
+            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['requires'].append('world-authentication-v10')
+            declaration = copy.deepcopy(model['behaviors']['world.authentication'])
+            declaration['script'] = 'scripts/flow.lua'
+            recovery = copy.deepcopy(model['behaviors']['world.stock-market'])
+            recovery['script'] = 'scripts/recovery.lua'
+            manifest['behaviors'] = {'rule': declaration, 'market': recovery}
+            manifest['replacements'] = {'org.hackerelite.base:world.authentication': 'rule',
+                                        'org.hackerelite.base:world.stock-market': 'market'}
+            write_json(folder / 'manifest.json', manifest)
+            source = (base / 'scripts/world_authentication.lua').read_text()
+            marker = '        local threshold\n'
+            assert source.count(marker) == 1
+            (folder / 'scripts/flow.lua').write_text(source.replace(marker,
+                '        if operation == "stocks.browse" then return false end\n' + marker))
+            (folder / 'scripts/recovery.lua').write_text(
+                'return {recover_market = function() return "10.20.30.51" end}\n')
+            for mode in ['stock-default', 'stock-restricted']:
+                result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), mode],
+                    cwd=root, capture_output=True, text=True, timeout=90)
+                assert result.returncode == 0, result.stderr
+            print('Default quotes and replacement market recovery and access denial passed')
+            sys.exit(0)
         if '--lan-scan' in sys.argv or '--lan-probe' in sys.argv:
             tool = 'scan' if '--lan-scan' in sys.argv else 'probe'
             lan_tool_entry([str(binary), str(root), str(data), str(base), str(font)], root, base, tool)

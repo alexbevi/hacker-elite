@@ -45,6 +45,7 @@
 #include "app/high_security_page.h"
 #include "app/public_service_page.h"
 #include "app/host_record_page.h"
+#include "app/stock_market_page.h"
 #include "app/password_screen_page.h"
 #include "app/software_market_page.h"
 #include "app/file_server_page.h"
@@ -132,6 +133,7 @@ private:
         Logs,
         Console,
         Records,
+        StockQuotes,
         Public,
         PublicService,
         RemoteLinks,
@@ -211,6 +213,7 @@ private:
     void installLogs(std::uint32_t now);
     void installConsole(std::uint32_t now);
     void installRecords(std::uint32_t now);
+    void installStockQuotes();
     void installBoard(std::uint32_t now);
     void installContact(std::uint32_t id, std::uint32_t now);
     void answerContact(MissionContactQuestion question, std::uint32_t now);
@@ -283,6 +286,7 @@ private:
     std::unique_ptr<BankTransferPage> _transfer;
     std::unique_ptr<PersonRecordPage> _records;
     std::unique_ptr<HostRecordPage> _hostRecords;
+    std::unique_ptr<StockMarketPage> _stockQuotes;
     std::unique_ptr<CriminalRecordPage> _criminalRecords;
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
     std::unique_ptr<MissionBoardPage> _board;

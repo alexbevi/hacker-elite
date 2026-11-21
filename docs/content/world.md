@@ -312,7 +312,7 @@ company's `stock` object. Records without that object keep stock history
 unknown. Opening retains saved quotes and their RNG position. The current
 default opening uses 24 February for the birth month before dispatching the
 opening calendar. Tools and date-only replacements use their chosen start date.
-The remaining fixed-service and plot constructors still need their birth sequence.
+The plot-company constructors still need their birth sequence.
 [Native mapping](../evidence/ordinary-missions.md#company-stock-initialization).
 
 ### Monthly company growth
@@ -417,8 +417,17 @@ label on its untargetable type-0 computer, without adding a company to the
 stock and mission-employer indexes. Each fixed location is drawn at its own
 constructor. For the bank, the position precedes the reversed four address
 draws, cursor and administrative password. Legacy preparation retains its
-captured locations and bootstrap links. Stock trading and the dedicated site
-screens remain open. [Native mapping](../evidence/initialized-computers.md#remaining-fixed-site-births)
+captured locations and bootstrap links. The market birth declares the
+`stock-market` role. On restore, selected `world.stock-market.recover()` can
+recognize an existing site through the read-only `existing_site(address, name,
+company)` host. An empty result leaves the role absent. Recovery tags the
+existing unassigned type-0 computer in the private session candidate and
+consumes no RNG. It creates no locations, accounts or prices. The
+[save contract](sessions.md#saves-and-compatibility) records the role.
+[Stock market quote pages](authentication.md#stock-market-quotes) read
+the captured prices. Registration, administration, holdings, trading and
+other dedicated fixed-site screens remain open.
+[Native mapping](../evidence/initialized-computers.md#remaining-fixed-site-births)
 [Opening check](../../tests/financial_opening.py)
 
 ### Selected empty file servers

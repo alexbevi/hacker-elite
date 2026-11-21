@@ -5,6 +5,7 @@
 #include "company_world_fixture.h"
 #include "game/initialized_computers.h"
 #include "game/company_world.h"
+#include "game/game_date.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -20,6 +21,7 @@ void require(bool value,const std::string &why){if(!value)throw std::runtime_err
 void check(bool value){if(!value)throw std::runtime_error(SDL_GetError());}
 std::string path(const fs::path &p){const auto value=p.u8string();return {value.begin(),value.end()};}
 constexpr auto lanAddress = "10.20.30.48";
+constexpr auto stockAddress = "10.20.30.51";
 constexpr std::array terminalAddresses{"10.20.30.49", "10.20.30.50"};
 struct Fixture {
     struct Restore {bool prepareMissing=false;};
@@ -33,6 +35,7 @@ struct Fixture {
         const auto home=root/(name+"-profiles");fs::create_directory(home);
         std::vector<std::string> args{"test","--login",retail.empty()?"macos":"windows-linux",path(retail.empty()?root:retail),path(data),path(base),"--profiles",path(home),"--fallback",path(font)};
         if(name=="named-bank"||name=="catalog"||name=="bad-body"||name=="private-bank" ||
+            name=="stock-restricted" ||
             ((name.starts_with("password-") || name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
@@ -65,6 +68,20 @@ struct Fixture {
             if(name=="empty")state.initializedWorld.emplace();
             else if(name!="unknown")state=prepareInitializedComputers(*shared->content,state,
                 [](auto){return std::vector<std::uint8_t>{'a','b','c','\n'};},true,token);
+            if (name.starts_with("stock-")) {
+                auto host = *state.findHost(Test::companyPublic);
+                host.address = stockAddress;
+                state.hosts.push_back(std::move(host));
+                state.companyWorld->computers.push_back({stockAddress, "Fixture Stock Market", "Fixture Company",
+                    {0, 20, 9, {}}, 120, true, true, Test::accountRecords({{"guest", "guest", 10}})});
+                state.initializedWorld->roles.emplace(InitializedComputerRole::StockMarket, stockAddress);
+                state.links.push_back(stockAddress);
+                for (int i = 0; i < 16; ++i) {
+                    SessionCompany company{"Market Fixture " + std::to_string(100 + i), {}, {}, i ? 1 + i % 3 : 0};
+                    company.stock = CompanyStockHistory{{91, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 120}, 0};
+                    state.companyWorld->companies.push_back(std::move(company));
+                }
+            }
             if(name=="relocated") {
                 internic=Test::companyPublic;state.initializedWorld->roles[InitializedComputerRole::InterNic]=internic;
                 state.links.push_back(internic);
@@ -656,7 +673,91 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
     std::cout << "Selected LAN probes, two-stage discovery, traversal and saved continuation passed\n";
 }
 
-enum class LanJourney { None, Router, Scan, Probe };
+void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                        const fs::path &base, const fs::path &font, bool restricted) {
+    Fixture f(root, data, base, font, restricted ? "stock-restricted" : "stock-default");
+    Tour t(renderer, f);
+    auto &session = f.session;
+    const auto market = session.state()->initializedWorld->roles.at(InitializedComputerRole::StockMarket);
+    if (restricted) {
+        auto captured = *session.state();
+        captured.initializedWorld->roles.erase(InitializedComputerRole::StockMarket);
+        recoverStockMarketRole(*f.shared->content, captured);
+        require(captured.sameWorld(*session.state()), "Market replacement did not recover the relocated saved site");
+    }
+    t.connect(market);
+    require(t.button("messagescreen_maintitle")->caption == "Stock Market", "Market welcome is missing");
+    t.click("messagescreen_click 1 " + market);
+    t.wait(12);
+    t.click("menuscreentext 0 4 " + market);
+    require(session.state()->findComputer(market)->loginDifficulty == 120, "Market UserID lost its saved difficulty");
+    const auto enterCode = [&](std::string code) {
+        t.click("useridscreen_code");
+        t.key(SDLK_ESCAPE);
+        t.text(code);
+        t.click("useridscreen_proceed");
+        t.wait(12);
+    };
+    t.click("useridscreen_name");
+    t.text("guest");
+    enterCode("incorrect");
+    require(!session.remotePrincipal(), "Market granted incorrect credentials");
+    enterCode("guest");
+    require(session.remotePrincipal() && session.remotePrincipal()->security == 10,
+            "Market login failed to grant guest security");
+    const auto quotes = "menuscreentext 0 7 " + market;
+    t.click(quotes);
+    if (restricted) {
+        require(!session.permitsRemote(RemoteOperation::BrowseStocks) &&
+                    !t.desktop.buttons().get("stock_market_row 0") && t.desktop.buttons().get(quotes),
+                "Market opened quotes after the selected provider denied access");
+        return;
+    }
+    const auto companies = session.state()->companyWorld->companies;
+    const auto finances = session.state()->financial;
+    const auto randomSeed = session.state()->randomSeed;
+    require(t.button("stock_market_row 0")->caption.starts_with("Fixture Company"), "Market lost native company index order");
+    t.click("stock_market_filter");
+    t.text("mArKeT fIXtUrE");
+    t.key(SDLK_RETURN);
+    t.frame();
+    require(t.button("stock_market_row 0")->caption == "Market Fixture 101    91c    -24%" &&
+                t.button("stock_market_row 13")->caption.starts_with("Market Fixture 114"),
+            "Filtered quotes lost case folding, listed-company order, January change or the 14-row limit");
+    t.click("stock_market_next");
+    t.frame();
+    require(t.button("stock_market_row 0")->caption.starts_with("Market Fixture 115") &&
+                !t.button("stock_market_row 1")->bounds.w && !t.button("stock_market_next")->bounds.w,
+            "Market did not show the last matching row on the next page");
+    const int year = GameDate(session.state()->date).fields().year;
+    t.click("stock_market_row 0");
+    t.frame();
+    require(!t.button("stock_market_row 0")->bounds.w, "Market detail left quote rows active");
+    constexpr std::array months{"January", "December", "November", "October", "September", "August",
+        "July", "June", "May", "April", "March", "February"};
+    constexpr std::array prices{91, 120, 110, 109, 108, 107, 106, 105, 104, 103, 102, 101};
+    for (std::size_t i = 0; i < months.size(); ++i) {
+        const auto fact = t.button("stock_market_month " + std::to_string(i + 1));
+        const auto expected = std::string(months[i]) + " " + std::to_string(year - (i > 0)) +
+            "    " + std::to_string(prices[i]) + "c";
+        require(fact->bounds.w && fact->caption == expected, "Market detail lost the saved quote or year at " + expected);
+    }
+    t.click("stock_market_back");
+    t.frame();
+    require(t.button("stock_market_row 0")->caption.starts_with("Market Fixture 115"),
+            "Returning from a company lost the filtered page");
+    t.click("stock_market_back");
+    t.wait(12);
+    require(t.button(quotes)->caption == "Browse quotes" && session.remotePrincipal(),
+            "Market Back lost the authenticated menu");
+    t.click(quotes);
+    t.home();
+    require(!session.remotePrincipal() && !t.desktop.buttons().get("stock_market_row 0") &&
+                session.state()->companyWorld->companies == companies && session.state()->financial == finances &&
+                session.state()->randomSeed == randomSeed,
+            "Market browsing mutated world facts or retained authority after disconnect");
+}
+enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestricted };
 void accessTerminalJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                            const fs::path &base, const fs::path &font, bool restore) {
     Fixture f(root, data, base, font, "access-terminal", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
@@ -680,14 +781,18 @@ void accessTerminalJourney(SDL_Renderer &renderer, const fs::path &root, const f
     if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
 }
 void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
-         const fs::path &retail,bool restore,LanJourney lan) {
+         const fs::path &retail,bool restore,ServiceJourney journey) {
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit{~Quit(){SDL_Quit();}}quit;
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Public service entry",1024,768,0),SDL_DestroyWindow);check(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    if (lan == LanJourney::Probe) { lanProbeJourney(*renderer, root, data, base, font, restore); return; }
-    if (lan == LanJourney::Scan) { lanScanJourney(*renderer, root, data, base, font, restore); return; }
-    if (lan == LanJourney::Router) { lanRouterJourney(*renderer, root, data, base, font, restore); return; }
+    if (journey == ServiceJourney::Probe) { lanProbeJourney(*renderer, root, data, base, font, restore); return; }
+    if (journey == ServiceJourney::Scan) { lanScanJourney(*renderer, root, data, base, font, restore); return; }
+    if (journey == ServiceJourney::Router) { lanRouterJourney(*renderer, root, data, base, font, restore); return; }
+    if (journey == ServiceJourney::StockMarket || journey == ServiceJourney::StockRestricted) {
+        stockMarketJourney(*renderer, root, data, base, font, journey == ServiceJourney::StockRestricted);
+        return;
+    }
     accessTerminalJourney(*renderer, root, data, base, font, restore);
     if(restore) {
         for(const auto name:{"empty","unknown","prepared","password-default","password-custom"}) {
@@ -823,10 +928,12 @@ int main(int argc,char *argv[]) {
     try{if(argc!=5 && argc!=6)return 2;
         const auto mode = argc == 6 ? fs::path(argv[5]) : fs::path{};
         const bool restore = mode == "restore" || mode == "lan-restore" || mode == "scan-restore" || mode == "probe-restore";
-        const auto lan = mode == "lan" || mode == "lan-restore" ? LanJourney::Router :
-                         mode == "scan" || mode == "scan-restore" ? LanJourney::Scan :
-                         mode == "probe" || mode == "probe-restore" ? LanJourney::Probe : LanJourney::None;
-        Debug::configure({lan == LanJourney::Scan || lan == LanJourney::Probe ? 1U : 3U, Debug::allComponents});
-        run(argv[1],argv[2],argv[3],argv[4],!restore && lan == LanJourney::None ? mode : fs::path{},restore,lan);return 0;}
+        const auto journey = mode == "lan" || mode == "lan-restore" ? ServiceJourney::Router :
+                             mode == "scan" || mode == "scan-restore" ? ServiceJourney::Scan :
+                             mode == "probe" || mode == "probe-restore" ? ServiceJourney::Probe :
+                             mode == "stock-default" ? ServiceJourney::StockMarket :
+                             mode == "stock-restricted" ? ServiceJourney::StockRestricted : ServiceJourney::All;
+        Debug::configure({journey == ServiceJourney::Scan || journey == ServiceJourney::Probe ? 1U : 3U, Debug::allComponents});
+        run(argv[1],argv[2],argv[3],argv[4],!restore && journey == ServiceJourney::All ? mode : fs::path{},restore,journey);return 0;}
     catch(const std::exception &e){std::cerr<<"Public service: "<<e.what()<<'\n';return 1;}
 }

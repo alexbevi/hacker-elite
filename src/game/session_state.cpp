@@ -179,13 +179,15 @@ std::string_view initializedComputerRoleName(InitializedComputerRole role) {
     case InitializedComputerRole::UplinkInternal: return "uplink-internal";
     case InitializedComputerRole::UplinkTest: return "uplink-test";
     case InitializedComputerRole::PlayerBank: return "player-bank";
+    case InitializedComputerRole::StockMarket: return "stock-market";
     }
     return {};
 }
 std::optional<InitializedComputerRole> initializedComputerRole(std::string_view name) {
     for (auto role : {InitializedComputerRole::Gateway, InitializedComputerRole::InterNic,
                      InitializedComputerRole::UplinkPublic, InitializedComputerRole::UplinkInternal,
-                     InitializedComputerRole::UplinkTest, InitializedComputerRole::PlayerBank})
+                     InitializedComputerRole::UplinkTest, InitializedComputerRole::PlayerBank,
+                     InitializedComputerRole::StockMarket})
         if (initializedComputerRoleName(role) == name) return role;
     return {};
 }
@@ -401,6 +403,7 @@ void SessionState::validate(const ContentSet &content) const {
                     roleAddresses.emplace(address).second &&
                     ((role == InitializedComputerRole::Gateway) == (address == "127.0.0.1")) &&
                     (role != InitializedComputerRole::PlayerBank || findComputer(address)->security.type == 8) &&
+                    (role != InitializedComputerRole::StockMarket || findComputer(address)->security.type == 0) &&
                     (!population || population->academicHost != address) &&
                     (!socialSecurity || socialSecurity->host != address) &&
                     (!criminal || criminal->host != address));

@@ -584,4 +584,33 @@ SessionState preparePasswordChallenges(const ContentSet &content, const SessionS
         throw ScriptError(error.reason, "Password-challenge preparation failed: " + selected.provider);
     } catch (...) { throw std::runtime_error("Password-challenge preparation failed: " + selected.provider); }
 }
+void recoverStockMarketRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
+    if (!candidate.initializedWorld || !candidate.companyWorld ||
+        candidate.initializedWorld->roles.contains(InitializedComputerRole::StockMarket)) return;
+    const auto available = [&](std::string_view address) -> const SessionComputer * {
+        const auto *computer = candidate.findComputer(address);
+        if (!computer || computer->security.type != 0 || candidate.initializedWorld->role(address) ||
+            candidate.findFinancialBank(address) || (candidate.population && candidate.population->academicHost == address) ||
+            (candidate.criminal && candidate.criminal->host == address) ||
+            (candidate.socialSecurity && candidate.socialSecurity->host == address)) return nullptr;
+        return computer;
+    };
+    using enum ScriptKind;
+    constexpr auto target = "org.hackerelite.base:world.stock-market";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto recover = exports.find("recover");
+    require(!selected.declaration.stateSchema && recover != exports.end() && recover->second.arguments.empty() &&
+            recover->second.result == String, "Stock market recovery requires a stateless address query");
+    auto rule = content.activate(target, {{"existing_site", {String, String, String}, Boolean,
+        [&](std::span<const ScriptValue> args) -> ScriptValue {
+            const auto *computer = available(string(args[0]));
+            return computer && computer->name == string(args[1]) && computer->company == string(args[2]);
+        }}}, cancellation);
+    const auto address = std::get<std::string>(rule->invoke("recover", {}, cancellation));
+    if (address.empty()) return;
+    if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Stock market recovery cancelled");
+    require(available(address), "Recovered stock market must be an existing unassigned type-0 computer");
+    candidate.initializedWorld->roles.emplace(InitializedComputerRole::StockMarket, address);
+}
 } // namespace HackerElite

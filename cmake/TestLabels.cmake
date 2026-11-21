@@ -356,6 +356,7 @@ label_test_domain(ui
     criminal-record-page-contract
     cypher-grid-contract
     public-service-entry-contract
+    stock-market-browsing-contract
     lan-router-entry-contract
     lan-scan-task-contract
     lan-probe-task-contract

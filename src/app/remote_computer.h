@@ -18,7 +18,8 @@ enum class RemoteComputerKind {
     Academic,
     SocialSecurity,
     Criminal,
-    Bank
+    Bank,
+    StockMarket
 };
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address);
 std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession &session, const SessionState &state);

@@ -175,7 +175,7 @@ struct SessionCompanyWorld {
     std::vector<SessionComputer> computers;
     bool operator==(const SessionCompanyWorld &) const = default;
 };
-enum class InitializedComputerRole { Gateway, InterNic, UplinkPublic, UplinkInternal, UplinkTest, PlayerBank };
+enum class InitializedComputerRole { Gateway, InterNic, UplinkPublic, UplinkInternal, UplinkTest, PlayerBank, StockMarket };
 std::string_view initializedComputerRoleName(InitializedComputerRole role);
 std::optional<InitializedComputerRole> initializedComputerRole(std::string_view name);
 struct SessionInitializedWorld {

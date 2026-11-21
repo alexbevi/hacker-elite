@@ -12,6 +12,7 @@ struct GameDateText {
 };
 
 // Calendar fields stay numeric; catalogs own order, punctuation, padding and names.
+CatalogSelection formatGameMonth(const CatalogSet &catalogs, std::string_view locale, int month);
 GameDateText formatGameDate(const CatalogSet &catalogs, std::string_view locale, GameDate date);
 
 } // namespace HackerElite

@@ -729,6 +729,30 @@ unavailable. InterNIC search uses the [public directory](#internic-directory).
 Bank administration uses the separate
 three-child flow above rather than the password-only InterNIC route.
 
+### Stock market quotes
+
+Desktop routes the saved `stock-market` role through the public welcome and
+sign-in menu to the shared UserID screen. The canonical computer owns its
+accounts and login difficulty. The selected `world.authentication` rule
+evaluates `stocks.browse` at the authenticated menu and again at quote entry.
+The default rule admits market security levels 0 through 10. A replacement
+can deny the operation without changing login.
+
+[StockMarketPage](../../src/app/stock_market_page.cpp) snapshots company names
+of types 1 through 3 in saved name-tree preorder. A case-insensitive ASCII
+substring filter preserves that order. The list displays fourteen rows per
+page, the current saved quote and the percentage change from the preceding
+month. The display uses signed 32-bit subtraction and division truncated
+toward zero. The detail page captures the twelve quotes on entry. It shows
+the latest saved month first and labels wrapped months with the previous
+year. Back returns to the same filtered page. The connection and principal
+scope the page.
+Prices, money and RNG are unchanged by browsing. The English catalog uses
+`public-service.stock-market.*`, `remote.stock-market.*` and `stock-market.*`.
+Registration, administration, holdings and trades remain open.
+[Native evidence](../evidence/initialized-computers.md#stock-market-browsing)
+[Desktop check](../../tests/public_service_entry.py).
+
 ### Bank customer UserID difficulty
 
 Base 0.161.0 corrects the default initialized player bank's login_difficulty to

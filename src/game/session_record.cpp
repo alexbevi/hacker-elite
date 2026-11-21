@@ -1077,13 +1077,13 @@ Json initializedWorldJson(const SessionInitializedWorld &world) {
     for (const auto &[role, address] : world.roles) roles[initializedComputerRoleName(role)] = address;
     return {{"roles", std::move(roles)}};
 }
-SessionInitializedWorld initializedWorldValue(const Json &value) {
+SessionInitializedWorld initializedWorldValue(const Json &value, unsigned version) {
     fields(value, {"roles"});
-    require(value.at("roles").is_object() && value.at("roles").size() <= 6);
+    require(value.at("roles").is_object() && value.at("roles").size() <= (version >= 89 ? 7U : 6U));
     SessionInitializedWorld result;
     for (const auto &[name, address] : value.at("roles").items()) {
         const auto role = initializedComputerRole(name);
-        require(role.has_value());
+        require(role && (*role != InitializedComputerRole::StockMarket || version >= 89));
         result.roles.emplace(*role, string(address));
     }
     return result;
@@ -1373,7 +1373,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     if (version >= 22 && !value.at("high_security_hacks").is_null()) result.highSecurityHacks = signed32(value.at("high_security_hacks"));
     if (version >= 21 && !value.at("criminal").is_null()) result.criminal = criminalDatabaseValue(value.at("criminal"));
     if (version >= 20 && !value.at("initialized_world").is_null())
-        result.initializedWorld = initializedWorldValue(value.at("initialized_world"));
+        result.initializedWorld = initializedWorldValue(value.at("initialized_world"), version);
     if (version >= 18 && !value.at("social_security").is_null()) result.socialSecurity = socialSecurityValue(value.at("social_security"));
     if (version >= 13 && !value.at("player_convictions").is_null()) result.playerConvictions = string(value.at("player_convictions"));
     if (version >= 10 && !value.at("company_world").is_null())
@@ -1574,6 +1574,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 version = std::max(version, legacy ? 86U : 87U);
             }
         }
+        if (value.initializedWorld && value.initializedWorld->roles.contains(InitializedComputerRole::StockMarket)) version = 89;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1596,7 +1597,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 88))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 89))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

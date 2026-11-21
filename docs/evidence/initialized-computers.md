@@ -235,9 +235,14 @@ previous quote gives zero percent. Otherwise it subtracts the signed
 32-bit quotes, scales the difference by 100, divides by the previous quote
 and truncates toward zero using the x87 control word. `ShareClick`
 `0x080b1eb0` opens the detail route and passes the selected company to
-`SharesViewScreenInterface::SetCompanyName` `0x080b2fd0`, which reads twelve
-monthly quotes for that company. Verified in Linux x86 revision
-`1792877132011:57ded7a6:3`. Standalone browsing and trading are open.
+`SharesViewScreenInterface::SetCompanyName` `0x080b2fd0`, which snapshots twelve
+monthly quotes for that company. It lists the last saved month first with the
+current world year, walks backward through the months and labels wrapped months
+with the prior year. Verified in Linux x86 revision
+`1792877132011:57ded7a6:3`. The standalone
+[quote pages](../content/authentication.md#stock-market-quotes) use the
+shared Desktop login and a distinct list and history layout. Registration,
+administration, holdings and trading are open.
 
 ## Mapping into the next implementation
 

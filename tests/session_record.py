@@ -1048,6 +1048,20 @@ class SessionRecord(unittest.TestCase):
                                   "terminal_password": {"password": "fixture", "difficulty": 75}, "terminal_radio": 3})
         self.restore(body=body, error="invalid-fields")
 
+    def test_stock_market_role_requires_body_89_and_a_type_zero_computer(self):
+        body = world_capacity_body(self.body, 4)
+        world = body["state"]["company_world"]
+        target = world["computers"][-1]
+        target["security"]["type"] = 0
+        body["state"]["initialized_world"]["roles"]["stock-market"] = target["address"]
+        body["version"] = 89
+        self.restore(body=body)
+        body["version"] = 88
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 89
+        target["security"]["type"] = 2
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]

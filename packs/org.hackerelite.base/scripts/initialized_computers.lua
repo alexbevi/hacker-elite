@@ -87,14 +87,16 @@ local function fixed_computer(address, name, owner, speed, action, difficulty)
     host.revelation_version(address, 0.0)
 end
 
+local market, market_name = "456.789.159.459", "International Stock Market System"
+
 local function early_fixed_sites()
-    local market, market_name = "456.789.159.459", "International Stock Market System"
     fixed_location(market, market_name, "Government", true)
     fixed_computer(market, market_name, "Government", 20, 9, 120)
     for _, kind in ipairs({1, 4}) do host.system(market, kind, 1, true) end
     local pool = words()
     host.account(market, "admin", pool[host.random(1, #pool)], 1)
     host.account(market, "guest", "guest", 10)
+    host.role("stock-market", market)
 
     local game, game_name = "284.345.42.283", "Protovision Game Server"
     fixed_location(game, game_name, "Protovision", true)
@@ -202,5 +204,9 @@ local function register()
     return nil
 end
 
-return {initialize=initialize, administration_cypher=function() return 300 end,
+local function recover_market()
+    return host.existing_site(market, market_name, "Government") and market or ""
+end
+
+return {initialize=initialize, administration_cypher=function() return 300 end, recover_market=recover_market,
     password_challenges=password_challenges, register=register}

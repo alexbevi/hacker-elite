@@ -115,8 +115,12 @@ and [test-selection policy](TESTING.md).
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC
   and the Uplink sites draw their positions during their constructors. The bank
-  draws its address, account cursor and password after its position. Dedicated
-  screens and stock trading are open.
+  draws its address, account cursor and password after its position. The stock
+  market role is saved at birth and can be recovered for older worlds with the
+  existing site. The [stock market](content/authentication.md#stock-market-quotes)
+  opens through public entry and UserID sign-in. Quotes and twelve-month
+  history are available. Registration, administration, holdings and trades
+  remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

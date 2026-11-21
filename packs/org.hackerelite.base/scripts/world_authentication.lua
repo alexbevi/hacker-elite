@@ -85,6 +85,8 @@ return {
             threshold = ({["records.read"]=10, ["logs.read"]=1, ["host.admin"]=1})[operation]
         elseif role == "internic" then
             threshold = (operation == "logs.read" or operation == "host.admin") and 10 or nil
+        elseif role == "stock-market" then
+            threshold = ({["records.read"]=3, ["logs.read"]=1, ["stocks.browse"]=10})[operation]
         elseif role == "player-bank" then
             threshold = (operation == "bank.account.read" or operation == "bank.account.manage" or operation == "bank.statement.read" or operation == "records.read" or
                 operation == "logs.read" or operation == "host.admin") and 10 or nil

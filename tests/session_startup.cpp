@@ -233,6 +233,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto written = shared->sessions->load(state.profile, *shared->content);
         require(written && written->state.generation == 1 && written->state.sameWorld(state),
                 "The first save did not retain the complete world candidate before boot");
+        constexpr auto stockMarketAddress = "456.789.159.459";
+        const auto *stockMarket = state.findComputer(stockMarketAddress);
+        require(stockMarket && state.initializedWorld &&
+                    state.initializedWorld->role(stockMarketAddress) == InitializedComputerRole::StockMarket &&
+                    stockMarket->loginDifficulty == 120,
+                "Stock market identity was absent from its first save");
+        auto legacyMarket = written->state;
+        legacyMarket.initializedWorld->roles.erase(InitializedComputerRole::StockMarket);
+        recoverStockMarketRole(*shared->content, legacyMarket);
+        require(legacyMarket.sameWorld(written->state), "Legacy stock market recovery changed captured world facts");
         const auto cutoff = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
         const auto openingDate = GameDate::fromFields({2010, 2, 24, 0, 0, 0})->seconds();
         require(state.date >= cutoff && state.worldNextUpdate > openingDate && state.worldNextUpdate < state.date &&
