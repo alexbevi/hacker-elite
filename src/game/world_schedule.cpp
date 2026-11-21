@@ -8,6 +8,11 @@
 namespace HackerElite {
 namespace {
 constexpr std::size_t maxOtherEvents = 256;
+constexpr std::size_t reservedSlots = 2;
+
+bool usesReservedSlot(WorldEventKind kind) {
+    return kind == WorldEventKind::RecentHackCheck || kind == WorldEventKind::MembershipFee;
+}
 
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid world event schedule");
@@ -34,6 +39,7 @@ void validateEvent(const WorldEvent &event) {
     case WorldEventKind::MissionGeneration:
     case WorldEventKind::MissionDueCheck:
     case WorldEventKind::RecentHackCheck:
+    case WorldEventKind::MembershipFee:
     case WorldEventKind::OfferExpiry:
     case WorldEventKind::LoanInterest:
     case WorldEventKind::SecurityReset:
@@ -72,6 +78,7 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::MissionGeneration: return "mission-generation";
     case WorldEventKind::MissionDueCheck: return "mission-due-check";
     case WorldEventKind::RecentHackCheck: return "recent-hack-check";
+    case WorldEventKind::MembershipFee: return "membership-fee";
     case WorldEventKind::OfferExpiry: return "offer-expiry";
     case WorldEventKind::SecurityReset: return "security-reset";
     case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";
@@ -122,13 +129,15 @@ void WorldSchedule::insertHardware(WorldEventKind kind, std::uint32_t date, Hard
 }
 void WorldSchedule::insert(WorldEvent event) {
     require(event.date && nextSequence && nextSequence != UINT64_MAX);
-    // An older save may already use every slot before the first recent-hack check is seeded.
-    if (event.kind == WorldEventKind::RecentHackCheck || events.size() >= maxOtherEvents) {
-        const bool hasRecentHackCheck =
-            std::ranges::find(events, WorldEventKind::RecentHackCheck, &WorldEvent::kind) != events.end();
-        require(event.kind == WorldEventKind::RecentHackCheck
-                    ? !hasRecentHackCheck && events.size() <= maxOtherEvents
-                    : hasRecentHackCheck && events.size() == maxOtherEvents);
+    // Older saves may use every ordinary slot before a calendar event is seeded.
+    if (usesReservedSlot(event.kind)) {
+        require(events.size() < maxOtherEvents + reservedSlots &&
+                std::ranges::find(events, event.kind, &WorldEvent::kind) == events.end());
+    } else if (events.size() >= maxOtherEvents) {
+        const auto ordinary = std::ranges::count_if(events, [](const auto &pending) {
+            return !usesReservedSlot(pending.kind);
+        });
+        require(ordinary < maxOtherEvents);
     }
     validateEvent(event);
     const auto at = std::ranges::find_if(events, [&](const auto &existing) { return event.date < existing.date; });
@@ -142,13 +151,13 @@ std::vector<WorldEvent> WorldSchedule::detachDue(std::uint32_t now) {
     return result;
 }
 void WorldSchedule::validate() const {
-    require(nextSequence && events.size() <= maxOtherEvents + 1);
+    require(nextSequence && events.size() <= maxOtherEvents + reservedSlots);
     std::set<std::uint64_t> seen;
-    std::size_t recentHackChecks = 0;
+    std::set<WorldEventKind> reserved;
     for (std::size_t i = 0; i < events.size(); ++i) {
         const auto &event = events[i];
         validateEvent(event);
-        if (event.kind == WorldEventKind::RecentHackCheck) ++recentHackChecks;
+        if (usesReservedSlot(event.kind)) require(reserved.insert(event.kind).second);
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);
         if (i) {
             const auto &previous = events[i - 1];
@@ -157,7 +166,7 @@ void WorldSchedule::validate() const {
                     (previous.date == event.date && previous.sequence < event.sequence) || shiftedHead);
         }
     }
-    require(recentHackChecks <= 1 && events.size() - recentHackChecks <= maxOtherEvents);
+    require(events.size() - reserved.size() <= maxOtherEvents);
 }
 std::int64_t LegalEventRequests::create(WorldEvent value) {
     require(_events.size() < 256 && (value.kind == WorldEventKind::GatewaySeizure ||

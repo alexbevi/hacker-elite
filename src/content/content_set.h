@@ -49,6 +49,8 @@ public:
     ResolvedBehavior behavior(std::string_view target) const;
     // Plain text in the selected provider's namespace or a direct dependency.
     CatalogSelection lookup(std::string_view target, std::string_view locale, std::string_view qualifiedId) const;
+    // Plain owner text for raw compatibility fields, before translation contributions.
+    std::string lookupOwnerDefaultText(std::string_view target, std::string_view qualifiedId) const;
     CatalogSelection format(std::string_view target, std::string_view locale, std::string_view qualifiedId,
                             const MessageArguments &arguments) const;
     // A failed activation publishes no instance. Initialize a replacement before changing a live owner.

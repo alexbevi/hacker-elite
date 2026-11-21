@@ -118,6 +118,11 @@ CatalogSelection ContentSet::format(std::string_view target, std::string_view lo
     return _catalogs.format(locale, qualifiedId, arguments);
 }
 
+std::string ContentSet::lookupOwnerDefaultText(std::string_view target, std::string_view qualifiedId) const {
+    authorizeCatalog(target, qualifiedId);
+    return _catalogs.lookupOwnerDefaultText(qualifiedId);
+}
+
 BehaviorInstance::BehaviorInstance(std::string target, std::string provider, const BehaviorDeclaration &declaration,
                                    const ScriptSnapshot &source, std::vector<ScriptHostFunction> host, ScriptCancellation cancellation)
     : _provider(std::move(provider)), _label("Behavior '" + target + "', provider '" + _provider + "', script '" + declaration.script + "'"),

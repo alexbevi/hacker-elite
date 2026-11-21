@@ -496,6 +496,39 @@ and rejection of an empty eligible pool remain explicit standalone adaptations.
 This API does not implement native computer-factory fallback or enable live
 person/agent creation. [Evidence](../evidence/financial-missions.md#selected-financial-preparation).
 
+### Monthly membership fee
+
+`org.hackerelite.base:world.membership-fee` requires `membership-fee-v1`
+and declares no provider state. `next_deadline(date, initial) -> integer`
+receives the current date when seeding a missing event and the saved deadline
+on recurrence. It must return a later uint32 date. The default seeds day 1 of
+the following month at 01:01:01 and advances each recurrence by one 30-day
+calendar month. The current date-only opening seeds from its resulting date.
+
+`collect(actor_count) -> nil` runs once per due event. `host.rank(index)`
+reads the signed Uplink rating at a one-based index in the reconstructed name
+tree order. `host.charge(index, fee, receipt, sender, subject, body)` accepts one
+positive signed-32 fee per actor and qualified catalog IDs. The receipt is a
+plain catalog entry. Body accepts an integer argument named `fee`. The default charges actors with a positive rating
+300 credits. It has no RNG host.
+
+The Player debit uses the selected balance-change and overdraft path. A person
+with an account receives a signed wrapping debit on their selected account,
+with a paired type-1 log. The NPC account log stores the receipt from the
+owner's default catalog in its existing raw field, before translation overlays.
+A known empty account list or company mailbox
+receives the notice without a debit. Due callbacks use the actual world date
+for receipts and notices. The Player notice reaches the existing mail reader,
+and NPC notices enter the saved recipient queue.
+
+Opening seeds a missing fee event once the actor cohort, ratings, NPC account
+lists and inboxes are known. Earlier records with incomplete facts retain their
+unknown history. A known event retains its date and sequence through opening.
+If a selected charge cannot be applied, the world update discards the entire
+batch, including other staged effects. The successor, balances, receipts, fines
+and notices publish together. Body 82 stores the payload-free `membership-fee`
+event. [Native evidence](../evidence/session-start-date.md#monthly-membership-fee).
+
 ### NPC bank transfer candidates
 
 `org.hackerelite.base:bank.transfer` requires bank-transfer-v1, behaviors-v1,

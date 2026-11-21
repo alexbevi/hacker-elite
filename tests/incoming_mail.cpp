@@ -135,8 +135,11 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     OnboardingProfiles profiles(root / "opening"); auto checkpoint = profile;
     checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
     require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(), "Cannot create opening checkpoint");
-    auto fresh = mixed; fresh.generation = 0;
-    auto opening = prepareSession(SessionStorage(root / "opening"), content, profile, [&](ScriptCancellation) { return fresh; });
+    SessionStorage storage(root / "opening");
+    auto captured = mixed;
+    captured.generation = 0;
+    storage.save(captured, content);
+    auto opening = prepareSession(storage, content, profile, {});
     require(opening.state()->actorWorld == mixed.actorWorld && opening.state()->mail->pending == mixed.mail->pending,
             "Normal opening consumed notices or rebound pending order");
     GameSession live;
@@ -163,8 +166,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     auto submission = live.prepareWorldUpdate(); live.commitSecurity(submission);
     require(live.state()->mail->pending.empty() && (*live.state()->findIncomingMail(mailbox))->messages.size() == 1,
             "Live update did not preserve submission-before-later-notice order");
-    live.save(SessionStorage(root / "opening"), content);
-    auto reopened = prepareSession(SessionStorage(root / "opening"), content, profile, {});
+    live.save(storage, content);
+    auto reopened = prepareSession(storage, content, profile, {});
     GameSession continued; continued.publish(reopened, content);
     continued.state()->date = continued.state()->worldNextUpdate + 1;
     rejects([&] { continued.prepareSecurity(SecurityEvent::Update); });

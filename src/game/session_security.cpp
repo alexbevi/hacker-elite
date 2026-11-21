@@ -11,6 +11,7 @@
 #include "game/bank_robbery_outcome.h"
 #include "game/person_legal.h"
 #include "game/fine_expiry.h"
+#include "game/membership_fee.h"
 #include "game/caught_immediate.h"
 #include "game/caught_legal.h"
 #include "game/company_world.h"
@@ -182,6 +183,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         NpcMissionDispatchRule dispatch(content,cancellation);
         result.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,dispatch.nextDeadline(state.date,newWorld));
     }
+    if (!has(WorldEventKind::MembershipFee) && membershipFeeFactsKnown(state))
+        result.worldSchedule->insert(WorldEventKind::MembershipFee, membershipFeeDeadline(content, state.date, true, cancellation));
     if (!has(WorldEventKind::OfferExpiry)) {
         MissionExpiry expiry(content, cancellation);
         result.worldSchedule->insert(WorldEventKind::OfferExpiry, expiry.nextDeadline(state.date, newWorld));
@@ -646,6 +649,9 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                 } else if (event.kind == WorldEventKind::RecentHackCheck) {
                     updateRecentHacks(*_content, after, _cancellation);
                     schedule.insert(event.kind, recentHackDeadline(*_content, event.date, false, _cancellation));
+                } else if (event.kind == WorldEventKind::MembershipFee) {
+                    after = prepareMembershipFee(*_content, after, _cancellation);
+                    schedule.insert(event.kind, membershipFeeDeadline(*_content, event.date, false, _cancellation));
                 } else if (event.kind == WorldEventKind::OfferExpiry) {
                     after = _expiry.expire(after);
                     schedule.insert(event.kind, _expiry.nextDeadline(event.date));

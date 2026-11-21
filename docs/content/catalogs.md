@@ -149,6 +149,12 @@ English plural/number rules, even when French was requested. An external
 translation must match the owner's default format/argument signature before
 publication; its pattern and branch choices remain translator-owned.
 
+Raw compatibility fields that need stable text can resolve a plain entry from
+the catalog owner's default locale before translation overlays. The lookup
+enforces the selected behavior's catalog authority. Membership receipts use
+this path for NPC account logs. Their mail still resolves through the display
+locale and its selected overlays.
+
 ICU data is a trusted engine installation resource, separate from catalog paths.
 Packs cannot replace it or initialize their own ICU runtime. Compiled messages
 retain their data owner and copies share immutable pattern/signature storage;

@@ -1455,16 +1455,19 @@ Body 19 also supports [security-reset](security.md#scheduled-security-resets).
 Body 28 adds the [saved NPC dispatch/attempt forms](npc.md#npc-status-queues-and-attempt-storage).
 Body 36 adds [captured seizure/warning forms](sessions.md#saved-seizures-and-terminal-results)
 with independent owned payloads. Body 81 adds the payload-free
-[recent-hack check](security.md#scheduled-recent-hack-updates). Selected uptake
+[recent-hack check](security.md#scheduled-recent-hack-updates). Body 82 adds the
+payload-free [monthly membership fee](financial-world.md#monthly-membership-fee). Selected uptake
 initialization and saved type-6 execution use the [NPC contract](npc.md#checked-npc-uptake).
 Captured legal outcomes
 use the [security contract](security.md#caught-legal-request-candidates). A due
 unsupported form discards the private update.
 Arbitrary callback/module names are invalid. Dates are
 nonzero uint32 seconds; insertion sequences are distinct nonzero uint64 values
-below next_sequence. The queue holds up to 256 events plus one recent-hack check,
-so older saves can add that check without dropping a pending event. It requires
-known canonical computers. The queue has exactly one interest event and at most
+below next_sequence. The queue holds up to 256 events plus one recent-hack check
+and one membership fee. The reserved slots let older saves add either event
+without dropping a pending event. The recent-hack check requires known
+canonical computers. The membership fee requires known actor and financial
+domains and mail. The queue has exactly one interest event and at most
 one generation event, one reset event and one expiry event. Generation
 requires known company/board facts; expiry requires a known board. There are no
 placeholder events for unsupported native simulation.

@@ -206,6 +206,13 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         }
         require(prepared.missionBoard && prepared.worldSchedule && prepared.worldSchedule->events.size() > 0,
                 "Financial phase prevented initial offers or recurring schedule preparation");
+        if (std::string_view(name) == "default") {
+            const auto &events = prepared.worldSchedule->events;
+            const auto recent = std::ranges::find(events, WorldEventKind::RecentHackCheck, &WorldEvent::kind);
+            const auto fee = std::ranges::find(events, WorldEventKind::MembershipFee, &WorldEvent::kind);
+            require(recent != events.end() && fee != events.end() && recent->date == fee->date && recent < fee,
+                    "Default opening did not stage the monthly fee after the recent-hack check");
+        }
         GameSession game;
         stage = std::string(name) + ": new publication";
         if (std::string_view(name) == "default") {

@@ -87,6 +87,8 @@ and [test-selection policy](TESTING.md).
   prepares social, criminal, academic and financial records during each
   person's creation. The [recent-hack notification](content/security.md#scheduled-recent-hack-updates)
   now updates saved per-computer counters and retains its deadline on reload.
+  The [monthly membership fee](content/financial-world.md#monthly-membership-fee)
+  debits selected accounts and delivers notices through the saved scheduler.
   Plot-company computers and the full opening warm-up are open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor

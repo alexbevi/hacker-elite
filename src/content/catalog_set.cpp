@@ -94,9 +94,14 @@ CatalogSet CatalogSet::load(const std::vector<std::filesystem::path> &directorie
     for (const auto &id : result._order) {
         auto &pack = result._packs.at(id);
         for (const auto &translation : pack._translations) {
-            auto &target = result._packs.at(translation.namespaceId)._catalogs[translation.locale];
-            for (const auto &[key, message] : translation.messages)
+            auto &owner = result._packs.at(translation.namespaceId);
+            auto &target = owner._catalogs[translation.locale];
+            for (const auto &[key, message] : translation.messages) {
+                // Plain owner defaults can also feed raw compatibility fields.
+                if (translation.locale == owner.identity().defaultLocale && !target.at(key).formatter)
+                    result._replacedOwnerDefaultText.emplace(translation.namespaceId + ":" + key, target.at(key).text);
                 target[key] = message;
+            }
         }
         pack._translations.clear();
     }
@@ -107,6 +112,16 @@ CatalogSet CatalogSet::load(const std::vector<std::filesystem::path> &directorie
 
 CatalogSelection CatalogSet::lookup(std::string_view locale, std::string_view qualifiedId) const {
     return resolve(locale, qualifiedId, nullptr);
+}
+
+std::string CatalogSet::lookupOwnerDefaultText(std::string_view qualifiedId) const {
+    const auto original = _replacedOwnerDefaultText.find(qualifiedId);
+    if (original != _replacedOwnerDefaultText.end()) return original->second;
+    const auto colon = qualifiedId.find(':');
+    const auto owner = colon == qualifiedId.npos ? _packs.end() : _packs.find(qualifiedId.substr(0, colon));
+    if (owner == _packs.end() || owner->second._catalogs.empty())
+        fail("no owned catalog for '" + std::string(qualifiedId) + "'");
+    return owner->second.lookupOwned(owner->second.identity().defaultLocale, qualifiedId).text;
 }
 
 CatalogSelection CatalogSet::format(std::string_view locale, std::string_view qualifiedId,

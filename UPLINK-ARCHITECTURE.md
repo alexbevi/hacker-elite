@@ -78,6 +78,8 @@ Protected-source paid mission acceptance remains open.
 maps world and queue construction, the startup mission draws and calendar exit.
 [The recent-hack notification](docs/evidence/session-start-date.md#recent-hack-notification)
 maps type 5 to the saved schedule and per-computer rollover and decay.
+[Monthly membership fees](docs/evidence/session-start-date.md#monthly-membership-fee)
+map type 7 to account debits, overdrafts and recipient notices.
 [Plot-company opening](docs/evidence/ordinary-missions.md#plot-company-opening)
 maps the four initializers and the first scheduled story scene.
 

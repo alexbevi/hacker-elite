@@ -1853,6 +1853,14 @@
     "tutorial.future.gateway.security.prompt": "Later gateways have room for your own Security.\nYou can install cameras and motion sensors which\nwill give you early warning of trouble.",
     "tutorial.future.gateway.destroy.prompt": "If you destroy your gateway before it is siezed,\nyou can normally save your accounts and name.\nHowever you will of course lose your Gateway.",
     "tutorial.future.complete.prompt": "This is the end of Tutorial 3.\nYou should have a good idea of what to do next.\nUplink Corp. wishes you luck for the future.",
+    "membership-fee.sender": "Uplink Corporation",
+    "membership-fee.receipt": "Uplink membership fee",
+    "membership-fee.subject": "Monthly membership fee",
+    "membership-fee.body": {
+      "format": "icu-mf1",
+      "text": "We have charged {fee, number, ::precision-integer group-off} credits for this month of Uplink membership.",
+      "arguments": {"fee": "integer"}
+    },
     "loan-interest.subject": "Interest charged",
     "loan-interest.body": {
       "format": "icu-mf1",

@@ -19,7 +19,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | File banks | [content/files.md](content/files.md) |
 | Tasks and CPU policy | [content/tasks.md](content/tasks.md), [LAN Scan](content/tasks.md#lan-scan), [LAN Probe](content/tasks.md#lan-probe), [LAN Force](content/tasks.md#lan-force) |
 | Tutorial, links and IP Lookup | [content/tutorial.md](content/tutorial.md), [lookup/discovery](content/tutorial.md#ip-lookup-and-discovered-links) |
-| Bank loans, signed APR and Player-list interest | [content/banking.md](content/banking.md) |
+| Bank loans, signed APR, Player-list interest and monthly membership fees | [content/banking.md](content/banking.md), [membership fee](content/financial-world.md#monthly-membership-fee) |
 | Pack manifests | [content/manifest.md](content/manifest.md) |
 | Catalogs and text | [content/catalogs.md](content/catalogs.md) |
 | Session lifecycle, player facts, legal/news storage, terminal reports and saves | [content/sessions.md](content/sessions.md), [saved world capacity](content/sessions.md#saved-world-capacity), [ALL-deletion category storage](content/sessions.md#saved-all-deletion-categories), [saved shutdown missions](content/sessions.md#saved-shutdown-missions), [Revelation observations](content/sessions.md#saved-revelation-observations) |

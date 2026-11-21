@@ -19,6 +19,8 @@ private:
 };
 SessionState prepareActorNotice(const ContentSet &content, const SessionState &state,
     const SessionActorReference &recipient, MailResponse notice, ScriptCancellation cancellation = {});
+// Append to a private candidate. The caller validates and publishes the complete batch.
+void appendActorNotice(SessionState &candidate, const SessionActorReference &recipient, MailResponse notice);
 void validateIncomingMailGameplay(const SessionState &state);
 std::string incomingMailKind(const SessionState &state, const SessionActorReference &actor);
 // Selected policy may capture an empty missing queue; known queues never activate it.

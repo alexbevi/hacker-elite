@@ -106,6 +106,39 @@ provider across restart, and a callback failure after staging a computer.
 It checks the occurrence text selected for deletion news. Displaying that
 consequence in the UI still depends on the news reader.
 
+### Monthly membership fee
+
+On the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,
+`ScheduleStartingEvents` at `0x0816b5a0` inserts type 7 for 01:01:01 on the
+first day of the next month, after the equal-date type 5. The callback
+`NotificationEvent::PayUplinkMonthlyFee` at `0x0816ba40` visits the Person tree
+in root-left-right order via `0x080ac930` and `0x080ac8b0`. It debits 300
+credits and sends a notice only when the signed Uplink rating at Person+0x20c
+is positive. `Date::AdvanceMonth` at `0x08121070` advances the previous
+deadline by one month while retaining its day and time.
+
+`Person::ChangeBalance` at `0x08164610` uses the selected current account.
+An empty account list returns before the debit, but the fee callback still
+sends the notice. A nonempty list with an unresolved selected account fails.
+`BankAccount::ChangeBalance` at `0x08107ff0` wraps the signed balance and
+appends a type-1 log at the actual world date. The overdraft branch is
+[Player-only](fines.md#player-balance-change-candidates) and runs before
+the monthly notice. `Message::Send` at `0x08163620` stamps the actual world
+date and resolves the recipient by name. `Person::GiveMessage` at
+`0x081645f0` appends to the recipient's queue. The Player and Agent wrappers
+process attachments and links, which the fee notice does not carry.
+
+[The standalone rule](../content/financial-world.md#monthly-membership-fee)
+uses the saved actor order to reconstruct the native name traversal. It
+uses existing C++ account and inbox owners. The English notice uses standalone
+wording, with the charged amount as a catalog argument.
+
+[The membership check](../../tests/membership_fee.py) compares default and
+replacement charges across two due dates and a fresh process. It verifies
+selected accounts, accountless notices, overdraft fines and late failure
+rollback. An English catalog overlay changes the rendered mail while the
+saved NPC receipts and the continued world match uninterrupted play.
+
 ## Mechanism, policy and publication
 
 [SessionRandom](../../src/game/session_random.h) adapts only Common's portable

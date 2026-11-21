@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_name_index.h"
 #include "game/mission_generation.h"
 #include "game/all_file_generation.h"
 #include "game/bank_transfer.h"
@@ -46,37 +47,6 @@ FileBank bankWith(const FileBank &bank, std::vector<std::optional<FileInstance>>
     return FileBank::restore(std::move(files), std::move(memory), bank.formatted(), next);
 }
 
-// The retail name index visits a node before either child. Insertion order
-// matters because random positions use that traversal, including skipped actors.
-template <typename NameAt>
-std::vector<std::size_t> namePreorder(std::size_t end, NameAt nameAt) {
-    struct Node { std::string_view name; std::size_t left, right; };
-    std::vector<Node> nodes;
-    nodes.reserve(end);
-    for (std::size_t i = 0; i < end; ++i) {
-        const auto name = nameAt(i);
-        if (!nodes.empty()) {
-            auto *child = &nodes.front();
-            while (true) {
-                auto &next = name <= child->name ? child->left : child->right;
-                if (next == end) { next = nodes.size(); break; }
-                child = &nodes[next];
-            }
-        }
-        nodes.push_back({name, end, end});
-    }
-    std::vector<std::size_t> order, pending;
-    if (!nodes.empty()) pending.push_back(0);
-    while (!pending.empty()) {
-        const auto index = pending.back();
-        pending.pop_back();
-        order.push_back(index);
-        const auto &node = nodes[index];
-        if (node.right != end) pending.push_back(node.right);
-        if (node.left != end) pending.push_back(node.left);
-    }
-    return order;
-}
 } // namespace
 enum class GenerationOperation { Initialize, Generate, ComputerHacked, MoneyTransferred, FileCompleted, LanCaught };
 struct GenerationRequest {

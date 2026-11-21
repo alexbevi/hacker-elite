@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "actor_world_fixture.h"
+#include "financial_world_fixture.h"
+#include "game/game_date.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <algorithm>
 #include <array>
 #include <fstream>
 #include <iostream>
@@ -47,6 +51,7 @@ auto disk(const fs::path &root) {
     return result;
 }
 struct Fixture {
+    using Seed = void (*)(SessionState &);
     CatalogLoginData *shared;
     std::unique_ptr<const ContentSet> content;
     std::unique_ptr<GameSession> session = std::make_unique<GameSession>();
@@ -54,7 +59,8 @@ struct Fixture {
     fs::path home;
     SessionStorage storage;
     std::uint32_t wall = 0;
-    Fixture(CatalogLoginData &services, std::vector<fs::path> selection, fs::path directory, bool create = true)
+    Fixture(CatalogLoginData &services, std::vector<fs::path> selection, fs::path directory, bool create = true,
+            Seed seed = nullptr)
         : shared(&services), content(std::make_unique<const ContentSet>(ContentSet::load(selection, &services.data))),
           packs(std::move(selection)), home(std::move(directory)), storage(home) {
         fs::create_directories(home);
@@ -74,10 +80,16 @@ struct Fixture {
                     OnboardingProfiles(home).complete(profile).succeeded(),
                 "Cannot create recurring checkpoint");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        auto opening = prepareSession(storage, *content, profile, [&](ScriptCancellation token) {
+        const auto createWorld = [&](ScriptCancellation token) {
             return createSession(*content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
                                  SessionRandom(12345), token);
-        });
+        };
+        if (seed) {
+            auto captured = createWorld({});
+            seed(captured);
+            storage.save(captured, *content);
+        }
+        auto opening = prepareSession(storage, *content, profile, createWorld);
         session->publish(opening, *content);
         session->state()->bootComplete = true;
         session->state()->speed = 4;
@@ -321,6 +333,201 @@ std::unique_ptr<CatalogLoginData> services(const fs::path &root, const fs::path 
         argv.push_back(value.data());
     return loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
 }
+
+void seedMembershipWorld(SessionState &state) {
+    Test::addFinancialWorld(state);
+    Test::addActorWorld(state);
+    state.account.balance = 1000;
+    state.uplinkRating = 2;
+    auto &people = state.population->people;
+    people[0].ratings.uplink = 1;
+    people[1].ratings.uplink = 0;
+    auto accountless = people[1];
+    accountless.id = state.population->nextPersonId++;
+    accountless.name = "Member without an account";
+    accountless.ratings.uplink = 1;
+    state.actorWorld->order.push_back(PersonActor{accountless.id});
+    state.financial->people.push_back({accountless.id, {}, {}});
+    people.push_back(std::move(accountless));
+    for (auto &person : people) person.incomingMail.emplace();
+    state.actorWorld->mailboxes.front().incomingMail.emplace();
+    state.actorWorld->mailboxes.front().ratings.uplink = 0;
+}
+
+const WorldEvent &feeEvent(const SessionState &state, WorldEventKind kind = WorldEventKind::MembershipFee) {
+    const auto &events = state.worldSchedule->events;
+    const auto at = std::ranges::find(events, kind, &WorldEvent::kind);
+    require(at != events.end(), "Expected membership fixture event is absent");
+    return *at;
+}
+
+void membershipNotice(SDL_Renderer &renderer, Fixture &fixture, int fee) {
+    auto &state = *fixture.session->state();
+    fixture.shared->content = std::make_unique<const ContentSet>(
+        ContentSet::load(fixture.packs, &fixture.shared->data));
+    fixture.shared->sessions.emplace(fixture.home);
+    const auto saved = disk(fixture.home);
+    Desktop desktop(renderer, *fixture.shared, *fixture.session, state, 0, Desktop::Entry::Restored);
+    desktop.start(0);
+    click(desktop, renderer, "okbutton 0 0 127.0.0.1", 1);
+    desktop.update(1000);
+    click(desktop, renderer, "hud_message " + std::to_string(state.messages.size() - 1), 1001);
+    desktop.update(8001);
+    require(caption(desktop, "email_subject").find("Localized monthly membership fee") != std::string::npos &&
+                caption(desktop, "email_body box").find(std::to_string(fee) + " credits") != std::string::npos &&
+                caption(desktop, "email_from").find("Uplink Corporation") != std::string::npos &&
+                !desktop.takeError() && disk(fixture.home) == saved,
+            "Existing mail reader lost the saved membership charge");
+    desktop.draw();
+    check(SDL_RenderPresent(&renderer));
+}
+
+void checkMembershipWorld(const SessionState &state, int fee, int payments, std::uint32_t random,
+                          std::size_t playerMessages) {
+    const auto &member = *state.findPerson(7);
+    const auto &accountless = *state.findPerson(10);
+    const auto *bank = state.findFinancialBank(Test::companyInternal);
+    const auto &charge = std::get<OwnedFinancialAccount>(bank->find(50)->value);
+    require(state.account.balance == 1000 - fee * payments && state.randomSeed == random &&
+                charge.balance == -200 - fee * payments && charge.loan == 3000 &&
+                state.financialAccount({Test::companyInternal, 6})->balance == INT32_MIN &&
+                state.financialAccount({Test::companyInternal, 3})->balance == INT32_MAX,
+            "Membership payment used the wrong balance owner, account or RNG");
+    const auto &receipt = charge.logs.entries().back();
+    const auto &mail = state.messages.back();
+    require(receipt.visible && receipt.visible == receipt.original && receipt.visible->date == state.date &&
+                receipt.visible->type == 1 && receipt.visible->suspicious == 0 &&
+                receipt.visible->source == "unknown" && receipt.visible->owner == member.name &&
+                receipt.visible->data[0] == "Uplink membership fee" &&
+                state.messages.size() == playerMessages + payments && mail.sender == "Uplink Corporation" &&
+                mail.date == state.date && std::get<std::int64_t>(mail.body.arguments.at("fee")) == fee,
+            "Membership payment lost its receipt or notice");
+    require(member.incomingMail->messages.size() == 1 && accountless.incomingMail->messages.size() == 1 &&
+                member.incomingMail->messages.back().id == std::uint32_t(payments) &&
+                accountless.incomingMail->messages.back().body == mail.body &&
+                state.findPerson(9)->incomingMail->messages.empty() &&
+                state.actorWorld->mailboxes.front().incomingMail->messages.empty(),
+            "Membership notices lost accountless members or reached zero-rank recipients");
+}
+
+void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path &icu, const fs::path &base,
+                   const fs::path &font, bool resume) {
+    auto shared = services(root, icu, base, font);
+    for (const bool custom : {false, true}) {
+        const std::string name = custom ? "fee-custom" : "fee-default";
+        const auto home = root / name;
+        const auto expectations = root / (name + ".bin");
+        std::vector packs{base};
+        if (custom) packs.push_back(root / "membership-custom");
+        if (resume) packs.push_back(root / "membership-translation");
+        const auto charge = custom ? 125 : 300;
+        const auto cadence = period + (custom ? 19 : 0);
+        Fixture fixture(*shared, packs, home, !resume, seedMembershipWorld);
+        auto &state = *fixture.session->state();
+        const auto due = feeEvent(state).date;
+        const auto random = state.randomSeed;
+        const auto advance = [&](std::uint32_t now) {
+            state.date = now;
+            state.worldNextUpdate = now - 1;
+            fixture.world();
+        };
+        if (resume) {
+            const auto saved = disk(home);
+            advance(due + 1);
+            require(fixture.encoded() == Detail::readFile(expectations, maxSessionRecordBytes) && disk(home) == saved,
+                    "Fresh process changed membership fee, recipient order, RNG or queue");
+            membershipNotice(renderer, fixture, charge);
+            continue;
+        }
+
+        const auto initialDate = GameDate(state.date).fields();
+        const auto expected = GameDate::fromFields({initialDate.year + (initialDate.month == 12),
+            initialDate.month % 12 + 1, 1, 1, 1, 1})->seconds();
+        const auto recent = feeEvent(state, WorldEventKind::RecentHackCheck);
+        require(due == expected && recent.date == due && recent.sequence < feeEvent(state).sequence,
+                "Membership fee has the wrong initial date or equal-date order");
+        if (!custom) {
+            auto older = state;
+            std::erase_if(older.worldSchedule->events, [](const auto &event) {
+                return event.kind == WorldEventKind::MembershipFee;
+            });
+            auto unknown = older;
+            unknown.population->people.back().ratings.uplink.reset();
+            require(prepareWorldSchedule(*fixture.content, unknown, false).sameWorld(unknown),
+                    "Opening inferred an unknown membership rating or seeded an unusable fee");
+            const HardwareOrder order{HardwareKind::Memory, 1, 100};
+            while (older.worldSchedule->events.size() < 257)
+                older.worldSchedule->insertHardware(WorldEventKind::HardwareInstall, due + 3 * period, order);
+            const auto migrated = prepareWorldSchedule(*fixture.content, older, false);
+            require(migrated.worldSchedule->events.size() == 258 && feeEvent(migrated).date == due &&
+                        decodeSessionRecord(encodeSessionRecord(migrated, *fixture.content), state.profile,
+                                            *fixture.content).sameWorld(migrated),
+                    "Membership migration could not retain a full body-81 queue");
+        }
+        const auto initialMessages = state.messages.size();
+        for (auto &event : state.worldSchedule->events)
+            if (event.kind != WorldEventKind::MembershipFee && event.kind != WorldEventKind::RecentHackCheck)
+                event.date = due + 3 * period;
+        std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
+            return std::pair{event.date, event.sequence};
+        });
+        state.loanInterestNext = due + 3 * period;
+        // Isolate the second month after checking the initial type-5/7 tie.
+        advance(due);
+        require(state.account.balance == 1000 && feeEvent(state).date == due, "Membership fee ran at equality");
+        state.date = due + 1;
+        state.worldNextUpdate = due;
+        const auto before = fixture.encoded();
+        auto stale = fixture.session->prepareWorldUpdate();
+        auto accepted = fixture.session->prepareWorldUpdate();
+        require(fixture.encoded() == before, "Membership preparation mutated the live world");
+        fixture.session->commitSecurity(accepted);
+        rejects([&] { fixture.session->commitSecurity(stale); });
+        checkMembershipWorld(state, charge, 1, random, initialMessages);
+        require(feeEvent(state).date == due + cadence, "Fee recurrence used the processing date");
+        for (auto &event : state.worldSchedule->events)
+            if (event.kind == WorldEventKind::RecentHackCheck) event.date = due + 3 * period;
+        std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
+            return std::pair{event.date, event.sequence};
+        });
+        fixture.save();
+        advance(due + cadence + 1);
+        checkMembershipWorld(state, charge, 2, random, initialMessages);
+        const auto bytes = fixture.encoded();
+        std::ofstream out(expectations, std::ios::binary);
+        out.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+
+        if (!custom) {
+            Fixture insolvent(*shared, packs, root / "fee-overdraft", true, seedMembershipWorld);
+            auto &player = *insolvent.session->state();
+            // Process the isolated due prefix so only the monthly fee can create a fine.
+            player.worldSchedule->events = {feeEvent(player), feeEvent(player, WorldEventKind::LoanInterest)};
+            player.worldSchedule->events.back().date = due + 3 * period;
+            player.worldSchedule->missionDueEnabled = false;
+            player.loanInterestNext = due + 3 * period;
+            player.account.balance = 100;
+            player.date = due + 1;
+            player.worldNextUpdate = due;
+            const auto missions = player.missions.size();
+            insolvent.world();
+            require(player.account.balance == -200 && player.missions.size() == missions + 1 &&
+                        player.missions.back().type == 20 && player.missions.back().fine->amount == 500 &&
+                        player.messages.back().sender == "Uplink Corporation",
+                    "Player overdraft lost its fine or monthly notice");
+        } else {
+            Fixture broken(*shared, {base, root / "membership-error"}, root / "fee-broken", true, seedMembershipWorld);
+            auto &player = *broken.session->state();
+            player.worldSchedule = state.worldSchedule;
+            player.loanInterestNext = state.loanInterestNext;
+            player.date = feeEvent(player).date + 1;
+            player.worldNextUpdate = player.date - 1;
+            const auto snapshot = broken.encoded();
+            rejects([&] { broken.session->prepareWorldUpdate(); });
+            require(broken.encoded() == snapshot, "Late selected fee failure published a partial world");
+        }
+    }
+}
+
 void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font,
          const fs::path &example) {
     auto shared = services(root, icu, base, font);
@@ -374,7 +581,7 @@ void processResume(const fs::path &root, const fs::path &icu, const fs::path &ba
 } // namespace
 int main(int argc, char **argv) {
     try {
-        require(argc == 6 || argc == 9, "Expected resources, ICU, base, font, example and optional process case");
+        require(argc == 6 || argc == 7 || argc == 9, "Expected resources, ICU, base, font and test case");
         check(SDL_Init(SDL_INIT_VIDEO));
         struct Quit {
             ~Quit() { SDL_Quit(); }
@@ -390,7 +597,13 @@ int main(int argc, char **argv) {
             const std::string_view s(value);
             return fs::path(std::u8string(s.begin(), s.end()));
         };
-        if (argc == 9) {
+        if (argc == 7) {
+            const std::string_view mode(argv[5]);
+            require(mode == "--membership" && (std::string_view(argv[6]) == "live" ||
+                std::string_view(argv[6]) == "resume"), "Invalid membership mode");
+            runMembership(*renderer, path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]),
+                          std::string_view(argv[6]) == "resume");
+        } else if (argc == 9) {
             require(std::string_view(argv[6]) == "--process-resume", "Unknown process mode");
             processResume(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), path(argv[5]), argv[7],
                           static_cast<unsigned>(std::stoul(argv[8])));

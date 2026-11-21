@@ -151,6 +151,7 @@ label_test_domain(bank
     financial-bank-contract
     bank-loan-interest-contract
     recurring-interest-contract
+    membership-fee-contract
     session-interest-contract
     bank-account-contract
     bank-contract

@@ -293,6 +293,8 @@ void SessionState::validate(const ContentSet &content) const {
                 ++securityReset;
             } else if (event.kind == WorldEventKind::RecentHackCheck) {
                 require(companyWorld.has_value());
+            } else if (event.kind == WorldEventKind::MembershipFee) {
+                require(actorWorld && financial && mail);
             } else if (event.kind == WorldEventKind::OfferExpiry) {
                 require(missionBoard.has_value());
                 ++expiry;

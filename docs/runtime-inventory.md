@@ -17,6 +17,7 @@ Target IDs use the prefix `org.hackerelite.base:`. Use the
 | Target and default script | C++ owner | Focused check | Contract or native evidence |
 | --- | --- | --- | --- |
 | [bank.loan-interest](../packs/org.hackerelite.base/scripts/bank_loan_interest.lua) | [bank_loan_interest](../src/game/bank_loan_interest.cpp) | [bank_loan_interest](../tests/bank_loan_interest.py) | [Evidence](evidence/loan-interest.md) |
+| [world.membership-fee](../packs/org.hackerelite.base/scripts/membership_fee.lua) | [membership_fee](../src/game/membership_fee.cpp) | [membership-fee-contract](../tests/membership_fee.py) | [Contract](content/financial-world.md#monthly-membership-fee) |
 | [bank.loan-terms](../packs/org.hackerelite.base/scripts/bank_loan_terms.lua) | [bank_loan_terms](../src/game/bank_loan_terms.cpp) | [bank_account](../tests/bank_account.py) | [Evidence](evidence/bank-loan-terms.md) |
 | [bank.robbery](../packs/org.hackerelite.base/scripts/bank_robbery.lua) | [bank_robbery](../src/game/bank_robbery.cpp) | [bank_robbery](../tests/bank_robbery.py) | [Evidence](evidence/financial-missions.md#selected-bank-robbery-evidence) |
 | [bank.robbery-admission](../packs/org.hackerelite.base/scripts/bank_robbery_admission.lua) | [bank_robbery_admission](../src/game/bank_robbery_admission.cpp) | [bank_robbery_admission](../tests/bank_robbery_admission.py) | [Contract](content/financial-world.md#selected-bank-robbery-admission) |

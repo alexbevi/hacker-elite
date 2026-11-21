@@ -317,6 +317,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     state.bootComplete = true;
     state.speed = 1;
     const auto due = state.date;
+    const auto calendar = std::move(state.worldSchedule->events);
     state.worldSchedule = WorldSchedule{};
     state.worldSchedule->missionDueEnabled = false;
     state.worldSchedule->insert(WorldEventKind::MissionGeneration, due);
@@ -324,6 +325,9 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     for (const auto kind : {WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry, WorldEventKind::LoanInterest,
                             WorldEventKind::NpcMissionDispatch})
         state.worldSchedule->insert(kind, *state.loanInterestNext);
+    for (const auto &event : calendar)
+        if (event.kind == WorldEventKind::RecentHackCheck || event.kind == WorldEventKind::MembershipFee)
+            state.worldSchedule->insert(event.kind, event.date);
     state.date = due + 1;
     state.worldNextUpdate = due - 1;
     state.randomSeed = config.at("seed").get<std::uint32_t>();
