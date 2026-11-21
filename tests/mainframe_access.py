@@ -40,10 +40,12 @@ if __name__ == '__main__':
         prepare(root, base)
         model = json.loads((base / 'manifest.json').read_text())
         constructor = (base / 'scripts/company_world.lua').read_text()
+        start = constructor.index('local function central_mainframe(company)')
+        mainframe = constructor[start:]
         marker = 'host.challenge(address, "password", 10)\n    host.challenge(address, "voice", 10)'
-        assert constructor.count(marker) == 1
+        assert mainframe.count(marker) == 1
         replacement(root, base, 'custom', [
-            ('world.central-mainframe', 'central-mainframe-v1', constructor.replace(marker,
+            ('world.central-mainframe', 'central-mainframe-v1', constructor[:start] + mainframe.replace(marker,
              'host.challenge(address, "voice", 10)\n    host.challenge(address, "password", 10)')),
             ('world.voice-identification', 'voice-identification-v1',
              'return {authenticate=function(name) if name=="Speaker" then host.grant("Lua voice",2) else host.deny() end;return nil end}'),
