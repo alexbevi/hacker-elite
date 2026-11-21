@@ -1483,8 +1483,36 @@ both lives ruined and systems destroyed.
 The default uses Accept, 50-unit edits and a 28,559-credit reward. The replacement
 uses Contact, two-unit edits and 932 credits. Fresh processes replay the edited,
 arrest-pending, wrong-crime, queued and paid saves and compare the state through
-two further visible DESTROYALL offers. FINANCIAL still needs an earned same-site
-bank breach journey.
+two further visible DESTROYALL offers.
+
+### Earned FINANCIAL framing
+
+The pinned Linux x86 reference at revision `1792877132011:57ded7a6:3` confirms
+the order. `Computer::CheckForSecurityBreaches` at `0x0810aec0` promotes the NPC's
+suspicious login from 1 to 2. A later sweep calls `ConsequenceGenerator::ComputerHacked`
+at `0x081228b0`, then sets the flag to 3. The consequence calls
+`NewsGenerator::ComputerHacked` at `0x08142770` before checking investigation
+eligibility. A TYPE 8 bank story carries type 1, the bank address in `data1` and
+the log's occurrence time in its text. `Agent::AttemptMission_TraceUser` at
+`0x08100200` clears suspicion when following a matching login, so the test runs
+both sweeps before the investigator takes the assignment. See the
+[bank breach producer](access-log-tracing.md#hacked-computer-news).
+
+The [Desktop journey](../../tests/frame_user_journey.py) earns the investigation
+from an NPC transfer between two accounts at the offered bank. It checks both
+balance changes and the captured suspect and recipient. The fixture starts with
+the bank's three challenges satisfied and opens Logs through the live
+Administration Proceed action. The Player edits the paired bank and residence
+logs. The first sweep promotes the bank login without a story. The second
+reports the exact bank and log timestamp. A claim with that story alone leaves
+the assignment, balance and score intact. The aged investigation follows the
+edited trail and publishes the framed person's arrest at the same bank. The
+next claim pays and increments lives ruined.
+
+Default Accept pays 27,599 credits with 50-unit edits. Replacement Contact pays
+932 credits with two-unit edits. Fresh processes replay the edited,
+corroborated, arrest-pending, queued and paid saves through two further visible
+FINANCIAL offers.
 
 ## Remove-user generation and completion
 

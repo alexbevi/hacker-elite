@@ -16,8 +16,8 @@ run = partial(run_journey, private_text="frame-journey-private-key")
 
 def fixtures(root, base):
     investigation_fixtures(root, base)
-    for suffix in ("new", "defcon"):
-        (root / f"graphics/worldmaplarge_mask_{suffix}.tif").write_bytes(tiff(1, 1, 3, bytes([255] * 3)))
+    for name, color in [("accessdenied", [140, 0, 0]), ("accessgranted", [0, 140, 0])]:
+        (root / f"graphics/{name}.tif").write_bytes(tiff(100, 20, 3, bytes(color) * 2000))
     generation = (base / "scripts/mission_generation.lua").read_text()
     first = generation.index("local function frame_user(")
     last = generation.index("\nlocal function attempts(", first)
@@ -38,7 +38,7 @@ if __name__ == "__main__":
     parser.add_argument("binary", type=Path)
     parser.add_argument("data", type=Path)
     parser.add_argument("base", type=Path)
-    parser.add_argument("--crime", choices=["hacking", "destruction"], default="hacking")
+    parser.add_argument("--crime", choices=["hacking", "destruction", "financial"], default="hacking")
     parser.add_argument("--scenario", choices=["default", "custom"])
     parser.add_argument("--play-only", action="store_true")
     args = parser.parse_args()
@@ -53,6 +53,8 @@ if __name__ == "__main__":
                 modes = ["edited", "arrest-pending", "queued", "paid"]
                 if args.crime == "destruction":
                     modes.insert(2, "wrong-crime")
+                if args.crime == "financial":
+                    modes.insert(1, "corroborated")
                 for mode in modes:
                     restored = run(binary, data, base, root, scenario, mode)
                     assert expected == restored, (scenario, mode, difference(expected, restored))

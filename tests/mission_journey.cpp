@@ -6,7 +6,9 @@
 #include "app/desktop.h"
 #include "game/company_world.h"
 #include "game/access_codes.h"
+#include "game/game_date_text.h"
 #include "game/initialized_computers.h"
+#include "game/npc_connection.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/resources.h"
@@ -21,6 +23,7 @@
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include <ranges>
+#include <tuple>
 
 namespace {
 using namespace HackerElite;
@@ -2437,20 +2440,61 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
     std::cout << scenario << ' ' << mode << " earned arrest, paid UI and recurring Remove User offers passed\n";
 }
 
+const AccountChangeObjective framingTransfer{{Test::npcTraceTarget, 201}, {Test::npcTraceTarget, 202}, 500, 2000, 100};
+
+void prepareFramingBank(SessionState &state, PersonId recipient) {
+    const auto &target = framingTransfer.source.bank;
+    auto computer = std::ranges::find(state.companyWorld->computers, target, &SessionComputer::address);
+    computer->security.type = 8;
+    computer->name = "Fixture International Bank";
+    computer->records = {};
+    computer->passwordChallenge = SessionPasswordChallenge{"frame-bank-test-key", 300};
+    computer->cypherDifficulty = 300;
+    // Begin with all three bank challenges satisfied. Proceed still has to grant live administration.
+    computer->highSecurity = std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Password, 1},
+        {SecurityChallengeKind::Voice, 1}, {SecurityChallengeKind::Cypher, 1}};
+    auto host = std::ranges::find(state.hosts, target, &SessionHost::address);
+    host->files.reset();
+    host->name = {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", computer->name}}};
+    FinancialBank bank(203);
+    for (const auto &[reference, person, balance] : {
+            std::tuple{framingTransfer.source, traceCulpritId, framingTransfer.sourceBalance},
+            std::tuple{framingTransfer.destination, recipient, framingTransfer.destinationBalance}}) {
+        const auto number = std::to_string(reference.number);
+        computer->records.append({{"Name", number}, {"Password", "account-test-key"},
+                                  {"Security", "3"}, {"Account Number", number}});
+        bank.insert({reference.number, OwnedFinancialAccount{person, balance, 0, {}}});
+        auto owner = std::ranges::find(state.financial->people, person, &SessionPersonFinancial::person);
+        if (owner == state.financial->people.end()) state.financial->people.push_back({person, 0, {reference}});
+        else owner->accounts.push_back(reference);
+    }
+    state.financial->banks.push_back({target, std::move(bank)});
+    auto &attempt = std::ranges::find(state.npcWorld->people, traceCulpritId, &SessionNpcPerson::person)->missions.front();
+    attempt.type = 7;
+    attempt.data.clear();
+    attempt.displayFile.clear();
+    attempt.allDeletionCategory.reset();
+    attempt.accountChange = framingTransfer;
+}
+
 void framingJourney(const fs::path &root, const fs::path &data, const fs::path &base,
                     const fs::path &font, const std::string &scenario, std::string_view mode) {
     constexpr PersonId framedId = 7, investigatorId = 10;
     constexpr auto residence = "198.51.100.7", target = Test::npcTraceTarget;
-    enum Checkpoint { Start, Edited, ArrestPending, WrongCrime, Queued };
-    constexpr std::array phases{"journey", "edited", "arrest-pending", "wrong-crime", "queued", "paid"};
+    enum Checkpoint { Start, Edited, Corroborated, ArrestPending, WrongCrime, Queued };
+    constexpr std::array phases{"journey", "edited", "corroborated", "arrest-pending", "wrong-crime", "queued", "paid"};
     const auto phase = std::ranges::find(phases, mode) - phases.begin();
     const bool destruction = scenario.starts_with("frame-destruction-");
-    require(phase < std::ssize(phases) && (phase != WrongCrime || destruction), "Unknown framing checkpoint");
+    const bool financial = scenario.starts_with("frame-financial-");
+    const bool siteCrime = destruction || financial;
+    require(phase < std::ssize(phases) && (phase != WrongCrime || destruction) &&
+                (phase != Corroborated || financial), "Unknown framing checkpoint");
     const bool play = phase == Start, custom = scenario.ends_with("custom");
-    const auto crime = destruction ? FrameUserCrime::Destruction : FrameUserCrime::Hacking;
-    const std::string site = destruction ? target : "";
-    const int reward = destruction ? (custom ? 932 : 28559) : (custom ? 777 : 21900);
-    const auto prefix = destruction ? "frame-destruction-" : "frame-hacking-";
+    const auto crime = financial ? FrameUserCrime::Financial : destruction ? FrameUserCrime::Destruction : FrameUserCrime::Hacking;
+    const std::string site = siteCrime ? target : "";
+    const int defaultReward = financial ? 27599 : destruction ? 28559 : 21900;
+    const int reward = custom ? (siteCrime ? 932 : 777) : defaultReward;
+    const auto prefix = scenario.substr(0, scenario.rfind('-') + 1);
     const auto home = root / (scenario + (play ? "" : "-" + std::string(mode)) + "-profiles");
     fs::create_directories(home);
     check(SDL_Init(SDL_INIT_VIDEO));
@@ -2469,13 +2513,15 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
                 "Cannot create framing profile");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        // The destruction sweep falls after the investigation and arrest.
-        auto initial = traceJourneyWorld(content, profile, 8, destruction ? 7 * 86400 + 9 * 3600 : 20 * 86400);
+        // The investigator clears suspicion. Publish the breach before that attempt.
+        const auto firstSweep = financial ? 2 * 3600 : destruction ? 7 * 86400 + 9 * 3600 : 20 * 86400;
+        auto initial = traceJourneyWorld(content, profile, 8, firstSweep);
         // This journey uses person arrests. The shared trace fixture also has a corporate mailbox case.
         auto criminal = std::ranges::find(initial.companyWorld->computers, initial.criminal->host, &SessionComputer::address);
         if (const auto *mailbox = criminal->records.first("Name", initial.companyWorld->companies.front().mailbox))
             criminal->records.erase(mailbox->id);
-        std::ranges::find(initial.hosts, Test::companyInternal, &SessionHost::address)->targetable = true;
+        std::ranges::find(initial.hosts, Test::companyInternal, &SessionHost::address)->targetable = !financial;
+        if (financial) prepareFramingBank(initial, investigatorId);
         auto &events = initial.worldSchedule->events;
         for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::NpcMissionDispatch})
             events.erase(std::ranges::find(events, kind, &WorldEvent::kind));
@@ -2496,6 +2542,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         auto origin = *initial.findComputer(traceOrigin);
         origin.address = residence;
         origin.name = "Fixture residence";
+        if (financial) origin.security.action = 0;
         origin.logs.emplace();
         origin.logs->append({initial.date + 61, "LOCAL", framed->name, 1, 0, {"Local activity", {}, {}}});
         initial.companyWorld->computers.push_back(std::move(origin));
@@ -2559,9 +2606,9 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
     const auto arrestCount = [&] {
         return std::ranges::count_if(*state.news, [](const auto &news) { return news.type == 2; });
     };
-    const auto destructionStories = [&] {
+    const auto corroboratingStories = [&] {
         return std::ranges::count_if(*state.news, [&](const auto &news) {
-            return news.type == 3 && news.data1 == target;
+            return news.type == (financial ? 1 : 3) && news.data1 == target;
         });
     };
     const auto pendingFrame = [&] {
@@ -2570,13 +2617,14 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
             state.missions.front().target == site;
     };
     if (play) {
-        // Opening fills missing world facts. Set the destruction vector at the actual draw.
+        // Opening fills missing world facts. Set the site-specific vector at the actual draw.
         if (destruction) state.randomSeed = 165;
+        if (financial) state.randomSeed = 74;
         due(WorldEventKind::MissionGeneration);
         require(state.missionBoard->offers.size() == 1, "Framing generation did not produce an offer");
         const auto offer = state.missionBoard->offers.front();
         auto links = std::vector<std::string>{residence};
-        if (destruction) links.push_back(site);
+        if (siteCrime) links.push_back(site);
         require(offer.mission.type == 5 && offer.mission.frameUserCrime == crime &&
                     offer.mission.data == framed && offer.mission.target == site &&
                     offer.mission.links == links && offer.mission.payment == reward,
@@ -2593,13 +2641,30 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
                     state.messages.back().body.key == "org.hackerelite.base:mail.incomplete.frame-user",
                 "Framing claim succeeded before the investigation");
         state.randomSeed = traceIncidentSeed;
+        if (financial) {
+            // The live NPC transfer uses a 30% intake gate after generating its route.
+            auto probe = state;
+            for (std::uint32_t seed = 1; seed < 100; ++seed) {
+                probe.randomSeed = seed;
+                const auto route = prepareNpcConnection(content, probe, traceCulpritId, target);
+                if (SessionRandom(route.state.randomSeed).draw(0, 99) < 30) { state.randomSeed = seed; break; }
+            }
+        }
         due(WorldEventKind::NpcMissionAttempt);
-        const auto &files = *state.findHost(target)->files;
-        require(files.entries().empty() && files.formatted() && destructionStories() == 0 &&
-                    state.missionBoard->offers.size() == 1,
+        if (financial) {
+            require(state.financialAccount(framingTransfer.source)->balance == 1500 &&
+                        state.financialAccount(framingTransfer.destination)->balance == 600,
+                    "NPC incident did not settle the bank transfer");
+        } else {
+            const auto &files = *state.findHost(target)->files;
+            require(files.entries().empty() && files.formatted(), "NPC incident did not erase the file bank");
+        }
+        require(corroboratingStories() == 0 && state.missionBoard->offers.size() == 1,
                 "NPC incident failed to generate an investigation");
         const auto inquiry = state.missionBoard->offers.front().mission;
-        require(inquiry.type == 6 && inquiry.traceHacker == culprit, "Investigation did not start with the real suspect");
+        require(inquiry.type == 6 && inquiry.traceHacker == culprit && inquiry.target == target &&
+                    (!financial || inquiry.traceReceiver == state.findPerson(investigatorId)->name),
+                "Investigation did not capture the original suspect and incident site");
         const auto observedBank = *state.findComputer(target)->logs;
         const auto match = std::ranges::find_if(observedBank.entries(), [&](const auto &pair) {
             return pair.visible && pair.visible->type == 2 && pair.visible->suspicious && pair.visible->owner == culprit;
@@ -2611,7 +2676,13 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
                               const std::string &source, const std::optional<std::string> &data1) {
             if (std::ranges::find(state.links, address) == state.links.end())
                 lookupTraceAddress(t, std::string(address), address);
-            openTraceLogs(t, address);
+            if (financial && address == target) {
+                t.connect(address);
+                t.click("menuscreentext 3 6 " + site);
+                t.click("highsecurity_proceed"); t.wait(12);
+                require(session.permitsRemote(RemoteOperation::ReadLogs), "Bank administration did not grant Logs");
+                t.click("menuscreentext 1 18 " + site); t.wait(12);
+            } else openTraceLogs(t, address);
             std::string control;
             for (int row = 0; row < 15; ++row) {
                 const auto key = "logscreen_log " + std::to_string(row);
@@ -2649,6 +2720,42 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
     }
     if (phase <= Edited) {
         require(pendingFrame() && arrestCount() == 0, "Edited checkpoint changed the framing or legal state");
+        if (financial) {
+            const auto bankIncident = [&]() -> AccessLog {
+                const auto &logs = state.findComputer(target)->logs->entries();
+                const auto login = std::ranges::find_if(logs, [&](const auto &pair) {
+                    return pair.visible && pair.visible->type == 2 && pair.visible->owner == culprit &&
+                        pair.visible->source == residence;
+                });
+                require(login != logs.end() && login->visible == login->original, "Bank breach lost the edited evidence");
+                return *login->visible;
+            };
+            const auto incident = bankIncident();
+            require(incident.suspicious == 1 && corroboratingStories() == 0, "Edited bank incident was already swept");
+            due(WorldEventKind::SecurityReset);
+            require(bankIncident().suspicious == 2 && corroboratingStories() == 0,
+                    "First sweep did not promote suspicion before the breach report");
+            const auto sweep = due(WorldEventKind::SecurityReset);
+            const auto story = std::ranges::find_if(*state.news, [&](const auto &news) {
+                return news.type == 1 && news.data1 == site && news.data2.empty() && news.date == sweep.date + 1;
+            });
+            require(bankIncident().suspicious == 3 && story != state.news->end() && story->details &&
+                        std::get<SessionText>(story->headline).key.starts_with("org.hackerelite.base:missions.hacked.bank.") &&
+                        std::get<std::string>(std::get<SessionText>(*story->details).arguments.at("occurred")) ==
+                            formatGameDate(content.catalogs(), "en", GameDate(incident.date)).longText.message.text,
+                    "Second sweep did not publish the same-bank breach at the log's occurrence time");
+            const auto balance = state.account.balance, score = state.mail->uplinkScore;
+            t.submit(state.missions.front().id, {}, Tour::Submission::Queued);
+            dispatch();
+            require(pendingFrame() && arrestCount() == 0 && state.account.balance == balance &&
+                        state.mail->uplinkScore == score &&
+                        state.messages.back().body.key == "org.hackerelite.base:mail.incomplete.frame-user",
+                    "A bank breach without the arrest did not remain a retry");
+            checkpoint("corroborated");
+        }
+    }
+    if (phase <= Corroborated) {
+        require(!financial || corroboratingStories() > 0, "Corroborated checkpoint lost the bank breach");
         const auto inquiry = std::ranges::find_if(state.missionBoard->offers, [&](const auto &offer) {
             return offer.mission.type == 6 && offer.mission.traceHacker == culprit;
         });
@@ -2679,8 +2786,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
                     state.news->front().type == 2 && state.news->front().data1 == framed && state.news->front().data2 == target,
                 "Due arrest did not publish the framed person's status and news");
         if (destruction) {
-            require(destructionStories() == 0 && state.findHost(target)->files->formatted(),
-                    "Arrest unexpectedly published destruction evidence");
+            require(corroboratingStories() == 0, "Arrest unexpectedly published its corroborating story");
             const auto mission = state.missions.front();
             const auto nextMail = state.mail->nextMessageId;
             const auto balance = state.account.balance, score = state.mail->uplinkScore;
@@ -2699,7 +2805,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
             t.click("hud_message " + std::to_string(reply - state.messages.begin()));
             t.until([&] { return t.button("email_subject")->caption == "Subject : Mission FAILED"; },
                     "Wrong-crime reply did not appear in the mail UI");
-            t.capture("frame-destruction-wrong-crime");
+            t.capture(prefix + "wrong-crime");
             t.click("email_close");
             checkpoint("wrong-crime");
         }
@@ -2707,10 +2813,10 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
     if (phase <= WrongCrime) {
         require(pendingFrame() && arrestCount() == 1, "Framing checkpoint lost its earned arrest");
         if (destruction) {
-            require(destructionStories() == 0 && state.findHost(target)->files->formatted() && state.uplinkRating == 9,
+            require(corroboratingStories() == 0 && state.findHost(target)->files->formatted() && state.uplinkRating == 9,
                     "Wrong-crime checkpoint lost the pending deletion or penalty");
             const auto sweep = due(WorldEventKind::SecurityReset);
-            require(!state.findHost(target)->files->formatted() && destructionStories() == 1 &&
+            require(!state.findHost(target)->files->formatted() && corroboratingStories() == 1 &&
                         state.news->front().type == 3 && state.news->front().data1 == site &&
                         state.news->front().date == sweep.date + 1,
                     "Security sweep failed to publish and acknowledge the same-site deletion");
@@ -2721,7 +2827,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
     const int destroyed = destruction ? 1 : 0;
     if (phase <= Queued) {
         require(pendingFrame() && arrestCount() == 1 && state.mail->pending.size() == 1 &&
-                    destructionStories() == destroyed,
+                    (siteCrime ? corroboratingStories() > 0 : corroboratingStories() == 0),
                 "Queued framing claim lost its assignment or earned evidence");
         const int balance = state.account.balance, score = state.mail->uplinkScore;
         const auto difficulty = static_cast<int>(state.missions.front().difficulty);
@@ -2745,7 +2851,8 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         const auto event = due(WorldEventKind::MissionGeneration);
         require(next(WorldEventKind::MissionGeneration).date == event.date + 43200 &&
                     arrestCount() == 1 && state.progress->livesRuined == 1 &&
-                    state.progress->systemsDestroyed == destroyed && destructionStories() == destroyed,
+                    state.progress->systemsDestroyed == destroyed &&
+                    (financial ? corroboratingStories() > 0 : corroboratingStories() == destroyed),
                 "Recurring phase replayed framing effects");
         const auto offer = std::ranges::find_if(state.missionBoard->offers, [&](const auto &candidate) {
             return candidate.mission.id >= first && candidate.mission.frameUserCrime == crime &&
@@ -3756,7 +3863,7 @@ int main(int argc, char **argv) {
         const auto mode=std::string_view(argv[6]);
         if(std::string_view(argv[5]).starts_with("remove-computer-")) {removeComputerJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("remove-user-")) {removeUserJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
-        if (std::string_view(argv[5]).starts_with("frame-hacking-") || std::string_view(argv[5]).starts_with("frame-destruction-")) {
+        if (std::string_view(argv[5]).starts_with("frame-")) {
             framingJourney(argv[1], argv[2], argv[3], argv[4], argv[5], mode);
             return 0;
         }

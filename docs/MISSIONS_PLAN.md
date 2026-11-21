@@ -5,26 +5,17 @@
 behavior. Native recovery starts in [ordinary missions](evidence/ordinary-missions.md)
 and [financial missions](evidence/financial-missions.md).
 
-## Implementation sequence
+## Remaining mission families
 
-1. **Type-5 framing.** Exercise FINANCIAL claims under default and replacement
-   rules across saved recurrence. Verify the same-site bank breach news producer
-   and fill any gaps exposed by the journey.
-   [HACKING](evidence/ordinary-missions.md#earned-hacking-framing) and
-   [DESTROYALL](evidence/ordinary-missions.md#earned-destroyall-framing) follow
-   edited evidence through NPC attribution, arrest and payment. DESTROYALL also
-   checks the retained wrong-crime claim and the later deletion story.
-   [Generated offers](content/missions.md#frame-user-generation)
-   use Accept and Contact for all three variants. [Saved claims](content/mail.md#frame-user-completion-mail)
-   distinguish a retry, a wrong-crime penalty and completed evidence.
-2. **Other mission families.** Add the remaining file, record, finance,
-   destruction and story families after recovering their objective, permissions
-   and consequences. NPC activity must produce actual world effects. The
-   supported NPC trace, ALL-file, bank-transfer and shutdown attempts retain
-   their existing contracts. LAN navigation, generation and its class-specific
-   shutdown exception belong here; native TYPE 0x40 LANs are outside the kind-8
-   mask-4 pool. Positive Revelation disinfection still depends on native plot-list
-   and ending state; retain that work with the storyline effects.
+Add the remaining file, record, finance, destruction and story families after
+recovering their objectives, permissions and consequences. NPC activity must
+produce actual world effects. Preserve the contracts for NPC trace, ALL-file,
+bank-transfer and shutdown attempts.
+
+Recover LAN navigation, generation and the class-specific shutdown exception.
+Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool. Positive Revelation
+disinfection still depends on native plot-list and ending state and belongs with
+the storyline effects.
 
 ## Native fidelity gates
 

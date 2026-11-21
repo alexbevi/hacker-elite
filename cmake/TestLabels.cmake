@@ -80,6 +80,7 @@ label_test_domain(missions
     remove-user-journey-contract
     frame-hacking-journey-contract
     frame-destruction-journey-contract
+    frame-financial-journey-contract
     account-change-journey-contract
     remove-computer-journey-contract
     fine-payment-journey-contract
@@ -411,6 +412,7 @@ set_property(TEST
     remove-user-journey-contract
     frame-hacking-journey-contract
     frame-destruction-journey-contract
+    frame-financial-journey-contract
     account-change-journey-contract
     remove-computer-journey-contract
     fine-payment-journey-contract

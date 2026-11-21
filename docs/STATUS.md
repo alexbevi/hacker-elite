@@ -122,7 +122,10 @@ and [test-selection policy](TESTING.md).
   then verifies payment and recurrence through four save checkpoints.
   The [DESTROYALL journey](evidence/ordinary-missions.md#earned-destroyall-framing)
   verifies the wrong-crime reply, same-site deletion news, paid claims and
-  recurring offers through five checkpoints. Financial corroboration remains open.
+  recurring offers through five checkpoints. The
+  [FINANCIAL journey](evidence/ordinary-missions.md#earned-financial-framing)
+  verifies the NPC bank transfer, same-bank breach and arrest, paid claim and
+  recurring offers through five checkpoints.
   Full career/startup population, LAN and positive Revelation plot effects remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
