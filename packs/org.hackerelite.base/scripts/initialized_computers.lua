@@ -30,6 +30,15 @@ local function password()
     end
     return table.concat(result)
 end
+local function challenge(kind)
+    if kind == "internic" then
+        local pool = words()
+        return pool[host.random(1, #pool)], 70
+    elseif kind == "bank" then
+        return password(), 300
+    end
+    error("Unknown password challenge kind")
+end
 local months = {"January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"}
 local function created()
@@ -39,6 +48,7 @@ end
 local function initialize(new_world)
     if not host.has_world() then error("Initialized computers require company preparation") end
     local phase = host.opening_phase and host.opening_phase()
+    local internic = "458.615.48.651"
     local public, internal, test = "234.773.0.666", "128.185.0.8", "128.185.0.4"
     local function company(name, mailbox, public_host)
         if not host.has_company(name) then host.company(name, mailbox, public_host, 0, 0, 0, 0, false) end
@@ -57,8 +67,10 @@ local function initialize(new_world)
         if phase == "gateway" then return nil end
     end
     company("Government", "", "")
+    if computer("internic", internic, "InterNIC", "Government", 0, 15, 3, 0) and host.password_challenge then
+        host.password_challenge(internic, challenge("internic"))
+    end
     company("Uplink", "internal@Uplink.net", host.host_exists(public) and public or "")
-    computer("internic", "458.615.48.651", "InterNIC", "Government", 0, 15, 3, 0)
     computer("uplink-public", public, "Uplink Public Access Server", "Uplink", 0, -1, 0, 0)
     if computer("uplink-internal", internal, "Uplink Internal Services System", "Uplink", 0, 5, 9, 300) then
         for _, kind in ipairs({1, 2, 4}) do host.system(internal, kind, 5, true) end
@@ -75,6 +87,7 @@ local function initialize(new_world)
     local bank = host.bank_address()
     if computer("player-bank", bank, "Uplink International Bank", "Uplink", 8, 5, 9, 100) then
         for _, kind in ipairs({1, 4}) do host.system(bank, kind, 5, true) end
+        if host.password_challenge then host.password_challenge(bank, challenge("bank")) end
         local number = tostring(host.account_number())
         host.account(bank, number, host.agent_code(), 3)
         host.account_field(bank, number, "Account Number", number)
@@ -83,12 +96,7 @@ local function initialize(new_world)
 end
 local function password_challenges(count)
     for i = 0, count - 1 do
-        local kind = host.password_kind(i)
-        if kind == "internic" then
-            local pool = words()
-            host.password(i, pool[host.random(1, #pool)], 70)
-        elseif kind == "bank" then host.password(i, password(), 300)
-        else error("Unknown password challenge kind") end
+        host.password(i, challenge(host.password_kind(i)))
     end
     return nil
 end

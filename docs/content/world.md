@@ -367,7 +367,10 @@ initialization and `services` after record database creation. The first
 activation declares exactly the local computer, its owning company and its
 Gateway role. The second receives those captured facts and adds the remaining
 roles without declaring the gateway again. The staged RNG continues between
-phases. Runtime v314 adds this host. The save format is unchanged.
+phases. The default captures the InterNIC and Player-bank
+[password challenges at birth](records.md#selected-initialized-computer-candidates).
+Runtime v314 adds the phase host and v316 adds the services-phase challenge
+writer. Both use existing saved fields.
 
 The scoped `open_companies() -> nil` host is available during that population
 invocation. Call it once after the record database phase and before banks and

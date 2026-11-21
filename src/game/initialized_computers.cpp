@@ -182,6 +182,18 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
             return std::string(*phase == FixedComputerOpeningPhase::Gateway ? "gateway" : "services");
         }});
     }
+    if (phase == FixedComputerOpeningPhase::Services) {
+        hosts.push_back({"password_challenge", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer},
+            ScriptKind::Nil, [&](std::span<const ScriptValue> args) -> ScriptValue {
+                auto &value = computer(args[0]);
+                const auto role = candidate.initializedWorld->role(value.address);
+                require((role == InitializedComputerRole::InterNic || role == InitializedComputerRole::PlayerBank) &&
+                            !value.passwordChallenge,
+                        "Opening password requires a new InterNIC or player bank without a challenge");
+                value.passwordChallenge = SessionPasswordChallenge{string(args[1]), integer(args[2])};
+                return {};
+            }});
+    }
     if (selected.requirements.contains("computer-revelation-v1")) {
         hosts.push_back({"revelation_version", {ScriptKind::String, ScriptKind::Number}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> a) -> ScriptValue {

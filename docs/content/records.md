@@ -362,6 +362,13 @@ account_field(address, account_name, key, value: string) -> nil
 role(role, address: string) -> nil
 ```
 
+During the [services phase of a new opening](world.md#fixed-services-during-session-opening),
+runtime v316 also supplies
+`password_challenge(address, password: string, difficulty: integer) -> nil`.
+The address must be a newly declared canonical computer bound to InterNIC or
+the Player-bank role. Each computer can receive one challenge. The challenge
+is separate from UserID difficulty and record-backed credentials.
+
 Profile/account/date observations read the captured state. date_part admits year,
 month, day, hour, minute and second using the existing game calendar. Exposing
 these values supplies no clock mutation or inferred registration date. Host
@@ -390,14 +397,16 @@ pool, retail path or fallback. random uses inclusive signed-32 bounds and staged
 SessionRandom, drawing even for a fixed range. random31 draws 0..INT32_MAX.
 There are no physical-file, financial, navigation or presentation hosts.
 
-Default Lua requires known ordinary company preparation. It preserves existing
+Default Lua requires a prepared company world. It preserves existing
 Player/Government/Uplink companies and adds missing owners/service identities
 with zero type/size/growth/alignment. It declares the supported Gateway, InterNIC,
 Uplink public/Internal/test and player-bank roles in that order for existing
 hosts, retaining any already canonical computers without writes or RNG. New
-canonical fields/systems/accounts follow the recovered six-host table. Only the
-Internal admin requires the recovered complex-password draws from the selected
-Lua data/wordlist.txt path. The distinct member uses the registered name/password,
+canonical fields, systems and accounts follow the recovered six-host table.
+The Internal admin uses the complex-password draws from the selected Lua
+wordlist. In the services phase, InterNIC draws its challenge before the Internal
+admin and the Player bank draws its challenge after the Internal admin. The
+distinct member uses the registered name/password,
 Security 5 and existing account number; new_world=true adds native long-date
 Created, while older unknown historical data remains absent. The bank customer
 uses decimal account number as Name and Account Number, registered Password and
@@ -456,8 +465,9 @@ per invocation. Empty/NUL pools and overlong native assertion cases reject.
 The existing worst-case check admits challenges on 255 non-gateway targets with
 a 65,536-byte resource. [Body 53](sessions.md#saved-world-capacity) raises the
 physical host/computer bound to 512; financial-bank collection limits are unchanged.
-This is explicit standalone missing-fact preparation after financial world preparation, not full native startup order/RNG parity. Existing known facts
-and RNG are preserved when nothing is missing. Opening without the application's
+This missing-fact preparation runs after financial world preparation. It
+skips challenges captured at birth. Existing known facts and RNG are
+preserved when nothing is missing. Opening without the application's
 world source leaves missing challenges unknown. Pure codec/storage inspection
 never invokes this export. [Native mapping](../evidence/password-administration.md)
 and [default/custom/opening checks](../../tests/password_challenges.py).

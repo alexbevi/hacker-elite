@@ -33,6 +33,26 @@ bytes, R(5), then R(8)/R(26) index/letter pairs. Writes beyond an earlier NUL re
 invisible. Overlong discarded-word/native assertion paths are explicitly rejected
 by the supported standalone rule rather than reproducing the assertion.
 
+### Fixed-service challenge draw order
+
+On the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,
+`WorldGenerator::GenerateSpecifics` at `0x081625e0` calls InterNIC after the
+record databases and before `GenerateCompanyUplink` at `0x081622c0`.
+`GenerateInterNIC` at `0x0815cb20` draws one `NameGenerator::GeneratePassword`
+word at `0x0813fd80` for its difficulty-70 password page. Uplink's Internal
+Services factory at `0x0815f5e0` draws a complex administrator password before
+the company initializer reaches its public bank. `GeneratePublicBankServer`
+at `0x08157500` draws a separate `GenerateComplexPassword` value at
+`0x0813fe10` for the difficulty-300 administration child.
+
+The selected services phase captures those challenges in that order before
+ordinary companies. The initializer uses the existing missing-challenge
+rule's simple and complex password helpers. Independent vectors check the
+three draw positions, the selected replacement and known challenge
+preservation across encoding and reopening. The remaining fixed services,
+complete location draw order and warm-up are open.
+[Opening contract](../content/world.md#fixed-services-during-session-opening).
+
 ## Password screen mechanism
 
 PasswordScreen::PasswordScreen at 0x08111180 initializes next page -1, difficulty

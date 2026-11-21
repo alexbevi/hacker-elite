@@ -81,6 +81,46 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         retained.randomSeed = state.randomSeed;
         require(encodeSessionRecord(retained,content)==before,"Password preparation changed accounts, logs or unrelated canonical facts");
     }
+    stage = "opening password draw order";
+    const Image mask{594,315,std::vector<std::uint8_t>(594*315*4,255)};
+    auto fresh = createSession(content,profile,mask,SessionRandom(12345));
+    fresh.companyWorld.emplace();
+    const auto gateway = prepareFixedComputerOpening(content,fresh,unavailable,FixedComputerOpeningPhase::Gateway);
+    for (const auto &vector : json(root/"birth-vectors.json")) {
+        auto input = gateway;
+        input.randomSeed = vector.at("seed").get<std::uint32_t>();
+        reads = 0;
+        const auto result = prepareFixedComputerOpening(content,input,source,FixedComputerOpeningPhase::Services);
+        const auto &passwords = vector.at("passwords");
+        require(result.randomSeed == vector.at("after").get<std::uint32_t>() && reads == 1 &&
+                    result.findComputer(interNic)->passwordChallenge == SessionPasswordChallenge{passwords[0].get<std::string>(),70} &&
+                    result.findComputer("128.185.0.8")->accounts().front().password == passwords[1].get<std::string>() &&
+                    result.findComputer(result.account.bank)->passwordChallenge == SessionPasswordChallenge{passwords[2].get<std::string>(),300},
+                "InterNIC, Internal Services administrator and bank draws did not follow the opening order");
+    }
+    auto customGateway = gateway;
+    customGateway.randomSeed = 12345;
+    const auto customBirth = prepareFixedComputerOpening(selected("birth-custom"),customGateway,source,FixedComputerOpeningPhase::Services);
+    const auto customVector = json(root/"birth-custom-vector.json");
+    require(customBirth.findComputer(interNic)->passwordChallenge == SessionPasswordChallenge{"Lua directory",81} &&
+                customBirth.findComputer("128.185.0.8")->accounts().front().password ==
+                    customVector.at("passwords")[0].get<std::string>() &&
+                customBirth.findComputer(customBirth.account.bank)->passwordChallenge ==
+                    SessionPasswordChallenge{customVector.at("passwords")[1].get<std::string>(),300} &&
+                customBirth.randomSeed == customVector.at("after").get<std::uint32_t>(),
+            "Selected opening challenge or its RNG handoff was bypassed");
+    auto savedBirth = customBirth;
+    savedBirth.generation = 1;
+    const auto encodedBirth = encodeSessionRecord(savedBirth,content);
+    const auto decodedBirth = decodeSessionRecord(encodedBirth,profile,content);
+    require(decodedBirth.sameWorld(customBirth) &&
+                preparePasswordChallenges(selected("module-error"),decodedBirth,unavailable).sameWorld(customBirth),
+            "Saving or missing-only preparation replaced challenges captured at birth");
+    const auto unchangedGateway = customGateway;
+    for (const auto name : {"birth-duplicate","birth-foreign"})
+        rejects([&] { prepareFixedComputerOpening(selected(name),customGateway,source,FixedComputerOpeningPhase::Services); });
+    require(customGateway.sameWorld(unchangedGateway) && customGateway.generation == unchangedGateway.generation,
+            "A rejected opening challenge changed gateway facts or RNG");
     stage = "known and relocated scope";
     auto prepared = preparePasswordChallenges(content,state,source);
     require(preparePasswordChallenges(selected("module-error"),prepared,unavailable).sameWorld(prepared),

@@ -74,8 +74,30 @@ def fixtures(root, base):
             'password_challenges=function(n) '+body+';return '+('1' if name=='return' else 'nil')+' end}')
         if name == 'module-host':source = 'host.password_kind(0);'+source
         (folder/'scripts/flow.lua').write_text(source)
+    initializer = (base/'scripts/initialized_computers.lua').read_text()
+    inter_nic = 'host.password_challenge(internic, challenge("internic"))'
+    bank = 'host.password_challenge(bank, challenge("bank"))'
+    for name, script in {
+        'birth-custom': initializer.replace(inter_nic, 'host.password_challenge(internic, "Lua directory", 81)'),
+        'birth-duplicate': initializer.replace(inter_nic, inter_nic + '; ' + inter_nic),
+        'birth-foreign': initializer.replace(bank, 'host.password_challenge(internal, "wrong role", 96)'),
+    }.items():
+        folder = root/name
+        manifest = gameplay_pack(folder)
+        manifest['dependencies'] = {'org.hackerelite.base':model['version']}
+        manifest['requires'] += ['initialized-computers-v3', 'computer-revelation-v1',
+                                 'fixed-world-opening-v1', 'fixed-gateway-opening-v1']
+        rule = copy.deepcopy(model['behaviors']['world.initialized-computers'])
+        rule['script'] = 'scripts/flow.lua'
+        manifest['behaviors'] = {'initialized':rule}
+        manifest['replacements'] = {'org.hackerelite.base:world.initialized-computers':'initialized'}
+        write_json(folder/'manifest.json',manifest)
+        (folder/'scripts/flow.lua').write_text(script)
     kinds = ['bank','bank','internic']
-    write_json(root/'vectors.json',[reference(kinds,seed) for seed in [1,2,12345,0xffffffff,*range(10,110)]])
+    seeds = [1,2,12345,0xffffffff,*range(10,110)]
+    write_json(root/'vectors.json',[reference(kinds,seed) for seed in seeds])
+    write_json(root/'birth-vectors.json',[reference(['internic','bank','bank'],seed) for seed in seeds])
+    write_json(root/'birth-custom-vector.json',reference(['bank','bank'],12345))
     (root/'words.bin').write_bytes(WORDS)
     large = (b'a\r\nb\tc\f' * 11000)[:65536]
     (root/'large-words.bin').write_bytes(large)
