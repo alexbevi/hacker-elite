@@ -241,7 +241,7 @@ The host surface is confined to one copied AccessLogBank:
 | clear(integer slot) -> nil | Clear visible evidence only. Preserve an original-only slot. |
 | shift(integer slot) -> nil | Move the next visible/original pair into this visible hole, overwrite its previous original and clear the next pair. Both slots must exist and the next must be visible. |
 | resize(integer extent) -> nil | Truncate both arrays together, never grow them. |
-| location_count() -> integer; location(integer index) -> string | Retained host insertion order supplied by the caller, at most 256 unique bounded addresses. This is not sorted order. |
+| location_count() -> integer; location(integer index) -> string | Retained host insertion order supplied by the caller, up to the [world host limit](sessions.md#saved-world-capacity) of 512 unique bounded addresses. |
 | random(integer minimum, integer maximum) -> integer | Existing inclusive session RNG, private until accepted publication. |
 | file_access_text() -> string | Producer-authorized English access-log.file-access text for generated replacement evidence. |
 | sample(integer phase, integer slot, integer cursor, integer required, integer completed, integer shift_work, string outcome) -> nil | Advance only, before publish; append validated semantic work observations, at most 8200 per call. No mutation. C++ can present intermediate work even if this invocation resets to idle. A provider may omit samples; the final work then supplies presentation. |
@@ -266,7 +266,7 @@ The existing session RNG replaces native libc rand, and the two unused initial
 shift counters start at zero instead of uninitialized native memory. Large CPU
 allocations batch repeated increments without changing the unit boundaries.
 Default limits are 8 MiB heap, 10,000,000 instructions and 32768 host calls, covering
-4096-slot replacement scans, complete compaction and 256 maximum-length locations. Custom providers can change
+4096-slot replacement scans, complete compaction and 512 maximum-length locations. Custom providers can change
 admission, work and edits within these bounds; C++ does not infer default outcomes
 from counters. Body 25 and existing persistent-state schemas are unchanged.
 The runtime/provider change affects live gameplay identity; saved fingerprints

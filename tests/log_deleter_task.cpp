@@ -4,6 +4,7 @@
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "game/session_files.h"
+#include "game/world_limits.h"
 #include "game/bank_robbery.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -72,6 +73,14 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool log
     }
     for (int version=1;version<=4;++version) {
         scenario="version-"+std::to_string(version); Fixture f(content,root/scenario); auto &s=f.session;
+        if (version == 4) {
+            auto &hosts = s.state()->hosts;
+            auto host = *s.state()->findHost(Test::companyPublic);
+            while (hosts.size() < 257) {
+                host.address = "fixture-" + std::to_string(hosts.size());
+                hosts.push_back(host);
+            }
+        }
         const auto handle=f.launch(float(version)); auto view=std::make_shared<View>(); s.attachLogDeleter(handle,view);
         const auto before=*s.state(); const auto original=f.bank(); const auto disk=files(f.home);
         auto pending=f.target(); require(pending.outcome()==LogTargetOutcome::Deleter,"Target was not dispatched to Log Deleter");
@@ -98,6 +107,28 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool log
         const auto bytes=encodeSessionRecord(*reopened.state(),content);
         std::ofstream out(root/(scenario+".expected"),std::ios::binary); out.write(reinterpret_cast<const char *>(bytes.data()),bytes.size());
         std::cout<<scenario<<" "<<digest(f.record())<<'\n';
+    }
+    {
+        scenario = "over-limit-host-list";
+        Fixture f(content, root / scenario);
+        auto &s = f.session;
+        const auto handle = f.launch(4);
+        auto view = std::make_shared<View>();
+        s.attachLogDeleter(handle, view);
+        auto pending = f.target();
+        s.commitLogTarget(pending);
+        const auto before = f.bank();
+        s.state()->hosts.resize(maxWorldHosts + 1);
+        bool failed = false;
+        try {
+            for (unsigned n = 0; n < 10 && s.logDeleter(handle); ++n) f.step();
+        } catch (const std::exception &error) {
+            failed = true;
+            require(std::string_view(error.what()).find("host count 513 exceeds world limit 512") != std::string_view::npos,
+                    "Task error dropped the rejected host count or world limit");
+        }
+        require(failed && !s.logDeleter(handle) && f.bank() == before,
+                "An invalid host list did not retire the task without changing evidence");
     }
     for (const auto name:{"proxy","no-monitor","dropped","stale","target-view-error","world-error","changed-world","disconnect","other-selected","bank"}) {
         scenario=name; Fixture f(content,root/name,std::string_view(name)=="proxy" ? Domain::Proxy :

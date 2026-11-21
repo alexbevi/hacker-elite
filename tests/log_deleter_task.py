@@ -57,6 +57,9 @@ if __name__=='__main__':
             if flags:
                 assert 'Log deletion target' in result.stderr and 'outcome=admitted' in result.stderr
                 assert 'Log deletion edit committed' in result.stderr and 'bank-changed=1' in result.stderr
+                assert any('Log deletion failed' in line and 'reason=selected-rule' in line and
+                           'detail=host count 513 exceeds world limit 512' in line
+                           for line in result.stderr.splitlines())
                 assert 'reason=proxy' in result.stderr and 'Log deletion interrupted' in result.stderr
                 assert 'trigger=log-target' in result.stderr
             for checkpoint in ['version-1','version-4','custom-world','current-version-1','current-version-4']:

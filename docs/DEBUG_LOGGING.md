@@ -7,6 +7,11 @@ Debug output is off by default. Numeric verbosity is cumulative, from 1 through
 5. It is independent of error severity; essential errors remain visible when
 debugging is off.
 
+Failure records should name the operation, its stage and the rejected
+condition. Include safe observed values and expected limits when they help
+diagnose the failure. Translate provider failures into engine-owned categories
+and keep raw exception payloads private.
+
 | Command | Debug output |
 | --- | --- |
 | No debug options | Off |
@@ -105,9 +110,11 @@ maps the supported callers; active hops do not claim log-led discovery.
 Log targeting reports Proxy, unavailable-log-bank and stale-preparation
 rejection at v1, with the selected security provider. Allowed clicks with no
 selected tool or an unrelated tool report their distinct reason at v2. The live
-Log Deleter reports admitted targeting, interruption, retirement, safe failure
-stage and completion at v1; phase transitions and committed index-only edits use
-v2. Tool records name the selected deletion provider. Completion reports actual
+Log Deleter reports admitted targeting, interruption, retirement, failure
+and completion at v1. Failure records include the stage, selected provider and
+any safe input or policy rejection, such as the observed host count and world
+limit or a Lua budget failure. Phase transitions and committed index-only edits
+use v2. Completion reports actual
 bank change and retained-original count, without claiming a broken trace chain.
 Prepared rule candidates emit no success record. Hidden views pause work without
 poll diagnostics. Neither rows nor tool records emit descriptions, actors,

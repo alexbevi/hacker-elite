@@ -39,6 +39,11 @@ struct LogDeletionResult {
     std::vector<LogDeletionEdit> edits;
     std::vector<LogDeletionSample> samples{};
 };
+// Only engine-owned diagnostic text may cross the task boundary through this error.
+class LogDeletionError : public std::runtime_error {
+  public:
+    using std::runtime_error::runtime_error;
+};
 // ContentSet outlives this rule. Each invocation owns a private bank/RNG candidate. Session/task publication,
 // current target authority and presentation remain the caller's responsibility.
 class LogDeleterRule {

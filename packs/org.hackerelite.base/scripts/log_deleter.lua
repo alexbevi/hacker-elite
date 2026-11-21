@@ -36,27 +36,27 @@ local function less(a,b)
     return #a<#b
 end
 local function random_location()
-    -- Recreate the native root/left/right traversal from retained insertion order.
-    local root
+    -- Sorted keys and insertion indices reconstruct the native tree in one pass.
+    local ordered,stack={},{}
     for i=0,host.location_count()-1 do
-        local node={address=host.location(i)}
-        if not root then root=node else
-            local at=root
-            while true do
-                local side=less(node.address,at.address) and "left" or "right"
-                if not at[side] then at[side]=node; break end
-                at=at[side]
-            end
-        end
+        ordered[#ordered+1]={index=i,address=host.location(i)}
     end
+    table.sort(ordered,function(a,b) return less(a.address,b.address) end)
+    local root
+    for _,node in ipairs(ordered) do
+        while #stack>0 and stack[#stack].index>node.index do node.left=table.remove(stack) end
+        if #stack>0 then stack[#stack].right=node else root=node end
+        stack[#stack+1]=node
+    end
+    if not root then error("No location for replacement evidence") end
     local locations={}
-    local function visit(node)
-        if not node then return end
+    stack={root}
+    while #stack>0 do
+        local node=table.remove(stack)
         locations[#locations+1]=node.address
-        visit(node.left); visit(node.right)
+        if node.right then stack[#stack+1]=node.right end
+        if node.left then stack[#stack+1]=node.left end
     end
-    visit(root)
-    if #locations==0 then error("No location for replacement evidence") end
     return locations[host.random(1,#locations)]
 end
 local function replacement(s, version)

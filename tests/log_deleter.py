@@ -125,7 +125,7 @@ def vectors():
         for seed in [0,1,42,0xffffffff]: add(fallback,version,1,[1,2,0,60,59,0],seed=seed)
     maximum=[entry(i,'127.0.0.1') for i in range(4096)]
     add(maximum,3,1,[1,4095,0,60,59,0],seed=42)
-    add(maximum,3,1,[1,4095,0,60,59,0],seed=42,locations=['9'*20+f'{i:03d}' for i in range(256)])
+    add(maximum,3,1,[1,4095,0,60,59,0],seed=42,locations=['9'*20+f'{i:03d}' for i in range(512)])
     add(maximum,4,90000,[0,0,0,60,0,0])
     # No work units can alter an idle tool, even with a large CPU allocation.
     add(dense,1,2147483647)

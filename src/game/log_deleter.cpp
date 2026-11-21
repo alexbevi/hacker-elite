@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/log_deleter.h"
 #include "game/session_random.h"
+#include "game/world_limits.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -20,6 +21,16 @@ void validate(const LogDeletionWork &work) {
         work.slot >= -1 && work.slot < std::int32_t(AccessLogBank::maxSlots) &&
         work.cursor >= 0 && work.cursor <= std::int32_t(AccessLogBank::maxSlots) &&
         work.required >= 0 && work.completed >= 0 && work.shiftWork >= 0);
+}
+const char *scriptFailure(ScriptFailure cause) {
+    switch (cause) {
+    case ScriptFailure::Instructions: return "Lua instruction limit exceeded";
+    case ScriptFailure::Heap: return "Lua heap limit exceeded";
+    case ScriptFailure::HostCalls: return "Lua host call limit exceeded";
+    case ScriptFailure::Cancelled: return "Lua execution cancelled";
+    case ScriptFailure::Runtime: return "Lua execution failed (enable --debug scripts for the export and host callback)";
+    }
+    return "Lua execution failed";
 }
 } // namespace
 std::string_view logDeletionOutcomeName(LogDeletionOutcome outcome) noexcept {
@@ -47,17 +58,37 @@ LogDeletionAdmission LogDeleterRule::target(const AccessLogBank &bank, const Log
 }
 LogDeletionResult LogDeleterRule::advance(const AccessLogBank &bank, const LogDeletionWork &work, float version,
     std::int32_t units, bool connected, std::uint32_t randomSeed, std::span<const std::string> locations) {
-    require(units >= 0);
+    if (units < 0) throw LogDeletionError("CPU work units must be nonnegative, got " + std::to_string(units));
     return evaluate(bank, work, version, units, Operation::Advance, connected, randomSeed, locations);
 }
 LogDeletionResult LogDeleterRule::evaluate(const AccessLogBank &bank, const LogDeletionWork &work, float version,
     std::int32_t value, Operation operation, bool connected, std::uint32_t randomSeed, std::span<const std::string> locations) {
-    bank.validate(); validate(work); require(std::isfinite(version) && locations.size() <= 256);
-    std::set<std::string> addresses;
-    for (const auto &address : locations) {
-        AccessLog{1,address,"",0,0,{}}.validate(); require(addresses.insert(address).second);
+    if (locations.size() > maxWorldHosts)
+        throw LogDeletionError("host count " + std::to_string(locations.size()) +
+                               " exceeds world limit " + std::to_string(maxWorldHosts));
+    if (!std::isfinite(version)) throw LogDeletionError("software version must be finite");
+    try {
+        bank.validate();
+    } catch (const std::runtime_error &) {
+        throw LogDeletionError("captured access-log bank failed slot or field validation");
     }
-    if (!checkActive()) throw std::runtime_error("Log Deleter rule is inactive");
+    try {
+        validate(work);
+    } catch (const std::runtime_error &) {
+        throw LogDeletionError("captured work has an invalid phase, slot, cursor or counter");
+    }
+    std::set<std::string> addresses;
+    for (std::size_t i = 0; i < locations.size(); ++i) {
+        const auto &address = locations[i];
+        try {
+            AccessLog{1, address, "", 0, 0, {}}.validate();
+        } catch (const std::runtime_error &) {
+            throw LogDeletionError("invalid log-source host at index " + std::to_string(i));
+        }
+        if (!addresses.insert(address).second)
+            throw LogDeletionError("duplicate log-source host at index " + std::to_string(i));
+    }
+    if (!checkActive()) throw LogDeletionError("Log Deleter rule is inactive");
     try {
         const bool advancing = operation == Operation::Advance;
         auto entries = bank.entries();
@@ -164,12 +195,22 @@ LogDeletionResult LogDeleterRule::evaluate(const AccessLogBank &bank, const LogD
             const std::array<ScriptValue,2> args{double(version),std::int64_t(value)};
             (void)instance->invoke("target",args,_cancellation);
         }
-        running = false; require(published && checkActive());
+        running = false;
+        if (!checkActive()) throw LogDeletionError("Log Deleter rule was cancelled before publication");
+        if (!published)
+            throw LogDeletionError(std::string(advancing ? "advance" : "target") + " returned without publishing a result");
         result.bank = AccessLogBank::restore(std::move(entries));
         if (drewRandom) result.randomSeed = random.state();
         return result;
+    } catch (const LogDeletionError &) {
+        _failed = true;
+        throw;
+    } catch (const ScriptError &error) {
+        _failed = true;
+        throw LogDeletionError(scriptFailure(error.reason));
     } catch (...) {
-        _failed = true; throw std::runtime_error("Log Deleter policy evaluation failed: " + _provider);
+        _failed = true;
+        throw LogDeletionError("could not prepare or validate the candidate access-log bank");
     }
 }
 } // namespace HackerElite

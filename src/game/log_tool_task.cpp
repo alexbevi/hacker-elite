@@ -134,10 +134,10 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
     void tick(std::int32_t units) override {
         try {
             advance(units);
+        } catch (const LogDeletionError &error) {
+            failWork(error.what());
         } catch (...) {
-            report(1, "failed", _stage);
-            _reportedRetirement = true;
-            throw std::runtime_error("Log tool work failed: " + _rule.provider());
+            failWork();
         }
     }
     std::unique_ptr<LogToolTargetCommit> prepareTarget(std::shared_ptr<TaskRegistry::Entry> entry,
@@ -212,12 +212,19 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
     }
 
   private:
-    void report(unsigned level, const char *event, const char *reason) const noexcept {
+    [[noreturn]] void failWork(const char *detail = "") {
+        report(1, "failed", _stage, detail);
+        _reportedRetirement = true;
+        const auto detailSuffix = *detail ? std::string(": ") + detail : std::string{};
+        throw std::runtime_error(std::string(Tool::event) + " failed at " + _stage + " (" + _rule.provider() + ")" +
+                                 detailSuffix);
+    }
+    void report(unsigned level, const char *event, const char *reason, const char *detail = "") const noexcept {
         const auto address = _source ? logTargetAddress(*_source) : std::string_view("none");
         HE_DEBUG(level, Debug::Component::Tracing,
-                 "%s %s task=%llu target=%.*s slot=%d provider=%s reason=%s", Tool::event, event,
+                 "%s %s task=%llu target=%.*s slot=%d provider=%s reason=%s%s%s", Tool::event, event,
                  static_cast<unsigned long long>(_handle.instance), int(address.size()), address.data(),
-                 _state.slot, _rule.provider().c_str(), reason);
+                 _state.slot, _rule.provider().c_str(), reason, *detail ? " detail=" : "", detail);
     }
     void advance(std::int32_t units) {
         if (!current())

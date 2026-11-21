@@ -457,7 +457,8 @@ WorldGenerator::GetRandomLocation at 0x08154e50 draws one index from the
 root/left/right traversal of the location tree. ConvertIndexToDArray and its
 recursive helper at 0x08162a60/0x081629e0 establish that traversal. The standalone
 default reconstructs it from retained host insertion order using byte comparison,
-then uses the existing session RNG rather than native libc rand. Unknown native
+with sorted keys and insertion indices preserving the same tree at the world
+host limit. It uses the existing session RNG. Unknown native
 versions warn and remain in removal; the standalone default explicitly rejects
 unsupported versions at admission instead of reproducing that stalled task.
 
