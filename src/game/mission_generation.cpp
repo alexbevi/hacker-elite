@@ -1151,8 +1151,7 @@ SessionState MissionGeneration::generate(const SessionState &state, bool initial
         auto candidate = state;
         (void)runOffers(*_content, candidate,
             {.operation = initial ? GenerationOperation::Initialize : GenerationOperation::Generate, .worldSource = source}, _cancellation);
-        candidate.validate(*_content);
-        return prepareMissionContactFacts(*_content, candidate, _cancellation);
+        return prepareMissionContactFacts(*_content, std::move(candidate), _cancellation);
     }
     catch (const ScriptError &error) {
         cancel();
@@ -1168,7 +1167,7 @@ SessionState MissionGeneration::starter(const SessionState &state, bool deletion
     auto candidate = state;
     (void)runOffers(*_content, candidate, {.operation = deletion ? GenerationOperation::StarterDeletion :
         GenerationOperation::StarterTheft, .worldSource = &source}, _cancellation);
-    return prepareMissionContactFacts(*_content, candidate, _cancellation);
+    return prepareMissionContactFacts(*_content, std::move(candidate), _cancellation);
 }
 TraceAdmissionCandidate MissionGeneration::computerHacked(const SessionState &state, std::string_view address,
     const AccessLog &incident, const MissionGenerationSource &source) {

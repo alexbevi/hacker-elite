@@ -208,6 +208,18 @@ void acceleratedIdleWorld(const ContentSet &content, const fs::path &root) {
         elapsed += std::chrono::steady_clock::now() - began;
         require(state.sameWorld(expected), "Empty accelerated sweep differs from captured world dispatch");
     }
+    const auto due = state.date + 1;
+    state.worldSchedule->events.front().date = due;
+    state.loanInterestNext = due;
+    s.updateClock(13 * 151);
+    require(state.date == due + 2, "Very Fast crossed the scheduled head without its native clamp");
+    auto scheduled = s.updateWorld();
+    require(scheduled && scheduled->dispatchesWorld() && scheduled->state().loanInterestNext > state.date,
+            "An empty inbox suppressed a due event");
+    require(state.loanInterestNext == due + 1, "Due event changed live state during preparation");
+    s.commitSecurity(*scheduled);
+    require(state.loanInterestNext > state.date && state.worldSchedule->events.front().date == state.loanInterestNext,
+            "Active accelerated sweep lost its recurring successor");
     require(disk(f.home) == files, "Accelerated world ticks wrote storage");
     std::cout << "Twelve empty Very Fast sweeps: "
               << std::chrono::duration<double, std::milli>(elapsed).count() << " ms\n";

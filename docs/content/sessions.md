@@ -933,6 +933,11 @@ format or content API change. See [native cadence](../evidence/session-autosave.
 
 ## Saves and compatibility
 
+In-memory profile validation reuses the last exact validated gameplay identity on
+the same thread. An identity with changed canonical bytes, digest, schema metadata
+or release metadata goes through complete validation. Registration and gateway
+fields are checked on every call. The cache holds no credentials or save bytes.
+
 Standalone records retain their original gameplay selection, SHA-256 and
 release metadata for diagnostics. Restore validates that metadata within each
 record and checks the format, version, checksum, agent and gateway. A different

@@ -94,10 +94,10 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     if(options.empty)initial.npcWorld->people[1].missions.clear();
     initial.generation=0;storage.save(initial,content);
     auto opening=prepareSession(storage,content,p,{}, {},nullptr,reader);GameSession game;game.publish(opening,content);
-    auto &state=*game.state();state.worldSchedule->events.clear();state.loanInterestNext=state.date+100000;
-    state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
-    for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::NpcMissionDispatch})
-        state.worldSchedule->insert(kind,state.date+100000);
+    auto &state=*game.state();state.loanInterestNext=state.date+100000;
+    // Leave recurring phases present so restore does not have to add them.
+    for (auto &event : state.worldSchedule->events) event.date = *state.loanInterestNext;
+    std::ranges::sort(state.worldSchedule->events, {}, &WorldEvent::sequence);
     std::optional<std::string> password;
     if(options.route!=PlayerRoute::None) {
         password=*state.findComputer(target)->records.first("Name","admin")->field("Password");

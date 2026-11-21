@@ -151,7 +151,12 @@ void run(const IcuData &data, const fs::path &base, const fs::path &root, bool r
     require(canonicalProfiles.create(canonicalProfile).succeeded() && canonicalProfiles.complete(canonicalProfile).succeeded(),
             "Cannot create canonical history checkpoint");
     canonical = prepareWorldSchedule(content, canonical, false);canonical.generation = 0;
-    SessionStorage(root / "canonical-profiles").save(canonical, content);
+    const SessionStorage canonicalStorage(root / "canonical-profiles");
+    canonicalStorage.save(canonical, content);
+    // Complete unrelated restore initialization before checking stable Contact history.
+    auto preparedCanonical = prepareSession(canonicalStorage, content, profile, {});
+    canonical = *preparedCanonical.state();
+    canonicalStorage.save(canonical, content);
     const auto custom = selected("custom");
     const auto changed = prepareMissionContactFacts(custom,initial);
     const auto &answer = *changed.missionBoard->offers.front().mission.contactTerms;

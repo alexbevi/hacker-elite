@@ -10,14 +10,13 @@ void require(bool value, const char *reason) {
 }
 const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
 }
-SessionState prepareMissionContactFacts(const ContentSet &content, const SessionState &state,
+SessionState prepareMissionContactFacts(const ContentSet &content, SessionState result,
                                        ScriptCancellation cancellation) {
     const auto stopped = [&] {
         require(!cancellation || !cancellation->load(), "Contact fact preparation cancelled");
     };
     stopped();
-    state.validate(content);
-    auto result = state;
+    result.validate(content);
     std::vector<SessionMission *> missing;
     for (auto &mission : result.missions) if (!mission.contactTerms) missing.push_back(&mission);
     if (result.missionBoard)

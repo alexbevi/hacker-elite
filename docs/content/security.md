@@ -1428,8 +1428,12 @@ updates. Positive game speed admits one update; Lua owns its sweep/hop/scan
 gates. Empty live sweeps retain selected progress without a world snapshot or
 replacement views when mail/schedule history is known, recipient queues are empty
 and no event is strictly due. Required inactive rules, unknown history and caught
-effects retain the checked candidate path. The explicit prepared-world API still
-captures a complete world. [Clock mapping](../evidence/session-clock.md#very-fast-dispatch).
+effects retain the checked candidate path. When a due event requires a candidate
+and the recipient queues are known empty, C++ skips recipient preparation once it
+has checked the relevant rule lifetimes. It still prepares due events in order and
+validates the complete candidate. Computer publication reuses the input validation
+already performed for that dispatch. The explicit prepared-world API still captures
+a complete world. [Clock mapping](../evidence/session-clock.md#very-fast-dispatch).
 Pause stops dispatch. A caught outcome is supported only from a world
 update; other trigger callbacks must not request caught consequences. An
 unavailable target description or unsupported consequence rejects explicitly.

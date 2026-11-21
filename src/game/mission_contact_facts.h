@@ -7,6 +7,6 @@ namespace HackerElite {
 inline constexpr std::string_view missionContactFactsTarget = "org.hackerelite.base:missions.contact-facts";
 // Fill missing durable facts through selected policy. Known values, RNG and all
 // other world data are preserved; failure discards the complete candidate.
-SessionState prepareMissionContactFacts(const ContentSet &content, const SessionState &state,
+SessionState prepareMissionContactFacts(const ContentSet &content, SessionState result,
                                        ScriptCancellation cancellation = {});
 } // namespace HackerElite

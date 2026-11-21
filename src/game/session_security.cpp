@@ -23,11 +23,32 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <chrono>
 #include <limits>
 #include <type_traits>
 
 namespace HackerElite {
 namespace {
+class WorldDispatchTiming {
+    using Clock = std::chrono::steady_clock;
+
+public:
+    explicit WorldDispatchTiming(std::string_view stage) : _stage(stage) {
+        if (Debug::enabled(Debug::Component::World, 2)) _started = Clock::now();
+    }
+    ~WorldDispatchTiming() {
+        if (!_started) return;
+        const auto elapsed = Clock::now() - *_started;
+        if (elapsed < std::chrono::milliseconds(25)) return;
+        HE_DEBUG(2, Debug::Component::World, "Slow world dispatch stage=%.*s elapsed-us=%lld",
+            static_cast<int>(_stage.size()), _stage.data(),
+            static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(elapsed).count()));
+    }
+
+private:
+    std::string_view _stage;
+    std::optional<Clock::time_point> _started;
+};
 template<class T>
 void checkAppend(const std::vector<T> &live, const std::vector<T> &after) {
     if (after.size() < live.size() || after.size() > live.capacity())
@@ -257,6 +278,7 @@ struct SessionSecurityChange::Data {
     std::unique_ptr<SessionSecurity::Connection> connection;
     std::vector<std::int32_t> accounts;
     bool world = false, dispatchAllowed = false, caught = false, legal = false;
+    bool beforeValidated = false;
     bool companyGrowth = false;
     bool agedComputerLogs = false;
     bool generated = false, passiveDisconnect = false, npcBorn = false;
@@ -596,6 +618,7 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
         const auto oldCount = schedule.events.size();
         const auto due = schedule.detachDue(after.date);
         for (const auto &event : due) {
+            const WorldDispatchTiming timing(worldEventKindName(event.kind));
             try {
                 if (event.kind == WorldEventKind::NpcMissionDispatch) {
                     auto dispatched=prepareNpcMissionDispatch(*_content,after,schedule,event.date,source,_cancellation);
@@ -927,7 +950,7 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
             if (records && !appendOnly && d.before->connected && before.address == d.before->computerAddressAt(d.before->route.back())) publication.revokeAccess = true;
         }
     }
-    d.before->validate(*_security->_content);
+    if (!d.beforeValidated) d.before->validate(*_security->_content);
     d.computers = std::move(publication);
 }
 std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(std::string_view code,
@@ -1521,24 +1544,31 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     const auto recipients = [&] {
         const auto nextUpdate = data->after ? data->after->worldNextUpdate : data->progress->nextUpdate;
         if (!world || nextUpdate == source.worldNextUpdate) return;
+        const auto &recipientSource = data->after ? *data->after : source;
+        const bool emptyRecipients = recipientSource.mail && !hasRecipientMail(recipientSource) &&
+            owner->_generation.checkActive() && owner->_interest.checkActive() && owner->_expiry.checkActive() &&
+            owner->_mail.active();
         // No recipient/event callback can run, so selected progress is the complete result.
-        if (preparation == SecurityPreparation::WorldUpdate && !data->after && source.mail &&
-            source.worldSchedule && !hasRecipientMail(source) &&
-            (source.worldSchedule->events.empty() || source.date <= source.worldSchedule->events.front().date) &&
-            owner->_mail.active() && owner->_generation.checkActive() && owner->_interest.checkActive() &&
-            owner->_expiry.checkActive()) {
+        if (preparation == SecurityPreparation::WorldUpdate && !data->after && emptyRecipients &&
+            source.worldSchedule &&
+            (source.worldSchedule->events.empty() || source.date <= source.worldSchedule->events.front().date)) {
             data->dispatchAllowed = false;
             return;
         }
+        const WorldDispatchTiming timing("world-preparation");
         snapshot();
         // The selected rule admits world dispatch before recipient/event preparation.
         data->world = true;
         data->before->validate(*owner->_content);
-        auto delivered = owner->prepareRecipients(*data->after);
-        data->completed = delivered.completed;
-        data->fileInvestigations = std::move(delivered.investigations);
-        data->traceConsequences = delivered.traceConsequences;
-        *data->after = std::move(delivered.state);
+        data->beforeValidated = true;
+        if (!emptyRecipients) {
+            const WorldDispatchTiming recipientsTiming("recipient-mail");
+            auto delivered = owner->prepareRecipients(*data->after);
+            data->completed = delivered.completed;
+            data->fileInvestigations = std::move(delivered.investigations);
+            data->traceConsequences = delivered.traceConsequences;
+            *data->after = std::move(delivered.state);
+        }
         scheduled = owner->prepareEvents(*data->after,data->breaches,disconnectPlayer);
         data->legal = scheduled.legal;
         data->generated = data->generated || scheduled.generated;
@@ -1561,6 +1591,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         if (scheduled.reset || scheduled.legal || scheduled.companyGrowth || change._data->generated ||
             scheduled.npcCaught || npcCompletion || npcShutdown || change._data->caught || lost ||
             !change._data->fileInvestigations.empty() || change._data->traceConsequences) {
+            const WorldDispatchTiming timing("computer-publication");
             prepareComputerPublication(change,{},scheduled.reset || lost.has_value());
             if (lost) change._data->computers->lostLogins = std::move(*lost);
         }

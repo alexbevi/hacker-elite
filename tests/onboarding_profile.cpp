@@ -64,6 +64,17 @@ void run(const std::filesystem::path &root) {
     const auto rejected = [&](OnboardingProfile value, OnboardingWriteError error) {
         require(profiles.create(value).error == error && std::filesystem::is_empty(active), "Rejected checkpoint left files or returned the wrong error");
     };
+    require(validStandaloneOnboarding(candidate), "Valid in-memory identity was rejected");
+    auto altered = candidate;
+    altered.identity->canonical.push_back(' ');
+    require(!validStandaloneOnboarding(altered), "Changed canonical bytes reused a validated digest");
+    altered = candidate;
+    altered.identity->stateSchemas.begin()->second = 0;
+    require(!validStandaloneOnboarding(altered), "Changed schema metadata reused a validated identity");
+    altered = candidate;
+    altered.identity->releases.begin()->second.clear();
+    require(!validStandaloneOnboarding(altered), "Changed release metadata reused a validated identity");
+    require(validStandaloneOnboarding(candidate), "Invalid candidates poisoned validation of the original identity");
     auto bad = candidate; bad.identity.reset(); rejected(bad, OnboardingWriteError::InvalidIdentity);
     bad = candidate; bad.identity->sha256[0] ^= 1; rejected(bad, OnboardingWriteError::InvalidIdentity);
     bad = candidate; bad.registration.password = "\xff"; rejected(bad, OnboardingWriteError::InvalidFields);

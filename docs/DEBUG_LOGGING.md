@@ -54,6 +54,11 @@ at least 25 ms records elapsed microseconds and the calling thread's session
 encode count. Each phase reports at most once per second. The timer excludes
 SDL event waits. The count excludes encodes on worker threads.
 
+Add `world` to the component filter to see world preparation, recipient mail,
+computer publication preparation and individual scheduled events taking at least
+25 ms. Event timings are included in the world preparation total when that
+dispatch admits the event.
+
 ## Components
 
 One central registry supplies the C++ enum, CLI names and descriptions, and Lua

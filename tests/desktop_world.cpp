@@ -71,7 +71,7 @@ struct Fixture {
             return state;
         };
         if(name.starts_with("npc-") || name.starts_with("caught")) {
-            auto saved=factory({});saved.bootComplete=true;
+            auto saved=factory({}).state;saved.bootComplete=true;
             shared->sessions->save(saved,*shared->content);factory={};
         }
         auto opening=prepareSession(*shared->sessions,*shared->content,profile,factory,{},nullptr,

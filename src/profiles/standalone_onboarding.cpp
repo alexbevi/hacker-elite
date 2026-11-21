@@ -32,6 +32,10 @@ Json parse(std::string_view text) {
     return ContentDetail::parseJson({reinterpret_cast<const std::uint8_t *>(text.data()), text.size()}, "Onboarding record");
 }
 bool validIdentity(const OnboardingIdentity &identity) {
+    // World candidates retain the same captured selection. Remember one exact
+    // validated identity per thread so they can skip rehashing and reparsing it.
+    thread_local std::optional<OnboardingIdentity> validated;
+    if (validated && *validated == identity) return true;
     if (identity.canonical.size() > 192 * 1024 || ContentDetail::sha256(identity.canonical) != identity.sha256) return false;
     const auto selection = parse(identity.canonical);
     if (!fields(selection, {"kind", "runtime_contract", "packs", "providers"})
@@ -44,6 +48,7 @@ bool validIdentity(const OnboardingIdentity &identity) {
     for (const auto &[id, schema] : identity.stateSchemas) if (id.empty() || !schema) return false;
     Json(identity.releases).dump();
     Json(identity.stateSchemas).dump();
+    validated.emplace(identity);
     return true;
 }
 std::uint32_t little32(const std::uint8_t *p) {
