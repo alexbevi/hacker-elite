@@ -886,7 +886,10 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..61 and normal saves emit body 62. Bodies 9/10 require
+conversion accepts bodies 1 through 63. Saves emit body 63 when they include a
+captured `lan-router` computer layout and body 62 otherwise. The router layout
+requires exact TYPE `0x40`. An omitted layout stays unknown, including on older
+TYPE `0x40` computers. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 62 preserves [frame-user objectives](#saved-frame-user-objectives).
 Body 61 preserves [remove-user objectives](#saved-remove-user-objectives).

@@ -810,6 +810,21 @@ class SessionRecord(unittest.TestCase):
         del target["layout"]
         self.assertEqual(self.restore(body=body), unknown)
 
+    def test_lan_router_layout_requires_body_63_and_exact_type(self):
+        body = world_capacity_body(self.body, 4)
+        body["version"] = 63
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        self.restore(body=body)
+        target["security"]["type"] = 0x44
+        self.restore(body=body, error="invalid-fields")
+        target["security"]["type"] = 0x40
+        body["version"] = 62
+        self.restore(body=body, error="invalid-fields")
+        del target["layout"]
+        self.restore(body=body)
+
     def test_revelation_versions_and_body60_boundary(self):
         body = password_challenge_body(self.body)
         body["version"] = 60
@@ -1160,7 +1175,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 63, "version"),
+            ("version", 64, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),

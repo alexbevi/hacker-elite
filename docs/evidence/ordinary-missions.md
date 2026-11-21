@@ -1686,7 +1686,40 @@ LAN construction is separate. WorldGenerator::GenerateLAN `0x08155110` calls
 LanGenerator::GenerateLAN `0x0812d5c0`, which sets TYPE 0x40 after constructing
 LanComputer. Therefore ordinary generated LANs are excluded from mask 4. Their
 class-specific shutdown work remains open, but does not gate generated kind-8
-mainframe offers. No LAN navigation or generation is implemented by this finding.
+mainframe offers. See [external LAN router entry](#external-lan-router-entry).
+
+### External LAN router entry
+
+Read-only recovery used `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`,
+SHA-256 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`,
+saved revision `1792877132011:57ded7a6:3`.
+
+`LanGenerator::GenerateLAN` `0x0812d5c0` creates a `LanComputer` with virtual
+class 15, TYPE `0x40`, speed 5, action 9, level 5 Proxy and Monitor, and an
+unlisted world location. `LanGenerator::GenerateLANCluster` `0x0812d2f0` selects
+one of five templates and links the kind-1 router to its input. Templates 0 and 1
+add a main server after building the template core. `LanGenerator::GenerateRouter`
+`0x08126f00` attaches a company-titled message to the router without assigning
+an onward screen or access grant.
+
+`Connection::Connect` `0x08120520` starts `LanMonitor::BeginAttack` `0x0811a070`.
+The monitor handles exact TYPE `0x40`. On an ordinary dial, it selects the first
+kind-1 router in sparse node index order as both current and selected, then
+raises its visibility to 2. A class-9 alternate location supplies an explicit
+node. `RemoteInterface::RunNewLocation` `0x080aed20` resets authority to Guest
+at level 10, resolves the selected node's screen for class 15 and applies
+ordinary offline and private-route checks. Main-server generation
+`0x08127f30` sets a separate password challenge of difficulty 500, a voice
+check and a parent menu with Files at level 3 and Logs and Console at level 1.
+
+The standalone [router page](../content/authentication.md#external-lan-router)
+uses an explicit saved layout for the ordinary external entry and displays
+original English status copy. It publishes through the checked connection
+and paired-log path. The synthetic `lan-router-entry-contract` covers a Links
+dial, disconnected and rejected routes, and denial of file and Console access.
+It reopens tagged and untagged saves in a second process. Record checks cover
+the save body and TYPE gates. Generated topology, alternate-location entry and
+internal node access remain open.
 
 ### Same-name mainframe fallback
 

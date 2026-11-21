@@ -19,6 +19,7 @@ namespace fs=std::filesystem;
 void require(bool value,const std::string &why){if(!value)throw std::runtime_error(why);}
 void check(bool value){if(!value)throw std::runtime_error(SDL_GetError());}
 std::string path(const fs::path &p){const auto value=p.u8string();return {value.begin(),value.end()};}
+constexpr auto lanAddress = "10.20.30.48";
 struct Fixture {
     struct Restore {bool prepareMissing=false;};
     std::unique_ptr<CatalogLoginData> shared;
@@ -71,6 +72,23 @@ struct Fixture {
                 state.codes.push_back({internic,"NAME:'wrong' CODE:'raw-private-password'"});
                 state.codes.push_back({internic,"CODE:'raw-private-password'"});
                 require(state.gateway.files.insert({"Password_Breaker",2,2,0,0,1,4}).has_value(),"Cannot install raw password task");
+            }
+            if (name.starts_with("lan-")) {
+                auto computer = *state.findComputer(Test::companyPublic);
+                computer.address = lanAddress;
+                computer.name = "Fixture LAN";
+                computer.security = {0x40, 5, 9, {{1,5,true,false},{4,5,true,false}}};
+                computer.externallyOpen = name != "lan-private";
+                computer.running = name != "lan-offline";
+                computer.logs.emplace();
+                if (name != "lan-untyped") computer.layout = ComputerLayout::LanRouter;
+                state.companyWorld->computers.push_back(std::move(computer));
+                auto host = *state.findHost(Test::companyPublic);
+                host.address = lanAddress;
+                host.location = {80, 60};
+                host.listed = false;
+                state.hosts.push_back(std::move(host));
+                state.links.push_back(lanAddress);
             }
             for(unsigned i=1;i<=40;++i) {
                 auto relay=*state.findHost("234.773.0.666");relay.address="20.30.40."+std::to_string(i);
@@ -294,11 +312,56 @@ void passwordJourneys(SDL_Renderer &renderer,const fs::path &root,const fs::path
     }
     std::cout<<"InterNIC literal/empty/custom password, raw tool, native input, Logs returns and atomic rollback passed\n";
 }
-void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,const fs::path &retail,bool restore) {
+void lanRouterJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                      const fs::path &base, const fs::path &font, bool restore) {
+    for (const auto name : {"lan-router", "lan-untyped", "lan-private", "lan-offline"}) {
+        const std::string_view scenario(name);
+        const bool rejected = scenario == "lan-private" || scenario == "lan-offline";
+        if (restore && rejected) continue;
+        auto restored = restore ? std::optional(Fixture::Restore{}) : std::nullopt;
+        Fixture f(root, data, base, font, name, {}, restored);
+        Tour t(renderer, f);
+        const auto &state = *f.session.state();
+        const auto *router = state.findComputer(lanAddress);
+        if (scenario == "lan-untyped") {
+            require(!router->layout, "An untyped LAN acquired a router layout on opening");
+            t.unavailable(lanAddress);
+        } else if (rejected) {
+            const auto outcome = scenario == "lan-private" ? ConnectionOutcome::Private : ConnectionOutcome::Offline;
+            auto attempt = f.session.prepareConnection({"127.0.0.1", lanAddress}, true, *f.shared->content);
+            require(attempt.outcome() == outcome && !state.connected && router->logs->entries().empty(),
+                    "Rejected router route published a connection or target log");
+        } else {
+            require(router->layout == ComputerLayout::LanRouter, "Opening lost the captured router layout");
+            const auto before = router->logs->entries().size();
+            t.connect(lanAddress);
+            t.key(SDLK_RETURN);
+            t.wait(12);
+            const auto &logs = state.findComputer(lanAddress)->logs->entries();
+            require(t.button("messagescreen_maintitle")->caption == "Fixture Company" &&
+                        t.button("messagescreen_subtitle")->caption == "External router" &&
+                        !t.desktop.buttons().get("messagescreen_click 1 " + std::string(lanAddress)) &&
+                        !t.desktop.buttons().get("menuscreen_maintitle") && !f.session.remotePrincipal() &&
+                        !f.session.permitsRemote(RemoteOperation::OpenConsole) &&
+                        !f.session.permitsRemote(RemoteOperation::ListFiles) &&
+                        logs.size() == before + 1 && logs.back().visible && logs.back().original == logs.back().visible &&
+                        logs.back().visible->type == 2 && logs.back().visible->owner == "PLAYER",
+                    "External router did not render read-only entry with paired connection evidence");
+            t.home();
+            require(!state.connected && !t.desktop.buttons().get("messagescreen_subtitle"),
+                    "Disconnect retained the router presentation");
+        }
+        if (!restore && !rejected) f.session.save(*f.shared->sessions, *f.shared->content);
+    }
+    std::cout << "Captured LAN router entry, admission and saved reopening passed\n";
+}
+
+void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,const fs::path &retail,bool restore,bool lan) {
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit{~Quit(){SDL_Quit();}}quit;
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Public service entry",1024,768,0),SDL_DestroyWindow);check(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    if (lan) { lanRouterJourney(*renderer, root, data, base, font, restore); return; }
     if(restore) {
         for(const auto name:{"empty","unknown","prepared","password-default","password-custom"}) {
             if(std::string_view(name).starts_with("password-")) {
@@ -430,7 +493,10 @@ int wmain(int argc,wchar_t *argv[]) {
 #else
 int main(int argc,char *argv[]) {
 #endif
-    try{Debug::configure({3,Debug::allComponents});if(argc!=5 && argc!=6)return 2;const bool restore=argc==6 && fs::path(argv[5])==fs::path("restore");
-        run(argv[1],argv[2],argv[3],argv[4],argc==6 && !restore?fs::path(argv[5]):fs::path{},restore);return 0;}
+    try{Debug::configure({3,Debug::allComponents});if(argc!=5 && argc!=6)return 2;
+        const auto mode = argc == 6 ? fs::path(argv[5]) : fs::path{};
+        const bool restore = mode == "restore" || mode == "lan-restore";
+        const bool lan = mode == "lan" || mode == "lan-restore";
+        run(argv[1],argv[2],argv[3],argv[4],!restore && !lan ? mode : fs::path{},restore,lan);return 0;}
     catch(const std::exception &e){std::cerr<<"Public service: "<<e.what()<<'\n';return 1;}
 }

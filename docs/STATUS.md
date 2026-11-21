@@ -32,7 +32,9 @@ and [test-selection policy](TESTING.md).
   checks private access, real file removal, pending-news restart and payment under
   default and replacement rules. The [paid mainframe theft journey](evidence/all-file-theft.md#paid-mainframe-all-theft)
   checks private access, batch copies and decryption, earned delivery and saved
-  payment under both rulesets. LAN navigation remains open.
+  payment under both rulesets. [Captured external LAN routers](content/authentication.md#external-lan-router)
+  open through normal dialling and retain their layout across saved restart.
+  LAN topology generation, internal navigation and shutdown remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

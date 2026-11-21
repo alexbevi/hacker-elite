@@ -789,6 +789,18 @@ InterNIC Browse opens the directory below; Admin opens PasswordScreenPage for a 
 retains its separate current-account route. Full bank/InterNIC task/reset/reopen acceptance
 now passes through the preceding initialized-service checks.
 
+### External LAN router
+
+A canonical TYPE `0x40` computer with the saved `lan-router` layout can be
+reached through normal dialling. `PublicServicePage` presents the router status
+using the `org.hackerelite.base:public-service.lan-router` catalog prefix and
+formats the company name in `.title`. The Desktop preflights the page through
+the usual connection transaction. Selected admission still applies. Successful
+entry publishes the paired connection log and gives the Player no principal,
+file access or Console access. Disconnect retires the router page. The
+[native entry mapping](../evidence/ordinary-missions.md#external-lan-router-entry)
+covers the external entry point. Internal nodes and topology generation remain open.
+
 ### InterNIC directory
 
 [Links](../../src/ui/links.h) uses Source::Directory for InterNIC Browse/Search

@@ -2205,6 +2205,13 @@
       "arguments": {"server": "string"}
     },
     "public-service.company.welcome.ok": "OK",
+    "public-service.lan-router.title": {
+      "format": "icu-mf1",
+      "text": "{company}",
+      "arguments": {"company": "string"}
+    },
+    "public-service.lan-router.subtitle": "External router",
+    "public-service.lan-router.body": "Router connection established. Internal services require separate access.",
     "public-service.bank.title": {
       "format": "icu-mf1",
       "text": "{company}",

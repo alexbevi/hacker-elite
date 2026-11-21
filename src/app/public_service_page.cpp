@@ -37,9 +37,14 @@ std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std
         if (address == state.account.bank)
             return PublicServiceKind::Bank;
     }
-    if (const auto *computer=state.findComputer(address); computer && computer->security.type==1 && state.companyWorld &&
-        std::ranges::find(state.companyWorld->companies,computer->company,&SessionCompany::name)!=state.companyWorld->companies.end())
-        return PublicServiceKind::Company;
+    if (const auto *computer = state.findComputer(address)) {
+        if (computer->layout == ComputerLayout::LanRouter && computer->security.type == 0x40)
+            return PublicServiceKind::LanRouter;
+        if (computer->security.type == 1 && state.companyWorld &&
+            std::ranges::find(state.companyWorld->companies, computer->company, &SessionCompany::name) !=
+                state.companyWorld->companies.end())
+            return PublicServiceKind::Company;
+    }
     return {};
 }
 struct PublicServicePage::State {
@@ -84,15 +89,15 @@ struct PublicServicePage::State {
         if (!snapshot.connected || route.size() < 2 || !target)
             throw std::logic_error("Public service page requires its prepared destination");
         kind=*target;welcome=kind!=PublicServiceKind::Bank && entry==Entry::Initial;
-        if (kind==PublicServiceKind::Company && !welcome)
-            throw std::logic_error("Company public service requires its welcome screen");
+        if ((kind == PublicServiceKind::Company || kind == PublicServiceKind::LanRouter) && !welcome)
+            throw std::logic_error("Entry-only service requires its initial screen");
         administration=entry==Entry::Administration;administrationAccess=std::move(a);
         if(administration && !administrationAccess)
             throw std::logic_error("Public administration requires prepared access");
         const auto *computer=snapshot.findComputer(route.back());
         passwordAvailable=kind==PublicServiceKind::InterNic && roles && computer && computer->passwordChallenge &&
             !computer->highSecurity && roles->role(computer->address)==InitializedComputerRole::InterNic;
-        if (kind == PublicServiceKind::Company) {
+        if (kind == PublicServiceKind::Company || kind == PublicServiceKind::LanRouter) {
             company=computer->company;server=computer->name;
         } else if (kind == PublicServiceKind::Bank) {
             bankAdministration=hasBankAdministration(snapshot,route.back());
@@ -117,7 +122,8 @@ struct PublicServicePage::State {
     bool live() const { return started && !failed && registered() && current(); }
     CatalogSelection lookup(std::string_view key) const {
         const auto prefix=kind==PublicServiceKind::InterNic?"public-service.internic.":
-            kind==PublicServiceKind::Company?"public-service.company.":"public-service.bank.";
+            kind==PublicServiceKind::Company?"public-service.company.":
+            kind==PublicServiceKind::LanRouter?"public-service.lan-router.":"public-service.bank.";
         const auto id=std::string("org.hackerelite.base:")+prefix+std::string(key);
         if (kind != PublicServiceKind::InterNic && key == "title")
             return shared.content->catalogs().format(shared.locale,id,{{"company",company}});
@@ -144,6 +150,12 @@ struct PublicServicePage::State {
         });
     }
     void present() {
+        if (kind == PublicServiceKind::LanRouter) {
+            label("messagescreen_maintitle", prepare("title", RemoteTextStyle::Title, {54, 82, 410, 30}));
+            label("messagescreen_subtitle", prepare("subtitle", RemoteTextStyle::Subtitle, {54, 120, 410, 25}));
+            label("messagescreen_message", prepare("body", RemoteTextStyle::Body, {54, 163, 395, 100}));
+            return;
+        }
         label(welcome?"messagescreen_maintitle":"menuscreen_maintitle",prepare("title",RemoteTextStyle::Title,{80,60,350,25}));
         label(welcome?"messagescreen_subtitle":"menuscreen_subtitle",
             prepare(welcome?"welcome.subtitle":administration?"admin.subtitle":"menu.subtitle",RemoteTextStyle::Subtitle,{80,80,350,20}));
@@ -212,7 +224,7 @@ bool PublicServicePage::isAdministration() const { return _state->administration
 std::shared_ptr<HighSecurityPresentation> PublicServicePage::presentation() const {return _state->source;}
 bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     auto &s=*_state;s.now=now;
-    if (s.live() && s.welcome && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
+    if (s.live() && s.welcome && s.kind != PublicServiceKind::LanRouter && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
         event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) && (event.key.key==SDLK_RETURN || event.key.key==SDLK_KP_ENTER)) {
         s.request=s.kind==PublicServiceKind::Company?PublicServiceRequest::About:PublicServiceRequest::Menu;return true;
     }
@@ -260,7 +272,9 @@ void PublicServicePage::draw() {
     struct Restore {SDL_Renderer &r;bool clipped;SDL_Rect old;~Restore(){SDL_SetRenderClipRect(&r,clipped?&old:nullptr);}} restore{s.renderer,clipped,old};
     s.painter.draw(s.text[0]);s.painter.draw(s.text[1]);
     if(s.welcome) {
-        s.painter.draw(s.text[2]);const auto &ack=s.text[3];check(SDL_SetRenderClipRect(&s.renderer,&ack.bounds));
+        s.painter.draw(s.text[2]);
+        if (s.kind == PublicServiceKind::LanRouter) return;
+        const auto &ack=s.text[3];check(SDL_SetRenderClipRect(&s.renderer,&ack.bounds));
         s.backgrounds.button(ack.bounds,s.buttons.state(s.buttons.get("messagescreen_click 1 "+s.route.back())));s.painter.draw(ack);
     } else for(unsigned i=0;i<s.rows.size();++i) {
         const auto &icon=s.icons[i];

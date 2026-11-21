@@ -100,12 +100,34 @@ def prepare(root, base):
     (folder / 'scripts/flow.lua').write_text('error("Known-empty preparation must skip this provider")')
 
 
+def lan_router_entry(command, root):
+    def run(mode):
+        result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=90)
+        print(result.stdout, end='', flush=True)
+        assert result.returncode == 0, result.stderr
+
+    run('lan')
+    saved = {}
+    for name, version, layout in [('lan-router', 63, 'lan-router'), ('lan-untyped', 62, None)]:
+        profiles = root / (name + '-profiles')
+        records = [json.loads(p.read_bytes()[8:-4]) for p in profiles.iterdir() if p.suffix in ('.state0', '.state1')]
+        wire = max(records, key=lambda record: record['state']['generation'])
+        router = next(c for c in wire['state']['company_world']['computers'] if c['address'] == '10.20.30.48')
+        assert wire['version'] == version and router.get('layout') == layout
+        saved.update({p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir() if p.is_file()})
+    run('lan-restore')
+    assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Router restore wrote storage'
+
+
 if __name__ == '__main__':
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     font = Path(__file__).resolve().parent / 'fixtures/calendar-fallback.ttf'
     with tempfile.TemporaryDirectory(prefix='hacker élite public service ') as directory:
         root = Path(directory)
         prepare(root, base)
+        if '--lan' in sys.argv:
+            lan_router_entry([str(binary), str(root), str(data), str(base), str(font)], root)
+            sys.exit(0)
         retail = [str(Path(sys.argv[sys.argv.index('--retail') + 1]).resolve(strict=True))] if '--retail' in sys.argv else []
         result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), *retail],
             cwd=root, capture_output=True, text=True, timeout=180)

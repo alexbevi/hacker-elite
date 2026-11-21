@@ -312,7 +312,8 @@ void SessionState::validate(const ContentSet &content) const {
             require(inserted || (computer.security.type == 4 && first->second->security.type == 4 &&
                                  computer.company == first->second->company));
             require(!computer.passwordChallenge || text(computer.passwordChallenge->password, 63));
-            require(!computer.layout || *computer.layout == ComputerLayout::FileServer);
+            require(!computer.layout || *computer.layout == ComputerLayout::FileServer ||
+                    (*computer.layout == ComputerLayout::LanRouter && computer.security.type == 0x40));
             require(!computer.revelationVersion || (std::isfinite(*computer.revelationVersion) &&
                     *computer.revelationVersion >= 0 && *computer.revelationVersion <= 1000));
             computer.validateHighSecurity();

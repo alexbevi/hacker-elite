@@ -12,10 +12,12 @@ recovering their objectives, permissions and consequences. NPC activity must
 produce actual world effects. Preserve the contracts for NPC trace, ALL-file,
 bank-transfer and shutdown attempts.
 
-Recover LAN navigation, generation and the class-specific shutdown exception.
-Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool. Positive Revelation
-disinfection still depends on native plot-list and ending state and belongs with
-the storyline effects.
+Recover internal LAN navigation, topology generation and the class-specific
+shutdown exception. [External router entry](content/authentication.md#external-lan-router)
+works for captured layouts. Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
+
+Positive Revelation disinfection still depends on native plot-list and ending
+state and belongs with the storyline effects.
 
 ## Native fidelity gates
 

@@ -563,7 +563,7 @@ Json companyWorldJson(const SessionCompanyWorld &world) {
         if (computer.passwordChallenge)
             value["password_challenge"] = {{"password", computer.passwordChallenge->password},
                                             {"difficulty", computer.passwordChallenge->difficulty}};
-        if (computer.layout) value["layout"] = "file-server";
+        if (computer.layout) value["layout"] = *computer.layout == ComputerLayout::LanRouter ? "lan-router" : "file-server";
         if (computer.revelationVersion) value["revelation_version"] = *computer.revelationVersion;
         computers.push_back(std::move(value));
     }
@@ -618,8 +618,9 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
             }
             if (version >= 25 && !item.at("logs").is_null()) result.logs = accessLogBankValue(item.at("logs"));
             if (version >= 52 && item.contains("layout")) {
-                require(string(item.at("layout")) == "file-server");
-                result.layout = ComputerLayout::FileServer;
+                const auto layout = string(item.at("layout"));
+                require(layout == "file-server" || (version >= 63 && layout == "lan-router"));
+                result.layout = layout == "lan-router" ? ComputerLayout::LanRouter : ComputerLayout::FileServer;
             }
             if (version >= 60 && item.contains("revelation_version"))
                 result.revelationVersion = binary32(item.at("revelation_version"), 0.0f);
@@ -1249,8 +1250,11 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         supported(value.profile); value.validate(content); require(value.generation != 0 && value.loanInterestNext);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
+        const bool lanRouter = value.companyWorld && std::ranges::any_of(value.companyWorld->computers,
+            [](const auto &computer) { return computer.layout == ComputerLayout::LanRouter; });
+        const unsigned version = lanRouter ? 63 : 62;
         const Json body{
-            {"version", 62}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1271,7 +1275,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 62))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 63))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

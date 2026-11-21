@@ -1229,7 +1229,7 @@ class SessionStorage(unittest.TestCase):
         loaded = inspect(packs)
         self.assertEqual(loaded["missions"][0]["account_change"], state["missions"][0]["account_change"])
         for error, edit in [("invalid-fields", lambda value: value["state"]["missions"][0]["account_change"].update(amount=1.0)),
-                            ("version", lambda value: value.update(version=63))]:
+                            ("version", lambda value: value.update(version=64))]:
             invalid = copy.deepcopy(body)
             edit(invalid)
             bad_slot = self.write(1, 6, invalid)
@@ -1375,7 +1375,7 @@ class SessionStorage(unittest.TestCase):
         self.write(0, 1)
         changes = []
         body = copy.deepcopy(self.body)
-        body["version"] = 63
+        body["version"] = 64
         changes.append((records.record(body), "version"))
         body = copy.deepcopy(self.body)
         body["profile"]["registration"]["password"] = "another code"
@@ -1472,7 +1472,7 @@ class SessionStorage(unittest.TestCase):
         legacy['state']['world_schedule']['events'] = events
         self.write(0, 17, legacy)
         self.invoke(packs=packs, error='invalid-fields', readonly=True)
-        future = copy.deepcopy(body); future['version'] = 63
+        future = copy.deepcopy(body); future['version'] = 64
         self.write(0, 17, future)
         self.invoke(packs=packs, error='version', readonly=True)
         full = copy.deepcopy(body)

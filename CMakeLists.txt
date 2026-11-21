@@ -652,7 +652,10 @@ if(BUILD_TESTING)
     list(APPEND project_targets public-service-entry-contract)
     add_test(NAME public-service-entry-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/public_service_entry.py"
         "$<TARGET_FILE:public-service-entry-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
-    set_tests_properties(public-service-entry-contract PROPERTIES TIMEOUT 240 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_test(NAME lan-router-entry-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/public_service_entry.py"
+        "$<TARGET_FILE:public-service-entry-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --lan)
+    set_tests_properties(public-service-entry-contract lan-router-entry-contract PROPERTIES TIMEOUT 240
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(password-challenges-contract tests/password_challenges.cpp)
     target_link_libraries(password-challenges-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets password-challenges-contract)
