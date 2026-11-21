@@ -540,8 +540,10 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     prepareInterest(after);
                     schedule.insert(event.kind, *after.loanInterestNext);
                 } else if (event.kind == WorldEventKind::MissionGeneration) {
+                    const auto people = after.population ? after.population->people.size() : 0;
                     after = _generation.generate(after, false, &source);
                     effects.generated = true;
+                    effects.npcBorn = effects.npcBorn || (after.population && after.population->people.size() > people);
                     schedule.insert(event.kind, _generation.nextDeadline(event.date));
                 } else if (event.kind == WorldEventKind::MissionDueCheck) {
                     auto expired = prepareFineExpiry(*_content, after, schedule, _cancellation);

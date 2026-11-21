@@ -4,7 +4,7 @@
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v19,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v20,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
@@ -25,6 +25,38 @@ prepares private missions and [caught response](security.md#caught-warning-and-c
 composes private Player assignment. [Queued confirmation](mail.md#fine-confirmation-mail)
 composes payment queries with replies/removal. Unpaid-fine legal requests are
 described below; daily due processing and live callers remain unimplemented.
+
+### Remove-user generation
+
+mission-generation-v20 retains the selected exports and earlier bindings. Its
+initial and recurring attempt contexts add these operations.
+
+| Host | Result |
+| --- | --- |
+| `person_count()`, `person_name(index)`, `person_targetable(index)`, `person_status(index)` | Capture a one-based traversal of the saved actor name index. Count is zero when the actor or NPC cohort is unavailable. Status requires a known value. Player is untargetable. |
+| `create_person() -> string` | Invoke the selected ordinary `world.person-factory` with the current private RNG and mounted source callbacks. Stage the new person, devices, records, accounts and naming pools. Return the raw name. |
+| `remove_user_offer(employer, person, difficulty, payment, minimum, accept, date, employer_key, description_key, public_key, details_key) -> integer` | Publish a private type-10 offer for the exact known person name, with the usual bounded offer fields and employer mailbox. Return its allocated offer ID. The offer has no computer target, links or codes. |
+
+The actor snapshot reconstructs name-tree preorder from saved insertion order.
+Lua filters targetable actors at status zero and draws once from the resulting
+pool. When that pool is empty, the selected factory supplies the target without
+another draw. Missing cohort history defers the branch without rerolling the
+family. Subsequent attempts include companies and people added by a birth.
+
+Difficulty, payment, acceptance, target selection and date draws follow the
+[native order](../evidence/ordinary-missions.md#remove-user-generation-and-completion).
+The default uses the captured employer mailbox and authored English offer text.
+It supplies negotiation payment and money and security answers. Automatic and
+Contact admission preserve the raw name, terms and payment status through the
+usual transaction. NPC attempt processing consumes the head without further
+effects, as it does in the retail dispatcher. [Selected claims](mail.md#remove-user-completion-mail)
+match the saved name against arrest news.
+
+The offer, person birth, authorities, RNG and successor share one checked world
+publication. Preparation and restore retain the existing rollback and selection
+rules. Runtime v279 adds these hosts, and saves retain the existing type-10
+shape in body 61. [Generation and admission checks](../../tests/remove_user_generation.py)
+cover the ordered target pool, selected birth, live publication and reopening.
 
 ### Remove-computer generation
 

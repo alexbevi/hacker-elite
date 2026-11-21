@@ -138,7 +138,7 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
         throw std::invalid_argument("Script name must contain 1..256 bytes without NUL or line breaks");
     if (!limits.valid())
         throw std::invalid_argument("Script limits require 256 KiB..64 MiB heap, 1..10000000 instructions and 1..65536 host calls");
-    if (host.size() > 64) throw std::invalid_argument("Script context exceeds 64 host functions");
+    if (host.size() > 128) throw std::invalid_argument("Script context exceeds 128 host functions");
     std::set<std::string> names;
     for (const auto &binding : host) {
         if (!scriptIdentifier(binding.name) || binding.name == "debug" || !names.insert(binding.name).second || !binding.call || binding.arguments.size() > 16)

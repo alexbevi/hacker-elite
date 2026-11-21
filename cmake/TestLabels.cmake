@@ -33,6 +33,7 @@ label_test_domain(missions
     financial-mission-contract
     account-change-generation-contract
     remove-computer-generation-contract
+    remove-user-generation-contract
     account-change-mission-contract
     remove-computer-mission-contract
     remove-computer-mail-contract

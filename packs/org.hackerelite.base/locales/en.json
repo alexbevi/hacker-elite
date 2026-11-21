@@ -3381,6 +3381,19 @@
     "remote.mainframe.denied.body": "Access denied",
     "remote.mainframe.unavailable.title": "Unavailable",
     "remote.mainframe.unavailable.body": "This operation is not available yet.",
+    "missions.remove-user.description": "Experienced agent wanted for a removal job",
+    "missions.remove-user.public": {
+      "format": "icu-mf1",
+      "text": "Payment: {payment,number,::precision-integer group-off} credits\nDifficulty: {difficulty,number,::precision-integer group-off}\nAutomatic acceptance at {rank} or higher.",
+      "arguments": {"payment": "integer", "difficulty": "integer", "rank": "string"}
+    },
+    "missions.remove-user.details": {
+      "format": "icu-mf1",
+      "text": "Our client wants {person} out of the way. Choose your own method, then report the result to {contact} so we can verify it.",
+      "arguments": {"person": "string", "contact": "string"}
+    },
+    "missions.remove-user.money": "The client is paying for a difficult job.",
+    "missions.remove-user.security": "Security depends on how you approach the job.",
     "missions.remove-computer.description": "Elite agent required for destruction of computer system",
     "missions.remove-computer.public": {
       "format": "icu-mf1",

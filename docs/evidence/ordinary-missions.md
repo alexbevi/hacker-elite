@@ -1365,6 +1365,8 @@ binary64 1.1 at `0x08132b43..0x08132b72`. Both rating thresholds cap at 10.
 `WorldGenerator::GetRandomPerson` `0x08156ed0` traverses the person-name index,
 resolves each name, and filters for targetable, status-zero people. It draws
 once from the filtered pool or calls `GeneratePerson` if the pool is empty.
+`BTree<Person*>::RecursiveConvertIndexToDArray` `0x08162770` emits each key
+before visiting its left child and then its right child.
 The type-10 caller rejects the Player pointer without rerolling or consuming
 the date draws. Otherwise it captures the target's raw name within 63 bytes
 as its sole completion field. It supplies no location link or code. Contact
@@ -1386,8 +1388,10 @@ Lua owns the predicate and reward decision. C++ retains the ordered news and
 publishes the counter, rewards, reply and queue changes together. A synthetic
 scheduled arrest drives the new default test. A replacement can require a
 different news type, and the tests reopen pending claims in fresh processes.
-Native offer generation, person birth and a played arrest path remain in the
-[mission plan](../MISSIONS_PLAN.md).
+The [generation rule](../content/missions.md#remove-user-generation) shares the
+selected ordinary person factory, retains the saved name and uses the existing
+board/Contact controllers. Authored English offers retain the native fields and
+negotiation topics. A played arrest path remains in the [mission plan](../MISSIONS_PLAN.md).
 
 ## Remove-computer generation and completion
 

@@ -59,7 +59,7 @@ and non-ASCII bytes. Actual host operations must validate UTF-8/qualified IDs or
 external encodings where their semantics require them. UI text remains catalog-
 owned; Lua string/UTF-8 library indices are not grapheme editing/reveal positions.
 
-Lua source is limited to 1 MiB; binary chunks are rejected. There are at most 64
+Lua source is limited to 1 MiB; binary chunks are rejected. There are at most 128
 host bindings, named with 1..64-byte ASCII identifiers. The source diagnostic name
 has 1..256 bytes without NUL/line breaks. Default per-context/per-call limits are:
 

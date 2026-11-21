@@ -12,16 +12,22 @@
     "remove-user-missions": {
       "evidence": "docs/evidence/ordinary-missions.md#remove-user-generation-and-completion",
       "native": {
+        "MissionGenerator::Generate_RemoveUser": "0x08132780",
+        "WorldGenerator::GetRandomPerson": "0x08156ed0",
+        "BTree<Person*>::RecursiveConvertIndexToDArray": "0x08162770",
         "MissionGenerator::IsMissionComplete_RemoveUser": "0x08130550",
         "MissionGenerator::MissionCompleted": "0x0812f480",
         "NEUROMANCERCHANGE[10]": "0x0818fbe8"
       },
       "catalogs": {
+        "missions.remove-user.*": {
+          "source": "Authored offer and Contact text for the objective and facts captured by MissionGenerator::Generate_RemoveUser 0x08132780"
+        },
         "mail.incomplete.remove-user": {
           "source": "Authored insufficient-evidence reply for the retry from MissionGenerator::IsMissionComplete_RemoveUser 0x08130550 / MissionNotCompleted 0x0812f380"
         }
       },
-      "mapping": "Selected missions.remove-user checks ordered arrest news by raw person name. Selected world.mail v16 composes the lives-ruined counter, common reward and moral delta before checked publication. Body 61 keeps the raw objective."
+      "mapping": "Selected missions.generate v20 owns type-10 selection, numeric terms and RNG order. C++ exposes captured actor-name order and target facts, composes selected person creation and publishes offer and birth together. Default automatic and Contact admission use the raw person objective without credentials or links. Selected missions.remove-user checks ordered arrest news by raw person name. Selected world.mail v16 composes the lives-ruined counter, common reward and moral delta before checked publication. Body 61 keeps the raw objective."
     },
     "remove-computer-missions": {
       "evidence": "docs/evidence/ordinary-missions.md#remove-computer-generation-and-completion",

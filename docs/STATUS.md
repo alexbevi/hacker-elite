@@ -100,8 +100,10 @@ and [test-selection policy](TESTING.md).
   omission and older saved history. The selected
   [offline reset](content/security.md#selected-offline-recovery) publishes news,
   running state and deletion-flag consumption together.
-  Saved Remove User assignments can settle via the selected arrest-news claim.
-  Offer generation and an earned arrest journey remain open.
+  [Remove User generation](content/missions.md#remove-user-generation) selects an
+  eligible person or creates one through the selected factory. The offer can be
+  accepted directly or through Contact. Saved assignments can settle via the
+  selected arrest-news claim. The earned arrest journey remains open.
   Full career/startup population, LAN and positive Revelation plot effects remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily

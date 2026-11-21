@@ -417,6 +417,45 @@ local function remove_computer(date, employer, target, initial)
     end
 end
 
+local function remove_user(date, employer, initial, count)
+    local difficulty = truncate(normal(8.0, 2.0))
+    local mean, variation = 15200.0, 4560.0
+    if difficulty < 8 then difficulty = 8
+    else
+        mean = stored(integer(difficulty * 1900))
+        variation = stored(mul(integer(difficulty * 1900), number(0.3)))
+    end
+    local payment = stored(normal(mean, variation))
+    local acceptance = math.min(10, difficulty + host.random(0, 2))
+    local people = {}
+    for i = 1, count do
+        if host.person_targetable(i) and host.person_status(i) == 0 then people[#people + 1] = i end
+    end
+    local person
+    if #people == 0 then person = host.create_person()
+    else person = host.person_name(people[host.random(1, #people)]) end
+    if person == "PLAYER" then return end
+
+    payment = truncate(number(payment))
+    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
+    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    if not initial then created = date end
+    local prefix = "org.hackerelite.base:missions.remove-user."
+    local id = host.remove_user_offer(employer, person, difficulty, payment, math.min(10, difficulty),
+        acceptance, created, "org.hackerelite.base:world.company.name", prefix .. "description",
+        prefix .. "public", prefix .. "details")
+    host.offer_contact(id, truncate(mul(integer(payment), number(1.1))), prefix .. "money", "", prefix .. "security")
+    host.offer_text(id, "employer", "company", host.company_name(employer))
+    host.offer_integer(id, "public-details", "payment", payment)
+    host.offer_integer(id, "public-details", "difficulty", difficulty)
+    host.offer_reference(id, "public-details", "rank",
+        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+    host.offer_text(id, "details", "person", person)
+    for position = 1, host.offer_count() do
+        if host.offer_date(position) < created then host.offer_move(id, position); break end
+    end
+end
+
 local function computer_pool(mask)
     local candidates, first_named = {}, {}
     for i = 1, host.computer_count() do
@@ -436,9 +475,11 @@ local function attempts(date, rank, count, initial, connected)
     if rank < 0 or rank > 16 then error("Unsupported generation rank") end
     local companies, targets, eligible, banks = {}, {}, {}, {}
     local any_company, any_target = false, false
-    for i = 1, host.company_count() do
-        companies[i] = not excluded[host.company_name(i)] and host.company_type(i) ~= 0
-        any_company = any_company or companies[i]
+    local function refresh_companies()
+        for i = #companies + 1, host.company_count() do
+            companies[i] = not excluded[host.company_name(i)] and host.company_type(i) ~= 0
+            any_company = any_company or companies[i]
+        end
     end
     local observed_computers
     local function refresh_targets()
@@ -458,9 +499,11 @@ local function attempts(date, rank, count, initial, connected)
             end
         end
     end
+    refresh_companies()
     if not any_company then return nil end
     refresh_targets()
     for _ = 1, count do
+        refresh_companies()
         if observed_computers ~= host.computer_count() then refresh_targets() end
         local kind = mission_type(rank)
         local employer
@@ -502,6 +545,9 @@ local function attempts(date, rank, count, initial, connected)
                 target = host.central_mainframe(owner)
             else target = candidates[host.random(1, #candidates)] end
             remove_computer(date, employer, target, initial)
+        elseif kind == 10 and host.person_count then
+            local count = host.person_count()
+            if count > 0 then remove_user(date, employer, initial, count) end
         elseif kind == 4 then
             local family = host.random(0, 2)
             if family == 0 then academic(date, employer, initial)
