@@ -18,7 +18,7 @@ def expected(before, custom=False):
         result = copy.deepcopy(known)
     else:
         companies = [c for c in before["company_world"]["companies"] if c["mailbox"]]
-        fixed = ["OCP", "Steve Jackson Games", "Introversion Software", "Uplink"]
+        fixed = ["Government", "OCP", "Steve Jackson Games", "Introversion Software", "Uplink"]
         prefix = [c for name in fixed for c in companies if c["name"] == name] if not custom else []
         rest = [c for c in companies if c not in prefix]
         ref = lambda c: {"kind": "mailbox", "company": c["name"]}

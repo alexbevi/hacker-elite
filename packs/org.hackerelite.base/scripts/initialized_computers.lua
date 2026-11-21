@@ -45,6 +45,51 @@ local function created()
     return string.format("%02d:%02d.%02d, %d %s %d", host.date_part("hour"), host.date_part("minute"),
         host.date_part("second"), host.date_part("day"), months[host.date_part("month")], host.date_part("year"))
 end
+
+local function fixed_location(address, name, owner, listed)
+    local x, y
+    for _ = 1, 33 do
+        repeat
+            x = host.random(0, 592)
+            y = host.random(0, 313)
+        until host.fixed_land(x, y)
+        if not host.fixed_occupied(x, y) then break end
+    end
+    host.fixed_location(x, y, address, "org.hackerelite.base:world.population.identity", name, owner, listed)
+end
+
+local function fixed_computer(address, name, owner, speed, action, difficulty)
+    host.computer(address, name, owner, 0, speed, action, difficulty, true, true, false)
+    host.revelation_version(address, 0.0)
+end
+
+local function early_fixed_sites()
+    local market, market_name = "456.789.159.459", "International Stock Market System"
+    fixed_location(market, market_name, "Government", true)
+    fixed_computer(market, market_name, "Government", 20, 9, 120)
+    for _, kind in ipairs({1, 4}) do host.system(market, kind, 1, true) end
+    local pool = words()
+    host.account(market, "admin", pool[host.random(1, #pool)], 1)
+    host.account(market, "guest", "guest", 10)
+
+    local game, game_name = "284.345.42.283", "Protovision Game Server"
+    fixed_location(game, game_name, "Protovision", true)
+    fixed_computer(game, game_name, "Protovision", 30, 9, 0)
+    host.password_challenge(game, "joshua", -1)
+
+    local function company_site(address, name, owner, listed, size, growth, alignment)
+        fixed_location(address, name, owner, listed)
+        host.company(owner, "internal@" .. owner .. ".net", "", 2, size, growth, alignment, false)
+        host.initialize_stock(owner)
+        fixed_computer(address, name, owner, 0, 0, 0)
+    end
+    company_site("265.125.767.1", "OCP remote monitoring system", "OCP", true, 20, 10, -30)
+    company_site("849.23.459.24", "Steve Jackson Games Server", "Steve Jackson Games", true, 3, 1, 0)
+    local intro, studio = "128.128.128.128", "Introversion Software"
+    company_site(intro, studio, studio, false, 10, 50, 0)
+    host.password_challenge(intro, password(), 30)
+end
+
 local function initialize(new_world)
     if not host.has_world() then error("Initialized computers require company preparation") end
     local phase = host.opening_phase and host.opening_phase()
@@ -70,6 +115,7 @@ local function initialize(new_world)
     if computer("internic", internic, "InterNIC", "Government", 0, 15, 3, 0) and host.password_challenge then
         host.password_challenge(internic, challenge("internic"))
     end
+    if host.fixed_location then early_fixed_sites() end
     company("Uplink", "internal@Uplink.net", host.host_exists(public) and public or "")
     computer("uplink-public", public, "Uplink Public Access Server", "Uplink", 0, -1, 0, 0)
     if computer("uplink-internal", internal, "Uplink Internal Services System", "Uplink", 0, 5, 9, 300) then
@@ -85,6 +131,11 @@ local function initialize(new_world)
     if computer("uplink-test", test, "Uplink Test Machine", "Uplink", 0, 30, 1, 30) then
         host.system(test, 4, 1, true)
         host.account(test, "admin", "rosebud", 1)
+    end
+    if host.fixed_location then
+        local credits, name = "128.185.0.2", "Uplink Credits Machine"
+        fixed_location(credits, name, "Uplink", true)
+        fixed_computer(credits, name, "Uplink", 0, 0, 0)
     end
     local bank = host.bank_address()
     if computer("player-bank", bank, "Uplink International Bank", "Uplink", 8, 5, 9, 100) then

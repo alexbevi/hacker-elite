@@ -122,11 +122,11 @@ std::size_t historyCount(const SessionState &state) {
                     if (pair.original && pair.original->date < state.date) ++count;
     return count;
 }
-void verify(const SessionState &state, bool custom, bool initial) {
+void verify(const SessionState &state, bool custom, bool initial, bool fixedSites = false) {
     require(state.financial && state.population && state.population->people.size() == 80 &&
                 state.financial->people.size() == 80 && state.financial->banks.size() == (custom ? 2 : 8),
             "Opening omitted supported financial population");
-    require(state.companyWorld->companies.size() == (custom ? 114 : 120) &&
+    require(state.companyWorld->companies.size() == (custom ? 114u : 120u) + (fixedSites ? 3u : 0u) &&
                 state.companyWorld->computers.size() >= (custom ? 232 : 252) && state.hosts.size() <= maxWorldHosts,
             "Opening lost company/computer cohort or exceeded the supported host bound");
     const auto *bank = state.findFinancialBank(state.account.bank);
@@ -167,6 +167,56 @@ void verify(const SessionState &state, bool custom, bool initial) {
         require(initial ? historyCount(state) > 0 : historyCount(state) == 0,
                 "Fresh history or non-backdated legacy policy differs");
 }
+void verifyFixedSites(const SessionState &state, bool custom) {
+    const auto &world = *state.companyWorld;
+    const auto &roles = state.initializedWorld->roles;
+    const auto internic = std::ranges::find(world.computers, roles.at(InitializedComputerRole::InterNic),
+                                           &SessionComputer::address);
+    require(internic != world.computers.end() && world.computers.end() - internic > 10,
+            "Opening is missing the fixed site cohort");
+    const std::array<std::string_view, 10> addresses{
+        "456.789.159.459", "284.345.42.283", "265.125.767.1", "849.23.459.24", "128.128.128.128",
+        roles.at(InitializedComputerRole::UplinkPublic), roles.at(InitializedComputerRole::UplinkInternal),
+        roles.at(InitializedComputerRole::UplinkTest), "128.185.0.2", roles.at(InitializedComputerRole::PlayerBank)
+    };
+    require(std::ranges::equal(std::span(internic + 1, addresses.size()), addresses, {}, &SessionComputer::address),
+            "Fixed sites are out of native computer order");
+    const auto &market = internic[1], &game = internic[2], &studio = internic[5];
+    const auto accounts = market.accounts();
+    require(market.company == "Government" && market.loginDifficulty == 120 &&
+                market.security.speed == (custom ? 21 : 20) && market.security.action == 9 &&
+                market.security.systems == std::vector<SecuritySystemState>{{1, 1, true, false}, {4, 1, true, false}} &&
+                accounts.size() == 2 && accounts.back().name == "guest" && accounts.back().security == 10,
+            "Stock Market lost its security, guest account or selected constructor");
+    require(game.company == "Protovision" && game.passwordChallenge && game.passwordChallenge->difficulty == -1 &&
+                std::ranges::find(world.companies, game.company, &SessionCompany::name) == world.companies.end() &&
+                studio.passwordChallenge && studio.passwordChallenge->difficulty == 30,
+            "Fixed password or unaffiliated computer state changed");
+    for (const auto address : std::array{addresses[0], addresses[1], addresses[2], addresses[3], addresses[4], addresses[8]}) {
+        const auto *host = state.findHost(address);
+        require(host && host->targetable == false && host->listed == (address != studio.address),
+                "Fixed site has wrong directory or mission visibility");
+    }
+    const auto &cohort = state.actorWorld->order;
+    const std::array<std::string_view, 3> owners{"OCP", "Steve Jackson Games", "Introversion Software"};
+    const std::array sizes{20, 3, 10};
+    const std::array growth{10, 1, 50};
+    require(cohort.size() >= 6 && std::get<MailboxActor>(cohort[0]).company == "Government" &&
+                std::get<MailboxActor>(cohort[4]).company == "Uplink" && std::holds_alternative<PlayerActor>(cohort[5]),
+            "Opening misplaced the Government, Uplink or Player actor");
+    for (std::size_t index = 0; index < owners.size(); ++index) {
+        const auto company = std::ranges::find(world.companies, owners[index], &SessionCompany::name);
+        require(company != world.companies.end() && company->type == 2 && company->size == sizes[index] &&
+                    company->growth == growth[index] && company->stock &&
+                    company->stock->prices[company->stock->month] > 0,
+                "Fixed company lost its birth facts or stock history");
+        const auto &actor = cohort[index + 1];
+        const auto facts = state.actorFacts(actor);
+        require(std::get<MailboxActor>(actor).company == owners[index] && facts &&
+                    facts->localHost == addresses[index + 2] && !company->mailboxTargetable,
+                "Fixed mailbox lost its host, creation order or targetability");
+    }
+}
 void verifyOpeningRecords(const SessionState &state, bool fixedServicesFirst, bool customEarly) {
     const auto &people = state.population->people;
     const auto &computers = state.companyWorld->computers;
@@ -179,7 +229,9 @@ void verifyOpeningRecords(const SessionState &state, bool fixedServicesFirst, bo
     require(criminal < social && social < academic && academic < firstHome && firstHome != computers.end(),
             "Opening put record databases after a person or in the wrong order");
     const auto &companies = state.companyWorld->companies;
-    const auto ordinary = std::ranges::find(companies, 2, &SessionCompany::type);
+    const auto ordinary = std::ranges::find_if(companies, [](const auto &company) {
+        return company.type == 2 && !company.publicHost.empty();
+    });
     const auto government = std::ranges::find(companies, "Government", &SessionCompany::name);
     require(ordinary != companies.end() && government != companies.end() &&
                 (government < ordinary) == fixedServicesFirst, "Opening put Government on the wrong side of ordinary companies");
@@ -308,12 +360,15 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                     (companies.front().name == "Player") == gatewayFirst &&
                     gateway->security.speed == (std::string_view(name) == "custom-early" ? 11 : 0),
                 "Opening misplaced the local gateway or lost its selected provider");
+        if (std::string_view(name) == "default" || std::string_view(name) == "custom-early")
+            verifyFixedSites(prepared, std::string_view(name) == "custom-early");
         if (std::string_view(name) == "empty")
             require(prepared.financial && prepared.financial->banks.empty() &&
                         prepared.financial->people.empty() && !prepared.financial->playerAccounts,
                     "Selected empty financial provider was ignored");
         else {
-            verify(prepared, std::string_view(name) != "default", true);
+            verify(prepared, std::string_view(name) != "default", true,
+                   std::string_view(name) == "default" || std::string_view(name) == "custom-early");
             const auto firstBankCompany = std::ranges::find(companies, 3, &SessionCompany::type);
             const auto firstPerson = std::ranges::find(companies, prepared.population->people.front().name, &SessionCompany::name);
             require(firstBankCompany != companies.end() && firstPerson != companies.end() &&

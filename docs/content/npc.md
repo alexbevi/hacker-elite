@@ -546,11 +546,11 @@ to Player/population facts reject. A provider may leave unavailable mailbox fact
 unknown, so partial preparation can be retried on opening. Previously known
 facts remain protected. There are no RNG, clock, resource, queue or event hosts.
 
-The default Lua provider places available OCP, Steve Jackson Games, Introversion
-Software and Uplink mailboxes in that order before Player. Remaining mailboxes
-follow company order, then the saved population. Generic mailbox hosts use each
-company's public_host. The three developer mailboxes resolve their native raw
-computer names; Uplink uses the uplink-internal role. Missing fixed computers or
+The default Lua provider places available Government, OCP, Steve Jackson Games,
+Introversion Software and Uplink mailboxes in that order before Player. Remaining
+mailboxes follow company order, then the saved population. Generic mailbox hosts
+use each company's public_host. The three developer mailboxes resolve their native
+raw computer names; Uplink uses the uplink-internal role. Missing fixed computers or
 roles leave the host unknown instead of substituting the public server. Missing
 mailbox status becomes zero. Applying these declarations to legacy worlds is
 an explicit selected migration policy, not proof of their historical facts.

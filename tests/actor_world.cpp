@@ -46,10 +46,13 @@ void run(const ContentSet &content, const fs::path &root) {
     Json output = Json::array();
     for (const auto &test : cases) {
         auto state = world(content);
+        // This opening fixture tests actor preparation without mission-generation resources.
+        if (test.value("opening", false)) state.companyWorld->companies.front().type = 0;
         if (test.value("npc", false)) state = prepareNpcWorld(content, state);
         if (test.value("fixed", false)) {
             for (const auto name : {"Uplink", "Introversion Software", "OCP", "Steve Jackson Games"})
                 state.companyWorld->companies.push_back({name, "internal@" + std::string(name) + ".net", "", 0, 0, 0, 0, false});
+            state.companyWorld->companies.push_back({"Government", "internal@Government.net", "", 0, 0, 0, 0, false});
             state.companyWorld->computers[0].name = "OCP remote monitoring system";
             state.initializedWorld->roles[InitializedComputerRole::UplinkInternal] = Test::companyPublic;
         }

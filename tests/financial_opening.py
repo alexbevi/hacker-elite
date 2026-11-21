@@ -125,7 +125,7 @@ return nil end}'''
             manifest['requires'] += ['record-opening-v1', 'criminal-world-v1', 'computer-revelation-v1',
                                      'social-security-record-v1', 'criminal-record-v1', 'academic-record-v1',
                                      'initialized-computers-v3', 'fixed-world-opening-v1', 'fixed-gateway-opening-v1',
-                                     'company-stock-v1']
+                                     'company-stock-v1', 'fixed-site-opening-v1']
             stock = (base / model['behaviors']['world.company-stock']['script']).read_text()
             stock = stock.replace('local function grow(month, days, size, growth)', '''local function grow(month, days, size, growth)
     if days == 0 and size == 5 and growth == 10 then
@@ -140,6 +140,8 @@ return nil end}'''
     else
         assert(new_world and phase == "services" and host.has_company("Government") and host.has_computer("127.0.0.1"))
     end''').replace('"Gateway", "Player", 0, 0, 0, 0', '"Gateway", "Player", 0, 11, 0, 0')
+            initialized = initialized.replace('market_name, "Government", 20, 9, 120',
+                                              'market_name, "Government", 21, 9, 120')
             providers.append(('world.initialized-computers', 'initialized', initialized))
             criminal_world = (base / model['behaviors']['world.criminal']['script']).read_text()
             providers.append(('world.criminal', 'criminal_world',

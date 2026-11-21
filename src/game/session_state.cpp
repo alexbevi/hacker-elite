@@ -413,10 +413,13 @@ void SessionState::validate(const ContentSet &content) const {
         }
         for (const auto &computer : companyWorld->computers) {
             const auto *host = findHost(computer.address);
+            // Some untargetable fixed sites have a raw affiliation without a company object.
+            const bool fixedAffiliation = host && host->targetable == false && computer.security.type == 0;
             require(host && host->targetable.has_value() &&
                     (computer.address != "127.0.0.1" || hasRole(InitializedComputerRole::Gateway, computer.address)) &&
                     addresses.emplace(computer.address).second && !computer.name.empty() && text(computer.name, 63) &&
-                    companies.contains(computer.company) &&
+                    !computer.company.empty() && text(computer.company, 63) &&
+                    (companies.contains(computer.company) || fixedAffiliation) &&
                     computer.security.type >= 0 && computer.security.action >= 0 && computer.security.action <= 31 &&
                     computer.security.systems.size() <= WorldSecurity::maxSystems && computer.loginDifficulty >= 0);
             const auto [first, inserted] = names.emplace(computer.name, &computer);

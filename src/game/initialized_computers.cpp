@@ -3,10 +3,13 @@
 #include "content/content_set.h"
 #include "game/access_codes.h"
 #include "game/academic_record.h"
+#include "game/company_stock.h"
+#include "game/company_world.h"
 #include "game/criminal_record.h"
 #include "game/game_date.h"
 #include "game/session_random.h"
 #include "game/social_security_record.h"
+#include "game/world_limits.h"
 #include "resources/detail.h"
 #include <algorithm>
 #include <array>
@@ -15,6 +18,7 @@
 
 namespace HackerElite {
 namespace {
+constexpr char fixedSitesFeature[] = "fixed-site-opening-v1";
 void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
 const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
 std::int32_t integer(const ScriptValue &value, std::int32_t low = INT32_MIN, std::int32_t high = INT32_MAX) {
@@ -69,7 +73,8 @@ bool hasOnlyGatewayRole(const SessionState &state) {
 }
 
 SessionState prepare(const ContentSet &content, const SessionState &state, const InitializedComputerSource &source,
-                     bool newWorld, std::optional<FixedComputerOpeningPhase> phase, ScriptCancellation cancellation) {
+                     bool newWorld, std::optional<FixedComputerOpeningPhase> phase, ScriptCancellation cancellation,
+                     const Image *map = nullptr) {
     const auto stopped = [&] {
         if (cancellation && cancellation->load()) throw std::runtime_error("Initialized-computer preparation cancelled");
     };
@@ -93,6 +98,8 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
     SessionRandom random(state.randomSeed);
     bool invoking = false;
     std::set<std::string> created;
+    std::set<std::string> fixedLocations;
+    std::optional<ScriptFailure> stockFailure;
     std::map<std::string, std::string> resources;
     const auto active = [&] { stopped(); require(invoking, "Initialized-computer hosts require initialize"); };
     const auto world = [&]() -> SessionCompanyWorld & {
@@ -116,7 +123,7 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
             return datePart(state.date, a[0]);
         }},
         {"host_exists", {ScriptKind::String}, ScriptKind::Boolean, [&](std::span<const ScriptValue> a) -> ScriptValue {
-            active(); return state.findHost(string(a[0])) != nullptr;
+            active(); return candidate.findHost(string(a[0])) != nullptr;
         }},
         {"has_computer", {ScriptKind::String}, ScriptKind::Boolean, [&](std::span<const ScriptValue> a) -> ScriptValue {
             active(); return candidate.findComputer(string(a[0])) != nullptr;
@@ -196,10 +203,60 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
             ScriptKind::Nil, [&](std::span<const ScriptValue> args) -> ScriptValue {
                 auto &value = computer(args[0]);
                 const auto role = candidate.initializedWorld->role(value.address);
-                require((role == InitializedComputerRole::InterNic || role == InitializedComputerRole::PlayerBank) &&
+                require((role == InitializedComputerRole::InterNic || role == InitializedComputerRole::PlayerBank ||
+                            fixedLocations.contains(value.address)) &&
                             !value.passwordChallenge,
-                        "Opening password requires a new InterNIC or player bank without a challenge");
+                        "Opening password requires a new fixed computer without a challenge");
                 value.passwordChallenge = SessionPasswordChallenge{string(args[1]), integer(args[2])};
+                return {};
+            }});
+    }
+    if (map) {
+        using enum ScriptKind;
+        const auto coordinate = [](std::span<const ScriptValue> args) {
+            return WorldPoint{integer(args[0], 0, 592), integer(args[1], 0, 313)};
+        };
+        const auto land = [map](const WorldPoint &point) {
+            return map->rgba[(std::size_t(point.y) * map->width + point.x) * 4] != 0;
+        };
+        hosts.push_back({"fixed_land", {Integer, Integer}, Boolean, [&, coordinate, land](auto args) -> ScriptValue {
+            active();
+            return land(coordinate(args));
+        }});
+        hosts.push_back({"fixed_occupied", {Integer, Integer}, Boolean, [&, coordinate](auto args) -> ScriptValue {
+            active();
+            const auto point = coordinate(args);
+            return std::ranges::any_of(candidate.hosts, [&](const auto &host) {
+                return std::abs(host.location.x - point.x) <= 1 && std::abs(host.location.y - point.y) <= 1;
+            });
+        }});
+        hosts.push_back({"fixed_location", {Integer, Integer, String, String, String, String, Boolean}, Nil,
+            [&, coordinate, land](auto args) -> ScriptValue {
+                active();
+                const auto point = coordinate(args);
+                const auto &address = string(args[2]);
+                require(land(point) && !candidate.findHost(address) && candidate.hosts.size() < maxWorldHosts,
+                        "Invalid location or duplicate fixed address");
+                const auto caption = [&](std::size_t value) {
+                    return SessionText{std::string(initializedComputersTarget), string(args[3]), {{"value", string(args[value])}}};
+                };
+                candidate.hosts.push_back({address, caption(4), caption(5), point, 1, std::get<bool>(args[6]), {}, {}, false});
+                fixedLocations.emplace(address);
+                return {};
+            }});
+        hosts.push_back({"initialize_stock", {String}, Nil,
+            [&, initialized = std::set<std::string>{}](auto args) mutable -> ScriptValue {
+                auto &companies = world().companies;
+                const auto newborn = std::span(companies).subspan(state.companyWorld->companies.size());
+                const auto company = std::ranges::find(newborn, string(args[0]), &SessionCompany::name);
+                require(company != newborn.end() && initialized.emplace(company->name).second,
+                        "Fixed stock requires a company born in this invocation");
+                try {
+                    growCompanyStock(content, *company, candidate.date, 0, random, cancellation);
+                } catch (const ScriptError &error) {
+                    stockFailure = error.reason;
+                    throw;
+                }
                 return {};
             }});
     }
@@ -239,9 +296,11 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
         }
         if (candidate.pendingPlayerBank && phase != FixedComputerOpeningPhase::Gateway)
             require(candidate.pendingPlayerBank->seed.has_value(), "Opening Player bank is missing its seed");
+        require(std::ranges::all_of(fixedLocations, [&](const auto &address) { return created.contains(address); }),
+                "Fixed location is missing its computer");
         candidate.validate(content); stopped(); return candidate;
     } catch (const ScriptError &error) {
-        throw ScriptError(error.reason, "Initialized-computer preparation failed: " + selected.provider);
+        throw ScriptError(stockFailure.value_or(error.reason), "Initialized-computer preparation failed: " + selected.provider);
     } catch (...) { throw std::runtime_error("Initialized-computer preparation failed: " + selected.provider); }
 }
 } // namespace
@@ -253,9 +312,17 @@ SessionState prepareInitializedComputers(const ContentSet &content, const Sessio
 }
 
 SessionState prepareFixedComputerOpening(const ContentSet &content, const SessionState &state,
-                                         const InitializedComputerSource &source, FixedComputerOpeningPhase phase,
+                                         const CompanyWorldSource &source, FixedComputerOpeningPhase phase,
                                          ScriptCancellation cancellation) {
-    return prepare(content, state, source, true, phase, std::move(cancellation));
+    if (phase == FixedComputerOpeningPhase::Services &&
+        content.behavior(initializedComputersTarget).requirements.contains(fixedSitesFeature)) {
+        require(bool(source.mask), "Fixed opening sites require a map source");
+        const auto map = source.mask();
+        map.validate();
+        require(map.width == 594 && map.height == 315, "Fixed opening requires a 594 by 315 mask");
+        return prepare(content, state, source.read, true, phase, std::move(cancellation), &map);
+    }
+    return prepare(content, state, source.read, true, phase, std::move(cancellation));
 }
 
 SessionState prepareOpeningRegistration(const ContentSet &content, const SessionState &state,

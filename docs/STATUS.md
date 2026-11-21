@@ -104,6 +104,10 @@ and [test-selection policy](TESTING.md).
   save. The [welcome message and test mission](content/sessions.md#opening-delivery)
   use the warmed candidate, after [Player bank and record registration](content/sessions.md#opening-player-registration).
   Plot-company births and the remaining object/plot updates are open.
+  The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
+  includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
+  and Uplink credits, with captured security and company mailboxes. Their
+  dedicated screens and stock trading are open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

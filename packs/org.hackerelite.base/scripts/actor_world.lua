@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local fixed = {
+    {"Government", false},
     {"OCP", "OCP remote monitoring system"},
     {"Steve Jackson Games", "Steve Jackson Games Server"},
     {"Introversion Software", "Introversion Software"},
@@ -29,7 +30,8 @@ local function prepare()
             local company, address = host.company_name(i), nil
             for _, definition in ipairs(fixed) do
                 if company == definition[1] then
-                    if definition[2] then address = host.computer_address(definition[2])
+                    if definition[2] == false then address = host.public_host(i)
+                    elseif definition[2] then address = host.computer_address(definition[2])
                     elseif host.roles_known() then address = host.role_address("uplink-internal")
                     else address = "" end
                     break

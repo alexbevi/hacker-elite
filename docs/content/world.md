@@ -373,6 +373,16 @@ phases. The default captures the InterNIC and Player-bank
 Runtime v314 adds the phase host and v316 adds the services-phase challenge
 writer. Both use existing saved fields.
 
+With `fixed-site-opening-v1`, the services phase also receives
+`fixed_land(x, y) -> boolean`, `fixed_occupied(x, y) -> boolean` and
+`fixed_location(x, y, address, text_key, name, owner, listed) -> nil`.
+Coordinates use the checked world mask. Occupancy tests the one-pixel margin
+against locations already on the candidate. A fixed location owns its display
+recipes and must receive a matching computer in the same invocation.
+`initialize_stock(company) -> nil` initializes a company declared in this
+phase once at the current game date. The password writer also accepts newly
+declared fixed sites. Runtime v321 adds these bindings.
+
 The scoped `open_companies() -> nil` host is available during that population
 invocation. Call it once after the record database phase and before banks and
 people. It runs the selected initialized-computer provider, then appends the
@@ -387,12 +397,14 @@ the company-first path. Saved worlds keep their captured order and roles.
 The default creates the Player company and local gateway first. It declares
 Government's public server and mailbox, builds Internal Services, its mainframe
 and its level-zero LAN, then initializes its stock history. The database births
-follow, then InterNIC, Uplink services and the Player bank. The company record
-holds the mailbox identity and public address for later actor preparation.
-[Additional fixed services](../evidence/initialized-computers.md#ordering-resets-and-the-local-tool-path)
-remain open. The [opening check](../../tests/financial_opening.py) compares
-company and service order, selected stock quotes and the older path across
-save and restore.
+follow, then InterNIC, the stock market, Protovision, OCP, Steve Jackson Games
+and Introversion. Uplink's public, internal, test and credits sites follow
+before its bank. OCP, Steve Jackson Games and Introversion have stocks and
+untargetable mailboxes at their own sites. Protovision carries a raw company
+label on its untargetable type-0 computer, without adding a company to the
+stock and mission-employer indexes. The [native mapping](../evidence/initialized-computers.md#remaining-fixed-site-births)
+records the supported fields and placement. Stock trading and the dedicated
+site screens remain open. [Opening check](../../tests/financial_opening.py)
 
 ### Selected empty file servers
 

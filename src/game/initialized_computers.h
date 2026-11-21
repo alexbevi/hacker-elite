@@ -6,6 +6,7 @@
 namespace HackerElite {
 inline constexpr std::string_view initializedComputersTarget = "org.hackerelite.base:world.initialized-computers";
 inline constexpr std::string_view fixedGatewayOpeningFeature = "fixed-gateway-opening-v1";
+struct CompanyWorldSource;
 inline constexpr char openingRegistrationFeature[] = "opening-registration-v1";
 // Borrowed synchronous resource reader. Lua chooses keys within mounted data/.
 using InitializedComputerSource = std::function<std::vector<std::uint8_t>(std::string_view)>;
@@ -14,7 +15,7 @@ SessionState prepareInitializedComputers(const ContentSet &content, const Sessio
                                         ScriptCancellation cancellation = {});
 enum class FixedComputerOpeningPhase { Gateway, Services };
 SessionState prepareFixedComputerOpening(const ContentSet &content, const SessionState &state,
-                                         const InitializedComputerSource &source, FixedComputerOpeningPhase phase,
+                                         const CompanyWorldSource &source, FixedComputerOpeningPhase phase,
                                          ScriptCancellation cancellation = {});
 SessionState prepareAdministrationCypher(const ContentSet &content, const SessionState &state,
                                          ScriptCancellation cancellation = {});

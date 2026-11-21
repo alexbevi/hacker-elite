@@ -148,7 +148,7 @@ and stock rules before creating the three record databases. The LAN uses the
 standalone level-zero layouts. The [opening fixture](../../tests/financial_opening.py)
 checks the four computer positions, ownership, saved contents and a replaced
 stock quote. The complete native tree and location order, remaining fixed
-services and unsupported world updates during the
+service screens and unsupported world updates during the
 [warm-up](session-start-date.md#native-world-warm-up) are open.
 
 Computer::ChangeSecurityCodes 0x0810ac40 rechecks the existing contract: TYPE 2/4
@@ -169,6 +169,34 @@ the recovered integer-indefinite conversion. This is not an unavailable-home
 branch. Standalone support must observe the local computer without fabricating a
 remote connection, principal or trace route. Hidden/terminal/Close behavior stays
 with the existing C++ task/window.
+
+#### Remaining fixed-site births
+
+In revision `1792877132011:57ded7a6:3`, `GenerateSpecifics` at
+`0x081625e0` creates InterNIC, the stock market, Protovision, OCP, Steve
+Jackson Games, Introversion, then the Uplink company. `GenerateCompanyUplink`
+at `0x081622c0` places its credits computer after the test machine and before
+the bank. All six added locations use `GenerateValidMapPos` at `0x08155fd0`.
+It draws X before Y, rejects water and tests the one-pixel margin against
+existing locations. It accepts the 33rd land candidate even if occupied.
+The default location is listed. The Introversion constructor clears that flag.
+
+| Constructor | Address | Birth facts |
+| --- | --- | --- |
+| Stock market | `0x0815c020` | Government, type 0, speed 20/action 9, Proxy and Monitor level 1. UserID difficulty 120. Draw one simple admin password, then add the level-10 guest account. |
+| Protovision | `0x0815bc50` | Type 0, speed 30/action 9. Raw affiliation with no company registration. Fixed password with difficulty -1. |
+| OCP | `0x0815b950` | Type-2 company size 20, growth 10, alignment -30. Initialize stock before adding its type-0 computer, then register an untargetable mailbox at that computer. |
+| Steve Jackson Games | `0x0815b650` | Same construction sequence as OCP, with size 3, growth 1 and alignment 0. |
+| Introversion | `0x0815ae30` | Same company and mailbox sequence, with size 10, growth 50 and alignment 0. The computer draws a complex password at difficulty 30. |
+| Uplink credits | `0x0815ee60` | Untargetable type-0 site with default trace fields. |
+
+All six computers are untargetable. The standalone uses its portable generator
+and the locations already staged on the candidate. Earlier location draws
+still differ because bootstrap prepares some later service locations ahead
+of this phase. The three fixed companies use selected stock initialization.
+Actor preparation places Government and the four later fixed mailboxes
+before Player, preserving their captured site addresses. Dedicated pages and
+stock transactions remain open. [Standalone contract](../content/world.md#fixed-services-during-session-opening)
 
 ## Mapping into the next implementation
 

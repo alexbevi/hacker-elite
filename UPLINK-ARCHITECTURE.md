@@ -84,6 +84,8 @@ to Script33.
 [Fixed-service order](docs/evidence/initialized-computers.md#ordering-resets-and-the-local-tool-path)
 maps the Player gateway and [Government's company birth](docs/evidence/initialized-computers.md#government-company-opening)
 to their opening phases.
+[Fixed-site births](docs/evidence/initialized-computers.md#remaining-fixed-site-births)
+map the sites between InterNIC and the Player bank.
 [Fixed-service password order](docs/evidence/password-administration.md#fixed-service-challenge-draw-order)
 maps the InterNIC, Internal Services administrator and Player-bank draws.
 [The recent-hack notification](docs/evidence/session-start-date.md#recent-hack-notification)

@@ -151,7 +151,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     auto candidate = state;
     if (domain == PopulationDomain::Companies || openingPeople) candidate.companyWorld.emplace();
     if (earlyGateway)
-        candidate = prepareFixedComputerOpening(content, candidate, source.read, FixedComputerOpeningPhase::Gateway, cancellation);
+        candidate = prepareFixedComputerOpening(content, candidate, source, FixedComputerOpeningPhase::Gateway, cancellation);
     if (social) candidate.socialSecurity.emplace();
     else if (criminal) candidate.criminal.emplace();
     else if (financial) { if (!financialRecord) candidate.financial.emplace(); }
@@ -753,7 +753,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     candidate.randomSeed = random.state();
                     try {
                         if (earlyGateway)
-                            candidate = prepareFixedComputerOpening(content, candidate, openingSource.read,
+                            candidate = prepareFixedComputerOpening(content, candidate, openingSource,
                                                                     FixedComputerOpeningPhase::Services, cancellation);
                         else
                             candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
