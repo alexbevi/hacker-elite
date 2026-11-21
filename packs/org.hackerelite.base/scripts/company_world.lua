@@ -91,6 +91,7 @@ local function initialize()
         host.bank(internal, capacity)
         host.account(internal, "admin", passwords[host.random(1, #passwords)], 1)
         host.company(company, "internal@" .. company .. ".net", public, 2, size, growth, alignment, false)
+        host.create_lan(company)
     end
     return nil
 end
@@ -151,8 +152,7 @@ local function internal_services(company)
     host.account(address, "admin", passwords[host.random(1, #passwords)], 1)
     return address
 end
-local function complex_password()
-    local passwords = tokens("data/wordlist.txt", false)
+local function complex_password(passwords)
     if #passwords[host.random(1, #passwords)] > 8 then error("Discarded password exceeds native capacity") end
     local word, buffer = passwords[host.random(1, #passwords)], {}
     for i = 1, 8 do buffer[i] = string.byte(word, i) or 0 end
@@ -177,7 +177,7 @@ local function public_bank(company)
     host.system(address, 1, 5, true)
     host.system(address, 4, 5, true)
     host.financial_bank(address, previous)
-    host.password_challenge(address, complex_password(), 300)
+    host.password_challenge(address, complex_password(tokens("data/wordlist.txt", false)), 300)
     host.challenges(address)
     host.cypher(address, 300)
     host.challenge(address, "password", 10)
@@ -251,17 +251,17 @@ local function lan_computer(company)
     host.system(address, 4, 5, true)
 
     local passwords = {"god", "admin", "password", "love", "secure"}
+    local words = tokens("data/wordlist.txt", false)
     local function easy_password()
         return passwords[host.random(1, #passwords)]
     end
     local function regular_password()
-        local words = tokens("data/wordlist.txt", false)
         return words[host.random(1, #words)]
     end
     local function password_for_strength(strength)
         if strength == 1 then return easy_password() end
         if strength == 2 then return regular_password() end
-        return complex_password()
+        return complex_password(words)
     end
     local nodes, links = {}, {}
     local function node(kind, nx, ny, difficulty, password, visibility)
@@ -311,7 +311,7 @@ local function lan_computer(company)
         -- Native builds the number from right to left.
         for i = 10, 1, -1 do digits[i] = tostring(host.random(0, 9)) end
         local number = "0" .. table.concat(digits, "", 1, 4) .. "-" .. table.concat(digits, "", 5)
-        local password = difficulty == 2 and regular_password() or complex_password()
+        local password = difficulty == 2 and regular_password() or complex_password(words)
         local modem = node("modem", nx, ny, difficulty, password)
         nodes[modem + 1].dial_up = {number = number, x = dial_x, y = dial_y}
         return modem
@@ -448,7 +448,7 @@ local function lan_computer(company)
             local auth = node("authentication", 212, 110, 2, regular_password())
             local lock = node("lock", 212, 294, 2)
             local first_note = node("terminal", 120, 294, 2, regular_password())
-            local second_note = node("terminal", 304, 294, 3, complex_password())
+            local second_note = node("terminal", 304, 294, 3, complex_password(words))
             local relay = node("radio-transmitter", 304, 202, 2)
             local output = node("radio-receiver", 396, 110, 3)
             set_receiver_frequency(receiver)
@@ -508,7 +508,7 @@ local function lan_computer(company)
             local entry_auth = node("authentication", 40, 180, 2, regular_password())
             local entry_lock = node("lock", 40, 260, 2)
             local terminal = node("terminal", 40, 340, 2, regular_password())
-            local exit_auth = node("authentication", 120, 340, 3, complex_password())
+            local exit_auth = node("authentication", 120, 340, 3, complex_password(words))
             local exit_lock = node("lock", 200, 180, 3)
             local server_hub = node("hub", 200, 260, 2)
             local main = main_server(280, 260, 3)
@@ -569,10 +569,10 @@ local function lan_computer(company)
         local terminal = node("terminal", 120, 100, 1, easy_password())
         local transmitter = node("radio-transmitter", 40, 180, 2)
         local receiver = node("radio-receiver", 280, 180, 3)
-        local remote_auth = node("authentication", 280, 260, 3, complex_password())
+        local remote_auth = node("authentication", 280, 260, 3, complex_password(words))
         local remote_lock = node("lock", 280, 340, 3)
         local hub = node("hub", 120, 180, 2)
-        local local_auth = node("authentication", 200, 180, 3, complex_password())
+        local local_auth = node("authentication", 200, 180, 3, complex_password(words))
         local local_lock = node("lock", 200, 260, 3)
         local subnet_auth = node("authentication", 120, 260, 2, regular_password())
         local subnet_lock = node("lock", 120, 340, 3)
@@ -674,7 +674,7 @@ local function lan_computer(company)
     for _, edge in ipairs(links) do host.lan_link(address, edge[1], edge[2], 0, host.random(0, 1023), 1) end
     background_files(address, company, 4.0)
     background_logs(address)
-    host.account(address, "admin", complex_password(), 1)
+    host.account(address, "admin", complex_password(words), 1)
     return address
 end
 
@@ -695,7 +695,7 @@ local function central_mainframe(company)
     host.challenge(address, "voice", 10)
     background_files(address, company, 4.0)
     background_logs(address)
-    host.account(address, "admin", complex_password(), 1)
+    host.account(address, "admin", complex_password(tokens("data/wordlist.txt", false)), 1)
     return address
 end
 return {lan_computer=lan_computer, central_mainframe=central_mainframe, initialize=initialize, file_server=file_server, internal_services=internal_services, public_bank=public_bank}

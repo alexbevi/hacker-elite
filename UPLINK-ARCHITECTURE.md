@@ -124,6 +124,8 @@ records the four-way dispatch, main-server placement and password strengths.
 maps the higher-level radio note to ordered receiver references.
 [Default level-three and four layouts](docs/evidence/ordinary-missions.md#default-level-three-and-four-layouts)
 records the shared dispatch and the original upper-tier LAN routes.
+[Ordinary-company LAN population](docs/evidence/ordinary-missions.md#ordinary-company-lan-population)
+maps the startup call order and selected factory composition.
 
 [Internal Services creation](docs/evidence/all-file-theft.md#empty-pool-native-target-birth)
 maps GenerateInternalServicesMachine to selected world.internal-services, including

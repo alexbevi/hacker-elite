@@ -127,13 +127,12 @@ authoring semantics independently of native object layout. The three world
 catalog IDs own company/public/internal display recipes; raw identifiers remain
 separate from their formatted captions.
 
-The default creates 30 ordinary companies with one public and one internal host
-each. It omits mainframes, LANs/access terminals, background files/logs, stock
-history, other people/agents and native warm-up. Their omitted random draws mean
-this is not the complete native startup sequence or population. Internal banks
-start empty; MS3 owns mission Data placement. MS2b/MS2c still connect ordinary
-access and employer delivery. There is no ongoing company-generation callback
-or persisted name-pool VM state in this slice.
+The company phase creates 30 ordinary companies with one public host, one
+internal host and one [LAN](#ordinary-company-lan-population) each. The LAN
+has its own files and logs. Internal banks start empty for mission Data
+placement. Startup mainframes, access terminals, stock history and native
+warm-up remain outside this phase. There is no recurring company-generation
+callback or saved name-pool VM state.
 
 The [independent vectors](../../tests/fixtures/company-world-vectors.json) use
 synthetic name pools, rational arithmetic/binary32 stores and the standalone
@@ -143,9 +142,7 @@ final draw state. These are operation/order checks, not native libc seed parity.
 Focused macOS checks separately cover selected custom paths, Lua-owned lists,
 pool reload, invalid discarded names, malformed declarations and late failure,
 missing-state opening without implicit writes, new-world publication and fresh
-process reopening under a replacement provider without resource access. A local
-mounted-retail check produced 30 companies and 60 validated computers. It proves
-resource compatibility, not ordinary target access or paid gameplay.
+process reopening under a replacement provider without resource access.
 
 ### Canonical target authority
 
@@ -2380,6 +2377,34 @@ frequency references and server guards. `lan-generated-entry-contract`
 walks each graph from discovered wiring to its main-server gate. The
 modem journey ends one connection, dials the generated number and uses the
 previously opened exit in the new connection.
+
+#### Ordinary-company LAN population
+
+On saved Linux x86 revision `1792877132011:57ded7a6:3`,
+`WorldGenerator::GenerateRandomWorld` `0x0815abb0` calls the ordinary-company
+wrapper at `0x0815aab0`. Its `GenerateCompany` overload at `0x0815a770`
+registers the company, creates public access, Internal Services and the central
+mainframe, then calls `GenerateLAN` `0x08155110` once. The remaining
+`size / 20` loop calls the access-terminal overload at `0x0815a610` before
+creating the mailbox and finishing the company. The LAN wrapper returns null
+for an unknown company. Otherwise it derives the level from the registered
+size and calls the TYPE 0x40 constructor. ARC, Arunmor and Darwin also call it
+from their specific initializers. `GenerateCompany_Bank` `0x0815a9a0` routes
+through the same company constructor before creating its public bank server.
+The generic mask-taking computer overload
+at `0x0815a050` can call it for mask bit `0x40` after checking lower bits.
+
+The default `world.companies` invokes selected `world.lan` after Internal
+Services and company registration, then carries the resulting RNG and hosts
+into the next company. The starting subset omits the intervening mainframe,
+later access terminals, and LAN calls for bank and plot companies. These omissions and the
+standalone host order change later draws. The opening keeps the kind-8 target
+mask at 4. [`company-world-contract`](../../tests/company_world.py)
+checks interleaved creation, selected replacement and decline, late child
+rollback, and restore. [`session-startup-contract`](../../tests/session_startup.py)
+checks the ordinary Frontend path through the first saved population. A mounted
+retail-data check on macOS produced 30 companies and 90 computers, including
+30 LANs, through the default factory.
 
 ### Same-name mainframe fallback
 

@@ -12,6 +12,7 @@
 #include "game/mission_generation.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <algorithm>
 #include <iostream>
 #include <map>
 #ifndef _WIN32
@@ -174,8 +175,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     state.missions.size() == 1,
                 "New session state or one-time initial delivery changed");
         const auto saved = snapshot(root / "active");
-        require(shared->sessions->load(state.profile, *shared->content)->state.generation == 1,
+        const auto written = shared->sessions->load(state.profile, *shared->content);
+        require(written && written->state.generation == 1,
                 "Boot preceded the first saved session");
+        require(state.companyWorld && std::ranges::count_if(state.companyWorld->computers, [](const auto &computer) {
+                    return computer.layout == ComputerLayout::LanRouter && computer.lanTopology.has_value();
+                }) == 30 && written->state.companyWorld == state.companyWorld && written->state.hosts == state.hosts,
+                "Normal startup did not publish and save the starting LAN population");
         const auto mapImage = root / "graphics/worldmapsmall_defcon.tif", parkedMap = root / "parked-small-map.tif";
         fs::rename(mapImage, parkedMap);
         for (std::uint32_t now = 2000; now < 20000; now += 101)

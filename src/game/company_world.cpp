@@ -145,10 +145,10 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     bool invoking = false, declared = computerFactory, namesCaptured = false;
     std::string serverAddress;
     // The outer VM reports a rejected host callback as a runtime failure.
-    std::optional<ScriptFailure> ratingFailure;
+    std::optional<ScriptFailure> childFailure;
     const auto createRatings = [&](const ActorRatingCreation &creation) {
         try { return createActorRatings(content, creation, cancellation); }
-        catch (const ScriptError &error) { ratingFailure = error.reason; throw; }
+        catch (const ScriptError &error) { childFailure = error.reason; throw; }
     };
     std::optional<PersonId> createdPerson;
     std::set<std::string> created;
@@ -282,6 +282,27 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 value.files.emplace(integer(a[1], 0, FileBank::maxCapacity)); return {};
             }}
     };
+    std::set<std::string> lanRequests;
+    if (companies && selected.requirements.contains("company-lan-creation-v1")) {
+        declarations.push_back({"create_lan", {ScriptKind::String}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                writing();
+                const auto &company = string(a[0]);
+                require(std::ranges::find(world.companies, company, &SessionCompany::name) != world.companies.end() &&
+                            lanRequests.emplace(company).second, "LAN creation requires one request per declared company");
+                const CompanyWorldSource cachedSource{[&] { return map(); }, [&](std::string_view key) {
+                    const auto &bytes = readResource(key);
+                    return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
+                }};
+                try {
+                    candidate.randomSeed = random.state();
+                    auto result = prepareLanComputer(content, candidate, company, cachedSource, cancellation);
+                    candidate = std::move(result.state);
+                    random = SessionRandom(candidate.randomSeed);
+                    return std::move(result.address);
+                } catch (const ScriptError &error) { childFailure = error.reason; throw; }
+            }});
+    }
     if (financialRecord) std::erase_if(declarations, [](const auto &host) {
         return host.name != "world" && host.name != "resource" && host.name != "random" && host.name != "random31";
     });
@@ -1023,7 +1044,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     } catch (const ScriptError &error) {
         const auto context = lan ? "LAN creation" : publicBank ? "Public bank creation" : mainframe ? "Central-mainframe creation" : internal ? "Internal-services creation" : fileServer ? "File server creation" : factory ? "Person creation" : financial ? "Financial world generation" :
             criminal ? "Criminal world generation" : !companies ? "Population generation" : "Company world generation";
-        throw ScriptError(ratingFailure.value_or(error.reason), std::string(context) + " failed: " + selected.provider);
+        throw ScriptError(childFailure.value_or(error.reason), std::string(context) + " failed: " + selected.provider);
     } catch (...) {
         if (lan) throw std::runtime_error("LAN creation failed: " + selected.provider);
         if (publicBank) throw std::runtime_error("Public bank creation failed: " + selected.provider);

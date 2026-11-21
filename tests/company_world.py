@@ -48,10 +48,16 @@ return nil end}''')
         shutil.copyfile(Path(__file__).resolve().parent / "fixtures/company-world-vectors.json", root / "vectors.json")
         original = (example / "scripts/companies.lua").read_text()
         default = (base / "scripts/company_world.lua").read_text()
+        lan = 'host.create_lan(company)'
+        assert default.count(lan) == 1
         variants = {
-            "numeric": default.replace("for _ = 1, 30 do", "for _ = 1, 2 do"),
+            "numeric": default.replace("for _ = 1, 30 do", "for _ = 1, 2 do").replace(lan, ''),
             "paths": default.replace("data/companya.txt", "data/custom-a.txt").replace("data/companyb.txt", "data/custom-b.txt"),
             "reload-pool": default.replace("for _ = 1, 30 do", "for _ = 1, 3 do"),
+            "first-lan": default.replace("for _ = 1, 30 do", "for _ = 1, 1 do"),
+            "lan-rng-reference": default.replace(lan, 'host.random(17, 17)'),
+            "lan-no-feature": default,
+            "lan-duplicate": default.replace(lan, lan + '; ' + lan),
             "missing-world": original.replace("host.world()", ""),
             "double-world": original.replace("host.world()", "host.world(); host.world()"),
             "module-host": "host.world()\n" + original,
@@ -89,11 +95,37 @@ return nil end}''')
             (folder / "scripts/companies.lua").write_text(script)
             manifest = json.loads((folder / "manifest.json").read_text())
             if name != "revelation-no-feature": manifest["requires"].append("computer-revelation-v1")
+            if lan in script and name != "lan-no-feature": manifest["requires"].append("company-lan-creation-v1")
             if name == "bad-signature":
                 manifest["behaviors"]["companies"]["exports"]["initialize"]["arguments"] = ["integer"]
             if name == "no-feature":
                 manifest["requires"].remove("company-world-v1")
             (folder / "manifest.json").write_text(json.dumps(manifest))
+        custom_lan = '''
+local address = "77.8.9.10"
+for i = 1, host.location_count() do
+    if host.location_address(i) == address then error("second LAN rejected") end
+end
+host.computer(address, "Fixture LAN", company, "org.hackerelite.base:world.computer.lan",
+    "org.hackerelite.base:world.company.name", 10, 20, false, 1, true, 64, 5, 9, 0, true, true)
+host.bank(address, 10)
+host.lan(address)
+host.lan_node(address, "router", 10, 20, 2, 42, 1, "")
+host.lan_node(address, "modem", 60, 80, 0, 62, 2, "fixture-modem")
+host.lan_dial_up(address, 1, "09876-543210", 20, 25)
+return address
+'''
+        for name, body in {'lan-custom': custom_lan, 'lan-decline': 'host.random(17, 17); return ""'}.items():
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest['requires'].append('lan-factory-v1')
+            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            declaration = copy.deepcopy(model['behaviors']['world.lan'])
+            declaration['script'] = 'scripts/flow.lua'
+            manifest['behaviors'] = {'lan': declaration}
+            manifest['replacements'] = {'org.hackerelite.base:world.lan': 'lan'}
+            write_json(folder / 'manifest.json', manifest)
+            (folder / 'scripts/flow.lua').write_text('return {lan_computer=function(company)\n' + body + '\nend}')
         command = [str(binary), str(data), str(base), str(example), str(root)]
         subprocess.run(command, check=True, timeout=120)
         before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / "state").iterdir()}

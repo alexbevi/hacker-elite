@@ -184,8 +184,7 @@ No criminal login, cypher task, editing or offer is enabled here.
 ### Selected company generation
 
 `org.hackerelite.base:world.companies` uses company-world-v1, behaviors-v1,
-API 1/Lua 5.5 and null state_schema. Base 0.127.0/runtime v126 add this nineteenth
-provider and its sole export `initialize() -> nil`. Numeric patches are unchanged.
+API 1/Lua 5.5 and a null state schema. Its sole export is `initialize() -> nil`.
 Every default/replacement uses ContentSet::activate; there is no fallback after
 an invalid result, script error, budget exhaustion or cancellation.
 
@@ -246,20 +245,28 @@ recipes. The default uses `world.computer.public`, `world.computer.internal` and
 `world.company.name` in org.hackerelite.base. display is 0..2. system/account/bank
 can change only computers created by this invocation; bank creates one empty
 FileBank with capacity 0..65536. Company/computer integrity limits apply, including
-the [512-host storage contract](sessions.md#saved-world-capacity). No file-placement
-or navigation host exists.
+the [512-host storage contract](sessions.md#saved-world-capacity).
 
-The default Lua provider creates 30 ordinary type-2 companies and each company's
-public/type-1 and internal/type-2 hosts. It chooses `data/companya.txt`,
+With `company-lan-creation-v1`, `create_lan(company: string) -> string` requests
+the initial LAN once for a company already declared in the candidate. It runs
+the selected [LAN factory](#selected-lan-creation) with the current RNG, map
+and resource cache. The factory's address or empty result returns to Lua, and
+its RNG advances the enclosing initializer before the next draw. The factory's
+computer, topology, files, logs and any dial-up locations stay private until
+the enclosing world validates. A failure rejects the whole opening. Providers
+using `company-world-v1` alone retain their existing host set. Runtime v300
+exposes the new host. Pack version and save body stay at 0.1.0 and 77.
+
+The default Lua provider creates 30 ordinary type-2 companies, each with a
+public/type-1 host, an internal/type-2 host and one unlisted TYPE 0x40 LAN.
+It requests the LAN after the public and internal computers and before drawing
+the next company. It chooses `data/companya.txt`,
 `data/companyb.txt` and `data/wordlist.txt`, consumes the first composed name and
 keeps the second, retains the recovered token-pool/normal-number/security rules,
-and emits one admin record per internal host. Other computer families, background
-files/logs, stock history, other people/agents and native warm-up are not generated.
-Internal banks begin empty for later mission placement. Omitted native draws mean
-this supported population has its own deterministic sequence, not full native
-startup RNG parity. MS2b1 implements canonical authentication/security. Ordinary
-type-2 host UI routing and canonical employer-mail dispatch are implemented.
-Initial ordinary offer generation remains MS3.
+and emits one admin record per internal host. Internal banks begin empty for
+later mission placement. Startup mainframes, access terminals, plot companies,
+and the native warm-up remain open. Those omitted draws affect later company
+and mission generation.
 The [evidence](../evidence/ordinary-missions.md#selected-company-population)
 records these differences and the independent arithmetic/name-order vectors.
 
@@ -583,7 +590,9 @@ two or three receivers. The native mappings cover
 [the modem layout](../evidence/ordinary-missions.md#generated-lan-modem),
 [level-one guarded layouts](../evidence/ordinary-missions.md#level-one-guarded-lan-layouts),
 [level-one radio layouts](../evidence/ordinary-missions.md#default-radio-layouts),
-[the level-one terminal note](../evidence/ordinary-missions.md#level-one-terminal-dial-up-note)
+[the level-one terminal note](../evidence/ordinary-missions.md#level-one-terminal-dial-up-note),
 [level-two layout composition](../evidence/ordinary-missions.md#default-level-two-layouts)
 and [level-three and four layout composition](../evidence/ordinary-missions.md#default-level-three-and-four-layouts).
-Production opening does not call this candidate factory yet.
+[Company generation](#selected-company-generation) calls the factory for the
+initial ordinary-company LAN population. Existing captured worlds retain their
+LANs and dial-up locations as saved.

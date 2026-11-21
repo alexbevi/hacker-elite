@@ -37,7 +37,9 @@ work in authored topologies and the [level-two layouts](evidence/ordinary-missio
 The four level-two choices combine original wired and wireless routes.
 [Levels 3 and 4](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
 share four original layouts with dial-up, bridge and multi-receiver routes.
-Production population composition remains open.
+[New ordinary companies](evidence/ordinary-missions.md#ordinary-company-lan-population)
+each start with a generated LAN. Bank-company LANs remain part of startup
+population work. Plot-company LANs belong with storyline setup.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 
 Positive Revelation disinfection still depends on native plot-list and ending
