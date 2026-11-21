@@ -173,7 +173,9 @@ if __name__ == '__main__':
             for mode in ('lan-generated', 'lan-generated-modem', 'lan-generated-modem-restore',
                          'lan-generated-radio-guarded', 'lan-generated-radio-relay',
                          'lan-generated-level-two-cross', 'lan-generated-level-two-bridge',
-                         'lan-generated-level-two-guards', 'lan-generated-level-two-remote'):
+                         'lan-generated-level-two-guards', 'lan-generated-level-two-remote',
+                         'lan-generated-upper-cross', 'lan-generated-upper-dial-up',
+                         'lan-generated-upper-frequencies', 'lan-generated-upper-relay'):
                 run_generated(mode)
             (root / 'graphics/passwordscreen.tif').unlink()
             run_generated('lan-generated-modem-error')

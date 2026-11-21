@@ -2355,6 +2355,32 @@ the three lines after authentication and tunes to the first one. The
 session record check covers the legacy single reference and malformed
 lists.
 
+#### Default level-three and four layouts
+
+On the pinned Linux x86 revision `1792877132011:57ded7a6:3`,
+`GenerateLAN_Level3Cluster` `0x0812cac0` calls the same constructor as
+level four, `GenerateLAN_Level4Cluster` `0x0812b320`. One draw chooses
+among four layouts. Choice 1 discloses a modem number on a terminal and
+places a lock on the modem route. Choice 2 uses three receivers and
+three main-server guards. Choices 0, 1 and 3 pass strength 3 to
+`GenerateMainServer` `0x08127f30`. Choice 2 passes strength 1. The shared
+constructor adds the external router after the composite graph has a server.
+
+The base pack uses four original graphs for these choices. One route
+passes two authentication gates and switches a bridge. Another unlocks
+the modem's separate exit before the player dials the number from a terminal.
+A third uses one transmitter and three frequency clues to reach independent
+guard controllers. The last uses a spoof to reach the first controller,
+then crosses a locked wired section and a radio link before the final guard.
+Node, credential, frequency and link draws follow the authored graph order.
+
+`lan-factory-contract` covers the four choices and their rotations at both
+levels, the upper company-size cap, and a fresh-process restore of ordered
+frequency references and server guards. `lan-generated-entry-contract`
+walks each graph from discovered wiring to its main-server gate. The
+modem journey ends one connection, dials the generated number and uses the
+previously opened exit in the new connection.
+
 ### Same-name mainframe fallback
 
 Read-only follow-up in `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`, reused

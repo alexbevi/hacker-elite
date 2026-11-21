@@ -186,13 +186,62 @@ local function public_bank(company)
     return address
 end
 
+local upper_lan_layouts = {
+    {
+        nodes = {
+            {"hub", 0, 0, 1}, {"authentication", 0, 1, 2}, {"lock", 0, 2, 2},
+            {"hub", 1, 2, 2}, {"authentication", 1, 3, 3}, {"lock", 2, 2, 3},
+            {"hub", 3, 2, 2}, {"lock", 3, 3, 2}, {"isolation-bridge", 4, 2, 3},
+            {"lock", 4, 3, 3}, {"hub", 3, 4, 3}, {"main-server", 4, 4, 3},
+            {"terminal", 2, 0, 1},
+        },
+        links = {{0, 1}, {1, 2}, {2, 3}, {3, 4}, {3, 5}, {5, 6}, {6, 7}, {6, 8}, {7, 8}, {8, 9}, {9, 10}, {10, 11}, {0, 12}},
+        authentication = {{1, 2}, {4, 5}},
+        open = {7},
+        bridge = {8, 7, 9},
+    },
+    {
+        nodes = {
+            {"hub", 0, 0, 1}, {"terminal", 1, 0, 1}, {"authentication", 0, 1, 2}, {"lock", 0, 2, 2},
+            {"hub", 1, 2, 2}, {"authentication", 1, 3, 3}, {"terminal", 2, 2, 2},
+            {"hub", 3, 3, 2}, {"lock", 4, 3, 3}, {"modem", 3, 1, 3},
+            {"main-server", 4, 4, 3}, {"terminal", 2, 4, 3},
+        },
+        links = {{0, 1}, {0, 2}, {2, 3}, {3, 4}, {4, 5}, {4, 6}, {6, 11}, {9, 7}, {7, 8}, {8, 10}},
+        authentication = {{2, 3}, {5, 8, {6}}},
+        dial_up_note = {1, 9},
+    },
+    {
+        nodes = {
+            {"hub", 1, 0, 1}, {"terminal", 0, 0, 2}, {"radio-transmitter", 2, 0, 2},
+            {"radio-receiver", 0, 2, 1}, {"authentication", 0, 3, 2}, {"lock", 0, 4, 3},
+            {"radio-receiver", 2, 2, 1}, {"authentication", 2, 3, 3}, {"lock", 2, 4, 3},
+            {"radio-receiver", 4, 2, 1}, {"authentication", 4, 3, 3}, {"lock", 4, 4, 3},
+            {"main-server", 4, 0, 1}, {"hub", 3, 0, 2},
+        },
+        links = {{0, 1}, {0, 2}, {0, 13}, {13, 12}, {3, 4}, {4, 5}, {6, 7}, {7, 8}, {9, 10}, {10, 11}},
+        authentication = {{4, 5}, {7, 8}, {10, 11}},
+        guards = {5, 8, 11},
+        radio_note = {1, {3, 6, 9}},
+    },
+    {
+        nodes = {
+            {"hub", 0, 0, 1}, {"terminal", 1, 0, 1}, {"authentication", 0, 1, 2}, {"lock", 0, 2, 3},
+            {"hub", 1, 2, 2}, {"authentication", 1, 3, 3}, {"lock", 2, 2, 3}, {"terminal", 3, 2, 3},
+            {"radio-transmitter", 3, 1, 3}, {"radio-receiver", 4, 3, 3}, {"hub", 3, 4, 2},
+            {"lock", 4, 4, 3}, {"authentication", 2, 4, 3}, {"main-server", 4, 5, 3},
+        },
+        links = {{0, 1}, {0, 2}, {0, 3}, {3, 4}, {4, 5}, {4, 6}, {6, 7}, {6, 8}, {9, 10}, {10, 11}, {10, 12}, {11, 13}},
+        authentication = {{2, 3, {1}}, {5, 6}, {12, 11}},
+        radio_note = {7, {9}},
+    },
+}
+
 local function lan_computer(company)
-    local size = host.company_size()
-    local level = size < 41 and size // 10 or 4
-    if level > 2 then return "" end
+    local level = math.min(host.company_size() // 10, 4)
 
     local address, x, y = location()
-    local choice = host.random(0, ({6, 5, 3})[level + 1])
+    local choice = host.random(0, ({6, 5, 3, 3, 3})[level + 1])
 
     host.computer(address, company .. " Local Area Network", company,
         prefix .. "computer.lan", prefix .. "company.name", x, y, false, 1, true,
@@ -381,7 +430,7 @@ local function lan_computer(company)
             local receiver = node("radio-receiver", 284, 188, 3)
             set_receiver_frequency(decoy)
             set_receiver_frequency(receiver)
-            nodes[terminal + 1].terminal_radio = receiver
+            nodes[terminal + 1].terminal_radios = {receiver}
             auth_gate(auth, lock)
             link(input, terminal)
             link(terminal, auth)
@@ -404,9 +453,9 @@ local function lan_computer(company)
             local output = node("radio-receiver", 396, 110, 3)
             set_receiver_frequency(receiver)
             set_receiver_frequency(output)
-            nodes[terminal + 1].terminal_radio = receiver
+            nodes[terminal + 1].terminal_radios = {receiver}
             local note = host.random(0, 1) == 0 and first_note or second_note
-            nodes[note + 1].terminal_radio = output
+            nodes[note + 1].terminal_radios = {output}
             auth_gate(auth, lock)
             link(input, transmitter)
             link(input, terminal)
@@ -483,7 +532,7 @@ local function lan_computer(company)
             local second = node("lock", 70, 260, 3)
             local main = main_server(70, 340, 3)
             set_receiver_frequency(receiver)
-            nodes[terminal + 1].terminal_radio = receiver
+            nodes[terminal + 1].terminal_radios = {receiver}
             open_lock(first)
             isolation_bridge(bridge, first, second)
             link(input, terminal)
@@ -529,7 +578,7 @@ local function lan_computer(company)
         local subnet_lock = node("lock", 120, 340, 3)
         local main = main_server(200, 100, 1, {remote_lock, local_lock, subnet_lock})
         set_receiver_frequency(receiver)
-        nodes[terminal + 1].terminal_radio = receiver
+        nodes[terminal + 1].terminal_radios = {receiver}
         auth_gate(remote_auth, remote_lock)
         auth_gate(local_auth, local_lock)
         auth_gate(subnet_auth, subnet_lock, {terminal})
@@ -546,7 +595,35 @@ local function lan_computer(company)
         return input
     end
 
-    local generate = ({level_zero, level_one, level_two})[level + 1]
+    local function level_high()
+        local layout = upper_lan_layouts[choice + 1]
+        for _, spec in ipairs(layout.nodes) do
+            local kind, nx, ny, strength = spec[1], 40 + 90 * spec[2], 100 + 90 * spec[3], spec[4]
+            if kind == "main-server" then
+                main_server(nx, ny, strength, layout.guards)
+            elseif kind == "modem" then
+                dial_up_modem(nx, ny, strength)
+            else
+                local password = (kind == "terminal" or kind == "authentication") and password_for_strength(strength)
+                node(kind, nx, ny, strength, password)
+            end
+        end
+        for _, auth in ipairs(layout.authentication) do auth_gate(auth[1], auth[2], auth[3]) end
+        for _, lock in ipairs(layout.open or {}) do open_lock(lock) end
+        if layout.bridge then isolation_bridge(layout.bridge[1], layout.bridge[2], layout.bridge[3]) end
+        if layout.dial_up_note then
+            nodes[layout.dial_up_note[1] + 1].terminal_dial_up = layout.dial_up_note[2]
+        end
+        if layout.radio_note then
+            local receivers = layout.radio_note[2]
+            for _, receiver in ipairs(receivers) do set_receiver_frequency(receiver) end
+            nodes[layout.radio_note[1] + 1].terminal_radios = receivers
+        end
+        for _, edge in ipairs(layout.links) do link(edge[1], edge[2]) end
+        return 0
+    end
+
+    local generate = ({level_zero, level_one, level_two, level_high, level_high})[level + 1]
     local input, output = generate()
     local input_node = nodes[input + 1]
     local router = node("router", input_node.x - 70, input_node.y - 100, 1, nil, 2)
@@ -557,7 +634,7 @@ local function lan_computer(company)
         link(output, main)
     end
     local turns = host.random(0, 3)
-    local pivot = ({ {110, 200}, {147, 237}, {160, 220} })[level + 1]
+    local pivot = ({{110, 200}, {147, 237}, {160, 220}, {180, 320}, {180, 320}})[level + 1]
     local pivot_x, pivot_y = pivot[1], pivot[2]
 
     host.lan(address)
@@ -586,7 +663,9 @@ local function lan_computer(company)
         end
         if system.terminal_dial_up then host.lan_terminal_dial_up(address, id, system.terminal_dial_up) end
         if system.receiver_frequency then host.lan_radio_frequency(address, id, system.receiver_frequency) end
-        if system.terminal_radio then host.lan_terminal_radio(address, id, system.terminal_radio) end
+        for _, receiver in ipairs(system.terminal_radios or {}) do
+            host.lan_terminal_radio(address, id, receiver)
+        end
         local guards = system.main_server_guards
         if guards then
             host.lan_main_server_guards(address, id, guards[1], guards[2], guards[3])

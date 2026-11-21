@@ -558,7 +558,12 @@ The fourth requires a radio hop and a matching spoof to reach two of its
 authentication servers. The first two layouts give the main server a
 complex password and scan difficulty 3. The other two use an easy password
 and scan difficulty 1.
-For levels 3 and 4 the provider returns before the first placement draw.
+Levels 3 and 4 use the same four original layouts. They combine a series of
+lock and bridge controls, a separate dial-up route, three receiver sections
+with independent guards, or subnet and lock controls followed by a wireless
+hop. The three-receiver layout uses an easy main-server password and scan
+difficulty 1. The other three use complex passwords and scan difficulty 3.
+Company sizes 40 and above select level 4.
 Empty results may only return an unmodified world apart from RNG. Malformed emission, provider failures and
 cancellation reject the entire candidate. A custom provider may return any
 valid topology using the supported node kinds.
@@ -579,5 +584,6 @@ two or three receivers. The native mappings cover
 [level-one guarded layouts](../evidence/ordinary-missions.md#level-one-guarded-lan-layouts),
 [level-one radio layouts](../evidence/ordinary-missions.md#default-radio-layouts),
 [the level-one terminal note](../evidence/ordinary-missions.md#level-one-terminal-dial-up-note)
-and [level-two layout composition](../evidence/ordinary-missions.md#default-level-two-layouts).
+[level-two layout composition](../evidence/ordinary-missions.md#default-level-two-layouts)
+and [level-three and four layout composition](../evidence/ordinary-missions.md#default-level-three-and-four-layouts).
 Production opening does not call this candidate factory yet.

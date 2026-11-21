@@ -35,9 +35,9 @@ use original routes with password-gated frequency clues.
 [Main-server guard locks](content/authentication.md#main-server-guard-locks)
 work in authored topologies and the [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts).
 The four level-two choices combine original wired and wireless routes.
-[Terminals can list several receiver frequencies](content/authentication.md#lan-radio)
-for the higher-level radio routes.
-Levels 3–4 and production population composition remain open.
+[Levels 3 and 4](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
+share four original layouts with dial-up, bridge and multi-receiver routes.
+Production population composition remains open.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 
 Positive Revelation disinfection still depends on native plot-list and ending
