@@ -143,7 +143,8 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         reference=reference && heading.provider=="org.hackerelite.base" && heading.message.locale=="en";
         label("passwordscreen_maintitle", lanPassword ?
               shared.content->catalogs().lookup(shared.locale, *lanPassword == LanNodeKind::Terminal
-                  ? "org.hackerelite.base:remote.lan-terminal.title" : "org.hackerelite.base:remote.lan-modem.title") : lanAuthentication ?
+                  ? "org.hackerelite.base:remote.lan-terminal.title" : *lanPassword == LanNodeKind::LogServer
+                  ? "org.hackerelite.base:remote.lan-log-server.title" : "org.hackerelite.base:remote.lan-modem.title") : lanAuthentication ?
               shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-authentication.title") : lan ?
               shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-main-server.title") : bank?shared.content->catalogs().format(shared.locale,"org.hackerelite.base:public-service.bank.title",{{"company",company}}):
               shared.content->catalogs().lookup(shared.locale,"org.hackerelite.base:public-service.internic.title"),

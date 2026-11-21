@@ -20,6 +20,8 @@ captures with the required parameters. [Captured main servers](content/authentic
 use password/voice authentication, gated Files/Logs/Console and the LAN
 shutdown exception. [Administrator pursuit](content/authentication.md#lan-administrator-pursuit)
 follows the staged path and can send a saved trace-user investigation to an NPC.
+[Dedicated log servers](content/authentication.md#captured-lan-log-servers)
+use a node password and wake pursuit when entered.
 [Captured dial-up numbers](content/authentication.md#lan-dial-up-entry) enter
 at the modem. Modems reached from LAN View use a separate password challenge.
 [Captured terminals](content/authentication.md#captured-lan-terminals) support

@@ -11,7 +11,8 @@ class LogScreenPage {
     // Shared services, renderer and session outlive this embedded page.
     LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                   MessageBox &messages, GameSession &session, std::uint32_t now,
-                  LogScreenSource source = LogScreenSource::Computer);
+                  LogScreenSource source = LogScreenSource::Computer,
+                  const SessionAuthentication *pending = nullptr);
     ~LogScreenPage();
     LogScreenPage(const LogScreenPage &) = delete;
     LogScreenPage &operator=(const LogScreenPage &) = delete;

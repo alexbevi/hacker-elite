@@ -444,7 +444,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     {"main-server", LanNodeKind::MainServer}, {"authentication", LanNodeKind::Authentication},
                     {"lock", LanNodeKind::Lock}, {"isolation-bridge", LanNodeKind::IsolationBridge},
                     {"modem", LanNodeKind::Modem}, {"radio-transmitter", LanNodeKind::RadioTransmitter},
-                    {"radio-receiver", LanNodeKind::RadioReceiver}
+                    {"radio-receiver", LanNodeKind::RadioReceiver}, {"log-server", LanNodeKind::LogServer}
                 };
                 const auto type = std::ranges::find_if(kinds, [&](const auto &entry) { return entry.first == name; });
                 require(type != std::end(kinds), "Unknown generated LAN node kind");
@@ -454,6 +454,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                              std::uint32_t(integer(a[4], 0, 2)), scan};
                 if (kind == LanNodeKind::Terminal) node.passwordChallenge = SessionPasswordChallenge{string(a[7]), 75};
                 else if (kind == LanNodeKind::Modem) node.passwordChallenge = SessionPasswordChallenge{string(a[7]), 200};
+                else if (kind == LanNodeKind::LogServer) node.passwordChallenge = SessionPasswordChallenge{string(a[7]), 300};
                 else require(string(a[7]).empty(), "LAN node does not accept a password");
                 nodes.push_back(std::move(node));
                 return {};

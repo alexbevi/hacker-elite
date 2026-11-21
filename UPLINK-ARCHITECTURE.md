@@ -116,6 +116,8 @@ maps the first three level-one choices and their guard associations.
 maps choice 5 and the modem number shown after terminal authentication.
 [LAN radio traversal](docs/evidence/ordinary-missions.md#lan-radio-traversal)
 maps terminal hints, tuning and receiver discovery.
+[LAN log servers](docs/evidence/ordinary-missions.md#lan-log-servers)
+map the authored node, password-to-Logs route and pursuit trigger.
 [Default radio layouts](docs/evidence/ordinary-missions.md#default-radio-layouts)
 records the recovered frequency rule and the original level-one radio routes.
 [Default level-two layouts](docs/evidence/ordinary-missions.md#default-level-two-layouts)

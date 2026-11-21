@@ -890,7 +890,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 78. A captured access terminal uses body
+conversion accepts bodies 1 through 79. A LAN with a dedicated log server uses
+body 79. A captured access terminal uses body
 78. Multiple terminal radio clues use at least body 77. Main-server guard
 references use at least body 76.
 LAN radio nodes use at least body 75.
@@ -909,6 +910,10 @@ orders otherwise use body 64. A captured
 layout requires exact TYPE `0x40`. An omitted layout stays unknown, including on
 older TYPE `0x40` computers. Bodies 9 and 10 require a nonzero uint32
 `loan_interest_next`. Earlier bodies retain unknown until preparation.
+Body 79 adds the `log-server` LAN node. Its required `log_server_password`
+captures the node-local password and difficulty 300. The log bank still belongs
+to the physical computer. The current node, granted access and pursuit remain
+transient on restore.
 Body 78 adds the `access-terminal` layout tag. It requires an untargetable
 type-0 computer. Two terminals of the same company may have the same
 raw name and retain distinct host and computer addresses. Older bodies reject

@@ -49,6 +49,9 @@ and [test-selection policy](TESTING.md).
   [Administrator pursuit](content/authentication.md#lan-administrator-pursuit)
   follows the captured route, starts an active trace and can disconnect the
   Player and schedule a saved NPC investigation.
+  [Dedicated LAN log servers](content/authentication.md#captured-lan-log-servers)
+  wake pursuit on entry and give scoped access to the physical log bank after
+  their node-local password is accepted.
   [Captured dial-up entry](content/authentication.md#lan-dial-up-entry) uses the
   modem node and the owning computer's logs. LAN View and Reset use its
   separate password challenge. [Captured terminals](content/authentication.md#captured-lan-terminals)

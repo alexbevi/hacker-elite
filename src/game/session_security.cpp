@@ -834,7 +834,8 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
     auto logs = std::unique_ptr<SessionSecurityChange>(new SessionSecurityChange(std::move(data)));
     SessionAuthentication result(this, revision, epoch, _state->profile.registration, _state->route, std::move(*principal));
     if (protectedChild || lanPassword) {
-        result._access = lanPassword ? SessionAuthentication::Access::LanNode : SessionAuthentication::Access::PasswordChild;
+        result._access = atLanLogServer() ? SessionAuthentication::Access::LanLogs :
+            lanPassword ? SessionAuthentication::Access::LanNode : SessionAuthentication::Access::PasswordChild;
         result._passwordSource = std::move(child);
     }
     if (!currentAuthentication(result) || !currentSecurity(*logs))
@@ -1481,7 +1482,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         if (const auto *node = currentLanNode()) {
             const auto path = lanPath();
             const auto step = advanceLanPursuit(*owner->_content, _lanPursuit, *now, node->id,
-                node->kind == LanNodeKind::MainServer, path, random, owner->_cancellation);
+                node->kind == LanNodeKind::MainServer || node->kind == LanNodeKind::LogServer,
+                path, random, owner->_cancellation);
             if (step.state != _lanPursuit || step.caught || step.random != random)
                 data->lan.emplace(SessionSecurityChange::Data::LanChange{{path.begin(), path.end()}, step});
             random = step.random;

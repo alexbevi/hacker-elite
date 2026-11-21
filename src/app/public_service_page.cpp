@@ -77,6 +77,8 @@ struct PublicServicePage::State {
         std::vector<std::pair<RemoteText, std::shared_ptr<Button>>> commands;
         std::vector<RemoteText> hub, mainServer;
         std::shared_ptr<Button> overlay, acknowledge, modemGate, terminalGate;
+        std::optional<std::array<RemoteText, 3>> logServer;
+        std::shared_ptr<Button> logServerGate;
         struct NodeStatusPage {
             CatalogSelection entry, accepted;
             RemoteText acceptedSubtitle, acknowledge, visibleBody;
@@ -362,6 +364,9 @@ struct PublicServicePage::State {
         }
         if (lan->acknowledge)
             lan->acknowledge->bounds = !lan->open && !lan->parked && atMainServer() ? lan->mainServer.back().bounds : hidden;
+        if (lan->logServerGate)
+            lan->logServerGate->bounds = !lan->open && !lan->parked && session.atLanLogServer()
+                ? lan->logServer->back().bounds : hidden;
         lan->overlay->bounds = lan->open ? SDL_Rect{48, 75, 415, 354} : hidden;
         if (lan->open) buttons.bringToFront(lan->overlay->id());
         for (const auto &node : lan->nodes) {
@@ -413,6 +418,7 @@ struct PublicServicePage::State {
         if (kind == LanNodeKind::IsolationBridge) return lan->bridge->subtitle;
         if (kind == LanNodeKind::RadioTransmitter) return lan->transmitter->subtitle;
         if (kind == LanNodeKind::RadioReceiver) return lan->receiver->first;
+        if (kind == LanNodeKind::LogServer) return (*lan->logServer)[0];
         if (kind == LanNodeKind::MainServer || kind == LanNodeKind::Modem || kind == LanNodeKind::Lock)
             return lan->mainServer[0];
         return kind == LanNodeKind::Hub ? lan->hub[0] : text[1];
@@ -428,6 +434,7 @@ struct PublicServicePage::State {
         case LanNodeKind::Modem:
             return modemPasswordPending() ? *lan->guarded : lan->modems.at(lan->current);
         case LanNodeKind::MainServer: return lan->mainServer[1];
+        case LanNodeKind::LogServer: return (*lan->logServer)[1];
         case LanNodeKind::Hub: return lan->hub[1];
         case LanNodeKind::Router: return text[2];
         }
@@ -590,6 +597,16 @@ struct PublicServicePage::State {
         const auto hasNode = [&](LanNodeKind kind) {
             return std::ranges::find(lan->topology.nodes, kind, &LanNode::kind) != lan->topology.nodes.end();
         };
+        if (hasNode(LanNodeKind::LogServer)) {
+            lan->logServer = std::array{
+                prepare("log-server.subtitle", RemoteTextStyle::Subtitle, text[1].bounds),
+                prepare("log-server.body", RemoteTextStyle::Body, text[2].bounds),
+                prepare("log-server.ok", RemoteTextStyle::Button, {300, 370, 45, 24})};
+            const auto &ack = lan->logServer->back();
+            lan->logServerGate = controls.add("lan_log_server_ok", ack.bounds);
+            lan->logServerGate->caption = ack.text;
+            lanAction(lan->logServerGate, [](State &s) { s.request = PublicServiceRequest::LanNodePassword; });
+        }
         const auto status = [&](const std::string &key) {
             auto entry = lookup(key + ".body");
             auto accepted = lookup(key + ".accepted.body");
@@ -716,6 +733,7 @@ struct PublicServicePage::State {
                              node.kind == LanNodeKind::Terminal ? "view.terminal" :
                              node.kind == LanNodeKind::Modem ? "view.modem" :
                              node.kind == LanNodeKind::MainServer ? "view.main-server" :
+                             node.kind == LanNodeKind::LogServer ? "view.log-server" :
                              node.kind == LanNodeKind::Hub ? "view.hub" : "view.router";
             auto known = prepare(key, RemoteTextStyle::Button, bounds);
             auto unknown = prepare("view.unknown", RemoteTextStyle::Button, bounds);
@@ -957,6 +975,8 @@ void PublicServicePage::draw() {
             check(SDL_SetRenderClipRect(&s.renderer, &panel));
             s.painter.draw(radio.status[radio.current]);
         } else if (s.atMainServer()) drawAction(s.lan->mainServer.back(), s.lan->acknowledge);
+        else if (s.lan && s.lan->logServerGate && s.lan->logServerGate->bounds.w)
+            drawAction(s.lan->logServer->back(), s.lan->logServerGate);
         else if (s.atAuthentication()) {
             if (s.lockControlsAvailable()) {
                 for (const auto &[caption, button] : s.lan->lockCommands) drawAction(caption, button);

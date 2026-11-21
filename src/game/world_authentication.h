@@ -68,7 +68,7 @@ class WorldAuthentication {
     std::optional<RemotePrincipal> password(std::string_view address, std::string_view code,
                                             const SessionPasswordChallenge *challenge = nullptr);
     bool permits(std::string_view address, const RemotePrincipal &principal, RemoteOperation operation,
-                 bool lanMainServer = false);
+                 std::optional<LanNodeKind> lanSite = {});
     struct Endpoint { std::string_view location, computer; };
     ConnectionOutcome connection(Endpoint destination, Endpoint source);
     ConnectionOutcome connection(std::string_view address, std::string_view sourceAddress) {

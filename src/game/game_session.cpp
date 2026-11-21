@@ -379,7 +379,7 @@ std::string_view GameSession::passwordScreenKey() const {
     if (atLanAuthentication()) return _state->route.back();
     const auto computer = _state->computerAddressAt(_state->route.back());
     if (const auto *node = lanPasswordNode()) {
-        if (node->kind == LanNodeKind::Terminal) return _state->route.back();
+        if (node->kind != LanNodeKind::Modem) return _state->route.back();
         const auto id = node->id;
         const auto entry = std::ranges::find_if(_state->hosts, [&](const auto &host) {
             return host.lanDialUp && host.lanDialUp->computer == computer && host.lanDialUp->node == id;
@@ -392,6 +392,10 @@ std::string_view GameSession::passwordScreenKey() const {
 bool GameSession::atLanMainServer() const noexcept {
     const auto *node = currentLanNode();
     return node && node->kind == LanNodeKind::MainServer;
+}
+bool GameSession::atLanLogServer() const noexcept {
+    const auto *node = currentLanNode();
+    return node && node->kind == LanNodeKind::LogServer;
 }
 bool GameSession::atLanAuthentication() const noexcept {
     const auto *node = currentLanNode();
@@ -611,7 +615,8 @@ void GameSession::commitAuthentication(SessionAuthentication &value) {
         _accessEpoch == std::numeric_limits<std::uint64_t>::max())
         throw std::logic_error("Authentication preparation is stale, consumed or inactive");
     if (value._security) commitSecurity(*value._security);
-    if (value._access == SessionAuthentication::Access::LanNode) _lanPasswordPending = false;
+    if (value._access == SessionAuthentication::Access::LanNode || value._access == SessionAuthentication::Access::LanLogs)
+        _lanPasswordPending = false;
     publishAuthentication(value);
 }
 void GameSession::publishAuthentication(SessionAuthentication &value) noexcept {
@@ -635,40 +640,44 @@ const RemotePrincipal *GameSession::remoteIdentity() {
 const RemotePrincipal *GameSession::remotePrincipal() {
     const auto *identity = remoteIdentity();
     return identity && (_remoteAccess->_access == SessionAuthentication::Access::Full ||
-        _remoteAccess->_access == SessionAuthentication::Access::BankAdministration) ? identity : nullptr;
+        _remoteAccess->_access == SessionAuthentication::Access::BankAdministration ||
+        _remoteAccess->_access == SessionAuthentication::Access::LanLogs) ? identity : nullptr;
 }
 bool GameSession::permitsRemote(RemoteOperation operation) {
     (void)remoteOperationName(operation);
-    const auto *principal = remotePrincipal();
-    if (!principal || (connectedLan() && !atLanMainServer())) return false;
-    if(bankAdministrationOperation(*_state,operation) && _remoteAccess->_access!=SessionAuthentication::Access::BankAdministration)
-        return false;
-    try {
-        return _authentication->permits(_state->computerAddressAt(_state->route.back()), *principal, operation, atLanMainServer());
-    } catch (...) {
-        if (!_authentication->checkActive()) revokeAuthentication();
-        throw;
-    }
+    return remotePrincipal() && permitsRemote(*_remoteAccess, operation);
 }
 bool GameSession::permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation) {
     (void)remoteOperationName(operation);
     if (!currentAuthentication(authentication) || !_authentication || !_authentication->checkActive())
         throw std::logic_error("Permission preview requires a current authentication preparation");
-    if ((authentication._access != SessionAuthentication::Access::Full &&
-         authentication._access != SessionAuthentication::Access::BankAdministration) ||
-        (connectedLan() && !atLanMainServer())) return false;
+    std::optional<LanNodeKind> lanSite;
+    if (authentication._access == SessionAuthentication::Access::LanLogs) {
+        if (!atLanLogServer() || operation != RemoteOperation::ReadLogs) return false;
+        lanSite = LanNodeKind::LogServer;
+    } else {
+        if (authentication._access != SessionAuthentication::Access::Full &&
+            authentication._access != SessionAuthentication::Access::BankAdministration) return false;
+        if (connectedLan()) {
+            if (!atLanMainServer()) return false;
+            lanSite = LanNodeKind::MainServer;
+        }
+    }
     if(bankAdministrationOperation(*_state,operation) && authentication._access!=SessionAuthentication::Access::BankAdministration)
         return false;
     try {
-        return _authentication->permits(_state->computerAddressAt(authentication._route.back()), authentication._principal, operation, atLanMainServer());
+        return _authentication->permits(_state->computerAddressAt(authentication._route.back()),
+                                        authentication._principal, operation, lanSite);
     } catch (...) {
         if (!_authentication->checkActive()) revokeAuthentication();
         throw;
     }
 }
-std::optional<RemoteComputerLogs> GameSession::remoteComputerLogs() {
-    if (!_state || !_state->connected || _state->route.size() < 2 || !permitsRemote(RemoteOperation::ReadLogs)) return {};
-    const auto *computer = _state->computerAt(_state->route.back());
+std::optional<RemoteComputerLogs> GameSession::remoteComputerLogs(const SessionAuthentication *pending) {
+    if (!_state || !_state->connected || _state->route.size() < 2) return {};
+    if (pending ? !permitsRemote(*pending, RemoteOperation::ReadLogs) : !permitsRemote(RemoteOperation::ReadLogs)) return {};
+    const auto &snapshot = pending && pending->_security ? pending->_security->state() : *_state;
+    const auto *computer = snapshot.computerAt(snapshot.route.back());
     if (!computer || !computer->logs) return {};
     return RemoteComputerLogs{computer->address, computer->name, *computer->logs};
 }

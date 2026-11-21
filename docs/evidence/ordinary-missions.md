@@ -1716,8 +1716,7 @@ original English status copy. It publishes through the checked connection
 and paired-log path. The synthetic `lan-router-entry-contract` covers a Links
 dial, disconnected and rejected routes, and denial of file and Console access.
 It reopens tagged and untagged saves in a second process. Record checks cover
-the save body and TYPE gates. Generated topology and the other guarded internal
-nodes remain open.
+the save body and TYPE gates.
 
 #### Staged LAN paths
 
@@ -1740,8 +1739,7 @@ can publish node visibility in captures with scan parameters. LAN View is presen
 inside the connected router page and uses original catalog text. Internal hops
 keep the same external connection and publish no duplicate dial evidence. The
 synthetic LAN journey exercises visibility, partial links, Back, Connect, Reset,
-disconnect and fresh-process reopening. Probes, guarded nodes and administrator
-pursuit require further gameplay rules.
+disconnect and fresh-process reopening.
 
 #### LAN Scan discovery
 
@@ -1892,14 +1890,34 @@ The [standalone pursuit](../content/authentication.md#lan-administrator-pursuit)
 uses the connected Desktop update clock and the checked trace and disconnect
 paths. It runs pursuit before the combined monitor/trace update so an already
 matched LAN catch precedes a physical trace hop due on the same tick.
-It supports captured main servers (kind 5). The other sensitive nodes
-still depend on their own captured layouts. The HUD uses a one-shot alert cue
+It supports captured main servers (kind 5) and [log servers](#lan-log-servers)
+(kind 16). Kind 7 remains open. The HUD uses a one-shot alert cue
 and a node outline. The [investigation contract](../content/missions.md#lan-catch-investigation)
 uses the same type-6 factory and NPC scheduler as the other mission paths.
 `lan-pursuit-contract` checks the native numeric conversions on a synthetic
 session RNG vector, staged path changes, a selected delay replacement, a failed
 catch and the named attempt after fresh-process restore. The RNG remains the
 standalone session RNG.
+
+#### LAN log servers
+
+Read-only recovery on the pinned Linux x86 program at revision
+`1792877132011:57ded7a6:3` follows `LoadLAN` at `0x0812da90` into
+`GenerateLogServer` at `0x081279e0`. The constructor adds kind 16 and chains
+a company-titled welcome to a difficulty-300 PasswordScreen. Security argument
+1 selects the easy password pool, 2 the regular pool and other values the
+complex generator. The accepted password opens a LogScreen with target 0 on
+the physical LAN computer. The constructor leaves the log screen's next page
+at -1, so Close at `0x080a4420` does not navigate. Entry into the node wakes
+the [administrator](#lan-administrator-pursuit) before password acceptance.
+
+Selected LAN factories may author a log server and its node-local password.
+The standalone uses an original English welcome, the checked PasswordScreen,
+and the physical computer's paired logs. The accepted-password evidence, scoped
+log grant and page are published together. `lan-log-server-contract` checks
+authored routing, Password Breaker binding, pursuit, log access, selected
+permission denial, failed page preparation and fresh-process restore. The
+default layout factory's routes retain their existing nodes.
 
 #### LAN modem dial-up
 

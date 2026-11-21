@@ -56,7 +56,7 @@ struct LogScreenPage::State {
     std::optional<std::string> error;
 
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          std::uint32_t time, LogScreenSource source)
+          std::uint32_t time, LogScreenSource source, const SessionAuthentication *pending)
         : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme),
@@ -71,7 +71,7 @@ struct LogScreenPage::State {
             address = snapshot->reference.bank; title = std::move(snapshot->company);
             account = snapshot->reference; initialLogs = std::move(snapshot->logs);
         } else {
-            auto snapshot = game.remoteComputerLogs();
+            auto snapshot = game.remoteComputerLogs(pending);
             if (!snapshot) throw std::logic_error("Logs require an authenticated computer bank");
             address = std::move(snapshot->address); title = std::move(snapshot->title);
             const auto kind = connectedRemoteComputerKind(game, *game.state());
@@ -81,7 +81,7 @@ struct LogScreenPage::State {
                 title = s.content->catalogs().lookup(s.locale, "org.hackerelite.base:remote.internal.title").message.text;
             initialLogs = std::move(snapshot->logs);
         }
-        const auto *active = game.remotePrincipal();
+        const auto *active = pending ? &pending->principal() : game.remotePrincipal();
         if (!active) throw std::logic_error("Logs require a current authenticated principal");
         principal = *active;
         route = game.state()->route; registration = game.state()->profile.registration;
@@ -290,8 +290,9 @@ struct LogScreenPage::State {
     }
 };
 LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                           MessageBox &messages, GameSession &session, std::uint32_t now, LogScreenSource source)
-    : _state(std::make_shared<State>(renderer,shared,buttons,messages,session,now,source)) {
+                           MessageBox &messages, GameSession &session, std::uint32_t now, LogScreenSource source,
+                           const SessionAuthentication *pending)
+    : _state(std::make_shared<State>(renderer,shared,buttons,messages,session,now,source,pending)) {
     auto &s=*_state; s.self=_state;
     ButtonManager::Replacement replacement(buttons,std::span<const std::shared_ptr<Button>>{});
     const auto &snapshot=*session.state();
@@ -301,7 +302,9 @@ LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &sha
     constexpr std::array boxes{SDL_Rect{80,60,350,25},SDL_Rect{80,80,350,20}};
     for (unsigned i=0; i<2; ++i) {
         auto control=s.controls.add(ids[i],boxes[i]);
-        const auto label = !i && !s.account && session.atLanMainServer()
+        const auto label = !i && !s.account && session.atLanLogServer()
+            ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-log-server.title")
+            : !i && !s.account && session.atLanMainServer()
             ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-main-server.logs.title")
             : i?(interNic?shared.content->catalogs().lookup(shared.locale,
             "org.hackerelite.base:public-service.internic.logs.subtitle"):s.catalog(s.account?"statement.subtitle":"subtitle")):
@@ -320,7 +323,8 @@ LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &sha
     }
     s.close=s.controls.add("logscreen_close",{421,121,13,13});
     s.close->tooltip=s.catalog("close.tooltip").message.text; buttons.validateTooltip(s.close->tooltip);
-    s.action(s.close,[weak=s.self](Button &) { if (auto s=weak.lock(); s && s->interactive()) s->returning=true; });
+    if (!session.atLanLogServer())
+        s.action(s.close,[weak=s.self](Button &) { if (auto s=weak.lock(); s && s->interactive()) s->returning=true; });
     constexpr std::array suffixes{".tif","_h.tif","_c.tif"};
     for (unsigned i=0; i<3; ++i) {
         const auto path="graphics/close"+std::string(suffixes[i]);
@@ -338,12 +342,18 @@ LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &sha
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 LogScreenPage::~LogScreenPage() = default;
-void LogScreenPage::start() noexcept { _state->started=true; }
+void LogScreenPage::start() noexcept {
+    _state->access = _state->session->remoteAccessEpoch();
+    _state->started = true;
+}
 bool LogScreenPage::event(const SDL_Event &event, std::uint32_t now) {
     auto &s=*_state; s.now=now;
     if (!s.interactive()) return false;
     if (event.type==SDL_EVENT_KEY_DOWN && event.key.key==SDLK_ESCAPE &&
-        event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(s.renderer))) { s.returning=true; return true; }
+        event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(s.renderer))) {
+        if (!s.session->atLanLogServer()) s.returning = true;
+        return true;
+    }
     if (s.scroll) s.scroll->event(*s.renderer,event);
     return false;
 }

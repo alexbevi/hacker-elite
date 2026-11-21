@@ -40,6 +40,9 @@ struct Fixture {
             "--profiles",home.string(),"--fallback",font.string()};
         if (custom || mode.starts_with("bad-") || mode == "review-error" ||
             (lan() && fs::exists(root / mode / "manifest.json"))) args.insert(args.end(),{"--pack",(root/mode).string()});
+        if (mode == "lan-log-server-rollback")
+            for (const auto pack : {"lan-log-server", "password-logs-failure"})
+                args.insert(args.end(), {"--pack", (root / pack).string()});
         std::vector<char*> argv; for (auto &value:args) argv.push_back(value.data());
         shared = loadCatalogLogin(argv.size(),argv.data(),1);
         OnboardingProfile profile{{"Agent","mainframe-private-marker"},{3,true},OnboardingProfile::Stage::GatewaySelected,
@@ -60,7 +63,7 @@ struct Fixture {
                     const std::string words="alpha beta gamma"; return std::vector<std::uint8_t>(words.begin(),words.end()); }};
             const bool generatedBridge = mode.starts_with("lan-bridge-");
             const bool guardedMainServer = mode == "lan-main-server-guard";
-            const bool generated = mode.starts_with("lan-generated") || generatedBridge ||
+            const bool generated = mode.starts_with("lan-generated") || mode.starts_with("lan-log-server") || generatedBridge ||
                 mode.starts_with("lan-radio-") || guardedMainServer;
             const bool generatedLocks = mode == "lan-generated-locks";
             const bool generatedModem = mode.starts_with("lan-generated-modem");
@@ -207,8 +210,12 @@ struct Fixture {
         session.publish(opening,*shared->content); session.state()->bootComplete=true; session.state()->speed=0;
         if (address.empty()) for (const auto &target:session.state()->companyWorld->computers)
             if (lan() ? target.layout == ComputerLayout::LanRouter : target.security.type == 4) address = target.address;
-        require(!address.empty() && (mode == "unknown" ? !session.state()->findComputer(address)->highSecurity :
-            session.state()->findComputer(address)->highSecurity && session.state()->findComputer(address)->highSecurity->size()==2),"Mainframe birth/restore missing");
+        require(!address.empty(), "Mainframe or LAN birth/restore missing");
+        if (!mode.starts_with("lan-log-server")) {
+            const auto &requirements = session.state()->findComputer(address)->highSecurity;
+            require(mode == "unknown" ? !requirements : requirements && requirements->size() == 2,
+                    "Mainframe or LAN challenges missing");
+        }
     }
     auto record() const { return encodeSessionRecord(*session.state(),*shared->content); }
     std::int32_t level(SecurityChallengeKind kind) const {
@@ -464,6 +471,65 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         game.save(*f.shared->sessions, *f.shared->content);
         std::cout << f.name << " staged entry, password/voice scope, menu permissions and disconnect passed\n";
     }
+}
+
+void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
+    Tour t(f, renderer);
+    auto &game = f.session;
+    t.dial("hud_lanview");
+    game.state()->speed = 1;
+    t.click("hud_lanview");
+    t.click("lansystem 2");
+    require(game.lanPath().size() == 1, "Log server bypassed its hub");
+    t.click("lansystem 1");
+    t.click("lansystem 2");
+    t.click("lan_connect");
+    t.frame();
+    require(game.atLanLogServer() && game.lanPursuit().phase == LanPursuitPhase::Alert &&
+                !game.permitsRemote(RemoteOperation::ReadLogs),
+            "Entering the log server lost pursuit or granted access");
+    const auto entries = [&] { return game.state()->findComputer(f.address)->logs->entries().size(); };
+    const auto before = entries();
+    t.click("lan_log_server_ok");
+    t.frames(4);
+    require(t.button("passwordscreen_maintitle")->caption == "Log Server", "Log server did not open its own password page");
+    t.button("passwordscreen_password")->caption = "wrong";
+    t.frames(4);
+    require(entries() == before && !game.remoteIdentity(), "Wrong log-server password changed logs or access");
+    const auto breaker = t.launch("Password_Breaker", 4);
+    t.click("passwordscreen_password");
+    const auto *work = game.passwordBreaker(breaker);
+    require(work && work->targeted && work->progress.nominal == 300, "Incorrect log-server password task binding");
+    t.click("passwordbreaker_close " + std::to_string(breaker.instance));
+    t.button("passwordscreen_password")->caption = "fixture-log-code";
+    if (f.name == "lan-log-server-rollback" || f.name == "lan-log-server-denied") {
+        bool failure = false;
+        for (unsigned i = 0; i < 8 && !failure; ++i) {
+            t.frame(false);
+            failure = t.desktop.takeError().has_value();
+        }
+        require(failure && entries() == before && game.lanPasswordNode() && !game.remoteIdentity() &&
+                    !t.desktop.buttons().get("logscreen_maintitle"),
+                "Rejected Logs entry changed the password page, log bank or access");
+        return;
+    }
+    t.frames(8);
+    require(entries() == before + 1 && game.permitsRemote(RemoteOperation::ReadLogs) &&
+                !game.permitsRemote(RemoteOperation::ListFiles) && !game.permitsRemote(RemoteOperation::OpenConsole) &&
+                t.button("logscreen_maintitle")->caption == "Log Server",
+            "Log-server password did not publish its single scoped grant and log");
+    t.click("logscreen_close");
+    t.frames(3);
+    require(game.atLanLogServer() && game.permitsRemote(RemoteOperation::ReadLogs), "Log close followed an absent next page");
+    t.click("hud_lanview");
+    t.click("lansystem 1");
+    t.click("lan_connect");
+    t.frames(4);
+    require(game.currentLanNode()->kind == LanNodeKind::Hub && !game.remoteIdentity() &&
+                !t.desktop.buttons().get("logscreen_maintitle"),
+            "Leaving the log server retained Logs or its scope");
+    if (!restore) game.save(*f.shared->sessions, *f.shared->content);
+    std::cout << "LAN log-server entry, password, log scope and pursuit passed\n";
 }
 
 void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
@@ -1880,6 +1946,12 @@ int main(int argc,char **argv) {
         require(bool(window),"Window missing");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
         require(bool(renderer),"Renderer missing");const bool restore=std::string_view(argv[5])=="restore";
         const std::string_view mode = argv[5];
+        if (mode.starts_with("lan-log-server")) {
+            const bool resuming = mode == "lan-log-server-restore";
+            Fixture f(argv[3], argv[1], argv[2], argv[4], resuming ? "lan-log-server" : std::string(mode), resuming);
+            lanLogServerJourney(f, *renderer, resuming);
+            return 0;
+        }
         if (mode == "lan-main-server-guard") {
             Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
             guardedMainServerJourney(f, *renderer);

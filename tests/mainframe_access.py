@@ -40,6 +40,48 @@ if __name__ == '__main__':
         root = Path(directory)
         prepare(root, base)
         font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
+        if '--lan-log-server' in sys.argv:
+            factory = ('world.lan', 'lan-factory-v1', """
+                return {lan_computer=function(company)
+                    local address = "77.8.9.10"
+                    host.computer(address, company .. " Log Lab", company,
+                        "org.hackerelite.base:world.computer.lan", "org.hackerelite.base:world.company.name",
+                        45, 99, false, 1, true, 64, 5, 9, 0, true, true)
+                    host.bank(address, 16)
+                    host.lan(address)
+                    host.lan_node(address, "router", 0, 0, 2, 0, 1, "")
+                    host.lan_node(address, "hub", 150, 0, 2, 0, 1, "")
+                    host.lan_node(address, "log-server", 300, 0, 2, 0, 1, "fixture-log-code")
+                    host.lan_link(address, 0, 1, 3, 0, 1)
+                    host.lan_link(address, 1, 2, 3, 0, 1)
+                    return address
+                end}
+            """)
+            replacement(root, base, 'lan-log-server', [factory])
+            def run(mode):
+                result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
+                                        text=True, capture_output=True, timeout=120)
+                assert 'fixture-log-code' not in result.stdout + result.stderr
+                assert result.returncode == 0, result.stderr
+            run('lan-log-server')
+            profiles = root / 'lan-log-server-profiles'
+            saved = {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()}
+            wire = max((json.loads(path.read_bytes()[8:-4]) for path in profiles.glob('Agent.state[01]')),
+                       key=lambda record: record['state']['generation'])
+            assert wire['version'] == 79
+            run('lan-log-server-restore')
+            assert {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()} == saved
+            run('lan-log-server-rollback')
+            authentication = (base / 'scripts/world_authentication.lua').read_text()
+            allow_logs = 'threshold = operation == "logs.read" and 1 or nil'
+            assert authentication.count(allow_logs) == 1
+            replacement(root, base, 'lan-log-server-denied', [
+                factory,
+                ('world.authentication', 'world-authentication-v10',
+                 authentication.replace(allow_logs, 'return false')),
+            ])
+            run('lan-log-server-denied')
+            sys.exit(0)
         if '--lan-main-server-guard' in sys.argv:
             name = 'lan-main-server-guard'
             (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([20, 120, 200]) * 300))

@@ -59,18 +59,19 @@ void LanTopology::validate() const {
     for (const auto &node : nodes) {
         const bool modem = node.kind == LanNodeKind::Modem;
         const bool terminal = node.kind == LanNodeKind::Terminal;
+        const bool logServer = node.kind == LanNodeKind::LogServer;
         const bool bridge = node.kind == LanNodeKind::IsolationBridge;
         const bool receiver = node.kind == LanNodeKind::RadioReceiver;
         require(node.visibility <= 2 && (!node.scan || node.scan->threshold < 1024) &&
                 (node.kind == LanNodeKind::Router || node.kind == LanNodeKind::Hub || node.kind == LanNodeKind::MainServer ||
-                 modem || terminal || bridge || receiver || node.kind == LanNodeKind::RadioTransmitter ||
+                 modem || terminal || logServer || bridge || receiver || node.kind == LanNodeKind::RadioTransmitter ||
                  node.kind == LanNodeKind::Authentication || node.kind == LanNodeKind::Lock) &&
-                (modem || terminal) == node.passwordChallenge.has_value() &&
+                (modem || terminal || logServer) == node.passwordChallenge.has_value() &&
                 (node.kind == LanNodeKind::Authentication) == node.authentication.has_value() &&
                 (node.kind == LanNodeKind::Lock) == node.lock.has_value() && bridge == node.isolationBridge.has_value());
         if (node.passwordChallenge)
             require(text(node.passwordChallenge->password, 63) &&
-                    node.passwordChallenge->difficulty == (modem ? 200 : 75));
+                    node.passwordChallenge->difficulty == (logServer ? 300 : modem ? 200 : 75));
         const auto validateLocks = [&](std::span<const std::optional<std::uint32_t>> locks) {
             for (const auto id : locks) {
                 if (!id) continue;

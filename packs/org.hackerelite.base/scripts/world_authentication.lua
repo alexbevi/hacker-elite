@@ -79,6 +79,8 @@ return {
         elseif role == "uplink-test" then threshold = test_thresholds[operation]
         elseif role == "lan-main-server" then
             threshold = ({["files.list"]=3, ["logs.read"]=1, ["console.open"]=1})[operation]
+        elseif role == "lan-log-server" then
+            threshold = operation == "logs.read" and 1 or nil
         elseif role == "criminal" then
             threshold = ({["records.read"]=10, ["logs.read"]=1, ["host.admin"]=1})[operation]
         elseif role == "internic" then

@@ -527,9 +527,9 @@ lan_link(address: string, from, to, visibility, threshold, difficulty: integer) 
 ```
 
 Nodes receive zero-based IDs in emission order. Kinds are router, hub, terminal,
-main-server, authentication, lock, isolation-bridge, modem, radio-transmitter
-and radio-receiver. Terminal and
-modem passwords are node-local, with difficulties 75 and 200 respectively.
+main-server, authentication, lock, isolation-bridge, modem, radio-transmitter,
+radio-receiver and log-server. Terminal, modem and log-server passwords are
+node-local, with difficulties 75, 200 and 300 respectively.
 Other kinds pass an empty password to `lan_node`. The main server uses the
 computer's difficulty-500 password and ordered password/voice
 requirements. An authentication server uses a node-local difficulty-150 password
@@ -547,6 +547,8 @@ with 0, is unique across hosts, and resolves to its owning LAN. The location
 inherits the physical host's display identity. A complete candidate has one
 new TYPE 0x40 computer with a topology, file bank, paired-log bank and its
 associated modem locations.
+Log servers expose the [physical LAN log bank](authentication.md#captured-lan-log-servers).
+Runtime v304 adds the authored node and its permission role.
 
 One call to `lan_main_server_guards` attaches three ordered slots to the
 main server. Each slot takes an emitted lock node ID from the same LAN or

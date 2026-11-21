@@ -261,7 +261,7 @@ private:
     std::vector<std::string> _route;
     RemotePrincipal _principal;
     std::unique_ptr<SessionSecurityChange> _security;
-    enum class Access { Full, BankAdministration, PasswordChild, CypherChild, VoiceChild, LanNode };
+    enum class Access { Full, BankAdministration, PasswordChild, CypherChild, VoiceChild, LanNode, LanLogs };
     Access _access = Access::Full;
     std::optional<std::weak_ptr<HighSecurityPresentation>> _passwordSource{};
     std::optional<std::weak_ptr<HighSecurityPresentation>> _voiceSource{};
@@ -571,7 +571,7 @@ public:
     SessionBankRecords prepareBankRecordCommit(const BankRecordView &view, const ContentSet &content,
                                                ScriptCancellation cancellation = {});
     void commitBankRecords(SessionBankRecords &change, const ContentSet &content);
-    std::optional<RemoteComputerLogs> remoteComputerLogs();
+    std::optional<RemoteComputerLogs> remoteComputerLogs(const SessionAuthentication *pending = nullptr);
     std::uint64_t remoteAccessEpoch() const noexcept { return _accessEpoch; }
     std::optional<std::uint64_t> lanConnectionEpoch() const noexcept;
     const LanNode *lanEntryNode() const noexcept;
@@ -580,6 +580,7 @@ public:
     const SessionPasswordChallenge *passwordScreenChallenge() const;
     std::string_view passwordScreenKey() const;
     bool atLanMainServer() const noexcept;
+    bool atLanLogServer() const noexcept;
     bool atLanAuthentication() const noexcept;
     const std::vector<SessionSecurityChallenge> *highSecurityRequirements(const SessionState &snapshot) const;
     std::optional<std::int32_t> cypherDifficulty() const;

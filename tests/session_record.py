@@ -874,6 +874,26 @@ class SessionRecord(unittest.TestCase):
         next(host for host in state["hosts"] if host["address"] == last["address"])["targetable"] = True
         self.restore(body=body, error="invalid-fields")
 
+    def test_lan_log_server_requires_body_79_and_its_own_password(self):
+        body = world_capacity_body(self.body, 4)
+        body["version"] = 79
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        node = {"id": 5, "kind": "log-server", "x": 80, "y": 20, "visibility": 2,
+                "log_server_password": {"password": "fixture-log-code", "difficulty": 300}}
+        target["lan_topology"] = {"nodes": [
+            {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2}, node,
+        ], "links": [{"from": 2, "to": 5, "visibility": 3}]}
+        self.restore(body=body)
+        body["version"] = 78
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 79
+        node["log_server_password"]["difficulty"] = 200
+        self.restore(body=body, error="invalid-fields")
+        del node["log_server_password"]
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_topology_requires_body_65_and_valid_captured_references(self):
         body = world_capacity_body(self.body, 4)
         body["version"] = 65

@@ -883,7 +883,7 @@ a timer boundary or meeting. Supported actions are `none`, `alert`, `follow`,
 each publish one `wait_for(milliseconds)` in 0 through INT32_MAX. The host exposes
 the session `random31` draw and extended arithmetic with binary32 stores.
 
-The default wakes on a main server. At the alert deadline the administrator
+The default wakes on a main server or a dedicated log server. At the alert deadline the administrator
 enters at the beginning of the staged path and starts an active trace. At
 successive deadlines the administrator advances one node or returns to the
 alert phase if the current path has no next node. A meeting is checked before
@@ -894,6 +894,20 @@ LAN View, plays the alert cue and marks the administrator's visible node.
 
 The [native mapping](../evidence/ordinary-missions.md#lan-administrator-pursuit)
 records the timers, state branches and default and replacement checks.
+
+### Captured LAN log servers
+
+The `log-server` node provides a welcome and a separate difficulty-300
+PasswordScreen. Password Breaker binds to that screen's current node and
+physical connection. Successful entry prepares the password evidence and the
+physical LAN's Logs page before publishing the grant. The selected
+`world.authentication` rule sees the `lan-log-server` role for
+`logs.read`. The node's scoped grant exposes Logs, including the normal log
+tool checks, until the Player moves to another node, resets or disconnects.
+Close has no next page. LAN View remains available for navigating away.
+The node and its password persist in [body 79](sessions.md#saves-and-compatibility).
+
+[Native mapping and verification](../evidence/ordinary-missions.md#lan-log-servers).
 
 ### LAN dial-up entry
 

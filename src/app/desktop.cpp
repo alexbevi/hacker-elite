@@ -575,7 +575,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         if (auto authentication=_session->preparePasswordAuthentication(*_passwordAttempt,_passwordScreen->presentation())) {
             if (_session->lanPasswordNode()) {
                 _nextAuthentication.emplace(std::move(*authentication));
-                _effect = Effect::LanNodeStatus;
+                _effect = _session->atLanLogServer() ? Effect::Logs : Effect::LanNodeStatus;
             } else if (destination() == "bank-public" || _session->atLanMainServer() || _session->atLanAuthentication()) {
                 _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_passwordScreen->presentation(),std::move(*authentication)));
                 _effect=Effect::HighParent;
@@ -1676,6 +1676,8 @@ void Desktop::installFiles(std::uint32_t now) {
 }
 void Desktop::installLogs(std::uint32_t now) {
     auto removed = remoteRegistrations();
+    // A pending password grant still requires its registered source page.
+    if (_nextAuthentication) removed.clear();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
@@ -1686,8 +1688,10 @@ void Desktop::installLogs(std::uint32_t now) {
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
-    auto next = std::make_unique<LogScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session, now);
+    auto next = std::make_unique<LogScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
+        LogScreenSource::Computer, _nextAuthentication ? &*_nextAuthentication : nullptr);
     next->draw();
+    if (_nextAuthentication) _session->commitAuthentication(*_nextAuthentication);
     if (_expandedActive) {
         _map->setAnimation(animation);
         _expanded->clearStatus();
