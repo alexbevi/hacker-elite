@@ -894,6 +894,30 @@ class SessionRecord(unittest.TestCase):
         del node["log_server_password"]
         self.restore(body=body, error="invalid-fields")
 
+    def test_lan_status_nodes_require_body_80_and_fax_note_scope(self):
+        body = world_capacity_body(self.body, 4)
+        body["version"] = 80
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0x40
+        target["layout"] = "lan-router"
+        note = {"behavior": "org.hackerelite.base:world.lan",
+                "key": "org.hackerelite.base:public-service.lan-router.fax-printer.body",
+                "arguments": {}, "references": {}}
+        fax = {"id": 5, "kind": "fax-printer", "x": 80, "y": 20, "visibility": 2, "fax_note": note}
+        server = {"id": 6, "kind": "session-key-server", "x": 140, "y": 20, "visibility": 2}
+        target["lan_topology"] = {"nodes": [
+            {"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 2}, fax, server,
+        ], "links": [{"from": 2, "to": 5, "visibility": 3}, {"from": 5, "to": 6, "visibility": 3}]}
+        self.restore(body=body)
+        body["version"] = 79
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 80
+        server["fax_note"] = fax.pop("fax_note")
+        self.restore(body=body, error="invalid-fields")
+        fax["fax_note"] = server.pop("fax_note")
+        note["behavior"] = "org.hackerelite.base:world.authentication"
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_topology_requires_body_65_and_valid_captured_references(self):
         body = world_capacity_body(self.body, 4)
         body["version"] = 65

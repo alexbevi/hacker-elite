@@ -65,6 +65,7 @@ label_test_domain(missions
     lan-main-server-guard-contract
     lan-pursuit-contract
     lan-log-server-contract
+    lan-status-nodes-contract
     lan-modem-contract
     lan-terminal-contract
     lan-generated-entry-contract

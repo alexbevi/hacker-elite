@@ -890,8 +890,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 79. A LAN with a dedicated log server uses
-body 79. A captured access terminal uses body
+conversion accepts bodies 1 through 80. A LAN with a fax printer or session key
+server uses body 80. A LAN with a dedicated log server uses at least body 79.
+A captured access terminal uses at least body
 78. Multiple terminal radio clues use at least body 77. Main-server guard
 references use at least body 76.
 LAN radio nodes use at least body 75.
@@ -910,6 +911,10 @@ orders otherwise use body 64. A captured
 layout requires exact TYPE `0x40`. An omitted layout stays unknown, including on
 older TYPE `0x40` computers. Bodies 9 and 10 require a nonzero uint32
 `loan_interest_next`. Earlier bodies retain unknown until preparation.
+Body 80 adds `fax-printer` and `session-key-server` LAN nodes. A fax printer
+can carry a `fax_note` display recipe owned by the selected `world.lan` provider.
+The recipe takes no arguments or references and resolves against the live
+catalog. Opening the save leaves LAN navigation and message reveal transient.
 Body 79 adds the `log-server` LAN node. Its required `log_server_password`
 captures the node-local password and difficulty 300. The log bank still belongs
 to the physical computer. The current node, granted access and pursuit remain

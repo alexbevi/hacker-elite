@@ -909,6 +909,17 @@ The node and its password persist in [body 79](sessions.md#saves-and-compatibili
 
 [Native mapping and verification](../evidence/ordinary-missions.md#lan-log-servers).
 
+### Captured fax printers and session key servers
+
+Both node kinds use staged LAN traversal and a two-second status message
+reveal. A fax printer can append a [catalog-backed authored clue](world.md#selected-lan-creation)
+to its own status message. Session key servers show their service status.
+Entering either node keeps the physical connection and grants no remote
+permissions. The administrator remains dormant if pursuit has yet to begin.
+Use LAN View to move to the next node.
+
+[Native mapping and verification](../evidence/ordinary-missions.md#lan-fax-printers-and-session-key-servers).
+
 ### LAN dial-up entry
 
 A captured modem number is a distinct unlisted location. Its saved

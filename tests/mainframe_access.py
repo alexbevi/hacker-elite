@@ -40,6 +40,48 @@ if __name__ == '__main__':
         root = Path(directory)
         prepare(root, base)
         font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
+        if '--lan-status-nodes' in sys.argv:
+            name = 'lan-status-nodes'
+            replacement(root, base, name, [('world.lan', 'lan-factory-v1', """
+                return {lan_computer=function(company)
+                    local address = "77.8.9.10"
+                    host.computer(address, company .. " Services LAN", company,
+                        "org.hackerelite.base:world.computer.lan", "org.hackerelite.base:world.company.name",
+                        45, 99, false, 1, true, 64, 5, 9, 0, true, true)
+                    host.bank(address, 16)
+                    host.lan(address)
+                    host.lan_node(address, "router", 0, 0, 2, 0, 1, "")
+                    host.lan_node(address, "hub", 150, 0, 2, 0, 1, "")
+                    host.lan_node(address, "session-key-server", 300, 0, 2, 0, 1, "")
+                    host.lan_node(address, "fax-printer", 450, 0, 2, 0, 1, "")
+                    host.lan_node(address, "fax-printer", 600, 0, 2, 0, 1, "")
+                    host.lan_fax_note(address, 3, "org.example.flow:fixture.fax-shift-note")
+                    for from = 0, 3 do host.lan_link(address, from, from + 1, 3, 0, 1) end
+                    return address
+                end}
+            """)])
+            catalog_path = root / name / 'locales/en.json'
+            catalog = json.loads(catalog_path.read_text())
+            key = 'fixture.fax-shift-note'
+            catalog['messages'][key] = message('Shift note: Réseau review at 09:20.')
+            write_json(catalog_path, catalog)
+
+            def run(mode):
+                result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
+                                        text=True, capture_output=True, timeout=120)
+                assert result.returncode == 0, result.stderr
+
+            run(name)
+            profiles = root / (name + '-profiles')
+            saved = {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()}
+            wire = max((json.loads(path.read_bytes()[8:-4]) for path in profiles.glob('Agent.state[01]')),
+                       key=lambda record: record['state']['generation'])
+            assert wire['version'] == 80
+            catalog['messages'][key] = message('Revised shift note: Réseau review at 10:30.')
+            write_json(catalog_path, catalog)
+            run(name + '-restore')
+            assert {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()} == saved
+            sys.exit(0)
         if '--lan-log-server' in sys.argv:
             factory = ('world.lan', 'lan-factory-v1', """
                 return {lan_computer=function(company)

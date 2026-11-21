@@ -547,6 +547,8 @@ Json lanTopologyJson(const LanTopology &topology) {
                            node.kind == LanNodeKind::Lock ? "lock" :
                            node.kind == LanNodeKind::Terminal ? "terminal" :
                            node.kind == LanNodeKind::LogServer ? "log-server" :
+                           node.kind == LanNodeKind::FaxPrinter ? "fax-printer" :
+                           node.kind == LanNodeKind::SessionKeyServer ? "session-key-server" :
                            node.kind == LanNodeKind::Modem ? "modem" :
                            node.kind == LanNodeKind::MainServer ? "main-server" :
                            node.kind == LanNodeKind::Hub ? "hub" : "router";
@@ -582,6 +584,7 @@ Json lanTopologyJson(const LanTopology &topology) {
             for (const auto id : *node.mainServerGuards) guards.push_back(id ? Json(*id) : Json(nullptr));
             value["main_server_guards"] = std::move(guards);
         }
+        if (node.faxNote) value["fax_note"] = textJson(*node.faxNote);
         nodes.push_back(std::move(value));
     }
     for (const auto &link : topology.links) {
@@ -602,7 +605,8 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
                     (version >= 71 && (kind == "lock" || kind == "authentication")) ||
                     (version >= 72 && kind == "isolation-bridge") ||
                     (version >= 75 && (kind == "radio-transmitter" || kind == "radio-receiver")) ||
-                    (version >= 79 && kind == "log-server"));
+                    (version >= 79 && kind == "log-server") ||
+                    (version >= 80 && (kind == "fax-printer" || kind == "session-key-server")));
             const char *passwordKey = kind == "terminal" ? "terminal_password" :
                 kind == "modem" ? "modem_password" : kind == "log-server" ? "log_server_password" : nullptr;
             const bool hasPassword = passwordKey && node.contains(passwordKey);
@@ -614,13 +618,16 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
                    kind == "radio-receiver" ? "receiver_frequency" : nullptr,
                    version >= 75 && node.contains("terminal_radio") ? "terminal_radio" : nullptr,
                    version >= 76 && node.contains("main_server_guards") ? "main_server_guards" : nullptr,
-                   version >= 77 && node.contains("terminal_radios") ? "terminal_radios" : nullptr);
+                   version >= 77 && node.contains("terminal_radios") ? "terminal_radios" : nullptr,
+                   version >= 80 && kind == "fax-printer" && node.contains("fax_note") ? "fax_note" : nullptr);
             const auto type = kind == "radio-transmitter" ? LanNodeKind::RadioTransmitter :
                               kind == "radio-receiver" ? LanNodeKind::RadioReceiver :
                               kind == "isolation-bridge" ? LanNodeKind::IsolationBridge :
                               kind == "authentication" ? LanNodeKind::Authentication : kind == "lock" ? LanNodeKind::Lock :
                               kind == "terminal" ? LanNodeKind::Terminal : kind == "modem" ? LanNodeKind::Modem :
                               kind == "log-server" ? LanNodeKind::LogServer :
+                              kind == "fax-printer" ? LanNodeKind::FaxPrinter :
+                              kind == "session-key-server" ? LanNodeKind::SessionKeyServer :
                               kind == "main-server" ? LanNodeKind::MainServer :
                               kind == "hub" ? LanNodeKind::Hub : LanNodeKind::Router;
             LanNode result{unsigned32(node.at("id")), type,
@@ -675,6 +682,7 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
                 for (std::size_t i = 0; i < guards.size(); ++i)
                     if (!slots[i].is_null()) guards[i] = unsigned32(slots[i]);
             }
+            if (node.contains("fax_note")) result.faxNote = text(node.at("fax_note"), version);
             return result;
         }, LanTopology::maxNodes),
         array(value.at("links"), [version](const Json &link) {
@@ -1442,6 +1450,12 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
             [](const auto &event) { return event.hardware.has_value(); });
         unsigned version = pendingHardware ? 64 : 62;
         if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
+                return computer.lanTopology && std::ranges::any_of(computer.lanTopology->nodes, [](const auto &node) {
+                    return node.kind == LanNodeKind::FaxPrinter || node.kind == LanNodeKind::SessionKeyServer;
+                });
+            })) {
+            version = 80;
+        } else if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
                 return computer.lanTopology &&
                     std::ranges::find(computer.lanTopology->nodes, LanNodeKind::LogServer, &LanNode::kind) !=
                         computer.lanTopology->nodes.end();
@@ -1513,7 +1527,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 79))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 80))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

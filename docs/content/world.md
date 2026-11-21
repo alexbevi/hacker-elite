@@ -513,6 +513,7 @@ The graph operations write only to the computer emitted by this invocation.
 lan(address: string) -> nil
 lan_node(address, kind: string, x, y, visibility, threshold, difficulty: integer,
          password: string) -> nil
+lan_fax_note(address: string, node: integer, message_id: string) -> nil
 lan_lock_state(address: string, node: integer, enabled, auxiliary: boolean) -> nil
 lan_authentication(address: string, node: integer, password: string, password_level, cypher_level,
                    first_lock, second_lock, third_lock: integer) -> nil
@@ -528,7 +529,7 @@ lan_link(address: string, from, to, visibility, threshold, difficulty: integer) 
 
 Nodes receive zero-based IDs in emission order. Kinds are router, hub, terminal,
 main-server, authentication, lock, isolation-bridge, modem, radio-transmitter,
-radio-receiver and log-server. Terminal, modem and log-server passwords are
+radio-receiver, log-server, fax-printer and session-key-server. Terminal, modem and log-server passwords are
 node-local, with difficulties 75, 200 and 300 respectively.
 Other kinds pass an empty password to `lan_node`. The main server uses the
 computer's difficulty-500 password and ordered password/voice
@@ -548,7 +549,11 @@ inherits the physical host's display identity. A complete candidate has one
 new TYPE 0x40 computer with a topology, file bank, paired-log bank and its
 associated modem locations.
 Log servers expose the [physical LAN log bank](authentication.md#captured-lan-log-servers).
-Runtime v304 adds the authored node and its permission role.
+Runtime v304 adds that node and its permission role. Runtime v305 adds the two
+[status nodes](authentication.md#captured-fax-printers-and-session-key-servers)
+and `lan_fax_note`. Call it once after emitting the fax printer with a qualified
+message ID authorized for the selected `world.lan` provider. The message takes no
+arguments and can contain multiple lines. The save retains its lookup recipe.
 
 One call to `lan_main_server_guards` attaches three ordered slots to the
 main server. Each slot takes an emitted lock node ID from the same LAN or

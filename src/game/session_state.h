@@ -68,7 +68,7 @@ struct SessionPasswordChallenge {
 };
 enum class ComputerLayout { FileServer, LanRouter, AccessTerminal };
 enum class LanNodeKind { Router, Hub, MainServer, Modem, Terminal, Authentication, Lock, IsolationBridge,
-                         RadioTransmitter, RadioReceiver, LogServer };
+                         RadioTransmitter, RadioReceiver, LogServer, FaxPrinter, SessionKeyServer };
 inline constexpr int lanRadioMinFrequency = 1400, lanRadioMaxFrequency = 1809;
 struct LanDiscoveryParameters {
     std::uint32_t threshold;
@@ -106,6 +106,7 @@ struct LanNode {
     std::optional<int> receiverFrequency{}; // Tenths of a GHz.
     std::vector<std::uint32_t> terminalRadios{};
     std::optional<std::array<std::optional<std::uint32_t>, 3>> mainServerGuards{};
+    std::optional<SessionText> faxNote{};
     bool operator==(const LanNode &) const = default;
 };
 struct LanLink {

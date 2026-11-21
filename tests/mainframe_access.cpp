@@ -63,7 +63,8 @@ struct Fixture {
                     const std::string words="alpha beta gamma"; return std::vector<std::uint8_t>(words.begin(),words.end()); }};
             const bool generatedBridge = mode.starts_with("lan-bridge-");
             const bool guardedMainServer = mode == "lan-main-server-guard";
-            const bool generated = mode.starts_with("lan-generated") || mode.starts_with("lan-log-server") || generatedBridge ||
+            const bool generated = mode.starts_with("lan-generated") || mode.starts_with("lan-log-server") ||
+                mode == "lan-status-nodes" || generatedBridge ||
                 mode.starts_with("lan-radio-") || guardedMainServer;
             const bool generatedLocks = mode == "lan-generated-locks";
             const bool generatedModem = mode.starts_with("lan-generated-modem");
@@ -211,7 +212,7 @@ struct Fixture {
         if (address.empty()) for (const auto &target:session.state()->companyWorld->computers)
             if (lan() ? target.layout == ComputerLayout::LanRouter : target.security.type == 4) address = target.address;
         require(!address.empty(), "Mainframe or LAN birth/restore missing");
-        if (!mode.starts_with("lan-log-server")) {
+        if (!mode.starts_with("lan-log-server") && mode != "lan-status-nodes") {
             const auto &requirements = session.state()->findComputer(address)->highSecurity;
             require(mode == "unknown" ? !requirements : requirements && requirements->size() == 2,
                     "Mainframe or LAN challenges missing");
@@ -471,6 +472,41 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         game.save(*f.shared->sessions, *f.shared->content);
         std::cout << f.name << " staged entry, password/voice scope, menu permissions and disconnect passed\n";
     }
+}
+
+void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
+    Tour t(f, renderer);
+    auto &game = f.session;
+    t.dial("hud_lanview");
+    game.state()->speed = 1;
+    const auto connection = game.lanConnectionEpoch();
+    const auto before = game.state()->findComputer(f.address)->logs;
+    const auto read = [&] { return t.button("messagescreen_message")->caption; };
+    const auto enter = [&](unsigned node, std::string_view subtitle, std::string_view body) {
+        t.click("lansystem " + std::to_string(node), 13, 42);
+        t.click("lan_connect");
+        require(game.currentLanNode()->id == node && t.button("messagescreen_subtitle")->caption == subtitle &&
+                    body.starts_with(read()) && read() != body,
+                "Status node did not start its message reveal");
+        t.frame(true, 1000);
+        require(body.starts_with(read()) && read() != body, "Status message completed before its reveal deadline");
+        t.frame(true, 1050);
+        require(read() == body && game.lanConnectionEpoch() == connection &&
+                    game.lanPursuit().phase == LanPursuitPhase::Dormant && !game.lanPasswordNode() &&
+                    !game.remoteIdentity() && !game.permitsRemote(RemoteOperation::ListFiles) &&
+                    !game.permitsRemote(RemoteOperation::ReadLogs) && game.state()->findComputer(f.address)->logs == before,
+                "Status node changed the connection, grant, pursuit or physical log bank");
+    };
+    t.click("hud_lanview");
+    t.click("lansystem 1", 13, 42);
+    enter(2, "Session Key Server", "Session key service.");
+    t.click("hud_lanview");
+    enter(3, "Fax Printer", restore ? "Network fax and print service.\n\nRevised shift note: Réseau review at 10:30."
+                                   : "Network fax and print service.\n\nShift note: Réseau review at 09:20.");
+    t.click("hud_lanview");
+    enter(4, "Fax Printer", "Network fax and print service.");
+    if (!restore) game.save(*f.shared->sessions, *f.shared->content);
+    std::cout << "Authored LAN status nodes, fax note and reveal passed\n";
 }
 
 void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
@@ -1946,6 +1982,12 @@ int main(int argc,char **argv) {
         require(bool(window),"Window missing");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
         require(bool(renderer),"Renderer missing");const bool restore=std::string_view(argv[5])=="restore";
         const std::string_view mode = argv[5];
+        if (mode.starts_with("lan-status-nodes")) {
+            const bool resuming = mode == "lan-status-nodes-restore";
+            Fixture f(argv[3], argv[1], argv[2], argv[4], "lan-status-nodes", resuming);
+            lanStatusNodesJourney(f, *renderer, resuming);
+            return 0;
+        }
         if (mode.starts_with("lan-log-server")) {
             const bool resuming = mode == "lan-log-server-restore";
             Fixture f(argv[3], argv[1], argv[2], argv[4], resuming ? "lan-log-server" : std::string(mode), resuming);

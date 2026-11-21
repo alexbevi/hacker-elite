@@ -1891,7 +1891,8 @@ uses the connected Desktop update clock and the checked trace and disconnect
 paths. It runs pursuit before the combined monitor/trace update so an already
 matched LAN catch precedes a physical trace hop due on the same tick.
 It supports captured main servers (kind 5) and [log servers](#lan-log-servers)
-(kind 16). Kind 7 remains open. The HUD uses a one-shot alert cue
+(kind 16). The [kind-7 File Server entry path](#lan-fax-printers-and-session-key-servers)
+remains unresolved. The HUD uses a one-shot alert cue
 and a node outline. The [investigation contract](../content/missions.md#lan-catch-investigation)
 uses the same type-6 factory and NPC scheduler as the other mission paths.
 `lan-pursuit-contract` checks the native numeric conversions on a synthetic
@@ -1918,6 +1919,33 @@ log grant and page are published together. `lan-log-server-contract` checks
 authored routing, Password Breaker binding, pursuit, log access, selected
 permission denial, failed page preparation and fresh-process restore. The
 default layout factory's routes retain their existing nodes.
+
+#### LAN fax printers and session key servers
+
+In the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,
+`WorldGenerator::LoadDynamics` at `0x081556e0` enumerates `data/lans/*.txt`.
+`LoadLAN` at `0x0812da90` dispatches `FAXPRINTER` to `0x081268c0` and
+`SESSIONKEYSERVER` to `0x08126b00`. They add kinds 15 and 12. They create
+company-titled status messages whose next page stays at the MessageScreen
+constructor's -1. `MessageScreenInterface::Create` at `0x080a5400` reveals
+the text over 2,000 ms. `ConnectClick` at `0x08076590` uses the node's entry screen
+at offset `0x1c`. `HideData` at `0x08126660` appends a blank line and the
+loaded text to the note screen at offset `0x20`. The fax printer sets both
+offsets to the same screen. The session key server sets the note screen to -1.
+The [administrator wake test](#lan-administrator-pursuit) excludes both kinds.
+
+`SelectSystem` at `0x08077fe0` indexes the LAN View table at `0x08204a80`
+with a 20-byte stride. Kind 7's name pointer at `0x08204b0c` points to the
+File Server label. The observed `LoadLAN` type branches and callers of the
+typed `LanCluster::AddLanSystem` and `LanComputer::AddLanSystem` overloads
+do not establish a constructor for it. `LanComputerSystem::Load` at
+`0x081185a0` can read a kind and screen IDs from a save. Its File Server
+entry, permissions and screen transitions still need evidence.
+
+The standalone uses authored node kinds, original English status text and
+catalog-backed fax notes. `lan-status-nodes-contract` checks staged entry,
+reveal, separate notes per node, physical connection scope and a fresh process
+resolving the retained note ID to revised text.
 
 #### LAN modem dial-up
 

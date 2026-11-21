@@ -444,7 +444,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     {"main-server", LanNodeKind::MainServer}, {"authentication", LanNodeKind::Authentication},
                     {"lock", LanNodeKind::Lock}, {"isolation-bridge", LanNodeKind::IsolationBridge},
                     {"modem", LanNodeKind::Modem}, {"radio-transmitter", LanNodeKind::RadioTransmitter},
-                    {"radio-receiver", LanNodeKind::RadioReceiver}, {"log-server", LanNodeKind::LogServer}
+                    {"radio-receiver", LanNodeKind::RadioReceiver}, {"log-server", LanNodeKind::LogServer},
+                    {"fax-printer", LanNodeKind::FaxPrinter}, {"session-key-server", LanNodeKind::SessionKeyServer}
                 };
                 const auto type = std::ranges::find_if(kinds, [&](const auto &entry) { return entry.first == name; });
                 require(type != std::end(kinds), "Unknown generated LAN node kind");
@@ -457,6 +458,14 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 else if (kind == LanNodeKind::LogServer) node.passwordChallenge = SessionPasswordChallenge{string(a[7]), 300};
                 else require(string(a[7]).empty(), "LAN node does not accept a password");
                 nodes.push_back(std::move(node));
+                return {};
+            }});
+        declarations.push_back({"lan_fax_note", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String},
+            ScriptKind::Nil, [&, topology](std::span<const ScriptValue> a) -> ScriptValue {
+                auto *node = topology(a[0]).find(integer(a[1], 0));
+                require(node && node->kind == LanNodeKind::FaxPrinter && !node->faxNote,
+                        "A fax note requires a fax printer without a note");
+                node->faxNote = SessionText{std::string(target), string(a[2]), {}};
                 return {};
             }});
         declarations.push_back({"lan_lock_state", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Boolean,

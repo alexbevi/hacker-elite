@@ -60,15 +60,19 @@ void LanTopology::validate() const {
         const bool modem = node.kind == LanNodeKind::Modem;
         const bool terminal = node.kind == LanNodeKind::Terminal;
         const bool logServer = node.kind == LanNodeKind::LogServer;
+        const bool faxPrinter = node.kind == LanNodeKind::FaxPrinter;
         const bool bridge = node.kind == LanNodeKind::IsolationBridge;
         const bool receiver = node.kind == LanNodeKind::RadioReceiver;
         require(node.visibility <= 2 && (!node.scan || node.scan->threshold < 1024) &&
                 (node.kind == LanNodeKind::Router || node.kind == LanNodeKind::Hub || node.kind == LanNodeKind::MainServer ||
-                 modem || terminal || logServer || bridge || receiver || node.kind == LanNodeKind::RadioTransmitter ||
+                 modem || terminal || logServer || faxPrinter || node.kind == LanNodeKind::SessionKeyServer ||
+                 bridge || receiver || node.kind == LanNodeKind::RadioTransmitter ||
                  node.kind == LanNodeKind::Authentication || node.kind == LanNodeKind::Lock) &&
                 (modem || terminal || logServer) == node.passwordChallenge.has_value() &&
                 (node.kind == LanNodeKind::Authentication) == node.authentication.has_value() &&
-                (node.kind == LanNodeKind::Lock) == node.lock.has_value() && bridge == node.isolationBridge.has_value());
+                (node.kind == LanNodeKind::Lock) == node.lock.has_value() && bridge == node.isolationBridge.has_value() &&
+                (!node.faxNote || (faxPrinter && node.faxNote->behavior == "org.hackerelite.base:world.lan" &&
+                    node.faxNote->arguments.empty() && node.faxNote->references.empty())));
         if (node.passwordChallenge)
             require(text(node.passwordChallenge->password, 63) &&
                     node.passwordChallenge->difficulty == (logServer ? 300 : modem ? 200 : 75));
@@ -419,8 +423,10 @@ void SessionState::validate(const ContentSet &content) const {
             if (computer.lanTopology) {
                 require(computer.layout == ComputerLayout::LanRouter);
                 computer.lanTopology->validate();
-                for (const auto &node : computer.lanTopology->nodes)
+                for (const auto &node : computer.lanTopology->nodes) {
                     require(node.kind != LanNodeKind::Modem || modems.contains({computer.address, node.id}));
+                    if (node.faxNote) display(*node.faxNote);
+                }
                 if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::MainServer, &LanNode::kind) !=
                     computer.lanTopology->nodes.end()) {
                     require(computer.passwordChallenge && computer.passwordChallenge->difficulty == 500 &&
