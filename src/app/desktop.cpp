@@ -492,7 +492,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             else {
                 prepareConnection(kind == "mainframe" ? "mainframe-parent" : kind == "gateway" ? "links" : kind == "internal-services" || kind == "company-internal" || kind == "file-server" ? "userid" :
                                   kind == "criminal" ? "criminal-welcome" : kind == "academic" ? "academic-welcome" : kind == "social-security" ? "social-welcome" : kind == "test-machine" ? "test-welcome" :
-                                  kind == "voice-phone" ? "voice-phone" : kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : kind == "company-public" ? "company-welcome" : kind == "lan-router" ? "lan-router" : "about");
+                                  kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : kind == "company-public" ? "company-welcome" :
+                                  kind == "voice-phone" || kind == "lan-router" || kind == "access-terminal" ? kind : "about");
                 if (_nextConnection->candidate.connected &&
                     (kind == "mainframe" || kind == "internal-services" || kind == "company-internal" || kind == "file-server" || kind == "test-machine" || kind == "academic" || kind == "social-security" || kind=="criminal"))
                     _sounds.stage(CacheSound{"sounds/login.wav"});
@@ -503,7 +504,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
     } else if (source == "public-service") {
         if (!_service || !_session->state()->connected || !publicServiceKind(*_session->state(),_session->state()->route.back()))
             throw std::logic_error("Public service requires its current connection");
-        if (action=="menu" && _service->kind() != PublicServiceKind::LanRouter &&
+        if (action=="menu" && _service->kind() != PublicServiceKind::LanRouter && _service->kind() != PublicServiceKind::AccessTerminal &&
             (_service->isWelcome() || _service->isAdministration())) _effect=Effect::PublicService;
         else if (action=="browse" && _service->kind()==PublicServiceKind::InterNic && !_service->isWelcome() && !_service->isAdministration())
             _effect=Effect::Directory;
@@ -1241,7 +1242,7 @@ std::string Desktop::destination(std::string_view address) const {
     }
     if (const auto kind=publicServiceKind(*model,address))
         return *kind==PublicServiceKind::InterNic?"internic":*kind==PublicServiceKind::Company?"company-public":
-               *kind==PublicServiceKind::LanRouter?"lan-router":"bank-public";
+               *kind==PublicServiceKind::LanRouter?"lan-router":*kind==PublicServiceKind::AccessTerminal?"access-terminal":"bank-public";
     const bool publicServer = model->initializedWorld
         ? model->initializedWorld->role(address) == InitializedComputerRole::UplinkPublic
         : address == "234.773.0.666";
@@ -1291,6 +1292,7 @@ void Desktop::prepareConnection(std::string page) {
         (kind == "internic" && page != "internic-welcome") ||
         (kind == "company-public" && page != "company-welcome") ||
         (kind == "lan-router" && page != "lan-router") ||
+        (kind == "access-terminal" && page != "access-terminal") ||
         (kind == "bank-public" && page != "bank-menu") ||
         (kind == "test-machine" && page != "test-welcome") || kind == "unavailable")
         throw std::runtime_error("Connection page does not belong to the supported destination");
@@ -2308,7 +2310,8 @@ void Desktop::installEffect(std::uint32_t now) {
         if (_nextPublic == "mainframe-parent") {installHighSecurity(now,HighSecurityPage::Kind::Parent,_nextConnection.get());return;}
         if (_nextPublic == "voice-phone") { installVoicePhone(*_nextConnection); return; }
         if (_nextPublic == "connection-failed") { installConnectionFailure(); return; }
-        if (_nextPublic=="internic-welcome" || _nextPublic=="bank-menu" || _nextPublic=="company-welcome" || _nextPublic=="lan-router") {installPublicService(now,_nextConnection.get());return;}
+        if (_nextPublic=="internic-welcome" || _nextPublic=="bank-menu" || _nextPublic=="company-welcome" ||
+            _nextPublic=="lan-router" || _nextPublic=="access-terminal") {installPublicService(now,_nextConnection.get());return;}
         if (_nextPublic == "userid" || _nextPublic == "test-welcome" || _nextPublic == "academic-welcome" || _nextPublic == "social-welcome" || _nextPublic=="criminal-welcome") {
             installComputer(now,_nextConnection.get(),_nextPublic != "userid" ?
                 RemoteComputerPage::Entry::Welcome : RemoteComputerPage::Entry::UserId); return;

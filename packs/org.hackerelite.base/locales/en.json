@@ -1886,6 +1886,7 @@
       "arguments": {"company": "string"}
     },
     "world.computer.mainframe": {"format": "icu-mf1", "text": "{company} Central Mainframe", "arguments": {"company": "string"}},
+    "world.computer.access-terminal": {"format": "icu-mf1", "text": "{company} Access Terminal", "arguments": {"company": "string"}},
     "world.computer.bank": {"format": "icu-mf1", "text": "{company} International Bank", "arguments": {"company": "string"}},
     "world.computer.internal": {
       "text": "{company} Internal Services Machine",
@@ -2274,6 +2275,9 @@
       "arguments": {"server": "string"}
     },
     "public-service.company.welcome.ok": "OK",
+    "public-service.access-terminal.title": {"format": "icu-mf1", "text": "{company}", "arguments": {"company": "string"}},
+    "public-service.access-terminal.welcome.subtitle": "Access terminal",
+    "public-service.access-terminal.welcome.body": "Public sign-in is unavailable at this terminal.",
     "public-service.lan-router.title": {
       "format": "icu-mf1",
       "text": "{company}",

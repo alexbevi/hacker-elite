@@ -407,12 +407,14 @@ void SessionState::validate(const ContentSet &content) const {
                     computer.security.type >= 0 && computer.security.action >= 0 && computer.security.action <= 31 &&
                     computer.security.systems.size() <= WorldSecurity::maxSystems && computer.loginDifficulty >= 0);
             const auto [first, inserted] = names.emplace(computer.name, &computer);
-            // An empty mission pool can generate another mainframe with the same name.
-            require(inserted || (computer.security.type == 4 && first->second->security.type == 4 &&
-                                 computer.company == first->second->company));
+            // Mission fallback and repeated access terminals use address identity.
+            require(inserted || (computer.company == first->second->company &&
+                ((computer.security.type == 4 && first->second->security.type == 4) ||
+                 (computer.layout == ComputerLayout::AccessTerminal && first->second->layout == computer.layout))));
             require(!computer.passwordChallenge || text(computer.passwordChallenge->password, 63));
             require(!computer.layout || *computer.layout == ComputerLayout::FileServer ||
-                    (*computer.layout == ComputerLayout::LanRouter && computer.security.type == 0x40));
+                    (*computer.layout == ComputerLayout::LanRouter && computer.security.type == 0x40) ||
+                    (*computer.layout == ComputerLayout::AccessTerminal && computer.security.type == 0 && !*host->targetable));
             if (computer.lanTopology) {
                 require(computer.layout == ComputerLayout::LanRouter);
                 computer.lanTopology->validate();

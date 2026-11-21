@@ -20,6 +20,7 @@ void require(bool value,const std::string &why){if(!value)throw std::runtime_err
 void check(bool value){if(!value)throw std::runtime_error(SDL_GetError());}
 std::string path(const fs::path &p){const auto value=p.u8string();return {value.begin(),value.end()};}
 constexpr auto lanAddress = "10.20.30.48";
+constexpr std::array terminalAddresses{"10.20.30.49", "10.20.30.50"};
 struct Fixture {
     struct Restore {bool prepareMissing=false;};
     std::unique_ptr<CatalogLoginData> shared;
@@ -75,6 +76,21 @@ struct Fixture {
                 state.codes.push_back({internic,"NAME:'wrong' CODE:'raw-private-password'"});
                 state.codes.push_back({internic,"CODE:'raw-private-password'"});
                 require(state.gateway.files.insert({"Password_Breaker",2,2,0,0,1,4}).has_value(),"Cannot install raw password task");
+            }
+            if (name == "access-terminal") {
+                for (const auto address : terminalAddresses) {
+                    SessionComputer terminal{address, "Fixture Company Access Terminal", "Fixture Company",
+                                             {0, 20, 1, {}}, 0, true, true, {}};
+                    terminal.layout = ComputerLayout::AccessTerminal;
+                    terminal.logs.emplace();
+                    state.companyWorld->computers.push_back(std::move(terminal));
+                    auto host = *state.findHost(Test::companyPublic);
+                    host.address = address;
+                    host.files.reset();
+                    host.targetable = false;
+                    state.hosts.push_back(std::move(host));
+                    state.links.push_back(address);
+                }
             }
             if (name.starts_with("lan-")) {
                 auto computer = *state.findComputer(Test::companyPublic);
@@ -605,6 +621,28 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
 }
 
 enum class LanJourney { None, Router, Scan, Probe };
+void accessTerminalJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                           const fs::path &base, const fs::path &font, bool restore) {
+    Fixture f(root, data, base, font, "access-terminal", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
+    Tour t(renderer, f);
+    f.session.state()->speed = 1;
+    for (const auto address : terminalAddresses) {
+        t.connect(address);
+        t.key(SDLK_RETURN);
+        t.wait(20);
+        require(t.button("messagescreen_maintitle")->caption == "Fixture Company" &&
+                    t.button("messagescreen_subtitle")->caption == "Access terminal" &&
+                    t.button("messagescreen_message")->caption == "Public sign-in is unavailable at this terminal." &&
+                    f.session.state()->route.back() == address && !f.session.remotePrincipal() &&
+                    !t.desktop.buttons().get(std::string("messagescreen_click 1 ") + address) &&
+                    !t.desktop.buttons().get("menuscreen_maintitle"),
+                "Access terminal did not remain on its status page after Return");
+        require(!f.session.state()->findComputer(address)->logs->entries().empty(),
+                "Access-terminal connection did not leave its own log evidence");
+        t.home();
+    }
+    if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
+}
 void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
          const fs::path &retail,bool restore,LanJourney lan) {
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit{~Quit(){SDL_Quit();}}quit;
@@ -614,6 +652,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     if (lan == LanJourney::Probe) { lanProbeJourney(*renderer, root, data, base, font, restore); return; }
     if (lan == LanJourney::Scan) { lanScanJourney(*renderer, root, data, base, font, restore); return; }
     if (lan == LanJourney::Router) { lanRouterJourney(*renderer, root, data, base, font, restore); return; }
+    accessTerminalJourney(*renderer, root, data, base, font, restore);
     if(restore) {
         for(const auto name:{"empty","unknown","prepared","password-default","password-custom"}) {
             if(std::string_view(name).starts_with("password-")) {

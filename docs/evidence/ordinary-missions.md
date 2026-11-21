@@ -130,8 +130,9 @@ separate from their formatted captions.
 The company phase creates 30 ordinary companies. Each has one public host,
 one internal host, one [mainframe](#central-mainframe-construction) and one
 [LAN](#ordinary-company-lan-population). The mainframe and LAN have their own
-files and logs. Internal banks start empty for mission Data placement. Access
-terminals, stock history and native warm-up remain outside this phase. There is
+files and logs. [Access terminals](#ordinary-company-access-terminals) follow
+the LAN. Internal banks start empty for mission Data placement. Stock history
+and native warm-up remain outside this phase. There is
 no recurring company-generation callback or saved name-pool VM state.
 
 The [independent vectors](../../tests/fixtures/company-world-vectors.json) use
@@ -2397,16 +2398,40 @@ at `0x0815a050` can call it for mask bit `0x40` after checking lower bits.
 The default `world.companies` invokes selected `world.central-mainframe` after
 Internal Services and company registration. Selected `world.lan` observes
 that mainframe and the resulting RNG before the next company's draws. The
-starting subset omits access terminals and these factory calls for bank and
-plot companies. These omissions and the standalone host order change later
+starting subset omits these factory calls for bank and plot companies.
+These omissions and the standalone host order change later
 draws. The opening keeps the kind-8 target mask at 4.
 [`company-world-contract`](../../tests/company_world.py) compares the shared
 host order and RNG with explicit factory calls. It also checks replacements,
 LAN decline, late child rollback and restore.
 [`session-startup-contract`](../../tests/session_startup.py) checks the
-ordinary Frontend path through the first saved population. The mounted
-retail-data check on macOS generated 30 companies and 120 computers,
-including 30 mainframes and 30 LANs.
+ordinary Frontend path through the first saved population.
+
+#### Ordinary-company access terminals
+
+On saved Linux x86 revision `1792877132011:57ded7a6:3`, the `size / 20` loop
+in `WorldGenerator::GenerateCompany` `0x0815a770` calls `GenerateComputer(char*)`
+`0x0815a610` after the LAN. The overload draws a location, constructs a base
+type-0 Computer and sets trace speed 20, action 1 and untargetable. The location
+keeps the listed and displayed defaults. `GenerateAccessTerminalName` `0x0813f960`
+gives each terminal in the company the same name. `BTree<Computer*>::PutData`
+`0x08172aa0` inserts equal names to the left and `VLocation::GetComputer`
+`0x0816fd00` continues through equal names until the physical address matches.
+
+The constructor adds one MessageScreen with the owning company as its title
+and no next page. `MessageScreen::MessageScreen` `0x08110c60` initializes the
+action caption and mail flag to empty. The render entry at `0x080a5400` reveals
+the body over 2000 ms and registers controls only for populated actions. Return
+at `0x080a5890` is consumed even when there is no next page.
+
+`world.companies` emits the terminals in that order and uses the selected map
+and placement helpers. The `access_terminal` host captures the layout and a log
+bank. Body 78 keeps the layout and separate addresses. Desktop opens the existing
+message-page controller with original English status text. The company-world
+check covers sizes 19, 20, 39 and 40, the record check covers layout compatibility,
+and the public-service check dials both same-name terminals before and after
+fresh-process restore. The mounted retail-data check generated 16 terminals
+alongside 120 other ordinary-company computers for its fixed seed.
 
 ### Same-name mainframe fallback
 

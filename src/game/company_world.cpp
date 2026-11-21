@@ -307,6 +307,17 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             bindCompanyFactory("create_mainframe", prepareCentralMainframe);
         if (selected.requirements.contains("company-lan-creation-v1"))
             bindCompanyFactory("create_lan", prepareLanComputer);
+        if (selected.requirements.contains("company-access-terminal-v1")) {
+            declarations.push_back({"access_terminal", {ScriptKind::String}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue> a) -> ScriptValue {
+                    auto &machine = computer(a[0]);
+                    require(!machine.layout && machine.security.type == 0 && host(machine.address).targetable == false,
+                            "Access terminal requires a new untargetable type-0 computer");
+                    machine.layout = ComputerLayout::AccessTerminal;
+                    machine.logs.emplace();
+                    return {};
+                }});
+        }
     }
     if (financialRecord) std::erase_if(declarations, [](const auto &host) {
         return host.name != "world" && host.name != "resource" && host.name != "random" && host.name != "random31";

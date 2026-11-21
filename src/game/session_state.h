@@ -66,7 +66,7 @@ struct SessionPasswordChallenge {
     std::int32_t difficulty = 0;
     bool operator==(const SessionPasswordChallenge &) const = default;
 };
-enum class ComputerLayout { FileServer, LanRouter };
+enum class ComputerLayout { FileServer, LanRouter, AccessTerminal };
 enum class LanNodeKind { Router, Hub, MainServer, Modem, Terminal, Authentication, Lock, IsolationBridge,
                          RadioTransmitter, RadioReceiver };
 inline constexpr int lanRadioMinFrequency = 1400, lanRadioMaxFrequency = 1809;

@@ -68,8 +68,9 @@ and [test-selection policy](TESTING.md).
   after password acceptance. [Levels 3 and 4](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
   share four original routes. The selected factory now covers all five
   security levels. [Ordinary startup](evidence/ordinary-missions.md#ordinary-company-lan-population)
-  saves one generated mainframe and LAN per ordinary company. Access terminals
-  and the remaining bank-company and plot-company computers are open.
+  saves one generated mainframe and LAN per ordinary company. Companies add
+  [access terminals](evidence/ordinary-missions.md#ordinary-company-access-terminals)
+  by size. The remaining bank-company and plot-company computers are open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

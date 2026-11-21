@@ -50,9 +50,10 @@ return nil end}''')
         default = (base / "scripts/company_world.lua").read_text()
         mainframe = 'host.create_mainframe(company)'
         lan = 'host.create_lan(company)'
-        assert default.count(mainframe) == default.count(lan) == 1
-        first = default.replace("for _ = 1, 30 do", "for _ = 1, 1 do")
-        without_factories = default.replace(mainframe, '').replace(lan, '')
+        terminal = 'for _ = 1, size // 20 do access_terminal(company) end'
+        assert default.count(mainframe) == default.count(lan) == default.count(terminal) == 1
+        first = default.replace("for _ = 1, 30 do", "for _ = 1, 1 do").replace(terminal, '')
+        without_factories = default.replace(mainframe, '').replace(lan, '').replace(terminal, '')
         variants = {
             "numeric": without_factories.replace("for _ = 1, 30 do", "for _ = 1, 2 do"),
             "paths": default.replace("data/companya.txt", "data/custom-a.txt").replace("data/companyb.txt", "data/custom-b.txt"),
@@ -82,6 +83,10 @@ return nil end}''')
             "no-feature": original,
             "module-error": 'error("generation module failed")',
         }
+        size_draw = 'local size = truncate(number(host.ext_store_float(normal(20.0, 20.0))))'
+        assert default.count(size_draw) == 1
+        for size in (19, 20, 39, 40):
+            variants[f'terminal-{size}'] = first.replace(lan, terminal).replace(mainframe, '').replace(size_draw, f'local size = {size}')
         capture = 'host.revelation_version(internal, 1.25); '
         marker = 'host.system(internal, 4, 1, true)'
         variants['revelation'] = original.replace(marker, capture + marker)
@@ -103,6 +108,8 @@ return nil end}''')
             if lan in script and name != "lan-no-feature": manifest["requires"].append("company-lan-creation-v1")
             if mainframe in script and name != "mainframe-no-feature":
                 manifest["requires"].append("company-mainframe-creation-v1")
+            if terminal in script:
+                manifest["requires"].append("company-access-terminal-v1")
             if name == "bad-signature":
                 manifest["behaviors"]["companies"]["exports"]["initialize"]["arguments"] = ["integer"]
             if name == "no-feature":

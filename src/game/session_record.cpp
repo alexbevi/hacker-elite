@@ -714,7 +714,13 @@ Json companyWorldJson(const SessionCompanyWorld &world) {
         if (computer.passwordChallenge)
             value["password_challenge"] = {{"password", computer.passwordChallenge->password},
                                             {"difficulty", computer.passwordChallenge->difficulty}};
-        if (computer.layout) value["layout"] = *computer.layout == ComputerLayout::LanRouter ? "lan-router" : "file-server";
+        if (computer.layout) {
+            switch (*computer.layout) {
+            case ComputerLayout::FileServer: value["layout"] = "file-server"; break;
+            case ComputerLayout::LanRouter: value["layout"] = "lan-router"; break;
+            case ComputerLayout::AccessTerminal: value["layout"] = "access-terminal"; break;
+            }
+        }
         if (computer.revelationVersion) value["revelation_version"] = *computer.revelationVersion;
         if (computer.lanTopology) value["lan_topology"] = lanTopologyJson(*computer.lanTopology);
         computers.push_back(std::move(value));
@@ -772,8 +778,10 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
             if (version >= 25 && !item.at("logs").is_null()) result.logs = accessLogBankValue(item.at("logs"));
             if (version >= 52 && item.contains("layout")) {
                 const auto layout = string(item.at("layout"));
-                require(layout == "file-server" || (version >= 63 && layout == "lan-router"));
-                result.layout = layout == "lan-router" ? ComputerLayout::LanRouter : ComputerLayout::FileServer;
+                if (layout == "file-server") result.layout = ComputerLayout::FileServer;
+                else if (version >= 63 && layout == "lan-router") result.layout = ComputerLayout::LanRouter;
+                else if (version >= 78 && layout == "access-terminal") result.layout = ComputerLayout::AccessTerminal;
+                else require(false);
             }
             if (version >= 60 && item.contains("revelation_version"))
                 result.revelationVersion = binary32(item.at("revelation_version"), 0.0f);
@@ -1428,7 +1436,11 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const bool pendingHardware = value.worldSchedule && std::ranges::any_of(value.worldSchedule->events,
             [](const auto &event) { return event.hardware.has_value(); });
         unsigned version = pendingHardware ? 64 : 62;
-        if (value.companyWorld) {
+        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
+                return computer.layout == ComputerLayout::AccessTerminal;
+            })) {
+            version = 78;
+        } else if (value.companyWorld) {
             for (const auto &computer : value.companyWorld->computers) {
                 if (computer.lanTopology) {
                     const auto &nodes = computer.lanTopology->nodes;
@@ -1490,7 +1502,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 77))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 78))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

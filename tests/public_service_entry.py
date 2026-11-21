@@ -214,7 +214,8 @@ if __name__ == '__main__':
         assert 'password-private-error' not in result.stdout + result.stderr
         assert result.returncode == 0, result.stderr
         saved = {p: (p.read_bytes(), p.stat().st_mtime_ns)
-                 for name in ['empty', 'unknown', 'password-default', 'password-custom'] for p in (root / (name + '-profiles')).iterdir() if p.is_file()}
+                 for name in ['access-terminal', 'empty', 'unknown', 'password-default', 'password-custom']
+                 for p in (root / (name + '-profiles')).iterdir() if p.is_file()}
         restored = subprocess.run([str(binary), str(root), str(data), str(base), str(font), 'restore'],
             cwd=root, capture_output=True, text=True, timeout=90)
         print(restored.stdout, end='', flush=True)

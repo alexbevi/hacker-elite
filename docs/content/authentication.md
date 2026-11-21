@@ -789,6 +789,17 @@ InterNIC Browse opens the directory below; Admin opens PasswordScreenPage for a 
 retains its separate current-account route. Full bank/InterNIC task/reset/reopen acceptance
 now passes through the preceding initialized-service checks.
 
+### Ordinary-company access terminals
+
+The saved `access-terminal` layout reaches an information page through normal
+Desktop dialling. `PublicServicePage` formats the company title and reveals the
+status body over 2000 ms using `org.hackerelite.base:public-service.access-terminal`.
+Return leaves the page in place. The page has no login, acknowledgement, menu,
+or mail control. The connection uses the usual dial admission and log publication
+for the terminal's address. Same-named terminals retain separate connections and
+log banks. Stored game state owns the layout and company identity. C++ owns the
+page, reveal and input handling. [Native mapping](../evidence/ordinary-missions.md#ordinary-company-access-terminals).
+
 ### External LAN router
 
 A canonical TYPE `0x40` computer with the saved `lan-router` layout can be

@@ -49,6 +49,15 @@ local function location()
     return string.format("%d.%d.%d.%d", a, b, c, d), x, y
 end
 
+local function access_terminal(company)
+    local address, x, y = location()
+    host.computer(address, company .. " Access Terminal", company,
+        prefix .. "computer.access-terminal", prefix .. "company.name", x, y, true, 1, false,
+        0, 20, 1, 0, true, true)
+    host.revelation_version(address, 0.0)
+    host.access_terminal(address)
+end
+
 local function initialize()
     host.world()
     local a, b = tokens("data/companya.txt", true), tokens("data/companyb.txt", true)
@@ -93,6 +102,7 @@ local function initialize()
         host.company(company, "internal@" .. company .. ".net", public, 2, size, growth, alignment, false)
         host.create_mainframe(company)
         host.create_lan(company)
+        for _ = 1, size // 20 do access_terminal(company) end
     end
     return nil
 end

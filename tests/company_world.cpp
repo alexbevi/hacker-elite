@@ -9,6 +9,7 @@
 #include <array>
 #include <fstream>
 #include <iostream>
+#include <numeric>
 #include <set>
 #include <nlohmann/json.hpp>
 
@@ -29,6 +30,10 @@ void checkpoint(const fs::path &root, OnboardingProfile profile) {
     require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
             "Could not create connected world checkpoint");
 }
+std::size_t expectedTerminals(const SessionCompanyWorld &world) {
+    return std::accumulate(world.companies.begin(), world.companies.end(), std::size_t{0},
+        [](auto count, const auto &company) { return count + company.size / 20; });
+}
 std::string prefixes(std::string_view prefix) {
     std::string result;
     for (int i = 0; i < 64; ++i) result += std::string(prefix) + std::to_string(i) + "\n";
@@ -45,9 +50,10 @@ void retail(const fs::path &dataPath, const fs::path &base, const fs::path &data
         OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
     const auto state = createSession(content, profile, map, SessionRandom(12345));
     const auto generated = prepareCompanyWorld(content, state, source);
-    require(generated.companyWorld->companies.size() == 30 && generated.companyWorld->computers.size() == 120,
+    const auto terminals = expectedTerminals(*generated.companyWorld);
+    require(generated.companyWorld->companies.size() == 30 && generated.companyWorld->computers.size() == 120 + terminals,
             "Mounted retail resources did not produce the supported population");
-    std::cout << "Mounted retail resources produced 30 companies and 120 validated public/internal/mainframe/LAN computers\n";
+    std::cout << "Mounted retail resources produced 30 companies, 120 main computers and " << terminals << " access terminals\n";
 }
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &example, const fs::path &root, bool restart) {
     IcuData data(dataPath);
@@ -97,8 +103,10 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
         }};
     const auto generated = prepareCompanyWorld(content, legacy, source);
     const auto dialUps = std::ranges::count_if(generated.hosts, [](const auto &host) { return host.lanDialUp.has_value(); });
+    const auto terminals = expectedTerminals(*generated.companyWorld);
     require(generated.companyWorld && generated.companyWorld->companies.size() == 30 &&
-                generated.companyWorld->computers.size() == 120 && generated.hosts.size() == legacy.hosts.size() + 120 + dialUps &&
+                generated.companyWorld->computers.size() == 120 + terminals &&
+                generated.hosts.size() == legacy.hosts.size() + 120 + terminals + dialUps &&
                 generated.randomSeed != legacy.randomSeed && masks == 1 && reads.size() == 3 &&
                 encodeSessionRecord(legacy, content) == original,
             "Default generation omitted population/RNG, repeated resource reads or mutated its caller");
@@ -109,15 +117,18 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
                 generated.missionBoard == legacy.missionBoard,
             "Company generation changed unrelated state or did not persist");
     std::set<std::string> used;
-    for (std::size_t index = 0; index < generated.companyWorld->companies.size(); ++index) {
-        const auto &company = generated.companyWorld->companies[index];
-        const auto offset = 4 * index;
-        const auto &computers = generated.companyWorld->computers;
+    const auto &computers = generated.companyWorld->computers;
+    std::size_t offset = 0;
+    for (const auto &company : generated.companyWorld->companies) {
         require(computers[offset].company == company.name && computers[offset].security.type == 1 &&
                     computers[offset + 1].company == company.name && computers[offset + 1].security.type == 2 &&
                     computers[offset + 2].company == company.name && computers[offset + 2].security.type == 4 &&
                     computers[offset + 3].company == company.name && computers[offset + 3].security.type == 0x40,
                 "Each company must generate public and internal services, mainframe and LAN in order");
+        offset += 4;
+        for (int terminal = 0; terminal < company.size / 20; ++terminal, ++offset)
+            require(computers[offset].company == company.name && computers[offset].layout == ComputerLayout::AccessTerminal,
+                    "Access terminals must follow the corresponding LAN");
         require(company.name.starts_with("Prefix") && company.name.find("FinalToken") == company.name.npos &&
                     used.emplace(company.name.substr(0, company.name.find(' '))).second &&
                     company.size >= 0 && company.size <= 40 && company.growth >= -10 && company.growth <= 30 &&
@@ -128,7 +139,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
         const auto *host = generated.findHost(computer.address);
         const bool lan = computer.security.type == 0x40;
         const bool mainframe = computer.security.type == 4;
-        require(host && host->targetable && host->listed == !(lan || mainframe) && host->display == 1 &&
+        const bool terminal = computer.layout == ComputerLayout::AccessTerminal;
+        require(host && host->targetable == !terminal && host->listed == !(lan || mainframe) && host->display == 1 &&
                     computer.running && computer.externallyOpen == !mainframe && computer.revelationVersion == 0.0f &&
                     formatSessionText(content, "en", host->name) == computer.name &&
                     formatSessionText(content, "en", host->owner) == computer.company,
@@ -139,6 +151,9 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
                                   {SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Voice, 10}} &&
                                   computer.logs && host->files && computer.accounts().size() == 1,
                               "Starting mainframe omitted its access requirements, logs, files or account");
+        if (terminal) require(computer.security == SecurityComputer{0, 20, 1, {}} && computer.logs &&
+                                  computer.logs->entries().empty() && !host->files && computer.accounts().empty(),
+                              "Access terminal has incorrect constructor fields");
         if (computer.security.type == 2) {
             const auto &owner = *std::ranges::find(generated.companyWorld->companies, computer.company, &SessionCompany::name);
             require(computer.accounts().size() == 1 && computer.accounts()[0].name == "admin" && computer.accounts()[0].security == 1 &&
@@ -153,6 +168,17 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
         }
     }
     const auto variant = [&](const char *name) { return ContentSet::load({base, root / name}, &data); };
+    for (const auto size : {19, 20, 39, 40}) {
+        const auto name = "terminal-" + std::to_string(size);
+        const auto result = prepareCompanyWorld(variant(name.c_str()), legacy, source);
+        require(result.companyWorld->computers.size() == std::size_t(2 + size / 20), "Access terminal size boundary differs");
+        if (size == 40) {
+            const auto &a = result.companyWorld->computers[2], &b = result.companyWorld->computers[3];
+            require(a.layout == ComputerLayout::AccessTerminal && b.layout == a.layout && a.name == b.name &&
+                        a.address != b.address && decodeSessionRecord(encodeSessionRecord(result, content), profile, content).sameWorld(result),
+                    "Same-name access terminals lost their separate saved addresses");
+        }
+    }
     nlohmann::json vectors;
     std::ifstream(root / "vectors.json") >> vectors;
     const auto numeric = prepareCompanyWorld(variant("numeric"), legacy, source);
@@ -180,7 +206,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     const auto declined = prepareCompanyWorld(declining, legacy, source);
     const auto reference = prepareCompanyWorld(variant("lan-rng-reference"), legacy, source);
     require(declined.companyWorld == reference.companyWorld && declined.hosts == reference.hosts &&
-                declined.randomSeed == reference.randomSeed && declined.companyWorld->computers.size() == 90,
+                declined.randomSeed == reference.randomSeed &&
+                declined.companyWorld->computers.size() == 90 + expectedTerminals(*declined.companyWorld),
             "Selected LAN decline did not carry its RNG immediately into the next company");
     const auto first = prepareCompanyWorld(variant("first-company"), legacy, source);
     const auto plain = prepareCompanyWorld(variant("first-plain-company"), legacy, source);

@@ -38,8 +38,9 @@ The four level-two choices combine original wired and wireless routes.
 [Levels 3 and 4](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
 share four original layouts with dial-up, bridge and multi-receiver routes.
 [New ordinary companies](evidence/ordinary-missions.md#ordinary-company-lan-population)
-each start with a generated mainframe and LAN. Ordinary access terminals and
-the remaining bank-company computers are startup population work. Plot-company
+each start with a generated mainframe and LAN. Larger companies also generate
+[access terminals](evidence/ordinary-missions.md#ordinary-company-access-terminals).
+The remaining bank-company computers are startup population work. Plot-company
 computers belong with storyline setup.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 

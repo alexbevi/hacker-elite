@@ -856,6 +856,24 @@ class SessionRecord(unittest.TestCase):
         del target["layout"]
         self.restore(body=body)
 
+    def test_access_terminal_layout_requires_body_78_and_untargetable_type_zero(self):
+        body = world_capacity_body(self.body, 6)
+        body["version"] = 78
+        state = body["state"]
+        first, last = state["company_world"]["computers"][-2:]
+        for terminal in (first, last):
+            terminal.update(layout="access-terminal", name="Fixture Access Terminal")
+            terminal["security"]["type"] = 0
+        self.restore(body=body)
+        body["version"] = 77
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 78
+        last["security"]["type"] = 1
+        self.restore(body=body, error="invalid-fields")
+        last["security"]["type"] = 0
+        next(host for host in state["hosts"] if host["address"] == last["address"])["targetable"] = True
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_topology_requires_body_65_and_valid_captured_references(self):
         body = world_capacity_body(self.body, 4)
         body["version"] = 65

@@ -43,6 +43,8 @@ std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std
     if (const auto *computer = state.computerAt(address)) {
         if (computer->layout == ComputerLayout::LanRouter && computer->security.type == 0x40)
             return PublicServiceKind::LanRouter;
+        if (computer->layout == ComputerLayout::AccessTerminal)
+            return PublicServiceKind::AccessTerminal;
         if (computer->security.type == 1 && state.companyWorld &&
             std::ranges::find(state.companyWorld->companies, computer->company, &SessionCompany::name) !=
                 state.companyWorld->companies.end())
@@ -166,7 +168,8 @@ struct PublicServicePage::State {
         if (!snapshot.connected || route.size() < 2 || !target)
             throw std::logic_error("Public service page requires its prepared destination");
         kind=*target;welcome=kind!=PublicServiceKind::Bank && entry==Entry::Initial;
-        if ((kind == PublicServiceKind::Company || kind == PublicServiceKind::LanRouter) && !welcome)
+        if ((kind == PublicServiceKind::Company || kind == PublicServiceKind::LanRouter ||
+             kind == PublicServiceKind::AccessTerminal) && !welcome)
             throw std::logic_error("Entry-only service requires its initial screen");
         administration=entry==Entry::Administration;administrationAccess=std::move(a);
         if(administration && !administrationAccess)
@@ -182,6 +185,8 @@ struct PublicServicePage::State {
                 snapshot.gateway.upgrades.end()) {
                 lan.emplace(*computer->lanTopology, dialUpEntry ? location->lanDialUp->node : computer->lanTopology->entry().id);
             }
+        } else if (kind == PublicServiceKind::AccessTerminal) {
+            company = computer->company;
         } else if (kind == PublicServiceKind::Bank) {
             bankAdministration=hasBankAdministration(snapshot,route.back());
             if(administration && !bankAdministration)throw std::logic_error("Bank administration requires its captured parent");
@@ -207,7 +212,8 @@ struct PublicServicePage::State {
     CatalogSelection lookup(std::string_view key) const {
         const auto prefix=kind==PublicServiceKind::InterNic?"public-service.internic.":
             kind==PublicServiceKind::Company?"public-service.company.":
-            kind==PublicServiceKind::LanRouter?"public-service.lan-router.":"public-service.bank.";
+            kind==PublicServiceKind::LanRouter?"public-service.lan-router.":
+            kind==PublicServiceKind::AccessTerminal?"public-service.access-terminal.":"public-service.bank.";
         const auto id=std::string("org.hackerelite.base:")+prefix+std::string(key);
         if (kind != PublicServiceKind::InterNic && key == "title")
             return shared.content->catalogs().format(shared.locale,id,{{"company",company}});
@@ -258,6 +264,7 @@ struct PublicServicePage::State {
             auto empty=body;empty.message.text.clear();
             label("messagescreen_message",prepareRemoteText(shared.data,shared.assets->fonts,empty,RemoteTextStyle::Body,{50,120,400,245},reference));
             reveal=std::make_unique<CaptionReveal>(shared.data);reveal->start(body.message.text,now,2000);
+            if (kind == PublicServiceKind::AccessTerminal) return;
             auto button=label("messagescreen_click 1 "+route.back(),prepare("welcome.ok",RemoteTextStyle::Button,{300,370,40,20}));
             button->tooltip=lookup("welcome.ok").message.text;buttons.validateTooltip(button->tooltip);
             action(button,kind==PublicServiceKind::Company?PublicServiceRequest::About:PublicServiceRequest::Menu);return;
@@ -874,6 +881,7 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     }
     if (s.live() && s.welcome && s.kind != PublicServiceKind::LanRouter && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
         event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) && (event.key.key==SDLK_RETURN || event.key.key==SDLK_KP_ENTER)) {
+        if (s.kind == PublicServiceKind::AccessTerminal) return true;
         s.request=s.kind==PublicServiceKind::Company?PublicServiceRequest::About:PublicServiceRequest::Menu;return true;
     }
     return s.buttons.event(s.renderer,event);
@@ -965,6 +973,7 @@ void PublicServicePage::draw() {
     s.painter.draw(s.text[1]);
     if(s.welcome) {
         s.painter.draw(s.text[2]);
+        if (s.kind == PublicServiceKind::AccessTerminal) return;
         const auto &ack=s.text[3];check(SDL_SetRenderClipRect(&s.renderer,&ack.bounds));
         s.backgrounds.button(ack.bounds,s.buttons.state(s.buttons.get("messagescreen_click 1 "+s.route.back())));s.painter.draw(ack);
     } else for(unsigned i=0;i<s.rows.size();++i) {

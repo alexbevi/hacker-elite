@@ -256,18 +256,24 @@ current RNG, hosts, map and resource cache. It returns its address to Lua,
 or an empty string for a LAN decline. Its RNG advances the enclosing
 initializer before the next draw. The computer and all its contents stay
 private until the enclosing world validates. A failure rejects the whole
-opening. Providers opt in to each host separately. Runtime v301 adds the
-mainframe host. Pack version and save body stay at 0.1.0 and 77.
+opening. Providers opt in to each host separately.
+
+`company-access-terminal-v1` exposes `access_terminal(address: string) -> nil`.
+Call it after declaring a new untargetable type-0 computer to capture its
+`access-terminal` layout and empty log bank. The company initializer chooses
+the terminal count, locations and fields. Runtime v302 exposes this host.
+The pack version stays at 0.1.0. Terminals use [save body 78](sessions.md#saves-and-compatibility).
 
 The default Lua provider creates 30 ordinary type-2 companies, each with a
 public/type-1 host, an internal/type-2 host, a private unlisted type-4 mainframe
-and an unlisted TYPE 0x40 LAN, in that order. It completes all four before
-drawing the next company. It chooses `data/companya.txt`,
+and an unlisted TYPE 0x40 LAN, in that order. It then adds `size // 20` listed
+access terminals before drawing the next company. Terminals with the same
+company name retain separate addresses and logs. The default chooses `data/companya.txt`,
 `data/companyb.txt` and `data/wordlist.txt`, consumes the first composed name and
 keeps the second, retains the recovered token-pool/normal-number/security rules,
 and emits one admin record per internal host. Internal banks begin empty for
-later mission placement. Access terminals, the remaining bank-company and
-plot-company computers, and the native warm-up remain open. Those omitted
+later mission placement. The remaining bank-company and plot-company computers
+and the native warm-up remain open. Those omitted
 draws affect later company and mission generation.
 The [evidence](../evidence/ordinary-missions.md#selected-company-population)
 records these differences and the independent arithmetic/name-order vectors.
