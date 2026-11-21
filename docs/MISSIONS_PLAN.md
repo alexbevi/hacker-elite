@@ -53,8 +53,9 @@ each start with a generated mainframe and LAN. Larger companies also generate
 [access terminals](evidence/ordinary-missions.md#ordinary-company-access-terminals).
 [Bank companies](evidence/financial-missions.md#selected-financial-preparation)
 also generate a mainframe and LAN before their public bank. The [default opening](content/financial-world.md#financial-session-opening)
-stages these companies before people and agents and prepares each person's
-financial record before the next birth.
+stages these companies before people and agents. Its [record sequence](content/records.md#new-session-record-opening)
+prepares each person's social, criminal, academic and financial records
+before the next birth.
 [Plot-company opening](evidence/ordinary-missions.md#plot-company-opening)
 requires the ordered ARC, Andromeda, Arunmor and Darwin computer and actor
 changes before scheduled story progression.
@@ -69,10 +70,9 @@ state and belongs with the storyline effects.
 ## Native fidelity gates
 
 Implement the [native startup sequence](evidence/session-start-date.md#native-world-warm-up)
-on the private new-session candidate. Bring social and criminal record
-preparation into the per-person sequence ahead of academic and financial
-records. Keep the 20 initial attempts before ordinary company official
-selection, dynamic assets and plot-company setup. The
+on the private new-session candidate. Move the fixed services ahead of
+ordinary company generation. Keep the 20 initial attempts before ordinary
+company official selection, dynamic assets and plot-company setup. The
 warm-up then updates the world and runs the daily time draws and the separate
 starter A and B gates. The starter paths reuse the single-file constructors
 and override the viewing rank to 2. Keep the date, RNG, board and pending

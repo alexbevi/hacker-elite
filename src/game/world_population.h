@@ -17,8 +17,8 @@ inline constexpr std::string_view worldPopulationTarget = "org.hackerelite.base:
 // read-only; new people, hosts, academic records and RNG form one candidate.
 SessionState preparePopulation(const ContentSet &content, const SessionState &state,
                                const CompanyWorldSource &source, ScriptCancellation cancellation = {});
-// Composes bank creation and per-person financial records when both selected
-// opening providers declare the early financial contract.
+// Composes selected database and bank creation with per-person records when
+// the selected providers support opening before the first person.
 SessionState prepareOpeningPopulation(const ContentSet &content, const SessionState &state,
                                       const CompanyWorldSource &source, ScriptCancellation cancellation = {});
 // Appends social data only when its independent preparation fact is unknown.

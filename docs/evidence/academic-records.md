@@ -409,7 +409,7 @@ production/opening for the supported academic subset, not full native startup.
 | WorldGenerator::GenerateValidMapPos | 0x08155fd0 | Draws x in 0..592/y in 0..313 until land; retries proximity within square margin one, accepting the 33rd candidate even if occupied. |
 | WorldGenerator::GenerateCompany_Government | 0x0815adf0 | GenerateCompany arguments are Government, size 5, type 1, growth 10, alignment -20. |
 | WorldGenerator::GenerateInternationalAcademicDatabase | 0x0815cf60 | Fixed address 443.65.765.2, Government owner, trace speed 35/action 3, difficulty 90, password system type 4/level 1 and admin/readwrite/readonly credentials with security 1/2/4. Not mission-targetable. |
-| WorldGenerator::GenerateRecords | 0x081549f0 | Canonical person lookup supplies age. Social, criminal, academic and financial generation run in that order. |
+| RecordGenerator::GenerateRecords | 0x081549f0 | Canonical person lookup supplies age. Social, criminal, academic and financial generation run in that order. |
 | VLocation::VLocation / SetDisplayed | 0x08170000 / 0x0816f680 | Constructor sets displayed true at offset 0x65; the setter confirms that field. Personal/phone paths set listed false independently. |
 
 Person disassembly at 0x08156d5e/64/6a and agent disassembly at
@@ -446,13 +446,14 @@ publication. Explicit save persists it. New-session first save includes it.
 Neither restore path replays initial offers. Selected-provider errors reject the
 whole candidate without fallback or publication of RNG/partial records.
 
-The supported order differs from full native startup: ordinary company facts
-currently precede this fixed-service/human subset. Seven banks, other fixed
-services, central/LAN computers, social/criminal/financial predecessor records
-and their draws, CEO/admin selection, native warm-up and active NPC simulation
-remain unfinished. Portable SessionRandom is not native libc seed parity. These
-omissions prevent a claim of identical native seeded population. Academic search,
-permission/edit UI and paid type-4 jobs remain separate slices.
+In the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,
+`GenerateSpecifics` `0x081625e0` creates Government, then the criminal,
+social and academic databases before the random world. `GenerateRecords`
+uses the social, criminal, academic and financial order inside each birth.
+The [default standalone opening](../content/records.md#new-session-record-opening)
+now follows both relative orders. It still generates ordinary companies
+before the fixed record services. The [native warm-up](session-start-date.md#native-world-warm-up)
+and the portable RNG also affect startup parity.
 
 Base 0.147.0/runtime v142 add world-population-v1, one selected provider/export,
 for 28 modules/behaviors and 58 exports, all null schemas. Body 16 remains current.

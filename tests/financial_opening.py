@@ -79,8 +79,29 @@ return nil end}'''
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         manifest['requires'] += ['financial-world-v1', 'financial-opening-v1', 'financial-record-v1']
         manifest['behaviors'], manifest['replacements'] = {}, {}
-        for target, script, body in [('world.financial', 'banks', early_banks),
-                                     ('records.financial', 'records', records)]:
+        providers = [('world.financial', 'banks', early_banks), ('records.financial', 'records', records)]
+        if name == 'custom-early':
+            manifest['requires'] += ['record-opening-v1', 'criminal-world-v1', 'computer-revelation-v1',
+                                     'social-security-record-v1', 'criminal-record-v1', 'academic-record-v1']
+            criminal_world = (base / model['behaviors']['world.criminal']['script']).read_text()
+            providers.append(('world.criminal', 'criminal_world',
+                              criminal_world.replace('host.world()', 'host.world(); assert(host.person_count()==0)', 1)))
+            for key, fields in {
+                'social-security': {'Social Security': 'Fixture', 'Personal Status': 'Employed'},
+                'criminal': {'Convictions': 'None'},
+                'academic': {'IQ': '100', 'College': 'None', 'University': 'None', 'Other': 'None'},
+            }.items():
+                fields_lua = '\n'.join(f'    host.field("{field}", "{value}")' for field, value in fields.items())
+                providers.append((f'records.{key}', key, f'''local function fields(name)
+    host.field("Name", name)
+{fields_lua}
+end
+return {{generate = function(name)
+    fields(name)
+    host.field("Draw", tostring(host.random(-2147483648, 2147483647)))
+    return nil
+end, registered = function(name) fields(name); return nil end}}'''))
+        for target, script, body in providers:
             behavior = copy.deepcopy(model['behaviors'][target])
             behavior['script'] = f'scripts/{script}.lua'
             manifest['behaviors'][script] = behavior

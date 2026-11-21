@@ -1173,8 +1173,8 @@ identity data without using a caption as that identity.
 
 [preparePopulation](../../src/game/world_population.h) validates the input, requires
 known company facts and appends only when population is unknown. A known empty
-population skips activation and source reads. Application opening prepares company
-facts, then population, then social data before initial mission attempts. Restores
+population skips activation and source reads. [New-session record opening](#new-session-record-opening)
+can compose other record databases and person records during population. Restores
 prepare missing population once, without rerunning initial offers or writing inspected files.
 Explicit save persists the prepared facts; new-world publication saves them with
 the existing first-save transaction. Pure decoding and tools without a dataset
@@ -1258,21 +1258,20 @@ bank records including accounts. Custom providers may choose other pools, paths,
 counts, attributes, owners and academic locations, or declare an empty population.
 C++ contains none of these names, paths or cohort constants.
 
-This is the supported academic subset. Seven native banks, other fixed databases,
-central/LAN computers, criminal/financial predecessor records and RNG draws,
-full startup order, warm-up and active NPC simulation remain unfinished. Portable
-session RNG and those omissions preclude native seeded-world parity. Academic
-search/edit and type-4 missions follow separately. See
-[the native contract and checks](../evidence/academic-records.md#ms8c2b-selected-population).
+The [native contract and checks](../evidence/academic-records.md#ms8c2b-selected-population)
+cover the original academic preparation. The
+[startup plan](../MISSIONS_PLAN.md#native-fidelity-gates) tracks the remaining
+world order and warm-up.
 
 ### Selected social world preparation
 
 [prepareSocialSecurity](../../src/game/world_population.h) invokes the same selected
 world.population provider's social_security export only when the body-18 fact is
 unknown. Missing preparation requires known company and population facts. Known
-roles and known absence skip activation and source reads. Opening invokes it after
-person preparation, before initial mission attempts and authentication/security
-construction. Tools without a world source leave the fact unknown. Restored
+roles and known absence skip activation and source reads. The
+[opening contract](#new-session-record-opening) can invoke it with an empty
+people list. Older providers and missing saved domains can prepare it after
+population. Tools without a world source leave the fact unknown. Restored
 preparation writes nothing until explicit save; a new world uses the existing
 first-save publication. A failed phase discards the whole opening candidate.
 
@@ -1327,9 +1326,33 @@ absence. These declarations and data remain Lua policy. C++ validates references
 identity/field integrity, ordering and atomic publication. No public sample pack,
 catalog entry, saved field or provider-state schema is added by this API slice.
 
-This supported sequence appends social generation after the known academic
-population; it does not replay existing academic draws on old worlds. Native full
-startup creates fixed services earlier and interleaves record families. Omitted
-families, warm-up and portable RNG still preclude native seeded-world parity.
-Social mission generation remains gated on Proxy/tool/edit mechanisms. See
-[native mapping and default/custom checks](../evidence/social-security.md#ms8d2b2-selected-world-preparation).
+The [native mapping and default/custom checks](../evidence/social-security.md#ms8d2b2-selected-world-preparation)
+cover preparation from a captured people list. A restored session preserves
+known academic and social data.
+
+### New-session record opening
+
+When the selected `world.population` and `world.criminal` both declare
+`record-opening-v1`, a new session with unknown population and record domains
+can compose database creation inside the population initializer. Call
+`open_record_worlds() -> boolean` once before declaring a person. It prepares
+the selected criminal database, then the social database, with an empty
+people list. The default calls it after declaring Government and before
+creating the academic database. The host returns false when opening mode
+is unavailable.
+
+When the host returns true, the initializer calls
+`opening_social_record(person_id: integer, sort_field: string) -> nil`
+and `opening_criminal_record(person_id: integer, sort_field: string) -> nil`
+once each for the latest person before declaring another. Each host uses the
+selected record rule and carries forward its RNG. A database provider can
+declare known absence, in which case its corresponding command consumes no
+RNG or storage. The default generates each person's social, criminal,
+academic and [financial records](financial-world.md#financial-session-opening)
+in that order when all domains participate. A provider failure discards the
+complete opening candidate. Runtime v308 adds these hosts. The database
+exports and persisted records keep their existing shapes.
+
+The [opening check](../../tests/financial_opening.py) verifies the database
+order and saved records. Custom record rules expose consecutive draws to
+check the order within each person.

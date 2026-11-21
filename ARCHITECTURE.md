@@ -132,9 +132,11 @@ Both recheck the full world and live page before publishing. Desktop and
 HighSecurityPage own welcome, parent, UserID, cypher and menu transitions;
 weak page proofs cannot keep retired controls alive. The transient grid uses
 presentation time and RNG. Full-world creation defers Contact facts until
-selected criminal preparation supplies canonical registered history. Opening
-prepares criminal facts before challenge authority and mission admission; known
-roles/history/levels remain unchanged. Purchased Decypher work and bounded
+selected criminal preparation supplies canonical registered history. The default
+[record opening](docs/content/records.md#new-session-record-opening) creates the
+fixed record roles before people and runs each selected record rule during that
+person's creation. C++ stages the databases and RNG with the opening candidate.
+Purchased Decypher work and bounded
 controller acceptance are implemented; criminal search/edit operations follow
 separately.
 

@@ -120,8 +120,9 @@ or a known role skips activation and source access. The candidate appends new
 companies/hosts/computers; existing people, banks, IDs, roles, files, missions and
 fields remain read-only. RNG publishes only with a valid complete candidate.
 Provider errors, malformed output, budgets and cancellation fail without fallback
-or caller mutation. Full-world opening calls this API after initialized computers
-and before challenge authority, initial offers and Contact facts.
+or caller mutation. The [new-session record opening](records.md#new-session-record-opening)
+can call this initializer before people are generated. Older providers and
+missing saved domains can use the captured population path.
 
 Call world once before declarations and return explicit nil. The company-generation
 resource, numeric, RNG, land/occupied and new-object creation hosts retain their

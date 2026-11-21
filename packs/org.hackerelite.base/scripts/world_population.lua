@@ -134,6 +134,7 @@ local function initialize(registered_name)
     host.account(internal, "admin", password(), 1)
     host.company(government, "internal@Government.net", public, 1, 5, 10, -20, false)
 
+    local opening_records = host.open_record_worlds and host.open_record_worlds()
     local academic = "443.65.765.2"
     local ax, ay = position()
     computer(academic, "International Academic Database", government, ax, ay, true, false, 0, 35, 3, 90)
@@ -146,6 +147,10 @@ local function initialize(registered_name)
     local has_opening_banks = host.open_financial_world and host.open_financial_world()
     local function generate_person(agent)
         local id = spawn(name, alias, devices, agent)
+        if opening_records then
+            host.opening_social_record(id, "Social Security")
+            host.opening_criminal_record(id, "Name")
+        end
         host.academic_record(id)
         if has_opening_banks then host.opening_financial_record(id) end
     end

@@ -82,8 +82,9 @@ and [test-selection policy](TESTING.md).
   [access terminals](evidence/ordinary-missions.md#ordinary-company-access-terminals)
   by size. [Bank companies](evidence/financial-missions.md#selected-financial-preparation)
   generate their mainframes and LANs before their public banks. [Default opening](content/financial-world.md#financial-session-opening)
-  creates the bank companies before people and agents, then prepares each
-  financial record during that person's creation. Plot-company computers are open.
+  creates the bank companies before people and agents. The [record sequence](content/records.md#new-session-record-opening)
+  prepares social, criminal, academic and financial records during each
+  person's creation. Plot-company computers are open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

@@ -83,6 +83,40 @@ void verify(const SessionState &state, bool custom, bool initial) {
         require(initial ? historyCount(state) > 0 : historyCount(state) == 0,
                 "Fresh history or non-backdated legacy policy differs");
 }
+void verifyOpeningRecords(const SessionState &state, bool checkDraws) {
+    const auto &people = state.population->people;
+    const auto &computers = state.companyWorld->computers;
+    require(state.criminal && state.criminal->host && state.socialSecurity && state.socialSecurity->host &&
+            state.population->academicHost, "Opening omitted a record database");
+    const auto criminal = std::ranges::find(computers, *state.criminal->host, &SessionComputer::address);
+    const auto social = std::ranges::find(computers, *state.socialSecurity->host, &SessionComputer::address);
+    const auto academic = std::ranges::find(computers, *state.population->academicHost, &SessionComputer::address);
+    const auto firstHome = std::ranges::find(computers, people.front().localHost, &SessionComputer::address);
+    require(criminal < social && social < academic && academic < firstHome && firstHome != computers.end(),
+            "Opening put record databases after a person or in the wrong order");
+    const auto recordDraw = [](const DataRecord &row) {
+        const auto *text = row.field("Draw");
+        require(text != nullptr, "Selected person record omitted its draw");
+        std::int32_t result = 0;
+        const auto parsed = std::from_chars(text->data(), text->data() + text->size(), result);
+        require(parsed.ec == std::errc{} && parsed.ptr == text->data() + text->size(), "Invalid recorded draw");
+        return result;
+    };
+    for (const auto &person : people) {
+        const auto *socialRow = social->records.first("Name", person.name);
+        const auto *criminalRow = criminal->records.first("Name", person.name);
+        const auto *academicRow = academic->records.first("Name", person.name);
+        require(socialRow && criminalRow && academicRow, "Opening omitted a person record");
+        if (checkDraws) {
+            // Undo the output multiplier modulo 2^32 to recover the state after the social draw.
+            const auto output = std::uint32_t(std::int64_t(recordDraw(*socialRow)) - INT32_MIN);
+            SessionRandom random(output * 0x099c23abu);
+            require(random.draw(INT32_MIN, INT32_MAX) == recordDraw(*criminalRow) &&
+                    random.draw(INT32_MIN, INT32_MAX) == recordDraw(*academicRow),
+                    "Selected record draws were not consecutive in social, criminal, academic order");
+        }
+    }
+}
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool restart) {
     IcuData icu(data);
     const auto defaults = ContentSet::load({base}, &icu);
@@ -143,6 +177,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                     "Opening ignored selected administrator provider");
         require(prepared.account == seed.account && prepared.profile == seed.profile,
                 "Financial opening changed current player money or identity");
+        verifyOpeningRecords(prepared, std::string_view(name) == "custom-early");
         if (std::string_view(name) == "empty")
             require(prepared.financial && prepared.financial->banks.empty() &&
                         prepared.financial->people.empty() && !prepared.financial->playerAccounts,

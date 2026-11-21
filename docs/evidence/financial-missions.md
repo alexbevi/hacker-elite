@@ -150,8 +150,9 @@ program at revision `1792877132011:57ded7a6:3`, `GenerateRandomWorld`
 `GenerateRecords` `0x081549f0` after inserting their person. The record generator
 calls social, criminal, academic and financial in sequence before the next birth.
 The standalone starts each person's financial record after academic preparation
-and before the next birth. Social and criminal records still run in later
-phases. See the [full startup sequence](session-start-date.md#native-world-warm-up)
+and before the next birth. The [selected record opening](../content/records.md#new-session-record-opening)
+prepares social and criminal records earlier in the same person sequence.
+See the [full startup sequence](session-start-date.md#native-world-warm-up)
 for remaining opening and RNG differences.
 
 [The preparation check](../../tests/financial_world.py) uses an independent exact
