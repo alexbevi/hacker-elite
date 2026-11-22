@@ -4,6 +4,7 @@
 #include "game/world_limits.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
+#include "game/terminal_session.h"
 #include "game/high_security.h"
 #include "game/player_runtime.h"
 #include "game/player_financial.h"
@@ -303,11 +304,25 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
                           std::move(authentication), std::move(market), std::move(security), std::move(board));
 }
 SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
+    return publishOpening(opening, content, std::move(cancellation), nullptr);
+}
+SessionOpenResult GameSession::recoverQuicksave(SessionOpening &opening, const TerminalSessionOpening &terminal,
+                                              const ContentSet &content) {
+    return publishOpening(opening, content, {}, &terminal);
+}
+SessionOpenResult GameSession::publishOpening(SessionOpening &opening, const ContentSet &content,
+                                             ScriptCancellation cancellation, const TerminalSessionOpening *terminal) {
     checkCancellation(cancellation);
     if (!opening._state) throw std::logic_error("Session preparation was already consumed");
     if (content.sha256() != opening._gameplayFingerprint)
         throw std::logic_error("Session preparation used different gameplay content");
-    if (opening._stored && opening._stored->isQuicksave()) {
+    const bool quicksave = opening._stored && opening._stored->isQuicksave();
+    if (terminal) {
+        if (_state || !quicksave || terminal->_fingerprint != content.sha256() ||
+            terminal->obituary().demo || terminal->obituary().warez)
+            throw std::logic_error("Recovery requires a quicksave and the current retired agent report");
+        opening._state->generation = terminal->generation();
+    } else if (quicksave) {
         if (!_state || !_state->bootComplete || _state->obituary || !usesGameplay(content) ||
             _state->profile.registration != opening._state->profile.registration ||
             _state->profile.gateway != opening._state->profile.gateway)
@@ -318,6 +333,8 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     SessionOpenResult result{opening._origin, false, {}};
     if (opening._origin == SessionOrigin::Restored) {
         result.recovered = opening._storage.verifyCurrent(opening._state->profile, content, *opening._stored);
+        if (terminal)
+            opening._storage.verifyCurrent(opening._state->profile, content, terminal->_stored);
         checkCancellation(cancellation);
     } else {
         checkCancellation(cancellation);

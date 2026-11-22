@@ -28,6 +28,7 @@ struct DisavowedScreen::State {
     std::array<std::unique_ptr<ImageTexture>,3> icons;
     TooltipView tooltips;
     MessageBoxView dialogs;
+    QuicksaveBar quicksaves;
     std::weak_ptr<State> self;
     enum class Phase { Blank, Narrative, Return } phase = Phase::Blank;
     std::uint32_t phaseStart, now;
@@ -43,7 +44,8 @@ struct DisavowedScreen::State {
                           : s.content->catalogs().lookup(s.locale,"org.hackerelite.base:disavowed.body")),
           shown(prepareRemoteText(s.data,s.assets->fonts,target,RemoteTextStyle::ClippedBody,bodyBounds,reference())),
           reveal(s.data," "), tooltips(r,s.assets->fonts,s.assets->theme),
-          dialogs(r,s.assets->fonts,s.assets->theme), phaseStart(time), now(time) {
+          dialogs(r,s.assets->fonts,s.assets->theme), quicksaves(r,s,b,m,QuicksaveBar::Placement::Recovery),
+          phaseStart(time), now(time) {
         if (!s.resources) throw std::runtime_error("Disavowed resources are unavailable");
         auto blank = target; blank.message.text = " ";
         shown = prepareRemoteText(s.data,s.assets->fonts,blank,RemoteTextStyle::ClippedBody,bodyBounds,reference());
@@ -108,6 +110,7 @@ struct DisavowedScreen::State {
             icons[state==ButtonState::Pressed?2:state==ButtonState::Highlighted?1:0]->draw(
                 returnBounds.x,returnBounds.y,returnBounds.w,returnBounds.h,ImageDrawMode::Blend);
         }
+        quicksaves.draw();
         tooltips.draw(*buttons); dialogs.draw(*messages);
     }
 };
@@ -130,5 +133,9 @@ bool DisavowedScreen::animating() const {
                                  messages.animating() || buttons.tooltipAnimating());
 }
 bool DisavowedScreen::takeReturnRequest() { return std::exchange(_state->returning,false) && !_state->cancelled; }
+void DisavowedScreen::setQuicksaves(const QuicksaveSlots &slots) { _state->quicksaves.setSlots(slots); }
+std::optional<QuicksaveBar::RecoverySlot> DisavowedScreen::takeQuicksaveRequest() {
+    return _state->cancelled ? std::nullopt : _state->quicksaves.takeRecoveryRequest();
+}
 void DisavowedScreen::cancel() { _state->cancelled=true; _state->returning=false; _state->reveal.cancel(); messages.close(); buttons.clear(); }
 }

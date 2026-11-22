@@ -234,6 +234,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         },{},&source,read);
         GameSession seed; seed.publish(opening,*shared->content);
         seed.state()->bootComplete=true; seed.state()->speed=1; seed.state()->worldNextUpdate=0;
+        std::optional<SessionState> recoverySnapshot;
+        std::optional<SessionState> pendingSeizure;
+        if (ending == LiveEnding::Seizure) recoverySnapshot.emplace(*seed.state());
         const auto legalPerson = seed.state()->population->people.front().id;
         seed.state()->worldSchedule->insertLegal(WorldEventKind::ShotByFeds,seed.state()->date-2,
             {seed.state()->population->people.front().name,seed.state()->missions.front().description,{},{}});
@@ -259,6 +262,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         } else {
             seed.state()->worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.state()->date-1,
                 {"PLAYER",*seed.state()->gateway.instanceId,seed.state()->missions.front().description});
+            pendingSeizure.emplace(*seed.state());
         }
         const auto initialBalance = seed.state()->account.balance;
         const auto finalAwards = seed.state()->progress->specialMissions | (1 << 10);
@@ -357,7 +361,77 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             const auto saved=files(root/"active");
             Frontend front(*window,*renderer,*shared,0); login(front);
             require(front.obituary() && !front.session() && !front.disavowed() && files(root/"active")==saved,"Reloaded ending activated gameplay or entered the live interstitial");
+            require(!front.obituary()->buttons.get("recovery_quicksave 0"), "Report without quicksaves showed recovery controls");
             require(prepareTerminalSession(*shared->sessions,*shared->content,profile)->obituary()==captured,"Saved statistics changed under failing providers");
+        }
+        if (recoverySnapshot) {
+            stage = "terminal quicksave recovery";
+            select({base});
+            auto &storage = *shared->sessions;
+            const auto &content = *shared->content;
+            storage.saveQuicksave(0, {}, *recoverySnapshot, content);
+            storage.saveQuicksave(4, {}, *recoverySnapshot, content);
+            const auto click = [&](Frontend &front, ButtonManager &buttons, std::string_view id) {
+                const auto control = buttons.get(id);
+                require(bool(control), "Missing terminal recovery control");
+                SDL_Event event{};
+                event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+                event.button.windowID = SDL_GetWindowID(window.get());
+                event.button.button = SDL_BUTTON_LEFT;
+                require(SDL_RenderCoordinatesToWindow(renderer.get(), control->bounds.x + 7, control->bounds.y + 7,
+                    &event.button.x, &event.button.y), "Could not map terminal recovery control");
+                front.event(event, 101);
+            };
+            const auto checkRecovered = [&](const Frontend &front, std::uint32_t generation) {
+                require(front.desktop() && !front.obituary() && !front.disavowed() && front.session() &&
+                            !front.session()->obituary && front.session()->date == recoverySnapshot->date &&
+                            !front.session()->connected && front.session()->generation == generation &&
+                            front.session()->profile == profile,
+                        "Terminal quickload did not recover the same agent at the saved date");
+            };
+            {
+                Frontend front(*window, *renderer, *shared, 0);
+                login(front);
+                require(front.obituary() && !front.session(), "Retired agent did not reopen the score report");
+                const auto terminal = storage.load(profile, content)->state.generation;
+                const auto primary = files(root / "active");
+                auto &report = *front.obituary();
+                const auto exit = report.buttons.get("obituary_mainmenu")->bounds;
+                for (unsigned slot = 0; slot < 5; ++slot) {
+                    const auto button = report.buttons.get("recovery_quicksave " + std::to_string(slot));
+                    require(button && button->bounds.x + button->bounds.w < exit.x && button->bounds.y >= exit.y,
+                            "Recovery slot is outside the report footer");
+                }
+                require(report.buttons.get("recovery_quicksave 0")->tooltip.starts_with("Load quicksave 1 - "),
+                        "Report slot lacks the load tooltip");
+                click(front, report.buttons, "recovery_quicksave 1");
+                require(front.obituary() && !front.session() && !report.messages.visible(), "An empty slot acted on the report");
+                const auto slots = storage.quicksaves(profile);
+                storage.deleteQuicksave(4, slots[4].value(), profile, content);
+                click(front, report.buttons, "recovery_quicksave 4");
+                require(front.obituary() && !front.session() && !report.messages.errorReference().empty() &&
+                            files(root / "active") == primary,
+                        "A stale slot retired the report or changed the primary save");
+                click(front, report.buttons, "msgbox_close");
+                click(front, report.buttons, "recovery_quicksave 0");
+                checkRecovered(front, terminal);
+                require(files(root / "active") == primary, "Recovery rewrote the retired report before a normal save");
+                click(front, front.desktop()->buttons(), "hud_mainmenu");
+                auto resumed = storage.load(profile, content);
+                require(front.login() && resumed && !resumed->state.obituary && resumed->state.generation == terminal + 1,
+                        "Normal logoff could not save the recovered agent");
+                pendingSeizure->generation = resumed->state.generation;
+                storage.save(*pendingSeizure, content);
+            }
+            {
+                Frontend front(*window, *renderer, *shared, 0);
+                login(front);
+                front.update(100);
+                require(front.disavowed() && !front.session(), "Live terminal fixture did not retire the agent");
+                const auto terminal = storage.load(profile, content)->state.generation;
+                click(front, front.disavowed()->buttons, "recovery_quicksave 0");
+                checkRecovered(front, terminal);
+            }
         }
     }
     std::cout<<"Seizure, robbery and campaign endings, save rollback, timed Return and frozen reload passed\n";

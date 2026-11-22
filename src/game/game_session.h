@@ -107,6 +107,7 @@ private:
     std::unique_ptr<MissionBoardRule> _board;
     std::shared_ptr<SessionSecurity> _security;
 };
+class TerminalSessionOpening;
 // Read before considering creation. The synchronous factory is called only for
 // absent slots and is not retained. A supplied world source also prepares missing
 // company, person/academic/social and initialized-computer facts. Tools without a
@@ -721,6 +722,8 @@ public:
     // live ownership. Failure retains both old live state and the preparation.
     // Cancellation is checked before commit; successful storage is not cancelled.
     SessionOpenResult publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation = {});
+    SessionOpenResult recoverQuicksave(SessionOpening &opening, const TerminalSessionOpening &terminal,
+                                     const ContentSet &content);
     // Destination preparation sees a completed copy; the active boot stays unchanged.
     SessionCompletion prepareCompletion(const ContentSet &content) const;
     // Save before transferring ownership. Failure retains both values for explicit retry.
@@ -730,6 +733,8 @@ public:
     SessionPublication logoff(const SessionStorage &storage, const ContentSet &content,
                               ScriptCancellation cancellation = {});
 private:
+    SessionOpenResult publishOpening(SessionOpening &opening, const ContentSet &content,
+                                    ScriptCancellation cancellation, const TerminalSessionOpening *terminal);
     friend class SessionMailSend;
     friend class SessionPersonalMailCancel;
     enum class PublicationAccess { Session, Connection };

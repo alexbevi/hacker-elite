@@ -2,6 +2,7 @@
 #pragma once
 #include "game/session_world_updates.h"
 #include "app/catalog_login_options.h"
+#include "app/quicksave_bar.h"
 #include "audio/sound_command.h"
 #include "debug/error_report.h"
 #include "game/game_session.h"
@@ -365,9 +366,7 @@ private:
     bool _securityFailureReported = false;
     ButtonManager _buttons;
     MessageBox _messages;
-    std::array<std::shared_ptr<Button>, QuicksaveSlots{}.size()> _quicksaveButtons;
-    QuicksaveSlots _quicksaves{};
-    std::optional<unsigned> _quicksaveRequest;
+    QuicksaveBar _quicksaves;
     std::unique_ptr<CompactMap> _map;
     std::unique_ptr<ExpandedMap> _expanded;
     std::unique_ptr<HudToolbar> _toolbar;

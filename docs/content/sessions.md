@@ -1392,6 +1392,13 @@ connections, and retains the current primary save generation. Writing,
 deleting, and loading a quicksave leave the primary slot files untouched.
 Normal autosave, logoff, and quit can later save the loaded state.
 
+When a retired agent has an available quicksave, the Disavowed screen and
+saved score report show the five slots at the bottom right. Click a filled
+slot to load it. Empty slots are inactive. Recovery checks both the selected
+quicksave and the current terminal record before publishing a new desktop.
+It uses the terminal record's generation so ordinary saving can continue.
+A stale or damaged slot leaves the report and primary save intact.
+
 ## Saves and compatibility
 
 In-memory profile validation reuses the last exact validated gameplay identity on

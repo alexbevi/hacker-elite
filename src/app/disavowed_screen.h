@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/catalog_login_options.h"
+#include "app/quicksave_bar.h"
 #include "ui/message_box.h"
 #include <optional>
 
@@ -20,6 +21,8 @@ public:
     void draw();
     bool animating() const;
     bool takeReturnRequest();
+    void setQuicksaves(const QuicksaveSlots &slots);
+    std::optional<QuicksaveBar::RecoverySlot> takeQuicksaveRequest();
     void cancel();
     ButtonManager buttons;
     MessageBox messages;

@@ -576,6 +576,11 @@
     "quicksave.damaged": {
       "format": "icu-mf1", "text": "Quicksave slot {slot} - unreadable", "arguments": {"slot": "integer"}
     },
+    "quicksave.recover": {
+      "format": "icu-mf1",
+      "text": "Load quicksave {slot} - {game_date} (saved {saved_date} UTC)",
+      "arguments": {"slot": "integer", "game_date": "string", "saved_date": "string"}
+    },
     "quicksave.title": {
       "format": "icu-mf1", "text": "Agent State Save - {timestamp}", "arguments": {"timestamp": "string"}
     },

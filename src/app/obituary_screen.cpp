@@ -66,6 +66,7 @@ struct ObituaryScreen::State {
     std::vector<Icon> icons;
     TooltipView tooltips;
     MessageBoxView dialogs;
+    QuicksaveBar quicksaves;
     std::uint32_t now;
     bool cancelled = false, returning = false;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, const SessionObituary &o,
@@ -74,7 +75,8 @@ struct ObituaryScreen::State {
           bodyPainter(r, s.assets->fonts, s.assets->theme),
           reason(prepareRemoteText(s.data, s.assets->fonts, formatSessionTextSelection(*s.content, s.locale, o.reason),
                                    RemoteTextStyle::ClippedBody, {20, 240, 400, 50}, reference())),
-          tooltips(r, s.assets->fonts, s.assets->theme), dialogs(r, s.assets->fonts, s.assets->theme), now(time) {
+          tooltips(r, s.assets->fonts, s.assets->theme), dialogs(r, s.assets->fonts, s.assets->theme),
+          quicksaves(r, s, b, m, QuicksaveBar::Placement::Recovery), now(time) {
         if (!s.resources || o.uplink < 0 || std::size_t(o.uplink) >= RatingLabels::uplinkLabels.size() ||
             o.neuromancer < 0 || std::size_t(o.neuromancer) >= RatingLabels::neuromancerLabels.size())
             throw std::runtime_error("Unsupported obituary resources or ratings");
@@ -223,6 +225,7 @@ struct ObituaryScreen::State {
             const auto *picture = part.images[index] ? part.images[index].get() : part.images[0].get();
             picture->draw(part.bounds.x, part.bounds.y, part.bounds.w, part.bounds.h, ImageDrawMode::Blend);
         }
+        quicksaves.draw();
         tooltips.draw(*buttons);
         dialogs.draw(*messages);
     }
@@ -266,5 +269,9 @@ bool ObituaryScreen::animating() const {
 }
 bool ObituaryScreen::takeReturnRequest() {
     return std::exchange(_state->returning, false) && !_state->cancelled;
+}
+void ObituaryScreen::setQuicksaves(const QuicksaveSlots &slots) { _state->quicksaves.setSlots(slots); }
+std::optional<QuicksaveBar::RecoverySlot> ObituaryScreen::takeQuicksaveRequest() {
+    return _state->cancelled ? std::nullopt : _state->quicksaves.takeRecoveryRequest();
 }
 } // namespace HackerElite

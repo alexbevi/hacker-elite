@@ -7,7 +7,8 @@ TerminalSessionOpening::TerminalSessionOpening(SessionStorage storage, Onboardin
                                                SessionObituary obituary, StoredSession stored,
                                                std::string fingerprint)
     : _storage(std::move(storage)), _profile(std::move(profile)), _obituary(std::move(obituary)),
-      _stored(std::move(stored)), _fingerprint(std::move(fingerprint)) {
+      _generation(stored.state.generation), _stored(std::move(stored)), _fingerprint(std::move(fingerprint)) {
+    _stored.state = SessionState();
 }
 std::optional<TerminalSessionOpening> prepareTerminalSession(const SessionStorage &storage, const ContentSet &content,
                                                              const OnboardingProfile &profile) {
@@ -19,7 +20,6 @@ std::optional<TerminalSessionOpening> prepareTerminalSession(const SessionStorag
     const OnboardingProfile &profile, StoredSession stored) {
     if (!stored.state.obituary) return {};
     auto obituary = std::move(*stored.state.obituary);
-    stored.state = SessionState();
     return TerminalSessionOpening(storage, profile, std::move(obituary), std::move(stored), content.sha256());
 }
 void TerminalSessionOpening::verifyCurrent(const ContentSet &content) const {

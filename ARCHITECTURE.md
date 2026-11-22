@@ -417,6 +417,8 @@ replacement collect any pending job first. See the
 Frontend also owns the explicit quicksave actions. SessionStorage publishes
 each quicksave separately from the primary slots, and GameSession reuses
 checked restore while keeping the live primary generation.
+Terminal recovery verifies the quicksave and the selected terminal record
+before restoring gameplay with that record's generation.
 [Quicksave contract](docs/content/sessions.md#quicksaves)
 
 SessionGateway also owns an optional raw instance counter, independently of its

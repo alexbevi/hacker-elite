@@ -336,6 +336,7 @@ void Frontend::enterLogin(std::uint32_t now) {
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
         _obituary.reset();
         _disavowed.reset();
+        _terminalRecovery.reset();
         _pendingDisavowed.reset();
         _pendingDesktop.reset();
         _completion.reset();
@@ -610,6 +611,15 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
                 auto terminal = prepareTerminalSession(*_shared->sessions, *_shared->content, profile, std::move(*stored));
                 std::optional<OnboardingProfile> preparedProfile{profile};
                 auto report = std::make_unique<ObituaryScreen>(*_renderer, *_shared, terminal->obituary(), now);
+                std::optional<TerminalRecovery> recovery;
+                if (!terminal->obituary().demo && !terminal->obituary().warez) {
+                    recovery.emplace(TerminalRecovery{profile, terminal->generation()});
+                    try {
+                        report->setQuicksaves(readQuicksaves(profile));
+                    } catch (...) {
+                        reportSessionFailure("Quicksaves", "prepare obituary controls", std::current_exception());
+                    }
+                }
                 report->draw();
                 terminal->verifyCurrent(*_shared->content);
                 _session.reset();
@@ -618,6 +628,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
                 _autosaveNotice.reset(); _exitSaveFailed.reset();
                 _onboardingProfile.swap(preparedProfile); _restoreProfile.reset();
                 _obituary = std::move(report);
+                _terminalRecovery.swap(recovery);
                 _login.reset(); _connectionView.reset(); _connection.reset();
                 _musicRequest = true;
                 persistPreference(StartupTransition::Resume);
@@ -832,9 +843,17 @@ void Frontend::bindTerminalPublication(Desktop &desktop) {
         if (after.obituary->reason.behavior == plotSceneTarget)
             campaignNarrative = formatSessionTextSelection(*_shared->content, _shared->locale, after.obituary->reason);
         auto next=std::make_unique<DisavowedScreen>(*_renderer,*_shared,now,std::move(campaignNarrative));
+        std::optional<TerminalRecovery> recovery{TerminalRecovery{after.profile, 0}};
+        try {
+            next->setQuicksaves(readQuicksaves(recovery->profile));
+        } catch (...) {
+            reportSessionFailure("Quicksaves", "prepare disavowed controls", std::current_exception());
+        }
         next->draw();
         finishAutosave();
         const auto result = accept();
+        recovery->generation = _session.state()->generation;
+        _terminalRecovery.swap(recovery);
         next->start(now+static_cast<std::uint32_t>(SDL_GetTicks()-started));
         _pendingDisavowed=std::move(next);
         if (result.cleanup) std::fputs("Hacker Elite: Terminal session saved; staging cleanup needs attention\n",stderr);
@@ -852,14 +871,82 @@ std::unique_ptr<Desktop> Frontend::prepareRestoredDesktop(const SessionState &st
 }
 
 void Frontend::refreshQuicksaves(Desktop &desktop, const OnboardingProfile &profile) {
-    if (!_shared->sessions) return;
-    QuicksaveSlots slots{};
+    if (_shared->sessions) desktop.setQuicksaves(readQuicksaves(profile));
+}
+QuicksaveSlots Frontend::readQuicksaves(const OnboardingProfile &profile) const {
     try {
-        slots = _shared->sessions->quicksaves(profile);
+        if (_shared->sessions) return _shared->sessions->quicksaves(profile);
     } catch (...) {
         reportSessionFailure("Quicksaves", "read slot headers", std::current_exception());
     }
-    desktop.setQuicksaves(slots);
+    return {};
+}
+
+void Frontend::loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const OnboardingProfile &profile, std::uint32_t now,
+                             const char *&stage, const TerminalSessionOpening *terminal) {
+    const auto started = SDL_GetTicks();
+    stage = "collect pending autosave";
+    finishAutosave();
+    auto &storage = *_shared->sessions;
+    const auto &content = *_shared->content;
+    stage = "read quicksave";
+    auto saved = storage.loadQuicksave(slot.slot, slot.info, profile, content);
+    std::optional<Image> mask;
+    const CompanyWorldSource worldSource{
+        [&] {
+            if (!mask) mask = loadSessionMask(frontendResources(*_shared), profile.gateway.defcon);
+            return *mask;
+        },
+        [&](std::string_view key) { return frontendResources(*_shared).read(key); }};
+    stage = "prepare quicksaved session";
+    auto opening = prepareLoadedSession(storage, content, profile, std::move(saved), {}, {}, &worldSource,
+                                        frontendResources(*_shared).reader());
+    stage = "prepare quickloaded desktop";
+    std::optional<OnboardingProfile> recoveredProfile;
+    if (terminal) recoveredProfile.emplace(profile);
+    auto desktop = prepareRestoredDesktop(*opening.state(), now);
+    stage = "publish quickloaded session";
+    if (terminal) {
+        _session.recoverQuicksave(opening, *terminal, content);
+        _onboardingProfile.swap(recoveredProfile);
+        _obituary.reset();
+        _disavowed.reset();
+        _terminalRecovery.reset();
+    } else {
+        _session.publish(opening, content);
+    }
+    const auto entered = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
+    _session.startAutosave(entered);
+    _autosaveNotice.reset();
+    _exitSaveFailed.reset();
+    _audio.stopEffects();
+    desktop->start(entered);
+    _desktop = std::move(desktop);
+    HE_DEBUG(1, Debug::Component::SaveLoad, "Quickload published slot=%u game-date=%u generation=%u from-report=%d",
+             slot.slot + 1, _session.state()->date, _session.state()->generation, terminal != nullptr);
+}
+
+void Frontend::consumeTerminal(std::uint32_t now) {
+    if (_disavowed ? _disavowed->takeReturnRequest() : _obituary->takeReturnRequest()) {
+        enterLogin(now);
+        return;
+    }
+    const auto request = _disavowed ? _disavowed->takeQuicksaveRequest() : _obituary->takeQuicksaveRequest();
+    if (!request || !_terminalRecovery || !_shared->sessions) return;
+    const char *stage = "verify retired agent record";
+    try {
+        const auto &recovery = *_terminalRecovery;
+        const auto terminal = prepareTerminalSession(*_shared->sessions, *_shared->content, recovery.profile);
+        if (!terminal || terminal->generation() != recovery.generation)
+            throw SessionStorageError(SessionStorageCode::Stale);
+        loadQuicksave(*request, recovery.profile, now, stage, &*terminal);
+    } catch (...) {
+        const auto reference = reportSessionFailure("Recover quicksave slot " + std::to_string(request->slot + 1), stage,
+                                                     std::current_exception());
+        const auto &catalogs = _shared->content->catalogs();
+        activeMessages().showDiagnostic(catalogs.lookup(_shared->locale, "org.hackerelite.base:quicksave.failed-title"),
+            catalogs.lookup(_shared->locale, "org.hackerelite.base:quicksave.failed"), Debug::errorReferenceText(reference), now);
+    }
 }
 
 void Frontend::consumeQuicksaves(std::uint32_t now) {
@@ -924,37 +1011,9 @@ void Frontend::consumeQuicksaves(std::uint32_t now) {
             stage = "refresh quicksave slots";
             refreshQuicksaves(*_desktop, profile);
             return;
-        case QuicksaveOperation::Load: {
-            const auto started = SDL_GetTicks();
-            stage = "collect pending autosave";
-            finishAutosave();
-            stage = "read quicksave";
-            auto saved = storage.loadQuicksave(slot, request->expected.value(), profile, content);
-            std::optional<Image> mask;
-            const CompanyWorldSource worldSource{
-                [&] {
-                    if (!mask) mask = loadSessionMask(frontendResources(*_shared), profile.gateway.defcon);
-                    return *mask;
-                },
-                [&](std::string_view key) { return frontendResources(*_shared).read(key); }};
-            stage = "prepare quicksaved session";
-            auto opening = prepareLoadedSession(storage, content, profile, std::move(saved), {}, {}, &worldSource,
-                                                frontendResources(*_shared).reader());
-            stage = "prepare quickloaded desktop";
-            auto desktop = prepareRestoredDesktop(*opening.state(), now);
-            stage = "publish quickloaded session";
-            _session.publish(opening, content);
-            const auto entered = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
-            _session.startAutosave(entered);
-            _autosaveNotice.reset();
-            _exitSaveFailed.reset();
-            _audio.stopEffects();
-            desktop->start(entered);
-            _desktop = std::move(desktop);
-            HE_DEBUG(1, Debug::Component::SaveLoad, "Quickload published slot=%u game-date=%u generation=%u",
-                     slot + 1, _session.state()->date, _session.state()->generation);
+        case QuicksaveOperation::Load:
+            loadQuicksave({slot, request->expected.value()}, profile, now, stage);
             return;
-        }
         }
     } catch (...) {
         const auto reference = reportSessionFailure("Quicksave slot " + std::to_string(slot + 1), stage,
@@ -1156,12 +1215,12 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     }
     if (_disavowed) {
         _disavowed->event(event,now);
-        if (_disavowed->takeReturnRequest()) enterLogin(now);
+        consumeTerminal(now);
         return;
     }
     if (_obituary) {
         _obituary->event(event,now);
-        if (_obituary->takeReturnRequest()) enterLogin(now);
+        consumeTerminal(now);
         return;
     }
     if (_desktop) {
@@ -1234,11 +1293,11 @@ void Frontend::update(std::uint32_t now) {
     }
     if (_disavowed) {
         _disavowed->update(now);
-        if (_disavowed->takeReturnRequest()) enterLogin(now);
+        consumeTerminal(now);
     }
     else if (_obituary) {
         _obituary->update(now);
-        if (_obituary->takeReturnRequest()) enterLogin(now);
+        consumeTerminal(now);
     }
     else if (_desktop) {
         _desktop->update(now);

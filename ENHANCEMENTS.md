@@ -11,4 +11,5 @@ Intentional changes from the original Uplink.
   and separate translation packs can translate existing content. Hacker Elite
   ships with English. [Content pack localization](docs/content/catalogs.md#strings-and-translation-packs)
 - **Quicksaves.** Five slots beside the map let each agent save, reload, replace,
-  or delete snapshots during play. [Quicksave details](docs/content/sessions.md#quicksaves)
+  or delete snapshots during play. Filled slots are also available from the
+  retirement report. [Quicksave details](docs/content/sessions.md#quicksaves)

@@ -95,6 +95,10 @@ private:
     void consumeDesktop(std::uint32_t now);
     std::unique_ptr<Desktop> prepareRestoredDesktop(const SessionState &state, std::uint32_t now);
     void refreshQuicksaves(Desktop &desktop, const OnboardingProfile &profile);
+    QuicksaveSlots readQuicksaves(const OnboardingProfile &profile) const;
+    void loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const OnboardingProfile &profile, std::uint32_t now,
+                       const char *&stage, const TerminalSessionOpening *terminal = nullptr);
+    void consumeTerminal(std::uint32_t now);
     enum class QuicksaveOperation { Load, Save, Delete };
     struct QuicksaveRequest {
         QuicksaveOperation operation;
@@ -154,6 +158,11 @@ private:
     std::optional<QuicksaveRequest> _pendingQuicksave;
     std::unique_ptr<ObituaryScreen> _obituary;
     std::unique_ptr<DisavowedScreen> _disavowed, _pendingDisavowed;
+    struct TerminalRecovery {
+        OnboardingProfile profile;
+        std::uint32_t generation;
+    };
+    std::optional<TerminalRecovery> _terminalRecovery;
     bool _retryDesktop = false;
     std::optional<OnboardingProfile> _restoreProfile;
     std::unique_ptr<GatewayBoot> _boot;
