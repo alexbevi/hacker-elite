@@ -83,14 +83,16 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     }
     stage = "opening password draw order";
     const Image mask{594,315,std::vector<std::uint8_t>(594*315*4,255)};
+    const CompanyWorldSource birthSource{[&] { return mask; }, source};
+    const auto birthProvider = selected("birth-baseline");
     auto fresh = createSession(content,profile,mask,SessionRandom(12345));
     fresh.companyWorld.emplace();
-    const auto gateway = prepareFixedComputerOpening(content,fresh,unavailable,FixedComputerOpeningPhase::Gateway);
+    const auto gateway = prepareFixedComputerOpening(birthProvider,fresh,noReads,FixedComputerOpeningPhase::Gateway);
     for (const auto &vector : json(root/"birth-vectors.json")) {
         auto input = gateway;
         input.randomSeed = vector.at("seed").get<std::uint32_t>();
         reads = 0;
-        const auto result = prepareFixedComputerOpening(content,input,source,FixedComputerOpeningPhase::Services);
+        const auto result = prepareFixedComputerOpening(birthProvider,input,birthSource,FixedComputerOpeningPhase::Services);
         const auto &passwords = vector.at("passwords");
         require(result.randomSeed == vector.at("after").get<std::uint32_t>() && reads == 1 &&
                     result.findComputer(interNic)->passwordChallenge == SessionPasswordChallenge{passwords[0].get<std::string>(),70} &&
@@ -100,7 +102,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     }
     auto customGateway = gateway;
     customGateway.randomSeed = 12345;
-    const auto customBirth = prepareFixedComputerOpening(selected("birth-custom"),customGateway,source,FixedComputerOpeningPhase::Services);
+    const auto customBirth = prepareFixedComputerOpening(selected("birth-custom"),customGateway,birthSource,FixedComputerOpeningPhase::Services);
     const auto customVector = json(root/"birth-custom-vector.json");
     require(customBirth.findComputer(interNic)->passwordChallenge == SessionPasswordChallenge{"Lua directory",81} &&
                 customBirth.findComputer("128.185.0.8")->accounts().front().password ==
@@ -118,7 +120,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             "Saving or missing-only preparation replaced challenges captured at birth");
     const auto unchangedGateway = customGateway;
     for (const auto name : {"birth-duplicate","birth-foreign"})
-        rejects([&] { prepareFixedComputerOpening(selected(name),customGateway,source,FixedComputerOpeningPhase::Services); });
+        rejects([&] { prepareFixedComputerOpening(selected(name),customGateway,birthSource,FixedComputerOpeningPhase::Services); });
     require(customGateway.sameWorld(unchangedGateway) && customGateway.generation == unchangedGateway.generation,
             "A rejected opening challenge changed gateway facts or RNG");
     stage = "known and relocated scope";

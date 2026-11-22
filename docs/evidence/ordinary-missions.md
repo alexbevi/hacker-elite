@@ -110,7 +110,11 @@ through `MessageIncompatibleSaveGame` `0x08144f10`. The news and both names have
 already been recorded. This branch skips the page changes, hour draw and
 scene 3 insertion. The [personal-computer layout](../content/authentication.md#plot-personal-computer)
 maps the successful branch's password, Files and close-only Mail settings pages
-to existing controllers. Live scene dispatch and the later effects are open.
+to existing controllers. The selected scene contract exposes raw Agent status,
+score and name-tree order, plus checked updates to the existing personal
+computer. A synthetic scene exercises those updates through the scheduler,
+rollback, saved reopen, and authentication UI. The built-in scene and its
+following effects remain open.
 
 ### Company and computer facts
 

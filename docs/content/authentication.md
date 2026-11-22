@@ -794,9 +794,12 @@ has only a Close action. Both return to the same authenticated menu.
 Disconnect retires the grant.
 
 Body 96 saves the layout on the existing computer. It requires a type-16
-computer, a standalone challenge, and a file bank. Current tests start from a
-saved fixture. Act 1 scene 2 still needs to install the layout on the selected
-agent's computer during play. [Native scene](../evidence/ordinary-missions.md#plot-company-opening)
+computer, a standalone challenge, and a file bank. A
+[selected scene](sessions.md#opening-campaign-state) can install or rotate the
+challenge during play. The UI journey covers staged installation, preservation
+of an existing bank, Files and Mail settings after authentication, grant
+retirement on password rotation, and reopening the saved computer. The built-in
+Act 1 scene still needs its handler. [Native scene](../evidence/ordinary-missions.md#plot-company-opening)
 
 ### Andromeda bulletin
 

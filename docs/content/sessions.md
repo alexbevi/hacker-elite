@@ -69,7 +69,7 @@ infection version and saves `world_schedule.pending_plot` with its date,
 sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
-`org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` promotes
+`org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` or `plot-scene-v2` promotes
 the saved scene into the ordinary scheduler, preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -85,6 +85,18 @@ catalog keys. `schedule_scene(date, act, scene)` inserts one successor with
 positive uint32 fields. The event removal, news, RNG and successor publish
 together. A callback failure leaves the live world and saved slot intact.
 The shipped Act 1 scene still needs its gameplay handler.
+
+`plot-scene-v2` adds one-based Agent queries during a scene. `agent_count()`
+and `agent_name(index)` enumerate saved non-Player Agents in actor-name tree
+preorder. `agent_status(index)` and `agent_uplink_score(index)` read the saved
+status and raw score and reject unknown history. Agent choice belongs to the
+selected rule. `protect_agent_home(index, password, difficulty, capacity)`
+installs a standalone password and the personal layout on that Agent's existing
+type-16 computer. It validates ownership at the saved local address and
+returns that address. `capacity` initializes a missing file bank. An existing
+bank keeps its files and capacity. The scene's other effects and the updated
+computer publish together. Password or layout changes at the connected site
+retire its current authentication grant.
 
 ## Implemented M9a3 session creation
 

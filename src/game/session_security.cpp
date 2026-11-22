@@ -259,6 +259,7 @@ struct SessionSecurityChange::Data {
         std::optional<SecurityComputer> description;
         bool highSecurity = false;
         bool topology = false;
+        bool entry = false;
     };
     struct Computers {
         std::vector<Computer> changes;
@@ -629,7 +630,8 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
             const WorldDispatchTiming timing(worldEventKindName(event.kind));
             try {
                 if (event.kind == WorldEventKind::PlotScene) {
-                    runPlotScene(*_content, after, schedule, *event.plot, _cancellation);
+                    const auto changed = runPlotScene(*_content, after, schedule, *event.plot, _cancellation);
+                    effects.sceneComputersChanged = effects.sceneComputersChanged || changed;
                 } else if (event.kind == WorldEventKind::NpcMissionDispatch) {
                     auto dispatched=prepareNpcMissionDispatch(*_content,after,schedule,event.date,source,_cancellation);
                     after=std::move(dispatched.state);schedule=std::move(dispatched.schedule);
@@ -1030,14 +1032,16 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
             const bool records = before.records != after.records;
             const bool highSecurity = before.highSecurity != after.highSecurity;
             const bool topology = before.lanTopology != after.lanTopology;
-            if (!records && !highSecurity && !topology && before.security == after.security && before.running == after.running &&
+            const bool entry = before.layout != after.layout || before.passwordChallenge != after.passwordChallenge;
+            if (!records && !highSecurity && !topology && !entry && before.security == after.security && before.running == after.running &&
                 before.revelationVersion == after.revelationVersion) continue;
             auto description = _security->prepareDescription(before,after);
-            publication.changes.push_back({i, records, std::move(description), highSecurity, topology});
+            publication.changes.push_back({i, records, std::move(description), highSecurity, topology, entry});
             const auto &oldRecords = before.records.entries(), &newRecords = after.records.entries();
             const bool appendOnly = newRecords.size() >= oldRecords.size() &&
                 std::equal(oldRecords.begin(),oldRecords.end(),newRecords.begin());
-            if (records && !appendOnly && d.before->connected && before.address == d.before->computerAddressAt(d.before->route.back())) publication.revokeAccess = true;
+            if ((entry || (records && !appendOnly)) && d.before->connected &&
+                before.address == d.before->computerAddressAt(d.before->route.back())) publication.revokeAccess = true;
         }
     }
     if (!d.beforeValidated) d.before->validate(*_security->_content);
@@ -1742,7 +1746,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         SessionSecurityChange change(std::move(data));
         const bool npcCompletion=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.completed;});
         const bool npcShutdown=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.runningBefore.has_value();});
-        if (scheduled.reset || scheduled.legal || scheduled.companyGrowth || change._data->generated ||
+        if (scheduled.reset || scheduled.legal || scheduled.companyGrowth || scheduled.sceneComputersChanged || change._data->generated ||
             scheduled.npcCaught || npcCompletion || npcShutdown || change._data->caught || lost ||
             !change._data->fileInvestigations.empty() || change._data->traceConsequences) {
             const WorldDispatchTiming timing("computer-publication");
@@ -1971,6 +1975,15 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             if (value.records) std::swap(computer.records,after.records);
             if (value.highSecurity) computer.highSecurity.swap(after.highSecurity);
             if (value.topology) computer.lanTopology.swap(after.lanTopology);
+            if (value.entry) {
+                computer.layout = after.layout;
+                computer.passwordChallenge.swap(after.passwordChallenge);
+                auto &host = *std::ranges::find(_state->hosts, computer.address, &SessionHost::address);
+                if (!host.files) {
+                    auto &updated = *std::ranges::find(d.after->hosts, computer.address, &SessionHost::address);
+                    host.files.swap(updated.files);
+                }
+            }
             computer.running = after.running;
             computer.revelationVersion = after.revelationVersion;
             for (std::size_t i = 0; i < computer.security.systems.size(); ++i)

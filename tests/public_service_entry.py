@@ -30,6 +30,29 @@ def prepare(root, base):
         (root / f"graphics/proceed{suffix}.tif").write_bytes(tiff(80, 15, 3, bytes([50, 120, 130]) * 1200))
     (root / 'sounds/login.wav').write_bytes((root / 'sounds/close.wav').read_bytes())
     model = json.loads((base / 'manifest.json').read_text())
+    folder = root / 'plot-personal'
+    manifest = gameplay_pack(folder)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['requires'].append('plot-scene-v2')
+    scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
+    scene['script'] = 'scripts/flow.lua'
+    manifest['behaviors'] = {'scene': scene}
+    manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
+    write_json(folder / 'manifest.json', manifest)
+    (folder / 'scripts/flow.lua').write_text('''return {run=function(date, act, scene)
+        assert(act == 2 and host.agent_count() == 2)
+        assert(host.agent_name(1) == "Fixture Company" and host.agent_name(2) == "Zeta Observer")
+        assert(host.agent_status(1) == 0 and host.agent_status(2) == 17)
+        assert(host.agent_uplink_score(1) == 22 and host.agent_uplink_score(2) == 12)
+        if scene == 2 then
+            host.protect_agent_home(1, "rotated-personal-key", 55, 5)
+            return nil
+        end
+        assert(host.protect_agent_home(1, "personal-fixture-code", 50, 5) == "10.20.30.54")
+        assert(host.protect_agent_home(2, "spare-fixture-code", 25, 8) == "10.20.30.55")
+        assert(scene == 1)
+        return nil
+    end}''')
     for name, key in [('password-entry-failure', 'remote.password.subtitle'),
                       ('password-menu-failure', 'public-service.internic.admin.logs.label'),
                       ('password-logs-failure', 'remote.logs.header.action'),
@@ -301,6 +324,7 @@ def read_only_service_entry(command, root, site):
         result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=90)
         assert 'public-service-private-key' not in result.stdout + result.stderr
         assert 'personal-fixture-code' not in result.stdout + result.stderr
+        assert 'rotated-personal-key' not in result.stdout + result.stderr
         assert result.returncode == 0, result.stderr
 
     run(site)

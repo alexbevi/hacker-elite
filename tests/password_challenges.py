@@ -78,6 +78,7 @@ def fixtures(root, base):
     inter_nic = 'host.password_challenge(internic, challenge("internic"))'
     bank = 'host.password_challenge(bank, challenge("bank"))'
     for name, script in {
+        'birth-baseline': initializer,
         'birth-custom': initializer.replace(inter_nic, 'host.password_challenge(internic, "Lua directory", 81)'),
         'birth-duplicate': initializer.replace(inter_nic, inter_nic + '; ' + inter_nic),
         'birth-foreign': initializer.replace(bank, 'host.password_challenge(internal, "wrong role", 96)'),

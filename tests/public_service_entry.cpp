@@ -31,6 +31,7 @@ constexpr auto protovisionAddress = "284.345.42.283";
 constexpr auto gameFixtureCode = "game-fixture-key";
 constexpr auto andromedaAddress = "10.20.30.53";
 constexpr auto personalAddress = "10.20.30.54";
+constexpr auto sparePersonalAddress = "10.20.30.55";
 constexpr auto personalCode = "personal-fixture-code";
 constexpr std::array terminalAddresses{"10.20.30.49", "10.20.30.50"};
 struct NoticeSite {
@@ -72,7 +73,7 @@ struct Fixture {
         if(name=="named-bank"||name=="catalog"||name=="bad-body"||name=="private-bank" ||
             name=="stock-restricted" || name=="stock-registration-custom" || name=="stock-trading-custom" ||
             name=="bank-opening-custom" ||
-            name=="fixed-notices-custom" ||
+            name=="fixed-notices-custom" || name=="plot-personal" ||
             name=="introversion-restricted" || name=="protovision-restricted" ||
             name=="protovision-failed" || name=="protovision-declined" ||
             ((name.starts_with("password-") || name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
@@ -180,11 +181,24 @@ struct Fixture {
                 state.hosts.push_back(std::move(host));
                 SessionComputer computer{personalAddress, "Fixture Personal Computer", "Fixture Company",
                                          {16, 0, 1, {}}, 0, true, true, {}};
-                computer.layout = ComputerLayout::PlotPersonal;
-                computer.passwordChallenge = SessionPasswordChallenge{personalCode, 50};
                 computer.logs.emplace();
                 state.companyWorld->computers.push_back(std::move(computer));
                 state.links.push_back(personalAddress);
+                auto spare = *state.findHost(personalAddress);
+                spare.address = sparePersonalAddress;
+                spare.files.reset();
+                state.hosts.push_back(std::move(spare));
+                state.companyWorld->companies.push_back({"Zeta Observer", {}, {}, 0, 0, 0, 0, false});
+                SessionComputer spareComputer{sparePersonalAddress, "Spare Personal Computer", "Zeta Observer",
+                    {16, 0, 1, {}}, 0, true, true, {}};
+                spareComputer.logs.emplace();
+                state.companyWorld->computers.push_back(std::move(spareComputer));
+                state.population = SessionPopulation{3, {
+                    {1, "Zeta Observer", sparePersonalAddress, Test::companyPublic, Test::companyPublic,
+                     30, 1, 1, false, SessionAgentFacts{"Spare"}, {2, 1, 1, 12, 0}},
+                    {2, "Fixture Company", personalAddress, Test::companyPublic, Test::companyPublic,
+                     30, 1, 1, false, SessionAgentFacts{"Home"}, {3, 1, 1, 22, 0}}}, {}};
+                state.npcWorld = SessionNpcWorld{0, {{1, 17, {}, {}, {}}, {2, 0, {}, {}, {}}}};
             }
             if (name.starts_with("bank-opening")) {
                 auto &bank = *std::ranges::find(state.companyWorld->computers, Test::companyInternal, &SessionComputer::address);
@@ -1307,7 +1321,34 @@ enum class SimulationTest { Standard, Failed, Declined, Save, Reopen };
 void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                          const fs::path &base, const fs::path &font, bool restore) {
     Fixture f(root, data, base, font, "plot-personal", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
-    if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
+    if (!restore) {
+        auto &state = *f.session.state();
+        const auto *bank = &*state.findHost(personalAddress)->files;
+        const auto retained = *bank;
+        state.plotRevelationVersion = 0.1f;
+        state.worldSchedule->insertPlotScene(state.date - 1, {2, 99});
+        state.worldNextUpdate = state.date - 1;
+        const auto before = state;
+        bool rejected = false;
+        try { (void)f.session.prepareWorldUpdate(); }
+        catch (const std::exception &) { rejected = true; }
+        require(rejected && state.sameWorld(before), "Failed scene published a password, bank or queue change");
+        auto event = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+        event->plot->scene = 1;
+        auto configured = f.session.prepareWorldUpdate();
+        require(!state.findComputer(personalAddress)->layout && !state.findHost(sparePersonalAddress)->files,
+                "Prepared scene changed live entry or file banks");
+        f.session.commitSecurity(configured);
+        require(state.findComputer(personalAddress)->layout == ComputerLayout::PlotPersonal &&
+                    state.findHost(personalAddress)->files && &*state.findHost(personalAddress)->files == bank && *bank == retained &&
+                    state.findHost(sparePersonalAddress)->files &&
+                    state.findHost(sparePersonalAddress)->files->memory().size() == 8 &&
+                    state.findComputer(sparePersonalAddress)->layout == ComputerLayout::PlotPersonal &&
+                    std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind) ==
+                        state.worldSchedule->events.end(),
+                "Scene did not retain the original bank or publish the second Agent's new bank");
+        f.session.save(*f.shared->sessions, *f.shared->content);
+    }
     Tour t(renderer, f);
     f.session.state()->speed = 1;
     t.connect(personalAddress);
@@ -1337,6 +1378,17 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     t.click(std::string("messagescreen_click 1 ") + personalAddress);
     require(t.button("menuscreen_subtitle")->caption == "Personal workspace" && f.session.remotePrincipal(),
             "Mail settings did not return through the same authenticated connection");
+    if (!restore) {
+        auto &state = *f.session.state();
+        state.worldSchedule->insertPlotScene(state.date - 1, {2, 2});
+        state.worldNextUpdate = state.date - 1;
+        auto rotated = f.session.prepareWorldUpdate();
+        require(f.session.remotePrincipal(), "Rotation retired access before publication");
+        f.session.commitSecurity(rotated);
+        require(!f.session.remotePrincipal() && state.connected &&
+                    state.findComputer(personalAddress)->passwordChallenge->difficulty == 55,
+                "Scene password rotation kept a stale grant or dropped the connection");
+    }
     t.home();
     require(!f.session.remotePrincipal(), "Disconnect retained personal-computer access");
 }
