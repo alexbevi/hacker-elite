@@ -3110,6 +3110,23 @@ void revelationRecords(SessionState state, const ContentSet &content) {
     state.plotInfections->clear();
     require(decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content).sameWorld(state),
             "Known empty plot infection membership became unknown");
+
+    state.companyWorld->computers[0].revelationDate = state.date - 180;
+    const auto dated = encodeSessionRecord(state, content);
+    const auto datedBody = Json::parse(dated.begin() + 8, dated.end() - 4);
+    require(datedBody["version"] == 101 && decodeSessionRecord(dated, state.profile, content).sameWorld(state),
+            "Infection date did not survive save and reopen");
+    auto bad = datedBody;
+    bad["version"] = 100;
+    rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+    for (const auto value : {0u, state.date + 1}) {
+        bad = datedBody;
+        bad["state"]["company_world"]["computers"][0]["revelation_date"] = value;
+        rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+    }
+    bad = datedBody;
+    bad["state"]["company_world"]["computers"][0]["revelation_version"] = 0.0;
+    rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
 }
 
 enum class RecordScope { All, AllFileTheft, Financial, Revelation };

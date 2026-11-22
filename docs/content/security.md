@@ -1058,8 +1058,8 @@ the selected `org.hackerelite.base:world.plot-recovery` provider with
 `recover(date, address, version, remaining) -> nil`. The callback receives
 the prior infection version and the remaining list count. It can use
 `random`, `news` and `schedule_scene` from the scene contract. After the
-callback succeeds the reset clears the version and acknowledges the file
-bank's deletion flag. It skips the ordinary destruction report. The sweep
+callback succeeds the reset clears the infection version and date, then
+acknowledges the file bank's deletion flag. It skips the ordinary destruction report. The sweep
 publishes callback effects, RNG, schedule and computer changes together.
 Unknown infection history or a missing provider rejects the sweep.
 The base campaign still needs its built-in disinfection outcomes.

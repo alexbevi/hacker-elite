@@ -32,7 +32,7 @@ struct Update {
     std::size_t computer, host;
     std::optional<FileBank> files{};
     std::optional<AccessLogBank> logs{};
-    bool fileRequested = false, logRequested = false;
+    bool fileRequested = false, logRequested = false, stopped = false;
 };
 }
 
@@ -43,25 +43,36 @@ bool supportsLiveComputerActivity(const SessionState &state) {
 
 bool ComputerActivity::current(const SessionState &state) const {
     if (_requested || !supportsLiveComputerActivity(state) || _locationCount != state.hosts.size() ||
+        _date != state.date || _infectionHistoryKnown != state.plotInfections.has_value() ||
         _observations.size() != state.companyWorld->computers.size()) return false;
     for (std::size_t i = 0; i < _observations.size(); ++i) {
         const auto &input = _observations[i];
         const auto &live = state.companyWorld->computers[i];
         if (input.name != live.name || input.address != live.address || input.running != live.running ||
-            input.address != state.hosts[input.host].address ||
+            input.address != state.hosts[input.host].address || input.version != live.revelationVersion ||
+            input.infectedDate != live.revelationDate ||
             input.hasFiles != hasFiles(state.hosts[input.host])) return false;
     }
     return true;
 }
 
 bool ComputerActivity::changedLogs() const {
-    return std::ranges::any_of(_banks, [](const auto &update) { return update.logs.has_value(); });
+    return std::ranges::any_of(_changes, [](const auto &update) { return update.logs.has_value(); });
+}
+
+bool ComputerActivity::stoppedComputers() const {
+    return std::ranges::any_of(_changes, &Change::stopped);
 }
 
 void ComputerActivity::apply(SessionState &state) && noexcept {
-    for (auto &update : _banks) {
+    for (auto &update : _changes) {
+        auto &computer = state.companyWorld->computers[update.computer];
         if (update.files) *state.hosts[update.host].files = std::move(*update.files);
-        if (update.logs) *state.companyWorld->computers[update.computer].logs = std::move(*update.logs);
+        if (update.logs) *computer.logs = std::move(*update.logs);
+        if (update.stopped) {
+            computer.running = false;
+            std::erase(*state.plotInfections, computer.address);
+        }
     }
     state.randomSeed = _randomSeed;
 }
@@ -72,12 +83,15 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    require(selected.requirements.contains("computer-activity-v1") && !selected.declaration.stateSchema &&
+    const bool infections = selected.requirements.contains("computer-activity-v2");
+    require((infections || selected.requirements.contains("computer-activity-v1")) && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("update") &&
             exports.at("update").arguments == std::vector{Integer, Integer} && exports.at("update").result == Nil,
             "Computer activity requires stateless update(computers, locations) -> nil");
 
     ComputerActivity result;
+    result._date = state.date;
+    result._infectionHistoryKnown = state.plotInfections.has_value();
     result._locationCount = state.hosts.size();
     std::map<std::string_view, std::size_t, std::less<>> hosts;
     for (std::size_t i = 0; i < state.hosts.size(); ++i) hosts.emplace(state.hosts[i].address, i);
@@ -86,7 +100,8 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     result._observations.reserve(computers.size());
     for (const auto &computer : computers) {
         const auto host = hosts.at(computer.address);
-        result._observations.push_back({computer.name, computer.address, host, computer.running, hasFiles(state.hosts[host])});
+        result._observations.push_back({computer.name, computer.address, host, computer.running, hasFiles(state.hosts[host]),
+                                        computer.revelationVersion, computer.revelationDate});
     }
     const auto order = namePreorder(computers.size(), [&](auto i) -> std::string_view { return computers[i].name; });
     std::vector<Update> updates;
@@ -107,10 +122,11 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     };
     const auto entry = [&](const ScriptValue &value) -> Update & { return updates[index(value, updates.size())]; };
     try {
-        auto rule = content.activate(target, {
+        std::vector<ScriptHostFunction> hosts{
             {"running", {Integer}, Boolean, [&](auto a) -> ScriptValue { return computers[entry(a[0]).computer].running; }},
             {"has_files", {Integer}, Boolean, [&](auto a) -> ScriptValue {
-                return result._observations[entry(a[0]).computer].hasFiles;
+                const auto &update = entry(a[0]);
+                return !update.stopped && result._observations[update.computer].hasFiles;
             }},
             {"random", {Integer, Integer}, Integer, [&](auto a) -> ScriptValue {
                 active();
@@ -118,7 +134,8 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
             }},
             {"add_file", {Integer, String, Integer}, Boolean, [&](auto a) -> ScriptValue {
                 auto &update = entry(a[0]);
-                require(computers[update.computer].running && !std::exchange(update.fileRequested, true), "Invalid background file request");
+                require(computers[update.computer].running && !update.stopped &&
+                        !std::exchange(update.fileRequested, true), "Invalid background file request");
                 result._requested = true;
                 FileData data{std::get<std::string>(a[1]), 1, integer(a[2]), 0, 0, 1.0f, 0};
                 require(data.size > 0, "Background file needs positive size");
@@ -137,11 +154,37 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 const auto &source = state.hosts[locations[index(a[1], locations.size())]].address;
                 const auto caption = content.lookupOwnerDefaultText(target, std::get<std::string>(a[2]));
                 const auto &before = computers[update.computer].logs;
-                if (!before || before->entries().size() == AccessLogBank::maxSlots) return false;
-                update.logs = *before;
+                if (!before || (!update.stopped && before->entries().size() == AccessLogBank::maxSlots)) return false;
+                if (!update.stopped) update.logs = *before;
                 update.logs->append({state.date, source, " ", 1, 0, {caption, {}, {}}});
                 return true;
-            }}}, cancellation);
+            }}};
+        if (infections) {
+            hosts.push_back({"infection_version", {Integer}, Number, [&](auto a) -> ScriptValue {
+                return double(computers[entry(a[0]).computer].revelationVersion.value_or(0.0f));
+            }});
+            hosts.push_back({"infection_age", {Integer}, Integer, [&](auto a) -> ScriptValue {
+                const auto date = computers[entry(a[0]).computer].revelationDate;
+                return date && *date <= state.date && state.plotInfections ? std::int64_t(state.date - *date) : -1;
+            }});
+            hosts.push_back({"shutdown_infected", {Integer}, Nil, [&](auto a) -> ScriptValue {
+                auto &update = entry(a[0]);
+                const auto &computer = computers[update.computer];
+                const auto &files = state.hosts[update.host].files;
+                require(computer.running && computer.revelationVersion > 0.0f && computer.revelationDate &&
+                        *computer.revelationDate <= state.date && state.plotInfections && files && computer.logs &&
+                        !update.stopped && !update.fileRequested && !update.logRequested,
+                        "Infected shutdown requires a running, dated computer and its banks");
+                update.files = *files;
+                update.files->format();
+                if (!files->formatted()) update.files->acknowledgeDeletion();
+                update.logs.emplace();
+                update.stopped = true;
+                result._requested = true;
+                return {};
+            }});
+        }
+        auto rule = content.activate(target, std::move(hosts), cancellation);
         const std::array<ScriptValue, 2> arguments{std::int64_t(updates.size()), std::int64_t(locations.size())};
         invoking = true;
         (void)rule->invoke("update", arguments, cancellation);
@@ -151,7 +194,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     }
     for (auto &update : updates) {
         if (update.files || update.logs)
-            result._banks.push_back({update.computer, update.host, std::move(update.files), std::move(update.logs)});
+            result._changes.push_back({update.computer, update.host, std::move(update.files), std::move(update.logs), update.stopped});
     }
     result._randomSeed = random.state();
     return result;

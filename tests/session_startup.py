@@ -57,17 +57,28 @@ def fixtures(root, base):
     (date_pack / "scripts/flow.lua").write_text(
         "return {choose=function() return host.date(2010,3,24,0,0,0) end}"
     )
-    for name in ("activity-custom", "activity-error"):
+    for name in ("activity-custom", "activity-error", "activity-infection-error"):
         pack = root / "boot-fixtures" / name
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example." + name
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
-        manifest["requires"].append("computer-activity-v1")
+        manifest["requires"].append("computer-activity-v2" if name == "activity-infection-error" else "computer-activity-v1")
         activity = copy.deepcopy(model["behaviors"]["world.computer-activity"])
         activity["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"activity": activity}
         manifest["replacements"] = {"org.hackerelite.base:world.computer-activity": "activity"}
         write_json(pack / "manifest.json", manifest)
+        if name == "activity-infection-error":
+            (pack / activity["script"]).write_text('''return {update=function(computers)
+    for index = 1, computers do
+        if host.running(index) and host.infection_age(index) > 180 then
+            host.shutdown_infected(index)
+            error("late infection failure")
+        end
+    end
+    return nil
+end}''')
+            continue
         completion = 'error("late activity error")' if name == "activity-error" else "return nil"
         (pack / activity["script"]).write_text('''return {update=function(computers, locations)
     for index = 1, computers do

@@ -174,6 +174,7 @@ struct SessionComputer {
     std::optional<ComputerLayout> layout{};
     // Missing is uncaptured history; an observed zero is a clean computer.
     std::optional<float> revelationVersion{};
+    std::optional<std::uint32_t> revelationDate{};
     // Captured LAN layout, including which nodes and links were discovered.
     std::optional<LanTopology> lanTopology{};
     void validateHighSecurity() const;

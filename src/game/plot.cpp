@@ -160,6 +160,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             require(affected.size() < maxWorldHosts && std::ranges::find(affected, address) == affected.end(),
                     "Plot infection is already tracked or the list is full");
             affected.push_back(address);
+            if (target->revelationVersion == 0.0f) target->revelationDate = candidate.date;
             target->revelationVersion = stored;
             effects.computersChanged = true;
             return {};

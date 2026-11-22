@@ -2966,11 +2966,13 @@ matching entries before testing whether its list is empty. `PlotGenerator::Save`
 The [standalone recovery contract](../content/security.md#selected-offline-recovery)
 uses unique tracked addresses and calls the selected rule with the remaining
 count. A synthetic two-computer sweep checks callback order, RNG, rollback
-and saved continuation. The built-in campaign ending and running-computer
-infection effects remain open. `Computer::Update` `0x08109de0` gates its
+and saved continuation. `Computer::Update` `0x08109de0` gates its
 running infection branch on a version above 1.0 and a world date strictly
 after the infection date plus three minutes. `Computer::Save` `0x0810a340`
-and `Computer::Load` `0x0810a570` serialize that date at `+0xbc`.
+and `Computer::Load` `0x0810a570` serialize that date at `+0xbc`. Standalone
+Body 101 captures the date when a scene starts a new infection. The
+[running sweep](../content/world.md#computer-activity) covers local shutdown,
+bank clearing and disconnect. Propagation and immediate plot effects are open.
 
 The console flag, deletion callbacks, LAN exception and queue timing are
 recovered above. Input,
@@ -2980,7 +2982,7 @@ type-4 facts; [captured mainframe access](#central-mainframe-access) uses the sh
 controllers. Live kind-8 generation uses the selected v19 path. The optional
 [saved version observation](../content/sessions.md#saved-revelation-observations)
 now preserves known clean/infected versus unknown facts without running these
-operations. It leaves the infection date uncaptured. Native
+operations. Legacy bodies leave the infection date uncaptured. Native
 constructor zero is now emitted by the selected company, population, record
 database, initialized-role and dynamic factory scripts. The
 `computer-revelation-v1` host retains custom values or omission without changing

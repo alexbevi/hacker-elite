@@ -351,7 +351,8 @@ callbacks. Live activity requires captured canonical computers and the local
 Gateway role. Older saves can participate as soon as opening has those facts.
 Connected updates enter the sweep after the existing connection security
 preparation. The selected `org.hackerelite.base:world.computer-activity`
-requires `computer-activity-v1`, API 1 and `behaviors-v1`. It exports stateless
+requires `computer-activity-v1` or `computer-activity-v2`, API 1 and
+`behaviors-v1`. It exports stateless
 `update(computers: integer, locations: integer) -> nil`. Computer names and
 location addresses reconstruct their respective tree orders. Both sets use
 one-based indices. Locations include saved hosts without computers.
@@ -363,6 +364,21 @@ one-based indices. Locations include saved hosts without computers.
 | `random(minimum, maximum: integer) -> integer` | Draw inclusively from the world candidate's RNG. |
 | `add_file(computer: integer, title: string, size: integer) -> boolean` | Request one ordinary data file on a running computer. Use first-free placement. Return false if the bank is absent or lacks space, an entry slot or an identity. |
 | `add_log(computer, source: integer, caption: string) -> boolean` | Append a paired current-date file-access log on a running computer. Resolve the caption key from the owner's default catalog and use the selected source location. Return false for an absent or full log bank. |
+
+`computer-activity-v2` adds three hosts. `infection_version(computer)`
+returns the captured version or zero if it is unknown. `infection_age(computer)`
+returns elapsed game seconds when both the date and plot list are known, or
+-1 otherwise. `shutdown_infected(computer)` requires a captured positive
+version, date and file and log banks on a running computer. It puts the computer
+offline, empties both banks and removes the address from the plot list if
+present. The computer retains its version and date for later offline recovery.
+The shutdown preserves the deletion flag that was already recorded.
+
+The default invokes this operation for versions above 1.0 strictly after
+180 seconds. The rest of that computer's pass sees an empty file bank. An
+ordinary log draw can add the first new entry. After the activity pass, the
+existing connection owner disconnects the Player if they were connected to
+that computer. The world changes and connection outcome publish together.
 
 The default draws a one-in-1,000 file chance for each running computer with
 a live file. A hit draws a suffix and size, then tries to place a file named
@@ -377,7 +393,8 @@ that request a bank change use the full world proposal, including the Files
 and Logs page preflight. A rejected proposal retains the accepted world.
 The [startup check](../../tests/session_startup.py) covers the default draws,
 replacement activity, rollback, saved live changes and publication after a save
-retry. Infection effects remain open.
+retry. It also checks timed shutdown, rollback and connection retirement.
+Propagation and immediate campaign outcomes remain open.
 [Native mapping](../evidence/session-start-date.md#opening-notifications-and-object-updates)
 
 ### Fixed services during session opening

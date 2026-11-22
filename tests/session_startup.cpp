@@ -54,7 +54,8 @@ Files snapshot(const fs::path &root) {
 }
 
 constexpr auto authoredAddress = "111.402.77.9";
-void verifyComputerActivity(const ContentSet &content, const ContentSet &custom, const ContentSet &failing) {
+void verifyComputerActivity(const ContentSet &content, const ContentSet &custom, const ContentSet &failing,
+                            const ContentSet &failedInfection) {
     constexpr auto active = "20.0.0.2", empty = "10.0.0.2", offline = "90.0.0.2", relay = "15.0.0.2";
     const auto fixture = [&](std::size_t capacity) {
         SessionState state;
@@ -108,9 +109,33 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     const auto *file = state.findHost(active)->files->at(1);
     require(file && file->data == FileData{"custom-ambient", 1, 3} && paired(state) &&
                 state.randomSeed == customRandom.state(), "Selected activity lost its custom file, log or RNG draw");
+
+    state = fixture(20);
+    auto &infected = state.companyWorld->computers.front();
+    infected.revelationVersion = 1.25f;
+    state.plotInfections = std::vector<std::string>{active};
+    state.date = 280;
+    require(!prepareComputerActivity(content, state, 1).stoppedComputers(), "Unknown infection date triggered shutdown");
+    infected.revelationDate = 100;
+    require(!prepareComputerActivity(content, state, 1).stoppedComputers(), "Infection triggered at deadline equality");
+    ++state.date;
+    require(!prepareComputerActivity(custom, state, 1).stoppedComputers(), "Old activity provider acquired new policy");
+    state.randomSeed = 1;
+    infected.logs->append({state.date - 1, relay, "fixture", 1, 0, {}});
+    const auto beforeInfection = state;
+    rejected = false;
+    try { applyComputerActivity(failedInfection, state); }
+    catch (const ScriptError &) { rejected = true; }
+    require(rejected && state.sameWorld(beforeInfection), "Failed activity published staged shutdown or bank changes");
+    applyComputerActivity(content, state);
+    SessionRandom draws(beforeInfection.randomSeed);
+    require(draws.draw(0, 999) != 0 && draws.draw(0, 999) != 0, "Infection fixture must avoid ambient insertion");
+    require(!infected.running && infected.revelationVersion == 1.25f && infected.revelationDate == 100 &&
+                state.plotInfections->empty() && infected.logs->entries().empty() &&
+                state.findHost(active)->files->entries().empty() && !state.findHost(active)->files->formatted() &&
+                state.randomSeed == draws.state(), "Timed failure lost local effects, infection history or log draw order");
 }
-void verifyLiveComputerActivity(GameSession &session, const ContentSet &content, bool custom) {
-    auto &state = *session.state();
+void isolateComputerActivity(SessionState &state) {
     require(supportsLiveComputerActivity(state), "Live activity fixture lacks the generated gateway");
     state.bootComplete = true;
     // Exercise the computer sweep in isolation from any recipient work left by warm-up.
@@ -124,7 +149,11 @@ void verifyLiveComputerActivity(GameSession &session, const ContentSet &content,
         if (event.kind == WorldEventKind::LoanInterest) state.loanInterestNext = event.date;
     }
     state.worldNextUpdate = state.date - 1;
+}
 
+void verifyLiveComputerActivity(GameSession &session, const ContentSet &content, bool custom) {
+    auto &state = *session.state();
+    isolateComputerActivity(state);
     if (!custom) {
         std::optional<ComputerActivity> quiet;
         for (std::uint32_t seed = 1; seed <= 128; ++seed) {
@@ -177,6 +206,28 @@ void verifyLiveComputerActivity(GameSession &session, const ContentSet &content,
     require(proposal.state().sameWorld(expected), "Live activity proposed unexpected bank or RNG effects");
     session.commitSecurity(proposal);
     require(state.sameWorld(expected), "Live activity did not publish the proposed files, logs and RNG");
+}
+void verifyInfectedConnection(GameSession &session, const ContentSet &content) {
+    auto &state = *session.state();
+    isolateComputerActivity(state);
+    auto connection = session.prepareConnection({"127.0.0.1", authoredAddress}, true, content);
+    require(connection.outcome() == ConnectionOutcome::Allowed, "Cannot connect to the infected fixture");
+    session.commitConnection(connection);
+    auto &target = *std::ranges::find(state.companyWorld->computers, authoredAddress, &SessionComputer::address);
+    auto &host = *std::ranges::find(state.hosts, authoredAddress, &SessionHost::address);
+    require(host.files && target.logs, "Infected connection fixture needs both banks");
+    target.revelationVersion = 1.25f;
+    target.revelationDate = state.date - 181;
+    state.plotInfections = std::vector<std::string>{authoredAddress};
+    state.worldNextUpdate = state.date - 1;
+    const auto before = state;
+    auto change = session.prepareLiveWorldUpdate();
+    require(change.outcome() == SecurityCaughtOutcome::Disconnect && !change.state().connected &&
+                state.sameWorld(before), "Infected shutdown did not stage a checked disconnect");
+    session.commitSecurity(change);
+    require(!state.connected && !session.security() && !state.findComputer(authoredAddress)->running &&
+                state.plotInfections->empty() && state.findHost(authoredAddress)->files->entries().empty(),
+            "Infected shutdown did not publish the offline host, empty bank and disconnected route");
 }
 void verifyOpeningSchedule(const SessionState &state) {
     const auto start = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
@@ -433,7 +484,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto shared = sharedData();
         const auto activity = ContentSet::load({base, root / "boot-fixtures/activity-custom"}, &shared->data);
         const auto failedActivity = ContentSet::load({base, root / "boot-fixtures/activity-error"}, &shared->data);
-        verifyComputerActivity(*shared->content, activity, failedActivity);
+        const auto failedInfection = ContentSet::load({base, root / "boot-fixtures/activity-infection-error"}, &shared->data);
+        verifyComputerActivity(*shared->content, activity, failedActivity, failedInfection);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "Fresh");
         std::weak_ptr<Button> previous = frontend.explanation()->buttons.get("gateway_done");
@@ -572,6 +624,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     resumed.state()->worldSchedule->pendingPlot == state.worldSchedule->pendingPlot,
                 "Restoring the first save reran plot startup or moved its pending scene");
         verifyLiveComputerActivity(resumed, *shared->content, false);
+        auto infectedOpening = prepareSession(*shared->sessions, *shared->content, state.profile, {}, {}, nullptr,
+                                              reopened.reader());
+        GameSession infectedConnection;
+        infectedConnection.publish(infectedOpening, *shared->content);
+        verifyInfectedConnection(infectedConnection, *shared->content);
         resumed.state()->bootComplete = true;
         auto connection = resumed.prepareConnection({"127.0.0.1", authoredAddress}, true, *shared->content);
         require(connection.outcome() == ConnectionOutcome::Allowed, "Saved authored LAN refused normal dialling");

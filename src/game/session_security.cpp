@@ -511,6 +511,7 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
                         runPlotRecovery(*_content, after, *queue, computer.address, *computer.revelationVersion, _cancellation);
                     }
                     computer.revelationVersion = 0.0f;
+                    computer.revelationDate.reset();
                     host->files->acknowledgeDeletion();
                     continue;
                 }
@@ -1049,7 +1050,7 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
             const bool topology = before.lanTopology != after.lanTopology;
             const bool entry = before.layout != after.layout || before.passwordChallenge != after.passwordChallenge;
             if (!records && !highSecurity && !topology && !entry && before.security == after.security && before.running == after.running &&
-                before.revelationVersion == after.revelationVersion) continue;
+                before.revelationVersion == after.revelationVersion && before.revelationDate == after.revelationDate) continue;
             auto description = _security->prepareDescription(before,after);
             publication.changes.push_back({i, records, std::move(description), highSecurity, topology, entry});
             const auto &oldRecords = before.records.entries(), &newRecords = after.records.entries();
@@ -1666,6 +1667,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     }
     data->dispatchAllowed = world;
     SessionSecurity::EventEffects scheduled;
+    bool activityStopped = false;
     std::optional<std::vector<std::string>> lost;
     const auto disconnect = [&](SessionState &candidate, SecurityState current) {
         if (candidate.route.size() < 2) throw std::logic_error("Player disconnect requires a captured route");
@@ -1731,8 +1733,18 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->before->validate(*owner->_content);
         data->beforeValidated = true;
         if (activity) {
+            auto &candidate = *data->after;
+            const auto *remote = candidate.connected
+                ? candidate.findComputer(candidate.computerAddressAt(candidate.route.back())) : nullptr;
+            const bool remoteWasRunning = remote && remote->running;
             data->changedComputerLogs = activity->changedLogs();
-            std::move(*activity).apply(*data->after);
+            activityStopped = activity->stoppedComputers();
+            std::move(*activity).apply(candidate);
+            if (activityStopped && remoteWasRunning && !remote->running) {
+                if (!data->connection) throw std::logic_error("Infected shutdown requires the current connection");
+                data->terminalTrace = data->connection->snapshot;
+                disconnect(candidate, data->terminalTrace->progress);
+            }
         }
         if (!emptyRecipients) {
             const WorldDispatchTiming recipientsTiming("recipient-mail");
@@ -1763,7 +1775,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         SessionSecurityChange change(std::move(data));
         const bool npcCompletion=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.completed;});
         const bool npcShutdown=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.runningBefore.has_value();});
-        if (scheduled.reset || scheduled.legal || scheduled.companyGrowth || change._data->plot.computersChanged || change._data->generated ||
+        if (scheduled.reset || scheduled.legal || scheduled.companyGrowth || activityStopped ||
+            change._data->plot.computersChanged || change._data->generated ||
             scheduled.npcCaught || npcCompletion || npcShutdown || change._data->caught || lost ||
             !change._data->fileInvestigations.empty() || change._data->traceConsequences) {
             const WorldDispatchTiming timing("computer-publication");
@@ -2003,6 +2016,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             }
             computer.running = after.running;
             computer.revelationVersion = after.revelationVersion;
+            computer.revelationDate = after.revelationDate;
             for (std::size_t i = 0; i < computer.security.systems.size(); ++i)
                 computer.security.systems[i].enabled = after.security.systems[i].enabled;
             _security->_computers.find(computer.address)->second.swap(value.description);

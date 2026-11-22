@@ -883,7 +883,7 @@ Live checks cover private candidates, dropped/stale/cancelled publication,
 known clean and unknown history, pending flags independent of current rows,
 parent/child/later-event rollback, tracing equality and fresh offline/online
 continuation without storage writes. The selected plot case tracks two infected
-computers in a scene, reopens Body 100 and verifies callback order, RNG, the
+computers in a scene, reopens Body 101 and verifies callback order, RNG, the
 successor and rollback after a late failure. A manual sweep also covers a
 positive computer already absent from the known list. The recurring NPC branch selects
 npc-shutdown-attempt-contract for earned default/custom shutdown, two saved
@@ -895,3 +895,7 @@ security-reset-schedule-contract, trace-breach-contract and all-deletion-news-co
 Gameplay-pack-contract checks feature admission. Base-catalog-contract checks
 the English recipes. The recovery checks use synthetic worlds and selected
 rules. Built-in campaign disinfection outcomes remain open.
+
+Timed shutdown uses session-startup-contract for the strict deadline, the
+legacy activity provider, rollback and a live connection. Session-record-contract
+checks the saved infection date and rejects inconsistent dates and versions.

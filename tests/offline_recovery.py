@@ -127,7 +127,9 @@ if __name__ == '__main__':
         snapshot = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in home.iterdir() if p.is_file()}
         saved = max((json.loads(contents[8:-4]) for p, (contents, _) in snapshot.items() if p.name.startswith('Agent.state')),
                     key=lambda body: body['state']['generation'])
-        assert saved['version'] == 100 and saved['state']['plot_infections'] == ['10.20.30.41', '10.20.30.42']
+        assert saved['version'] == 101 and saved['state']['plot_infections'] == ['10.20.30.41', '10.20.30.42']
+        assert [computer['revelation_date'] for computer in saved['state']['company_world']['computers']
+                if computer['address'] in saved['state']['plot_infections']] == [saved['state']['date']] * 2
         run(root, 'plot-cleanup-restart')
         assert snapshot == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in home.iterdir() if p.is_file()}
 
