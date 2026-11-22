@@ -98,7 +98,8 @@ struct Desktop::PublicPage {
 };
 Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session,
                  const SessionState &initial, std::uint32_t now, Entry entry, TaskClock taskClock)
-    : _renderer(&renderer), _shared(&shared), _session(&session), _now(now), _taskClock(std::move(taskClock)),
+    : _renderer(&renderer), _shared(&shared), _session(&session), _worldUpdates(session), _now(now),
+      _taskClock(std::move(taskClock)),
       _messages(shared.data, _buttons, shared.assets->fonts, shared.content->catalogs(), shared.locale, 1024, 768,
                 shared.localized),
       _gatewayPainter(renderer, shared.assets->fonts, shared.assets->theme),
@@ -2758,7 +2759,7 @@ void Desktop::installConnectionFailure() {
     _gateway = std::move(_nextGateway);
     replacement.commit();
 }
-void Desktop::installDisconnection(PreparedSessionCommand *security) {
+void Desktop::installDisconnection(std::optional<WorldUpdateId> security) {
     if (!live() || !_nextDisconnect || !_nextGateway || (!_session->state()->connected && !security) ||
         _session->state()->route != _nextDisconnect->before)
         throw std::runtime_error("Disconnect source changed before publication");
@@ -2778,7 +2779,7 @@ void Desktop::installDisconnection(PreparedSessionCommand *security) {
         }
     }
     // Destination controls and all fallible preparation precede model/header publication.
-    if (security) security->commit(*_session);
+    if (security) acceptWorldUpdate(*security);
     else _session->commitConnection(*_nextDisconnect->change);
     _header->publishLocation(std::move(_nextDisconnect->location));
     _map->clearDisconnectCaption();
@@ -3472,47 +3473,65 @@ void Desktop::sendMail(SessionDraft draft) {
         _mailFailure = true;
     }
 }
+void Desktop::acceptWorldUpdate(WorldUpdateId id) {
+    if (!_worldUpdates.reply(id, WorldUpdateDecision::Accept))
+        throw std::logic_error("World update proposal is no longer current");
+}
+
 void Desktop::serviceSecurity() {
     if (!_session->state()->speed) return;
     const char *stage = "evaluation";
+    std::optional<WorldUpdateId> proposal;
     try {
-        auto command = prepareSessionCommand(*_session, UpdateSessionWorld{_now});
-        if (const auto *world = command.world(); world && world->preview()) {
-            const auto &change = *world;
-            const auto &after = change.state();
-            if (after.obituary) {
+        proposal = _worldUpdates.propose(_now);
+        if (!proposal)
+            return;
+        const auto id = *proposal;
+        const auto &change = _worldUpdates.preview(id);
+        if (const auto *after = change.preview()) {
+            if (after->obituary) {
                 stage = "terminal-publication";
-                if (!_terminalPublication) throw std::runtime_error("Terminal presenter is unavailable");
-                _terminalPublication(command,_now);
+                if (!_terminalPublication || !_shared->sessions)
+                    throw std::logic_error("Terminal presenter is unavailable");
+                bool accepted = false;
+                _terminalPublication(*after, _now, [this, id, &accepted] {
+                    auto result = _worldUpdates.acceptTerminal(id, *_shared->sessions, *_shared->content);
+                    accepted = true;
+                    return result;
+                });
+                if (!accepted)
+                    throw std::logic_error("Terminal presenter did not accept the world update");
                 return;
             }
             stage = "world-presentation";
-            auto notifications = change.dispatchesWorld() ? prepareWorldPresentation(after) : std::nullopt;
+            auto notifications = change.dispatchesWorld() ? prepareWorldPresentation(*after) : std::nullopt;
             for (std::uint32_t i = 0; i < change.completedMissions(); ++i)
                 _sounds.stage(PlaySound{"sounds/success.wav", .25f});
             if (change.lanAlarm()) _sounds.stage(PlaySound{"sounds/siren.wav", .25f});
             _sounds.preparePublication();
             if (change.outcome() == SecurityCaughtOutcome::Disconnect) {
                 stage = "disconnect-presentation";
-                prepareDisconnect(&after, change.lostLogins());
+                prepareDisconnect(after, change.lostLogins());
                 stage = "disconnect-publication";
-                installDisconnection(&command);
+                installDisconnection(id);
             } else {
                 stage = "world-publication";
-                const auto publish = [&] { command.commit(*_session); };
-                if (change.dispatchesWorld() && _board) _board->publishWorld(after, publish);
-                else if (change.dispatchesWorld() && _files) _files->publishWorld(after, publish);
-                else if (change.dispatchesWorld() && _logs) _logs->publishWorld(after, publish);
+                const auto publish = [&] { acceptWorldUpdate(id); };
+                if (change.dispatchesWorld() && _board) _board->publishWorld(*after, publish);
+                else if (change.dispatchesWorld() && _files) _files->publishWorld(*after, publish);
+                else if (change.dispatchesWorld() && _logs) _logs->publishWorld(*after, publish);
                 else publish();
             }
             if (notifications) _notifications->publishChange(*notifications);
             _sounds.publish();
-        } else if (command.pending()) {
+        } else {
             stage = "world-publication";
-            command.commit(*_session);
+            acceptWorldUpdate(id);
         }
         _securityFailureReported = false;
     } catch (const std::exception &error) {
+        if (proposal)
+            _worldUpdates.reply(*proposal, WorldUpdateDecision::Reject);
         _sounds.discardStaged();
         if (!_securityFailureReported) {
             const auto &state = *_session->state();

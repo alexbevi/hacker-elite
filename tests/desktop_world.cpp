@@ -633,6 +633,62 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
 void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const fs::path &example) {
     {
+        Fixture f(root, data, base, font, example, "world-proposals");
+        auto &state = *f.session.state();
+        SessionWorldUpdates updates(f.session);
+        const auto rejects = [](const auto &attempt) {
+            try {
+                attempt();
+            } catch (const std::logic_error &) {
+                return true;
+            }
+            return false;
+        };
+        state.speed = 0;
+        require(!updates.propose(1), "A paused tick created a proposal");
+        state.speed = 3;
+        f.enqueue();
+        const auto original = f.encoded();
+        const auto files = disk(root / "active");
+        const auto first = updates.propose(2);
+        require(first && first->revision == f.session.revision() && updates.preview(*first).preview(),
+                "A due world tick did not produce a preview");
+        require(rejects([&] { updates.propose(2); }), "A second tick replaced an unanswered proposal");
+        require(f.encoded() == original && updates.reply(*first, WorldUpdateDecision::Reject) &&
+                    f.encoded() == original,
+                "Preparing or rejecting a tick changed the accepted world");
+
+        const auto second = updates.propose(3);
+        require(second && second->sequence > first->sequence &&
+                    !updates.reply(*first, WorldUpdateDecision::Accept) &&
+                    !updates.reply(*first, WorldUpdateDecision::Reject) && updates.preview(*second).preview(),
+                "A late reply replaced or consumed a newer proposal");
+        const auto expectedRandom = updates.preview(*second).state().randomSeed;
+        const auto expectedCursor = updates.preview(*second).state().worldNextUpdate;
+        require(updates.reply(*second, WorldUpdateDecision::Accept) && state.mail->pending.empty() &&
+                    state.messages.size() == 3 && state.missions.empty() &&
+                    state.randomSeed == expectedRandom && state.worldNextUpdate == expectedCursor,
+                "Accepting the proposal did not publish the prepared mail and mission changes");
+        const auto accepted = f.encoded();
+        require(!updates.reply(*second, WorldUpdateDecision::Accept) && f.encoded() == accepted &&
+                    disk(root / "active") == files,
+                "A duplicate acceptance changed the accepted world or wrote storage");
+
+        const auto superseded = updates.propose(4);
+        require(superseded.has_value(), "An active tick had no proposal");
+        ++state.date;
+        const auto advanced = f.encoded();
+        require(rejects([&] { updates.reply(*superseded, WorldUpdateDecision::Accept); }) &&
+                    !updates.reply(*superseded, WorldUpdateDecision::Reject) && f.encoded() == advanced,
+                "A stale proposal overwrote newer clock state in the same session");
+
+        const auto stale = updates.propose(5);
+        require(stale.has_value(), "A failed reply retained the proposal");
+        f.session.reset();
+        require(!updates.reply(*stale, WorldUpdateDecision::Accept) && !f.session.state(),
+                "A reply to a retired session published a world update");
+    }
+    {
         Fixture f(root, data, base, font, example, "default");
         Desktop desktop(renderer, *f.shared, f.session, *f.session.state(), 0, Desktop::Entry::Restored);
         open(desktop, renderer);

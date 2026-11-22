@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "game/session_command.h"
+#include "game/session_world_updates.h"
 #include "app/catalog_login_options.h"
 #include "audio/sound_command.h"
 #include "debug/error_report.h"
@@ -84,9 +84,11 @@ public:
     bool animating() const;
     bool takeLogoffRequest();
     void storeState();
-    // The frontend outlives this borrowed callback. It preflights and saves the
-    // terminal destination, and retires Desktop only after update returns.
-    void setTerminalPublication(std::function<void(PreparedSessionCommand &, std::uint32_t)> callback) {
+    using TerminalAcceptance = std::function<SessionPublication()>;
+    using TerminalPublication = std::function<void(const SessionState &, std::uint32_t, const TerminalAcceptance &)>;
+    // The frontend preflights the destination, accepts the proposal through the
+    // checked save path, and retires Desktop after update returns.
+    void setTerminalPublication(TerminalPublication callback) {
         _terminalPublication = std::move(callback);
     }
     std::optional<std::string> takeError();
@@ -227,7 +229,8 @@ private:
     void installGateways(std::uint32_t now);
     void installDial();
     void updateDialler(std::uint32_t now);
-    void installDisconnection(PreparedSessionCommand *security = nullptr);
+    void installDisconnection(std::optional<WorldUpdateId> security = {});
+    void acceptWorldUpdate(WorldUpdateId id);
     void serviceSecurity();
     std::optional<HudNotifications::Change> prepareWorldPresentation(const SessionState &after);
     void sendMail(SessionDraft draft);
@@ -269,7 +272,8 @@ private:
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
     GameSession *_session;
-    std::function<void(PreparedSessionCommand &, std::uint32_t)> _terminalPublication;
+    SessionWorldUpdates _worldUpdates;
+    TerminalPublication _terminalPublication;
     std::uint64_t _revision = 0;
     std::uint32_t _now = 0;
     TaskClock _taskClock;

@@ -47,7 +47,14 @@ delivery. A command owns its inputs. Preparation returns a move-only result tied
 to the accepting session revision. Presentation may borrow the proposed state
 until publication. Progress-only world ticks also require explicit commit, with
 no replacement world or views. A terminal result commits through the checked
-save-before-publication path. The current dispatcher runs on the SDL thread.
+save-before-publication path.
+
+[World updates](src/game/session_world_updates.h) keep one prepared proposal
+with a session revision and sequence. Desktop borrows its preview for
+presentation and answers with acceptance or rejection. A duplicate or stale
+reply leaves the accepted session and any newer proposal intact. Terminal
+acceptance uses the same proposal identity and saves before publication.
+Evaluation, the borrowed preview and the reply currently share the SDL thread.
 
 Desktop publishes [HUD state](src/game/session_hud_state.h) for the header and
 notifications. The header receives the date, speed and visible location. It

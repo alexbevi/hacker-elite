@@ -738,14 +738,15 @@ void Frontend::enterDesktop(std::uint32_t now) {
     }
 }
 void Frontend::bindTerminalPublication(Desktop &desktop) {
-    desktop.setTerminalPublication([this](PreparedSessionCommand &change,std::uint32_t now) {
-        if (!_shared->sessions || !change.state().obituary || change.state().obituary->demo || change.state().obituary->warez)
+    desktop.setTerminalPublication([this](const SessionState &after, std::uint32_t now,
+                                          const Desktop::TerminalAcceptance &accept) {
+        if (!after.obituary || after.obituary->demo || after.obituary->warez)
             throw std::runtime_error("Ordinary terminal publication is unavailable");
         const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
         auto next=std::make_unique<DisavowedScreen>(*_renderer,*_shared,now);
         next->draw();
         finishAutosave();
-        const auto result=change.completeTerminal(_session,*_shared->sessions,*_shared->content);
+        const auto result = accept();
         next->start(now+static_cast<std::uint32_t>(SDL_GetTicks()-started));
         _pendingDisavowed=std::move(next);
         if (result.cleanup) std::fputs("Hacker Elite: Terminal session saved; staging cleanup needs attention\n",stderr);
