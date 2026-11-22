@@ -430,11 +430,11 @@ Raw sender identity and producer-authorized employer text remain separate.
 Runtime v129 accounts for the two new bindings; nineteen behaviors/forty-one
 exports and body 10 are unchanged. Old world-mail-v1/v2 declarations reject.
 Saved company mailboxes and queued IDs persist without a Lua heap or new field.
-Cross-recipient dispatch retains deterministic raw-key order, including ordinary
-companies. The omitted native people-tree topology is not reconstructed; this
-is a standalone ordering adaptation, not native preorder parity. Per-recipient
-head/mission-scan/removal order retains the recovered behavior. See the
-[delivery evidence](../evidence/ordinary-missions.md#employer-mail-delivery).
+Cross-recipient dispatch visits the saved actor cohort in raw-name tree preorder.
+The Player's name participates in the tree, and the sweep skips the Player's
+inbox. Pending mail without a captured actor follows in raw mailbox-key order.
+Per-recipient head, mission scan and removal order retain the recovered behavior.
+[Delivery evidence](../evidence/ordinary-missions.md#employer-mail-delivery)
 
 Process receives recipient, bounce, abandon or gateway-escape and a copied/bounded C++ snapshot:
 
@@ -629,12 +629,8 @@ native HasHUDUpgrade(2), independent of translated software names.
 GameSession::prepareWorldUpdate stages computers first, then recipients when the
 selected security rule changes the shared next-update cursor. An unchanged cursor
 suppresses the sweep; there is no C++ date formula or catch-up loop. Each canonical
-recipient consumes at most its first queued message. The default supported world
-has one non-player recipient, internal@Uplink.net. For custom recipients the API
-uses ascending raw mailbox-key order, independently of arrival order across
-mailboxes. This is a deterministic standalone choice, not a claim that native
-BTree traversal is sorted. Native UpdateBTree converts the tree using node/left/
-right preorder; general native people/tree construction remains unsupported.
+recipient consumes at most its first queued message. Dispatch visits the saved
+actor cohort in the order described under [canonical employer routing](#canonical-employer-routing).
 
 The prepared result includes queue consumption, mission removal, account/logs,
 scores/ratings, response IDs/raw sender/deferred text, host display and the shared

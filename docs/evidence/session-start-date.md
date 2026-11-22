@@ -213,6 +213,8 @@ scan follows. `Person::Update` removes the head after dispatch. The
 [selected reply rule](../content/mail.md#campaign-replies) exposes this
 recipient gate for queued and captured Player mail. Checks cover both heads
 across a restart, reply effects, fallback to ordinary settlement and rollback.
+The [recipient sweep](ordinary-missions.md#employer-mail-delivery) uses the
+captured person-name tree preorder and skips the Player's inbox.
 The built-in contact outcomes remain open.
 
 ### Registration delivery

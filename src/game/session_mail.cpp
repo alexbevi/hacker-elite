@@ -6,6 +6,7 @@
 #include "game/game_session.h"
 #include "game/incoming_mail.h"
 #include "game/session_creation.h"
+#include "game/world_name_index.h"
 #include <algorithm>
 #include <bit>
 #include <set>
@@ -228,10 +229,16 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
         std::set<std::string, std::less<>> legacyRecipients;
         for (const auto &queued : after.mail->pending) legacyRecipients.emplace(queued.mailbox);
         std::vector<std::pair<std::string, std::optional<SessionActorReference>>> recipients;
-        if (after.actorWorld) for (const auto &actor : after.actorWorld->order) {
-            if (std::holds_alternative<PlayerActor>(actor)) continue;
-            const auto name = std::string(after.actorFacts(actor)->name);
-            recipients.emplace_back(name, actor); legacyRecipients.erase(name);
+        if (after.actorWorld) {
+            const auto &actors = after.actorWorld->order;
+            const auto order = namePreorder(actors.size(), [&](std::size_t index) { return after.actorFacts(actors[index])->name; });
+            for (const auto index : order) {
+                const auto &actor = actors[index];
+                if (std::holds_alternative<PlayerActor>(actor)) continue;
+                const auto name = std::string(after.actorFacts(actor)->name);
+                recipients.emplace_back(name, actor);
+                legacyRecipients.erase(name);
+            }
         }
         // Unattributed older submissions retain their existing raw-key traversal.
         for (const auto &name : legacyRecipients) recipients.emplace_back(name, std::nullopt);

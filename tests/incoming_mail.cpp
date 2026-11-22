@@ -665,6 +665,41 @@ void campaignBoard(const ContentSet &selected, const SessionState &seed, const f
                 game.state()->account == beforeExpiry.account && game.state()->progress == beforeExpiry.progress,
             "A late report settled an expired campaign assignment");
 }
+void recipientPreorder(const ContentSet &content, SessionState state) {
+    auto &actors = state.actorWorld->order;
+    // The Player node separates the later two recipients into different branches.
+    std::swap(actors[1], actors[2]);
+    const std::array expected{std::string(state.actorFacts(actors[0])->name),
+                              std::string(state.actorFacts(actors[3])->name),
+                              std::string(state.actorFacts(actors[2])->name)};
+    Test::useCompanyMission(state);
+    auto &target = *std::ranges::find(state.hosts, Test::companyInternal, &SessionHost::address)->files;
+    require(target.erase(target.entries().front()->id), "Cannot prepare the ordered deletion reports");
+    auto mission = state.missions.front();
+    mission.type = 2;
+    state.missions.clear();
+    const auto claim = formatSessionText(content, "en", mission.description);
+    SessionMail mail(content);
+    for (auto recipient = expected.rbegin(); recipient != expected.rend(); ++recipient) {
+        mission.id = static_cast<std::uint32_t>(state.missionBoard->nextMissionId++);
+        mission.contact = *recipient;
+        mission.details.arguments["contact"] = *recipient;
+        state.missions.push_back(mission);
+        auto sent = mail.prepareSend(state, {*recipient, "Report", claim, {}}, "en");
+        require(sent.outcome == MailAdmission::Queued, "Cannot queue the ordered deletion reports");
+        state = std::move(sent.state);
+    }
+    const auto restored = decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content);
+    const auto ordered = mail.prepare(state);
+    std::vector<std::string> senders;
+    for (const auto &message : ordered.state.messages)
+        if (message.subject.key == "org.hackerelite.base:mail.completed.subject") senders.push_back(message.sender);
+    require(ordered.completed == expected.size() && ordered.state.mail->pending.empty() && ordered.state.missions.empty() &&
+                std::ranges::equal(senders, expected),
+            "Recipient updates did not settle in person-name tree order");
+    require(mail.prepare(restored).state.sameWorld(ordered.state), "Saved reports changed recipient order on reopening");
+}
+
 void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     const IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
     const auto selected = [&](std::string_view key) { return ContentSet::load({base, root / key}, &icu); };
@@ -681,6 +716,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     for (const auto &actor : known.actorWorld->order) if (!std::holds_alternative<PlayerActor>(actor))
         require(known.findIncomingMail(actor) && *known.findIncomingMail(actor) == SessionIncomingMail{},
                 "Selected preparation omitted a missing inbox");
+    recipientPreorder(content, known);
     const auto broken = selected("module");
     require(prepareIncomingMail(broken, known).sameWorld(known), "Known empty queues activated a changed provider");
     auto projection = known;

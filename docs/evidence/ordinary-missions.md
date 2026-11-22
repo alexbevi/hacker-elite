@@ -529,13 +529,16 @@ index; a duplicate arriving after removal has no job to reward. World::Update
 deadline. Existing [mail recovery](mission-mail.md) owns payment/rating/target
 and response ordering.
 
-Fresh UpdateBTree `0x08058860`, ConvertToDArray `0x08059f80` and
-RecursiveConvertToDArray `0x08059f00` confirm node/left/right preorder for the
-native people tree. Standalone does not preserve that complete tree or omitted
-people. Its existing deterministic raw-mailbox-key dispatch order is retained
-for canonical companies as well as custom recipients. This is an explicit
-cross-recipient ordering adaptation; it does not establish native preorder
-parity. Each recipient's queue/mission-scan/removal order remains recovered.
+In the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,
+UpdateBTree `0x08058860`, ConvertToDArray `0x08059f80` and
+RecursiveConvertToDArray `0x08059f00` walk the person tree in root-left-right
+order. GeneratePlayer `0x08155e70` inserts the Player under `PLAYER`, and
+Person::Update returns before reading that inbox. Standalone reconstructs the
+tree from the saved actor references and their raw names, including `PLAYER`.
+It consumes eligible mail in that order, followed by unattributed older
+submissions in raw mailbox-key order. The [incoming-mail check](../../tests/incoming_mail.cpp)
+compares settlement and response order for three simultaneous recipients across
+a saved round trip. A capture defines the cohort available to this sweep.
 
 [MailRule](../../src/game/mail_rule.cpp) exposes an owned, bounded list of raw
 canonical company mailbox IDs only during selected world.mail route calls.
