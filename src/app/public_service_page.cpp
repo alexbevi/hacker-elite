@@ -202,6 +202,7 @@ struct PublicServicePage::State {
     std::vector<RemoteText> text;
     std::vector<std::shared_ptr<Button>> rows,icons;
     std::vector<std::pair<std::size_t, std::shared_ptr<Button>>> mailActions;
+    std::vector<std::uint32_t> mailRows;
     std::optional<std::size_t> mailBodyIndex;
     std::vector<TextBoxLine> mailBodyLines;
     std::size_t mailBodyOffset = 0, mailPageSize = 0;
@@ -289,6 +290,17 @@ struct PublicServicePage::State {
     }
     bool topicPage() const { return topicAccess && !topicAccess->topic.empty() && !simulationPage(); }
     bool personalMailPage() const { return kind == PublicServiceKind::PlotPersonal && topicAccess && topicAccess->topic == "mail"; }
+    bool pendingPersonalMail(const SessionPersonalMail &message) const {
+        return message.computer == route.back() && message.pending();
+    }
+    bool personalMailNeedsRefresh() const {
+        auto pending = session.state()->personalMail |
+            std::views::filter([&](const auto &message) { return pendingPersonalMail(message); }) |
+            std::views::transform(&SessionPersonalMail::id);
+        if (topicAccess->personalMessage)
+            return std::ranges::find(pending, *topicAccess->personalMessage) == pending.end();
+        return !std::ranges::equal(pending, mailRows);
+    }
     bool messagePage() const { return welcome || topicPage(); }
     PublicServiceRequest messageAction() const {
         if (personalMailPage() && topicAccess->personalMessage) return PublicServiceRequest::BackToPersonalMail;
@@ -369,9 +381,6 @@ struct PublicServicePage::State {
             label(std::move(id), prepareRemoteText(shared.data, shared.assets->fonts,
                 caption, RemoteTextStyle::ClippedBody, bounds, false));
         };
-        const auto isPending = [&](const SessionPersonalMail &message) {
-            return message.computer == route.back() && !message.cancelled;
-        };
         const auto recipient = [&](const SessionPersonalMail &message) {
             return shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.plot-personal.mail.recipient",
                 {{"recipient", message.recipient}});
@@ -382,7 +391,7 @@ struct PublicServicePage::State {
         if (topicAccess->personalMessage) {
             const auto id = *topicAccess->personalMessage;
             const auto message = std::ranges::find_if(snapshot.personalMail, [&](const auto &row) {
-                return isPending(row) && row.id == id;
+                return pendingPersonalMail(row) && row.id == id;
             });
             if (message == snapshot.personalMail.end()) throw std::logic_error("Personal message is no longer pending");
             field("personal-mail-recipient", recipient(*message), {57, 118, 380, 22});
@@ -411,7 +420,8 @@ struct PublicServicePage::State {
         } else {
             int y = 116;
             for (const auto &message : snapshot.personalMail) {
-                if (!isPending(message)) continue;
+                if (!pendingPersonalMail(message)) continue;
+                mailRows.push_back(message.id);
                 const auto suffix = std::to_string(message.id);
                 field("personal-mail-subject " + suffix, subject(message), {57, y, 212, 23});
                 field("personal-mail-recipient " + suffix, recipient(message), {57, y + 23, 212, 23});
@@ -1294,6 +1304,11 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
 void PublicServicePage::update(std::uint32_t now) {
     auto &s=*_state;s.now=now;if(!s.live())return;
     try {
+        if (s.personalMailPage()) {
+            if (!s.controls.messages().visible() && s.personalMailNeedsRefresh())
+                s.request = PublicServiceRequest::BackToPersonalMail;
+            return;
+        }
         if (s.simulation) {
             for (auto &pulse : s.simulation->pulses)
                 if (pulse && now - *pulse >= State::pulseDuration) pulse.reset();

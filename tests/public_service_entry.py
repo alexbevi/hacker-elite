@@ -33,7 +33,7 @@ def prepare(root, base):
     folder = root / 'plot-personal'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'] += ['plot-scene-v12', 'plot-reply-v2']
+    manifest['requires'] += ['plot-scene-v13', 'plot-reply-v2']
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'scene': scene}
@@ -71,8 +71,25 @@ def prepare(root, base):
             assert(scene == 4)
             return nil
         end
+        if scene == 6 or scene == 7 or scene == 8 then
+            local address = "10.20.30.54"
+            local sender_key = "org.example.flow:scene-sender"
+            local outgoing = host.send_personal_mail(address, 10, 0, "dispatch@fixture.test", sender_key)
+            assert(host.send_personal_mail(address, 20, 0, "archive@fixture.test", sender_key) == 0)
+            if scene == 8 then
+                assert(outgoing == 0 and host.personal_mail_state(address, 10) == "sent")
+                return nil
+            end
+            assert(outgoing > 0 and host.personal_mail_state(address, 10) == "sent")
+            assert(host.send_personal_mail(address, 10, 0, "dispatch@fixture.test", sender_key) == 0)
+            host.notice_link(outgoing, "10.20.30.55")
+            host.notice_code(outgoing, "10.20.30.55", "", "spare-fixture-code")
+            host.schedule_scene(date + 7200, act, 8)
+            assert(scene == 7)
+            return nil
+        end
         if scene == 3 then
-            assert(host.personal_mail_state("10.20.30.54", 10) == "pending")
+            assert(host.personal_mail_state("10.20.30.54", 10) == "sent")
             assert(host.personal_mail_state("10.20.30.54", 20) == "cancelled")
             assert(host.personal_mail_state("10.20.30.55", 20) == "absent")
             host.append_scene_log("10.20.30.54", "unknown", " ", "org.example.flow:log-antenna")
@@ -392,6 +409,7 @@ def read_only_service_entry(command, root, site):
         assert 'public-service-private-key' not in result.stdout + result.stderr
         assert 'personal-fixture-code' not in result.stdout + result.stderr
         assert 'rotated-personal-key' not in result.stdout + result.stderr
+        assert 'spare-fixture-code' not in result.stdout + result.stderr
         assert result.returncode == 0, result.stderr
 
     run(site)
@@ -400,9 +418,9 @@ def read_only_service_entry(command, root, site):
     if site == 'plot-personal':
         body = max((json.loads(p.read_bytes()[8:-4]) for p in files.glob('Agent.state[01]')),
                    key=lambda record: record['state']['generation'])
-        assert body['version'] == 106 and any(computer.get('layout') == 'plot-personal'
+        assert body['version'] == 107 and any(computer.get('layout') == 'plot-personal'
                                              for computer in body['state']['company_world']['computers'])
-        assert [(row['id'], row['cancelled']) for row in body['state']['personal_mail']] == [(10, False), (20, True)]
+        assert [(row['id'], row['status']) for row in body['state']['personal_mail']] == [(10, 'sent'), (20, 'cancelled')]
         assert body['state']['plot_agents'] == [{'role': 'relief-observer', 'person': 1},
                                                 {'role': 'station-manager', 'person': 2}]
     run(site + '-restore')

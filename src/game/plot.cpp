@@ -117,7 +117,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v5") || requirements.contains("plot-scene-v6") ||
                                   requirements.contains("plot-scene-v7") || requirements.contains("plot-scene-v8") ||
                                   requirements.contains("plot-scene-v9") || requirements.contains("plot-scene-v10") ||
-                                  requirements.contains("plot-scene-v11") || requirements.contains("plot-scene-v12"));
+                                  requirements.contains("plot-scene-v11") || requirements.contains("plot-scene-v12") ||
+                                  requirements.contains("plot-scene-v13"));
 }
 namespace {
 struct PlotHosts {
@@ -138,6 +139,7 @@ struct PlotHosts {
     bool computerLogs = false;
     bool personalMail = false;
     bool agentActions = false;
+    bool personalMailDelivery = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -194,14 +196,15 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     PlotEffects effects;
     bool launched = false;
     bool launchReported = false;
+    using MailStatus = SessionPersonalMail::Status;
+    const auto findMail = [&](std::string_view address, std::uint32_t id) {
+        return std::ranges::find_if(candidate.personalMail, [&](const auto &message) {
+            return message.computer == address && message.id == id;
+        });
+    };
     if (capabilities.personalMail) {
-        const auto findMail = [&](std::string_view address, std::uint32_t id) {
-            return std::ranges::find_if(candidate.personalMail, [&](const auto &message) {
-                return message.computer == address && message.id == id;
-            });
-        };
         hosts.push_back({"queue_personal_mail", {String, Integer, String, String, String}, Nil,
-                [&, findMail](auto args) -> ScriptValue {
+                [&](auto args) -> ScriptValue {
             active();
             const auto &address = std::get<std::string>(args[0]);
             const auto id = positive(args[1]);
@@ -215,11 +218,13 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return {};
         }});
         hosts.push_back({"personal_mail_state", {String, Integer}, String,
-                [&, findMail](auto args) -> ScriptValue {
+                [&](auto args) -> ScriptValue {
             active();
             const auto found = findMail(std::get<std::string>(args[0]), positive(args[1]));
-            if (found == candidate.personalMail.end()) return std::string("absent");
-            return std::string(found->cancelled ? "cancelled" : "pending");
+            if (found == candidate.personalMail.end() ||
+                (!capabilities.personalMailDelivery && found->status == MailStatus::Sent))
+                return std::string("absent");
+            return std::string(personalMailStatusName(found->status));
         }});
     }
     std::vector<std::size_t> locationOrder;
@@ -664,18 +669,33 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         require(position <= notices.size(), "Unknown plot notice");
         return notices[position - 1];
     };
+    const auto stageNotice = [&](const ScriptValue &receiver, MailResponse message) {
+        require(!message.sender.empty() && message.sender.size() <= 127 && message.sender != "PLAYER" && notices.size() < 256,
+                "Invalid plot notice sender or capacity");
+        SessionActorReference recipient = PlayerActor{};
+        if (std::get<std::int64_t>(receiver) != 0) recipient = PersonActor{agent(receiver).id};
+        notices.push_back({std::move(recipient), std::move(message), {}});
+        return static_cast<std::int64_t>(notices.size());
+    };
     if (capabilities.notices) {
         hosts.push_back({"notice", {Integer, String, String, String, String}, Integer, [&](auto a) -> ScriptValue {
             active();
-            const auto &sender = std::get<std::string>(a[1]);
-            require(!sender.empty() && sender.size() <= 127 && sender != "PLAYER" && notices.size() < 256,
-                    "Invalid plot notice sender or capacity");
-            SessionActorReference recipient = PlayerActor{};
-            if (std::get<std::int64_t>(a[0]) != 0) recipient = PersonActor{agent(a[0]).id};
-            notices.push_back({std::move(recipient), {sender, sceneText(a[2], 127), sceneText(a[3], 127),
-                               sceneText(a[4], 16383)}, {}});
-            return static_cast<std::int64_t>(notices.size());
+            return stageNotice(a[0], {std::get<std::string>(a[1]), sceneText(a[2], 127), sceneText(a[3], 127),
+                                     sceneText(a[4], 16383)});
         }});
+        if (capabilities.personalMailDelivery) {
+            hosts.push_back({"send_personal_mail", {String, Integer, Integer, String, String}, Integer,
+                    [&](auto args) -> ScriptValue {
+                active();
+                const auto found = findMail(std::get<std::string>(args[0]), positive(args[1]));
+                require(found != candidate.personalMail.end(), "Unknown queued personal message");
+                if (!found->pending()) return std::int64_t{0};
+                const auto staged = stageNotice(args[2], {std::get<std::string>(args[3]), sceneText(args[4], 127),
+                                                          found->subject, found->body});
+                found->status = MailStatus::Sent;
+                return staged;
+            }});
+        }
         hosts.push_back({"notice_link", {Integer, String}, Nil, [&](auto a) -> ScriptValue {
             auto &links = notice(a[0]).grants.links;
             require(links.size() < 256, "Plot notice link list is full");
@@ -770,7 +790,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(sceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool actions = selected.requirements.contains("plot-scene-v12");
+    const bool mailDelivery = selected.requirements.contains("plot-scene-v13");
+    const bool actions = mailDelivery || selected.requirements.contains("plot-scene-v12");
     const bool mail = actions || selected.requirements.contains("plot-scene-v11");
     const bool logs = mail || selected.requirements.contains("plot-scene-v10");
     const bool status = logs || selected.requirements.contains("plot-scene-v9");
@@ -789,7 +810,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     return runPlot(content, sceneTarget, "run", candidate, schedule, args,
                    {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections,
                     .sceneSource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers,
-                    .agentStatusChanges = status, .computerLogs = logs, .personalMail = mail, .agentActions = actions},
+                    .agentStatusChanges = status, .computerLogs = logs, .personalMail = mail, .agentActions = actions,
+                    .personalMailDelivery = mailDelivery},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {

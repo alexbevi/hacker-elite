@@ -1300,7 +1300,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
     result.validate();
     return result;
 }
-Json stateJson(const SessionState &state) {
+Json stateJson(const SessionState &state, unsigned version) {
     auto hosts = Json::array(), messages = Json::array(), missions = Json::array();
     auto logs = accountLogsJson(state.account.logs);
     for (const auto &host : state.hosts) {
@@ -1372,9 +1372,13 @@ Json stateJson(const SessionState &state) {
     if (state.plotTracerAddress) result["plot_tracer_address"] = *state.plotTracerAddress;
     if (!state.personalMail.empty()) {
         auto rows = Json::array();
-        for (const auto &message : state.personalMail)
-            rows.push_back({{"computer", message.computer}, {"id", message.id}, {"recipient", message.recipient},
-                {"subject", textJson(message.subject)}, {"body", textJson(message.body)}, {"cancelled", message.cancelled}});
+        for (const auto &message : state.personalMail) {
+            Json row{{"computer", message.computer}, {"id", message.id}, {"recipient", message.recipient},
+                {"subject", textJson(message.subject)}, {"body", textJson(message.body)}};
+            if (version >= 107) row["status"] = personalMailStatusName(message.status);
+            else row["cancelled"] = message.status == SessionPersonalMail::Status::Cancelled;
+            rows.push_back(std::move(row));
+        }
         result["personal_mail"] = std::move(rows);
     }
     return result;
@@ -1440,10 +1444,18 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         result.plotTracerAddress = boundedString(value.at("plot_tracer_address"), 23);
     if (version >= 106 && value.contains("personal_mail"))
         result.personalMail = array(value.at("personal_mail"), [version](const Json &row) {
-            fields(row, {"computer", "id", "recipient", "subject", "body", "cancelled"});
+            fields(row, {"computer", "id", "recipient", "subject", "body"}, version >= 107 ? "status" : "cancelled");
+            using Status = SessionPersonalMail::Status;
+            auto status = Status::Pending;
+            if (version >= 107) {
+                const auto &value = row.at("status");
+                if (value == "cancelled") status = Status::Cancelled;
+                else if (value == "sent") status = Status::Sent;
+                else require(value == "pending");
+            } else if (boolean(row.at("cancelled"))) status = Status::Cancelled;
             return SessionPersonalMail{boundedString(row.at("computer"), 23), unsigned32(row.at("id")),
                 boundedString(row.at("recipient"), 127), text(row.at("subject"), version), text(row.at("body"), version),
-                boolean(row.at("cancelled"))};
+                status};
         }, SessionPersonalMail::maxMessages);
     if (version >= 91 && value.contains("stock_holdings")) {
         const auto &positions = value.at("stock_holdings");
@@ -1727,8 +1739,10 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
                 [](const auto &offer) { return offer.mission.specialMission.has_value(); })) version = 105;
         if (!value.personalMail.empty()) version = 106;
+        if (std::ranges::any_of(value.personalMail, [](const auto &row) { return row.status == SessionPersonalMail::Status::Sent; }))
+            version = 107;
         const Json body{
-            {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -1749,7 +1763,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 106))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 107))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

@@ -220,14 +220,17 @@ struct SessionIncomingMail {
     bool operator==(const SessionIncomingMail &) const = default;
 };
 struct SessionPersonalMail {
+    enum class Status { Pending, Cancelled, Sent };
     static constexpr std::size_t maxPendingPerComputer = 4, maxMessages = 256;
     std::string computer;
     std::uint32_t id;
     std::string recipient;
     SessionText subject, body;
-    bool cancelled = false;
+    Status status = Status::Pending;
+    bool pending() const { return status == Status::Pending; }
     bool operator==(const SessionPersonalMail &) const = default;
 };
+std::string_view personalMailStatusName(SessionPersonalMail::Status status);
 using PersonId = std::uint32_t;
 inline constexpr std::size_t maxPlotRoles = 256;
 bool validPlotRole(std::string_view role);

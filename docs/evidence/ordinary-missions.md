@@ -183,6 +183,18 @@ its row. `Script61` at `0x0805e680` also calls
 Standalone stores cancellation by scene-authored row ID. Selected scenes
 read the ID that matters for their own rules. C++ owns the authenticated
 list, message viewer and checked cancellation.
+
+`Run_Act1Scene7` at `0x0814bb70` reads the flag at
+`PlotGenerator+0x18d`. A nonzero flag skips delivery. Otherwise the scene
+checks the saved Agent and target mainframe, generates an access code and
+sends a message with the mainframe link and code through `Message::Send`
+at `0x08163620`. It resolves the Agent's home and removes the three
+outgoing-row controls. Both the cancelled and successful paths schedule
+the successor using the world date plus `2 + RandomNumber(12)` hours.
+A failed native compatibility check exits before that successor. The
+standalone selected scene controls its own delay and uses the checked
+notice path. It publishes the sent marker, grants and successor on the
+same candidate.
 [Standalone queue contract](../content/sessions.md#personal-computer-mail)
 
 In the pinned Linux build, `PlotGenerator::Save` `0x08144340` writes

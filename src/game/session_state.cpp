@@ -36,6 +36,14 @@ bool validPlotRole(std::string_view role) {
             (value >= '0' && value <= '9') || value == '.' || value == '_' || value == '-';
     });
 }
+std::string_view personalMailStatusName(SessionPersonalMail::Status status) {
+    switch (status) {
+    case SessionPersonalMail::Status::Pending: return "pending";
+    case SessionPersonalMail::Status::Cancelled: return "cancelled";
+    case SessionPersonalMail::Status::Sent: return "sent";
+    }
+    throw std::logic_error("Unknown personal mail status");
+}
 namespace {
 void require(bool value) { if (!value) throw std::runtime_error("Invalid session fields or references"); }
 bool text(std::string_view value, std::size_t limit) {
@@ -374,7 +382,8 @@ void SessionState::validate(const ContentSet &content) const {
         require(computer && computer->layout == ComputerLayout::PlotPersonal && message.id &&
                 personalMailKeys.emplace(message.computer, message.id).second &&
                 !message.recipient.empty() && text(message.recipient, 127));
-        if (!message.cancelled)
+        (void)personalMailStatusName(message.status);
+        if (message.pending())
             require(++pendingPersonalMail[message.computer] <= SessionPersonalMail::maxPendingPerComputer);
         display(message.subject, 127);
         display(message.body, 4096);

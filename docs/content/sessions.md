@@ -70,7 +70,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v12` promotes the saved scene into the ordinary scheduler,
+`plot-scene-v13` promotes the saved scene into the ordinary scheduler,
 preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -235,15 +235,30 @@ The existing log fields retain the captured text across save and reopen.
 
 | Host | Result |
 | --- | --- |
-| `queue_personal_mail(address, id, recipient, subject_key, body_key) -> nil` | Append a pending message to a saved personal computer. Its positive ID is unique to that computer, including after cancellation. The raw recipient is limited to 127 UTF-8 bytes. The subject and body are qualified catalog keys with default text limited to 127 and 4,096 bytes respectively. |
+| `queue_personal_mail(address, id, recipient, subject_key, body_key) -> nil` | Append a pending message to a saved personal computer. Its positive ID is unique to that computer, including after cancellation or delivery. The raw recipient is limited to 127 UTF-8 bytes. The subject and body are qualified catalog keys with default text limited to 127 and 4,096 bytes respectively. |
 | `personal_mail_state(address, id) -> string` | Report `pending`, `cancelled` or `absent` for that computer and ID. The scene chooses which message to check. |
 
-The queue holds up to four pending rows per computer and 256 rows across the
-world, including cancelled rows. A failed scene leaves the queue untouched.
-[Mail Settings](authentication.md#plot-personal-computer) cancels a pending
-row on the current authenticated computer. Body 106 preserves row order,
-catalog references and each cancellation marker. Older bodies start with an
-empty queue. Built-in sending and campaign progression remain open.
+`plot-scene-v13` inherits version 12. It adds
+`send_personal_mail(address, id, recipient_index, sender, sender_key) -> integer`.
+The scene selects the Player with index zero or a captured Agent using the
+same indices as `notice`. The stored raw recipient labels the outgoing row.
+Delivery reuses the queued subject and body and the normal notice sender and
+catalog-name inputs. The returned notice ID accepts `notice_link` and
+`notice_code`. A cancelled or already sent row returns zero. An unknown row
+rejects the scene. In version 13, `personal_mail_state` also returns `sent`.
+Older scene providers see a sent row as absent and its ID stays reserved.
+
+The queue holds up to four pending rows per computer and 256 total rows,
+including cancelled and sent rows. Delivery publishes the message, its grants
+and the sent status together. A failed scene leaves the queue and inbox
+untouched. [Mail Settings](authentication.md#plot-personal-computer) can
+cancel a pending row on the current authenticated computer.
+
+Body 106 preserves pending and cancelled rows with a boolean cancellation
+field. Body 107 stores the explicit `pending`, `cancelled` or `sent` status
+for every row when the queue contains a sent message. Both retain row order
+and catalog references. Older bodies start with an empty queue.
+The built-in campaign still needs its delivery handlers.
 [Native mail callbacks](../evidence/ordinary-missions.md#campaign-personal-mail)
 
 ### Campaign Agent actions
@@ -1186,8 +1201,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 106. Body 106 retains
-[personal computer mail](#personal-computer-mail). Body 105 retains
+conversion accepts bodies 1 through 107. Bodies 106 and 107 retain
+[personal computer mail](#personal-computer-mail), including sent rows in body 107. Body 105 retains
 [campaign board offers](#campaign-board-offers). Body 104 retains pending
 [special assignments](#special-assignments). Body 103 retains the latest
 tracer address. Body 102 retains known campaign infection attempt totals.

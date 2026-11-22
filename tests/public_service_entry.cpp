@@ -1337,6 +1337,7 @@ enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestrict
 enum class SimulationTest { Standard, Failed, Declined, Save, Reopen };
 void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                          const fs::path &base, const fs::path &font, bool restore) {
+    using MailStatus = SessionPersonalMail::Status;
     Fixture f(root, data, base, font, "plot-personal", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
     if (!restore) {
         auto &state = *f.session.state();
@@ -1434,14 +1435,16 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         state.findPerson(2)->ratings.uplinkScore = 1;
     }
     const SessionCode grantedCode{personalAddress, passwordAccessCode(personalCode)};
-    const auto &notice = state.messages.back();
+    const auto noticeIt = std::ranges::find(state.messages, "observatory@fixture", &SessionMessage::sender);
+    require(noticeIt != state.messages.end(), "Scene did not publish its original welcome notice");
+    const auto &notice = *noticeIt;
     const auto &agent = state.npcWorld->people.front();
     const auto &inbox = *state.findPerson(agent.person)->incomingMail;
     require(notice.sender == "observatory@fixture" && notice.to == "PLAYER" && notice.links == std::vector<std::string>{personalAddress} &&
                 notice.codes == std::vector{grantedCode} && std::ranges::find(state.codes, grantedCode) != state.codes.end() &&
-                state.links.front() == personalAddress && state.findHost(personalAddress)->display == 1 &&
-                inbox.messages.size() == 1 && inbox.messages.front().to == "Zeta Observer" &&
-                inbox.messages.front().links == notice.links && inbox.messages.front().codes == notice.codes &&
+                std::ranges::find(state.links, personalAddress) != state.links.end() && state.findHost(personalAddress)->display == 1 &&
+                (restore || (inbox.messages.size() == 1 && inbox.messages.front().to == "Zeta Observer" &&
+                inbox.messages.front().links == notice.links && inbox.messages.front().codes == notice.codes)) &&
                 agent.links == notice.links && agent.codes == notice.codes && state.npcWorld->people.back().codes.empty(),
             "Scene notice did not publish its inbox, revealed link and code to the right owners");
     Tour t(renderer, f);
@@ -1477,17 +1480,18 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     require(t.button("messagescreen_subtitle")->caption == "Mail settings", "Personal Mail settings did not open");
     const auto closeMail = std::string("messagescreen_click 1 ") + personalAddress;
     const auto queue = state.personalMail;
-    require(queue.size() == 2 && queue[0].id == 10 && !queue[0].cancelled &&
-                queue[1].id == 20 && queue[1].cancelled == restore &&
-                t.button("personal-mail-subject 10")->caption == "Weather dispatch",
-            "Mail Settings lost the scene's queued or cancelled messages");
-    t.click("personal-mail-view 10");
-    require(t.button("personal-mail-recipient")->caption == "To dispatch@fixture.test" &&
-                t.button("personal-mail-body")->caption == "The noon readings are ready." &&
-                state.personalMail == queue,
-            "Viewing a pending message lost its text or changed the queue");
-    t.click(closeMail);
+    require(queue.size() == 2 && queue[0].id == 10 &&
+                queue[0].status == (restore ? MailStatus::Sent : MailStatus::Pending) &&
+                queue[1].id == 20 && queue[1].status == (restore ? MailStatus::Cancelled : MailStatus::Pending),
+            "Mail Settings lost the scene's saved outgoing statuses");
     if (!restore) {
+        require(t.button("personal-mail-subject 10")->caption == "Weather dispatch", "Mail Settings lost the pending subject");
+        t.click("personal-mail-view 10");
+        require(t.button("personal-mail-recipient")->caption == "To dispatch@fixture.test" &&
+                    t.button("personal-mail-body")->caption == "The noon readings are ready." &&
+                    state.personalMail == queue,
+                "Viewing a pending message lost its text or changed the queue");
+        t.click(closeMail);
         t.click("personal-mail-view 20");
         const auto body = t.button("personal-mail-body")->bounds;
         const auto bodyPixels = [&] {
@@ -1515,13 +1519,50 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         try { f.session.commitPersonalMailCancel(stale); }
         catch (const std::logic_error &) { rejected = true; }
         require(rejected && state.personalMail.size() == 2 && state.personalMail[0] == queue[0] &&
-                    state.personalMail[1].cancelled && state.personalMail[1].id == 20,
+                    state.personalMail[1].status == MailStatus::Cancelled && state.personalMail[1].id == 20,
                 "Cancel changed the wrong row or accepted a stale cancellation");
+        t.click("personal-mail-view 10");
+        auto staleCancel = f.session.preparePersonalMailCancel(10);
+        state.worldSchedule->insertPlotScene(state.date - 1, {2, 6});
+        state.worldNextUpdate = state.date - 1;
+        const auto before = state;
+        rejected = false;
+        try { (void)f.session.prepareWorldUpdate(); }
+        catch (const std::exception &) { rejected = true; }
+        require(rejected && state.sameWorld(before), "Failed scheduled delivery published a message, grant or status");
+        auto event = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+        event->plot->scene = 7;
+        const auto messageCount = state.messages.size();
+        auto sending = f.session.prepareWorldUpdate();
+        require(state.personalMail[0].pending() && state.messages.size() == messageCount,
+                "Scheduled delivery published before commit");
+        f.session.commitSecurity(sending);
+        rejected = false;
+        try { f.session.commitPersonalMailCancel(staleCancel); }
+        catch (const std::logic_error &) { rejected = true; }
+        require(rejected && state.personalMail[0].status == MailStatus::Sent &&
+                    state.personalMail[1].status == MailStatus::Cancelled && state.messages.size() == messageCount + 1,
+                "Scheduled delivery duplicated mail or accepted stale cancellation");
+        t.frame();
+    } else {
+        auto &events = state.worldSchedule->events;
+        const auto successor = std::ranges::find(events, WorldEventKind::PlotScene, &WorldEvent::kind);
+        require(successor != events.end() && successor->plot == PlotScene{2, 8},
+                "Saved delivery lost the next scene");
+        events.erase(successor);
+        state.worldSchedule->insertPlotScene(state.date - 1, {2, 8});
+        state.worldNextUpdate = state.date - 1;
+        const auto messageCount = state.messages.size();
+        const auto codes = state.codes;
+        auto repeated = f.session.prepareWorldUpdate();
+        f.session.commitSecurity(repeated);
+        require(state.personalMail == queue && state.messages.size() == messageCount && state.codes == codes,
+                "Reopened delivery repeated the sent message or its grants");
     }
-    require(t.button("personal-mail-view 10") && !t.desktop.buttons().get("personal-mail-view 20") &&
-                !t.desktop.buttons().get("personal-mail-cancel 20"),
-            "Mail Settings displayed a cancelled message");
-    t.click(std::string("messagescreen_click 1 ") + personalAddress);
+    require(!t.desktop.buttons().get("personal-mail-body") && !t.desktop.buttons().get("personal-mail-view 10") &&
+                !t.desktop.buttons().get("personal-mail-view 20") && !t.desktop.buttons().get("personal-mail-cancel 20"),
+            "Mail Settings retained controls for sent or cancelled messages");
+    t.click(closeMail);
     require(t.button("menuscreen_subtitle")->caption == "Personal workspace" && f.session.remotePrincipal(),
             "Mail settings did not return through the same authenticated connection");
     if (restore) {
@@ -1544,7 +1585,20 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     t.home();
     require(!f.session.remotePrincipal(), "Disconnect retained personal-computer access");
     if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
-    t.click("hud_message " + std::to_string(state.messages.size() - 1));
+    const auto delivered = std::ranges::find(state.messages, "dispatch@fixture.test", &SessionMessage::sender);
+    const SessionCode outboundCode{sparePersonalAddress, passwordAccessCode("spare-fixture-code")};
+    require(delivered != state.messages.end() && delivered->links == std::vector<std::string>{sparePersonalAddress} &&
+                delivered->codes == std::vector{outboundCode} && std::ranges::find(state.codes, outboundCode) != state.codes.end() &&
+                std::ranges::none_of(state.messages, [](const auto &message) { return message.sender == "archive@fixture.test"; }),
+            "Scheduled delivery lost its grants or delivered a cancelled message");
+    t.click("hud_message " + std::to_string(delivered - state.messages.begin()));
+    t.wait(70);
+    require(t.button("email_subject")->caption == "Subject : Weather dispatch" &&
+                t.button("email_body box")->caption.starts_with("The noon readings are ready."),
+            "The inbox did not display the saved outgoing subject and body");
+    t.click("email_close");
+    const auto original = std::ranges::find(state.messages, "observatory@fixture", &SessionMessage::sender);
+    t.click("hud_message " + std::to_string(original - state.messages.begin()));
     t.wait(70);
     require(t.button("email_subject")->caption == "Subject : Field station access" &&
                 t.button("email_body box")->caption.starts_with("The next weather report is ready at the field station."),

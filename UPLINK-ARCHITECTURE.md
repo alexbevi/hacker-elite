@@ -131,7 +131,8 @@ maps NPC connections and personal file deposits to the shared route and bank own
 The [plot personal computer](docs/content/authentication.md#plot-personal-computer)
 maps the password, Files and Mail Settings pages to the shared controllers.
 [Campaign personal mail](docs/evidence/ordinary-missions.md#campaign-personal-mail)
-maps the View and Cancel callbacks to saved, per-message outcomes.
+maps View, Cancel and scheduled delivery to saved per-message outcomes
+and the shared notice path.
 
 [Central-mainframe access](docs/evidence/ordinary-missions.md#central-mainframe-access)
 maps its password/voice parent, private route and file/log/console menu to the

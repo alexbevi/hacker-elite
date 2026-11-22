@@ -1169,6 +1169,19 @@ class SessionRecord(unittest.TestCase):
             queue[1] = original
         self.restore(body=body)
 
+        body["version"] = 107
+        for row in queue:
+            row["status"] = "cancelled" if row.pop("cancelled") else "sent"
+        self.restore(body=body)
+        body["version"] = 106
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 107
+        queue[0]["status"] = "unknown"
+        self.restore(body=body, error="invalid-fields")
+        queue[0]["status"] = "sent"
+        queue[0]["cancelled"] = False
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]

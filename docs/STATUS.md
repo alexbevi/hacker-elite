@@ -149,7 +149,8 @@ and [test-selection policy](TESTING.md).
   update an Agent's saved status, replace affected company administrators and
   append paired computer logs. Scenes can queue
   [personal computer mail](content/sessions.md#personal-computer-mail)
-  and read the cancellation saved from Mail Settings. Selected scenes can run
+  and deliver a pending row with grants. Saved sent and cancelled rows
+  prevent repeat delivery. Selected scenes can run
   an [Agent connection and file deposit](content/sessions.md#campaign-agent-actions)
   with saved route evidence and a personal file bank.
   Remaining campaign NPC actions,

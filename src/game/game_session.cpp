@@ -112,10 +112,10 @@ SessionPersonalMailCancel GameSession::preparePersonalMailCancel(std::uint32_t i
         throw std::logic_error("Personal mail requires a personal computer");
     auto after = *_state;
     const auto message = std::ranges::find_if(after.personalMail, [&](const auto &entry) {
-        return entry.computer == computer->address && entry.id == id && !entry.cancelled;
+        return entry.computer == computer->address && entry.id == id && entry.pending();
     });
     if (message == after.personalMail.end()) throw std::logic_error("Personal mail is no longer pending");
-    message->cancelled = true;
+    message->status = SessionPersonalMail::Status::Cancelled;
     const auto scope = publicationScope(PublicationAccess::Connection, _security->_cancellation);
     return SessionPersonalMailCancel(std::make_unique<SessionPersonalMailCancel::Data>(
         SessionPersonalMailCancel::Data{scope, _state->personalMail, std::move(after)}));

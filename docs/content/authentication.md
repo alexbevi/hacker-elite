@@ -794,7 +794,9 @@ lists pending outgoing messages queued by a
 [selected scene](sessions.md#personal-computer-mail). View opens the subject,
 recipient and body, with paging for longer messages. Back returns to the queue.
 Cancel removes the chosen row from view and records its cancellation after
-preparing the replacement page under the current connection grant. Close
+preparing the replacement page under the current connection grant. A scheduled
+delivery removes its outgoing row from the current list. If its message is
+open, the reader returns to the list. Close
 returns to the authenticated menu. Disconnect retires the grant.
 
 Body 96 saves the layout on the existing computer. It requires a type-16
@@ -802,7 +804,8 @@ computer, a standalone challenge, and a file bank. A
 [selected scene](sessions.md#opening-campaign-state) can install or rotate the
 challenge during play. The UI journey covers staged installation, preservation
 of an existing bank, Files and Mail Settings after authentication, cancellation,
-and reopening the saved queue. It also checks grant retirement on password
+scheduled delivery while viewing the outgoing message, and reopening the
+saved queue. It also checks grant retirement on password
 rotation. The built-in
 Act 1 scene still needs its handler. [Native scene](../evidence/ordinary-missions.md#plot-company-opening)
 
