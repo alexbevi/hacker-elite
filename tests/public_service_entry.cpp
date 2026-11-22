@@ -73,7 +73,8 @@ struct Fixture {
                 host.address = stockAddress;
                 state.hosts.push_back(std::move(host));
                 state.companyWorld->computers.push_back({stockAddress, "Fixture Stock Market", "Fixture Company",
-                    {0, 20, 9, {}}, 120, true, true, Test::accountRecords({{"guest", "guest", 10}})});
+                    {0, 20, 9, {}}, 120, true, true, Test::accountRecords({{"guest", "guest", 10},
+                        {"operator", "fixture-market-code", 1}})});
                 state.initializedWorld->roles.emplace(InitializedComputerRole::StockMarket, stockAddress);
                 state.links.push_back(stockAddress);
                 for (int i = 0; i < 16; ++i) {
@@ -673,6 +674,62 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
     std::cout << "Selected LAN probes, two-stage discovery, traversal and saved continuation passed\n";
 }
 
+void marketSignIn(Tour &t, const std::string &market) {
+    t.connect(market);
+    require(t.button("messagescreen_maintitle")->caption == "Stock Market", "Market welcome is missing");
+    t.click("messagescreen_click 1 " + market);
+    t.wait(12);
+    t.click("menuscreentext 0 4 " + market);
+}
+void stockMarketAdministration(Tour &t, const std::string &market, bool denyLogs) {
+    auto &session = t.f.session;
+    marketSignIn(t, market);
+    t.click("useridscreen_name");
+    t.text("operator");
+    t.click("useridscreen_code");
+    t.text("fixture-market-code");
+    t.click("useridscreen_proceed");
+    t.wait(12);
+    const RemotePrincipal expected{"operator", 1};
+    require(session.remotePrincipal() && *session.remotePrincipal() == expected,
+            "Market operator login did not grant security level 1");
+    const auto admin = "menuscreentext 1 8 " + market;
+    t.click(admin);
+    t.wait(12);
+    const auto logs = "menuscreentext 0 10 " + market;
+    const auto back = "menuscreentext 1 5 " + market;
+    require(t.button("menuscreen_subtitle")->caption == "Market administration" &&
+                !t.desktop.buttons().get("menuscreentext 0 9 " + market),
+            "Market administration menu or its native route changed");
+    const auto &bank = session.state()->findComputer(market)->logs;
+    require(bank.has_value(), "Market operator login needs a canonical log bank");
+    const auto before = *bank;
+    t.click(logs);
+    if (denyLogs) {
+        require(!session.permitsRemote(RemoteOperation::ReadLogs) && t.desktop.buttons().get(logs) &&
+                    !t.desktop.buttons().get("logscreen_close"),
+                "Market administration bypassed the selected log permission");
+    } else {
+        const auto view = session.remoteComputerLogs();
+        require(view && view->address == market && view->logs == before && !before.entries().empty() &&
+                    t.button("logscreen_maintitle")->caption == "Fixture Stock Market" &&
+                    t.button("logscreen_subtitle")->caption == "Access Logs" && !t.desktop.buttons().get(logs),
+                "Market did not open its own canonical log bank");
+        t.click("logscreen_close");
+        t.wait(12);
+        require(t.button(logs)->caption == "Access logs" && !t.desktop.buttons().get("logscreen_close") &&
+                    session.remotePrincipal() && *session.remotePrincipal() == expected,
+                "Market Logs did not return to administration with the same grant");
+    }
+    t.click(back);
+    t.wait(12);
+    require(t.button(admin)->caption == "Administration" && !t.desktop.buttons().get(back) &&
+                session.remotePrincipal() && *session.remotePrincipal() == expected,
+            "Market administration did not return to the authenticated menu");
+    t.home();
+    require(!session.remotePrincipal() && !t.desktop.buttons().get(admin) && !t.desktop.buttons().get("logscreen_close"),
+            "Market operator scope survived disconnect");
+}
 void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                         const fs::path &base, const fs::path &font, bool restricted) {
     Fixture f(root, data, base, font, restricted ? "stock-restricted" : "stock-default");
@@ -685,11 +742,7 @@ void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
         recoverStockMarketRole(*f.shared->content, captured);
         require(captured.sameWorld(*session.state()), "Market replacement did not recover the relocated saved site");
     }
-    t.connect(market);
-    require(t.button("messagescreen_maintitle")->caption == "Stock Market", "Market welcome is missing");
-    t.click("messagescreen_click 1 " + market);
-    t.wait(12);
-    t.click("menuscreentext 0 4 " + market);
+    marketSignIn(t, market);
     require(session.state()->findComputer(market)->loginDifficulty == 120, "Market UserID lost its saved difficulty");
     const auto enterCode = [&](std::string code) {
         t.click("useridscreen_code");
@@ -705,12 +758,19 @@ void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
     enterCode("guest");
     require(session.remotePrincipal() && session.remotePrincipal()->security == 10,
             "Market login failed to grant guest security");
+    const auto admin = "menuscreentext 1 8 " + market;
+    t.click(admin);
+    require(!session.permitsRemote(RemoteOperation::AdministerHost) && t.desktop.buttons().get(admin) &&
+                !t.desktop.buttons().get("menuscreentext 0 10 " + market),
+            "Market administration admitted the guest account");
     const auto quotes = "menuscreentext 0 7 " + market;
     t.click(quotes);
     if (restricted) {
         require(!session.permitsRemote(RemoteOperation::BrowseStocks) &&
                     !t.desktop.buttons().get("stock_market_row 0") && t.desktop.buttons().get(quotes),
                 "Market opened quotes after the selected provider denied access");
+        t.home();
+        stockMarketAdministration(t, market, true);
         return;
     }
     const auto companies = session.state()->companyWorld->companies;
@@ -756,6 +816,7 @@ void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
                 session.state()->companyWorld->companies == companies && session.state()->financial == finances &&
                 session.state()->randomSeed == randomSeed,
             "Market browsing mutated world facts or retained authority after disconnect");
+    stockMarketAdministration(t, market, false);
 }
 enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestricted };
 void accessTerminalJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,

@@ -241,8 +241,7 @@ current world year, walks backward through the months and labels wrapped months
 with the prior year. Verified in Linux x86 revision
 `1792877132011:57ded7a6:3`. The standalone
 [quote pages](../content/authentication.md#stock-market-quotes) use the
-shared Desktop login and a distinct list and history layout. Registration,
-administration, holdings and trading are open.
+shared Desktop login and a distinct list and history layout.
 
 #### Stock market registration
 
@@ -265,10 +264,12 @@ The dialog's handling of untouched or empty fields needs a separate check.
 
 #### Stock market administration and trading
 
-Menu 5 admits security 1 to administration page 8. Its Logs option leads
+Menu 5 admits security levels at most 1 to administration page 8. Its Logs option leads
 to page 10, which reads the market computer's logs and returns to page 8.
 Done returns to menu 5. The constructor also creates Records page 9 with
-Return to page 8. Page 8 has no option targeting page 9.
+Return to page 8. Page 8 has no option targeting page 9. The standalone
+[administration menu](../content/authentication.md#stock-market-administration)
+maps the Logs and return paths to the shared Desktop controllers.
 
 `SharesViewScreenInterface::Create` `0x080b2a10` installs trading controls
 only below security 10. `BuyClick` `0x080b3590` and `SellClick` `0x080b34f0`

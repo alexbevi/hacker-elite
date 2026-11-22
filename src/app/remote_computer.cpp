@@ -76,7 +76,7 @@ std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession 
 }
 std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind) {
     static constexpr std::array fileOperations{RemoteOperation::ListFiles};
-    static constexpr std::array stockOperations{RemoteOperation::BrowseStocks};
+    static constexpr std::array stockOperations{RemoteOperation::BrowseStocks, RemoteOperation::AdministerHost};
     if (kind == RemoteComputerKind::FileServer) return fileOperations;
     if (kind == RemoteComputerKind::StockMarket) return stockOperations;
     if (kind == RemoteComputerKind::Uplink) return internalOperations;
@@ -88,6 +88,8 @@ std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kin
     throw std::invalid_argument("Unsupported remote computer");
 }
 std::span<const RemoteOperation> remoteAdministrationOperations(RemoteComputerKind kind) {
+    static constexpr std::array stockAdminOperations{RemoteOperation::ReadLogs};
+    if (kind == RemoteComputerKind::StockMarket) return stockAdminOperations;
     if (kind == RemoteComputerKind::Uplink) return uplinkAdminOperations;
     if (kind == RemoteComputerKind::CompanyInternal) return companyAdminOperations;
     throw std::logic_error("Computer has no administration menu");
@@ -157,7 +159,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             (kind == RemoteComputerKind::LanMainServer && !access) ||
             (welcome && ((kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic && kind != RemoteComputerKind::SocialSecurity && kind != RemoteComputerKind::Criminal) || access)))
             throw std::logic_error("Remote page requires its prepared connection and screen");
-        if (administration && ((kind != RemoteComputerKind::CompanyInternal && kind != RemoteComputerKind::Uplink) || !access))
+        if (administration && !access)
             throw std::logic_error("Administration requires its authenticated computer");
         if (access && access->permitted.size() != operations().size())
             throw std::logic_error("Remote menu permissions do not match its operations");
@@ -425,22 +427,24 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         texture(3, "menuscreenoption.tif", .5f);
         const auto requests = operations();
         const auto count = requests.size() + (administration ? 1 : 0);
+        const bool stockMarket = kind == RemoteComputerKind::StockMarket;
         for (unsigned i = 0; i < count; ++i) {
             const bool exit = administration && i == requests.size();
             const bool permitted = menuPermitted(i);
-            const auto page = administration ? (kind == RemoteComputerKind::Uplink ? std::array{14,9,10,1}[i] : std::array{3,5,8,1}[i]) :
+            const auto page = stockMarket ? (administration ? std::array{10, 5}[i] : std::array{7, 8}[i]) :
+                              administration ? (kind == RemoteComputerKind::Uplink ? std::array{14,9,10,1}[i] : std::array{3,5,8,1}[i]) :
                               (kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) ? std::array{4,5,6}[i] :
                               kind==RemoteComputerKind::Criminal ? std::array{7,6,9}[i] :
                               (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) ? std::array{5,4}[i] :
                               kind == RemoteComputerKind::CompanyInternal ? std::array{2, 4, 6, 7}[i] :
                               kind == RemoteComputerKind::TestMachine ? std::array{4, 3, 5}[i] :
-                              kind == RemoteComputerKind::StockMarket ? 7 :
                               std::array{11, 4, 6, 7, 8, 12, 20, 13}[i];
             const auto suffix = std::to_string(i) + " " + std::to_string(page) + " " + route.back();
-            const auto key = administration ? "admin." + std::string(kind == RemoteComputerKind::Uplink ?
+            const auto key = stockMarket ? std::string(administration ?
+                std::array{"admin.logs", "admin.exit"}[i] : std::array{"menu.quotes", "menu.admin"}[i]) :
+                administration ? "admin." + std::string(kind == RemoteComputerKind::Uplink ?
                 std::array{"files","security","logs","exit"}[i] : std::array{"logs","security","console","exit"}[i]) :
-                "menu." + (kind == RemoteComputerKind::StockMarket ? std::string("quotes") :
-                                       kind==RemoteComputerKind::Criminal ? std::string(std::array{"records","logs","security"}[i]) :
+                "menu." + (kind==RemoteComputerKind::Criminal ? std::string(std::array{"records","logs","security"}[i]) :
                                        (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) ? std::string(std::array{"records", "logs"}[i]) :
                                        kind == RemoteComputerKind::CompanyInternal ? std::string(std::array{"files", "records", "links", "admin"}[i]) :
                                        (kind == RemoteComputerKind::TestMachine || kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) ? std::string(std::array{"files", "logs", "console"}[i])

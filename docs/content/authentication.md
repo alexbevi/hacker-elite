@@ -749,9 +749,22 @@ year. Back returns to the same filtered page. The connection and principal
 scope the page.
 Prices, money and RNG are unchanged by browsing. The English catalog uses
 `public-service.stock-market.*`, `remote.stock-market.*` and `stock-market.*`.
-Registration, administration, holdings and trades remain open.
+Registration, holdings and trades remain open.
 [Native evidence](../evidence/initialized-computers.md#stock-market-browsing)
 [Desktop check](../../tests/public_service_entry.py).
+
+### Stock market administration
+
+The signed-in market menu offers Administration through the selected
+`host.admin` permission. The default provider admits security levels 0
+and 1. Administration opens under the current UserID grant. Its Logs
+entry requires `logs.read` and rechecks `host.admin` when opened.
+Logs reads the connected market computer's canonical bank. Closing Logs
+returns to Administration while `host.admin` still permits it. Back
+returns to the signed-in market menu. The market operator menu offers
+Logs and Back.
+[Native route](../evidence/initialized-computers.md#stock-market-administration-and-trading)
+[Default and replacement checks](../../tests/public_service_entry.py).
 
 ### Bank customer UserID difficulty
 

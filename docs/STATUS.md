@@ -119,8 +119,8 @@ and [test-selection policy](TESTING.md).
   market role is saved at birth and can be recovered for older worlds with the
   existing site. The [stock market](content/authentication.md#stock-market-quotes)
   opens through public entry and UserID sign-in. Quotes and twelve-month
-  history are available. Registration, administration, holdings and trades
-  remain open.
+  history are available. The [administration menu](content/authentication.md#stock-market-administration)
+  opens the market's access logs. Registration, holdings and trades remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

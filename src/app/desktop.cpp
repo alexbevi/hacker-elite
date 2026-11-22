@@ -658,12 +658,14 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             const auto prefix = (destination()=="mainframe" || _session->atLanMainServer()) ? "remote.mainframe." : destination()=="criminal" ? "remote.criminal." : destination() == "academic" ? "remote.academic." :
                                 destination() == "social-security" ? "remote.social-security." :
                                 destination() == "company-internal" ? "remote.company." :
+                                destination() == "stock-market" ? "remote.stock-market." :
                                 destination() == "test-machine" ? "remote.test." : "remote.internal.";
-            const bool permitted=_session->permitsRemote(*_remoteOperation);
-            if (*_remoteOperation == RemoteOperation::BrowseStocks && destination() == "stock-market") {
-                if (permitted) _effect = Effect::StockQuotes;
-                else stageMessage("remote.stock-market.denied");
-            } else if (permitted && *_remoteOperation==RemoteOperation::PurchaseSoftware && destination()=="internal-services")
+            const bool marketLogs = *_remoteOperation == RemoteOperation::ReadLogs && destination() == "stock-market";
+            const bool permitted = _session->permitsRemote(*_remoteOperation) &&
+                (!marketLogs || (_computer->isAdministration() && _session->permitsRemote(RemoteOperation::AdministerHost)));
+            if (permitted && *_remoteOperation == RemoteOperation::BrowseStocks && destination() == "stock-market")
+                _effect = Effect::StockQuotes;
+            else if (permitted && *_remoteOperation==RemoteOperation::PurchaseSoftware && destination()=="internal-services")
                 _effect=Effect::Market;
             else if (permitted && *_remoteOperation == RemoteOperation::PurchaseHardware && destination() == "internal-services")
                 _effect = Effect::HardwareMarket;
@@ -680,7 +682,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                      (destination() == "test-machine" || destination() == "company-internal" || destination() == "mainframe" || _session->atLanMainServer()))
                 _effect = Effect::Files;
             else if (permitted && *_remoteOperation == RemoteOperation::AdministerHost &&
-                     destination() == "company-internal" && !_computer->isAdministration()) {
+                     (destination() == "company-internal" || destination() == "stock-market") && !_computer->isAdministration()) {
                 _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
                 _effect = Effect::Administration;
             } else if (permitted && *_remoteOperation == RemoteOperation::AdministerHost &&
@@ -779,6 +781,12 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         if (source=="logs" && (destination()=="internic" || destination()=="bank-public")) {
             _nextServiceAccess=serviceAdministrationAccess();
             _effect=Effect::PublicAdministration;
+            return;
+        }
+        if (source == "logs" && destination() == "stock-market") {
+            const bool admin = _session->permitsRemote(RemoteOperation::AdministerHost);
+            _nextRemoteAccess = remoteMenuAccess(admin ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId);
+            _effect = admin ? Effect::Administration : Effect::RemoteMenu;
             return;
         }
         if ((source == "logs" || source == "console") && (destination() == "company-internal" || destination() == "internal-services")) {
@@ -1554,8 +1562,7 @@ void Desktop::installRemoteLinks() {
 RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry) {
     const auto *principal = _session->remotePrincipal();
     const auto kind = connectedRemoteComputerKind(*_session, *_session->state());
-    if (!principal || !kind || (entry == RemoteComputerPage::Entry::Administration &&
-                               *kind != RemoteComputerKind::CompanyInternal && *kind != RemoteComputerKind::Uplink))
+    if (!principal || !kind)
         throw std::logic_error("Remote menu requires its current authenticated computer");
     RemoteMenuAccess access{*principal, {}};
     const auto operations = entry == RemoteComputerPage::Entry::Administration

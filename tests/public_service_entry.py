@@ -224,14 +224,16 @@ if __name__ == '__main__':
             marker = '        local threshold\n'
             assert source.count(marker) == 1
             (folder / 'scripts/flow.lua').write_text(source.replace(marker,
-                '        if operation == "stocks.browse" then return false end\n' + marker))
+                '        if host.computer_role() == "stock-market" and (operation == "stocks.browse" or '
+                'operation == "logs.read") then return false end\n' + marker))
             (folder / 'scripts/recovery.lua').write_text(
                 'return {recover_market = function() return "10.20.30.51" end}\n')
             for mode in ['stock-default', 'stock-restricted']:
                 result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), mode],
                     cwd=root, capture_output=True, text=True, timeout=90)
+                assert 'fixture-market-code' not in result.stdout + result.stderr
                 assert result.returncode == 0, result.stderr
-            print('Default quotes and replacement market recovery and access denial passed')
+            print('Stock quotes, administration, and replacement market recovery and access denial passed')
             sys.exit(0)
         if '--lan-scan' in sys.argv or '--lan-probe' in sys.argv:
             tool = 'scan' if '--lan-scan' in sys.argv else 'probe'
