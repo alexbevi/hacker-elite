@@ -116,6 +116,22 @@ computer. A synthetic scene exercises those updates through the scheduler,
 rollback, saved reopen, and authentication UI. The built-in scene and its
 following effects remain open.
 
+#### Parallel campaign scenes
+
+In the pinned Linux program at revision `1792877132011:57ded7a6:3`,
+`PlotGenerator::Run_Act5Scene2` `0x0814d700` has branches that allocate and
+insert two distinct `RunPlotSceneEvent` entries before returning. Each receives
+an independent run date with `UplinkEvent::SetRunDate` `0x0816eff0` and is
+inserted through `EventScheduler::ScheduleEvent` `0x08169de0`. That insertion
+walks past equal dates and inserts before the first strictly later event.
+The second call leaves the first pending.
+
+The [selected scene host](../content/sessions.md#campaign-scene-queue)
+supports several deadlines on one candidate. The clock check schedules
+synthetic successors at equal dates, verifies saved reopening, and tests
+an error after scheduling. The record check covers retained and runnable
+queues, including duplicate insertion IDs and older body limits.
+
 <a id="campaign-agent-status"></a>
 `Run_Act1Scene5` at `0x0814bfd0` finds a saved Agent and their personal
 computer. Its successful branch connects the Agent to a separate mainframe,

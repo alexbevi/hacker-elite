@@ -13,13 +13,16 @@ constexpr std::size_t reservedSlots = 4;
 
 bool usesReservedSlot(WorldEventKind kind) {
     return kind == WorldEventKind::RecentHackCheck || kind == WorldEventKind::MembershipFee ||
-        kind == WorldEventKind::CompanyGrowth || kind == WorldEventKind::PlotScene;
+        kind == WorldEventKind::CompanyGrowth;
 }
 
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid world event schedule");
 }
 bool eventPrecedes(const WorldEvent &a, const WorldEvent &b) {
+    return std::tie(a.date, a.sequence) < std::tie(b.date, b.sequence);
+}
+bool plotPrecedes(const PlotSceneEvent &a, const PlotSceneEvent &b) {
     return std::tie(a.date, a.sequence) < std::tie(b.date, b.sequence);
 }
 void validateText(std::string_view value, std::size_t maximum) {
@@ -140,26 +143,41 @@ void WorldSchedule::insertHardware(WorldEventKind kind, std::uint32_t date, Hard
     insert(WorldEvent{kind, date, nextSequence, {}, {}, {}, {}, order});
 }
 void WorldSchedule::retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene) {
-    require(date && act && scene && !pendingPlot && nextSequence && nextSequence != UINT64_MAX);
+    require(date && act && scene && pendingPlots.empty() && nextSequence && nextSequence != UINT64_MAX);
     require(std::ranges::find(events, WorldEventKind::PlotScene, &WorldEvent::kind) == events.end());
-    pendingPlot = PlotSceneEvent{date, nextSequence++, act, scene};
+    requireRoom(WorldEventKind::PlotScene);
+    pendingPlots.push_back({date, nextSequence, act, scene});
+    ++nextSequence;
 }
 void WorldSchedule::insertPlotScene(std::uint32_t date, PlotScene scene) {
-    require(!pendingPlot);
-    insert(WorldEvent{.kind = WorldEventKind::PlotScene, .date = date, .sequence = nextSequence, .plot = scene});
+    if (pendingPlots.empty()) {
+        insert(WorldEvent{.kind = WorldEventKind::PlotScene, .date = date, .sequence = nextSequence, .plot = scene});
+        return;
+    }
+    require(date && scene.act && scene.scene && nextSequence && nextSequence != UINT64_MAX);
+    requireRoom(WorldEventKind::PlotScene);
+    const PlotSceneEvent entry{date, nextSequence, scene.act, scene.scene};
+    const auto position = std::ranges::lower_bound(pendingPlots, entry, plotPrecedes);
+    pendingPlots.insert(position, entry);
+    ++nextSequence;
 }
 void WorldSchedule::setPlotSceneRunnable(bool runnable) {
     if (runnable) {
-        if (!pendingPlot) return;
-        const auto &scene = *pendingPlot;
-        place(WorldEvent{.kind = WorldEventKind::PlotScene, .date = scene.date, .sequence = scene.sequence,
-                         .plot = PlotScene{scene.act, scene.scene}});
-        pendingPlot.reset();
+        if (pendingPlots.empty()) return;
+        auto updated = *this;
+        updated.pendingPlots.clear();
+        for (const auto &scene : pendingPlots)
+            updated.place(WorldEvent{.kind = WorldEventKind::PlotScene, .date = scene.date, .sequence = scene.sequence,
+                                     .plot = PlotScene{scene.act, scene.scene}});
+        *this = std::move(updated);
     } else {
-        const auto scene = std::ranges::find(events, WorldEventKind::PlotScene, &WorldEvent::kind);
-        if (scene == events.end()) return;
-        pendingPlot = PlotSceneEvent{scene->date, scene->sequence, scene->plot->act, scene->plot->scene};
-        events.erase(scene);
+        std::vector<PlotSceneEvent> retained;
+        for (const auto &event : events)
+            if (event.plot) retained.push_back({event.date, event.sequence, event.plot->act, event.plot->scene});
+        if (retained.empty()) return;
+        std::ranges::sort(retained, plotPrecedes);
+        std::erase_if(events, [](const auto &event) { return event.kind == WorldEventKind::PlotScene; });
+        pendingPlots = std::move(retained);
     }
 }
 void WorldSchedule::insert(WorldEvent event) {
@@ -167,17 +185,22 @@ void WorldSchedule::insert(WorldEvent event) {
     place(std::move(event));
     ++nextSequence;
 }
-void WorldSchedule::place(WorldEvent event) {
-    // Older saves may use every ordinary slot before a calendar event is seeded.
-    if (usesReservedSlot(event.kind)) {
-        require(events.size() < maxOtherEvents + reservedSlots &&
-                std::ranges::find(events, event.kind, &WorldEvent::kind) == events.end());
-    } else if (events.size() >= maxOtherEvents) {
-        const auto ordinary = std::ranges::count_if(events, [](const auto &pending) {
-            return !usesReservedSlot(pending.kind);
-        });
-        require(ordinary < maxOtherEvents);
+void WorldSchedule::requireRoom(WorldEventKind kind) const {
+    const auto total = events.size() + pendingPlots.size();
+    require(total < maxOtherEvents + reservedSlots);
+    if (usesReservedSlot(kind)) {
+        require(std::ranges::find(events, kind, &WorldEvent::kind) == events.end());
+        return;
     }
+    if (total < maxOtherEvents) return;
+    const bool hasPlot = !pendingPlots.empty() ||
+        std::ranges::find(events, WorldEventKind::PlotScene, &WorldEvent::kind) != events.end();
+    if (kind == WorldEventKind::PlotScene && !hasPlot) return;
+    const auto recurring = std::ranges::count_if(events, [](const auto &event) { return usesReservedSlot(event.kind); });
+    require(total < maxOtherEvents + recurring + std::size_t(hasPlot));
+}
+void WorldSchedule::place(WorldEvent event) {
+    requireRoom(event.kind);
     validateEvent(event);
     const bool shiftedHead = events.size() > 1 && eventPrecedes(events[1], events[0]);
     const auto sorted = shiftedHead ? events.begin() + 1 : events.begin();
@@ -198,18 +221,23 @@ std::vector<WorldEvent> WorldSchedule::detachDue(std::uint32_t now) {
     return result;
 }
 void WorldSchedule::validate() const {
-    require(nextSequence && events.size() <= maxOtherEvents + reservedSlots);
+    const auto total = events.size() + pendingPlots.size();
+    require(nextSequence && total <= maxOtherEvents + reservedSlots);
     std::set<std::uint64_t> seen;
-    if (pendingPlot) {
-        require(pendingPlot->date && pendingPlot->sequence && pendingPlot->sequence < nextSequence &&
-                pendingPlot->act && pendingPlot->scene);
-        seen.insert(pendingPlot->sequence);
+    require(std::ranges::is_sorted(pendingPlots, plotPrecedes));
+    for (const auto &scene : pendingPlots) {
+        require(scene.date && scene.sequence && scene.sequence < nextSequence && scene.act && scene.scene &&
+                seen.insert(scene.sequence).second);
     }
+    bool hasPlot = !pendingPlots.empty();
     std::set<WorldEventKind> reserved;
     for (std::size_t i = 0; i < events.size(); ++i) {
         const auto &event = events[i];
         validateEvent(event);
-        require(!pendingPlot || event.kind != WorldEventKind::PlotScene);
+        if (event.kind == WorldEventKind::PlotScene) {
+            require(pendingPlots.empty());
+            hasPlot = true;
+        }
         if (usesReservedSlot(event.kind)) require(reserved.insert(event.kind).second);
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);
         if (i) {
@@ -218,7 +246,7 @@ void WorldSchedule::validate() const {
             require(eventPrecedes(previous, event) || shiftedHead);
         }
     }
-    require(events.size() - reserved.size() <= maxOtherEvents);
+    require(total - reserved.size() - std::size_t(hasPlot) <= maxOtherEvents);
 }
 std::int64_t LegalEventRequests::create(WorldEvent value) {
     require(_events.size() < 256 && (value.kind == WorldEventKind::GatewaySeizure ||

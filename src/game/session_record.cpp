@@ -1234,15 +1234,22 @@ Json scheduleJson(const WorldSchedule &schedule) {
     }
     Json result{{"next_sequence", schedule.nextSequence}, {"events", std::move(events)}};
     if (schedule.missionDueEnabled) result["mission_due_enabled"] = *schedule.missionDueEnabled;
-    if (schedule.pendingPlot) {
-        const auto &pending = *schedule.pendingPlot;
-        result["pending_plot"] = {{"date", pending.date}, {"sequence", pending.sequence}, {"act", pending.act}, {"scene", pending.scene}};
+    const auto pendingJson = [](const PlotSceneEvent &pending) {
+        return Json{{"date", pending.date}, {"sequence", pending.sequence}, {"act", pending.act}, {"scene", pending.scene}};
+    };
+    if (schedule.pendingPlots.size() == 1) {
+        result["pending_plot"] = pendingJson(schedule.pendingPlots.front());
+    } else if (!schedule.pendingPlots.empty()) {
+        auto pending = Json::array();
+        for (const auto &scene : schedule.pendingPlots) pending.push_back(pendingJson(scene));
+        result["pending_plots"] = std::move(pending);
     }
     return result;
 }
 WorldSchedule scheduleValue(const Json &value, unsigned version) {
     fields(value, {"next_sequence", "events"}, version >= 48 && value.contains("mission_due_enabled") ? "mission_due_enabled" : nullptr,
-           version >= 95 && value.contains("pending_plot") ? "pending_plot" : nullptr);
+           version >= 95 && value.contains("pending_plot") ? "pending_plot" : nullptr,
+           version >= 114 && value.contains("pending_plots") ? "pending_plots" : nullptr);
     require(value.at("next_sequence").is_number_unsigned());
     WorldSchedule result{value.at("next_sequence").get<std::uint64_t>(),
         array(value.at("events"), [version](const Json &item) {
@@ -1294,14 +1301,22 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 hardware ? std::optional(hardwareValue(item.at("hardware"))) : std::nullopt, scene};
         }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256)};
     if (value.contains("mission_due_enabled")) result.missionDueEnabled = boolean(value.at("mission_due_enabled"));
-    if (version >= 95 && value.contains("pending_plot")) {
-        const auto &pending = value.at("pending_plot");
+    const auto pendingValue = [](const Json &pending) {
         fields(pending, {"date", "sequence", "act", "scene"});
         require(pending.at("sequence").is_number_unsigned());
-        result.pendingPlot = PlotSceneEvent{unsigned32(pending.at("date")), pending.at("sequence").get<std::uint64_t>(),
-                                          unsigned32(pending.at("act")), unsigned32(pending.at("scene"))};
-        require(version >= 98 || (result.pendingPlot->act == 1 && result.pendingPlot->scene == 2));
+        return PlotSceneEvent{unsigned32(pending.at("date")), pending.at("sequence").get<std::uint64_t>(),
+                              unsigned32(pending.at("act")), unsigned32(pending.at("scene"))};
+    };
+    if (value.contains("pending_plot")) {
+        require(!value.contains("pending_plots"));
+        const auto scene = pendingValue(value.at("pending_plot"));
+        require(version >= 98 || (scene.act == 1 && scene.scene == 2));
+        result.pendingPlots.push_back(scene);
+    } else if (value.contains("pending_plots")) {
+        result.pendingPlots = array(value.at("pending_plots"), pendingValue, 260);
+        require(result.pendingPlots.size() > 1);
     }
+    require(version >= 114 || std::ranges::count(result.events, WorldEventKind::PlotScene, &WorldEvent::kind) <= 1);
     result.validate();
     return result;
 }
@@ -1759,11 +1774,14 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                     return account.holder.has_value();
                 });
             })) version = 97;
+        bool multiplePlotScenes = false;
         if (value.worldSchedule) {
             const auto &schedule = *value.worldSchedule;
-            if ((schedule.pendingPlot && (schedule.pendingPlot->act != 1 || schedule.pendingPlot->scene != 2)) ||
-                std::ranges::find(schedule.events, WorldEventKind::PlotScene, &WorldEvent::kind) != schedule.events.end())
+            const auto runnableScenes = std::ranges::count(schedule.events, WorldEventKind::PlotScene, &WorldEvent::kind);
+            if (runnableScenes || std::ranges::any_of(schedule.pendingPlots,
+                    [](const auto &scene) { return scene.act != 1 || scene.scene != 2; }))
                 version = 98;
+            multiplePlotScenes = schedule.pendingPlots.size() > 1 || runnableScenes > 1;
         }
         if (!value.plotAgents.empty()) version = 99;
         if (value.plotInfections) version = 100;
@@ -1784,6 +1802,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.plotPhase) version = 111;
         if (value.plotVictory) version = 112;
         if (value.plotRecoveryGate) version = 113;
+        if (multiplePlotScenes) version = 114;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -1806,7 +1825,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 113))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 114))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

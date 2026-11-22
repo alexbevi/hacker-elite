@@ -185,7 +185,7 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     runPlotTransmission(outbreak, observed, 1.25f, PlotTrace::Idle, nullptr);
     require(observed.plotInfectionAttempts == 1 && observed.randomSeed == outbreakDraws.state() &&
                 observed.news->size() == 1 && observed.news->front().type == newsType &&
-                observed.worldSchedule->pendingPlot == PlotSceneEvent{observed.date + 10, 1, 7, 1},
+                observed.worldSchedule->pendingPlots == std::vector{PlotSceneEvent{observed.date + 10, 1, 7, 1}},
             "Selected outbreak callback lost an attempt, RNG draw, story or follow-up scene");
     observed = beforeOutbreak;
     observed.plotInfectionAttempts.reset();
@@ -390,16 +390,16 @@ void verifyOpeningSchedule(const SessionState &state) {
                 state.plotInfectionAttempts == 0,
             "The first save lost an opening notification deadline or insertion position");
     const auto &queue = *state.worldSchedule;
-    require(queue.pendingPlot && queue.pendingPlot->sequence == 10 && queue.nextSequence == 11,
+    require(queue.pendingPlots.size() == 1 && queue.pendingPlots.front().sequence == 10 && queue.nextSequence == 11,
             "The opening campaign deadline overtook a notification identity");
 }
 void verifyOpeningPlot(const SessionState &state, float version, std::uint32_t first, std::uint32_t last) {
     require(state.plotRevelationVersion == version && state.plotFaithVersion == 0.0f &&
                 state.plotFaction == PlotFaction::Unaligned && state.plotPhase == PlotScene{0, 0} &&
                 state.plotRecoveryGate == false &&
-                state.worldSchedule && state.worldSchedule->pendingPlot,
+                state.worldSchedule && state.worldSchedule->pendingPlots.size() == 1,
             "Startup lost a campaign program version or pending scene");
-    const auto &plot = *state.worldSchedule->pendingPlot;
+    const auto &plot = state.worldSchedule->pendingPlots.front();
     require(plot.act == 1 && plot.scene == 2 && plot.date >= first && plot.date <= last &&
                 (plot.date - first) % 3600 == 0 && plot.sequence < state.worldSchedule->nextSequence,
             "Startup lost the Act 1 scene 2 date or insertion identity");
@@ -736,12 +736,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         plotInput.plotPhase.reset();
         plotInput.plotRecoveryGate.reset();
         plotInput.plotInfectionAttempts.reset();
-        plotInput.worldSchedule->pendingPlot.reset();
+        plotInput.worldSchedule->pendingPlots.clear();
         plotInput.randomSeed = 90817;
         SessionRandom expectedDraw(plotInput.randomSeed);
         const auto expectedDate = plotStart + 3600 * expectedDraw.draw(0, 11);
         const auto plotOnly = prepareOpeningPlot(*shared->content, plotInput);
-        require(plotOnly.worldSchedule->pendingPlot == PlotSceneEvent{expectedDate, plotInput.worldSchedule->nextSequence, 1, 2} &&
+        require(plotOnly.worldSchedule->pendingPlots == std::vector{PlotSceneEvent{expectedDate, plotInput.worldSchedule->nextSequence, 1, 2}} &&
                     plotOnly.worldSchedule->events == plotInput.worldSchedule->events &&
                     plotOnly.randomSeed == expectedDraw.state(),
                 "Opening scene did not consume exactly its hour draw before warm-up");
@@ -818,7 +818,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     resumed.state()->plotFaction == state.plotFaction &&
                     resumed.state()->plotPhase == state.plotPhase &&
                     resumed.state()->plotRecoveryGate == state.plotRecoveryGate &&
-                    resumed.state()->worldSchedule->pendingPlot == state.worldSchedule->pendingPlot,
+                    resumed.state()->worldSchedule->pendingPlots == state.worldSchedule->pendingPlots,
                 "Restoring the first save reran plot startup or moved its pending scene");
         verifyLiveComputerActivity(resumed, *shared->content, false);
         {

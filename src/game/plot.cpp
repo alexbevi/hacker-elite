@@ -53,7 +53,7 @@ void recordInfection(SessionState &candidate, SessionComputer &computer, float v
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
     require(state.worldSchedule && !state.plotRevelationVersion && !state.plotFaithVersion && !state.plotFaction &&
                 !state.plotPhase && !state.plotVictory && !state.plotRecoveryGate && !state.plotInfectionAttempts &&
-                !state.worldSchedule->pendingPlot,
+                state.worldSchedule->pendingPlots.empty(),
             "Plot opening requires the new world's schedule");
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
@@ -105,7 +105,7 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
         invoking = true;
         (void)instance->invoke("initialize", {}, cancellation);
         active();
-        require(candidate.worldSchedule->pendingPlot.has_value(), "Plot opening omitted its first scene");
+        require(candidate.worldSchedule->pendingPlots.size() == 1, "Plot opening omitted its first scene");
         candidate.randomSeed = random.state();
         candidate.validate(content);
         return candidate;

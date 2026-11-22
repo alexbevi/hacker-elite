@@ -69,24 +69,34 @@ Body 95 stores `plot_revelation_version` independently of each computer's
 infection version and saves `world_schedule.pending_plot` with its date,
 sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
-base pack keeps the pending scene outside the runnable event list. A selected
+base pack keeps pending scenes outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v21` promotes the saved scene into the ordinary scheduler,
-preserving its date and sequence.
-Reopening without a scene provider returns that event to the retained slot.
-Body 98 stores runnable `plot-scene` events and can retain later positive
-act/scene IDs in `pending_plot`. Bodies 95 through 97 retain the opening
-Act 1 scene 2 shape. [Native opening sequence](../evidence/ordinary-missions.md#plot-company-opening)
+`plot-scene-v21` promotes saved scenes into the ordinary scheduler,
+preserving each date and sequence. Reopening without a scene provider
+retains those deadlines outside the runnable queue.
+[Native opening sequence](../evidence/ordinary-missions.md#plot-company-opening)
+
+#### Campaign scene queue
+
+Bodies 95 through 97 retain the opening Act 1 scene 2 in `pending_plot`.
+Bodies 98 through 113 can store any single positive act/scene pair as a
+runnable event or in `pending_plot`. Body 114 supports multiple runnable
+`plot-scene` events or multiple retained entries in `pending_plots`, ordered
+by date and insertion sequence. The first scene uses the scheduler's reserved
+slot. Each additional scene counts toward its ordinary event capacity.
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
 prefix with ordinary insertion order, the same fast-clock head shift and at
 most two passes per tick. `random(minimum, maximum)` uses the session stream.
 `news(type, headline_key, details_key)` prepends a dated story using qualified
-catalog keys. `schedule_scene(date, act, scene)` inserts one successor with
-positive uint32 fields. The event removal, news, RNG and successor publish
-together. A callback failure leaves the live world and saved slot intact.
-The shipped Act 1 scene still needs its gameplay handler.
+catalog keys. Each call to `schedule_scene(date, act, scene)` inserts a
+successor with positive uint32 fields. A callback can queue several by making
+several calls. The event removal, news, RNG and successors publish together.
+A callback failure leaves the live world and pending deadlines intact.
+Runtime v376 records the expanded host contract. The shipped Act 1 scene
+still needs its gameplay handler.
+[Native parallel deadlines](../evidence/ordinary-missions.md#parallel-campaign-scenes)
 
 `plot-scene-v2` adds one-based Agent queries during a scene. `agent_count()`
 and `agent_name(index)` enumerate saved non-Player Agents in actor-name tree
@@ -1342,7 +1352,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 113. Body 113 retains the
+conversion accepts bodies 1 through 114. Body 114 retains multiple
+[campaign scenes](#campaign-scene-queue). Body 113 retains the
 [campaign recovery gate](#campaign-recovery-rewards). Body 112 retains the
 [campaign victory](#campaign-victory). Body 111 retains the
 [current campaign phase](#current-campaign-phase). Body 110 retains the

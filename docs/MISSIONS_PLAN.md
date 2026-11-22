@@ -193,8 +193,9 @@ displays the saved deletion reports under default and replacement recent-hack
 rules.
 
 Check the opening queue again when adding plot callbacks. The nine ordinary
-notifications have a first-save check for equal-date order. Recover the
-remaining notification and plot outcomes, and check the remaining native
+notifications have a first-save check for equal-date order. Selected callbacks
+can queue [parallel campaign deadlines](content/sessions.md#campaign-scene-queue).
+Recover the remaining notification and plot outcomes. Check the remaining native
 no-offer branches as their constructors and callbacks are added. Preserve the
 tested same-owner starter redraw and both gates on the final iteration.
 Unsupported branches must not silently reroll or reweight. Board visibility,

@@ -74,8 +74,8 @@ struct WorldSchedule {
     std::vector<WorldEvent> events;
     // Unknown history is distinct from a selected disabled phase.
     std::optional<bool> missionDueEnabled{};
-    // A recovered scene without a live handler retains its deadline and insertion identity.
-    std::optional<PlotSceneEvent> pendingPlot{};
+    // Scenes without a selected handler retain their deadlines and insertion identities.
+    std::vector<PlotSceneEvent> pendingPlots{};
     void insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent = {});
     void insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data);
     void insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data);
@@ -90,6 +90,7 @@ struct WorldSchedule {
 private:
     void insert(WorldEvent event);
     void place(WorldEvent event);
+    void requireRoom(WorldEventKind kind) const;
 };
 // Invocation-local handles for owned terminal events and independent warnings.
 // The borrowed schedule must outlive this builder.

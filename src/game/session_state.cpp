@@ -349,7 +349,7 @@ void SessionState::validate(const ContentSet &content) const {
     require(!plotTracerAddress || (plotTracerAddress->size() <= 23 && findComputer(*plotTracerAddress)));
     if (worldSchedule) {
         worldSchedule->validate();
-        require(!worldSchedule->pendingPlot || plotRevelationVersion.has_value());
+        require(worldSchedule->pendingPlots.empty() || plotRevelationVersion.has_value());
         unsigned interest = 0, generation = 0, expiry = 0, securityReset = 0, npcDispatch = 0, missionDue = 0;
         for (const auto &event : worldSchedule->events) {
             if (event.kind == WorldEventKind::PlotScene) {

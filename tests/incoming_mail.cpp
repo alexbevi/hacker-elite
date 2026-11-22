@@ -115,8 +115,9 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
                 "Campaign reply did not queue a runnable follow-up");
         require(world.plotPhase == PlotScene{7, 3}, "Scheduling a successor replaced the current campaign phase");
     } else {
-        const auto &pending = world.worldSchedule->pendingPlot;
-        require(pending && pending->date == scheduledDate && pending->act == 2 && pending->scene == 1,
+        const auto &pending = world.worldSchedule->pendingPlots;
+        require(pending.size() == 1 && pending.front().date == scheduledDate &&
+                    pending.front().act == 2 && pending.front().scene == 1,
                 "Campaign reply did not retain the follow-up without a selected scene");
     }
     if (attachment)

@@ -51,7 +51,10 @@ establishes this opening order:
 3. `PlotGenerator::Initialise` `0x081514f0` creates the
    [plot-company world](ordinary-missions.md#plot-company-opening) and
    schedules act 1 scene 2. Demo plot initialization and native interface
-   construction follow before the warm-up loop.
+   construction follow before the warm-up loop. `Game::NewGame` sets
+   `Game+0x10` to one before entering the loop. Since
+   `Game::IsRunning` `0x0805a590` reads that field, scheduled ordinary
+   offers use their live creation dates during warm-up.
 4. Each loop starts with `World::Update` `0x081702f0`. It advances the
    calendar, checks the strict world-update gate, and if due updates the
    location, company, computer and person trees, then the scheduler and

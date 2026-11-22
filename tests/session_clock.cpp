@@ -124,6 +124,24 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         });
     }
     {
+        WorldSchedule full;
+        for (int i = 0; i < 255; ++i) full.insert(WorldEventKind::NpcMissionAttempt, 110, "Investigator");
+        full.insert(WorldEventKind::CompanyGrowth, 110);
+        full.insert(WorldEventKind::RecentHackCheck, 110);
+        full.insert(WorldEventKind::MembershipFee, 110);
+        full.retainPlotScene(110, 1, 2);
+        full.insertPlotScene(110, {1, 3});
+        full.validate();
+        for (bool runnable : {false, true}) {
+            full.setPlotSceneRunnable(runnable);
+            full.validate();
+            const auto before = full;
+            rejects([&] { full.insertPlotScene(110, {1, 4}); });
+            rejects([&] { full.insert(WorldEventKind::LoanInterest, 110); });
+            require(full == before, "A scene over capacity changed the queue or consumed its insertion ID");
+        }
+    }
+    {
         SessionClock npcClock(content);
         SessionState state;
         state.date = 100; state.speed = 4;
@@ -168,7 +186,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         const auto due = state.worldSchedule->detachDue(112);
         require(due == before.events && state.worldSchedule->events.empty(),
                 "Due NPC attempts lost head order, multiplicity or payload");
-        require(state.worldSchedule->pendingPlot == PlotSceneEvent{105, 1, 1, 2},
+        require(state.worldSchedule->pendingPlots == std::vector{PlotSceneEvent{105, 1, 1, 2}},
                 "The unhandled plot scene interrupted clock movement or was consumed by due processing");
     }
     auto cancelled = std::make_shared<std::atomic_bool>(false);
@@ -209,6 +227,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         captured.worldSchedule->missionDueEnabled = false;
         captured.worldSchedule->retainPlotScene(captured.date + 10, 1, 2);
         captured.worldSchedule->insert(WorldEventKind::OfferExpiry, captured.date + 10);
+        captured.worldSchedule->insertPlotScene(captured.date + 900, {9, 1});
         captured.worldSchedule->insert(WorldEventKind::LoanInterest, *captured.loanInterestNext);
         captured.worldSchedule->insert(WorldEventKind::SecurityReset, captured.date + 1000);
         running.save(sceneStorage, selected);
@@ -231,7 +250,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         require(resumed.state()->sameWorld(state) && snapshot(sceneHome) == savedFiles,
                 "The scene or aliased clock head changed during restore");
         auto deferred = prepareSession(sceneStorage, content, sceneProfile, {});
-        require(deferred.state()->worldSchedule->pendingPlot == PlotSceneEvent{deadline + 1, 1, 1, 2} &&
+        require(deferred.state()->worldSchedule->pendingPlots == std::vector{
+                    PlotSceneEvent{deadline + 1, 1, 1, 2}, PlotSceneEvent{deadline + 890, 3, 9, 1}} &&
                     deferred.state()->worldSchedule->events.front().kind == WorldEventKind::OfferExpiry &&
                     snapshot(sceneHome) == savedFiles,
                 "Changing the selection lost the preserved scene or blocked ordinary events");
@@ -253,11 +273,24 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                     formatSessionText(selected, "en", std::get<SessionText>(after.news->at(0).headline)) == "Weather service returns" &&
                     formatSessionText(selected, "en", std::get<SessionText>(after.news->at(1).headline)) == "Station opens" &&
                     after.worldSchedule->events.front().plot == PlotScene{2, 2} &&
-                    after.worldSchedule->events.front().date == after.date + 600,
+                    after.worldSchedule->events.front().date == after.date + 600 &&
+                    after.worldSchedule->events[1].plot == PlotScene{2, 3} &&
+                    after.worldSchedule->events[1].date == after.date + 600 &&
+                    after.worldSchedule->events.front().sequence < after.worldSchedule->events[1].sequence,
                 "Scene queue lost its checked second pass, news or future successor");
         running.save(sceneStorage, selected);
         auto successor = prepareSession(sceneStorage, selected, sceneProfile, {});
         require(successor.state()->sameWorld(after), "Closing and reopening replayed a completed scene");
+        const auto next = after.date + 600;
+        running.publish(successor, selected);
+        running.state()->date = next + 1;
+        running.state()->worldNextUpdate = next;
+        auto continued = running.prepareWorldUpdate();
+        running.commitSecurity(continued);
+        const auto &news = *running.state()->news;
+        require(news.size() == 4 && news[0].type == 3 && news[1].type == 2 &&
+                    running.state()->worldSchedule->events.front().plot == PlotScene{9, 1},
+                "Tied successors ran out of order or consumed an unrelated future scene");
     }
     const auto profile = checkpoint(content, home);
     const SessionStorage storage(home);

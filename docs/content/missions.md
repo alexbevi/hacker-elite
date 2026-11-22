@@ -1522,9 +1522,10 @@ use the [security contract](security.md#caught-legal-request-candidates). A due
 unsupported form discards the private update.
 Arbitrary callback/module names are invalid. Dates are
 nonzero uint32 seconds; insertion sequences are distinct nonzero uint64 values
-below next_sequence. The queue holds up to 256 events plus one recent-hack check,
-one membership fee and one company growth event. The reserved slots let older
-saves add these events without dropping a pending event. The recent-hack check
+below next_sequence. The queue holds up to 256 ordinary events plus one recent-hack check,
+one membership fee, one company growth event and one campaign scene. Additional
+[campaign scenes](sessions.md#campaign-scene-queue) use ordinary slots, including
+while retained without a provider. The recent-hack check
 requires known canonical computers. The membership fee requires known actor
 and financial domains and mail. Growth requires known company stock histories.
 The queue has exactly one interest event and at most

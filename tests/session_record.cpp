@@ -1550,6 +1550,31 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
                 !reopenedPlot.plotPhase && reopenedPlot.sameWorld(plot) &&
                 encodeSessionRecord(reopenedPlot, content) == plotBytes,
             "Plot state or an equal-date event changed on record round trip");
+    auto multiple = plot;
+    multiple.worldSchedule->insertPlotScene(*state.loanInterestNext, {2, 3});
+    const auto dormant = multiple.worldSchedule->pendingPlots;
+    for (bool runnable : {false, true}) {
+        multiple.worldSchedule->setPlotSceneRunnable(runnable);
+        const auto bytes = encodeSessionRecord(multiple, content);
+        const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+        auto reopened = decodeSessionRecord(bytes, state.profile, content);
+        require(body["version"] == 114 && reopened.sameWorld(multiple) && encodeSessionRecord(reopened, content) == bytes,
+                "Multiple campaign deadlines or insertion identities failed to round trip");
+        reopened.worldSchedule->setPlotSceneRunnable(false);
+        require(reopened.worldSchedule->pendingPlots == dormant, "Scene re-selection changed retained deadlines");
+        auto invalid = body;
+        invalid["version"] = 113;
+        reject(invalid);
+        if (!runnable) {
+            auto &queue = invalid["state"]["world_schedule"];
+            invalid["version"] = 114;
+            queue["pending_plot"] = queue["pending_plots"][0];
+            reject(invalid);
+            queue.erase("pending_plot");
+            queue["pending_plots"][1]["sequence"] = queue["pending_plots"][0]["sequence"];
+            reject(invalid);
+        }
+    }
     auto forgedPlot = plotBody;
     for (const auto faith : {0.0f, std::nextafter(2.25f, 3.0f)}) {
         auto faction = plot;

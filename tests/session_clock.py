@@ -57,9 +57,12 @@ def fixtures(root):
         if act == 1 and scene == 2 then
             host.news(1, "org.example.scene:first", "org.example.scene:details")
             host.schedule_scene(date - 1, 2, 1)
+            host.schedule_scene(date + 600, 2, 2)
         elseif act == 2 and scene == 1 then
             host.news(1, "org.example.scene:second", "org.example.scene:details")
-            host.schedule_scene(date + 600, 2, 2)
+            host.schedule_scene(date + 600, 2, 3)
+        elseif act == 2 and (scene == 2 or scene == 3) then
+            host.news(scene, "org.example.scene:second", "org.example.scene:details")
         else error("unexpected fixture scene") end
         FINISH
     end}'''

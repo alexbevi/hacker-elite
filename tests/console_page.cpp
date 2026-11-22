@@ -232,7 +232,7 @@ void programChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         SessionRandom random(before.randomSeed);
         const auto kind = random.draw(100, 999);
         require(state.randomSeed == random.state() && state.news->size() == 1 && state.news->front().type == kind &&
-                    state.worldSchedule->pendingPlot == PlotSceneEvent{state.date + 10, before.worldSchedule->nextSequence, 8, 1},
+                    state.worldSchedule->pendingPlots == std::vector{PlotSceneEvent{state.date + 10, before.worldSchedule->nextSequence, 8, 1}},
                 "Delayed program lost its news, RNG or queued scene");
         page.drain();
 

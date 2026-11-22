@@ -125,7 +125,8 @@ and [test-selection policy](TESTING.md).
   stores both initial campaign program versions and the first scene's deadline and
   queue identity. A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
-  publish news and a successor, read saved Agent facts and protect an Agent's
+  publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),
+  read saved Agent facts and protect an Agent's
   personal computer through the live scheduler. Scene mail delivers saved
   links and codes to the Player and to Agents. [Player notice attachments](content/mail.md#incoming-campaign-programs)
   copy into available gateway memory on delivery and retain their title in
