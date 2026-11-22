@@ -879,17 +879,19 @@ offline recovery, destruction news or plot completion.
 Start with offline-recovery-contract. Its native stream fixture is independent
 of catalogs; the query checks five ordered session RNG draws, full/partial types,
 exact text/paragraphs, owned authority and malformed/budget/cancellation errors.
-Live checks cover private candidates, dropped/stale/cancelled publication, known
-clean versus unknown/infected history, pending flags independent of current rows,
+Live checks cover private candidates, dropped/stale/cancelled publication,
+known clean and unknown history, pending flags independent of current rows,
 parent/child/later-event rollback, tracing equality and fresh offline/online
-continuation without storage writes. The new recurring branch also selects
+continuation without storage writes. The selected plot case tracks two infected
+computers in a scene, reopens Body 100 and verifies callback order, RNG, the
+successor and rollback after a late failure. A manual sweep also covers a
+positive computer already absent from the known list. The recurring NPC branch selects
 npc-shutdown-attempt-contract for earned default/custom shutdown, two saved
 reset boundaries and the live recovered UserID view. Append `--recovery-connected`
 to its mapped driver command to check the Player connection and grant through
 shutdown and recovery. Carry the unchanged running
 paths with security-reset-contract, session-security-reset-contract,
 security-reset-schedule-contract, trace-breach-contract and all-deletion-news-contract.
-Gameplay-pack-contract checks feature admission; base-catalog-contract checks the
-new English recipes. These checks do not establish Player console operations,
-generated remove-computer offers, positive Revelation plot effects, physical
-input or retail execution parity.
+Gameplay-pack-contract checks feature admission. Base-catalog-contract checks
+the English recipes. The recovery checks use synthetic worlds and selected
+rules. Built-in campaign disinfection outcomes remain open.

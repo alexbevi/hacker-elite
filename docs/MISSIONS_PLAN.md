@@ -87,8 +87,10 @@ The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) an
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys
 cover a generated level-zero LAN.
 
-Positive Revelation disinfection still depends on native plot-list and ending
-state and belongs with the storyline effects.
+The [offline sweep](content/security.md#selected-offline-recovery) can clear
+tracked positive infections and let a selected campaign rule react to the
+remaining hosts. Built-in disinfection outcomes and running-computer
+infection effects remain open.
 
 ## Native fidelity gates
 

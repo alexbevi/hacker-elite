@@ -47,9 +47,12 @@ end
 local function check(i)
     if not host.computer_running(i) then
         if not host.revelation_known(i) then error("Unknown Revelation history") end
-        if host.revelation_version(i) ~= 0.0 then error("Revelation plot disinfection is unsupported") end
         if not host.files_known(i) then error("Unknown deletion history") end
-        host.recover_clean(i, true)
+        if host.revelation_version(i) == 0.0 then
+            host.recover_clean(i, true)
+        else
+            host.recover_infected(i)
+        end
         return nil
     end
     local detected, player_exempt = false, nil

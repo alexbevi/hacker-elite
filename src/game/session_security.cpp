@@ -435,7 +435,7 @@ InitializedSecurityFacts SessionSecurity::initializedFacts(std::string_view addr
     return {_initializedWorld.has_value(), role};
 }
 std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
-    std::span<const std::int32_t> accounts, std::vector<SecurityBreachObservation> *breaches) {
+    std::span<const std::int32_t> accounts, std::vector<SecurityBreachObservation> *breaches, WorldSchedule *schedule) {
     bool attemptedHack = false;
     try {
         std::vector<SecurityResetComputer> facts;
@@ -494,13 +494,22 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
                     if (recovery->computer >= canonicalCount) throw std::runtime_error("Recovery target is unavailable");
                     auto &computer = after.companyWorld->computers[recovery->computer];
                     auto host = std::ranges::find(after.hosts,computer.address,&SessionHost::address);
-                    if (computer.running || computer.revelationVersion != 0.0f || host == after.hosts.end() || !host->files)
+                    if (computer.running || !computer.revelationVersion || host == after.hosts.end() || !host->files ||
+                        (*computer.revelationVersion > 0.0f) != recovery->infected)
                         throw std::runtime_error("Recovery observations are unavailable");
                     if (recovery->news) {
                         if (!after.news || after.news->size() >= 4096) throw std::runtime_error("Recovery news history is unavailable");
                         after.news->insert(after.news->begin(),*recovery->news);
                     }
                     computer.running = true;
+                    if (recovery->infected) {
+                        auto *queue = schedule;
+                        if (!queue && after.worldSchedule) queue = &*after.worldSchedule;
+                        if (!queue || !after.plotInfections)
+                            throw std::runtime_error("Infected recovery requires a saved plot schedule and affected hosts");
+                        std::erase(*after.plotInfections, computer.address);
+                        runPlotRecovery(*_content, after, *queue, computer.address, *computer.revelationVersion, _cancellation);
+                    }
                     computer.revelationVersion = 0.0f;
                     host->files->acknowledgeDeletion();
                     continue;
@@ -536,8 +545,14 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
             return prepareAllDeletionNews(*_content,{after.date,address,computer->company,std::string(request.category),
                 host->recentHacks.recent},_cancellation);
         };
+        const SecurityRecoveryCallback recover = [&](const SecurityRecoveryRequest &request) {
+            // Later checks must see the plot callback's updated RNG.
+            after.randomSeed = request.randomSeed;
+            apply(request.prefix);
+            return after.randomSeed;
+        };
         auto result = cursor ? _reset.disconnect(facts,route,*cursor,after.randomSeed,source)
-                             : _reset.sweep(facts,after.randomSeed,source,missions,admit,deletion);
+                             : _reset.sweep(facts,after.randomSeed,source,missions,admit,deletion,recover);
         apply(result);
         for (auto &change : result.logs) {
             if (change.computer >= canonicalCount) throw std::runtime_error("Breach log bank is not canonical");
@@ -711,7 +726,7 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     if (next <= event.date) throw std::runtime_error("Mission due-check deadline did not advance");
                     schedule.insert(event.kind, next);
                 } else if (event.kind == WorldEventKind::SecurityReset) {
-                    (void)prepareReset(after,std::nullopt,{},&breaches);
+                    (void)prepareReset(after,std::nullopt,{},&breaches,&schedule);
                     schedule.insert(event.kind,_reset.nextDeadline(event.date));
                     effects.reset = true;
                 } else if (event.kind == WorldEventKind::RecentHackCheck) {
@@ -2010,6 +2025,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         static_assert(std::is_nothrow_swappable_v<std::optional<std::vector<SessionNews>>>);
         _state->news.swap(d.after->news);
         _state->plotAgents.swap(d.after->plotAgents);
+        _state->plotInfections.swap(d.after->plotInfections);
         _state->gateway.proximity = d.after->gateway.proximity;
         if (_state->gateway.cpus != d.after->gateway.cpus)
             _state->gateway.cpus.swap(d.after->gateway.cpus);
@@ -2174,8 +2190,8 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                     computer.address.c_str(),event.news.date,event.provider.c_str());
             } else if constexpr (std::is_same_v<Event,SecurityComputerRecovery>) {
                 HE_DEBUG(2, Debug::Component::Tracing,
-                    "Offline recovery committed target=%s report=%s date=%u provider=%s news-provider=%s",
-                    computer.address.c_str(),event.news ? "published" : "skipped",_state->date,
+                    "Offline recovery committed target=%s infection=%s report=%s date=%u provider=%s news-provider=%s",
+                    computer.address.c_str(),event.infected ? "cleared" : "clean",event.news ? "published" : "skipped",_state->date,
                     _security->_reset.provider().c_str(),event.news ? event.provider.c_str() : "none");
             } else {
                 constexpr std::array outcomes{"created","trace-action","chance","duplicate","declined"};

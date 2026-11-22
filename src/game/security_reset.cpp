@@ -52,7 +52,8 @@ void validate(std::span<const SecurityResetComputer> computers, bool allowUnknow
 SecurityResetRule::SecurityResetRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(target); _provider = selected.provider;
-    _offlineRecovery = selected.requirements.contains("security-offline-recovery-v1");
+    _infectedRecovery = selected.requirements.contains("security-offline-recovery-v2");
+    _offlineRecovery = _infectedRecovery || selected.requirements.contains("security-offline-recovery-v1");
     const auto &exports = selected.declaration.exports;
     const auto matches = [&](std::string_view name, std::vector<ScriptKind> args, ScriptKind result) {
         const auto found = exports.find(std::string(name));
@@ -82,8 +83,8 @@ std::uint32_t SecurityResetRule::nextDeadline(std::uint32_t date, bool initial) 
 }
 SecurityResetCandidate SecurityResetRule::sweep(std::span<const SecurityResetComputer> computers, std::uint32_t seed,
     const SecurityResetSource &source, std::span<const SecurityResetMission> missions, const SecurityBreachCallback &breach,
-    const SecurityDeletionCallback &deletion) {
-    return prepare(Operation::Sweep, computers, {}, 0, seed, source, missions, breach, deletion);
+    const SecurityDeletionCallback &deletion, const SecurityRecoveryCallback &recover) {
+    return prepare(Operation::Sweep, computers, {}, 0, seed, source, missions, breach, deletion, recover);
 }
 SecurityResetCandidate SecurityResetRule::disconnect(std::span<const SecurityResetComputer> computers,
     std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed, const SecurityResetSource &source) {
@@ -101,7 +102,7 @@ SecurityResetCandidate SecurityResetRule::changeCodes(std::span<const SecurityRe
 SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span<const SecurityResetComputer> computers,
     std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed, const SecurityResetSource &source,
     std::span<const SecurityResetMission> missions, const SecurityBreachCallback &breach,
-    const SecurityDeletionCallback &deletion) {
+    const SecurityDeletionCallback &deletion, const SecurityRecoveryCallback &recover) {
     const bool disconnect = operation == Operation::Disconnect;
     const bool changeCodes = operation == Operation::ChangeCodes;
     validate(computers,operation != Operation::Sweep); require(seed != 0 && missions.size() <= 256);
@@ -307,6 +308,24 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
                             } catch (...) { nestedError = std::current_exception(); throw; }
                         }
                         candidate.observations.emplace_back(std::move(result)); return {};
+                    }});
+            }
+            if (_infectedRecovery) {
+                hosts.push_back({"recover_infected", {ScriptKind::Integer}, ScriptKind::Nil,
+                    [&](std::span<const ScriptValue> a) -> ScriptValue {
+                        const auto c = at(a[0]);
+                        const auto &facts = computers[c];
+                        require(checking && facts.writable && !facts.running && facts.revelationVersion > 0.0f &&
+                                facts.deletion && recover && !deleted.contains(c) && recovered.emplace(c).second);
+                        candidate.observations.emplace_back(SecurityComputerRecovery{c, {}, {}, true});
+                        try {
+                            random = SessionRandom(recover({random.state(), candidate}));
+                            active();
+                            return {};
+                        } catch (...) {
+                            nestedError = std::current_exception();
+                            throw;
+                        }
                     }});
             }
             computerHosts = hosts;

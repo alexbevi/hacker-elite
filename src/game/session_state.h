@@ -541,6 +541,7 @@ struct SessionState {
     // Global plot version, separate from each computer's infection observation.
     std::optional<float> plotRevelationVersion{};
     std::map<std::string, PersonId, std::less<>> plotAgents;
+    std::optional<std::vector<std::string>> plotInfections;
     // Independent preparation. Unknown and prepared-empty worlds differ.
     std::optional<SessionFinancialWorld> financial{};
     // Unknown until selected preparation. Decoding never supplies zero status.

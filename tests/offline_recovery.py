@@ -61,6 +61,34 @@ def fixtures(root, base):
         ('recovery-parent-late', marker + ';error("reset-publication-private-marker")'),
     ]:
         pack(name, 'world.security-reset', ['security-reset-v3', 'security-offline-recovery-v1'], reset.replace(marker, replacement))
+    for name in ['plot-cleanup', 'plot-cleanup-failed']:
+        failure = 'error("reset-publication-private-marker")' if name.endswith('-failed') else ''
+        pack(name, 'world.plot-recovery', ['plot-recovery-v1', 'plot-scene-v5'], '''
+return {recover=function(date, address, version, remaining)
+    assert((address == "10.20.30.41" and version == 1.25) or
+           (address == "10.20.30.42" and version == 1.5))
+    assert(remaining == 0 or remaining == 1)
+    host.random(0, 2)
+    host.news(40 + remaining, "org.example.recovery:headline", "org.example.recovery:details")
+    if remaining == 0 then
+        host.schedule_scene(date + 3600, 4, 2)
+        ''' + failure + '''
+    end
+    return nil
+end}''')
+        folder = root / name
+        manifest = json.loads((folder / 'manifest.json').read_text())
+        scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
+        scene['script'] = 'scripts/scene.lua'
+        manifest['behaviors']['scene'] = scene
+        manifest['replacements']['org.hackerelite.base:world.plot-scene'] = 'scene'
+        write_json(folder / 'manifest.json', manifest)
+        (folder / scene['script']).write_text('''return {run=function(date, act, scene)
+    assert(act == 4 and scene == 1)
+    host.track_infection("10.20.30.41", 1.25)
+    host.track_infection("10.20.30.42", 1.5)
+    return nil
+end}''')
     cases = [dict(seed=seed, deleted=deleted) for seed in [*range(1, 51), 12345, 0xffffffff] for deleted in [False, True]]
     cases += [dict(seed=seed, deleted=True, company="Zoë's {company}%s", computer="Machine {name}'s é") for seed in range(1, 10)]
     cases += [dict(provider=name) for name in bodies]
@@ -93,6 +121,15 @@ if __name__ == '__main__':
             assert result.returncode == 0, result.stderr
             assert 'reset-publication-private-marker' not in result.stderr
             return result
+
+        run(root, 'plot-cleanup')
+        home = root / 'plot-cleanup-saved'
+        snapshot = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in home.iterdir() if p.is_file()}
+        saved = max((json.loads(contents[8:-4]) for p, (contents, _) in snapshot.items() if p.name.startswith('Agent.state')),
+                    key=lambda body: body['state']['generation'])
+        assert saved['version'] == 100 and saved['state']['plot_infections'] == ['10.20.30.41', '10.20.30.42']
+        run(root, 'plot-cleanup-restart')
+        assert snapshot == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in home.iterdir() if p.is_file()}
 
         query = run(root, 'recovery-query')
         assert not query.stderr, query.stderr

@@ -100,6 +100,7 @@ struct Fixture {
         state.worldSchedule->insert(WorldEventKind::OfferExpiry,state.date+1000);
         state.worldSchedule->insert(WorldEventKind::LoanInterest,state.date+1000);
         state.loanInterestNext=state.date+1000;
+        state.worldSchedule=prepareWorldSchedule(content,state,false).worldSchedule;
         state.codes.push_back({Test::companyInternal,userIdAccessCode("reader","read-code")});
     }
     void connect(std::vector<std::string> route={"127.0.0.1",Test::companyInternal}) {
@@ -226,7 +227,9 @@ void runRecovery(const fs::path &dataPath,const fs::path &base,const fs::path &r
         auto &files=*std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files;
         if(full)files.format();require(files.insert({"retained",1,2}).has_value(),"Cannot refill recovery bank");
         state.news->push_back({state.date,9,"old",{},std::string("Retained history"),{}});
-        resetCalendar(state,state.date+10);f.save();fs::copy(home,pending,fs::copy_options::recursive);
+        resetCalendar(state,state.date+10);
+        state.worldSchedule=prepareWorldSchedule(content,state,false).worldSchedule;
+        f.save();fs::copy(home,pending,fs::copy_options::recursive);
         const auto before=state;const auto original=f.record();
         {auto dropped=f.session.prepareSecurityReset();}
         require(f.record()==original,"Dropped recovery published effects");
@@ -283,6 +286,93 @@ void runRecovery(const fs::path &dataPath,const fs::path &base,const fs::path &r
         }
     }
     std::cout<<"Selected offline recovery, destruction news, rollback and two saved phases passed\n";
+}
+void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::path &root, bool restart) {
+    const IcuData data(dataPath);
+    const auto run = [&](GameSession &session, const ContentSet &content) {
+        auto &state = *session.state();
+        const auto before = state;
+        auto recovery = session.prepareWorldUpdate();
+        require(state.sameWorld(before), "Plot recovery published before commit");
+        session.commitSecurity(recovery);
+        require(state.plotInfections && state.plotInfections->empty(), "Plot recovery left tracked computers");
+        for (const auto &address : *before.plotInfections) {
+            const auto *target = state.findComputer(address);
+            const auto *previous = before.findComputer(address);
+            require(target->running && target->revelationVersion == 0.0f &&
+                    !state.findHost(address)->files->formatted() &&
+                    target->logs == previous->logs && target->records == previous->records &&
+                    target->security == previous->security, "Plot recovery changed unrelated computer facts");
+        }
+        require(state.news->size() == 2 && state.news->front().type == 40 && state.news->back().type == 41,
+                "Plot recovery published the clean report or lost callback order");
+        SessionRandom random(before.randomSeed);
+        random.draw(0, 2);
+        random.draw(0, 2);
+        require(state.randomSeed == random.state(), "Plot recovery changed callback RNG order");
+        const auto plot = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+        require(plot != state.worldSchedule->events.end() && plot->date == state.date + 3600 &&
+                plot->plot == PlotScene{4, 2}, "Plot recovery lost the last-host successor");
+        return encodeSessionRecord(state, content);
+    };
+    const auto expected = root / "plot-cleanup-completed.bin";
+    if (restart) {
+        const auto content = ContentSet::load({base, root / "plot-cleanup"}, &data);
+        const auto home = root / "plot-cleanup-saved";
+        OnboardingProfile profile;
+        require(OnboardingProfiles(home).load("Agent", profile).succeeded(), "Cannot load plot cleanup profile");
+        auto opening = prepareSession(SessionStorage(home), content, profile, {}, {}, nullptr, reader(root));
+        GameSession session;
+        session.publish(opening, content);
+        std::ifstream input(expected, std::ios::binary);
+        const std::vector<std::uint8_t> saved(std::istreambuf_iterator<char>(input), {});
+        require(run(session, content) == saved, "Fresh-process plot cleanup changed the published world");
+        return;
+    }
+    {
+        const auto content = ContentSet::load({base, root / "plot-cleanup"}, &data);
+        Fixture fixture(content, root / "plot-cleanup-unlisted", root, {.offline=true, .revelationVersion=1.25f});
+        auto &state = *fixture.session.state();
+        state.plotRevelationVersion = 0.2f;
+        state.plotInfections.emplace();
+        auto recovery = fixture.session.prepareSecurityReset();
+        fixture.session.commitSecurity(recovery);
+        require(computer(state).running && computer(state).revelationVersion == 0.0f &&
+                state.plotInfections && state.plotInfections->empty() &&
+                state.news->size() == 1 && state.news->front().type == 40,
+                "Recovery skipped a positive computer already absent from a known list");
+    }
+    for (const std::string name : {"plot-cleanup", "plot-cleanup-failed"}) {
+        const auto content = ContentSet::load({base, root / name}, &data);
+        Fixture fixture(content, root / (name + "-saved"), root, {.peer=true, .offline=true, .revelationVersion=0.0f});
+        auto &state = *fixture.session.state();
+        state.plotRevelationVersion = 0.2f;
+        resetCalendar(state, state.date + 1000);
+        state.worldSchedule->insertPlotScene(state.date - 1, {4, 1});
+        state.worldNextUpdate = state.date - 1;
+        auto scene = fixture.session.prepareWorldUpdate();
+        require(!state.plotInfections, "Scheduled scene published its infections early");
+        fixture.session.commitSecurity(scene);
+        require(state.plotInfections && *state.plotInfections == std::vector<std::string>{Test::companyInternal, "10.20.30.42"},
+                "Scheduled scene lost its registered hosts");
+        for (const auto &address : *state.plotInfections) {
+            auto host = std::ranges::find(state.hosts, address, &SessionHost::address);
+            host->files->format();
+        }
+        resetCalendar(state, state.date - 1);
+        state.worldSchedule = prepareWorldSchedule(content, state, false).worldSchedule;
+        state.worldNextUpdate = state.date - 1;
+        fixture.save();
+        if (name == "plot-cleanup-failed") {
+            const auto before = fixture.record();
+            rejects([&] { (void)fixture.session.prepareWorldUpdate(); });
+            require(fixture.record() == before, "Failed second recovery published earlier plot effects");
+        } else {
+            const auto completed = run(fixture.session, content);
+            std::ofstream out(expected, std::ios::binary);
+            out.write(reinterpret_cast<const char *>(completed.data()), completed.size());
+        }
+    }
 }
 void runDeletionNews(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart,bool logging) {
     const IcuData data(dataPath);
@@ -1104,6 +1194,8 @@ int main(int argc,char **argv) {
         else if(mode=="console")runConsole(argv[1],argv[2],argv[3]);
         else if(mode=="recovery-query")queryRecoveryNews(argv[1],argv[2],argv[3]);
         else if(mode=="recovery-live"||mode=="recovery-logged"||mode=="recovery-restart")runRecovery(argv[1],argv[2],argv[3],mode=="recovery-restart",mode=="recovery-logged");
+        else if (mode == "plot-cleanup" || mode == "plot-cleanup-restart")
+            runPlotCleanup(argv[1], argv[2], argv[3], mode == "plot-cleanup-restart");
         else if(mode=="deletion-query")queryDeletionNews(argv[1],argv[2],argv[3]);
         else if(mode=="deletion-live"||mode=="deletion-logged"||mode=="deletion-restart")runDeletionNews(argv[1],argv[2],argv[3],mode=="deletion-restart",mode=="deletion-logged");
         else if(mode=="breach"||mode=="breach-logged"||mode=="breach-restart")runBreach(argv[1],argv[2],argv[3],mode=="breach-restart",mode=="breach-logged");

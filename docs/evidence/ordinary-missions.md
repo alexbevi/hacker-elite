@@ -2951,17 +2951,36 @@ disabled systems. Replacements can change report text/kind/RNG or request silent
 clean recovery. The independent fixture comes from the native stream branches;
 query and live checks retain exact text, custom outcomes, failure rollback and
 fresh offline/online phases. NPC default/custom recurring checks now earn the
-offline target, preserve two saved reset boundaries and reopen UserID. Unknown
-Revelation/deletion history rejects. Positive versions retain their unresolved
-plot dependency and are not cleared as successful recovery. The console flag,
-deletion callbacks, LAN exception and queue timing are recovered above; input,
+offline target, preserve two saved reset boundaries and reopen UserID.
+
+On Linux revision `1792877132011:57ded7a6:3`, the positive offline path
+in `Computer::CheckForSecurityBreaches` `0x0810aec0` skips the destruction
+report, restores running state, calls `Computer::DisinfectRevelation`
+`0x08109d90` and clears the deletion byte at `+0x114`. Disinfection passes
+the computer address at `+0x94` to `PlotGenerator::Disinfected` `0x0814e8a0`
+before zeroing the computer's version at `+0xb8`. The plot owner removes
+matching entries before testing whether its list is empty. `PlotGenerator::Save`
+`0x08144340` and `PlotGenerator::Load` `0x081446f0` serialize that list at
+`+0x258` independently of the computer versions.
+
+The [standalone recovery contract](../content/security.md#selected-offline-recovery)
+uses unique tracked addresses and calls the selected rule with the remaining
+count. A synthetic two-computer sweep checks callback order, RNG, rollback
+and saved continuation. The built-in campaign ending and running-computer
+infection effects remain open. `Computer::Update` `0x08109de0` gates its
+running infection branch on a version above 1.0 and a world date strictly
+after the infection date plus three minutes. `Computer::Save` `0x0810a340`
+and `Computer::Load` `0x0810a570` serialize that date at `+0xbc`.
+
+The console flag, deletion callbacks, LAN exception and queue timing are
+recovered above. Input,
 listing and lifetime are implemented by ConsolePage for ordinary company and
 Uplink Test targets. The selected mainframe constructor below now captures native
 type-4 facts; [captured mainframe access](#central-mainframe-access) uses the shared
 controllers. Live kind-8 generation uses the selected v19 path. The optional
 [saved version observation](../content/sessions.md#saved-revelation-observations)
 now preserves known clean/infected versus unknown facts without running these
-operations. It adds no infection date, plot registry or recovery policy. Native
+operations. It leaves the infection date uncaptured. Native
 constructor zero is now emitted by the selected company, population, record
 database, initialized-role and dynamic factory scripts. The
 `computer-revelation-v1` host retains custom values or omission without changing

@@ -134,7 +134,7 @@
     "log-undeleter-v1",
     "log-modifier-v1",
     "computer-destruction-news-v1",
-    "security-offline-recovery-v1",
+    "security-offline-recovery-v2",
     "console-operations-v1",
     "access-logs-console-v1",
     "central-mainframe-v1",
@@ -3037,6 +3037,13 @@
       "script": "scripts/plot.lua",
       "exports": {
         "handle": {"function": "handle", "arguments": ["integer", "string", "string"], "result": "boolean"}
+      },
+      "state_schema": null
+    },
+    "world.plot-recovery": {
+      "script": "scripts/plot.lua",
+      "exports": {
+        "recover": {"function": "recover", "arguments": ["integer", "string", "number", "integer"], "result": "nil"}
       },
       "state_schema": null
     },

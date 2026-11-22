@@ -22,4 +22,6 @@ struct PlotReply {
 };
 PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::string_view recipient,
                        std::string_view body, ScriptCancellation cancellation = {});
+void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
+                     std::string_view address, float version, ScriptCancellation cancellation = {});
 }

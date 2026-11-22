@@ -85,6 +85,7 @@ struct SecurityComputerRecovery {
     std::size_t computer;
     std::optional<SessionNews> news;
     std::string provider;
+    bool infected = false;
     bool operator==(const SecurityComputerRecovery &) const = default;
 };
 using SecurityBreachObservation = std::variant<SecurityLogFlag, SecurityLogUnavailable, SecurityHackAdmission,
@@ -112,8 +113,13 @@ struct SecurityDeletionRequest {
     std::string_view category;
     const SecurityResetCandidate &prefix;
 };
+struct SecurityRecoveryRequest {
+    std::uint32_t randomSeed;
+    const SecurityResetCandidate &prefix;
+};
 using SecurityDeletionCallback = std::function<SessionNews(const SecurityDeletionRequest &)>;
 using SecurityBreachCallback = std::function<TraceAdmissionResult(const SecurityBreachRequest &)>;
+using SecurityRecoveryCallback = std::function<std::uint32_t(const SecurityRecoveryRequest &)>;
 // Callbacks and captured facts are borrowed only for one synchronous query.
 // Runtime callers must supply a source whose backing resources are still owned.
 using SecurityResetSource = std::function<std::vector<std::uint8_t>(std::string_view)>;
@@ -124,7 +130,8 @@ class SecurityResetRule {
     SecurityResetRule &operator=(const SecurityResetRule &) = delete;
     SecurityResetCandidate sweep(std::span<const SecurityResetComputer> computers, std::uint32_t seed,
         const SecurityResetSource &source = {}, std::span<const SecurityResetMission> missions = {},
-        const SecurityBreachCallback &breach = {}, const SecurityDeletionCallback &deletion = {});
+        const SecurityBreachCallback &breach = {}, const SecurityDeletionCallback &deletion = {},
+        const SecurityRecoveryCallback &recover = {});
     SecurityResetCandidate disconnect(std::span<const SecurityResetComputer> computers,
         std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed,
         const SecurityResetSource &source = {});
@@ -140,11 +147,13 @@ class SecurityResetRule {
     SecurityResetCandidate prepare(Operation operation, std::span<const SecurityResetComputer> computers,
         std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed,
         const SecurityResetSource &source, std::span<const SecurityResetMission> missions = {},
-        const SecurityBreachCallback &breach = {}, const SecurityDeletionCallback &deletion = {});
+        const SecurityBreachCallback &breach = {}, const SecurityDeletionCallback &deletion = {},
+        const SecurityRecoveryCallback &recover = {});
     const ContentSet *_content;
     std::string _provider;
     ScriptCancellation _cancellation;
     bool _failed = false;
     bool _offlineRecovery = false;
+    bool _infectedRecovery = false;
 };
 } // namespace HackerElite

@@ -3088,6 +3088,28 @@ void revelationRecords(SessionState state, const ContentSet &content) {
         bad.companyWorld->computers[0].revelationVersion = value;
         rejects([&] { encodeSessionRecord(bad, content); }, SessionRecordCode::InvalidFields);
     }
+    state.plotRevelationVersion = 0.2f;
+    state.companyWorld->computers[0].revelationVersion = 1.25f;
+    const auto host = state.companyWorld->computers[0].address;
+    state.plotInfections = std::vector{host};
+    const auto tracked = encodeSessionRecord(state, content);
+    const auto trackedBody = Json::parse(tracked.begin() + 8, tracked.end() - 4);
+    require(trackedBody["version"] == 100 && decodeSessionRecord(tracked, state.profile, content).sameWorld(state),
+            "Plot infection membership did not round trip");
+    for (const auto &list : {Json::array({host, host}), Json::array({"255.255.255.255"}), Json(nullptr)}) {
+        auto invalid = trackedBody;
+        invalid["state"]["plot_infections"] = list;
+        rejects([&] { decodeSessionRecord(wireFrame(invalid), state.profile, content); }, SessionRecordCode::InvalidFields);
+    }
+    auto invalid = trackedBody;
+    invalid["version"] = 99;
+    rejects([&] { decodeSessionRecord(wireFrame(invalid), state.profile, content); }, SessionRecordCode::InvalidFields);
+    invalid = trackedBody;
+    invalid["state"]["company_world"]["computers"][0]["revelation_version"] = 0.0;
+    rejects([&] { decodeSessionRecord(wireFrame(invalid), state.profile, content); }, SessionRecordCode::InvalidFields);
+    state.plotInfections->clear();
+    require(decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content).sameWorld(state),
+            "Known empty plot infection membership became unknown");
 }
 
 enum class RecordScope { All, AllFileTheft, Financial, Revelation };

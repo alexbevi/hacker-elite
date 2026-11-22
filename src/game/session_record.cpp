@@ -1358,6 +1358,7 @@ Json stateJson(const SessionState &state) {
         for (const auto &[role, person] : state.plotAgents) roles.push_back({{"role", role}, {"person", person}});
         result["plot_agents"] = std::move(roles);
     }
+    if (state.plotInfections) result["plot_infections"] = *state.plotInfections;
     return result;
 }
 SessionState state(const Json &value, OnboardingProfile profile, unsigned version) {
@@ -1378,7 +1379,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             version >= 46 && value.contains("news") ? "news" : nullptr,
             version >= 91 && value.contains("stock_holdings") ? "stock_holdings" : nullptr,
             version >= 95 && value.contains("plot_revelation_version") ? "plot_revelation_version" : nullptr,
-            version >= 99 && value.contains("plot_agents") ? "plot_agents" : nullptr);
+            version >= 99 && value.contains("plot_agents") ? "plot_agents" : nullptr,
+            version >= 100 && value.contains("plot_infections") ? "plot_infections" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
@@ -1406,6 +1408,10 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             fields(row, {"role", "person"});
             require(result.plotAgents.emplace(boundedString(row.at("role"), 64), unsigned32(row.at("person"))).second);
         }
+    }
+    if (version >= 100 && value.contains("plot_infections")) {
+        result.plotInfections = array(value.at("plot_infections"),
+            [](const Json &address) { return boundedString(address, 23); }, maxWorldHosts);
     }
     if (version >= 91 && value.contains("stock_holdings")) {
         const auto &positions = value.at("stock_holdings");
@@ -1680,6 +1686,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 version = 98;
         }
         if (!value.plotAgents.empty()) version = 99;
+        if (value.plotInfections) version = 100;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1702,7 +1709,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 99))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 100))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

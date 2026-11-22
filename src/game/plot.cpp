@@ -4,6 +4,7 @@
 #include "game/game_date.h"
 #include "game/incoming_mail.h"
 #include "game/session_random.h"
+#include "game/world_limits.h"
 #include "game/world_name_index.h"
 #include <algorithm>
 #include <array>
@@ -15,6 +16,7 @@ namespace {
 constexpr std::string_view target = "org.hackerelite.base:world.plot-opening";
 constexpr std::string_view sceneTarget = "org.hackerelite.base:world.plot-scene";
 constexpr std::string_view replyTarget = "org.hackerelite.base:world.plot-reply";
+constexpr std::string_view recoveryTarget = "org.hackerelite.base:world.plot-recovery";
 void require(bool condition, const char *reason) {
     if (!condition) throw std::runtime_error(reason);
 }
@@ -92,13 +94,15 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
     }
     const auto &requirements = content.behavior(sceneTarget).requirements;
     schedule.setPlotSceneRunnable(requirements.contains("plot-scene-v1") || requirements.contains("plot-scene-v2") ||
-                                  requirements.contains("plot-scene-v3") || requirements.contains("plot-scene-v4"));
+                                  requirements.contains("plot-scene-v3") || requirements.contains("plot-scene-v4") ||
+                                  requirements.contains("plot-scene-v5"));
 }
 namespace {
 struct PlotHosts {
     bool personalComputers;
     bool notices;
     bool roles;
+    bool infections = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -138,6 +142,29 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return {};
         }}};
     PlotEffects effects;
+    if (capabilities.infections) {
+        hosts.push_back({"track_infection", {String, Number}, Nil, [&](auto a) -> ScriptValue {
+            active();
+            const auto &address = std::get<std::string>(a[0]);
+            const auto version = std::get<double>(a[1]);
+            require(candidate.plotRevelationVersion && candidate.companyWorld &&
+                    std::isfinite(version) && version > 0 && version <= 1000,
+                    "Invalid plot infection");
+            const auto stored = static_cast<float>(version);
+            const auto target = std::ranges::find(candidate.companyWorld->computers, address, &SessionComputer::address);
+            require(stored > 0 && target != candidate.companyWorld->computers.end() &&
+                    (target->revelationVersion == 0.0f || target->revelationVersion == stored),
+                    "Plot infection requires a computer with a known version");
+            if (!candidate.plotInfections) candidate.plotInfections.emplace();
+            auto &affected = *candidate.plotInfections;
+            require(affected.size() < maxWorldHosts && std::ranges::find(affected, address) == affected.end(),
+                    "Plot infection is already tracked or the list is full");
+            affected.push_back(address);
+            target->revelationVersion = stored;
+            effects.computersChanged = true;
+            return {};
+        }});
+    }
     std::optional<std::vector<PersonId>> agents;
     const auto cohort = [&]() -> const std::vector<PersonId> & {
         active();
@@ -293,7 +320,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(sceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool roles = selected.requirements.contains("plot-scene-v4");
+    const bool infections = selected.requirements.contains("plot-scene-v5");
+    const bool roles = infections || selected.requirements.contains("plot-scene-v4");
     const bool notices = roles || selected.requirements.contains("plot-scene-v3");
     const bool personalComputers = notices || selected.requirements.contains("plot-scene-v2");
     require((personalComputers || selected.requirements.contains("plot-scene-v1")) && !selected.declaration.stateSchema &&
@@ -302,7 +330,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
             "Plot scene requires stateless run(date, act, scene) -> nil");
     const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::int64_t(scene.act), std::int64_t(scene.scene)};
     return runPlot(content, sceneTarget, "run", candidate, schedule, args,
-                   {.personalComputers = personalComputers, .notices = notices, .roles = roles}, std::move(cancellation)).effects;
+                   {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections},
+                   std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {
     if (!content.providers().contains(replyTarget)) return false;
@@ -334,6 +363,25 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
         throw ScriptError(error.reason, "Plot reply failed: " + selected.provider);
     } catch (...) {
         throw std::runtime_error("Plot reply failed: " + selected.provider);
+    }
+}
+void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
+                     std::string_view address, float version, ScriptCancellation cancellation) {
+    require(candidate.plotInfections.has_value(), "Plot recovery requires a saved infection list");
+    const auto selected = content.behavior(recoveryTarget);
+    const auto &exports = selected.declaration.exports;
+    using enum ScriptKind;
+    require(selected.requirements.contains("plot-recovery-v1") && !selected.declaration.stateSchema &&
+            exports.size() == 1 && exports.contains("recover") &&
+            exports.at("recover").arguments == std::vector{Integer, String, Number, Integer} &&
+            exports.at("recover").result == Nil, "No selected plot recovery rule");
+    const std::array<ScriptValue, 4> args{std::int64_t(candidate.date), std::string(address), double(version),
+        std::int64_t(candidate.plotInfections->size())};
+    try {
+        (void)runPlot(content, recoveryTarget, "recover", candidate, schedule, args, {}, std::move(cancellation));
+        selectPlotSceneDispatch(content, schedule);
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Plot recovery failed: " + selected.provider);
     }
 }
 }

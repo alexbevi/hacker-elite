@@ -65,7 +65,8 @@ class SessionSecurity {
     std::optional<SecurityComputer> prepareDescription(const SessionComputer &before, const SessionComputer &after);
     std::vector<std::string> prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
                                         std::span<const std::int32_t> accounts = {},
-                                        std::vector<SecurityBreachObservation> *breaches = nullptr);
+                                        std::vector<SecurityBreachObservation> *breaches = nullptr,
+                                        WorldSchedule *schedule = nullptr);
     struct Connection;
     ScriptCancellation _cancellation;
     WorldSecurity _rule;

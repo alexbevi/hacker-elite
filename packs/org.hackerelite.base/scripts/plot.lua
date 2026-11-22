@@ -7,5 +7,6 @@ return {
         return nil
     end,
     run=function() error("No plot scene rule selected") end,
-    handle=function() return false end
+    handle=function() return false end,
+    recover=function() error("No plot recovery rule selected") end
 }

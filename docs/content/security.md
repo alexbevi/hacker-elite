@@ -1040,15 +1040,29 @@ known Revelation zero and a known file bank. It can be requested once and cannot
 be combined with `deleted` for the same computer. C++ stages a recovery observation;
 it never edits the live computer from a Lua callback.
 
-The default offline check rejects unknown Revelation/deletion history and positive
-Revelation versions. Positive disinfection requires native plot-list and ending
-work which remains unsupported. A known-clean check requests `recover_clean(i,true)`
+The default offline check requires captured Revelation and deletion history.
+A known-clean check requests `recover_clean(i,true)`
 and returns without scanning logs, rotating credentials or enabling systems.
 The checked publisher prepends the selected report, restores running state, writes
 positive binary32 zero and acknowledges the deletion flag. File rows, deleted
 originals, log evidence, passwords and disabled systems stay as captured. A later
 running check processes them normally. The current Player connection is preserved;
 new connections use the updated running state.
+
+`security-offline-recovery-v2` adds `recover_infected(computer)`. The offline
+computer must have a positive version and the saved
+[plot infection list](sessions.md#opening-campaign-state) must be known.
+The reset stages the running state and removes the address if present. It invokes
+the selected `org.hackerelite.base:world.plot-recovery` provider with
+`plot-recovery-v1` and the stateless export
+`recover(date, address, version, remaining) -> nil`. The callback receives
+the prior infection version and the remaining list count. It can use
+`random`, `news` and `schedule_scene` from the scene contract. After the
+callback succeeds the reset clears the version and acknowledges the file
+bank's deletion flag. It skips the ordinary destruction report. The sweep
+publishes callback effects, RNG, schedule and computer changes together.
+Unknown infection history or a missing provider rejects the sweep.
+The base campaign still needs its built-in disinfection outcomes.
 
 For a report, the host invokes `org.hackerelite.base:world.computer-destruction-news`
 in a fresh VM. It requires computer-destruction-news-v1, a null state_schema and:
@@ -1081,15 +1095,14 @@ News construction, later callbacks, capacity/authority validation, cancellation
 or stale publication failures retain the entire prior world. Typed child errors
 preserve safe phase/provider context through scheduled events; tracing records
 committed recovery at v2 and child rejection at v1 without logging news bodies.
-The existing saved reset event owns recurrence. Body 60 and base 0.1.0 are
-unchanged; runtime v273 identifies these hosts and the selected news child.
+The existing saved reset event owns recurrence. Body 60 stores the per-computer
+version and Body 100 stores plot membership.
 
 [Native evidence](../evidence/ordinary-missions.md#remove-computer-generation-and-completion),
 [independent native text fixture](../../tests/fixtures/computer-destruction-news.json),
 [query/live/saved checks](../../tests/offline_recovery.py) and
 [NPC shutdown/recovery UI checks](../../tests/npc_shutdown_attempt.py).
-Paid remove-computer Desktop journeys and positive Revelation
-plot consequences remain separate work.
+The built-in plot consequences remain open.
 
 ### Checked reset publication
 

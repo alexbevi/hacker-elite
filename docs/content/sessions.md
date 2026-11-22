@@ -70,7 +70,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v4` promotes
+`plot-scene-v5` promotes
 the saved scene into the ordinary scheduler, preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -118,6 +118,13 @@ zero for an unassigned role. The selection survives changes in score and
 actor order. Up to 256 roles publish with the callback's other effects.
 Body 99 stores them as `plot_agents` rows with unique roles and known Agent
 Person IDs. Older records have an empty role table.
+
+`plot-scene-v5` adds `track_infection(address, version)`. The address must
+name a saved computer with a captured zero or the same positive version. The
+host stores the positive binary32 version and appends the address once. Body
+100 retains the ordered list as `plot_infections`, including a list emptied
+by recovery. Earlier records leave this history unknown. The
+[offline sweep](security.md#selected-offline-recovery) uses the list on cleanup.
 
 [Selected campaign replies](mail.md#campaign-replies) use the same gameplay
 hosts at the recipient update and can schedule a scene on that update's
@@ -748,9 +755,10 @@ and reading a record preserve the objective without consulting a rule.
 ## Saved Revelation observations
 
 Body 60 adds optional `revelation_version` to each canonical computer. It maps
-only to `SessionComputer::revelationVersion`; there is no second infection flag
-or registry. A supplied value must be an exact finite binary32 number in
-0..1000, using the software-version bound with zero additionally permitted.
+to `SessionComputer::revelationVersion`. The [campaign list](#opening-campaign-state)
+records separate plot membership. A supplied version must be an exact finite
+binary32 number in 0..1000, using the software-version bound with zero
+additionally permitted.
 Observed zero means clean. Missing means uncaptured history and stays missing
 when resaved. Null, booleans, strings, nonfinite values, out-of-range numbers
 and decimal values not exactly representable as binary32 reject. Bodies 1..59
@@ -761,9 +769,9 @@ The optional C++ member starts unknown. Selected
 native zero explicitly; restored existing computers keep their observations.
 Storage does not infect a computer, evaluate recovery or perform storyline
 operations. The selected [offline reset](security.md#selected-offline-recovery)
-now uses known zero with captured deletion history. Unknown observations and
-positive versions reject; positive disinfection still requires the native plot
-consequence. Decoding/resaving never invokes that rule.
+uses captured version and deletion history. A positive version also requires
+known campaign membership and a selected recovery rule. Decoding and
+resaving leave the observations and campaign membership intact.
 
 Encoding, decoding, read-only inspection and two-slot resaving preserve known
 zero, positive values and unknown separately without Lua, RNG, clock advancement
@@ -1027,8 +1035,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 99. [Body 99](#opening-campaign-state)
-retains Agent roles, and Body 98 retains runnable plot events. Body 97 retains
+conversion accepts bodies 1 through 100. [Body 100](#opening-campaign-state)
+retains tracked infected computers. Body 99 retains Agent roles, and Body 98
+retains runnable plot events. Body 97 retains
 the entered holder of a [Player bank account](financial-world.md#player-account-storage).
 The `protovision` and `introversion`
 roles require bodies 94 and 93 respectively, with captured standalone password
