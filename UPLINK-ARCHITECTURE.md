@@ -124,6 +124,8 @@ maps dated listings and transfer of the offer's identity and grants.
 maps the confirmation, Uplink penalty and failure notice.
 [Campaign Agent status](docs/evidence/ordinary-missions.md#campaign-agent-status)
 maps scene status changes and their company administrator consequences.
+[Campaign computer logs](docs/evidence/ordinary-missions.md#campaign-computer-logs)
+maps scene appends to paired computer log banks.
 The [plot personal computer](docs/content/authentication.md#plot-personal-computer)
 maps the first scene's password, Files and Mail settings pages to the shared controllers.
 

@@ -110,9 +110,10 @@ and publish payment, ratings and the completion bit together. Scenes can list
 offers that transfer their objective and grants through Accept or Contact.
 Confirmed Abandon retires an assigned objective and preserves its completion
 history. Selected scenes can change an Agent's status and replace their
-company appointments. Recover the remaining campaign NPC actions, personal
-computer changes and their effects. The built-in objective checks, program
-handoffs, replies, outbreak and recovery responses, and endings remain open.
+company appointments and append paired computer logs. Recover the remaining
+campaign NPC actions and personal-computer mail settings. The built-in
+objective checks, program handoffs, replies, outbreak and recovery responses,
+and endings remain open.
 [Campaign board offers](content/sessions.md#campaign-board-offers)
 
 ## Native fidelity gates
@@ -153,6 +154,8 @@ and logs during warm-up and live updates. The
 remain open, including built-in campaign replies and scenes that send campaign
 grants. A selected scene can publish notices, import their grants and change an
 Agent's status. [Campaign Agent status](content/sessions.md#campaign-agent-status)
+A selected scene can also append computer logs.
+[Campaign computer logs](content/sessions.md#campaign-computer-logs)
 A [selected reply rule](content/mail.md#campaign-replies)
 can act on queued or restored Player mail before ordinary settlement.
 [Player registration](content/sessions.md#opening-player-registration)

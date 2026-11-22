@@ -70,7 +70,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v9` promotes the saved scene into the ordinary scheduler,
+`plot-scene-v10` promotes the saved scene into the ordinary scheduler,
 preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -212,6 +212,22 @@ new person and the scene's other effects publish together. Saves use the
 existing actor and company fields.
 [Status and administrator rules](records.md#selected-status-and-administrator-replacement)
 [Native status change](../evidence/ordinary-missions.md#campaign-agent-status)
+
+### Campaign computer logs
+
+`plot-scene-v10` inherits version 9 and adds these hosts.
+
+| Host | Result |
+| --- | --- |
+| `location_count() -> integer` | Count the saved locations. |
+| `location_address(index) -> string` | Read a one-based location in address-tree preorder. The scene chooses the index and can use the existing session RNG. |
+| `append_scene_log(address, source, owner, detail_key) -> nil` | Append a type-1 entry with suspicious flag zero to a captured computer log bank. Use the current scene dispatch date. Keep the supplied raw source and owner and capture the catalog owner's default text as Data1. Data2 and Data3 are absent. |
+
+The bank appends at its current extent and captures the independent original.
+Existing slots retain their order and edited values. The scene and its log
+writes publish together. An unavailable or full bank rejects the scene.
+The existing log fields retain the captured text across save and reopen.
+[Native scene log writes](../evidence/ordinary-missions.md#campaign-computer-logs)
 
 ### Saved campaign observations
 

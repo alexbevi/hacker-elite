@@ -146,12 +146,14 @@ and [test-selection policy](TESTING.md).
   can list offers with deferred grants. Accept and Contact transfer the
   saved mission into the Player's assignments. Confirmed Abandon retires an
   assigned special mission via the shared failure rule. Selected scenes can
-  update an Agent's saved status and replace affected company administrators.
+  update an Agent's saved status, replace affected company administrators and
+  append paired computer logs.
   Remaining campaign NPC actions,
   built-in objectives, program handoffs, replies, outbreak and recovery
   responses, and endings remain open.
   [Campaign board offers](content/sessions.md#campaign-board-offers)
   [Campaign Agent status](content/sessions.md#campaign-agent-status)
+  [Campaign computer logs](content/sessions.md#campaign-computer-logs)
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC

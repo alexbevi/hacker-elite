@@ -63,12 +63,8 @@ struct Fixture {
         auto opening = prepareSession(storage, content, profile, {});
         session.publish(opening, content);
         session.state()->bootComplete = true;
-        session.state()->worldSchedule = WorldSchedule{};
-        session.state()->worldSchedule->missionDueEnabled = false;
-        for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::SecurityReset,
-                               WorldEventKind::OfferExpiry, WorldEventKind::LoanInterest})
-            session.state()->worldSchedule->insert(kind, session.state()->date + 100000);
-        session.state()->loanInterestNext = session.state()->date + 100000;
+        for (auto &event : session.state()->worldSchedule->events) event.date += 100000;
+        *session.state()->loanInterestNext += 100000;
         for (const auto &c : session.state()->companyWorld->computers)
             require(c.logs && c.logs->entries().empty(), "Opening did not capture an empty canonical bank");
     }
@@ -266,7 +262,7 @@ void connectionPaths(const ContentSet &content, const fs::path &root) {
     for (unsigned hop = 0; terminal.state()->connected && hop < 4; ++hop) {
         const auto progress = terminal.security()->progress;
         terminal.state()->date = std::max(progress.deadline, progress.nextUpdate) + 1;
-        auto change = terminal.prepareSecurity(SecurityEvent::Update); terminal.commitSecurity(change);
+        auto change = terminal.prepareWorldUpdate(); terminal.commitSecurity(change);
     }
     require(!terminal.state()->connected && bank(*terminal.state()).entries().size() == 2 &&
         bank(*terminal.state()).entries().back().visible->type == 3 &&

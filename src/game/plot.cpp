@@ -115,7 +115,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v3") || requirements.contains("plot-scene-v4") ||
                                   requirements.contains("plot-scene-v5") || requirements.contains("plot-scene-v6") ||
                                   requirements.contains("plot-scene-v7") || requirements.contains("plot-scene-v8") ||
-                                  requirements.contains("plot-scene-v9"));
+                                  requirements.contains("plot-scene-v9") || requirements.contains("plot-scene-v10"));
 }
 namespace {
 struct PlotHosts {
@@ -133,6 +133,7 @@ struct PlotHosts {
     bool specialAssignments = false;
     bool specialOffers = false;
     bool agentStatusChanges = false;
+    bool computerLogs = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -189,6 +190,35 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     PlotEffects effects;
     bool launched = false;
     bool launchReported = false;
+    std::vector<std::size_t> locationOrder;
+    if (capabilities.computerLogs) {
+        hosts.push_back({"location_count", {}, Integer, [&](auto) -> ScriptValue {
+            active();
+            return std::int64_t(candidate.hosts.size());
+        }});
+        hosts.push_back({"location_address", {Integer}, String, [&](auto args) -> ScriptValue {
+            active();
+            const auto position = positive(args[0]);
+            const auto &locations = candidate.hosts;
+            require(position <= locations.size(), "Unknown plot location index");
+            if (locationOrder.size() != locations.size())
+                locationOrder = namePreorder(locations.size(), [&](auto index) -> std::string_view { return locations[index].address; });
+            return locations[locationOrder[position - 1]].address;
+        }});
+        hosts.push_back({"append_scene_log", {String, String, String, String}, Nil, [&](auto args) -> ScriptValue {
+            active();
+            require(candidate.companyWorld.has_value(), "Scene log requires a known computer world");
+            const auto &address = std::get<std::string>(args[0]);
+            auto &computers = candidate.companyWorld->computers;
+            const auto computer = std::ranges::find(computers, address, &SessionComputer::address);
+            require(computer != computers.end() && computer->logs, "Scene log requires a captured log bank");
+            auto detail = content.lookupOwnerDefaultText(behavior, std::get<std::string>(args[3]));
+            computer->logs->append({candidate.date, std::get<std::string>(args[1]), std::get<std::string>(args[2]),
+                                    1, 0, {std::move(detail), {}, {}}});
+            effects.computerLogsChanged = true;
+            return {};
+        }});
+    }
     if (capabilities.specialAssignments) {
         const auto specialNumber = [&](const ScriptValue &value) {
             active();
@@ -630,6 +660,7 @@ void PlotEffects::merge(const PlotEffects &other) {
     playerGrants |= other.playerGrants;
     agentGrants |= other.agentGrants;
     agentStatusChanged |= other.agentStatusChanged;
+    computerLogsChanged |= other.computerLogsChanged;
 }
 PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
                                  const FileData &program, PlotTrace trace, ScriptCancellation cancellation) {
@@ -669,7 +700,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(sceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool status = selected.requirements.contains("plot-scene-v9");
+    const bool logs = selected.requirements.contains("plot-scene-v10");
+    const bool status = logs || selected.requirements.contains("plot-scene-v9");
     const bool offers = status || selected.requirements.contains("plot-scene-v8");
     const bool special = offers || selected.requirements.contains("plot-scene-v7");
     const bool delivery = special || selected.requirements.contains("plot-scene-v6");
@@ -685,7 +717,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     return runPlot(content, sceneTarget, "run", candidate, schedule, args,
                    {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections,
                     .sceneSource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers,
-                    .agentStatusChanges = status},
+                    .agentStatusChanges = status, .computerLogs = logs},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {

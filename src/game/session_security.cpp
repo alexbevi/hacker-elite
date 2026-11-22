@@ -1796,6 +1796,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->npcBorn = data->npcBorn || scheduled.npcBorn;
         data->plot.merge(scheduled.plot);
         data->actorChanges = scheduled.legal || data->plot.agentStatusChanged;
+        data->changedComputerLogs = data->changedComputerLogs || data->plot.computerLogsChanged;
         data->npcAttempts = std::move(scheduled.npcAttempts);
         data->npcDispatches = std::move(scheduled.npcDispatches);
         data->expiredFines = std::move(scheduled.expiredFines);

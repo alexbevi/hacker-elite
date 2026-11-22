@@ -33,7 +33,7 @@ def prepare(root, base):
     folder = root / 'plot-personal'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'] += ['plot-scene-v4', 'plot-reply-v2']
+    manifest['requires'] += ['plot-scene-v10', 'plot-reply-v2']
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'scene': scene}
@@ -47,10 +47,16 @@ def prepare(root, base):
     messages = json.loads(catalog.read_text())
     messages['messages'].update({'scene-sender': 'The Observers', 'scene-subject': 'Field station access',
                                  'scene-body': 'The next weather report is ready at the field station.',
-                                 'reply-subject': 'Forecast archived', 'reply-body': 'The observatory filed your report.'})
+                                 'reply-subject': 'Forecast archived', 'reply-body': 'The observatory filed your report.',
+                                 'log-calibration': 'Calibrated rain gauge.',
+                                 'log-antenna': 'Checked antenna ballast.'})
     write_json(catalog, messages)
     (folder / 'scripts/flow.lua').write_text('''return {run=function(date, act, scene)
         assert(act == 2 and host.agent_count() == 2)
+        if scene == 3 then
+            host.append_scene_log("10.20.30.54", "unknown", " ", "org.example.flow:log-antenna")
+            return nil
+        end
         if scene == 2 then
             local manager = host.remembered_agent("station-manager")
             assert(host.agent_name(manager) == "Fixture Company")
@@ -66,6 +72,9 @@ def prepare(root, base):
         local address = host.protect_agent_home(1, "personal-fixture-code", 50, 5)
         assert(address == "10.20.30.54")
         assert(host.protect_agent_home(2, "spare-fixture-code", 25, 8) == "10.20.30.55")
+        assert(host.location_count() >= 2 and host.location_address(1) == "127.0.0.1")
+        host.append_scene_log(address, "unknown", "unknown", "org.example.flow:log-calibration")
+        host.append_scene_log(address, host.location_address(1), " ", "org.example.flow:log-antenna")
         for _, recipient in ipairs({0, 2}) do
             local message = host.notice(recipient, "observatory@fixture", "org.example.flow:scene-sender",
                 "org.example.flow:scene-subject", "org.example.flow:scene-body")

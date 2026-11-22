@@ -127,9 +127,26 @@ Linux program at revision `1792877132011:57ded7a6:3`.
 
 Selected scenes can request the status change through the existing
 administrator-replacement owner. The selected scene owns the eligibility
-and order. The original run's surrounding log, mail-page and story effects
-remain open.
+and order. The original run's surrounding mail-page and story effects remain
+open.
 [Selected scene contract](../content/sessions.md#campaign-agent-status)
+
+<a id="campaign-computer-logs"></a>
+`Run_Act1Scene4` at `0x0814c7c0` resolves a company mainframe and appends
+three logs in order. Each calls `WorldGenerator::GetRandomLocation` at
+`0x08154e50` for its source and stores a single-space owner. That selector
+draws one index from the location-name tree's key array. `Run_Act1Scene5`
+at `0x0814bfd0` appends one entry to the resolved personal computer with
+raw `unknown` source and owner.
+
+Both scenes use the current world date and set Data1 only.
+`AccessLog::SetProperties` at `0x0811aef0` stores type 1 and suspicious
+flag zero. `LogBank::AddLog` at `0x0811b7b0` takes index -1, uses the
+visible array extent, and copies an original at the same index. The read
+used the pinned Linux program at revision `1792877132011:57ded7a6:3`.
+The selected scene chooses the target, source, owner and detail. Standalone
+uses the saved location index and the shared paired log bank.
+[Selected log hosts](../content/sessions.md#campaign-computer-logs)
 
 In the pinned Linux build, `PlotGenerator::Save` `0x08144340` writes
 both names with `SaveDynamicString` using a size of `0x80`.

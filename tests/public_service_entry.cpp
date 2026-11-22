@@ -182,7 +182,10 @@ struct Fixture {
                 state.hosts.push_back(std::move(host));
                 SessionComputer computer{personalAddress, "Fixture Personal Computer", "Fixture Company",
                                          {16, 0, 1, {}}, 0, true, true, {}};
-                computer.logs.emplace();
+                const AccessLog original{state.date - 1, "127.0.0.1", " ", 1, 0, {"Original fixture entry", {}, {}}};
+                auto visible = original;
+                visible.data[0] = "Edited fixture entry";
+                computer.logs = AccessLogBank::restore({{visible, original}, {{}, original}});
                 state.companyWorld->computers.push_back(std::move(computer));
                 auto spare = *state.findHost(personalAddress);
                 spare.address = sparePersonalAddress;
@@ -1333,14 +1336,15 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         bool rejected = false;
         try { (void)f.session.prepareWorldUpdate(); }
         catch (const std::exception &) { rejected = true; }
-        require(rejected && state.sameWorld(before), "Failed scene published a role, password, bank or queue change");
+        require(rejected && state.sameWorld(before), "Failed scene published personal-computer or queue changes");
         auto event = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
         event->plot->scene = 1;
         auto configured = f.session.prepareWorldUpdate();
         require(!state.findComputer(personalAddress)->layout && !state.findHost(sparePersonalAddress)->files &&
                     state.messages.size() == before.messages.size() && state.links == before.links &&
-                    state.codes == before.codes && state.plotAgents.empty(),
-                "Prepared scene published roles, computers, notices or grants early");
+                    state.codes == before.codes && state.plotAgents.empty() &&
+                    state.findComputer(personalAddress)->logs == before.findComputer(personalAddress)->logs,
+                "Prepared scene published personal-computer, mail or grant changes early");
         f.session.commitSecurity(configured);
         require(state.findComputer(personalAddress)->layout == ComputerLayout::PlotPersonal &&
                     state.findHost(personalAddress)->files && &*state.findHost(personalAddress)->files == bank && *bank == retained &&
@@ -1350,9 +1354,24 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
                     std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind) ==
                         state.worldSchedule->events.end(),
                 "Scene did not retain the original bank or publish the second Agent's new bank");
+        const auto &captured = state.findComputer(personalAddress)->logs->entries();
+        require(captured.size() == 4 && captured.back().visible && captured.back().visible->date == before.date,
+                "Scene log did not capture the dispatch date");
         f.session.save(*f.shared->sessions, *f.shared->content);
     }
     auto &state = *f.session.state();
+    const auto &sceneLogs = state.findComputer(personalAddress)->logs->entries();
+    require(sceneLogs.size() == 4 && sceneLogs[0].visible && sceneLogs[0].original &&
+                sceneLogs[0].visible->data[0] == "Edited fixture entry" &&
+                sceneLogs[0].original->data[0] == "Original fixture entry" &&
+                !sceneLogs[1].visible && sceneLogs[1].original == sceneLogs[0].original &&
+                sceneLogs[2].visible && sceneLogs[3].visible,
+            "Scene log append or restore disturbed the original slots");
+    const auto loggedAt = sceneLogs[2].visible->date;
+    const AccessLog calibration{loggedAt, "unknown", "unknown", 1, 0, {"Calibrated rain gauge.", {}, {}}};
+    const AccessLog antenna{loggedAt, "127.0.0.1", " ", 1, 0, {"Checked antenna ballast.", {}, {}}};
+    require(sceneLogs[2] == AccessLogPair{calibration, calibration} && sceneLogs[3] == AccessLogPair{antenna, antenna},
+            "Scene log lost its append order, captured fields or independent original");
     require(state.plotAgents.size() == 2 && state.plotAgents.at("station-manager") == 2 &&
                 state.plotAgents.at("relief-observer") == 1, "Scene roles lost their Person IDs");
     if (restore) {
@@ -1431,6 +1450,13 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
             "Mail settings did not return through the same authenticated connection");
     if (!restore) {
         auto &state = *f.session.state();
+        const auto priorCount = state.findComputer(personalAddress)->logs->entries().size();
+        state.worldSchedule->insertPlotScene(state.date - 1, {2, 3});
+        state.worldNextUpdate = state.date - 1;
+        auto logged = f.session.prepareWorldUpdate();
+        f.session.commitSecurity(logged);
+        require(f.session.remotePrincipal() && state.findComputer(personalAddress)->logs->entries().size() == priorCount + 1,
+                "A log-only scene lost its append or invalidated the current grant");
         state.worldSchedule->insertPlotScene(state.date - 1, {2, 2});
         state.worldNextUpdate = state.date - 1;
         auto rotated = f.session.prepareWorldUpdate();

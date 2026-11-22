@@ -40,6 +40,10 @@ their combined default/custom and saved UI checks.
 [Native ownership/persistence and adaptations](../evidence/access-log-tracing.md#computer-storage)
 record the recovered computer/account owner and standalone bounds.
 
+Selected campaign scenes can add type-1 entries to captured computer banks
+using the same append and original-copy mechanism.
+[Campaign computer logs](sessions.md#campaign-computer-logs)
+
 ### Selected access-log writes
 
 The stateless target org.hackerelite.base:world.access-logs requires access-logs-v5.
