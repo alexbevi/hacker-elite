@@ -35,8 +35,14 @@ distribution, exact timestamp or complete-world parity.
 The pinned Linux x86 program at saved revision `1792877132011:57ded7a6:3`
 establishes this opening order:
 
-1. `Game::NewGame` `0x0805b6f0` creates the world at midnight on 24 February
-   2010, loads dynamic gateway definitions, and calls
+1. `Game::NewGame` `0x0805b6f0` fills four byte lanes at `Game+0x30`
+   with `RandomNumber(254) + 1`, advancing the shared RNG four times.
+   `Game::Save` `0x0805acd0` writes the four bytes, `Game::Load`
+   `0x0805af20` restores them, and `Game::GetWinningCode` `0x0805a680`
+   reads the mask when revealing a winning code. Full standalone creation
+   advances its portable RNG by the same four draws before initialization.
+   New Game then creates the world at midnight on 24 February 2010, loads
+   dynamic gateway definitions, and calls
    `NotificationEvent::ScheduleStartingEvents` `0x0816b5a0`.
    Notification types 1, 2, 3, 4, 6, 8 and 9 share the current date in that
    insertion order. Types 5 and 7 are inserted for the first day of the
@@ -353,7 +359,10 @@ session probe. See [historical slice log](../STATUS.md#historical-checks) for fi
 
 The date probe takes an explicit seed. Normal session creation acquires a
 portable seed and saves the resulting RNG state after the warm-up. Restore
-retains that state. On synthetic assets, `session-startup-contract` checks
+retains that state. `session-creation-contract` checks the four draws before
+the world factories and the unchanged date-only path. `financial-opening-contract`
+checks the prefix and the fixed-service draw vector that follows it.
+On synthetic assets, `session-startup-contract` checks
 the warm-up, the first-save deadlines and insertion order for all nine
 ordinary notifications, and saved world reopening. The complete native RNG
 draw sequence and remaining campaign notification outcomes are still open.

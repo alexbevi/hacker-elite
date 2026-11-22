@@ -23,9 +23,9 @@ and [financial missions](evidence/financial-missions.md).
   framing, account-change and remove-user jobs. The reopened career earns
   Elite and verifies that the final offer mix also brings back earlier-rank work.
 - Verify the full native opening RNG draw sequence and finish the remaining
-  notification outcomes. The [synthetic startup check](evidence/session-start-date.md#checks-and-limits)
-  covers warm-up, the nine opening notification deadlines and insertion order,
-  and saved world reopening.
+  notification outcomes. The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)
+  cover the four pre-world RNG draws, warm-up, the nine opening notification
+  deadlines and insertion order, and saved world reopening.
 
 ## Mission families and LANs
 

@@ -102,6 +102,14 @@ void run(const ContentSet &content,const ContentSet &custom,const ContentSet &fa
     const auto prepared = createOpeningSession(content, agent, mask, input, {});
     require(prepared.openingRank && prepared.state.messages.empty() && prepared.state.missions.empty(),
             "Full opening delivered mail or an assignment before warm-up");
+    auto afterMask = input;
+    for (unsigned byte = 0; byte < 4; ++byte)
+        (void)afterMask.draw(1, 254);
+    require(prepared.state.randomSeed == afterMask.state() && input.state() == 12345,
+            "Full opening did not consume the native prefix on a private RNG");
+    const auto dateOnly = createOpeningSession(custom, profile(custom), mask, input, {});
+    require(!dateOnly.openingRank && dateOnly.state.randomSeed == altered.randomSeed,
+            "Date-only opening unexpectedly changed its RNG sequence");
     auto before = altered;
     before.date += 86400;
     before.mail->nextMessageId = 17;

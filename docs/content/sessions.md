@@ -19,6 +19,11 @@ declare `session-world-warm-up-v1` and `starter-missions-v1` respectively.
 Earlier replacements keep the date-only path. The opening does not fall back
 to another provider if an opted-in rule fails.
 
+Full new-game creation advances the portable RNG by four draws in 1..254
+before the initializer. This preserves the position of the native draws for
+the saved winning-code mask. Selected victories store their own result and
+code. Date-only creation and reopening keep their existing RNG paths.
+
 | Host operation | Contract |
 | --- | --- |
 | `random(minimum: integer, maximum: integer) -> integer` | Inclusive int32 bounds. A valid singleton consumes one draw. Unavailable during `opening`. |

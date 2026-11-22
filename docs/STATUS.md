@@ -111,6 +111,8 @@ and [test-selection policy](TESTING.md).
   [initialize their stock histories](content/world.md#company-stock-initialization).
   [Monthly growth](content/world.md#monthly-company-growth) updates captured
   company sizes, prices and growth rates through the saved scheduler.
+  Full new-game creation consumes the four native prefix draws before
+  fixed-service generation. [Opening RNG](evidence/session-start-date.md#native-world-warm-up)
   The [opening warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
   runs [background computer activity](content/world.md#computer-activity)
   before mail and due events. Both starter gates run before the first save.

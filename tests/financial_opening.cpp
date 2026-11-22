@@ -37,11 +37,11 @@ bool hasRecord(const SessionState &state, const std::string &address, std::strin
 void verifyOrderedLocations(const ContentSet &base, const ContentSet &replacement,
                             const OnboardingProfile &profile, const fs::path &fixture) {
     std::ifstream expected(fixture);
-    std::uint32_t seed = 0, finalSeed = 0;
+    std::uint32_t seed = 0, fixedSeed = 0, finalSeed = 0;
     std::size_t waterX = 0, waterY = 0;
     std::int32_t cursor = 0;
     std::string internicPassword, internalPassword, bankPassword;
-    require(bool(expected >> seed >> waterX >> waterY >> internicPassword >> internalPassword >> bankPassword >> cursor >> finalSeed),
+    require(bool(expected >> seed >> fixedSeed >> waterX >> waterY >> internicPassword >> internalPassword >> bankPassword >> cursor >> finalSeed),
             "Missing ordered fixed-location fixture");
     auto sample = mask();
     sample.rgba.at((waterY * sample.width + waterX) * 4) = 0;
@@ -53,8 +53,8 @@ void verifyOrderedLocations(const ContentSet &base, const ContentSet &replacemen
     auto opening = createOpeningSession(base, profile, sample, SessionRandom(seed), {});
     auto &initial = opening.state;
     require(initial.hosts.size() == 1 && initial.links.empty() && initial.account.bank.empty() &&
-                !initial.remoteFilesInitialized && initial.randomSeed == seed,
-            "Bootstrap placed fixed services, initialized their files or consumed their draws");
+                !initial.remoteFilesInitialized && initial.randomSeed == fixedSeed,
+            "Bootstrap changed the fixed-service inputs after the native RNG prefix");
     initial.companyWorld.emplace();
     const auto gateway = prepareFixedComputerOpening(base, initial, source, FixedComputerOpeningPhase::Gateway);
     const auto world = prepareFixedComputerOpening(base, gateway, source, FixedComputerOpeningPhase::Services);
