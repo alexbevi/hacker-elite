@@ -68,7 +68,8 @@ ignoring only storage generation. C++ validates it before encoding and after
 decoding. Normal saves use the unchanged HESESS01 envelope/checksum, 4 MiB record
 limit and two-slot publication. This representation adds no provider-state schema
 or serialized locals. Known financial values survive selection changes without
-initialization. Type-3 objectives remain unsupported.
+initialization. Type-3 offers use these saved bank and account facts through
+the [financial generation policy](missions.md#financial-generation-policy).
 See [native findings and checks](../evidence/financial-missions.md#financial-world-and-records).
 
 ### Current-account log storage

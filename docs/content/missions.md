@@ -1857,15 +1857,16 @@ body 22. A changed provider cannot refill an already known-empty bank. These are
 canonical world values, not persistent provider state; non-null state_schema
 remains unsupported. The HESESS01 envelope/checksum is unchanged.
 
-The [native evidence](../evidence/mission-board.md) separates a constructor's empty
-list from populated NewGame startup. The default declares an explicitly empty
-current-world subset; full native startup/recurring generation is unsupported.
-The [custom-provider fixture](../../tests/fixtures/rule-packs/org.example.mission-board/manifest.json) emits
-two authored offers and deliberately permits viewing one rank earlier. It owns
-an English catalog and uses typed arguments/references. The focused contract
-checks both policies, bounds/failures, unchanged caller/RNG, identity exhaustion,
-known/unknown restore and read-only inspection. These checks do not establish
-native generation, Contact or complete tutorial acceptance.
+The [native evidence](../evidence/mission-board.md) separates the constructor's
+empty list from populated NewGame startup. The default board initializer
+declares an empty bank. [Ordinary generation](#ordinary-generation-context)
+populates it during new-session preparation and scheduled updates. Full
+career and startup parity remain open in the [mission plan](../MISSIONS_PLAN.md#open-work).
+The [custom-provider fixture](../../tests/fixtures/rule-packs/org.example.mission-board/manifest.json)
+emits two authored offers and permits viewing one rank earlier. It owns an
+English catalog and uses typed arguments and references. The board contract
+checks both initialization policies, bounds, failures, unchanged caller and
+RNG, identity exhaustion, known and unknown restore, and read-only inspection.
 
 ### Automatic admission
 
