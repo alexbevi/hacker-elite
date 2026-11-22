@@ -767,8 +767,17 @@ authentication rule permits `games.browse` through security level 1 by default.
 The first row opens the briefing with a five-second caption reveal. The second
 shows the clue about the unlisted Introversion site without displaying its
 address. Both pages return to the same menu by click or Return. The briefing
-reports the interactive simulation as unavailable. The native simulation and
-its first-close campaign completion remain open. [Native entry and close
+reveals the exercise launcher over the following second. The exercise uses an
+original eight-node signal grid. Selecting a node starts a transient pulse.
+Return leaves the exercise open.
+
+Close evaluates the selected stateless `world.protovision-completion.finish(completed: boolean)`
+rule. When the bit is absent, it may call `complete(headline, details)` once
+with qualified catalog keys. The default emits one dated article and marks
+special mission 11. C++ preflights the save payload and destination, then
+publishes the article, saved bit and normal disconnect together. A repeated
+close still disconnects and keeps the existing article. A failed or stale
+candidate leaves the connection and progress intact. [Native entry and close
 mapping](../evidence/initialized-computers.md#remaining-fixed-site-screens).
 
 ### Stock market quotes

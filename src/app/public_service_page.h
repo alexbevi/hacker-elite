@@ -9,7 +9,8 @@ enum class PublicServiceKind { InterNic, Bank, Company, LanRouter, AccessTermina
                                Protovision };
 std::optional<PublicServiceKind> publicServiceKind(const SessionState &state, std::string_view address);
 enum class PublicServiceRequest { Menu, Browse, About, Manage, Password, Logs, Records, Unavailable, Administration, LanAuthenticate, LanNodePassword, LanResume,
-                                  LanEnableLocks, LanDisableLocks, LanEnableBridge, LanDisableBridge, StockLogin, StockRegister, Topic };
+                                  LanEnableLocks, LanDisableLocks, LanEnableBridge, LanDisableBridge, StockLogin, StockRegister,
+                                  Topic, OpenSimulation, CloseSimulation };
 class PublicServicePage {
 public:
     enum class Entry { Initial, Menu, Administration };
@@ -35,6 +36,8 @@ public:
     bool isWelcome() const;
     bool isAdministration() const;
     bool isTopic() const;
+    bool isSimulation() const;
+    bool canLaunchSimulation() const;
     std::string_view requestedTopic() const;
     std::shared_ptr<HighSecurityPresentation> presentation() const;
     void setEventTime(std::uint32_t now) noexcept;

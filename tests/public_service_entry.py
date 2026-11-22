@@ -260,6 +260,41 @@ def topical_service_entry(command, root, base, site, operation, secret):
         run(mode + '-restore')
         assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, f'{site} recovery wrote storage'
 
+    if site == 'protovision':
+        failure = '''
+return {finish=function(completed)
+    host.complete("org.hackerelite.base:news.protovision.headline", "org.hackerelite.base:news.protovision.details")
+    error("synthetic failure after staging the article")
+end}
+'''
+        decline = 'return {finish=function(completed) return nil end}'
+        for mode, script in (('protovision-failed', failure), ('protovision-declined', decline)):
+            folder = root / mode
+            manifest = gameplay_pack(folder)
+            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            finish = copy.deepcopy(model['behaviors']['world.protovision-completion'])
+            finish['script'] = 'scripts/finish.lua'
+            manifest['behaviors'] = {'finish': finish}
+            manifest['replacements'] = {'org.hackerelite.base:world.protovision-completion': 'finish'}
+            write_json(folder / 'manifest.json', manifest)
+            (folder / 'scripts/finish.lua').write_text(script)
+            run(mode)
+            profiles = root / (mode + '-profiles')
+            saved = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir() if p.is_file()}
+            run(mode + '-restore')
+            assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, f'{mode} wrote storage'
+
+        checkpoint = root / 'protovision-checkpoint-profiles'
+        shutil.copytree(root / 'protovision-profiles', checkpoint)
+        run('protovision-checkpoint')
+        wire = max((json.loads(p.read_bytes()[8:-4]) for p in checkpoint.glob('Agent.state[01]')),
+                   key=lambda value: value['state']['generation'])
+        assert wire['version'] == 94 and wire['state']['progress']['special_missions'] == 0x820
+        assert len(wire['state']['news']) == 2
+        saved = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in checkpoint.iterdir() if p.is_file()}
+        run('protovision-checkpoint-restore')
+        assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Repeat exercise close wrote storage'
+
 
 if __name__ == '__main__':
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
@@ -275,6 +310,7 @@ if __name__ == '__main__':
         for site, operation, secret in topical_services:
             if '--' + site in sys.argv:
                 topical_service_entry(command, root, base, site, operation, secret)
+                copy_captures(root)
                 sys.exit(0)
         if '--stock-market' in sys.argv:
             folder = root / 'stock-restricted'

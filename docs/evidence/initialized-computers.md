@@ -250,11 +250,18 @@ from its own `+0x270` field at World `+0x64`. `CompanyUplink::CreateNews`
 prepends the article. The map marker callback appends to the screen's own
 presentation list. It does not mark the special mission complete.
 
+`PlotGenerator::GetSpecialMissionsCompleted` `0x08143f40` returns the complete
+mask. `GameObituary::Evaluate` `0x0805c430` copies it to the obituary. The
+`News` constructor `0x08106a40` initializes type 0 and single-space data fields.
+The close callback supplies headline and details without changing those fields.
+
 The [standalone game server](../content/authentication.md#protovision-game-server)
-routes the saved difficulty −1 challenge through the shared password
-controller. The selected authentication rule owns the two menu rows'
-threshold. The briefing and hint use original English captions. The map
-exercise and its close-time world changes are still open.
+routes the saved difficulty −1 challenge through the shared password controller.
+The briefing, hints, and the exercise use original captions and an abstract
+signal grid. The grid pulses use the UI clock and consume no session RNG.
+Completion sets bit 11 in the existing saved mask and prepends the dated news
+recipe with the checked disconnect. The default rule preserves the native
+first-close condition. A selected replacement can decline completion.
 
 `WorldGenerator::GenerateIntroversion` `0x0815ae30` installs a welcome at
 page 0, a captured difficulty-30 password challenge at page 1 and

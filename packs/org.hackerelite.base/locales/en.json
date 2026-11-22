@@ -2328,7 +2328,20 @@
     "public-service.protovision.password.subtitle": "Game server sign-in",
     "public-service.protovision.menu.subtitle": "Game server",
     "public-service.protovision.topic.briefing.title": "Simulation briefing",
-    "public-service.protovision.topic.briefing.body": "The game server hosts a strategy exercise against the training computer.\n\nSimulation unavailable.",
+    "public-service.protovision.topic.briefing.body": "The training terminal can send practice signals to an isolated network. Open the exercise to try the controls.",
+    "public-service.protovision.simulation.open": "Open exercise",
+    "public-service.protovision.simulation.title": "Signal exercise",
+    "public-service.protovision.simulation.instructions": "Select a node to send a practice signal. Close exercise returns you to the gateway.",
+    "public-service.protovision.simulation.node": {
+      "format": "icu-mf1",
+      "text": "Node {node}",
+      "arguments": {
+        "node": "string"
+      }
+    },
+    "public-service.protovision.simulation.close": "Close exercise",
+    "news.protovision.headline": "Protovision exercise brought online",
+    "news.protovision.details": "An operator opened Protovision's closed training network. This was an exercise. The game server is back in standby.",
     "public-service.protovision.topic.hints.title": "Hints",
     "public-service.protovision.topic.hints.body": "The studio keeps a private notebook at an unlisted address. Do you remember the address for Introversion Software?",
     "public-service.protovision.topic.back": "Back to game server",

@@ -554,6 +554,7 @@ public:
     std::int32_t bankLoanRate(std::int32_t loan);
     SessionConnectionChange prepareConnection(std::vector<std::string> route, bool connected,
                                               const ContentSet &content);
+    SessionConnectionChange prepareProtovisionClose(const ContentSet &content);
     // Trusted Finance callback after route reset. Resolve the retained Player
     // account's Name/Security without a password or an extra Login event.
     SessionConnectionChange prepareBankConnection(const FinancialAccountReference &account, const ContentSet &content);

@@ -186,7 +186,8 @@ private:
     void prepareGateway(std::string_view kind, std::span<const std::string> lostLogins = {});
     void prepareLinks();
     void stageMessage(std::string_view key);
-    void prepareDisconnect(const SessionState *preview = nullptr, std::span<const std::string> lostLogins = {});
+    void prepareDisconnect(const SessionState *preview = nullptr, std::span<const std::string> lostLogins = {},
+                           std::optional<SessionConnectionChange> prepared = {});
     void registerGateway(Gateway &page);
     std::string destination() const;
     std::string destination(std::string_view address) const;

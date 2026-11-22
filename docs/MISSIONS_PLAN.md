@@ -74,11 +74,10 @@ state and belongs with the storyline effects.
 
 ## Native fidelity gates
 
-Finish Protovision's interactive simulation, dynamic assets and plot-company
-setup. The [game server](content/authentication.md#protovision-game-server)
-opens its password gate, hints and briefing. The [native simulation close](evidence/initialized-computers.md#remaining-fixed-site-screens)
-publishes special-mission completion and news on the first Close, then
-disconnects. Introversion's
+Finish dynamic assets and plot-company setup. The
+[Protovision game server](content/authentication.md#protovision-game-server)
+opens its password gate, hints, briefing and exercise. The first Close
+records its special mission and news, then disconnects. Introversion's
 [notebook](content/authentication.md#introversion-notebook) opens from its
 unlisted address. OCP, Steve Jackson Games and Uplink credits open their
 [static notices](content/authentication.md#fixed-site-notices).

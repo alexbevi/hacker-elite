@@ -1463,6 +1463,14 @@
       "limits": { "heap_bytes": 1048576, "instructions": 100000, "host_calls": 16 },
       "state_schema": null
     },
+    "world.protovision-completion": {
+      "script": "scripts/protovision.lua",
+      "exports": {
+        "finish": { "function": "finish", "arguments": ["boolean"], "result": "nil" }
+      },
+      "limits": { "heap_bytes": 1048576, "instructions": 100000, "host_calls": 16 },
+      "state_schema": null
+    },
     "world.introversion": {
       "script": "scripts/initialized_computers.lua",
       "exports": {

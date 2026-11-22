@@ -345,17 +345,20 @@ void Desktop::prepareLinks() {
     _nextLinksView->draw(*_nextLinks);
     _effect = Effect::Links;
 }
-void Desktop::prepareDisconnect(const SessionState *preview, std::span<const std::string> lostLogins) {
+void Desktop::prepareDisconnect(const SessionState *preview, std::span<const std::string> lostLogins,
+                                std::optional<SessionConnectionChange> prepared) {
     const auto &model = *_session->state();
     if (!model.connected && !preview)
         throw std::runtime_error("Disconnect requires a live connected session");
-    auto candidate = preview ? *preview : model;
+    if (prepared && (preview || prepared->connected() || !prepared->state()))
+        throw std::logic_error("Disconnect requires its prepared destination");
+    auto candidate = prepared ? *prepared->state() : preview ? *preview : model;
     candidate.connected = false;
     candidate.route.resize(1);
     candidate.validate(*_shared->content);
     auto location = _header->prepareLocation(sessionHudLocation(candidate));
     auto change =
-        preview ? std::optional<SessionConnectionChange>{}
+        prepared ? std::move(prepared) : preview ? std::optional<SessionConnectionChange>{}
                 : std::optional(_session->prepareConnection(candidate.route, candidate.connected, *_shared->content));
     const std::vector<std::string> lost = preview ? std::vector<std::string>(lostLogins.begin(), lostLogins.end())
                                                   : change->lostLogins();
@@ -518,7 +521,15 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
     } else if (source == "public-service") {
         if (!_service || !_session->state()->connected || !publicServiceKind(*_session->state(),_session->state()->route.back()))
             throw std::logic_error("Public service requires its current connection");
-        if (action == "menu" && _service->isTopic()) {
+        if (action == "open-simulation" && _service->canLaunchSimulation()) {
+            const auto *principal = _session->remotePrincipal();
+            if (!principal || !_session->permitsRemote(RemoteOperation::BrowseGames))
+                throw std::logic_error("Simulation requires its authorized briefing");
+            _nextTopicAccess = PublicServicePage::TopicAccess{*principal, true, "simulation"};
+            _effect = Effect::PublicService;
+        } else if (action == "close-simulation" && _service->isSimulation()) {
+            prepareDisconnect(nullptr, {}, _session->prepareProtovisionClose(*_shared->content));
+        } else if (action == "menu" && _service->isTopic()) {
             const auto *principal = _session->remotePrincipal();
             if (!principal) throw std::logic_error("Topic return requires its authenticated connection");
             _nextTopicAccess = PublicServicePage::TopicAccess{*principal,
@@ -2869,7 +2880,9 @@ void Desktop::consume(std::uint32_t now) {
                           : *request == PublicServiceRequest::LanEnableLocks ? "lan-enable-locks"
                           : *request == PublicServiceRequest::LanDisableLocks ? "lan-disable-locks"
                           : *request == PublicServiceRequest::LanEnableBridge ? "lan-enable-bridge"
-                          : *request == PublicServiceRequest::LanDisableBridge ? "lan-disable-bridge" : "unavailable",
+                          : *request == PublicServiceRequest::LanDisableBridge ? "lan-disable-bridge"
+                          : *request == PublicServiceRequest::OpenSimulation ? "open-simulation"
+                          : *request == PublicServiceRequest::CloseSimulation ? "close-simulation" : "unavailable",
                           now);
         }
     }
@@ -3151,6 +3164,12 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (!live())
         return;
     _now = now;
+    if (_service && _service->isSimulation()) {
+        _service->event(event, now);
+        consume(now);
+        serviceErrors(now);
+        return;
+    }
     if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT &&
         event.button.windowID == SDL_GetWindowID(SDL_GetRenderWindow(_renderer)) &&
         _session->state()->speed && _session->tasks()) _session->tasks()->deselect();
@@ -3653,7 +3672,7 @@ void Desktop::draw() {
     else if (_companyContacts) _companyContacts->draw();
     else if (_phone) _phone->draw();
     else if (_passwordScreen) _passwordScreen->draw();
-    else if (_service)
+    else if (_service && !_service->isSimulation())
         _service->draw();
     else if (_help)
         _help->draw();
@@ -3723,6 +3742,7 @@ void Desktop::draw() {
         for (const auto &tutorial : _tutorials)
             if (tutorial->task() == task) tutorial->draw();
     }
+    if (_service && _service->isSimulation()) _service->draw();
     _tooltips.draw(_buttons);
     _messageView.draw(_messages);
 }

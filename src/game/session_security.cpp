@@ -1360,6 +1360,53 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
     result._outcome = outcome; result._security = std::move(securityChange);
     return result;
 }
+SessionConnectionChange GameSession::prepareProtovisionClose(const ContentSet &content) {
+    constexpr auto target = "org.hackerelite.base:world.protovision-completion";
+    constexpr std::int32_t mission = 1 << 11;
+    if (!security() || !_state->initializedWorld ||
+        _state->initializedWorld->role(_state->route.back()) != InitializedComputerRole::Protovision ||
+        !permitsRemote(RemoteOperation::BrowseGames))
+        throw std::logic_error("Simulation close requires its authenticated game server");
+    auto result = prepareConnection({_state->route.front()}, false, content);
+    auto &change = *result._security;
+    auto &after = *change._data->after;
+    if (!after.progress) throw std::runtime_error("Special-mission progress is unavailable");
+
+    using enum ScriptKind;
+    const auto selected = content.behavior(target);
+    const auto finish = selected.declaration.exports.find("finish");
+    if (selected.declaration.stateSchema || finish == selected.declaration.exports.end() ||
+        finish->second.arguments != std::vector{Boolean} || finish->second.result != Nil)
+        throw std::runtime_error("Protovision completion requires a stateless finish rule");
+
+    const bool completed = (after.progress->specialMissions & mission) != 0;
+    std::optional<SessionNews> article;
+    bool invoking = false;
+    try {
+        auto rule = content.activate(target, {{"complete", {String, String}, Nil,
+            [&](std::span<const ScriptValue> args) -> ScriptValue {
+                if (!invoking || completed || article || !after.news || after.news->size() >= 4096)
+                    throw std::logic_error("Special mission or news archive cannot accept this completion");
+                article = SessionNews{after.date, 0, " ", " ",
+                    SessionText{target, std::get<std::string>(args[0]), {}},
+                    SessionText{target, std::get<std::string>(args[1]), {}}};
+                return {};
+            }}}, _security->_cancellation);
+        invoking = true;
+        const std::array<ScriptValue, 1> args{completed};
+        rule->invoke("finish", args, _security->_cancellation);
+        if (article) {
+            after.news->insert(after.news->begin(), std::move(*article));
+            after.progress->specialMissions |= mission;
+            (void)encodeSessionRecord(after, content);
+            change._data->world = true;
+        }
+        if (!currentSecurity(change)) throw std::runtime_error("Simulation close became stale");
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Protovision completion failed: " + selected.provider);
+    } catch (...) { throw std::runtime_error("Protovision completion failed: " + selected.provider); }
+    return result;
+}
 SessionConnectionChange GameSession::prepareMainframeConnection(std::vector<std::string> route, const ContentSet &content) {
     const auto *computer = !_state || route.empty() ? nullptr : _state->findComputer(route.back());
     if (!computer || computer->security.type != 4 || !computer->highSecurity)

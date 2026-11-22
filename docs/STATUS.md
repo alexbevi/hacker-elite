@@ -129,8 +129,9 @@ and [test-selection policy](TESTING.md).
   recovered roles. The [Introversion notebook](content/authentication.md#introversion-notebook)
   opens through IP Lookup and its saved password challenge. The
   [Protovision game server](content/authentication.md#protovision-game-server)
-  opens its standalone password gate, briefing and hints. Its interactive
-  simulation and campaign completion remain open.
+  opens its standalone password gate, briefing, hints and interactive exercise.
+  Closing the exercise disconnects and records its special mission and news
+  once across save and reload.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

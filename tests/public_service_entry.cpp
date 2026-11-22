@@ -53,7 +53,7 @@ auto fixtureNoticeSites(bool custom) {
     return sites;
 }
 struct Fixture {
-    struct Restore {bool prepareMissing=false;};
+    struct Restore {bool prepareMissing=false, completedSimulation=false;};
     std::unique_ptr<CatalogLoginData> shared;
     GameSession session;
     std::uint32_t now=0;
@@ -67,6 +67,7 @@ struct Fixture {
             name=="stock-restricted" || name=="stock-registration-custom" || name=="stock-trading-custom" ||
             name=="fixed-notices-custom" ||
             name=="introversion-restricted" || name=="protovision-restricted" ||
+            name=="protovision-failed" || name=="protovision-declined" ||
             ((name.starts_with("password-") || name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
@@ -144,6 +145,8 @@ struct Fixture {
                 computer.logs.emplace();
                 state.companyWorld->computers.push_back(std::move(computer));
                 state.gateway.cpus = {100};
+                state.progress = SessionProgress{1, 2, 0x20};
+                state.news = std::vector{SessionNews{state.date, 0, " ", " ", std::string("Previous article")}};
                 require(state.gateway.files.insert({"Password_Breaker",2,2,0,0,1,4}).has_value(),
                         "Cannot install game server password tool");
             }
@@ -278,12 +281,12 @@ struct Fixture {
             require(stored.has_value() && !session.state()->connected && !session.remotePrincipal() &&
                         session.tasks()->snapshot().empty(),"Restored service retained transient state");
             if (name.starts_with("fixed-notices") || name.starts_with("introversion") ||
-                name.starts_with("protovision")) {
+                (name.starts_with("protovision") && !restore->completedSimulation)) {
                 auto legacy = *session.state();
                 for (const auto &site : noticeSites) legacy.initializedWorld->roles.erase(site.role);
                 legacy.initializedWorld->roles.erase(InitializedComputerRole::Introversion);
                 legacy.initializedWorld->roles.erase(InitializedComputerRole::Protovision);
-                if (name == "protovision")
+                if (name.starts_with("protovision") && name != "protovision-restricted")
                     std::ranges::find(legacy.companyWorld->computers, protovisionAddress,
                                       &SessionComputer::address)->passwordChallenge.reset();
                 require(encodeSessionRecord(legacy, *shared->content) == stored->record,
@@ -1148,6 +1151,7 @@ void stockTradingJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
 enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestricted, Registration, CustomRegistration,
                             Trading, CustomTrading, FixedNotices, CustomFixedNotices, Introversion, RestrictedIntroversion,
                             Protovision, RestrictedProtovision };
+enum class SimulationTest { Standard, Failed, Declined, Save, Reopen };
 void introversionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                          const fs::path &base, const fs::path &font, bool restricted, bool restore) {
     Fixture f(root, data, base, font, restricted ? "introversion-restricted" : "introversion", {},
@@ -1239,9 +1243,14 @@ void introversionJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     require(!f.session.remotePrincipal(), "Studio retained its grant on disconnect");
 }
 void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
-                        const fs::path &base, const fs::path &font, bool restricted, bool restore) {
-    Fixture f(root, data, base, font, restricted ? "protovision-restricted" : "protovision", {},
-              restore ? std::optional(Fixture::Restore{}) : std::nullopt);
+                        const fs::path &base, const fs::path &font, bool restricted, bool restore,
+                        SimulationTest checkpoint) {
+    const bool completed = checkpoint == SimulationTest::Reopen;
+    Fixture f(root, data, base, font, restricted ? "protovision-restricted" :
+              checkpoint == SimulationTest::Failed ? "protovision-failed" :
+              checkpoint == SimulationTest::Declined ? "protovision-declined" :
+              checkpoint == SimulationTest::Standard ? "protovision" : "protovision-checkpoint", {},
+              restore ? std::optional(Fixture::Restore{false, completed}) : std::nullopt);
     if (!restore) {
         f.session.save(*f.shared->sessions, *f.shared->content);
         return;
@@ -1301,13 +1310,50 @@ void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
         t.key(SDLK_RETURN); t.wait(12);
         t.click(briefing->id()); t.wait(20);
         require(t.button("messagescreen_subtitle")->caption == "Simulation briefing" &&
-                    t.button("messagescreen_message")->caption.find("Simulation unavailable") == std::string::npos,
-                "The briefing finished before its five-second reveal");
-        t.wait(30);
-        require(t.button("messagescreen_message")->caption.ends_with("Simulation unavailable.") &&
-                    logs().size() == before + 1, "The briefing altered the connection or omitted its availability");
-        t.click("messagescreen_click 1 " + std::string(address));
-        require(t.button("menuscreen_maintitle")->caption == "Protovision", "Briefing did not return to its menu");
+                    t.button("protovision_simulation_open")->bounds.x < 0,
+                "The simulation launcher appeared during the five-second briefing");
+        t.wait(40);
+        require(t.button("protovision_simulation_open")->caption == "Open exercise" &&
+                    logs().size() == before + 1, "The briefing altered the connection or omitted the launcher");
+        const auto beforeExercise = f.record();
+        const auto flags = state->progress->specialMissions;
+        constexpr int completionBit = 1 << 11;
+        require(flags == (completed ? 0x20 | completionBit : 0x20) && state->news->size() == (completed ? 2 : 1),
+                "The exercise began with the wrong saved progress");
+        const auto previousNews = *state->news;
+        t.click("protovision_simulation_open");
+        for (int i = 0; i < 8; ++i)
+            t.click("protovision_simulation_node " + std::to_string(i));
+        if (checkpoint == SimulationTest::Standard)
+            desktopCapture(renderer, t, root / "protovision-simulation-entry.bmp");
+        t.key(SDLK_RETURN); t.wait(2);
+        require(t.desktop.buttons().get("protovision_simulation_close") && f.record() == beforeExercise,
+                "Practice signals or Return changed the world before explicit Close");
+        if (checkpoint == SimulationTest::Failed) {
+            t.desktop.draw();
+            t.desktop.buttons().activate("protovision_simulation_close");
+            t.desktop.update(f.now += 110);
+            require(t.desktop.takeError().has_value() && t.desktop.messages().visible() &&
+                        t.desktop.buttons().get("protovision_simulation_close") && f.record() == beforeExercise,
+                    "A failing native completion rule published an effect or retired the exercise");
+            return;
+        }
+        t.click("protovision_simulation_close");
+        const bool declined = checkpoint == SimulationTest::Declined;
+        require(!state->connected && state->route == std::vector<std::string>{"127.0.0.1"} && !f.session.remotePrincipal() &&
+                    state->progress->specialMissions == (declined ? flags : flags | completionBit),
+                "Closing the exercise did not publish completion with the disconnect");
+        if (completed || declined) require(*state->news == previousNews, "Close added an unexpected article");
+        else {
+            const auto &article = state->news->front();
+            require(state->news->size() == 2 && state->news->back() == previousNews.front() &&
+                        article.date == state->date && article.type == 0 && article.data1 == " " && article.data2 == " " &&
+                        std::get<SessionText>(article.headline).key == "org.hackerelite.base:news.protovision.headline",
+                    "First close did not prepend exactly one dated news item");
+        }
+        if (checkpoint == SimulationTest::Save)
+            f.session.save(*f.shared->sessions, *f.shared->content);
+        return;
     }
     t.home();
     require(!f.session.remotePrincipal(), "Game server retained access after disconnect");
@@ -1372,7 +1418,7 @@ void accessTerminalJourney(SDL_Renderer &renderer, const fs::path &root, const f
     if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
 }
 void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
-         const fs::path &retail,bool restore,ServiceJourney journey) {
+         const fs::path &retail,bool restore,ServiceJourney journey, SimulationTest simulationTest) {
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit{~Quit(){SDL_Quit();}}quit;
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Public service entry",1024,768,0),SDL_DestroyWindow);check(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
@@ -1401,7 +1447,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         return;
     }
     if (journey == ServiceJourney::Protovision || journey == ServiceJourney::RestrictedProtovision) {
-        protovisionJourney(*renderer, root, data, base, font, journey == ServiceJourney::RestrictedProtovision, restore);
+        protovisionJourney(*renderer, root, data, base, font, journey == ServiceJourney::RestrictedProtovision, restore, simulationTest);
         return;
     }
     accessTerminalJourney(*renderer, root, data, base, font, restore);
@@ -1538,12 +1584,19 @@ int main(int argc,char *argv[]) {
 #endif
     try{if(argc!=5 && argc!=6)return 2;
         const auto mode = argc == 6 ? fs::path(argv[5]) : fs::path{};
+        const auto simulationTest = mode == "protovision-failed" || mode == "protovision-failed-restore" ? SimulationTest::Failed :
+            mode == "protovision-declined" || mode == "protovision-declined-restore" ? SimulationTest::Declined :
+            mode == "protovision-checkpoint" ? SimulationTest::Save :
+            mode == "protovision-checkpoint-restore" ? SimulationTest::Reopen : SimulationTest::Standard;
         const bool restore = mode == "restore" || mode == "lan-restore" || mode == "scan-restore" || mode == "probe-restore" ||
                              mode == "stock-registration-restore" || mode == "stock-registration-custom-restore" ||
                              mode == "stock-trading-restore" || mode == "stock-trading-custom-restore" ||
                              mode == "fixed-notices-restore" || mode == "fixed-notices-custom-restore" ||
                              mode == "introversion-restore" || mode == "introversion-restricted-restore" ||
-                             mode == "protovision-restore" || mode == "protovision-restricted-restore";
+                             mode == "protovision-restore" || mode == "protovision-restricted-restore" ||
+                             mode == "protovision-failed-restore" || mode == "protovision-declined-restore" ||
+                             simulationTest == SimulationTest::Save ||
+                             simulationTest == SimulationTest::Reopen;
         const auto journey = mode == "lan" || mode == "lan-restore" ? ServiceJourney::Router :
                              mode == "scan" || mode == "scan-restore" ? ServiceJourney::Scan :
                              mode == "probe" || mode == "probe-restore" ? ServiceJourney::Probe :
@@ -1561,10 +1614,11 @@ int main(int argc,char *argv[]) {
                              mode == "introversion" || mode == "introversion-restore" ? ServiceJourney::Introversion :
                              mode == "introversion-restricted" || mode == "introversion-restricted-restore" ?
                                 ServiceJourney::RestrictedIntroversion :
-                             mode == "protovision" || mode == "protovision-restore" ? ServiceJourney::Protovision :
+                             mode == "protovision" || mode == "protovision-restore" || simulationTest != SimulationTest::Standard ?
+                                ServiceJourney::Protovision :
                              mode == "protovision-restricted" || mode == "protovision-restricted-restore" ?
                                 ServiceJourney::RestrictedProtovision : ServiceJourney::All;
         Debug::configure({journey == ServiceJourney::Scan || journey == ServiceJourney::Probe ? 1U : 3U, Debug::allComponents});
-        run(argv[1],argv[2],argv[3],argv[4],!restore && journey == ServiceJourney::All ? mode : fs::path{},restore,journey);return 0;}
+        run(argv[1],argv[2],argv[3],argv[4],!restore && journey == ServiceJourney::All ? mode : fs::path{},restore,journey,simulationTest);return 0;}
     catch(const std::exception &e){std::cerr<<"Public service: "<<e.what()<<'\n';return 1;}
 }

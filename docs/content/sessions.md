@@ -893,6 +893,10 @@ change no status, administrator or accepted queue. The CLI exposes captured
 legal events and known news for inspection while retaining literal/recipe/null
 distinctions.
 
+[Protovision Close](authentication.md#protovision-game-server) uses bit 11 in
+the existing `progress.special_missions` mask and prepends its article in the
+same connection change. The next save retains both with the existing format.
+
 Selected [person legal preparation](security.md#person-legal-candidates) now
 captures known-empty news for new sessions and explicitly prepares missing old
 history. The default preserves unknown old news; known facts skip initialization.
