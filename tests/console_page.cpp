@@ -5,6 +5,7 @@
 #include "game/session_creation.h"
 #include "game/access_codes.h"
 #include "game/plot.h"
+#include "game/file_copier_task.h"
 #include "i18n/utf8.h"
 #include "profiles/onboarding_identity.h"
 #include <SDL3/SDL_main.h>
@@ -554,6 +555,112 @@ void selectedLaunchChecks(const fs::path &root, const fs::path &data, const fs::
                 "Selected resistance acquired a built-in infection, news or file change");
     }
 }
+void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+    phase = "scheduled program delivery";
+    Fixture f(root, data, base, font, "delivery", {.extraPack = "program-delivery"});
+    auto &game = f.game;
+    auto &content = *f.shared->content;
+    const auto schedule = [&](std::uint32_t scene) {
+        auto &state = *game.state();
+        state.plotRevelationVersion = 0.2f;
+        state.worldSchedule->insertPlotScene(state.date - 1, {7, scene});
+        state.worldNextUpdate = state.date - 1;
+    };
+    schedule(3);
+    const auto beforeFailure = *game.state();
+    bool rejected = false;
+    try { (void)game.prepareWorldUpdate(); }
+    catch (const ScriptError &) { rejected = true; }
+    require(rejected && game.state()->sameWorld(beforeFailure), "A full delivery bank published a partial scene");
+
+    auto &initial = *game.state();
+    std::erase_if(initial.worldSchedule->events, [](const WorldEvent &event) { return event.kind == WorldEventKind::PlotScene; });
+    schedule(1);
+    const auto before = initial;
+    auto stale = game.prepareWorldUpdate();
+    ++initial.worldNextUpdate;
+    const auto newer = initial;
+    rejected = false;
+    try { game.commitSecurity(stale); }
+    catch (const std::logic_error &) { rejected = true; }
+    require(rejected && initial.sameWorld(newer), "Stale delivery overwrote a newer world cursor");
+    initial.worldNextUpdate = before.worldNextUpdate;
+    auto change = game.prepareWorldUpdate();
+    require(initial.sameWorld(before), "Program delivery prepared a live host or notice");
+    game.commitSecurity(change);
+    require(initial.hosts.size() == before.hosts.size() + 1 && initial.messages.size() == before.messages.size() + 1,
+            "Program delivery omitted its generated host or notice");
+    const auto address = initial.hosts.back().address;
+    const auto grant = SessionCode{address, userIdAccessCode("collector", "field-test")};
+    require(initial.messages.back().links == std::vector{address} && initial.messages.back().codes == std::vector{grant} &&
+                std::ranges::find(initial.links, address) != initial.links.end() && std::ranges::find(initial.codes, grant) != initial.codes.end(),
+            "Program delivery omitted the saved link or login grant");
+
+    game.save(*f.shared->sessions, content);
+    auto reopened = prepareSession(*f.shared->sessions, content, initial.profile, {}, {}, nullptr, f.shared->resources->reader());
+    require(reopened.state()->sameWorld(initial), "Program delivery changed on reopen");
+    game.publish(reopened, content);
+    auto &state = *game.state();
+    state.speed = 1;
+    auto route = game.prepareConnection({"127.0.0.1", address}, true, content);
+    game.commitConnection(route);
+    const auto access = parseAccessCode(grant.value);
+    require(access.has_value(), "Saved delivery login could not be read");
+    auto login = game.prepareAuthentication(access->key, access->code);
+    require(login.has_value(), "Saved delivery login could not authenticate");
+    game.commitAuthentication(*login);
+    require(game.permitsRemote(RemoteOperation::ListFiles), "Delivered file server did not permit access");
+
+    struct Commit final : FileCopierPresentationCommit { void publish() noexcept override {} };
+    struct View final : FileCopierPresentation {
+        bool active() const noexcept override { return true; }
+        std::unique_ptr<FileCopierPresentationCommit> prepare(const FileCopierChange &) override {
+            return std::make_unique<Commit>();
+        }
+    };
+    const FileData program{"Faith", 2, 3, 0, 0, 1.5f, 10};
+    const auto *bank = &*state.findHost(address)->files;
+    const auto *file = bank->atMemory(0);
+    require(file && file->data == program, "Delivered program lost its executable metadata");
+    const auto fileId = file->id;
+    GatewayDefinitions definitions;
+    definitions.load(*f.shared->resources);
+    const auto copier = game.runInstalledSoftware("File_Copier", 1, content, "en", &definitions);
+    require(copier.has_value(), "Could not launch the installed File Copier");
+    auto view = std::make_shared<View>();
+    game.attachFileCopier(*copier, view);
+    game.tasks()->select(*copier);
+    auto source = game.prepareRemoteFileTarget(FileSelection{fileId, 0, FileTargetPosition{15, 140}});
+    game.commitFileTarget(source);
+    for (unsigned ticks = 0;; ++ticks) {
+        const auto *work = game.fileCopier(*copier);
+        require(work, "Program download lost its task");
+        if (work->phase == FileCopierPhase::Destination) break;
+        require(ticks < 512, "Program download did not finish");
+        f.now += 100;
+        game.updateTasks([&] { return f.now; });
+    }
+    const auto slot = state.gateway.files.findPlacement(program);
+    require(slot.has_value(), "Gateway could not fit a copied program");
+    auto destination = game.prepareGatewayFileTarget({{}, *slot});
+    game.commitFileTarget(destination);
+    require(state.gateway.files.atMemory(*slot) && state.gateway.files.atMemory(*slot)->data == program && bank->find(fileId),
+            "File Copier lost the delivered program or changed its source");
+
+    const auto sequel = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+    require(sequel != state.worldSchedule->events.end(), "Program delivery lost its successor scene");
+    state.date = sequel->date + 1;
+    state.worldNextUpdate = state.date - 1;
+    const auto hostCount = state.hosts.size();
+    const auto random = state.randomSeed;
+    auto refresh = game.prepareWorldUpdate();
+    require(bank->find(fileId), "Prepared replacement changed the live delivery bank");
+    game.commitSecurity(refresh);
+    const auto *replacement = bank->atMemory(0);
+    require(state.hosts.size() == hostCount && state.randomSeed == random && &*state.findHost(address)->files == bank &&
+                bank->formatted() && !bank->find(fileId) && replacement && replacement->data.version == 2.25f,
+            "The successor failed to reuse and replace the existing delivery server");
+}
 } // namespace
 #ifdef _WIN32
 int wmain(int argc,wchar_t **argv) {
@@ -572,6 +679,7 @@ int main(int argc,char **argv) {
         tracerChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         launchChecks(argv[3],argv[1],argv[2],argv[4]);
         selectedLaunchChecks(argv[3],argv[1],argv[2],argv[4]);
+        deliveryChecks(argv[3],argv[1],argv[2],argv[4]);
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.custom=true});
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.bad=true});

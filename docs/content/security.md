@@ -1705,6 +1705,7 @@ successfully infected computer offline immediately and reports the attempt
 even when resisted. Higher versions leave the computer running for the timed
 sweep. Either attempted outcome prepares a disconnect after the program effects.
 Desktop preflights the disconnected screen before publishing the world change,
-including disconnect logs and any lost logins. Program delivery and the
-built-in campaign replies and recovery response remain open.
+including disconnect logs and any lost logins. Selected campaign scenes can
+stage executable files on file servers. Built-in program handoffs, replies,
+and the campaign recovery response remain open.
 [Native console evidence](../evidence/ordinary-missions.md#console-program-entry)

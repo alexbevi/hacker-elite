@@ -648,7 +648,9 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
             const WorldDispatchTiming timing(worldEventKindName(event.kind));
             try {
                 if (event.kind == WorldEventKind::PlotScene) {
-                    effects.plot.merge(runPlotScene(*_content, after, schedule, *event.plot, _cancellation));
+                    const auto hosts = after.hosts.size();
+                    effects.plot.merge(runPlotScene(*_content, after, schedule, *event.plot, source, _cancellation));
+                    effects.generated = effects.generated || after.hosts.size() > hosts;
                 } else if (event.kind == WorldEventKind::NpcMissionDispatch) {
                     auto dispatched=prepareNpcMissionDispatch(*_content,after,schedule,event.date,source,_cancellation);
                     after=std::move(dispatched.state);schedule=std::move(dispatched.schedule);

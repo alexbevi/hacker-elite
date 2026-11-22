@@ -138,9 +138,10 @@ and [test-selection policy](TESTING.md).
   callback. The tracer saves the last computer it ran on for selected campaign
   replies. Console infection launch applies trace resistance, writes the
   low-version report and publishes the resulting disconnect with the world.
-  The default offline sweep clears tracked infections. Program delivery,
-  built-in campaign replies, outbreak and recovery responses, and endings
-  remain open.
+  The default offline sweep clears tracked infections. Selected scenes can
+  create or reuse a file server, place versioned programs and send access
+  grants. Built-in program handoffs, campaign replies, outbreak and recovery
+  responses, and endings remain open.
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC

@@ -102,7 +102,9 @@ file version and can invoke a selected recovery callback. The tracer records
 its latest computer for a selected campaign reply after save and reopen.
 Console infection launch now applies trace resistance, immediate or delayed
 infection, and checked Player disconnect. The offline sweep can clear the
-resulting infection under the default selection. Program delivery, built-in
+resulting infection under the default selection. Selected scenes can deliver
+programs from generated or existing file servers. A checked journey downloads
+the executable after reopening the saved grant. Built-in program handoffs,
 campaign replies, outbreak and recovery responses, and endings remain open.
 
 ## Native fidelity gates

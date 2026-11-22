@@ -70,7 +70,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v5` promotes
+`plot-scene-v6` promotes
 the saved scene into the ordinary scheduler, preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -127,6 +127,26 @@ existing positive version retains its recorded date or its absence. Body
 100 retains the ordered list as `plot_infections`, including a list emptied
 by recovery. Earlier records leave this history unknown. The
 [offline sweep](security.md#selected-offline-recovery) uses the list on cleanup.
+
+`plot-scene-v6` adds program delivery through the selected file-server factory.
+`delivery_server(company)` returns the address of a generated or existing
+running file server for a known company. The scene can also supply a known
+file-server address directly to the following hosts.
+
+- `format_delivery_bank(address)` formats the captured bank and retains its
+  capacity, next file ID, and account records.
+- `delivery_program(address, title, size, version, software_type)` inserts a
+  type-2 file into its first free placement. It stores the binary32 executable
+  version. A full bank rejects the scene.
+- `delivery_account(address, login, password, security)` adds a record through
+  the shared account owner. Failed or duplicate account creation rejects the scene.
+
+A scene can then grant the link and credentials using its notice hosts.
+The host, files, account, mail, RNG and queue publish together. The existing
+File Server and File Copier can retrieve the program after save and reopen.
+Delivery uses the existing save fields. The shipped campaign still needs its
+authored program handoffs.
+[File-server factory](world.md#selected-empty-file-servers)
 
 Body 102 stores `plot_infection_attempts` as an unsigned 32-bit total. Campaign
 opening captures zero. Older records leave the total unknown, including after

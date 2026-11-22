@@ -109,7 +109,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
     const auto &requirements = content.behavior(sceneTarget).requirements;
     schedule.setPlotSceneRunnable(requirements.contains("plot-scene-v1") || requirements.contains("plot-scene-v2") ||
                                   requirements.contains("plot-scene-v3") || requirements.contains("plot-scene-v4") ||
-                                  requirements.contains("plot-scene-v5"));
+                                  requirements.contains("plot-scene-v5") || requirements.contains("plot-scene-v6"));
 }
 namespace {
 struct PlotHosts {
@@ -123,6 +123,7 @@ struct PlotHosts {
     bool recordTracer = false;
     bool readTracer = false;
     float launchVersion = 0.0f;
+    const CompanyWorldSource *deliverySource = nullptr;
 };
 struct PlotRun {
     ScriptValue result;
@@ -167,6 +168,49 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     PlotEffects effects;
     bool launched = false;
     bool launchReported = false;
+    if (capabilities.deliverySource) {
+        const auto deliveryServer = [&](std::string_view address) -> std::pair<SessionComputer &, FileBank &> {
+            active();
+            require(candidate.companyWorld.has_value(), "Program delivery requires a computer world");
+            auto &computers = candidate.companyWorld->computers;
+            const auto computer = std::ranges::find(computers, address, &SessionComputer::address);
+            auto host = std::ranges::find(candidate.hosts, address, &SessionHost::address);
+            require(computer != computers.end() && computer->layout == ComputerLayout::FileServer && computer->running &&
+                        host != candidate.hosts.end() && host->files,
+                    "Program delivery requires a running file server with a captured bank");
+            return {*computer, *host->files};
+        };
+        hosts.push_back({"delivery_server", {String}, String, [&, deliveryServer](auto args) -> ScriptValue {
+            active();
+            const auto &company = std::get<std::string>(args[0]);
+            candidate.randomSeed = random.state();
+            auto result = prepareFileServer(content, candidate, company, *capabilities.deliverySource, cancellation);
+            candidate.hosts = std::move(result.state.hosts);
+            candidate.companyWorld = std::move(result.state.companyWorld);
+            random = SessionRandom(result.state.randomSeed);
+            require(deliveryServer(result.address).first.company == company, "Delivery server belongs to a different company");
+            return std::move(result.address);
+        }});
+        hosts.push_back({"format_delivery_bank", {String}, Nil, [deliveryServer](auto args) -> ScriptValue {
+            deliveryServer(std::get<std::string>(args[0])).second.format();
+            return {};
+        }});
+        hosts.push_back({"delivery_program", {String, String, Integer, Number, Integer}, Nil, [deliveryServer](auto args) -> ScriptValue {
+            auto &bank = deliveryServer(std::get<std::string>(args[0])).second;
+            const auto size = integer(args[2]);
+            const auto version = std::get<double>(args[3]);
+            require(size > 0 && std::isfinite(version) && version > 0 && version <= 1000, "Invalid delivery program size or version");
+            require(bank.insert({std::get<std::string>(args[1]), 2, size, 0, 0, static_cast<float>(version), integer(args[4])}).has_value(),
+                    "Program does not fit the delivery bank");
+            return {};
+        }});
+        hosts.push_back({"delivery_account", {String, String, String, Integer}, Nil, [&, deliveryServer](auto args) -> ScriptValue {
+            auto &computer = deliveryServer(std::get<std::string>(args[0])).first;
+            computer.addAccount({std::get<std::string>(args[1]), std::get<std::string>(args[2]), integer(args[3])});
+            effects.computersChanged = true;
+            return {};
+        }});
+    }
     if (capabilities.recovery) {
         hosts.push_back({"running_shutdown", {}, Boolean, [&](auto) -> ScriptValue {
             active();
@@ -488,11 +532,12 @@ PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candid
     return {true, result.launched};
 }
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
-                         PlotScene scene, ScriptCancellation cancellation) {
+                         PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation) {
     const auto selected = content.behavior(sceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool infections = selected.requirements.contains("plot-scene-v5");
+    const bool delivery = selected.requirements.contains("plot-scene-v6");
+    const bool infections = delivery || selected.requirements.contains("plot-scene-v5");
     const bool roles = infections || selected.requirements.contains("plot-scene-v4");
     const bool notices = roles || selected.requirements.contains("plot-scene-v3");
     const bool personalComputers = notices || selected.requirements.contains("plot-scene-v2");
@@ -502,7 +547,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
             "Plot scene requires stateless run(date, act, scene) -> nil");
     const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::int64_t(scene.act), std::int64_t(scene.scene)};
     return runPlot(content, sceneTarget, "run", candidate, schedule, args,
-                   {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections},
+                   {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections,
+                    .deliverySource = delivery ? &source : nullptr},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {

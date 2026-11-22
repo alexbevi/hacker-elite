@@ -11,6 +11,7 @@ from catalog_fixture import write_json, message
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import gameplay_pack
+from tiff_probe import tiff
 
 if __name__ == '__main__':
     binary, data, base, font = [Path(p).resolve() for p in sys.argv[1:]]
@@ -18,6 +19,8 @@ if __name__ == '__main__':
         root = Path(directory)
         (root / 'ui').mkdir()
         fixtures(root / 'ui', base)
+        for name in ('worldmaplarge_mask_new', 'worldmaplarge_mask_defcon'):
+            (root / f'ui/graphics/{name}.tif').write_bytes(tiff(8, 8, 3, bytes([255, 255, 255]) * 64))
         shutil.copyfile(Path(__file__).parent / 'fixtures/console-native.json', root / 'console-native.json')
         folder = root / 'selected'
         manifest = gameplay_pack(folder)
@@ -100,6 +103,34 @@ end}''')
             launch['replacements'] = {'org.hackerelite.base:world.plot-program': 'launch'}
             write_json(folder / 'manifest.json', launch)
             (folder / declaration['script']).write_text('return {execute=function() ' + outcome + ' end}')
+        folder = root / 'program-delivery'
+        delivery = gameplay_pack(folder)
+        delivery['requires'].append('plot-scene-v6')
+        delivery['dependencies'] = {'org.hackerelite.base': model['version']}
+        declaration = copy.deepcopy(model['behaviors']['world.plot-scene'])
+        declaration['script'] = 'scripts/flow.lua'
+        delivery['behaviors'] = {'delivery': declaration}
+        delivery['replacements'] = {'org.hackerelite.base:world.plot-scene': 'delivery'}
+        write_json(folder / 'manifest.json', delivery)
+        write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
+            'sender': 'Field Operations', 'subject': 'Repair tool available', 'body': 'Collect the utility from the linked file server.'}})
+        (folder / declaration['script']).write_text('''return {run=function(date, act, scene)
+    assert(act == 7)
+    local server = host.delivery_server("Fixture Company")
+    if scene == 2 then
+        host.format_delivery_bank(server)
+        host.delivery_program(server, "Faith", 3, 2.25, 10)
+    else
+        host.delivery_account(server, "collector", "field-test", 1)
+        host.delivery_program(server, "Faith", 3, 1.5, 10)
+        local mail = host.notice(0, "Field Operations", "org.example.flow:sender", "org.example.flow:subject", "org.example.flow:body")
+        host.notice_link(mail, server)
+        host.notice_code(mail, server, "collector", "field-test")
+        host.schedule_scene(date + 5, 7, 2)
+        if scene == 3 then host.delivery_program(server, "Too large", 101, 1.0, 0) end
+    end
+    return nil
+end}''')
         result = subprocess.run([str(binary), str(data), str(base), str(root), str(font)], capture_output=True, text=True, timeout=220)
         assert result.returncode == 0, result.stderr
         assert not result.stderr, result.stderr

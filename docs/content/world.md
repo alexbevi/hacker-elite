@@ -572,9 +572,10 @@ fresh VM. All default/replacement calls use ContentSet::activate.
 world and an existing exact company name. It returns an owned ComputerCreation
 with a complete world candidate and the selected computer address. It does not
 publish a host, grant credentials, create an account or mission, change time or
-navigate a screen. The parent must compose those outcomes and recheck its live
-inputs before publication. This is the delivery-server prerequisite for ALL
-theft, not an enabled generation branch or live type-0 route.
+navigate a screen. The parent composes those outcomes and rechecks its live
+inputs before publication. ALL-theft offers and selected campaign delivery
+scenes share this factory.
+[Campaign scene rules](sessions.md#opening-campaign-state)
 
 Its invocation-only hosts are computer_named(name: string) -> string, random,
 random31, land, occupied, computer and bank. The last six use the declarations

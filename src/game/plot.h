@@ -14,7 +14,7 @@ struct PlotEffects {
     void merge(const PlotEffects &other);
 };
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
-                         PlotScene scene, ScriptCancellation cancellation = {});
+                         PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation = {});
 bool hasPlotReply(const ContentSet &content);
 bool isBuiltInPlotRecipient(std::string_view mailbox);
 struct PlotReply {

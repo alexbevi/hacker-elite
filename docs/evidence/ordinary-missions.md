@@ -3055,6 +3055,16 @@ The console transaction records the latest address. Body 103 captures it and
 checks cover replacement, rollback, reopening and a reply that checks the
 saved location. The shipped objective, reply text and follow-up remain open.
 
+<a id="campaign-program-delivery"></a>
+`GenerateMission_Tracer` `0x08148b50` calls `GenerateEmptyFileServer`
+`0x081572e0` before placing the version-1.0 type-2 program. The generated
+assignment grants the source link and code. `GenerateMission_CounterAttack`
+`0x08147850` resolves the existing file server, formats its bank and inserts
+two executable rows. The first has version 1.0 and the second takes the
+campaign version from `PlotGenerator+0x254`. Grants reference that same server.
+Selected program delivery uses the common factory, file bank, account and
+notice mechanisms. It publishes only after the full scene validates.
+
 The console flag, deletion callbacks, LAN exception and queue timing are
 recovered above. Input,
 listing and lifetime are implemented by ConsolePage for ordinary company and
