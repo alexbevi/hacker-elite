@@ -300,9 +300,17 @@ career earnings, and finds the generated administrator's phone through the
 company page. The recorded voice, password and same-company route grant
 Console access. After shutdown, the scheduler publishes the target's recovery
 report. The reply settles the job with payment, rank credit and one destruction
-count. A third process verifies the paid record and receipt, then displays
-another live offer. The driver checks the bytes and modification times of both
-input checkpoints.
+count. A third process verifies the paid record and receipt and displays
+another live shutdown offer. It earns Experienced by completing more
+bank-balance jobs, then accepts a generated account-change assignment. The
+bank UI transfers the objective amount and the check verifies both original
+receipts, the employer payment, rank changes and the priority investigation.
+A fourth process verifies the paid record and receipt and displays another
+live account-change offer. The driver checks the bytes and modification times
+of all input checkpoints.
+
+Keep the synthetic career with `HE_MISSION_FIXTURE`. Use `--career
+--resume-paid` with the same directory to start at the paid shutdown save.
 
 The route fixture prepares a bounded set of discovered relays. The recurring
 checks allow an unexpired job to leave the board when its ID appears in an NPC's

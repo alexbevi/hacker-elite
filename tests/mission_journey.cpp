@@ -1175,6 +1175,22 @@ SessionMissionOffer awaitCareerOffer(Tour &t, std::uint32_t kind,
 void shutdownCareer(Tour &t, const fs::path &home, const SessionMissionOffer &retained);
 void reopenPaidCareer(Tour &t, const fs::path &home, const std::string &restoredHash);
 
+void earnCareerRank(Tour &t, std::uint32_t rank) {
+    auto &state = *t.session.state();
+    for (unsigned paid = 0; state.uplinkRating < rank && paid < 12; ++paid) {
+        const auto job = awaitCareerOffer(t, 3);
+        t.accept(job);
+        const auto answer = inspectFinancialAccount(t, job.mission, "career-balance");
+        const auto score = state.mail->uplinkScore;
+        const auto balance = state.account.balance;
+        t.submit(job.mission.id, {}, Tour::Submission::Complete, answer);
+        require(state.mail->uplinkScore == score + static_cast<std::int32_t>(job.mission.difficulty) &&
+                    state.account.balance == balance + job.mission.payment,
+                "Career advancement did not come from the paid financial claim");
+        t.clearOldMail();
+    }
+}
+
 void skilledCareer(Tour &t, const fs::path &home, bool restart, const std::string &restoredHash) {
     auto &session = t.session;
     auto &state = *session.state();
@@ -1193,18 +1209,7 @@ void skilledCareer(Tour &t, const fs::path &home, bool restart, const std::strin
         shutdownCareer(t, home, *offer);
         return;
     }
-    for (unsigned paid = 0; state.uplinkRating < 6 && paid < 12; ++paid) {
-        const auto job = awaitCareerOffer(t, 3);
-        t.accept(job);
-        const auto answer = inspectFinancialAccount(t, job.mission, "career-balance");
-        const auto score = state.mail->uplinkScore;
-        const auto balance = state.account.balance;
-        t.submit(job.mission.id, {}, Tour::Submission::Complete, answer);
-        require(state.mail->uplinkScore == score + static_cast<std::int32_t>(job.mission.difficulty) &&
-                    state.account.balance == balance + job.mission.payment,
-                "Career advancement did not come from the paid financial claim");
-        t.clearOldMail();
-    }
+    earnCareerRank(t, 6);
     require(state.uplinkRating == 6 && state.mail->uplinkScore >= 60,
             "The career did not earn Skilled through completed jobs");
     t.click("hud_status");
@@ -3203,6 +3208,42 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
     std::cout << scenario << ' ' << mode << " earned framing and recurrence passed\n";
 }
 
+void transferAccountChange(Tour &t, const SessionMission &mission, std::int32_t amount) {
+    auto &session = t.session;
+    auto &state = *session.state();
+    const auto objective = *mission.accountChange;
+    openFinancialCustomer(t,objective.source);
+    const auto &systems = state.findComputer(objective.source.bank)->security.systems;
+    if (std::ranges::any_of(systems,[](const auto &s){return s.type==1 && s.enabled && !s.bypassed;})) {
+        const auto task=t.launch("Proxy_Disable",3); const auto suffix=" "+std::to_string(task.instance);
+        t.click("proxydisable_title"+suffix);
+        t.until([&]{return session.securityDisable(task) && session.securityDisable(task)->phase==SecurityDisablePhase::Success;},
+            "Account-change Proxy work did not finish");
+        t.until([&]{return t.button("proxydisable_progress"+suffix)->caption=="Success";},"Proxy result did not reveal");
+        t.click("proxydisable_close"+suffix);
+    }
+    const auto from=state.financialAccount(objective.source)->balance, to=state.financialAccount(objective.destination)->balance;
+    const auto player=state.account;
+    t.click("bank_option2"); t.wait(12);
+    const auto fill=[&](std::string_view id,const std::string &value){t.desktop.buttons().highlight(t.button(id));t.key(SDLK_ESCAPE);t.text(value);};
+    fill("t_ip_value 0 0",objective.destination.bank); fill("t_accno_value 0 0",std::to_string(objective.destination.number));
+    fill("amount_value 0 0",std::to_string(amount)); t.click("transfer 10 -1 "+objective.source.bank); t.wait(20);
+    require(t.button("messagescreen_subtitle")->caption=="Transfer completed" && state.account==player &&
+        state.financialAccount(objective.source)->balance==from-amount && state.financialAccount(objective.destination)->balance==to+amount,
+        "Account-change transfer UI lost its actual NPC debit/credit or changed Player money");
+    t.capture("account-transferred"); t.key(SDLK_RETURN); t.wait(12); t.disconnect();
+}
+
+void completeIsolatedMissionSchedule(SessionState &state, const ContentSet &content) {
+    state.worldSchedule = prepareWorldSchedule(content, state, false).worldSchedule;
+    auto &events = state.worldSchedule->events;
+    for (auto &event : events) {
+        if (event.kind != WorldEventKind::MissionGeneration && event.kind != WorldEventKind::SecurityReset)
+            event.date = *state.loanInterestNext;
+    }
+    std::ranges::sort(events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
+}
+
 void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::path &base,
                           const fs::path &font, const std::string &scenario, std::string_view mode) {
     const bool play = mode == "journey", custom = scenario.ends_with("custom");
@@ -3266,12 +3307,15 @@ void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::
                                WorldEventKind::SecurityReset, WorldEventKind::NpcMissionDispatch})
             state.worldSchedule->insert(kind, state.date + 1000000);
         state.loanInterestNext = state.date + 1000000; state.worldNextUpdate = state.date;
+        completeIsolatedMissionSchedule(state, content);
     } else {
         require(shared->onboarding->load("Agent", profile).succeeded(), "Missing account-change checkpoint profile");
         auto opening = prepareSession(*shared->sessions, content, profile, {}, {}, nullptr, shared->resources->reader());
         session.publish(opening, content);
         Json captured; std::ifstream(root / (scenario + "-" + std::string(mode) + "-checkpoint.json")) >> captured;
-        require(theftState(*session.state(), content) == captured.at("state"), "Account-change opening changed saved world facts");
+        const auto changes = Json::diff(captured.at("state"), theftState(*session.state(), content));
+        if (!changes.empty())
+            throw std::runtime_error("Account-change opening changed " + changes.front().at("path").get<std::string>());
         require(!session.remotePrincipal() && !session.state()->connected && session.tasks()->snapshot().empty(),
             "Account-change opening restored transient authority or tools");
     }
@@ -3352,29 +3396,6 @@ void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::
             t.assignedBrief(mission,"account-restored");
         }
     }
-    const auto transfer = [&](std::int32_t amount) {
-        const auto objective = *mission.accountChange;
-        openFinancialCustomer(t,objective.source);
-        const auto &systems = state.findComputer(objective.source.bank)->security.systems;
-        if (std::ranges::any_of(systems,[](const auto &s){return s.type==1 && s.enabled && !s.bypassed;})) {
-            const auto task=t.launch("Proxy_Disable",3); const auto suffix=" "+std::to_string(task.instance);
-            t.click("proxydisable_title"+suffix);
-            t.until([&]{return session.securityDisable(task) && session.securityDisable(task)->phase==SecurityDisablePhase::Success;},
-                "Account-change Proxy work did not finish");
-            t.until([&]{return t.button("proxydisable_progress"+suffix)->caption=="Success";},"Proxy result did not reveal");
-            t.click("proxydisable_close"+suffix);
-        }
-        const auto from=state.financialAccount(objective.source)->balance, to=state.financialAccount(objective.destination)->balance;
-        const auto player=state.account;
-        t.click("bank_option2"); t.wait(12);
-        const auto fill=[&](std::string_view id,const std::string &value){t.desktop.buttons().highlight(t.button(id));t.key(SDLK_ESCAPE);t.text(value);};
-        fill("t_ip_value 0 0",objective.destination.bank); fill("t_accno_value 0 0",std::to_string(objective.destination.number));
-        fill("amount_value 0 0",std::to_string(amount)); t.click("transfer 10 -1 "+objective.source.bank); t.wait(20);
-        require(t.button("messagescreen_subtitle")->caption=="Transfer completed" && state.account==player &&
-            state.financialAccount(objective.source)->balance==from-amount && state.financialAccount(objective.destination)->balance==to+amount,
-            "Account-change transfer UI lost its actual NPC debit/credit or changed Player money");
-        t.capture("account-transferred"); t.key(SDLK_RETURN); t.wait(12); t.disconnect();
-    };
     const auto submit = [&](bool complete, std::string_view reason) {
         const auto first=state.mail->nextMessageId;
         t.submit(mission.id,{},Tour::Submission::Queued);
@@ -3394,12 +3415,12 @@ void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::
         }
     };
     if (play || mode=="assigned") {
-        submit(false,"The transfer has not occured."); transfer(1);
+        submit(false,"The transfer has not occured."); transferAccountChange(t, mission, 1);
         submit(false,"A transfer seem to have occured, verify the amount transfered.");
         checkpoint("transferred");
     }
     if (mode!="paid") {
-        const auto objective=*mission.accountChange; transfer(objective.amount);
+        const auto objective=*mission.accountChange; transferAccountChange(t, mission, objective.amount);
         require(state.financialAccount(objective.source)->balance==objective.sourceBalance-objective.amount-1 &&
             state.financialAccount(objective.destination)->balance==objective.destinationBalance+objective.amount+1,
             "Account-change full transfer lost captured balance continuity");
@@ -3584,21 +3605,9 @@ void discoverMainframeRelay(Tour &t, const MainframeDestination &destination) {
     t.disconnect();
 }
 
-void shutdownCareer(Tour &t, const fs::path &home, const SessionMissionOffer &retained) {
-    auto &session = t.session;
-    auto &state = *session.state();
-    const auto &content = *t.shared.content;
-    require(state.companyWorld && state.population && state.npcWorld && state.news && state.progress && state.mail,
-            "The earned career is missing world or progress facts");
-    const auto usable = [&](const auto &offer) { return careerMainframe(state, offer).has_value(); };
-    t.showOffer(retained);
-    auto offer = retained;
-    if (!usable(offer)) {
-        t.disconnect();
-        offer = awaitCareerOffer(t, 8, usable);
-        t.showOffer(offer);
-    }
-    const auto destination = *careerMainframe(state, offer);
+void acceptCareerOffer(Tour &t, const SessionMissionOffer &offer) {
+    auto &state = *t.session.state();
+    t.showOffer(offer);
     if (offer.acceptRating <= static_cast<int>(state.uplinkRating)) {
         t.click("bbs_accept");
     } else {
@@ -3606,8 +3615,48 @@ void shutdownCareer(Tour &t, const fs::path &home, const SessionMissionOffer &re
         t.click("contact_question 6");
     }
     t.wait(12);
-    require(state.missions == std::vector{offer.mission}, "The career did not accept the generated shutdown offer");
+    require(state.missions == std::vector{offer.mission}, "The career did not accept the generated offer");
     t.disconnect();
+}
+
+std::uint32_t completedCareerReply(Tour &t, const SessionMission &mission, std::uint32_t firstReply) {
+    const auto &messages = t.session.state()->messages;
+    const auto receipt = std::ranges::find_if(messages, [&](const auto &message) {
+        return message.id >= firstReply && message.sender == mission.contact &&
+               message.subject.key == "org.hackerelite.base:mail.completed.subject";
+    });
+    require(receipt != messages.end(), "The career payment has no employer receipt");
+    return receipt->id;
+}
+
+void saveCareerPayment(Tour &t, const fs::path &input, const fs::path &output, std::uint32_t reply, std::int32_t amount) {
+    auto &session = t.session;
+    auto &state = *session.state();
+    const auto &content = *t.shared.content;
+    t.clearOldMail(reply);
+    fs::copy(input, output, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
+    t.desktop.storeState();
+    session.save(SessionStorage(output), content);
+    std::ofstream out(output / "career-paid.json");
+    out << Json{{"record_sha256", recordHash(state, content)}, {"reply", reply}, {"payment", amount}};
+    out.close();
+    require(!out.fail(), "Cannot save the paid career checkpoint");
+}
+
+void shutdownCareer(Tour &t, const fs::path &home, const SessionMissionOffer &retained) {
+    auto &session = t.session;
+    auto &state = *session.state();
+    require(state.companyWorld && state.population && state.npcWorld && state.news && state.progress && state.mail,
+            "The earned career is missing world or progress facts");
+    const auto usable = [&](const auto &offer) { return careerMainframe(state, offer).has_value(); };
+    auto offer = retained;
+    if (!usable(offer)) {
+        t.showOffer(retained);
+        t.disconnect();
+        offer = awaitCareerOffer(t, 8, usable);
+    }
+    const auto destination = *careerMainframe(state, offer);
+    acceptCareerOffer(t, offer);
     t.assignedBrief(offer.mission, "career-shutdown-assigned");
 
     const auto starterCopy = std::ranges::find_if(state.gateway.files.entries(), [](const auto &file) {
@@ -3642,39 +3691,93 @@ void shutdownCareer(Tour &t, const fs::path &home, const SessionMissionOffer &re
                 state.progress->systemsDestroyed == destroyed + 1,
             "The generated career shutdown lost payment, rank credit or its destruction count");
 
-    const auto receipt = std::ranges::find_if(state.messages, [&](const auto &message) {
-        return message.id >= firstReply && message.sender == offer.mission.contact &&
-               message.subject.key == "org.hackerelite.base:mail.completed.subject";
-    });
-    require(receipt != state.messages.end(), "The shutdown payment has no employer receipt");
-    const auto reply = receipt->id;
-    t.clearOldMail(reply);
     const auto paid = home.parent_path() / "financial-career-default-paid-profiles";
-    fs::copy(home, paid, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
-    t.desktop.storeState();
-    session.save(SessionStorage(paid), content);
-    std::ofstream out(paid / "career-paid.json");
-    out << Json{{"record_sha256", recordHash(state, content)}, {"reply", reply}, {"payment", offer.mission.payment}};
-    out.close();
-    require(!out.fail(), "Cannot save the paid career checkpoint");
+    saveCareerPayment(t, home, paid, completedCareerReply(t, offer.mission, firstReply), offer.mission.payment);
     std::cout << "Earned career completed its generated mainframe shutdown and received payment\n";
 }
 
-void reopenPaidCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
+void showCareerPayment(Tour &t, const fs::path &home, const std::string &restoredHash) {
     const auto &state = *t.session.state();
     Json expected;
     std::ifstream(home / "career-paid.json") >> expected;
     require(restoredHash == expected.at("record_sha256").get<std::string>() && state.missions.empty(),
             "Reopening changed the paid career world or restored the finished job");
     const auto reply = std::ranges::find(state.messages, expected.at("reply").get<std::uint32_t>(), &SessionMessage::id);
-    require(reply != state.messages.end(), "Reopening lost the career shutdown receipt");
+    require(reply != state.messages.end(), "Reopening lost the career receipt");
     t.click("hud_message " + std::to_string(reply - state.messages.begin()));
     const auto payment = std::to_string(expected.at("payment").get<std::int32_t>());
     t.until([&] { return t.button("email_body box")->caption.find(payment) != std::string::npos; },
-            "The reopened career receipt did not display the shutdown payment");
+            "The reopened career receipt did not display the payment");
     t.click("email_close");
+}
+
+void reopenPaidCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
+    auto &state = *t.session.state();
+    showCareerPayment(t, home, restoredHash);
     t.showOffer(awaitCareerOffer(t, 8));
     std::cout << "Paid career reopened its receipt and showed another live shutdown offer\n";
+    t.disconnect();
+
+    earnCareerRank(t, 7);
+    require(state.uplinkRating == 7 && state.mail->uplinkScore >= 90,
+            "The career did not earn Experienced through completed jobs");
+    t.click("hud_status");
+    t.until([&] { return t.button("status_uplinkrating")->caption.find("Experienced") != std::string::npos; },
+            "Status did not show the earned Experienced rank");
+    t.click("hud_status");
+    std::cout << "Earned Experienced in the same career\n";
+
+    const auto usable = [&](const SessionMissionOffer &offer) {
+        if (!offer.mission.accountChange) return false;
+        const auto &objective = *offer.mission.accountChange;
+        const auto source = state.financialAccount(objective.source);
+        return objective.source != objective.destination && source && source->balance >= objective.amount &&
+               state.financialAccount(objective.destination).has_value();
+    };
+    const auto offer = awaitCareerOffer(t, 7, usable);
+    const auto &mission = offer.mission;
+    const auto &objective = *mission.accountChange;
+    acceptCareerOffer(t, offer);
+    t.assignedBrief(mission, "career-account-assigned");
+    const auto beforeTransfer = state.date;
+    transferAccountChange(t, mission, objective.amount);
+    const auto receipt = [&](const FinancialAccountReference &account, const FinancialAccountReference &other, int type) {
+        const auto *entry = state.findFinancialBank(account.bank)->find(account.number);
+        const auto *owned = std::get_if<OwnedFinancialAccount>(&entry->value);
+        return owned && std::ranges::any_of(owned->logs.entries(), [&](const auto &pair) {
+            return pair.original && pair.visible == pair.original && pair.original->date >= beforeTransfer &&
+                pair.original->type == type && pair.original->owner == "PLAYER" &&
+                pair.original->data[0] == other.bank + " " + std::to_string(other.number) &&
+                pair.original->data[1] == std::to_string(objective.amount);
+        });
+    };
+    require(receipt(objective.source, objective.destination, 6) && receipt(objective.destination, objective.source, 7),
+            "The career transfer failed to retain both account receipts");
+    const auto balance = state.account.balance;
+    const auto score = state.mail->uplinkScore;
+    const auto neuro = state.mail->neuromancerScore;
+    const auto firstReply = state.mail->nextMessageId;
+    const auto firstOffer = state.missionBoard->nextMissionId;
+    t.submit(mission.id);
+    require(state.account.balance == balance + mission.payment &&
+                state.mail->uplinkScore == score + static_cast<std::int32_t>(mission.difficulty) &&
+                state.mail->neuromancerScore == neuro - 10,
+            "The career transfer claim lost its payment or ratings");
+    require(std::ranges::any_of(state.missionBoard->offers, [&](const auto &entry) {
+        const auto &job = entry.mission;
+        return job.id >= firstOffer && job.type == 6 && job.npcPriority && job.traceHacker == "PLAYER" &&
+               job.target == objective.source.bank && job.traceReceiver == state.financialAccount(objective.destination)->owner;
+    }), "The paid career transfer did not publish its priority investigation");
+    const auto paid = home.parent_path() / "financial-career-default-experienced-profiles";
+    saveCareerPayment(t, home, paid, completedCareerReply(t, mission, firstReply), mission.payment);
+    std::cout << "Experienced career completed its generated account-change job and received payment\n";
+}
+
+void reopenExperiencedCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
+    require(t.session.state()->uplinkRating == 7, "Reopening lost the earned Experienced rank");
+    showCareerPayment(t, home, restoredHash);
+    t.showOffer(awaitCareerOffer(t, 7));
+    std::cout << "Experienced career reopened its transfer receipt and showed another live account-change offer\n";
 }
 
 void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
@@ -3725,13 +3828,7 @@ void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::p
         for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset,WorldEventKind::NpcMissionDispatch})
             s.worldSchedule->insert(kind,s.date+(kind==WorldEventKind::SecurityReset?4500:10000000));
         s.loanInterestNext=s.date+10000000;s.worldNextUpdate=s.date;
-        s.worldSchedule = prepareWorldSchedule(content, s, false).worldSchedule;
-        auto &events = s.worldSchedule->events;
-        for (auto &event : events) {
-            if (event.kind != WorldEventKind::MissionGeneration && event.kind != WorldEventKind::SecurityReset)
-                event.date = *s.loanInterestNext;
-        }
-        std::ranges::sort(events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
+        completeIsolatedMissionSchedule(s, content);
         if(probe){std::ofstream(root/(scenario+"-before.json"))<<theftState(s,content);return;}
     } else {
         require(shared->onboarding->load("Agent",profile).succeeded(),"Missing remove-computer checkpoint");
@@ -4115,8 +4212,7 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
 }
 
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
-         std::string scenario, bool restart, std::string variant, const fs::path &retail,bool reselected,
-         bool paidOnly) {
+         std::string scenario, std::string_view mode, std::string variant, const fs::path &retail) {
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit { ~Quit() { SDL_Quit(); } } quit;
     const bool custom = scenario.ends_with("custom");
@@ -4127,10 +4223,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const bool criminal = scenario.starts_with("criminal-");
     const bool financial = scenario.starts_with("financial-");
     const bool career = scenario == "financial-career-default";
+    const bool restart = mode == "restart" || mode == "reselected";
+    const bool reselected = mode == "reselected";
+    const bool paidOnly = mode == "paid";
+    const bool experienced = mode == "experienced";
     require(!paidOnly || financial, "Paid checkpoint mode requires the financial journey");
+    require(!experienced || career, "Experienced checkpoint mode requires the career journey");
     const bool reset = scenario.starts_with("reset-");
     const bool initialized = scenario.starts_with("initialized-");
-    const auto home = root / (scenario + (career && paidOnly ? "-paid-profiles" : "-profiles"));
+    const auto home = root / (scenario + (experienced ? "-experienced-profiles" :
+                                         career && paidOnly ? "-paid-profiles" : "-profiles"));
     fs::create_directories(home);
     require(retail.empty() || restart, "Retail assets are an optional saved-state presentation check");
     std::vector<std::string> args{"test", "--login", std::move(variant), utf8(retail.empty() ? root : retail), utf8(data), utf8(base),
@@ -4170,7 +4272,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     OnboardingProfile profile;
     GameSession session;
-    if (restart || paidOnly) {
+    if (restart || paidOnly || experienced) {
         require(shared->onboarding->load("Agent", profile).succeeded(), "Cannot reload journey profile");
         const CompanyWorldSource knownSource{[]()->Image{throw std::runtime_error("Known initialized restore read a map");},
             [](auto)->std::vector<std::uint8_t>{throw std::runtime_error("Known initialized restore read source data");}};
@@ -4198,10 +4300,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
     const auto capture = std::getenv("HE_MISSION_CAPTURE");
-    const auto restoredHash = restart || (career && paidOnly) ? recordHash(*session.state(), *shared->content) : std::string{};
+    const auto restoredHash = restart || experienced || (career && paidOnly) ?
+        recordHash(*session.state(), *shared->content) : std::string{};
     // This isolated reset scenario supplies a known target link before the UI opens.
     if(reset&&!restart) session.state()->links.push_back(resetTarget(*session.state()));
-    if ((social || criminal || financial) && !restart && !(career && paidOnly)) {
+    if ((social || criminal || financial) && !restart && !(career && (paidOnly || experienced))) {
         // Leave one spare relay when the destination is among the prepared locations.
         auto &state = *session.state();
         unsigned relays = 0;
@@ -4225,6 +4328,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     Tour t{*renderer, *shared, session, capture ? fs::path(capture) / scenario : fs::path{}};
     t.retailAssets = !retail.empty();
+    if (experienced) { reopenExperiencedCareer(t, home, restoredHash); return; }
     if(reset) {resetJourney(t,home,custom,restart,restoredHash);return;}
     if(initialized) {initializedJourney(t,home,custom,restart,restoredHash,reselected);return;}
     if(financial) {financialJourney(t,home,restart,restoredHash,paidOnly,custom,reselected,financialReselected.get(),runtimeResources,scenario.starts_with("financial-trace-"),career);return;}
@@ -4394,9 +4498,10 @@ int main(int argc, char **argv) {
         if(std::string_view(argv[5]).starts_with("account-change-")) {accountChangeJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("fine-")) {fineJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("all-theft-")||std::string_view(argv[5]).starts_with("all-deletion-")) {allFileJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
-        if(mode!="journey" && mode!="restart" && mode!="reselected" && mode!="paid")return 2;
-        run(argv[1],argv[2],argv[3],argv[4],argv[5],mode=="restart" || mode=="reselected",
-            argc == 9 ? argv[7] : "macos", argc == 9 ? fs::path(argv[8]) : fs::path{},mode=="reselected",mode=="paid"); return 0;
+        if (mode != "journey" && mode != "restart" && mode != "reselected" && mode != "paid" && mode != "experienced") return 2;
+        run(argv[1], argv[2], argv[3], argv[4], argv[5], mode, argc == 9 ? argv[7] : "macos",
+            argc == 9 ? fs::path(argv[8]) : fs::path{});
+        return 0;
     } catch (const HackerElite::ScriptError &error) {
         std::cerr << "Mission journey: " << error.what() << " reason=" << static_cast<int>(error.reason) << '\n';return 1;
     } catch (const std::exception &error) { std::cerr << "Mission journey: " << error.what() << '\n'; return 1; }

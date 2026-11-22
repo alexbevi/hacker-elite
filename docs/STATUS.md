@@ -306,12 +306,15 @@ and [test-selection policy](TESTING.md).
   [FINANCIAL journey](evidence/ordinary-missions.md#earned-financial-framing)
   verifies the NPC bank transfer, same-bank breach and arrest, paid claim and
   recurring offers through five checkpoints.
-  The [Skilled career journey](testing/recipes.md#career-progression) earns
+  The [earned career journey](testing/recipes.md#career-progression) earns
   rank 6 from a fresh world through paid file and bank-balance jobs. It reopens
   a generated remove-computer offer, spends earned credits on tools and
   records the generated administrator's voice. Console shutdown and scheduled
   recovery lead to deferred payment. A later reopen displays the saved receipt
-  and a new offer.
+  and a new offer. In the same world, further paid bank-balance claims earn
+  Experienced. A generated account-change job transfers the objective amount,
+  pays the claim, and leaves receipts on both accounts and a priority
+  investigation. A fresh process reopens that payout and shows a new offer.
   Later career progression, startup parity, remaining LAN behavior and built-in
   campaign outcomes remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has

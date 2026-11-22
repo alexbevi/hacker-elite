@@ -468,7 +468,7 @@ if __name__ == '__main__':
             scenarios = [scenario]
         for scenario in scenarios:
             command = [str(binary), str(root), str(data), str(base), str(font), scenario]
-            if not inspect_only:
+            if not inspect_only and not (career and resume_paid):
                 result = subprocess.run([*command, 'paid' if resume_paid else 'journey'], cwd=root, capture_output=True, text=True,
                                         timeout=1000 if financial or any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized', '--social', '--criminal']) else 360)
                 print(result.stdout, end='', flush=True)
@@ -476,19 +476,21 @@ if __name__ == '__main__':
                 assert result.returncode == 0, result.stderr
             if '--initialized' in sys.argv and scenario.endswith('custom'):
                 (root / 'custom/scripts/initialized.lua').write_text('error("Saved initialized facts must not execute this provider")')
-            before = snapshots(root / (scenario + '-profiles'))
-            result = subprocess.run([*command, 'restart', *retail], cwd=root, capture_output=True, text=True,
-                                    timeout=300 if financial or any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized', '--social', '--criminal']) else 90)
-            print(result.stdout, end='', flush=True)
-            assert result.returncode == 0, result.stderr
-            assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
-            if career:
-                paid = root / (scenario + '-paid-profiles')
-                before_paid = snapshots(paid)
-                result = subprocess.run([*command, 'paid'], cwd=root, capture_output=True, text=True, timeout=300)
+            if not (career and resume_paid):
+                before = snapshots(root / (scenario + '-profiles'))
+                result = subprocess.run([*command, 'restart', *retail], cwd=root, capture_output=True, text=True,
+                                        timeout=300 if financial or any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized', '--social', '--criminal']) else 90)
                 print(result.stdout, end='', flush=True)
                 assert result.returncode == 0, result.stderr
-                assert snapshots(paid) == before_paid, 'Reopening the paid career wrote storage'
+                assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
+            if career:
+                for mode, timeout in [('paid', 600), ('experienced', 240)]:
+                    checkpoint = root / f'{scenario}-{mode}-profiles'
+                    before_checkpoint = snapshots(checkpoint)
+                    result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=timeout)
+                    print(result.stdout, end='', flush=True)
+                    assert result.returncode == 0, result.stderr
+                    assert snapshots(checkpoint) == before_checkpoint, f'Reopening the {mode} career wrote storage'
             if '--social' in sys.argv or '--criminal' in sys.argv or (financial and not career):
                 result = subprocess.run([*command, 'reselected', *retail], cwd=root, capture_output=True, text=True, timeout=600)
                 print(result.stdout, end='', flush=True)
