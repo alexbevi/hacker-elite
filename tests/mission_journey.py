@@ -446,6 +446,11 @@ if __name__ == '__main__':
             prepare(root, base, academic='--academic' in sys.argv, reset_schedule='--reset-schedule' in sys.argv,
                     initialized='--initialized' in sys.argv, social='--social' in sys.argv, criminal='--criminal' in sys.argv,
                     financial=financial)
+        if career:
+            from public_service_entry import entry_assets
+            from remove_computer_journey import analyser_icons
+            entry_assets(root)
+            analyser_icons(root)
         scenarios = ['social-default','social-custom'] if '--social' in sys.argv else (['initialized-default', 'initialized-custom'] if '--initialized' in sys.argv else (
             ['reset-default', 'reset-custom'] if '--reset-schedule' in sys.argv else (
             ['academic-default', 'academic-custom'] if '--academic' in sys.argv else (
@@ -477,6 +482,13 @@ if __name__ == '__main__':
             print(result.stdout, end='', flush=True)
             assert result.returncode == 0, result.stderr
             assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
+            if career:
+                paid = root / (scenario + '-paid-profiles')
+                before_paid = snapshots(paid)
+                result = subprocess.run([*command, 'paid'], cwd=root, capture_output=True, text=True, timeout=300)
+                print(result.stdout, end='', flush=True)
+                assert result.returncode == 0, result.stderr
+                assert snapshots(paid) == before_paid, 'Reopening the paid career wrote storage'
             if '--social' in sys.argv or '--criminal' in sys.argv or (financial and not career):
                 result = subprocess.run([*command, 'reselected', *retail], cwd=root, capture_output=True, text=True, timeout=600)
                 print(result.stdout, end='', flush=True)

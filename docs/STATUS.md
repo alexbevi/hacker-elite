@@ -307,9 +307,11 @@ and [test-selection policy](TESTING.md).
   verifies the NPC bank transfer, same-bank breach and arrest, paid claim and
   recurring offers through five checkpoints.
   The [Skilled career journey](testing/recipes.md#career-progression) earns
-  rank 6 from a fresh world through paid file and bank-balance jobs. The board
-  shows a newly generated remove-computer offer, retains it across reopen and
-  displays another live offer afterward.
+  rank 6 from a fresh world through paid file and bank-balance jobs. It reopens
+  a generated remove-computer offer, spends earned credits on tools and
+  records the generated administrator's voice. Console shutdown and scheduled
+  recovery lead to deferred payment. A later reopen displays the saved receipt
+  and a new offer.
   Later career progression, startup parity, remaining LAN behavior and built-in
   campaign outcomes remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has

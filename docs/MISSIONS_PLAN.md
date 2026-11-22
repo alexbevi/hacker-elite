@@ -13,7 +13,8 @@ and [financial missions](evidence/financial-missions.md).
   from a playable native File Server.
 - Check ordinary offer generation, NPC outcomes and progression across a full
   career. The [earned Skilled journey](testing/recipes.md#career-progression)
-  links paid file and financial work to the first live remove-computer offers.
+  earns the rank from file and financial work, completes a generated shutdown
+  job and reopens its paid receipt before another live offer.
   Preserve actual world effects for NPC trace, ALL-file, bank-transfer and
   shutdown attempts.
 - Close the opening RNG and notification gaps.

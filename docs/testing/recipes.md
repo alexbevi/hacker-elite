@@ -291,17 +291,22 @@ and further recurring assignments.
 a fresh synthetic world with the default pack, completes the test assignment
 and earns Intermediate through paid file work. It then accepts live bank-balance
 jobs, reads the account values through the Desktop and earns Skilled by
-submitting the answers. The Status pane shows the earned rank. The board shows
-a newly generated remove-computer offer at that rank. A fresh process checks
-the complete saved record, displays the retained offer and waits for another.
-The driver checks that reopening and the in-memory continuation leave the
-source profile bytes and modification times intact.
+submitting the answers. The Status pane shows the earned rank, and the board
+shows a newly generated remove-computer offer.
+
+A fresh process checks the complete Skilled record and accepts a generated
+shutdown job. It frees space with File Deleter, buys the required tools with
+career earnings, and finds the generated administrator's phone through the
+company page. The recorded voice, password and same-company route grant
+Console access. After shutdown, the scheduler publishes the target's recovery
+report. The reply settles the job with payment, rank credit and one destruction
+count. A third process verifies the paid record and receipt, then displays
+another live offer. The driver checks the bytes and modification times of both
+input checkpoints.
 
 The route fixture prepares a bounded set of discovered relays. The recurring
 checks allow an unexpired job to leave the board when its ID appears in an NPC's
-queue. The journey covers the career through the first Skilled offers. Later
-ranks, remove-computer completion in this same world and native startup parity
-remain separate checks.
+queue. Later ranks and native startup parity remain open.
 
 ### Financial transfer tracing
 

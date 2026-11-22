@@ -20,6 +20,7 @@
 #include <charconv>
 #include <cstdlib>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include <ranges>
@@ -127,8 +128,8 @@ struct Tour {
     }
     enum class Route { Direct, Bounced, Long };
     static constexpr unsigned longRouteRelays = 80;
-    void connect(std::string_view address, Route route = Route::Direct) {
-        const bool bounced=route!=Route::Direct, longRoute=route==Route::Long;
+    void connect(std::string_view address, Route route = Route::Direct, std::string_view finalRelay = {}) {
+        const bool bounced = route != Route::Direct || !finalRelay.empty(), longRoute = route == Route::Long;
         require(!session.state()->connected, "Connection requires the local gateway");
         if (bounced) {
             click("worldmap_smallmap"); wait(10);
@@ -136,17 +137,21 @@ struct Tour {
             if(longRoute) {
                 unsigned relays=0;
                 for(const auto &host:session.state()->hosts) {
-                    if(host.address==address || host.address=="127.0.0.1" || host.address.find('.')==host.address.npos)continue;
+                    if (host.address == address || host.address == finalRelay || host.address == "127.0.0.1" ||
+                        host.address.find('.') == host.address.npos) continue;
                     const auto id="worldmap "+host.address;
                     if(!desktop.buttons().get(id))continue;
                     desktop.buttons().activate(id);desktop.update(++now);desktop.takeSoundCommands();
                     if (++relays == longRouteRelays) break;
                 }
                 require(relays == longRouteRelays, "Journey lacks enough discovered relays");
-            } else for (const auto relay : {"458.615.48.651", "234.773.0.666", "128.185.0.8"})
+            } else if (finalRelay.empty()) for (const auto relay : {"458.615.48.651", "234.773.0.666", "128.185.0.8"})
                 click("worldmap " + std::string(relay));
-            if(!longRoute)click("worldmap " + session.state()->account.bank);
-            if (!longRoute && address != "128.185.0.4") click("worldmap 128.185.0.4");
+            if (!finalRelay.empty()) click("worldmap " + std::string(finalRelay));
+            else if (!longRoute) {
+                click("worldmap " + session.state()->account.bank);
+                if (address != "128.185.0.4") click("worldmap 128.185.0.4");
+            }
             if(longRoute) {desktop.buttons().activate("worldmap "+std::string(address));desktop.update(++now);desktop.takeSoundCommands();}
             else click("worldmap " + std::string(address));
             click("worldmap_connect");
@@ -161,14 +166,20 @@ struct Tour {
             };
             auto control=visible();
             if(control.empty()) {
-                click("linksscreen_filtertext");key(SDLK_ESCAPE);text(std::string(address));click("linksscreen_filter");wait(3);
+                const auto &name = session.state()->findHost(address)->name;
+                click("linksscreen_filtertext");key(SDLK_ESCAPE);
+                text(formatSessionText(*shared.content, shared.locale, name));
+                click("linksscreen_filter");wait(3);
                 control=visible();
             }
-            require(!control.empty(),"Mission link is absent from its filtered UI");
+            require(!control.empty(), "Mission link " + std::string(address) + " is absent from its filtered UI");
             click(control);
         }
         until([&] { return session.state()->connected && !desktop.buttons().get("dialler.number"); }, "Connection did not finish");
-        require(session.state()->route.back() == address && (!bounced || session.state()->route.size() >= 6),
+        const auto &connectedRoute = session.state()->route;
+        require(connectedRoute.back() == address &&
+                    (finalRelay.empty() ? (!bounced || connectedRoute.size() >= 6) :
+                     (connectedRoute.size() >= 3 && connectedRoute[connectedRoute.size() - 2] == finalRelay)),
                 "UI connection did not retain the selected destination/relay route");
         wait(12);
     }
@@ -1143,14 +1154,16 @@ std::string inspectFinancialAccount(Tour &t, const SessionMission &mission, std:
     t.disconnect();
     return answer;
 }
-SessionMissionOffer awaitCareerOffer(Tour &t, std::uint32_t kind) {
+SessionMissionOffer awaitCareerOffer(Tour &t, std::uint32_t kind,
+                                    const std::function<bool(const SessionMissionOffer &)> &available = {}) {
     auto &state = *t.session.state();
     const auto nextId = state.missionBoard->nextMissionId;
     const auto eligible = [&](const SessionMissionOffer &offer) {
         const auto &mission = offer.mission;
         return mission.id >= nextId && mission.type == kind &&
                offer.minimumRating <= static_cast<int>(state.uplinkRating) &&
-               (kind != 3 || (mission.financialQuery && mission.financialQuery->mode == FinancialQueryMode::Balance));
+               (kind != 3 || (mission.financialQuery && mission.financialQuery->mode == FinancialQueryMode::Balance)) &&
+               (!available || available(offer));
     };
     state.speed = 4;
     t.until([&] { return std::ranges::any_of(state.missionBoard->offers, eligible); },
@@ -1158,6 +1171,9 @@ SessionMissionOffer awaitCareerOffer(Tour &t, std::uint32_t kind) {
     state.speed = 1;
     return *std::ranges::find_if(state.missionBoard->offers, eligible);
 }
+
+void shutdownCareer(Tour &t, const fs::path &home, const SessionMissionOffer &retained);
+void reopenPaidCareer(Tour &t, const fs::path &home, const std::string &restoredHash);
 
 void skilledCareer(Tour &t, const fs::path &home, bool restart, const std::string &restoredHash) {
     auto &session = t.session;
@@ -1174,10 +1190,7 @@ void skilledCareer(Tour &t, const fs::path &home, bool restart, const std::strin
             [](const auto &entry) { return entry.mission.id; });
         require(offer != state.missionBoard->offers.end() && offer->mission.type == 8,
                 "Reopening lost the remove-computer offer");
-        t.showOffer(*offer);
-        t.disconnect();
-        t.showOffer(awaitCareerOffer(t, 8));
-        std::cout << "Earned Skilled rank, saved offer and later recurrence reopened\n";
+        shutdownCareer(t, home, *offer);
         return;
     }
     for (unsigned paid = 0; state.uplinkRating < 6 && paid < 12; ++paid) {
@@ -1218,6 +1231,7 @@ void financialJourney(Tour &t, const fs::path &home, bool restart, const std::st
                       bool traceOnly, bool career) {
     auto &session = t.session; auto &state = *session.state(); const auto &content = *t.shared.content;
     Json expected;
+    if (career && paidOnly) { reopenPaidCareer(t, home, restoredHash); return; }
     if (career && restart) { skilledCareer(t, home, true, restoredHash); return; }
     if (restart) {
         std::ifstream(home / "expected.json") >> expected;
@@ -3441,6 +3455,228 @@ void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::
     std::cout<<scenario<<" "<<mode<<" generated job, transfers, paid UI and recurrence passed\n";
 }
 
+struct MainframeDestination {
+    std::string target, publicAddress, phone, administrator;
+};
+
+void performMainframeShutdown(Tour &t, const MainframeDestination &destination, Tour::Route route, bool partial) {
+    auto &session = t.session;
+    auto &state = *session.state();
+    const auto &target = destination.target;
+    const auto &phone = destination.phone;
+    const auto highSecurityHacks = state.highSecurityHacks.value_or(0);
+    const auto analyser=t.launch("Voice_Analyser",10);const auto suffix=" "+std::to_string(analyser.instance);t.connect(phone);
+    const auto limit=SDL_GetTicks()+40000;
+    while(session.voiceAnalyser(analyser)->phase!=VoiceAnalyserPhase::Ready && SDL_GetTicks()<limit){SDL_Delay(10);t.frame();}
+    require(session.voiceAnalyser(analyser)->phase==VoiceAnalyserPhase::Ready && session.voiceAnalyser(analyser)->sample==VoiceSample{destination.administrator, phone},
+        "Actual company phone did not supply a recorded administrator voice");
+    t.click("hud_memory");t.wait(12);t.click("analyser_title"+suffix);
+    const FileData sample{phone + " " + destination.administrator,1,1,0,0,1,0};const auto placement=state.gateway.files.findPlacement(sample);
+    require(placement && *placement<48,"Recorded sample has no visible storage slot");t.clickMemorySlot(*placement);t.wait(3);
+    require(state.gateway.files.atMemory(*placement) && state.gateway.files.atMemory(*placement)->data==sample,"Voice recording did not publish its real Data");
+    t.click("memory_title");t.wait(12);t.click("analyser_close"+suffix);t.disconnect();
+    t.connect(target, route, destination.publicAddress);
+    require(bool(t.desktop.buttons().get("highsecurity_proceed")),
+            "Private mainframe did not enter its parent through a same-company bounce");
+    for(const auto &[title,component]:std::array{std::pair{"Proxy_Disable","proxydisable"},std::pair{"Firewall_Disable","firewalldisable"}}) {
+        const auto task=t.launch(title,3);const auto id=" "+std::to_string(task.instance);t.click(std::string(component)+"_title"+id);
+        t.until([&]{return session.securityDisable(task) && session.securityDisable(task)->phase==SecurityDisablePhase::Success;},"Mainframe security work did not finish");
+        t.click(std::string(component)+"_close"+id);
+    }
+    const auto row=[&](SecurityChallengeKind kind) {
+        const auto &rows=*state.findComputer(target)->highSecurity;
+        t.click("highsecurity_systemtitle "+std::to_string(std::ranges::find(rows,kind,&SessionSecurityChallenge::kind)-rows.begin()));t.wait(12);
+    };
+    row(SecurityChallengeKind::Password);const auto breaker=t.launch("Password_Breaker",4);t.click("useridscreen_image");
+    const auto password=state.findComputer(target)->accounts().front().password;
+    t.until([&]{return t.button("useridscreen_code")->caption==password;},"Mainframe Password Breaker did not discover the generated secret");
+    if(session.passwordBreaker(breaker))t.click("passwordbreaker_close "+std::to_string(breaker.instance));
+    t.click("useridscreen_proceed");t.wait(12);require(!session.remotePrincipal(),"Password child bypassed the mainframe parent");
+    const auto voice=t.launch("Voice_Analyser",10);const auto voiceId=" "+std::to_string(voice.instance);
+    t.click("hud_memory");t.wait(12);t.click("analyser_title"+voiceId);t.clickMemorySlot(*placement);
+    t.until([&]{return session.voiceAnalyser(voice)->phase==VoiceAnalyserPhase::Ready;},"Saved recording did not load for mainframe playback");
+    t.click("memory_title");t.wait(12);row(SecurityChallengeKind::Voice);t.click("analyser_play"+voiceId);
+    const auto playback=SDL_GetTicks()+10000;
+    while(session.voiceAnalyser(voice)->phase==VoiceAnalyserPhase::Playing && SDL_GetTicks()<playback){SDL_Delay(10);t.frame();}
+    require(t.button("voicescreen_access")->caption=="Access granted","Recorded administrator voice did not identify the mainframe owner");
+    t.click("voicescreen_access");t.wait(12);t.click("analyser_close"+voiceId);t.click("highsecurity_proceed");t.wait(12);
+    require(session.permitsRemote(RemoteOperation::OpenConsole) && state.highSecurityHacks == highSecurityHacks + 1,"Completed mainframe gate did not grant Console once");
+    t.click("menuscreentext 2 6 "+target);state.speed=0;
+    t.until([&]{return !t.desktop.animating();},"Console introduction did not finish");
+    const auto command=[&](const char *text) {
+        t.button("console_typehere")->caption+=text;t.click("console_post");
+        t.until([&]{return !t.desktop.animating();},"Console command queue did not finish");
+    };
+    command("cd usr");command("delete");
+    require(state.findHost(target)->files->formatted() != partial,"Selected Console USR policy did not affect actual target files");
+    command("cd log");command("delete");
+    command("cd sys");command("delete");t.capture("remove-console");command("shutdown");
+    require(!state.connected && !state.findComputer(target)->running, "Console shutdown lost the pending offline state");
+    t.click("disconnectedscreen_click 0 127.0.0.1");t.wait(12);state.speed=1;
+}
+
+std::optional<MainframeDestination> careerMainframe(const SessionState &state, const SessionMissionOffer &offer) {
+    const auto *target = state.findComputer(offer.mission.target);
+    if (!target || !target->running || target->revelationVersion != 0.0f ||
+        !target->highSecurity || target->highSecurity->size() != 2) return {};
+    const auto company = std::ranges::find(state.companyWorld->companies, target->company, &SessionCompany::name);
+    if (company == state.companyWorld->companies.end() || !company->administrator) return {};
+    const auto *publicComputer = state.findComputer(company->publicHost);
+    if (!publicComputer || !publicComputer->running || publicComputer->security.type != 1) return {};
+    const auto person = std::ranges::find(state.population->people, *company->administrator, &SessionPerson::name);
+    if (person == state.population->people.end()) return {};
+    const auto npc = std::ranges::find(state.npcWorld->people, person->id, &SessionNpcPerson::person);
+    if (npc == state.npcWorld->people.end() || npc->status != 0) return {};
+    return MainframeDestination{target->address, company->publicHost, person->phone, person->name};
+}
+
+void buyShutdownTool(Tour &t, std::string_view title, int version, int cost) {
+    auto &state = *t.session.state();
+    t.internal();
+    t.click("menuscreentext 2 6 128.185.0.8");
+    t.wait(10);
+    std::string row;
+    for (unsigned scroll = 0; row.empty() && scroll < 48; ++scroll) {
+        for (const auto &item : t.desktop.buttons().drawing())
+            if (item.button->id().starts_with("SWsale ") && item.button->caption.starts_with(title)) row = item.button->id();
+        if (row.empty()) t.click("scrolldown swsales_scroll");
+    }
+    require(!row.empty(), "The software market lost a shutdown tool");
+    const auto balance = state.account.balance;
+    t.click(row);
+    for (int current = 1; current < version; ++current) t.click("swsales_nextver");
+    t.click("swsales_accept");
+    t.wait(12);
+    require(state.account.balance == balance - cost &&
+                std::ranges::any_of(state.gateway.files.entries(), [&](const auto &file) {
+                    return file && file->data.title == title && file->data.version == static_cast<float>(version);
+                }), "The career could not buy " + std::string(title) + " with earned funds");
+    t.disconnect();
+}
+
+void discoverMainframeRelay(Tour &t, const MainframeDestination &destination) {
+    auto &state = *t.session.state();
+    const auto &directory = state.initializedWorld->roles.at(InitializedComputerRole::InterNic);
+    if (std::ranges::find(state.links, destination.publicAddress) == state.links.end()) {
+        t.connect(directory);
+        t.key(SDLK_RETURN);
+        t.wait(12);
+        t.click("menuscreentext 0 2 " + directory);
+        t.click("linksscreen_filtertext");
+        t.key(SDLK_ESCAPE);
+        t.text(state.findComputer(destination.publicAddress)->name);
+        t.click("linksscreen_filter");
+        t.wait(4);
+        require(t.button("linksscreen_link 0")->caption == destination.publicAddress,
+                "InterNIC did not list the generated company's public server");
+        t.click("linksscreen_addlink 0");
+        t.click("linksscreen_close");
+        t.disconnect();
+    }
+    t.connect(destination.publicAddress);
+    t.key(SDLK_RETURN);
+    t.wait(12);
+    require(t.button("companyscreen_admin")->caption.find(destination.administrator) != std::string::npos,
+            "The company page lost the generated administrator");
+    if (std::ranges::find(state.links, destination.phone) == state.links.end()) t.click("companyscreen_adminadd");
+    require(std::ranges::find(state.links, destination.phone) != state.links.end(),
+            "The generated administrator's phone did not reach Links");
+    t.disconnect();
+}
+
+void shutdownCareer(Tour &t, const fs::path &home, const SessionMissionOffer &retained) {
+    auto &session = t.session;
+    auto &state = *session.state();
+    const auto &content = *t.shared.content;
+    require(state.companyWorld && state.population && state.npcWorld && state.news && state.progress && state.mail,
+            "The earned career is missing world or progress facts");
+    const auto usable = [&](const auto &offer) { return careerMainframe(state, offer).has_value(); };
+    t.showOffer(retained);
+    auto offer = retained;
+    if (!usable(offer)) {
+        t.disconnect();
+        offer = awaitCareerOffer(t, 8, usable);
+        t.showOffer(offer);
+    }
+    const auto destination = *careerMainframe(state, offer);
+    if (offer.acceptRating <= static_cast<int>(state.uplinkRating)) {
+        t.click("bbs_accept");
+    } else {
+        t.click("bbs_contact");
+        t.click("contact_question 6");
+    }
+    t.wait(12);
+    require(state.missions == std::vector{offer.mission}, "The career did not accept the generated shutdown offer");
+    t.disconnect();
+    t.assignedBrief(offer.mission, "career-shutdown-assigned");
+
+    const auto starterCopy = std::ranges::find_if(state.gateway.files.entries(), [](const auto &file) {
+        return file && file->data.type == 1;
+    });
+    require(starterCopy != state.gateway.files.entries().end(), "The career lost its copied starter Data");
+    t.clearLocal((*starterCopy)->data.title);
+    buyShutdownTool(t, "Firewall_Disable", 5, 8000);
+    buyShutdownTool(t, "Proxy_Disable", 5, 10000);
+    buyShutdownTool(t, "Voice_Analyser", 2, 10000);
+    discoverMainframeRelay(t, destination);
+
+    const auto reports = [&] {
+        return std::ranges::count_if(*state.news, [&](const auto &news) {
+            return news.type == 6 && news.data1 == destination.target;
+        });
+    };
+    const auto previousReports = reports();
+    performMainframeShutdown(t, destination, Tour::Route::Long, false);
+    require(reports() == previousReports, "The shutdown published the target's recovery report early");
+    state.speed = 4;
+    t.until([&] { return state.findComputer(destination.target)->running && reports() > previousReports; },
+            "The scheduled recovery did not publish the career shutdown report");
+    state.speed = 1;
+    const auto balance = state.account.balance;
+    const auto score = state.mail->uplinkScore;
+    const auto destroyed = state.progress->systemsDestroyed;
+    const auto firstReply = state.mail->nextMessageId;
+    t.submit(offer.mission.id);
+    require(state.missions.empty() && state.account.balance == balance + offer.mission.payment &&
+                state.mail->uplinkScore == score + static_cast<std::int32_t>(offer.mission.difficulty) &&
+                state.progress->systemsDestroyed == destroyed + 1,
+            "The generated career shutdown lost payment, rank credit or its destruction count");
+
+    const auto receipt = std::ranges::find_if(state.messages, [&](const auto &message) {
+        return message.id >= firstReply && message.sender == offer.mission.contact &&
+               message.subject.key == "org.hackerelite.base:mail.completed.subject";
+    });
+    require(receipt != state.messages.end(), "The shutdown payment has no employer receipt");
+    const auto reply = receipt->id;
+    t.clearOldMail(reply);
+    const auto paid = home.parent_path() / "financial-career-default-paid-profiles";
+    fs::copy(home, paid, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
+    t.desktop.storeState();
+    session.save(SessionStorage(paid), content);
+    std::ofstream out(paid / "career-paid.json");
+    out << Json{{"record_sha256", recordHash(state, content)}, {"reply", reply}, {"payment", offer.mission.payment}};
+    out.close();
+    require(!out.fail(), "Cannot save the paid career checkpoint");
+    std::cout << "Earned career completed its generated mainframe shutdown and received payment\n";
+}
+
+void reopenPaidCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
+    const auto &state = *t.session.state();
+    Json expected;
+    std::ifstream(home / "career-paid.json") >> expected;
+    require(restoredHash == expected.at("record_sha256").get<std::string>() && state.missions.empty(),
+            "Reopening changed the paid career world or restored the finished job");
+    const auto reply = std::ranges::find(state.messages, expected.at("reply").get<std::uint32_t>(), &SessionMessage::id);
+    require(reply != state.messages.end(), "Reopening lost the career shutdown receipt");
+    t.click("hud_message " + std::to_string(reply - state.messages.begin()));
+    const auto payment = std::to_string(expected.at("payment").get<std::int32_t>());
+    t.until([&] { return t.button("email_body box")->caption.find(payment) != std::string::npos; },
+            "The reopened career receipt did not display the shutdown payment");
+    t.click("email_close");
+    t.showOffer(awaitCareerOffer(t, 8));
+    std::cout << "Paid career reopened its receipt and showed another live shutdown offer\n";
+}
+
 void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
                            const std::string &scenario,std::string_view mode) {
     const bool play=mode=="journey",custom=scenario.ends_with("custom"),probe=mode=="probe";
@@ -3489,12 +3725,21 @@ void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::p
         for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset,WorldEventKind::NpcMissionDispatch})
             s.worldSchedule->insert(kind,s.date+(kind==WorldEventKind::SecurityReset?4500:10000000));
         s.loanInterestNext=s.date+10000000;s.worldNextUpdate=s.date;
+        s.worldSchedule = prepareWorldSchedule(content, s, false).worldSchedule;
+        auto &events = s.worldSchedule->events;
+        for (auto &event : events) {
+            if (event.kind != WorldEventKind::MissionGeneration && event.kind != WorldEventKind::SecurityReset)
+                event.date = *s.loanInterestNext;
+        }
+        std::ranges::sort(events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
         if(probe){std::ofstream(root/(scenario+"-before.json"))<<theftState(s,content);return;}
     } else {
         require(shared->onboarding->load("Agent",profile).succeeded(),"Missing remove-computer checkpoint");
         auto opening=prepareSession(*shared->sessions,content,profile,{}, {},nullptr,shared->resources->reader());session.publish(opening,content);
         Json saved;std::ifstream(root/(scenario+"-"+std::string(mode)+"-checkpoint.json"))>>saved;
-        require(theftState(*session.state(),content)==saved,"Remove-computer opening changed saved world facts");
+        const auto changes = Json::diff(saved, theftState(*session.state(), content));
+        if (!changes.empty())
+            throw std::runtime_error("Remove-computer opening changed " + changes.front().at("path").get<std::string>());
         require(!session.state()->connected && !session.remotePrincipal() && session.tasks()->snapshot().empty(),"Remove-computer restore retained transient work");
     }
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Paid mainframe shutdown",1024,768,0),SDL_DestroyWindow);check(bool(window));
@@ -3561,54 +3806,9 @@ void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::p
         t.click("worldmap "+std::string(Test::companyPublic));t.click("worldmap_connect");
         t.until([&]{return state.connected && t.desktop.buttons().get("messagescreen_click 1 "+std::string(Test::companyPublic));},"Company public discovery did not connect");
         t.key(SDLK_RETURN);t.click("companyscreen_adminadd");t.capture("remove-company-contact");t.disconnect();
-        const auto analyser=t.launch("Voice_Analyser",10);const auto suffix=" "+std::to_string(analyser.instance);t.connect(phone);
-        const auto limit=SDL_GetTicks()+40000;
-        while(session.voiceAnalyser(analyser)->phase!=VoiceAnalyserPhase::Ready && SDL_GetTicks()<limit){SDL_Delay(10);t.frame();}
-        require(session.voiceAnalyser(analyser)->phase==VoiceAnalyserPhase::Ready && session.voiceAnalyser(analyser)->sample==VoiceSample{"Speaker",phone},
-            "Actual company phone did not supply a recorded administrator voice");
-        t.click("hud_memory");t.wait(12);t.click("analyser_title"+suffix);
-        const FileData sample{std::string(phone)+" Speaker",1,1,0,0,1,0};const auto placement=state.gateway.files.findPlacement(sample);
-        require(placement && *placement<48,"Recorded sample has no visible storage slot");t.click("memory_block "+std::to_string(*placement));t.wait(3);
-        require(state.gateway.files.atMemory(*placement) && state.gateway.files.atMemory(*placement)->data==sample,"Voice recording did not publish its real Data");
-        t.click("memory_title");t.wait(12);t.click("analyser_close"+suffix);t.disconnect();
-        t.click("worldmap_smallmap");t.wait(12);if(state.route.size()>1)t.click("worldmap_cancel");
-        t.click("worldmap "+std::string(Test::companyPublic));t.click("worldmap "+target);t.click("worldmap_connect");
-        t.until([&]{return bool(t.desktop.buttons().get("highsecurity_proceed"));},"Private mainframe did not enter its parent through a same-company bounce");t.wait(12);
-        for(const auto &[title,component]:std::array{std::pair{"Proxy_Disable","proxydisable"},std::pair{"Firewall_Disable","firewalldisable"}}) {
-            const auto task=t.launch(title,3);const auto id=" "+std::to_string(task.instance);t.click(std::string(component)+"_title"+id);
-            t.until([&]{return session.securityDisable(task) && session.securityDisable(task)->phase==SecurityDisablePhase::Success;},"Mainframe security work did not finish");
-            t.click(std::string(component)+"_close"+id);
-        }
-        const auto row=[&](SecurityChallengeKind kind) {
-            const auto &rows=*state.findComputer(target)->highSecurity;
-            t.click("highsecurity_systemtitle "+std::to_string(std::ranges::find(rows,kind,&SessionSecurityChallenge::kind)-rows.begin()));t.wait(12);
-        };
-        row(SecurityChallengeKind::Password);const auto breaker=t.launch("Password_Breaker",4);t.click("useridscreen_image");
-        const auto password=state.findComputer(target)->accounts().front().password;
-        t.until([&]{return t.button("useridscreen_code")->caption==password;},"Mainframe Password Breaker did not discover the generated secret");
-        if(session.passwordBreaker(breaker))t.click("passwordbreaker_close "+std::to_string(breaker.instance));
-        t.click("useridscreen_proceed");t.wait(12);require(!session.remotePrincipal(),"Password child bypassed the mainframe parent");
-        const auto voice=t.launch("Voice_Analyser",10);const auto voiceId=" "+std::to_string(voice.instance);
-        t.click("hud_memory");t.wait(12);t.click("analyser_title"+voiceId);t.click("memory_block "+std::to_string(*placement));
-        t.until([&]{return session.voiceAnalyser(voice)->phase==VoiceAnalyserPhase::Ready;},"Saved recording did not load for mainframe playback");
-        t.click("memory_title");t.wait(12);row(SecurityChallengeKind::Voice);t.click("analyser_play"+voiceId);
-        const auto playback=SDL_GetTicks()+10000;
-        while(session.voiceAnalyser(voice)->phase==VoiceAnalyserPhase::Playing && SDL_GetTicks()<playback){SDL_Delay(10);t.frame();}
-        require(t.button("voicescreen_access")->caption=="Access granted","Recorded administrator voice did not identify the mainframe owner");
-        t.click("voicescreen_access");t.wait(12);t.click("analyser_close"+voiceId);t.click("highsecurity_proceed");t.wait(12);
-        require(session.permitsRemote(RemoteOperation::OpenConsole) && state.highSecurityHacks==1,"Completed mainframe gate did not grant Console once");
-        t.click("menuscreentext 2 6 "+target);state.speed=0;
-        t.until([&]{return !t.desktop.animating();},"Console introduction did not finish");
-        const auto command=[&](const char *text) {
-            t.button("console_typehere")->caption+=text;t.click("console_post");
-            t.until([&]{return !t.desktop.animating();},"Console command queue did not finish");
-        };
-        command("cd usr");command("delete");
-        require(state.findHost(target)->files->formatted()!=custom,"Selected Console USR policy did not affect actual target files");
-        command("cd log");command("delete");
-        command("cd sys");command("delete");t.capture("remove-console");command("shutdown");
-        require(!state.connected && !state.findComputer(target)->running && state.news->empty(),"Console shutdown lost pending offline state or invented immediate news");
-        t.click("disconnectedscreen_click 0 127.0.0.1");t.wait(12);state.speed=1;checkpoint("offline");
+        performMainframeShutdown(t, {target, Test::companyPublic, phone, "Speaker"}, Tour::Route::Direct, custom);
+        require(state.news->empty(), "Console shutdown invented immediate news");
+        checkpoint("offline");
     }
     if(play || mode=="assigned" || mode=="offline") {
         require(!state.findComputer(target)->running && state.news->empty(),"Saved offline checkpoint lost its pending destruction facts");retry();
@@ -3930,7 +4130,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     require(!paidOnly || financial, "Paid checkpoint mode requires the financial journey");
     const bool reset = scenario.starts_with("reset-");
     const bool initialized = scenario.starts_with("initialized-");
-    const auto home = root / (scenario + "-profiles");
+    const auto home = root / (scenario + (career && paidOnly ? "-paid-profiles" : "-profiles"));
     fs::create_directories(home);
     require(retail.empty() || restart, "Retail assets are an optional saved-state presentation check");
     std::vector<std::string> args{"test", "--login", std::move(variant), utf8(retail.empty() ? root : retail), utf8(data), utf8(base),
@@ -3998,10 +4198,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
     const auto capture = std::getenv("HE_MISSION_CAPTURE");
-    const auto restoredHash = restart ? recordHash(*session.state(), *shared->content) : std::string{};
+    const auto restoredHash = restart || (career && paidOnly) ? recordHash(*session.state(), *shared->content) : std::string{};
     // This isolated reset scenario supplies a known target link before the UI opens.
     if(reset&&!restart) session.state()->links.push_back(resetTarget(*session.state()));
-    if((social || criminal || financial) && !restart) {
+    if ((social || criminal || financial) && !restart && !(career && paidOnly)) {
         // Leave one spare relay when the destination is among the prepared locations.
         auto &state = *session.state();
         unsigned relays = 0;

@@ -16,8 +16,7 @@ from gameplay_pack_fixture import gameplay_pack
 from tiff_probe import tiff
 
 
-def prepare(root, base):
-    fixtures(root, base)
+def entry_assets(root):
     with zipfile.ZipFile(root / 'graphics.dat') as archive:
         theme = archive.read('graphics/theme.txt').decode()
     (root / 'graphics/theme.txt').write_text(theme + '\nMenuText 1 1 1\n')
@@ -29,6 +28,11 @@ def prepare(root, base):
     for suffix in ("", "_h", "_c"):
         (root / f"graphics/proceed{suffix}.tif").write_bytes(tiff(80, 15, 3, bytes([50, 120, 130]) * 1200))
     (root / 'sounds/login.wav').write_bytes((root / 'sounds/close.wav').read_bytes())
+
+
+def prepare(root, base):
+    fixtures(root, base)
+    entry_assets(root)
     model = json.loads((base / 'manifest.json').read_text())
     folder = root / 'plot-personal'
     manifest = gameplay_pack(folder)

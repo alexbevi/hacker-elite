@@ -17,12 +17,16 @@ from public_service_entry import prepare
 from tiff_probe import tiff
 
 
+def analyser_icons(root):
+    for suffix in ('', '_h', '_c'):
+        (root / f'graphics/software/play{suffix}.tif').write_bytes(tiff(15, 15, 3, bytes([50, 120, 130]) * 225))
+
+
 def fixtures(root, base):
     prepare(root, base)
     (root / 'data/wordlist.txt').write_text('alpha beta gamma\n')
-    for name, width, height in [('userid', 220, 120), ('software/play', 15, 15),
-                                ('software/play_h', 15, 15), ('software/play_c', 15, 15)]:
-        (root / f'graphics/{name}.tif').write_bytes(tiff(width, height, 3, bytes([50, 120, 130])*width*height))
+    (root / 'graphics/userid.tif').write_bytes(tiff(220, 120, 3, bytes([50, 120, 130]) * 220 * 120))
+    analyser_icons(root)
     for suffix in ['new', 'defcon']:
         (root / f'graphics/worldmaplarge_mask_{suffix}.tif').write_bytes(tiff(1, 1, 3, bytes([255, 255, 255])))
     model = json.loads((base / 'manifest.json').read_text())
