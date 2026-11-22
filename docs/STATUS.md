@@ -104,6 +104,8 @@ and [test-selection policy](TESTING.md).
   creates the bank companies before people and agents. Full warm-up carries
   unused ordinary-company prefixes and reusable suffixes into bank creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)
+  The selected public-bank factory captures administration passwords at birth,
+  so later preparation skips those draws. [Public bank factory](content/world.md#selected-public-bank-creation)
   The [record sequence](content/records.md#new-session-record-opening)
   prepares social, criminal, academic and financial records during each
   person's creation. The [recent-hack notification](content/security.md#scheduled-recent-hack-updates)

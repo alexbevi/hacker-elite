@@ -51,7 +51,7 @@ std::int32_t recordUplinkRating(const SessionPerson &person) {
     return person.ratings.uplink.value_or(0);
 }
 enum class PopulationDomain { Companies, People, OpeningCompanies, OpeningPeople, SocialSecurity, Criminal,
-                              Financial, FinancialRecord, PersonFactory, FileServer, InternalServices,
+                              Financial, OpeningFinancial, FinancialRecord, PersonFactory, FileServer, InternalServices,
                               CentralMainframe, PublicBank, Lan, AuthoredLan, PlotCompanies };
 struct CompanyNamingPools {
     std::string prefixes;
@@ -87,7 +87,9 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     const bool social = domain == PopulationDomain::SocialSecurity;
     const bool criminal = domain == PopulationDomain::Criminal;
     const bool financialRecord = domain == PopulationDomain::FinancialRecord;
-    const bool financial = domain == PopulationDomain::Financial || financialRecord;
+    const bool openingFinancial = domain == PopulationDomain::OpeningFinancial;
+    const bool financialInitialization = domain == PopulationDomain::Financial || openingFinancial;
+    const bool financial = financialInitialization || financialRecord;
     const auto known = [&] {
         switch (domain) {
         case PopulationDomain::Companies: return state.companyWorld.has_value();
@@ -96,7 +98,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         case PopulationDomain::OpeningPeople: return false;
         case PopulationDomain::SocialSecurity: return state.socialSecurity.has_value();
         case PopulationDomain::Criminal: return state.criminal.has_value();
-        case PopulationDomain::Financial: return state.financial.has_value();
+        case PopulationDomain::Financial:
+        case PopulationDomain::OpeningFinancial: return state.financial.has_value();
         case PopulationDomain::FinancialRecord: return false;
         case PopulationDomain::PersonFactory: return false;
         case PopulationDomain::FileServer: return false;
@@ -140,7 +143,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         content.behavior(companyWorldTarget).requirements.contains(companyNamePoolsFeature) &&
         content.behavior(financialWorldTarget).requirements.contains(companyNamePoolsFeature) ? openingNames : nullptr;
     const bool captureCompanyNames = openingNames && domain == PopulationDomain::OpeningCompanies;
-    const bool readCompanyNames = openingNames && domain == PopulationDomain::Financial;
+    const bool readCompanyNames = openingNames && openingFinancial;
     const bool earlyRecords = openingRecordHosts && initial && !state.criminal && !state.socialSecurity &&
         content.behavior(criminalWorldTarget).requirements.contains("record-opening-v1");
     const bool earlyGateway = openingPeople &&
@@ -428,7 +431,9 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     };
     if (plot || authored || (openingPeople && selected.requirements.contains("internal-services-v1")))
         bindCompanyFactory("create_internal_services", prepareInternalServices);
-    if (companies || domain == PopulationDomain::Financial || openingPeople) {
+    if (openingFinancial && selected.requirements.contains("public-bank-v1"))
+        bindCompanyFactory("create_public_bank", preparePublicBank);
+    if (companies || financialInitialization || openingPeople) {
         if (plot || selected.requirements.contains("company-mainframe-creation-v1"))
             bindCompanyFactory("create_mainframe", prepareCentralMainframe);
         if (plot || selected.requirements.contains("company-lan-creation-v1"))
@@ -1071,8 +1076,9 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     candidate.randomSeed = random.state();
                     try {
                         candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
-                        candidate = prepareGeneratedWorld(PopulationDomain::Financial, content, candidate,
-                            openingSource, cancellation, true, {}, PersonKind::Ordinary, {}, nullptr, sharedNames).state;
+                        const auto bankPhase = openingNames ? PopulationDomain::OpeningFinancial : PopulationDomain::Financial;
+                        candidate = prepareGeneratedWorld(bankPhase, content, candidate, openingSource,
+                            cancellation, true, {}, PersonKind::Ordinary, {}, nullptr, sharedNames).state;
                     } catch (const ScriptError &error) { childFailure = error.reason; throw; }
                     random = SessionRandom(candidate.randomSeed);
                     openingFinancialDeclared = true;

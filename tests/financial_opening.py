@@ -38,17 +38,26 @@ def fixtures(root, base):
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
     manifest['requires'] += ['company-world-v1', 'computer-revelation-v1', 'company-mainframe-creation-v1',
                              'company-lan-creation-v1', 'company-access-terminal-v1', 'company-stock-v1',
-                             'internal-services-v1', 'fixed-world-opening-v1', 'opening-company-name-pools-v1']
+                             'internal-services-v1', 'fixed-world-opening-v1', 'opening-company-name-pools-v1',
+                             'public-bank-v1']
     company = copy.deepcopy(model['behaviors']['world.companies'])
     source = (base / company['script']).read_text()
     company['script'] = 'scripts/company.lua'
-    manifest['behaviors'] = {'companies': company}
-    manifest['replacements'] = {'org.hackerelite.base:world.companies': 'companies'}
+    public_bank = copy.deepcopy(model['behaviors']['world.public-bank'])
+    public_bank['script'] = 'scripts/opening-bank.lua'
+    manifest['behaviors'] = {'companies': company, 'public_bank': public_bank}
+    manifest['replacements'] = {'org.hackerelite.base:world.companies': 'companies',
+                                'org.hackerelite.base:world.public-bank': 'public_bank'}
     write_json(names / 'manifest.json', manifest)
     capture = 'host.capture_company_naming_pools(table.concat(a, "\\n"), table.concat(b, "\\n"))'
     assert capture in source
     (names / company['script']).write_text(source.replace(capture, '''assert(#a == 4 and #b == 2)
         host.capture_company_naming_pools("Handoff1\\nHandoff2\\nHandoff3\\nHandoff4", "SharedSuffix")'''))
+
+    password = 'host.password_challenge(address, complex_password(tokens("data/wordlist.txt", false)), 300)'
+    assert password in source
+    (names / public_bank['script']).write_text(source.replace(password,
+        'host.password_challenge(address, "Fixture-" .. complex_password(tokens("data/wordlist.txt", false)), 300)'))
 
     for name, tail in {
         "registration": "return nil",

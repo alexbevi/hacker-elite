@@ -53,6 +53,16 @@ preservation across encoding and reopening. [Ordered fixed sites](initialized-co
 draw positions at each service before its local credentials.
 [Opening contract](../content/world.md#fixed-services-during-session-opening).
 
+The same `GeneratePublicBankServer` path constructs each generated bank
+after its owning company is complete. It generates a location, calls
+`BankComputer::BankComputer` `0x081096f0` to seed the account cursor, then
+stores one complex password in administration page 13 at difficulty 300.
+The parent also has voice and a difficulty-300 cypher. Full standalone
+opening now calls the selected public-bank factory for these banks.
+The opening check verifies the factory's password and parent before
+registration. A later challenge preparation receives the same RNG and
+has no password resource to read. [Financial opening](../content/financial-world.md#financial-session-opening).
+
 ## Password screen mechanism
 
 PasswordScreen::PasswordScreen at 0x08111180 initializes next page -1, difficulty

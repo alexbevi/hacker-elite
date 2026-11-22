@@ -1075,6 +1075,16 @@ begins at the saved date. Known financial domains skip the initializer and its
 sources and RNG. A source-free opening retains unknown facts. Decode never
 creates a world phase.
 
+During full warm-up preparation, a financial initializer with `public-bank-v1`
+can call `create_public_bank(company: string) -> string` once for each company
+it declares. The default calls it after creating the other company services
+and initializing stock. It runs the selected public-bank factory on the same
+candidate with the current RNG. The returned address owns the empty bank,
+account cursor and administration challenges. Later challenge preparation
+skips the captured password. Runtime v380 adds this host to the full opening.
+[Public bank factory](world.md#selected-public-bank-creation),
+[native draw order](../evidence/password-administration.md#fixed-service-challenge-draw-order).
+
 #### Opening company name pools
 
 During a full new-game opening that will warm the world, the selected

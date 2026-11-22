@@ -85,13 +85,13 @@ void verifyOrderedLocations(const ContentSet &base, const ContentSet &replacemen
                 custom.randomSeed == world.randomSeed && gateway.account.bank.empty() && gateway.hosts.size() == 1,
             "Selected service placement or private candidate ownership differs");
 }
-void verifyRegistration(const ContentSet &base, const ContentSet &naming, const ContentSet &custom,
+void verifyRegistration(const ContentSet &base, const ContentSet &openingContent, const ContentSet &custom,
                         const ContentSet &failing, const OnboardingProfile &profile, const CompanyWorldSource &source) {
     auto seed = createOpeningSession(base, profile, mask(), SessionRandom(12345), {});
     require(seed.openingRank && seed.state.pendingPlayerBank && !seed.state.pendingPlayerBank->seed &&
                 seed.state.codes.empty() && seed.state.messages.empty() && seed.state.missions.empty(),
             "Opening reserved a Player account or delivered registration before creating the bank");
-    auto before = prepareOpeningWorld(naming, seed.state, source, WorldOpeningMode::Warmup);
+    auto before = prepareOpeningWorld(openingContent, seed.state, source, WorldOpeningMode::Warmup);
     unsigned bankCompanies = 0;
     for (const auto &company : before.companyWorld->companies) {
         if (company.type != 3) continue;
@@ -102,6 +102,21 @@ void verifyRegistration(const ContentSet &base, const ContentSet &naming, const 
     }
     require(bankCompanies == 7, "Opening did not create seven bank companies");
     const auto &address = before.account.bank;
+    require(before.financial->banks.size() == 8, "Opening omitted a financial bank");
+    for (const auto &bank : before.financial->banks) {
+        if (bank.host == address) continue;
+        const auto *generated = before.findComputer(bank.host);
+        require(generated && generated->passwordChallenge &&
+                    generated->passwordChallenge->password.starts_with("Fixture-") &&
+                    generated->passwordChallenge->difficulty == 300 && generated->cypherDifficulty == 300 &&
+                    generated->highSecurity && generated->highSecurity->size() == 3,
+                "Opening omitted the selected bank factory's captured administration facts");
+    }
+    const auto afterChallenges = preparePasswordChallenges(openingContent, before,
+        [](std::string_view) -> std::vector<std::uint8_t> {
+            throw std::runtime_error("Captured opening banks asked for another password draw");
+        });
+    require(afterChallenges.randomSeed == before.randomSeed, "Opening bank passwords advanced RNG a second time");
     const auto &internal = before.initializedWorld->roles.at(InitializedComputerRole::UplinkInternal);
     const auto *emptyBank = before.findFinancialBank(address);
     const std::array recordHosts{*before.socialSecurity->host, *before.criminal->host,

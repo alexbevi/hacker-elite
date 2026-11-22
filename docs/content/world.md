@@ -733,8 +733,10 @@ administration password, voice and cypher requirements, Monitor and Proxy,
 empty paired logs and known clean Revelation state. The new bank adds no
 customer, credit, cash or current-bank selection. The parent
 [framing attempt](missions.md#frame-user-generation) publishes the computer,
-bank authority, offer and RNG together. The same declared factory is used for
-replacement packs. [Native evidence](../evidence/ordinary-missions.md#frame-user-offer-factory).
+bank authority, offer and RNG together. Full [financial opening](financial-world.md#financial-session-opening)
+also selects this factory to build the new bank and capture its password at
+birth. Both callers use the same replacement target.
+[Native evidence](../evidence/ordinary-missions.md#frame-user-offer-factory).
 
 ### Selected central-mainframe creation
 

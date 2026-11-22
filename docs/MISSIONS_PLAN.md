@@ -77,7 +77,13 @@ also generate a mainframe and LAN before their public bank. The [default opening
 stages these companies before people and agents. Its [record sequence](content/records.md#new-session-record-opening)
 prepares each person's social, criminal, academic and financial records
 before the next birth. The full opening carries the ordinary company's remaining
-name tokens into bank generation. [Opening company name pools](content/financial-world.md#opening-company-name-pools)
+name tokens into bank generation. The selected factory captures each
+generated bank's administration password at birth.
+[Opening company name pools](content/financial-world.md#opening-company-name-pools),
+[public bank factory](content/world.md#selected-public-bank-creation).
+The ordinary and bank company phases still omit the background file and log
+draws that the native Internal Services constructor makes before drawing its
+administrator password. [Internal Services constructor](evidence/all-file-theft.md#empty-pool-native-target-birth)
 [Plot-company opening](content/world.md#plot-company-startup) now stages ARC,
 Andromeda's terminal, Arunmor and Darwin before warm-up. The terminal opens
 the [Andromeda bulletin](content/authentication.md#andromeda-bulletin).
