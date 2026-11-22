@@ -62,8 +62,9 @@ stages these companies before people and agents. Its [record sequence](content/r
 prepares each person's social, criminal, academic and financial records
 before the next birth.
 [Plot-company opening](content/world.md#plot-company-startup) now stages ARC,
-Andromeda's terminal, Arunmor and Darwin before warm-up. Add Andromeda's story
-pages and recover the remaining campaign scenes and their effects.
+Andromeda's terminal, Arunmor and Darwin before warm-up. The terminal opens
+the [Andromeda bulletin](content/authentication.md#andromeda-bulletin).
+Recover the remaining campaign scenes and their effects.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

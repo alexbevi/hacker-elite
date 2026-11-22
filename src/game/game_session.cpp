@@ -216,6 +216,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     if (origin == SessionOrigin::Created && newMailboxes && runtimeResources.mounted()) {
         *state = prepareAuthoredLans(content, *state, *worldSource, runtimeResources, cancellation);
         *state = preparePlotCompanies(content, *state, *worldSource, cancellation);
+        *state = prepareComputerLogs(content, *state, cancellation);
     }
     if (origin == SessionOrigin::Restored)
         *state = prepareCompanyAdministratorRepair(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);

@@ -26,6 +26,7 @@ constexpr auto introversionAddress = "128.128.128.128";
 constexpr auto studioCode = "studio-fixture-key";
 constexpr auto protovisionAddress = "284.345.42.283";
 constexpr auto gameFixtureCode = "game-fixture-key";
+constexpr auto andromedaAddress = "10.20.30.53";
 constexpr std::array terminalAddresses{"10.20.30.49", "10.20.30.50"};
 struct NoticeSite {
     InitializedComputerRole role;
@@ -149,6 +150,18 @@ struct Fixture {
                 state.news = std::vector{SessionNews{state.date, 0, " ", " ", std::string("Previous article")}};
                 require(state.gateway.files.insert({"Password_Breaker",2,2,0,0,1,4}).has_value(),
                         "Cannot install game server password tool");
+            }
+            if (name == "andromeda") {
+                auto host = *state.findHost(Test::companyPublic);
+                host.address = andromedaAddress;
+                host.targetable = false;
+                host.files.reset();
+                state.hosts.push_back(std::move(host));
+                SessionComputer computer{andromedaAddress, "Andromeda Access Terminal", "ARC",
+                                         {0, 20, 1, {}}, 0, true, true, {}};
+                computer.logs.emplace();
+                state.companyWorld->computers.push_back(std::move(computer));
+                state.links.push_back(andromedaAddress);
             }
             if (name.starts_with("stock-")) {
                 auto host = *state.findHost(Test::companyPublic);
@@ -1150,8 +1163,58 @@ void stockTradingJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
 }
 enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestricted, Registration, CustomRegistration,
                             Trading, CustomTrading, FixedNotices, CustomFixedNotices, Introversion, RestrictedIntroversion,
-                            Protovision, RestrictedProtovision };
+                            Protovision, RestrictedProtovision, Andromeda };
 enum class SimulationTest { Standard, Failed, Declined, Save, Reopen };
+void andromedaJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                      const fs::path &base, const fs::path &font, bool restore) {
+    Fixture f(root, data, base, font, "andromeda", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
+    if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
+    Tour t(renderer, f);
+    auto &state = *f.session.state();
+    state.speed = 1;
+    t.connect(andromedaAddress);
+    t.wait(20);
+    const auto advance = std::string("messagescreen_click 1 ") + andromedaAddress;
+    require(t.button("messagescreen_maintitle")->caption == "Andromeda" &&
+                t.button("messagescreen_subtitle")->caption == "Public bulletin" &&
+                t.button("messagescreen_message")->caption.starts_with("This relay is open"),
+            "Andromeda welcome did not replace the dialler");
+    const auto logs = state.findComputer(andromedaAddress)->logs->entries();
+    const auto progress = state.progress;
+    require(!logs.empty(), "Andromeda did not record the connection");
+    t.click(advance);
+    const std::array topics{
+        std::array{"charter", "Charter", "privacy and access"},
+        std::array{"directory", "Directory", "12 February 2010"},
+        std::array{"support", "Support network", "Their names remain private"},
+    };
+    for (std::size_t i = 0; i < topics.size(); ++i) {
+        t.wait(12);
+        require(t.button("menuscreen_subtitle")->caption == "Bulletin index", "Andromeda topic did not return to the index");
+        int precedingY = 0;
+        for (const auto &[id, title, fragment] : topics) {
+            const auto row = t.button(std::string("andromeda_topic ") + id);
+            require(row->caption == title && row->bounds.y > precedingY, "Andromeda topic order or caption changed");
+            precedingY = row->bounds.y;
+        }
+        const auto &[id, title, fragment] = topics[i];
+        t.click(std::string("andromeda_topic ") + id);
+        t.wait(20);
+        require(t.button("messagescreen_subtitle")->caption == title &&
+                    t.button("messagescreen_message")->caption.find(fragment) != std::string::npos &&
+                    state.connected && state.route.back() == andromedaAddress && !f.session.remotePrincipal() &&
+                    state.findComputer(andromedaAddress)->logs->entries() == logs && state.progress == progress,
+                "Andromeda topic lost its text, route or read-only state");
+        if (i == 1) t.key(SDLK_RETURN);
+        else t.click(advance);
+    }
+    require(t.button("menuscreen_subtitle")->caption == "Bulletin index", "Last Andromeda topic did not return to the index");
+    t.home();
+    require(!t.desktop.buttons().get("andromeda_topic charter"), "Disconnect retained Andromeda's menu controls");
+    t.connect(andromedaAddress);
+    require(t.button("messagescreen_subtitle")->caption == "Public bulletin", "Andromeda reconnect inherited a topic");
+    t.home();
+}
 void introversionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                          const fs::path &base, const fs::path &font, bool restricted, bool restore) {
     Fixture f(root, data, base, font, restricted ? "introversion-restricted" : "introversion", {},
@@ -1450,6 +1513,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         protovisionJourney(*renderer, root, data, base, font, journey == ServiceJourney::RestrictedProtovision, restore, simulationTest);
         return;
     }
+    if (journey == ServiceJourney::Andromeda) {
+        andromedaJourney(*renderer, root, data, base, font, restore);
+        return;
+    }
     accessTerminalJourney(*renderer, root, data, base, font, restore);
     if(restore) {
         for(const auto name:{"empty","unknown","prepared","password-default","password-custom"}) {
@@ -1593,6 +1660,7 @@ int main(int argc,char *argv[]) {
                              mode == "stock-trading-restore" || mode == "stock-trading-custom-restore" ||
                              mode == "fixed-notices-restore" || mode == "fixed-notices-custom-restore" ||
                              mode == "introversion-restore" || mode == "introversion-restricted-restore" ||
+                             mode == "andromeda-restore" ||
                              mode == "protovision-restore" || mode == "protovision-restricted-restore" ||
                              mode == "protovision-failed-restore" || mode == "protovision-declined-restore" ||
                              simulationTest == SimulationTest::Save ||
@@ -1611,6 +1679,7 @@ int main(int argc,char *argv[]) {
                              mode == "fixed-notices" || mode == "fixed-notices-restore" ? ServiceJourney::FixedNotices :
                              mode == "fixed-notices-custom" || mode == "fixed-notices-custom-restore" ?
                                 ServiceJourney::CustomFixedNotices :
+                             mode == "andromeda" || mode == "andromeda-restore" ? ServiceJourney::Andromeda :
                              mode == "introversion" || mode == "introversion-restore" ? ServiceJourney::Introversion :
                              mode == "introversion-restricted" || mode == "introversion-restricted-restore" ?
                                 ServiceJourney::RestrictedIntroversion :

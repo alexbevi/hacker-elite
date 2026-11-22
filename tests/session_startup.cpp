@@ -100,7 +100,8 @@ void verifyPlotCompanies(const SessionState &state, int arcAlignment, bool befor
     verifyCompany("ARC", 2, 50, arcAlignment, 8, true);
     require(machine != world.computers.end() && machine->name == "Andromeda Access Terminal" &&
                 machine->company == "ARC" && machine->security.type == 0 && machine->security.speed == 20 &&
-                machine->security.action == 1 && state.findHost(machine->address)->targetable == false,
+                machine->security.action == 1 && state.findHost(machine->address)->targetable == false &&
+                machine->logs && machine->logs->entries().empty(),
             "Andromeda did not open as an untargetable computer between ARC and Arunmor");
     ++machine;
     verifyCompany("Arunmor", 2, 50, 0, 8, true);

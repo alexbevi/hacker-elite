@@ -6,7 +6,7 @@
 
 namespace HackerElite {
 enum class PublicServiceKind { InterNic, Bank, Company, LanRouter, AccessTerminal, StockMarket, FixedNotice, Introversion,
-                               Protovision };
+                               Protovision, Andromeda };
 std::optional<PublicServiceKind> publicServiceKind(const SessionState &state, std::string_view address);
 enum class PublicServiceRequest { Menu, Browse, About, Manage, Password, Logs, Records, Unavailable, Administration, LanAuthenticate, LanNodePassword, LanResume,
                                   LanEnableLocks, LanDisableLocks, LanEnableBridge, LanDisableBridge, StockLogin, StockRegister,
@@ -15,7 +15,7 @@ class PublicServicePage {
 public:
     enum class Entry { Initial, Menu, Administration };
     struct AdministrationAccess { RemotePrincipal principal; bool logsPermitted = false, recordsPermitted = false; };
-    struct TopicAccess { RemotePrincipal principal; bool topicsPermitted; std::string topic; };
+    struct TopicAccess { std::optional<RemotePrincipal> principal; bool topicsPermitted; std::string topic; };
     static std::span<const std::string_view> topics(PublicServiceKind kind);
     static RemoteOperation topicOperation(PublicServiceKind kind);
     // Shared services, renderer and stable session outlive this embedded page.

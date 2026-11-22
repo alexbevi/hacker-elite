@@ -26,7 +26,8 @@ RemoteText positioned(RemoteText value, SDL_Rect bounds) {
 }
 }
 std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std::string_view address) {
-    if (!state.findHost(address)) return {};
+    const auto *host = state.findHost(address);
+    if (!host) return {};
     if (state.findFinancialBank(address))
         return PublicServiceKind::Bank;
     if (state.initializedWorld) {
@@ -45,6 +46,9 @@ std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std
             return PublicServiceKind::Bank;
     }
     if (const auto *computer = state.computerAt(address)) {
+        if (host->targetable == false && computer->security.type == 0 && !computer->layout &&
+            computer->name == "Andromeda Access Terminal" && computer->company == "ARC")
+            return PublicServiceKind::Andromeda;
         if (computer->layout == ComputerLayout::LanRouter && computer->security.type == 0x40)
             return PublicServiceKind::LanRouter;
         if (computer->layout == ComputerLayout::AccessTerminal)
@@ -59,8 +63,10 @@ std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std
 std::span<const std::string_view> PublicServicePage::topics(PublicServiceKind kind) {
     static constexpr std::array<std::string_view, 6> studio{"overview", "review", "field-teams", "network", "multiplayer", "other"};
     static constexpr std::array<std::string_view, 2> games{"briefing", "hints"};
+    static constexpr std::array<std::string_view, 3> andromeda{"charter", "directory", "support"};
     if (kind == PublicServiceKind::Introversion) return studio;
     if (kind == PublicServiceKind::Protovision) return games;
+    if (kind == PublicServiceKind::Andromeda) return andromeda;
     return {};
 }
 RemoteOperation PublicServicePage::topicOperation(PublicServiceKind kind) {
@@ -219,6 +225,9 @@ struct PublicServicePage::State {
         const auto siteTopics = topics(kind);
         if (kind == PublicServiceKind::FixedNotice || !siteTopics.empty()) reference = false;
         topicAccess = std::move(details);
+        if (topicAccess && (kind == PublicServiceKind::Andromeda ? topicAccess->principal || !topicAccess->topicsPermitted
+                                                               : !topicAccess->principal))
+            throw std::logic_error("Topic authority does not belong to this service");
         if (!siteTopics.empty() &&
             (entry == Entry::Administration || topicAccess.has_value() == welcome ||
              (kind == PublicServiceKind::Protovision && welcome) ||
@@ -254,9 +263,9 @@ struct PublicServicePage::State {
                (lan ? lanEpoch && session.lanConnectionEpoch() == lanEpoch : session.remoteAccessEpoch() == access) &&
                state->route == route &&
                state->initializedWorld == roles && publicServiceKind(*state, route.back()) == kind)) return false;
-        if (!administration && !topicAccess) return true;
+        if (!administration && (!topicAccess || !topicAccess->principal)) return true;
         const auto *principal=session.remotePrincipal();
-        return principal && *principal == (topicAccess ? topicAccess->principal : administrationAccess->principal);
+        return principal && *principal == (topicAccess ? *topicAccess->principal : administrationAccess->principal);
     }
     bool live() const { return started && !failed && registered() && current(); }
     bool staticNotice() const {
@@ -272,11 +281,14 @@ struct PublicServicePage::State {
         if (kind == PublicServiceKind::Introversion && welcome) return PublicServiceRequest::Password;
         return PublicServiceRequest::Menu;
     }
+    std::string_view siteKey() const {
+        if (kind == PublicServiceKind::Andromeda) return "andromeda";
+        return initializedComputerRoleName(*roles->role(route.back()));
+    }
     CatalogSelection lookup(std::string_view key) const {
         if (kind == PublicServiceKind::FixedNotice || !topics(kind).empty()) {
-            const auto role = roles->role(route.back()).value();
             return shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:public-service." +
-                std::string(initializedComputerRoleName(role)) + "." + std::string(key));
+                std::string(siteKey()) + "." + std::string(key));
         }
         const auto prefix=kind==PublicServiceKind::InterNic?"public-service.internic.":
             kind==PublicServiceKind::Company?"public-service.company.":
@@ -457,12 +469,12 @@ struct PublicServicePage::State {
             return;
         }
         if (topicAccess) {
-            auto role = initializedComputerRoleName(*roles->role(route.back()));
+            const auto site = siteKey();
             const auto siteTopics = topics(kind);
             for (std::size_t i = 0; i < siteTopics.size(); ++i) {
                 const auto topic = siteTopics[i];
                 const auto style = topicAccess->topicsPermitted ? RemoteTextStyle::MenuOption : RemoteTextStyle::DimmedMenuOption;
-                auto row = label(std::string(role) + "_topic " + std::string(topic), prepare(
+                auto row = label(std::string(site) + "_topic " + std::string(topic), prepare(
                     "topic." + std::string(topic) + ".title", style, {-310, 121 + 36 * int(i), 345, 27}));
                 if (topicAccess->topicsPermitted) action(row, PublicServiceRequest::Topic, topic);
                 rows.push_back(std::move(row));

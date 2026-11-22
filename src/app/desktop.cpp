@@ -510,7 +510,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                                   kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : kind == "company-public" ? "company-welcome" :
                                   kind == "stock-market" ? "stock-market-welcome" :
                                   kind == "voice-phone" || kind == "lan-router" || kind == "access-terminal" ||
-                                  kind == "fixed-notice" || kind == "introversion" || kind == "protovision" ? kind : "about");
+                                  kind == "fixed-notice" || kind == "introversion" || kind == "protovision" ||
+                                  kind == "andromeda" ? kind : "about");
                 if (_nextConnection->candidate.connected &&
                     (kind == "mainframe" || kind == "internal-services" || kind == "company-internal" || kind == "file-server" || kind == "test-machine" || kind == "academic" || kind == "social-security" || kind=="criminal"))
                     _sounds.stage(CacheSound{"sounds/login.wav"});
@@ -529,6 +530,10 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             _effect = Effect::PublicService;
         } else if (action == "close-simulation" && _service->isSimulation()) {
             prepareDisconnect(nullptr, {}, _session->prepareProtovisionClose(*_shared->content));
+        } else if (action == "menu" && _service->kind() == PublicServiceKind::Andromeda &&
+                   (_service->isWelcome() || _service->isTopic())) {
+            _nextTopicAccess = PublicServicePage::TopicAccess{std::nullopt, true, {}};
+            _effect = Effect::PublicService;
         } else if (action == "menu" && _service->isTopic()) {
             const auto *principal = _session->remotePrincipal();
             if (!principal) throw std::logic_error("Topic return requires its authenticated connection");
@@ -596,11 +601,15 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             throw std::logic_error("Topic requires its current menu");
         const auto topics = PublicServicePage::topics(_service->kind());
         const auto topic = std::ranges::find(topics, action);
-        const auto *principal = _session->remotePrincipal();
-        if (topic == topics.end() || !principal ||
-            !_session->permitsRemote(PublicServicePage::topicOperation(_service->kind())))
-            throw std::logic_error("Topic requires its authorized menu");
-        _nextTopicAccess = PublicServicePage::TopicAccess{*principal, true, std::string(*topic)};
+        if (topic == topics.end()) throw std::logic_error("Unknown public service topic");
+        std::optional<RemotePrincipal> authority;
+        if (_service->kind() != PublicServiceKind::Andromeda) {
+            const auto *principal = _session->remotePrincipal();
+            if (!principal || !_session->permitsRemote(PublicServicePage::topicOperation(_service->kind())))
+                throw std::logic_error("Topic requires its authorized menu");
+            authority = *principal;
+        }
+        _nextTopicAccess = PublicServicePage::TopicAccess{std::move(authority), true, std::string(*topic)};
         _effect = Effect::PublicService;
     } else if (source == "lan-view") {
         if (!_lanNavigation || action != "password" || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
@@ -634,7 +643,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             } else if (destination() == "bank-public" || _session->atLanMainServer() || _session->atLanAuthentication()) {
                 _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_passwordScreen->presentation(),std::move(*authentication)));
                 _effect=Effect::HighParent;
-            } else if (kind && !PublicServicePage::topics(*kind).empty()) {
+            } else if (kind && *kind != PublicServiceKind::Andromeda && !PublicServicePage::topics(*kind).empty()) {
                 _nextTopicAccess = PublicServicePage::TopicAccess{authentication->principal(),
                     _session->permitsRemote(*authentication, PublicServicePage::topicOperation(*kind)), {}};
                 _nextAuthentication.emplace(std::move(*authentication));
@@ -1350,7 +1359,8 @@ std::string Desktop::destination(std::string_view address) const {
                *kind==PublicServiceKind::LanRouter?"lan-router":*kind==PublicServiceKind::AccessTerminal?"access-terminal":
                *kind==PublicServiceKind::FixedNotice?"fixed-notice":
                *kind==PublicServiceKind::Introversion?"introversion":
-               *kind==PublicServiceKind::Protovision?"protovision":"bank-public";
+               *kind==PublicServiceKind::Protovision?"protovision":
+               *kind==PublicServiceKind::Andromeda?"andromeda":"bank-public";
     const bool publicServer = model->initializedWorld
         ? model->initializedWorld->role(address) == InitializedComputerRole::UplinkPublic
         : address == "234.773.0.666";
@@ -1404,6 +1414,7 @@ void Desktop::prepareConnection(std::string page) {
         (kind == "fixed-notice" && page != "fixed-notice") ||
         (kind == "introversion" && page != "introversion") ||
         (kind == "protovision" && page != "protovision") ||
+        (kind == "andromeda" && page != "andromeda") ||
         (kind == "stock-market" && page != "stock-market-welcome") ||
         (kind == "bank-public" && page != "bank-menu") ||
         (kind == "test-machine" && page != "test-welcome") || kind == "unavailable")
@@ -2533,7 +2544,7 @@ void Desktop::installEffect(std::uint32_t now) {
         }
         if (_nextPublic=="internic-welcome" || _nextPublic=="bank-menu" || _nextPublic=="company-welcome" ||
             _nextPublic=="lan-router" || _nextPublic=="access-terminal" || _nextPublic=="fixed-notice" ||
-            _nextPublic=="stock-market-welcome" || _nextPublic=="introversion") {
+            _nextPublic=="stock-market-welcome" || _nextPublic=="introversion" || _nextPublic=="andromeda") {
             installPublicService(now,_nextConnection.get());return;
         }
         if (_nextPublic == "userid" || _nextPublic == "test-welcome" || _nextPublic == "academic-welcome" || _nextPublic == "social-welcome" || _nextPublic=="criminal-welcome") {

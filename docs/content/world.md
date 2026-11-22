@@ -737,6 +737,8 @@ After mounted LAN startup, a new world activates
 `behaviors-v1`. Its stateless `initialize() -> nil` appends to the opening
 candidate before warm-up. A restored world uses its saved companies, people,
 computers, mailboxes and stocks without running the initializer.
+The selected access-log preparer captures empty log banks on the late-created
+computers that lack one before the first save.
 
 The provider calls `world()` and declares each new company with empty mailbox
 and public host fields. It can place computers and terminals, call the selected
@@ -758,8 +760,9 @@ The default creates ARC, Andromeda's ARC-affiliated terminal, Arunmor and
 Darwin Research Associates in that order. ARC and Arunmor add a
 600-difficulty cypher and retire both officers. Darwin draws officers after
 its terminals and leaves the officers eligible. The first save retains these
-facts through the existing company, computer and actor fields. Andromeda's
-story pages and campaign dispatch remain open.
+facts through the existing company, computer and actor fields. The saved
+terminal opens the [Andromeda bulletin](authentication.md#andromeda-bulletin).
+Campaign dispatch remains open.
 [Native constructors](../evidence/ordinary-missions.md#plot-company-opening)
 
 ### Selected LAN creation

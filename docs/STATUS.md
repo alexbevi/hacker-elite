@@ -113,8 +113,9 @@ and [test-selection policy](TESTING.md).
   [Mounted LAN startup](content/world.md#mounted-lan-definitions) truncates its
   company dimensions from the extended draws. [Plot-company startup](content/world.md#plot-company-startup)
   follows mounted LANs, saving the computers, officer selections, mailboxes
-  and stock quotes. Andromeda's story pages, remaining object updates and
-  plot dispatch are open.
+  and stock quotes. The saved Andromeda terminal opens its
+  [public bulletin](content/authentication.md#andromeda-bulletin). Remaining
+  object updates and plot dispatch are open.
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC

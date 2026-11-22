@@ -780,6 +780,20 @@ close still disconnects and keeps the existing article. A failed or stale
 candidate leaves the connection and progress intact. [Native entry and close
 mapping](../evidence/initialized-computers.md#remaining-fixed-site-screens).
 
+### Andromeda bulletin
+
+Dialling the saved Andromeda Access Terminal opens a public welcome. The
+[shared C++ service controller](../../src/app/public_service_page.cpp) identifies
+the ARC-affiliated, untargetable type-0 computer by its raw name and address.
+The welcome leads to an index with Charter, Directory and Support network in
+that order. Each announcement page returns to the index by click or Return.
+The welcome and announcements use the shared two-second caption reveal.
+
+The connection uses normal access logging. The index and announcements need
+no login and publish no gameplay changes. Reconnecting starts at the welcome.
+The English catalog owns the original captions under `public-service.andromeda`.
+[Native constructor and pages](../evidence/ordinary-missions.md#plot-company-opening)
+
 ### Stock market quotes
 
 Desktop routes the saved `stock-market` role through the public welcome and

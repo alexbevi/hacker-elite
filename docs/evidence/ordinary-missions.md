@@ -77,7 +77,13 @@ The [selected plot-company initializer](../content/world.md#plot-company-startup
 runs after the mounted LANs. It maps the mainframe page-7 registration to a
 third challenge in the shared high-security controller and retains the 600
 difficulty. Andromeda's birth is saved as a named computer with the ARC
-affiliation. Its navigation and messages still need a C++ page controller.
+affiliation. Its native welcome at page 0 goes to menu page 1. The rows lead
+to beliefs at page 3, people at page 2 and support at page 4, in that order.
+Each message's next page returns to page 1 through the shared
+[message screen callbacks](internal-services-help.md#native-reference).
+The [standalone bulletin](../content/authentication.md#andromeda-bulletin)
+uses this page order with original English captions and opens directly from
+the same saved terminal facts.
 
 The initializer then calls `Run_Act1Scene1` `0x0814d4c0`. It sets the binary32
 value at plot offset `+0x250` to 0.2 and schedules act 1 scene 2 for midnight

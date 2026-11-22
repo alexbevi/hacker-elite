@@ -296,6 +296,19 @@ end}
         assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Repeat exercise close wrote storage'
 
 
+def andromeda_entry(command, root):
+    def run(mode):
+        result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=90)
+        assert 'public-service-private-key' not in result.stdout + result.stderr
+        assert result.returncode == 0, result.stderr
+
+    run('andromeda')
+    files = root / 'andromeda-profiles'
+    saved = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in files.iterdir() if p.is_file()}
+    run('andromeda-restore')
+    assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in files.iterdir() if p.is_file()} == saved
+
+
 if __name__ == '__main__':
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     font = Path(__file__).resolve().parent / 'fixtures/calendar-fallback.ttf'
@@ -303,6 +316,9 @@ if __name__ == '__main__':
         root = Path(directory)
         prepare(root, base)
         command = [str(binary), str(root), str(data), str(base), str(font)]
+        if '--andromeda' in sys.argv:
+            andromeda_entry(command, root)
+            sys.exit(0)
         topical_services = (
             ('introversion', 'project.read', 'studio-fixture-key'),
             ('protovision', 'games.browse', 'game-fixture-key'),
@@ -390,6 +406,7 @@ end }
             copy_captures(root)
             sys.exit(0)
         if '--retail' not in sys.argv:
+            andromeda_entry(command, root)
             fixed_notice_entry(command, root, base)
             for site, operation, secret in topical_services:
                 topical_service_entry(command, root, base, site, operation, secret)
