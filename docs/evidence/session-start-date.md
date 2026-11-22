@@ -117,6 +117,18 @@ check, a date-only provider leaves the initial queue intact for inspection in
 the first save. The test compares all nine types, deadlines and insertion IDs,
 then checks the separately retained campaign scene's later insertion ID.
 
+The two scripted notifications join the live queue after play begins.
+`UplinkAgentList::CreateInterface` `0x080e43f0` invokes
+`ScriptLibrary::Script70` `0x0805e4c0` after updating its displayed list.
+That callback schedules type 12 at the current world date plus seven days
+if special mission 10 is incomplete.
+The successful list-delivery path in
+`MissionGenerator::IsMissionComplete_Special` `0x0812f940` sets bit
+`0x400` in the campaign completion mask, then schedules type 13 seven days
+from that completion. Both use the ordinary scheduler and preserve the time
+of day. Their selected scheduling mechanism is available for authored scenes.
+The built-in triggers and callbacks remain open.
+
 The selected scene dispatcher shares ordinary `EventScheduler::ScheduleEvent`
 `0x08169de0`, `UpdateProcessEvents` `0x08169b70` and `Update` `0x08169ce0`
 ordering. A synthetic scene provider checks an equal-date ordinary event, the
