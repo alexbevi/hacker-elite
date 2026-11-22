@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "audio/sound_command.h"
-#include "game/game_session.h"
+#include "game/session_hud_state.h"
 #include "resources/resources.h"
+#include "scripts/program.h"
 #include "ui/message_box.h"
 
 namespace HackerElite {
@@ -32,10 +33,9 @@ public:
         explicit Change(std::unique_ptr<Data> data);
         std::unique_ptr<Data> _data;
     };
-    // Shared services and the stable session owner outlive this component. Initial
-    // presentation can prepare from a candidate before live publication.
+    // Initial presentation can prepare from a candidate before live publication.
     HudNotifications(const ContentSet &content, std::string locale, ButtonManager &buttons, MessageBox &messages,
-                     GameSession &session, const SessionState &initial, const Resources &resources, int width,
+                     HudNotificationState initial, const Resources &resources, int width,
                      int height, std::uint32_t now, ScriptCancellation cancellation = {});
     // After candidate preflight and live publication; does not allocate.
     void start() noexcept;
@@ -45,7 +45,8 @@ public:
     // Route shared input/overlays only once in the desktop owner.
     void setEventTime(std::uint32_t now) noexcept;
     void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
-    void update(std::uint32_t now, bool animations = true);
+    void update(std::uint32_t now, bool running, std::optional<HudNotificationState> next = {},
+                bool animations = true);
     void rebaseClock(std::uint32_t now) noexcept;
     void setSelection(std::optional<NotificationIdentity> selected);
     bool current(NotificationIdentity entry) const;
@@ -59,7 +60,8 @@ private:
     friend class HudNotificationsView;
     friend class Desktop;
     // Synchronous owner-thread preflight; do not dispatch input while it exists.
-    Change prepareChange(const SessionState &model, std::uint32_t now);
+    const HudNotificationState &published() const noexcept;
+    Change prepareChange(HudNotificationState next, std::uint32_t now);
     void publishChange(Change &change) noexcept;
     struct State;
     std::shared_ptr<State> _state;

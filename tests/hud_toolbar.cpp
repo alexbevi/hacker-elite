@@ -105,12 +105,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         HudToolbar toolbar(*shared->content, "en", buttons, messages, *shared->resources, 768, 100);
         HudToolbarView view(*renderer, toolbar);
-        GameSession session;
-        SessionState initial;
-        initial.date = 1;
-        initial.speed = 1;
-        initial.route = {"127.0.0.1"};
-        HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
+        const HudHeaderState initial{1, 1, "127.0.0.1"};
+        HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, [](unsigned) {},
                          initial, *shared->resources);
         for (const auto id : {"hud_hardware", "hud_memory", "hud_status", "hud_finance", "hud_sendmail"})
             require(buttons.get(id)->bounds.x == 60 && buttons.get(id)->bounds.y == 726,

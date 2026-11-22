@@ -49,6 +49,13 @@ until publication. Progress-only world ticks also require explicit commit, with
 no replacement world or views. A terminal result commits through the checked
 save-before-publication path. The current dispatcher runs on the SDL thread.
 
+Desktop publishes [HUD state](src/game/session_hud_state.h) for the header and
+notifications. The header receives the date, speed and visible location. It
+sends speed requests back to Desktop for dispatch. Notifications own the IDs
+and text recipes for their accepted rows. Desktop prepares changed rows
+alongside world commands and publishes them after commit. The HUD owns local
+animation, controls and cues.
+
 New-world preparation gives the selected opening calendar access to the shared
 recipient, event and starter-mission commands on one disconnected candidate.
 Selected registration creates the account and Player records on the warmed

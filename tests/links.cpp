@@ -490,8 +490,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         Links links(*renderer, theme, shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages,
                     session, candidate, *shared->resources, 768);
-        HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                         candidate, *shared->resources);
+        HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, [](unsigned) {},
+                         sessionHudHeader(candidate), *shared->resources);
         LinksView view(*renderer, shared->assets->fonts, theme, links);
         require(buttons.get("linksscreen_link 0")->caption == candidate.links[0] &&
                     buttons.get("linksscreen_link 32") && !buttons.get("linksscreen_link 33") &&

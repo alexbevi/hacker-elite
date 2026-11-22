@@ -123,11 +123,17 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _map = std::make_unique<CompactMap>(shared.data, content, shared.locale, fonts, _buttons, _messages, session,
                                         initial, *shared.resources, 1024, shared.localized);
     _toolbar = std::make_unique<HudToolbar>(content, shared.locale, _buttons, _messages, *shared.resources, 768, now);
-    _header = std::make_unique<HudHeader>(shared.data, content, shared.locale, fonts, _buttons, _messages, session,
-                                          initial, *shared.resources, shared.localized);
+    const auto setSpeed = [this](unsigned speed) {
+        if (!live())
+            throw std::runtime_error("Cannot change speed for an inactive desktop");
+        prepareSessionCommand(*_session, SetSessionSpeed{speed}).commit(*_session);
+    };
+    _header = std::make_unique<HudHeader>(shared.data, content, shared.locale, fonts, _buttons, _messages, setSpeed,
+                                         sessionHudHeader(initial), *shared.resources, shared.localized);
     _cpu = std::make_unique<HudCpu>(shared.data, content.catalogs(), shared.locale, fonts, _buttons, shared.localized);
-    _notifications = std::make_unique<HudNotifications>(content, shared.locale, _buttons, _messages, session, initial,
-                                                        *shared.resources, 1024, 768, now);
+    _notifications = std::make_unique<HudNotifications>(content, shared.locale, _buttons, _messages,
+                                                        sessionHudNotifications(initial), *shared.resources, 1024, 768,
+                                                        now);
     _mapView = std::make_unique<CompactMapView>(renderer, fonts, shared.assets->theme, *_map);
     _toolbarView = std::make_unique<HudToolbarView>(renderer, *_toolbar);
     _headerView = std::make_unique<HudHeaderView>(renderer, fonts, shared.assets->theme, *_header);
@@ -343,7 +349,7 @@ void Desktop::prepareDisconnect(const SessionState *preview, std::span<const std
     candidate.connected = false;
     candidate.route.resize(1);
     candidate.validate(*_shared->content);
-    auto location = _header->prepareLocation(candidate);
+    auto location = _header->prepareLocation(sessionHudLocation(candidate));
     auto change =
         preview ? std::optional<SessionConnectionChange>{}
                 : std::optional(_session->prepareConnection(candidate.route, candidate.connected, *_shared->content));
@@ -457,7 +463,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             candidate.route.resize(1);
             candidate.validate(*_shared->content);
             _nextConnection = std::make_unique<Connection>(
-                Connection{candidate, model.route, _header->prepareLocation(candidate),
+                Connection{candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
                            _map->connectionCaption(false), model.connected,
                            _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
             _nextDialRoute = model.route;
@@ -1160,8 +1166,8 @@ void Desktop::prepareAccountDial() {
     candidate.route.resize(1);
     candidate.validate(*_shared->content);
     _nextConnection = std::make_unique<Connection>(Connection{
-        candidate, model.route, _header->prepareLocation(candidate), _map->connectionCaption(false), model.connected,
-        _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
+        candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
+        _map->connectionCaption(false), model.connected, _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
     _nextDialRoute = model.route;
     _nextDialTarget = identity.bank;
     _nextDialAccount = identity;
@@ -1188,7 +1194,7 @@ void Desktop::prepareAccountConnection() {
         _nextPublic = "connection-failed";
     }
     _nextConnection = std::make_unique<Connection>(
-        Connection{candidate, model.route, _header->prepareLocation(candidate),
+        Connection{candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
                    _map->connectionCaption(candidate.connected), model.connected, std::move(change)});
 }
 void Desktop::installBank(std::uint32_t now) {
@@ -1347,10 +1353,9 @@ void Desktop::prepareConnection(std::string page) {
         prepareGateway(change.outcome() == ConnectionOutcome::Offline ? "offline" : "private");
         page = "connection-failed";
     }
-    _nextConnection =
-        std::make_unique<Connection>(Connection{candidate, model.route, _header->prepareLocation(candidate),
-                                                _map->connectionCaption(candidate.connected), model.connected,
-                                                std::move(change)});
+    _nextConnection = std::make_unique<Connection>(
+        Connection{candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
+                   _map->connectionCaption(candidate.connected), model.connected, std::move(change)});
     _nextPublic = std::move(page);
 }
 std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
@@ -2906,10 +2911,18 @@ void Desktop::consume(std::uint32_t now) {
         constexpr std::array names{"none", "hardware", "memory", "status", "finance", "send-mail", "software"};
         request("toolbar", names[static_cast<unsigned>(*r)], now);
     }
-    if (auto r = _notifications->takeRequest()) {
-        _mailRequest = r->entry;
-        request("notification", r->close ? "close" : r->entry.kind == NotificationKind::Message ? "mail" : "mission", now);
-        _mailRequest.reset();
+    if (auto r = _notifications->takeRequest(); r && live()) {
+        const auto &state = *_session->state();
+        const auto [kind, index, id] = r->entry;
+        const bool current = kind == NotificationKind::Message
+            ? index < state.messages.size() && state.messages[index].id == id
+            : index < state.missions.size() && state.missions[index].id == id;
+        if (current) {
+            _mailRequest = r->entry;
+            const auto action = r->close ? "close" : kind == NotificationKind::Message ? "mail" : "mission";
+            request("notification", action, now);
+            _mailRequest.reset();
+        }
     }
     if (!_layout)
         if (auto r = _map->takeRequest())
@@ -3165,8 +3178,12 @@ void Desktop::update(std::uint32_t now) {
     serviceSecurity();
     if (!live()) return;
     _toolbar->update(now);
-    _header->update(now);
-    _notifications->update(now);
+    const auto &published = *_session->state();
+    _header->update(now, sessionHudHeader(published));
+    std::optional<HudNotificationState> notifications;
+    if (published.speed && !sameHudNotifications(_notifications->published(), published))
+        notifications.emplace(sessionHudNotifications(published));
+    _notifications->update(now, published.speed != 0, std::move(notifications));
     if (_expandedActive)
         _expanded->update(now);
     else if (!_layout)
@@ -3250,9 +3267,8 @@ void Desktop::update(std::uint32_t now) {
 std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const SessionState &after) {
     const auto &before = *_session->state();
     std::optional<HudNotifications::Change> notifications;
-    if (!std::ranges::equal(before.messages, after.messages, {}, &SessionMessage::id, &SessionMessage::id) ||
-        !std::ranges::equal(before.missions, after.missions, {}, &SessionMission::id, &SessionMission::id)) {
-        notifications.emplace(_notifications->prepareChange(after, _now));
+    if (!sameHudNotifications(_notifications->published(), after)) {
+        notifications.emplace(_notifications->prepareChange(sessionHudNotifications(after), _now));
         _notificationView->preflight(*notifications);
     }
     if (_finance && (before.account != after.account || before.financial != after.financial))
@@ -3429,7 +3445,7 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
         auto commands=_market->takeSoundCommands();
         result.insert(result.end(),std::make_move_iterator(commands.begin()),std::make_move_iterator(commands.end()));
     }
-    if (_notifications) {
+    if (_notifications && live()) {
         auto commands = _notifications->takeSoundCommands();
         result.insert(result.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));
     }

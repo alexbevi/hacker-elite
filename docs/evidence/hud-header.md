@@ -44,9 +44,10 @@ y + h/2 + 2. Logoff is a Desktop request, not a save performed by the header.
 
 ## Standalone ownership and policy
 
-[HudHeader](../../src/ui/hud_header.h) borrows GameSession, desktop-wide controls,
-dialogs, fonts and selected content. It copies initial presentation from a candidate,
-loads all fifteen images and validates text before registering controls. Existing
+[HudHeader](../../src/ui/hud_header.h) borrows desktop-wide controls, dialogs,
+fonts and selected content. Desktop supplies the date, speed and visible location
+for initial preparation and subsequent updates. The header loads all fifteen
+images and validates text before registering controls. Existing
 header IDs reject construction; partial failure removes only owned identities.
 The view prepares copied textures and draws only this component. The desktop must
 preflight its first frame before checked startup publication and draw shared
@@ -57,8 +58,9 @@ selected `org.hackerelite.base:desktop.header` select/resume/logoff. One validat
 speed, pause modal, scoped message or logoff intent stages until successful explicit
 nil. Zero effects suppress. Bad result/type/range/scope, duplicate effects, budget,
 script failure or cancellation changes no speed and invokes no default fallback.
-The pause host opens its dialog and binds responses before setting speed zero.
-Both title/Close call selected resume, default speed one. Return leaves it open.
+The current C++ header opens the pause dialog and binds responses before
+requesting speed zero from Desktop. Both title and Close request speed one.
+Return leaves the dialog open.
 Saved speed zero selects the pause icon without creating a new modal. Speed four
 is supported state but has no visible button. Logoff is consumed once with no
 save, disconnect or screen replacement in this component.
@@ -72,8 +74,8 @@ activation from bypassing another dialog.
 Date formatting reuses calendar catalogs. English retains source centering and
 baseline; UTF-8 uses shaped unwrapped lines in the fixed clipped fields. Full text
 remains in captions, but long localized dates may clip. Location is the connected
-route endpoint or disconnected origin. Selected bitmap state reads the live owner
-without changing physical highlight/press. The header never saves, consumes RNG,
+route endpoint or disconnected origin. The selected bitmap uses the last
+published speed without changing physical highlight or press. The header never saves, consumes RNG,
 advances time or creates a session. Its update does not duplicate the owner clock.
 
 Base 0.24.0/runtime v24 add desktop-header-v1 and reject preceding v23 gameplay

@@ -20,7 +20,6 @@
 
 namespace HackerElite {
 class ContentSet;
-struct CatalogSelection;
 struct SessionState;
 struct LanDialUp {
     std::string computer;
@@ -570,6 +569,4 @@ struct SessionState {
     // Throws on failure; never mutates this state or resolves English into it.
     void validate(const ContentSet &content) const;
 };
-CatalogSelection formatSessionTextSelection(const ContentSet &content, std::string_view locale, const SessionText &text);
-std::string formatSessionText(const ContentSet &content, std::string_view locale, const SessionText &text);
 }

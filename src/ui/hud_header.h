@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "game/game_session.h"
+#include "game/session_hud_state.h"
 #include "resources/resources.h"
+#include "scripts/program.h"
 #include "ui/message_box.h"
 #include "ui/remote_text.h"
+#include <functional>
 
 namespace HackerElite {
 class HudHeader {
 public:
-    // Shared controls/dialogs, content, fonts and the stable session owner outlive
-    // this component. Initial state is copied for preparation before publication.
+    using SetSpeed = std::function<void(unsigned)>;
+
+    // The owner applies a speed request synchronously or throws before publication.
     HudHeader(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-              ButtonManager &buttons, MessageBox &messages, GameSession &session, const SessionState &initial,
+              ButtonManager &buttons, MessageBox &messages, SetSpeed setSpeed, const HudHeaderState &initial,
               const Resources &resources, bool forceLocalized = false, ScriptCancellation cancellation = {});
     ~HudHeader();
     HudHeader(const HudHeader &) = delete;
@@ -20,7 +23,7 @@ public:
     // and tooltip updates remain the shared desktop owner's responsibility.
     void setEventTime(std::uint32_t now) noexcept;
     void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
-    void update(std::uint32_t now);
+    void update(std::uint32_t now, const HudHeaderState &published);
     void cancel();
     bool takeLogoffRequest();
     std::optional<std::string> takeError();
@@ -31,7 +34,7 @@ private:
         RemoteText label;
         std::string address, caption;
     };
-    LocationPresentation prepareLocation(const SessionState &model) const;
+    LocationPresentation prepareLocation(std::string_view location) const;
     void publishLocation(LocationPresentation value) noexcept;
     friend class HudHeaderView;
     struct State;

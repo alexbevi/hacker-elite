@@ -66,31 +66,25 @@ and mail content. The checks do not establish physical-input or audible parity.
 
 ## Standalone mechanism and policy
 
-[HudNotifications](../../src/ui/hud_notifications.h) borrows stable GameSession,
-selected content and desktop-wide controls/dialogs. It prepares from a candidate
-before publication, decodes six images and preflights new-row text, durations and
-registration conflicts before publishing controls. HudNotificationsView prepares
-copied textures; rebaseClock before first update changes starts without Lua or
-allocation. The desktop owns first-frame preparation, shared input/overlays and
-cancellation before another session publication.
+[HudNotifications](../../src/ui/hud_notifications.h) borrows selected content
+and desktop-wide controls and dialogs. It owns the published IDs and tooltip
+recipes. It decodes six images and checks tooltip formatting and registration
+conflicts before publishing controls. HudNotificationsView prepares copied
+textures. The desktop owns first-frame preparation, session lifetime, shared
+input and overlays.
 
-Native slot identity is strengthened using the existing standalone persisted IDs.
-Callbacks capture kind/index/ID, resolve live state through the owner and reject
-changed entries before calling Lua. Bound agent/publication revision prevents another
-agent from receiving old actions. A stale callback removes only its own control
-and exposes one diagnostic without disabling the provider or showing a modal.
-Changed message/mission identities trigger Desktop preflight even when list
-counts stay unchanged. Reused slots validate the replacement tooltip before
-publication, then rebind their callbacks while retaining geometry and motion.
-They do not add an arrival cue. The Desktop reward check covers a completed
-mission replaced by a fine, including rollback on unrenderable fine text.
+Callbacks capture kind, index and persisted ID, and validate against the
+published rows. Desktop checks the request against the active session before
+dispatch. Preflight includes changes to both IDs and tooltip recipes even when
+the list length stays the same. Reused slots rebind changed IDs and retain
+their geometry and motion without adding an arrival cue. The Desktop reward
+check covers a completed mission replaced by a fine, including rollback on
+unrenderable fine text.
 
-Missing slots can be recreated on an unpaused refresh. Ordinary compaction rebinds
-callbacks while retaining slot/control identity and mail geometry. Selection and
-pending requests validate index/ID; request consumption checks again. The future
-consumer must validate immediately before destination preparation and acknowledge
-selection only after success, coordinating it with toolbar selection. No vector
-element is retained across an operation. There is no read/unread state.
+An unpaused update can recreate a missing slot or start a pending mission
+reflow. Compaction retains slot identity and mail geometry. The destination
+updates selection after successful preparation, coordinating it with toolbar
+selection. Notifications have no read/unread state.
 
 The retired default Lua
 owns arrival/reflow durations and the selected-click toggle through
@@ -139,10 +133,10 @@ raster/timing/audio/gameplay parity, CPU/tasks, readers, mission execution, map,
 Links, frontend desktop entry and completion save/retry remain unverified or pending.
 The source checkout and captured bytes remain unchanged.
 
-## M11a3a lifetime correction
+## Historical M11a3a lifetime correction
 
 randomSeed stores mutable RNG state and cannot identify session ownership.
-Notifications now remain inactive until start() binds GameSession's transient
+The M11a3a implementation kept notifications inactive until start() bound GameSession's transient
 publication revision. RNG draws preserve pending requests; successful same-agent
 publication/reset invalidates them even if item IDs match. A retired view is hidden
 instead of falling back to prepared rows. Canceled publication does not increment

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/hud_notifications.h"
 #include "app/catalog_login_options.h"
+#include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -135,9 +136,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session, model,
+        HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, [](unsigned) {}, sessionHudHeader(model),
                          *shared->resources);
-        HudNotifications hud(*shared->content, "en", buttons, messages, session, model, *shared->resources, 1024, 768,
+        HudNotifications hud(*shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768,
                              100);
         buttons.activate("hud_message 0");
         require(buttons.get("hud_message 0") && !hud.takeRequest() && !hud.takeError(),
@@ -151,22 +152,33 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(request && request->entry == NotificationIdentity{NotificationKind::Mission, 1, 2} && !request->close,
                 "Overlapping newest notification did not win");
         hud.rebaseClock(200);
-        hud.update(700);
+        hud.update(700, true);
         require(buttons.get("hud_message 0")->bounds.x == 608 && buttons.get("hud_mission 0")->bounds.x == 578,
                 "Stored float notification movement differs");
-        hud.update(1199);
+        hud.update(1199, true);
         require(buttons.get("hud_message 0")->bounds.x == 993, "Arrival snapped early");
-        hud.update(1200);
+        hud.update(1200, true);
         require(buttons.get("hud_message 0")->bounds.x == 994 && buttons.get("hud_message 1")->bounds.x == 964 &&
                     buttons.get("hud_mission 0")->bounds.x == 934,
                 "Arrival order/deadline differs");
         const NotificationIdentity entry{NotificationKind::Message, 0, 1};
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_MOTION, 1201);
         require(buttons.getCurrentButton() == buttons.get("hud_message 0"), "Mail hover lost current identity");
-        const auto &m = model.messages.front();
-        require(buttons.tooltip() == "'" + formatSessionText(*shared->content, "en", m.subject) + "', From '" +
-                                         formatSessionText(*shared->content, "en", m.from) + "'",
-                "Native subject/sender tooltip differs");
+        auto &m = model.messages.front();
+        const auto subject = formatSessionText(*shared->content, "en", m.subject);
+        const auto sender = formatSessionText(*shared->content, "en", m.from);
+        const auto originalTip = "'" + subject + "', From '" + sender + "'";
+        require(buttons.tooltip() == originalTip, "Native subject/sender tooltip differs");
+        const auto originalSubject = m.subject;
+        m.subject = m.from;
+        pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_MOTION, 1201);
+        require(buttons.tooltip() == originalTip, "Unpublished subject changed the HUD tooltip");
+        hud.update(1201, true, sessionHudNotifications(model));
+        pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_MOTION, 1201);
+        require(buttons.tooltip() == "'" + sender + "', From '" + sender + "'",
+                "Published subject did not update the tooltip for the same notification ID");
+        m.subject = originalSubject;
+        hud.update(1201, true, sessionHudNotifications(model));
         pointer(hud, buttons, "hud_mission 0", SDL_EVENT_MOUSE_MOTION, 1202);
         require(buttons.getCurrentButton() == buttons.get("hud_mission 0"), "Mission hover lost current identity");
         require(buttons.tooltip() == formatSessionText(*shared->content, "en", model.missions.front().description),
@@ -195,48 +207,46 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(request && request->close, "Selected icon did not request local close");
         hud.setSelection({});
         model.messages.pop_back();
-        hud.update(1300);
+        hud.update(1300, true, sessionHudNotifications(model));
         require(!buttons.get("hud_message 1") && buttons.get("hud_message 0")->bounds.x == 994,
                 "Mail tail removal moved surviving slot");
-        hud.update(1450);
+        hud.update(1450, true);
         require(buttons.get("hud_mission 0")->bounds.x == 949, "Mission reflow duration differs");
         model.messages.push_back(model.messages.front());
         model.messages.back().id = 2;
-        hud.update(1500);
+        hud.update(1500, true, sessionHudNotifications(model));
         require(buttons.get("hud_mission 0")->bounds.x == 954, "In-flight mission was retargeted");
-        hud.update(1600);
+        hud.update(1600, true);
         require(buttons.get("hud_mission 0")->bounds.x == 964, "Mission did not finish original reflow");
-        hud.update(1750);
+        hud.update(1750, true);
         require(buttons.get("hud_mission 0")->bounds.x == 949, "Negative displacement did not truncate before origin");
-        hud.update(1900);
+        hud.update(1900, true);
         require(buttons.get("hud_mission 0")->bounds.x == 934, "Mission did not reflow after arrival completed");
-        hud.update(2500);
+        hud.update(2500, true);
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 2501);
         model.messages.erase(model.messages.begin());
-        require(!hud.takeRequest(), "Changed index/ID delivered pending navigation");
-        buttons.activate("hud_message 0");
-        require(!buttons.get("hud_message 0") && hud.takeError() && !hud.takeError(),
-                "Stale notification did not remove only its control once");
+        require(hud.current(entry), "Unpublished model change invalidated accepted identity");
+        const auto previous = buttons.get("hud_message 0");
+        hud.update(2600, false);
+        require(buttons.get("hud_message 0") == previous && hud.current(entry),
+                "Paused HUD changed without a publication");
+        hud.update(2601, true, sessionHudNotifications(model));
+        require(!hud.takeRequest(), "Changed index/ID delivered pending navigation after publication");
         rejects([&] { hud.setSelection(entry); });
-        model.speed = 0;
-        hud.update(2600);
-        require(!buttons.get("hud_message 0"), "Paused refresh recreated stale slot");
-        model.speed = 1;
-        hud.update(2601);
-        require(buttons.get("hud_message 0") && buttons.get("hud_message 0")->bounds.x == 222,
-                "Missing lower slot was not recreated");
-        hud.update(3601);
+        require(buttons.get("hud_message 0") == previous && previous->bounds.x == 994,
+                "Published compaction replaced or moved the retained control");
+        hud.update(3601, true);
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 3602);
         request = hud.takeRequest();
         require(request && request->entry.id == 2, "Repopulated slot retained stale callback ID");
         model.messages.push_back(model.messages.front());
         model.messages.back().id = 3;
         model.mail->nextMessageId = 4;
-        hud.update(3700);
-        hud.update(4700);
+        hud.update(3700, true, sessionHudNotifications(model));
+        hud.update(4700, true);
         auto retained = buttons.get("hud_message 0");
         model.messages.erase(model.messages.begin());
-        hud.update(4701);
+        hud.update(4701, true, sessionHudNotifications(model));
         require(buttons.get("hud_message 0") == retained && retained->bounds.x == 994,
                 "Compaction replaced/moved valid existing slot");
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 4702);
@@ -269,7 +279,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale,
                             1024, 768);
         const auto token = std::make_shared<std::atomic_bool>(false);
-        HudNotifications hud(*shared->content, locale, buttons, messages, session, *session.state(),
+        HudNotifications hud(*shared->content, locale, buttons, messages, sessionHudNotifications(*session.state()),
                              *shared->resources, 1024, 768, 100, token);
         hud.start();
         HudNotificationsView view(*renderer, hud);
@@ -277,9 +287,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     (french ? "Lire ce message" : "Read this message"),
                 "Notification generic tooltip ignored the frozen catalog");
         const auto files = snapshot(root / "active");
-        hud.update(600);
+        hud.update(600, true);
         require(buttons.get("hud_message 0")->bounds.x == 608, "Translation changed fixed arrival movement");
-        hud.update(1100);
+        hud.update(1100, true);
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_MOTION, 1200);
         const auto &mail = session.state()->messages.front();
         const auto subject = formatSessionText(*shared->content, locale, mail.subject);
@@ -314,7 +324,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         const auto retained = buttons.add("retained", {0, 0, 1, 1});
         rejects([&] {
-            HudNotifications h(*shared->content, "en", buttons, messages, session, *session.state(),
+            HudNotifications h(*shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()),
                                *shared->resources, 1024, 768, 0);
         });
         require(buttons.drawing().size() == 1 && buttons.contains(retained) && !messages.visible(),
@@ -328,7 +338,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto duplicate = buttons.add("hud_mission 0", {0, 0, 1, 1});
         rejects([&] {
-            HudNotifications h(*shared->content, "en", buttons, messages, session, *session.state(), *shared->resources,
+            HudNotifications h(*shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
                                1024, 768, 0);
         });
         require(buttons.drawing().size() == 1 && buttons.contains(duplicate),
@@ -337,26 +347,27 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto image = root / "graphics/hud/mission_c.tif", parked = root / "parked-notification.tif";
         fs::rename(image, parked);
         rejects([&] {
-            HudNotifications h(*shared->content, "en", buttons, messages, session, *session.state(), *shared->resources,
+            HudNotifications h(*shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
                                1024, 768, 0);
         });
         require(buttons.drawing().empty(), "Late asset failure published controls");
         fs::rename(parked, image);
-        HudNotifications hud(*shared->content, "en", buttons, messages, session, *session.state(), *shared->resources,
+        HudNotifications hud(*shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
                              640, 480, 100);
         hud.start();
         hud.rebaseClock(UINT32_MAX - 100);
-        hud.update(UINT32_MAX - 101);
+        hud.update(UINT32_MAX - 101, true);
         require(buttons.get("hud_message 0")->bounds.x == 222, "Prestart moved notification");
-        hud.update(899);
+        hud.update(899, true);
         require(buttons.get("hud_message 0")->bounds.x == 610 && buttons.get("hud_message 0")->bounds.y == 439,
                 "Wrapped clock/alternate viewport differs");
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 900);
         auto reopening =
             prepareSession(*shared->sessions, *shared->content, session.state()->profile,
                            [](ScriptCancellation) -> SessionState { throw std::runtime_error("Unexpected creation"); });
+        hud.cancel();
         session.publish(reopening, *shared->content);
-        require(!hud.takeRequest(), "New publication delivered an old notification with matching ID");
+        require(!hud.takeRequest(), "Retired HUD delivered a pending notification with matching ID");
         session.reset();
         buttons.activate("hud_message 0");
         require(!hud.takeRequest() && !buttons.get("hud_message 0"), "Reset session dispatched old notification");

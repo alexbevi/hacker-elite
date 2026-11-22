@@ -103,40 +103,40 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto files = snapshot(root / "active");
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        HudNotifications hud(*shared->content, "en", buttons, messages, session, model, *shared->resources, 1024, 768,
+        HudNotifications hud(*shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768,
                              0);
         cues(hud.takeSoundCommands(), 0);
         hud.start();
         cues(hud.takeSoundCommands(), 2);
         cues(hud.takeSoundCommands(), 0);
-        hud.update(1001);
+        hud.update(1001, true);
         cues(hud.takeSoundCommands(), 0);
         model.speed = 0;
         auto mail = model.messages.front();
         mail.id = model.mail->nextMessageId++;
         model.messages.push_back(mail);
-        hud.update(1100);
+        hud.update(1100, false);
         require(!buttons.get("hud_message 1"), "Paused refresh created a row");
         cues(hud.takeSoundCommands(), 0);
         model.speed = 1;
-        hud.update(1101);
+        hud.update(1101, true, sessionHudNotifications(model));
         require(bool(buttons.get("hud_message 1")), "Resumed arrival did not publish");
         cues(hud.takeSoundCommands(), 1);
-        hud.update(2500);
+        hud.update(2500, true);
         cues(hud.takeSoundCommands(), 0);
         model.messages.erase(model.messages.begin());
-        hud.update(2501);
+        hud.update(2501, true, sessionHudNotifications(model));
         cues(hud.takeSoundCommands(), 0);
         require(!buttons.get("hud_message 1"), "Compaction retained the trailing row");
-        hud.update(3000);
+        hud.update(3000, true);
         cues(hud.takeSoundCommands(), 0);
         // Recreating a missing control is an arrival even when its item already exists.
         buttons.remove(buttons.get("hud_message 0"));
-        hud.update(3001);
+        hud.update(3001, true);
         cues(hud.takeSoundCommands(), 1);
         model.messages.push_back(mail);
         model.messages.back().id = model.mail->nextMessageId++;
-        hud.update(3002);
+        hud.update(3002, true, sessionHudNotifications(model));
         hud.cancel();
         cues(hud.takeSoundCommands(), 0);
         require(snapshot(root / "active") == files, "Notification cues wrote storage");
@@ -149,10 +149,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         session.state()->missions.clear();
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        HudNotifications h(*shared->content, "en", buttons, messages, session, *session.state(), *shared->resources,
+        HudNotifications h(*shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
                            1024, 768, 0);
         h.start();
-        h.update(1001);
+        h.update(1001, true);
         cues(h.takeSoundCommands(), 0);
         require(buttons.drawing().empty(), "Empty lists created notification controls");
     }
@@ -166,7 +166,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        HudNotifications hud(*shared->content, "en", buttons, messages, session, model, *shared->resources, 1024, 768, 0);
+        HudNotifications hud(*shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768, 0);
         hud.start();
         cues(hud.takeSoundCommands(), 1);
         const auto old = buttons.get("hud_message 0");
@@ -176,17 +176,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         model.missions.push_back(mission);
         const auto record = encodeSessionRecord(model, *shared->content);
         const auto files = snapshot(root / "active");
-        hud.update(500);
+        hud.update(500, true, sessionHudNotifications(model));
         require(hud.takeError() && !hud.takeError() && messages.visible() && !hud.takeRequest() &&
                     buttons.get("hud_message 0") == old && !buttons.get("hud_message 1") &&
                     !buttons.get("hud_mission 0") && encodeSessionRecord(model, *shared->content) == record,
                 "Late text failure published partial rows, changed state or retained pending navigation");
         cues(hud.takeSoundCommands(), 0);
-        hud.update(1000);
+        hud.update(1000, true);
         require(old->bounds.x == 994, "Late failure stopped accepted movement");
         messages.close();
         buttons.activate("hud_message 0");
-        hud.update(2000);
+        hud.update(2000, true);
         require(!messages.visible() && !hud.takeRequest() && !buttons.get("hud_message 1"),
                 "Failed notification owner retried or fell back");
         cues(hud.takeSoundCommands(), 0);
@@ -214,21 +214,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         model.validate(*shared->content);
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        HudNotifications h(*shared->content, "en", buttons, messages, session, model, *shared->resources, 1024, 768, 0);
+        HudNotifications h(*shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768, 0);
         h.start();
         if (overflow) {
             buttons.remove(buttons.get("hud_message 0"));
-            h.update(1001);
+            h.update(1001, true);
             require(h.takeError() && !buttons.get("hud_message 0") && buttons.get("hud_mission 255"),
                     "Pending bound published a partial arrival");
             cues(h.takeSoundCommands(), 0);
             continue;
         }
         cues(h.takeSoundCommands(), 512);
-        h.update(1001);
+        h.update(1001, true);
         cues(h.takeSoundCommands(), 0);
         buttons.remove(buttons.get("hud_message 0"));
-        h.update(1002);
+        h.update(1002, true);
+        h.cancel();
         session.reset();
         cues(h.takeSoundCommands(), 0);
     }
@@ -239,7 +240,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         const auto token = std::make_shared<std::atomic<bool>>(false);
-        HudNotifications h(*shared->content, "en", buttons, messages, session, *session.state(), *shared->resources,
+        HudNotifications h(*shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
                            1024, 768, 0, token);
         h.start();
         token->store(true);
@@ -301,12 +302,23 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                                 &e.button.y));
             f.event(e, now);
         };
-        const auto voices = [&](unsigned count) {
+        const auto voices = [&](std::string_view phase, unsigned count) {
             unsigned free = 0;
             while (f.audioOutput().playEffect("spare", 0))
                 ++free;
-            require(free == effectVoiceCount - count, "Frontend lost or replayed notification cues");
+            const auto actual = effectVoiceCount - free;
+            if (actual != count)
+                throw std::runtime_error(std::string(phase) + " notification voices expected " +
+                                         std::to_string(count) + ", got " + std::to_string(actual));
             f.audioOutput().stopEffects();
+        };
+        const auto quietDesktopUpdate = [&](std::string_view phase, unsigned now) {
+            // Keep scheduled arrivals from sharing a check for replayed startup cues.
+            click(f.desktop()->buttons(), "hud_speed 0", now);
+            require(f.session()->speed == 0, "Cannot pause notification replay fixture");
+            f.update(now);
+            voices(phase, 0);
+            click(f.desktop()->buttons(), "msgbox_close", now);
         };
         click(f.login()->controls.buttons, "newgame",Test::initialTime(Test::onboardingTime(Test::bootTime(100))));
         Test::finishInitialLoading(f,Test::initialTime(Test::onboardingTime(Test::bootTime(100))));
@@ -328,14 +340,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::create_directory(blocker);
         Test::finishGatewayBoot(f,Test::bootTime(1107),[&] { f.audioOutput().stopEffects(); });
         require(f.boot() && !f.desktop(), "Failed publication replaced boot");
-        voices(0);
+        voices("rejected boot publication", 0);
         // Gateway arrival already cached this sample; voice counts check publication silence.
         fs::remove(blocker);
         click(f.boot()->buttons, "msgbox_yes", 1111);
         require(f.desktop(), "Desktop publication retry failed");
-        voices(2);
-        f.update(2000);
-        voices(0);
+        voices("boot publication retry", 2);
+        quietDesktopUpdate("booted Desktop update", 2000);
         click(f.desktop()->buttons(), "hud_mainmenu", 2001);
         require(f.login(), "Arrival fixture did not log off");
         require(f.login()->input.replace("userid_name", "ArrivalAgent") &&
@@ -347,9 +358,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         e.key.key = SDLK_RETURN;
         f.event(e, 2002);
         require(f.desktop() && !f.boot(), "Restored arrival fixture replayed boot");
-        voices(2);
-        f.update(3000);
-        voices(0);
+        voices("restored login", 2);
+        quietDesktopUpdate("restored Desktop update", 3000);
     }
     std::cout
         << "Notification arrival staging, fixed cues, preflight failure, publication retry and shared dummy PCM passed\n";

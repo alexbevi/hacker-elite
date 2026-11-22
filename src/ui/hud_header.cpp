@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/hud_header.h"
-#include "game/session_command.h"
+#include "content/content_set.h"
 #include "game/game_date_text.h"
 #include <algorithm>
 #include <tuple>
@@ -20,7 +20,7 @@ struct HudHeader::State {
     const FontSet *fonts;
     ButtonManager *buttons;
     MessageBox *messages;
-    GameSession *session;
+    SetSpeed setSpeed;
     std::string locale;
     bool reference;
     ScriptCancellation cancellation;
@@ -36,9 +36,10 @@ struct HudHeader::State {
     unsigned speed = 0;
     bool failed = false, cancelled = false, logoff = false;
     State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, ButtonManager &manager,
-          MessageBox &dialogs, GameSession &owner, std::string language, bool force, ScriptCancellation token)
-        : data(runtime), content(&packs), fonts(&faces), buttons(&manager), messages(&dialogs), session(&owner),
-          locale(std::move(language)), reference(!force && locale == "en"), cancellation(std::move(token)) {}
+          MessageBox &dialogs, SetSpeed onSetSpeed, std::string language, bool force, ScriptCancellation token)
+        : data(runtime), content(&packs), fonts(&faces), buttons(&manager), messages(&dialogs),
+          setSpeed(std::move(onSetSpeed)), locale(std::move(language)), reference(!force && locale == "en"),
+          cancellation(std::move(token)) {}
     ~State() {
         closeOwned();
         for (const auto &button : controls)
@@ -66,10 +67,10 @@ struct HudHeader::State {
         }
         return text;
     }
-    void refresh(const SessionState &model) {
-        if (!model.date || model.speed > 4 || model.route.empty())
+    void refresh(const HudHeaderState &model) {
+        if (!model.date || model.speed > 4 || model.location.empty())
             throw std::runtime_error("HUD requires a supported session");
-        const auto &address = model.connected ? model.route.back() : model.route.front();
+        const auto &address = model.location;
         speed = model.speed;
         if (date && location && lastDate == model.date && lastLocation == address)
             return;
@@ -83,14 +84,13 @@ struct HudHeader::State {
         location = std::move(nextLocation);
         lastDate = model.date;
         lastLocation = address;
-        speed = model.speed;
         if (auto button = buttons->get("hud_date"))
             button->caption = date->text;
         if (auto button = buttons->get("hud_location"))
             button->caption = location->text;
     }
     void act(Action action, const std::weak_ptr<State> &weak, unsigned value = 1) {
-        if (stopped() || failed || !session->state())
+        if (stopped() || failed)
             return;
         if (messages->visible() && action != Action::Resume)
             return;
@@ -109,7 +109,6 @@ struct HudHeader::State {
                 logoff = true;
                 return;
             }
-            auto change = prepareSessionCommand(*session, SetSessionSpeed{action == Action::Resume ? 1u : value});
             if (action == Action::Resume) {
                 closeOwned();
                 value = 1;
@@ -130,7 +129,7 @@ struct HudHeader::State {
                     throw;
                 }
             }
-            change.commit(*session);
+            setSpeed(value);
             speed = value;
         } catch (const std::exception &failure) {
             if (stopped())
@@ -146,13 +145,13 @@ struct HudHeader::State {
 
 };
 HudHeader::HudHeader(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                     ButtonManager &buttons, MessageBox &messages, GameSession &session, const SessionState &initial,
+                     ButtonManager &buttons, MessageBox &messages, SetSpeed setSpeed, const HudHeaderState &initial,
                      const Resources &resources, bool force, ScriptCancellation cancellation) {
     for (const auto id : {"hud_mainmenu", "hud_topleftclick", "hud_date", "hud_location", "hud_speed 0", "hud_speed 1",
                           "hud_speed 2", "hud_speed 3"})
         if (buttons.get(id))
             throw std::runtime_error("HUD controls are already registered");
-    _state = std::make_shared<State>(data, content, fonts, buttons, messages, session, locale, force,
+    _state = std::make_shared<State>(data, content, fonts, buttons, messages, std::move(setSpeed), locale, force,
                                      std::move(cancellation));
     _state->controls.reserve(8);
     for (unsigned i = 0; i < 5; ++i)
@@ -214,19 +213,21 @@ void HudHeader::event(SDL_Renderer &renderer, const SDL_Event &event, std::uint3
         _state->buttons->event(renderer, event);
     }
 }
-void HudHeader::update(std::uint32_t now) {
+void HudHeader::update(std::uint32_t now, const HudHeaderState &published) {
     if (!_state->stopped()) {
         _state->now = now;
-        if (auto model = _state->session->state(); model && model->speed)
-            _state->refresh(*model);
+        if (published.speed)
+            _state->refresh(published);
+        else
+            _state->speed = 0;
     }
 }
 bool HudHeader::takeLogoffRequest() { return std::exchange(_state->logoff, false) && !_state->stopped(); }
 std::optional<std::string> HudHeader::takeError() { return std::exchange(_state->error, {}); }
-HudHeader::LocationPresentation HudHeader::prepareLocation(const SessionState &model) const {
-    if (_state->stopped() || _state->failed || model.route.empty())
+HudHeader::LocationPresentation HudHeader::prepareLocation(std::string_view location) const {
+    if (_state->stopped() || _state->failed || location.empty())
         throw std::runtime_error("HUD location is unavailable");
-    auto address = model.connected ? model.route.back() : model.route.front();
+    std::string address(location);
     auto label = _state->label({{address, _state->locale, false}, "org.hackerelite.base", "org.hackerelite.base"},
                                locationBounds);
     return {std::move(label), address, address};
@@ -269,8 +270,7 @@ void HudHeaderView::draw(const HudHeader &header) {
     };
     image("hud_mainmenu", 0, false);
     for (unsigned i = 0; i < 4; ++i)
-        image("hud_speed " + std::to_string(i), i + 1,
-              (state.session->state() ? state.session->state()->speed : state.speed) == i);
+        image("hud_speed " + std::to_string(i), i + 1, state.speed == i);
     for (const auto &label : {state.date, state.location})
         if (label) {
             check(SDL_SetRenderClipRect(_renderer, &label->bounds));

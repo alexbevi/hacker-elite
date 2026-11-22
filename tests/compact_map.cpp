@@ -178,8 +178,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session, initial,
                        *shared->resources, 1024);
-        HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                         initial, *shared->resources);
+        HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, [](unsigned) {},
+                         sessionHudHeader(initial), *shared->resources);
         CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
         const Rgb imageColor = defcon ? Rgb{70, 90, 110} : Rgb{20, 40, 60};
         const auto b = buttons.get("worldmap_smallmap")->bounds;
