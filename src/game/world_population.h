@@ -11,6 +11,7 @@ struct PersonCreation {
 inline constexpr std::string_view personFactoryTarget = "org.hackerelite.base:world.person-factory";
 inline constexpr std::string_view criminalWorldTarget = "org.hackerelite.base:world.criminal";
 inline constexpr std::string_view financialRecordTarget = "org.hackerelite.base:records.financial";
+inline constexpr auto financialRecordAgentCodeFeature = "financial-record-agent-code-v1";
 inline constexpr std::string_view financialWorldTarget = "org.hackerelite.base:world.financial";
 inline constexpr std::string_view worldPopulationTarget = "org.hackerelite.base:world.population";
 // Appends only to an unknown population. Existing company/computer facts are

@@ -8,6 +8,7 @@
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "game/game_date.h"
+#include "game/access_codes.h"
 #include "game/company_world.h"
 #include "game/computer_activity.h"
 #include "game/plot.h"
@@ -652,6 +653,23 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto written = shared->sessions->load(state.profile, *shared->content);
         require(written && written->state.generation == 1 && written->state.sameWorld(state),
                 "The first save did not retain the complete world candidate before boot");
+        std::size_t agentsWithCodes = 0;
+        for (const auto &facts : state.financial->people) {
+            const auto *person = state.findPerson(facts.person);
+            const auto npc = std::ranges::find(state.npcWorld->people, facts.person, &SessionNpcPerson::person);
+            require(person && npc != state.npcWorld->people.end() && facts.accounts.size() == 1,
+                    "Opening did not save the person and NPC owner for a bank account");
+            const auto &ref = facts.accounts.front();
+            const auto logins = state.findComputer(ref.bank)->accounts();
+            const auto login = std::ranges::find(logins, std::to_string(ref.number), &SessionComputerAccount::name);
+            require(login != logins.end(), "Opening did not save the login for an NPC account");
+            const SessionCode code{ref.bank, userIdAccessCode(login->name, login->password)};
+            require(std::ranges::count(npc->codes, code) == (person->agent ? 1 : 0) &&
+                        std::ranges::count(state.codes, code) == 0,
+                    "Opening lost or shared an Agent's private bank code");
+            if (person->agent) ++agentsWithCodes;
+        }
+        require(agentsWithCodes >= 30, "Opening omitted the generated Agents' bank codes");
         constexpr auto stockMarketAddress = "456.789.159.459";
         const auto *stockMarket = state.findComputer(stockMarketAddress);
         require(stockMarket && state.initializedWorld &&

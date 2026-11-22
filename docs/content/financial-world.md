@@ -550,12 +550,22 @@ Government before selecting the account bank or a history counterparty. With
 When the eligible pool is empty, the default draws from the full company index
 until it finds an eligible owner. It calls `public_bank` and uses the returned
 address for that selection. Later selections see the updated name index. This
-includes banks whose raw name matches an older, offline bank at a different
-address. The new bank, accounts and history publish with the parent candidate.
-An empty eligible owner set rejects preparation. Runtime v384 defines the tree
-lookup and birth operations. Date-only and independent legacy record preparation
-use declaration order and reject an empty bank pool. The initial flag selects
-the history start.
+includes bank births under an existing raw computer name. Account creation also
+resolves the selected location's computer name. If that name points to an
+earlier bank, record generation rejects the candidate. A successful birth, new
+account and its history publish together. An empty eligible owner set also
+rejects preparation. Date-only and independent legacy record preparation use
+declaration order and reject an empty bank pool. The initial flag selects the
+history start.
+
+With `financial-record-agent-code-v1`, full new-game population and new Agent
+creation copy each staged account login into that Agent's saved access codes.
+The code contains the decimal account number and the saved password, keyed by
+the bank's address. The existing code mechanism preserves order and handles
+matching principals. This operation uses the staged account fields and leaves
+RNG untouched. The code belongs to that Agent and is saved with the account.
+The operation runs only during Agent creation. Runtime v385 includes the
+account-name check and Agent bank codes.
 [Native financial account selection](../evidence/financial-missions.md#financial-account-selection).
 
 ### Monthly membership fee

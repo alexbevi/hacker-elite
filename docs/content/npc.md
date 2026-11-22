@@ -939,8 +939,9 @@ use a separate owned candidate. They do not publish an NPC assignment or attempt
 
 `prepareNpcWorld` fills only a missing NPC domain with a known population. It runs
 initialize in a fresh selected VM and validates the complete world before returning
-an owned candidate. The export receives the captured person count, including zero,
-and observes only:
+an owned candidate. Full new-game preparation records [each Agent's bank code](financial-world.md#selected-per-person-financial-records)
+when the financial record provider selects that capability. The export receives
+the captured person count, including zero, and observes only:
 
 ```text
 person_id(index: integer) -> integer

@@ -16,7 +16,7 @@ from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 
 
-def reference(seed, agent, indexed=False, fallback=False, history=False):
+def reference(seed, agent, indexed=False, fallback=False):
     state = seed
     first = ['Ada', 'Robin']
     last = [f'Surname{i}' for i in range(160)]
@@ -72,22 +72,18 @@ def reference(seed, agent, indexed=False, fallback=False, history=False):
         records.append(fields)
     # The last three banks insert as Middle, Zulu, Alpha in the same subtree.
     banks = ['10.20.30.41', 'bank-Middle', 'bank-Alpha', 'bank-Zulu'] if indexed else ['10.20.30.41']
-    def create_bank():
+    if fallback:
         # The person company occupies the other position in the company-name tree.
         while draw(2) != 0:
             pass
-        occupied.append(position())
-        address = '.'.join(reversed([str(draw(1000)) for _ in range(4)]))
-        cursor = draw(999999)
+        position()
+        bank = '.'.join(reversed([str(draw(1000)) for _ in range(4)]))
+        previous = draw(999999)
         draw(3)  # Discarded word.
         draw(3)  # Password word.
         for _ in range(draw(5)):
             draw(8)
             draw(26)
-        return address, cursor
-
-    if fallback:
-        bank, previous = create_bank()
     else:
         bank = banks[draw(len(banks))]
         previous = 6 if bank == '10.20.30.41' else 21
@@ -104,15 +100,6 @@ def reference(seed, agent, indexed=False, fallback=False, history=False):
         number = ((number + draw(999999) + 0x80000000) & 0xffffffff) - 0x80000000
         if number not in occupied_accounts: break
     balance = ((int(e((credit - 6) * factor)) + loan + 0x80000000) & 0xffffffff) - 0x80000000
-    if history:
-        # Each iteration starts one second before the cutoff. The first same-name
-        # bank is offline, so the counterparty is a new bank with no accounts.
-        assert fallback and balance > 0
-        while True:
-            create_bank()
-            days, hours, minutes = draw(14), draw(24), draw(60)
-            if days or hours or minutes:
-                break
     return dict(after=state, name=human, age=age, photo=photo, voice=voice, handle=handle, rank=rank,
                 devices=devices, records=records, finance=[bank, credit, number, balance, loan],
                 pools=['\n'.join(first), '\n'.join(last), '\n'.join(aliases)])
@@ -228,7 +215,6 @@ if __name__ == '__main__':
         assert {reference(**v)['finance'][0] for v in indexed} >= {'bank-Alpha', 'bank-Zulu'}
         vectors += indexed
         vectors += [dict(seed=1, agent=agent, fallback=True) for agent in [False, True]]
-        vectors.append(dict(seed=1, agent=False, fallback=True, history=True))
         write_json(root / 'vectors.json', vectors)
         for suffix in [[], ['restart']]:
             before = {str(p): (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / 'saved').rglob('*') if p.is_file()}

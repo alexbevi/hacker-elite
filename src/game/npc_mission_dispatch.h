@@ -57,7 +57,7 @@ class NpcMissionDispatchRule {
 };
 // Missing population remains unknown. Known NPC facts skip selected preparation.
 SessionState prepareNpcWorld(const ContentSet &content, const SessionState &state,
-                             ScriptCancellation cancellation = {});
+                             ScriptCancellation cancellation = {}, bool opening = false);
 
 struct NpcDispatchObservation {
     PersonId investigator = 0;

@@ -109,6 +109,14 @@ company-name index and rejects ineligible owners. `GenerateComputer` `0x0815a050
 dispatches mask 8 to `GeneratePublicBankServer` `0x08157500` and returns the
 born bank directly. Later selectors resolve each raw name through
 `World::GetComputer` `0x081706a0`, including names shared by two bank addresses.
+`Person::CreateNewAccount` `0x08164460` looks up the chosen VLocation by
+address and resolves its computer by the name `World::CreateComputer`
+`0x08170b00` saved via `VLocation::SetComputer` `0x0816fdc0`. If an older bank shares the name, native
+account creation writes to that bank. The new-bank lookup inside
+`GenerateRecord_Financial` then asserts because the account is missing from the
+returned new bank. Standalone rejects the indexed record candidate before the
+wrong-bank write. A factory or mission can still store separate banks under
+the same raw name.
 
 For full new games and live person or agent births, the selected record provider
 receives the preorder of captured bank computers. The adapter derives the order
@@ -120,11 +128,20 @@ published accounts against an independent recursive partition of the computer
 insertion list. Its fixture distinguishes declaration order, sorted names and
 preorder. The [person factory vectors](../../tests/person_factory.py) compare
 bank choice, account number and final RNG for later ordinary and agent births,
-including account creation with an empty eligible pool and a history draw that
-creates a separate empty counterparty bank. The checks retain same-name banks
-across reopening, exercise the first-name lookup on the next birth, and verify
-rollback when the selected bank factory fails.
+including account creation with an empty eligible pool. The checks reopen a new
+bank, use it in the next birth, and verify rollback for a factory failure or a
+same-name conflict during account creation.
 [Selected per-person financial records](../content/financial-world.md#selected-per-person-financial-records)
+
+`Agent::CreateNewAccount` `0x08101950` calls the Person constructor and passes
+the returned number and supplied password to `Computer::GenerateAccessCode`
+`0x08109b30`. It calls `Agent::GiveCode` `0x08101540` with that result and the
+bank address. GiveCode ignores an exact duplicate and replaces an existing
+code for the same parsed principal at the same address. It does not grant a
+link or draw RNG. Ordinary `Person::CreateNewAccount` only creates and records
+the account. The [startup check](../../tests/session_startup.cpp) compares
+private bank codes and account logins in the first saved world, and the [person
+factory check](../../tests/person_factory.cpp) covers later Agent births.
 
 ## Selected financial preparation
 
@@ -164,8 +181,8 @@ mainframe/type-4, LAN/type-0x40 and bank/type-8 computers in that order.
 and 8, so the shared size/20 loop creates zero access terminals. The standalone
 initializer uses the selected mainframe and LAN factories between Internal
 Services and the bank's placement. Their hosts and RNG advance the same
-candidate, affecting later bank placement and account draws. Employer Persons,
-native Grow/stock effects and NPC remembered account codes remain open. The
+candidate, affecting later bank placement and account draws. Employer Persons
+and stock use the [company birth contract](ordinary-missions.md#ordinary-company-lan-population). The
 bank keeps its existing complex-password draw and captured account model.
 The existing initialized current account is referenced without changing its money,
 credentials, logs or unknown allocation cursor. Each captured person receives one

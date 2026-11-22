@@ -230,7 +230,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     if (!state->pendingPlayerBank)
         *state = preparePlayerFinancial(content, *state, origin == SessionOrigin::Created, cancellation);
     *state = prepareAdministrationCypher(content, *state, cancellation);
-    *state = prepareNpcWorld(content, *state, cancellation);
+    *state = prepareNpcWorld(content, *state, cancellation, registeredRank.has_value() && newMailboxes);
     *state = prepareActorWorld(content, *state, cancellation, {.newMailboxes = newMailboxes});
     const auto actorStarted = std::chrono::steady_clock::now();
     ActorHistoryPreparation history(content, std::move(*state), cancellation);

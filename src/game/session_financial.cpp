@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_state.h"
+#include "game/access_codes.h"
 #include <algorithm>
 #include <map>
 #include <set>
@@ -48,6 +49,28 @@ SessionState::financialAccount(const FinancialAccountReference &reference) const
             return FinancialAccountSummary{holder, account.balance, account.loan};
     }
     return {};
+}
+void SessionState::rememberBornAgentBankCodes(PersonId id) {
+    const auto *owner = findPerson(id);
+    require(owner);
+    if (!owner->agent || !financial) return;
+    const auto facts = std::ranges::find(financial->people, id, &SessionPersonFinancial::person);
+    if (facts == financial->people.end() || facts->accounts.empty()) return;
+    require(npcWorld.has_value());
+    const auto npc = std::ranges::find(npcWorld->people, id, &SessionNpcPerson::person);
+    require(npc != npcWorld->people.end());
+    for (const auto &account : facts->accounts) {
+        const auto *computer = findComputer(account.bank);
+        require(computer);
+        const auto number = std::to_string(account.number);
+        const auto &records = computer->records.entries();
+        const auto record = std::ranges::find_if(records, [&](const auto &row) {
+            const auto *key = row.field("Account Number");
+            return key && *key == number && row.field("Password");
+        });
+        require(record != records.end());
+        rememberAccessCode(npc->codes, {account.bank, userIdAccessCode(number, *record->field("Password"))});
+    }
 }
 void SessionFinancialWorld::validate(const SessionState &state) const {
     require(banks.size() <= 256 && people.size() <= 256 && (!state.pendingPlayerBank || !playerAccounts));

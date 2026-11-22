@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "financial_world_fixture.h"
 #include "actor_world_fixture.h"
+#include "game/access_codes.h"
 #include "game/game_date.h"
 #include "game/session_creation.h"
 #include "game/session_storage.h"
@@ -36,7 +37,7 @@ Json observation(const SessionState &s, PersonId id) {
     const auto &p = s.population->people.back();
     require(p.id == id && p.localHost == p.remoteHost && p.targetable, "Factory returned wrong person or home");
     const auto &npc = s.npcWorld->people.back();
-    require(npc.person == id && npc.status == 0 && npc.links.empty() && npc.codes.empty() && npc.missions.empty() &&
+    require(npc.person == id && npc.status == 0 && npc.links.empty() && npc.missions.empty() &&
             s.actorWorld->order.back() == SessionActorReference(PersonActor{id}) && p.incomingMail == SessionIncomingMail{}, "New constructor facts differ");
     require(p.connection == (p.agent ? SessionActorConnection{} : SessionActorConnection{0,0,{p.localHost}}),
             "Native factory connection birth differs for Person and Agent");
@@ -64,6 +65,12 @@ Json observation(const SessionState &s, PersonId id) {
     const auto &entry = *s.findFinancialBank(ref.bank)->find(ref.number);
     const auto &account = std::get<OwnedFinancialAccount>(entry.value);
     require(account.person == id && account.logs.entries().empty(), "Unexpected live-date financial history");
+    if (p.agent) {
+        const auto logins = s.findComputer(ref.bank)->accounts();
+        const auto login = std::ranges::find(logins, std::to_string(ref.number), &SessionComputerAccount::name);
+        require(login != logins.end() && npc.codes == std::vector<SessionCode>{{ref.bank,
+                    userIdAccessCode(login->name, login->password)}}, "New Agent did not remember its own bank code");
+    } else require(npc.codes.empty(), "Ordinary person received an Agent bank code");
     return {{"after", s.randomSeed}, {"name", p.name}, {"age", p.age}, {"photo", p.photo}, {"voice", p.voice},
             {"handle", p.agent ? Json(p.agent->handle) : Json(nullptr)},
             {"rank", p.agent ? Json(p.ratings.uplink.value()) : Json(nullptr)}, {"devices", devices}, {"records", records},
@@ -123,18 +130,16 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         after.randomSeed = before.randomSeed;
         require(encodeSessionRecord(after, rules) == encodeSessionRecord(before, rules), "Factory altered unrelated state");
     };
-    const auto makeBankUnavailable = [](SessionState &input) {
+    const auto makeBankUnavailable = [](SessionState &input) -> SessionComputer & {
         auto &computers = input.companyWorld->computers;
         auto &bank = *std::ranges::find(computers, Test::companyInternal, &SessionComputer::address);
-        bank.name = "Fixture Company International Bank";
         bank.running = false;
+        return bank;
     };
     for (const auto &v : vectors) {
         auto input = state; input.randomSeed = v.at("seed").get<std::uint32_t>();
         const bool fallback = v.value("fallback", false);
-        const bool history = v.value("history", false);
         if (fallback) makeBankUnavailable(input);
-        if (history) input.date = GameDate::fromFields({2010, 3, 23, 23, 59, 59})->seconds();
         if (v.value("indexed", false)) {
             for (const auto label : {"Middle", "Zulu", "Alpha"}) {
                 auto bank = *input.findComputer(Test::companyInternal);
@@ -156,21 +161,16 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         if (fallback) {
             const auto &after = result.state;
             const auto &bankAddress = after.financial->people.back().accounts.front().bank;
-            require(after.financial->banks.size() == input.financial->banks.size() + (history ? 2 : 1) &&
+            require(after.financial->banks.size() == input.financial->banks.size() + 1 &&
                         bankAddress != Test::companyInternal && after.findComputer(bankAddress)->running &&
-                        after.findComputer(bankAddress)->name == input.findComputer(Test::companyInternal)->name &&
                         *after.findFinancialBank(Test::companyInternal) == *input.findFinancialBank(Test::companyInternal),
-                    "Fallback did not retain the new bank and account apart from its older namesake");
+                    "Fallback did not retain the new bank and account apart from the offline bank");
             const auto restored = decodeSessionRecord(encodeSessionRecord(after, content), profile, content);
             require(restored.sameWorld(after), "Fallback bank facts changed on reopening");
-            if (history) {
-                require(after.financial->banks.back().accounts.entries().empty(),
-                        "History fallback did not retain its empty counterparty bank");
-            } else {
-                const auto continued = preparePersonCreation(content, restored, source, PersonKind::Ordinary);
-                require(continued.state.financial->banks.size() == after.financial->banks.size() + 1,
-                        "Bank selection lost the first name match after fallback and restore");
-            }
+            const auto continued = preparePersonCreation(content, restored, source, PersonKind::Ordinary);
+            require(continued.state.financial->banks.size() == after.financial->banks.size() &&
+                        continued.state.financial->people.back().accounts.front().bank == bankAddress,
+                    "Bank selection omitted the eligible bank after fallback and restore");
         }
     }
     std::ofstream(root / "actual.json") << actual.dump();
@@ -210,9 +210,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             "Custom factory director was replaced or inferred an administrator");
     retained(state, director, directorRules);
     const auto nestedRules = selected("nested-custom");
-    const auto nested = preparePersonCreation(nestedRules, state, source, PersonKind::Ordinary).state;
+    const auto nested = preparePersonCreation(nestedRules, state, source, PersonKind::Agent).state;
     require(nested.population->people.back().ratings.credit == 99 &&
-            nested.financial->people.back().accounts.front().number == 110,
+            nested.financial->people.back().accounts.front().number == 110 && nested.npcWorld->people.back().codes.empty(),
             "Factory ignored selected nested financial provider");
     retained(state, nested, nestedRules);
     for (const auto name : {"module-error", "module-host", "missing-world", "double-world", "wrong-id", "wrong-kind",
@@ -228,7 +228,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         catch(const ScriptError &error){require(error.reason==reason,"Nested constructor failure lost its category");}
         require(encodeSessionRecord(state,content)==baseline,"Nested rating failure published names, actors, records or RNG");
     }
-    for (const auto name : {"nested-error", "missing-role", "no-bank-owner", "bank-error", "duplicate-name"}) {
+    for (const auto name : {"nested-error", "missing-role", "no-bank-owner", "bank-error", "bank-name-conflict", "duplicate-name"}) {
         auto input = state;
         if (std::string_view(name) == "missing-role") input.socialSecurity->host.reset();
         if (std::string_view(name) == "no-bank-owner") {
@@ -236,6 +236,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             input.companyWorld->companies.front().type = 0;
         }
         if (std::string_view(name) == "bank-error") makeBankUnavailable(input);
+        if (std::string_view(name) == "bank-name-conflict")
+            makeBankUnavailable(input).name = "Fixture Company International Bank";
         if (std::string_view(name) == "duplicate-name") {
             input.personNames = SessionPersonNames{"Other", "owner", "Alias"};
         }

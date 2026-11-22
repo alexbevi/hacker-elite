@@ -138,6 +138,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     const auto target = plot ? plotCompaniesTarget : authored ? authoredLanTarget : lan ? lanFactoryTarget : publicBank ? publicBankFactoryTarget : mainframe ? centralMainframeFactoryTarget : internal ? internalServicesFactoryTarget : fileServer ? fileServerFactoryTarget : companies ? companyWorldTarget : criminal ? criminalWorldTarget :
                         factory ? personFactoryTarget : financialRecord ? financialRecordTarget : financial ? financialWorldTarget : worldPopulationTarget;
     const auto selected = content.behavior(target);
+    const bool nativeFinancialIndex = indexedFinancialRecord && selected.requirements.contains("financial-record-bank-index-v1");
     const bool financialV2 = selected.requirements.contains("financial-world-v2");
     const bool openingFinancialHost = !factory && people && selected.requirements.contains("financial-opening-v1");
     const bool openingRecordHosts = !factory && people && selected.requirements.contains("record-opening-v1");
@@ -1383,6 +1384,11 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
             [&, person, moneyBank](std::span<const ScriptValue> a) -> ScriptValue {
                 auto &value = computer(a[0]); auto &bank = moneyBank(a[0]); const auto id = person(a[1]).id;
+                if (nativeFinancialIndex) {
+                    // The account constructor resolves the location's computer name again.
+                    const auto named = std::ranges::find(world.computers, value.name, &SessionComputer::name);
+                    require(named->address == value.address, "Bank account target is shadowed by an earlier computer name");
+                }
                 const auto number = integer(a[2]), security = integer(a[4], 0);
                 auto nextBank = bank; auto records = value.records;
                 nextBank.insert({number, OwnedFinancialAccount{id, integer(a[5]), integer(a[6]), {}}});
@@ -1428,7 +1434,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 require(result > 0 && std::uint64_t(result) <= UINT32_MAX, "Financial date is out of range"); return result;
             }});
     }
-    if (indexedFinancialRecord && selected.requirements.contains("financial-record-bank-index-v1")) {
+    if (nativeFinancialIndex) {
         declarations.push_back({"financial_index_host", {ScriptKind::Integer}, ScriptKind::String,
             [&, banks = std::vector<std::string>{}](std::span<const ScriptValue> a) mutable -> ScriptValue {
                 writing();
@@ -1593,6 +1599,9 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     person.agent ? ActorConnectionKind::Agent : ActorConnectionKind::Person,person.localHost,cancellation);
             }
         }
+        if (factory && personKind == PersonKind::Agent &&
+            content.behavior(financialRecordTarget).requirements.contains(financialRecordAgentCodeFeature))
+            candidate.rememberBornAgentBankCodes(*createdPerson);
         candidate.randomSeed = random.state();
         candidate.validate(content);
         require(!criminal || !state.playerConvictions || !candidate.criminal->host ||

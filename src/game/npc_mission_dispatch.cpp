@@ -191,11 +191,14 @@ std::uint32_t NpcMissionDispatchRule::nextDeadline(std::uint32_t date,bool initi
         cancel();throw ScriptError(error.reason,"NPC dispatch deadline failed: "+_provider);
     } catch(...) {cancel();throw std::runtime_error("NPC dispatch deadline failed: "+_provider);}
 }
-SessionState prepareNpcWorld(const ContentSet &content,const SessionState &state,ScriptCancellation cancellation) {
+SessionState prepareNpcWorld(const ContentSet &content,const SessionState &state,ScriptCancellation cancellation, bool opening) {
     if(state.npcWorld||!state.population)return state;
     NpcMissionDispatchRule rule(content,std::move(cancellation));
     auto result=state;
     result.npcWorld=rule.initialize(*state.population);
+    if (opening && content.behavior(financialRecordTarget).requirements.contains(financialRecordAgentCodeFeature))
+        for (const auto &person : result.population->people)
+            if (person.agent) result.rememberBornAgentBankCodes(person.id);
     result.validate(content);
     return result;
 }

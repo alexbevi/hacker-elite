@@ -1147,7 +1147,8 @@ and return that person's ID. C++ appends the canonical actor reference in creati
 order and starts its links, codes and mission queue empty. Existing people,
 player facts, actor order and NPC state remain intact. A custom factory can reuse
 existing hosts and omit record domains; the default creates home and phone hosts
-and populates all four domains.
+and populates all four domains. A new Agent retains its own [bank access codes](financial-world.md#selected-per-person-financial-records)
+when its financial record provider selects that capability.
 
 The factory retains the population resource/mask/RNG/numeric and creation hosts,
 including person, agent, company, computer, account, system, bank and naming hosts.

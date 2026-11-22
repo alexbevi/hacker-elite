@@ -610,6 +610,8 @@ struct SessionState {
     bool canAddPlayerBankAccount(std::string_view address) const;
     // Reads the canonical current account for its reference tag, never a copy.
     std::optional<FinancialAccountSummary> financialAccount(const FinancialAccountReference &reference) const;
+    // Remember the account credentials produced for a newly created Agent.
+    void rememberBornAgentBankCodes(PersonId person);
     // A present criminal role owns history; unknown/absent roles use the legacy carrier.
     std::optional<std::string> playerCriminalHistory() const;
     // C++ service/controller binding. Only an unknown phase retains the legacy
